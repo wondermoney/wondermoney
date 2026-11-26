@@ -1,5 +1,5 @@
 import { type Href, Link, useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
@@ -13,6 +13,7 @@ import { SsoSignIn } from '@/features/auth/sso-sign-in'
 import { describePairing } from '@/features/auth/pairing-notice'
 import { usePairing } from '@/features/auth/use-pairing'
 import { rememberSignedIn } from '@/lib/auth/first-run-intro'
+import { hasReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
 import { takeSignUpAfterSignOut } from '@/lib/auth/sign-up-after-sign-out'
 import { usePasswordSignIn, useServerSetup } from '@/lib/server/use-instance'
 
@@ -53,9 +54,14 @@ export default function SignInRoute() {
 
   const pairingNotice = describePairing(pairing, t)
 
+  // Signed out for a fresh session (lib/auth/return-after-sign-in.ts): say why, and that the
+  // app goes back afterwards.
+  const [signInAgain] = useState(hasReturnAfterSignIn)
   const notice = provisionFailed
     ? { message: t('auth.errors.provisionFailed'), tone: 'destructive' as const }
-    : pairingNotice ?? (passwordUpdatedNotice ? { message: passwordUpdatedNotice, tone: 'default' as const } : undefined)
+    : pairingNotice
+      ?? (passwordUpdatedNotice ? { message: passwordUpdatedNotice, tone: 'default' as const } : undefined)
+      ?? (signInAgain ? { message: t('auth.signInAgainNotice'), tone: 'default' as const } : undefined)
 
   if (serverSetup) return <ServerSetup server={serverSetup} />
 
