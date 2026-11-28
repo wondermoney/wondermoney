@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.15.0
+description: WonderMoney elimina los datos personales que ya no necesita a los 30 días, y la política de privacidad indica cuánto tiempo se conserva cada tipo de datos.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.15.0)
+
+## Actualizar
+
+Nada que cambiar y no hace falta copia de seguridad. Una migración de la base de datos se ejecuta al arrancar la API, y solo añade índices.
+
+- **Una nueva tarea diaria de eliminación.** Si tu worker ejecuta el programador (`PGBOSS_SCHEDULE`, activado por defecto), ejecuta `privacy.retention-purge` cada día a las 04:20 UTC. La tarea elimina de forma permanente los datos de abajo 30 días después de que dejen de ser necesarios. La primera ejecución borra lo que ya tenga más de eso, hasta 25 cuentas eliminadas al día. No se puede desactivar.
+
+## Seguridad y privacidad
+
+- **Los datos que ya no necesitas se eliminan a los 30 días.** Esto incluye:
+  - un hogar disuelto cuando su titular eliminó la cuenta, con sus archivos;
+  - las claves de Enable Banking quitadas;
+  - el registro de auditoría del asistente y de los clientes de IA;
+  - los registros de correos electrónicos y notificaciones enviados;
+  - los eventos de analítica ya entregados;
+  - las lecturas de recibos;
+  - las importaciones de cartera.
+
+  Algunos registros duran más, y solo mientras aún son necesarios: marcas que evitan que una alerta se envíe dos veces, una clave que una conexión bancaria activa aún usa, y un recibo que confirmaste, que se queda como adjunto de la transacción. Un hogar que aún tenga miembros nunca se toca.
+- **Una política de privacidad más clara.** La [política de privacidad](/es/about/privacy-policy) indica ahora cuánto tiempo se conserva cada tipo de datos, qué pueden leer los clientes de IA conectados con OAuth, cómo desconectarlos y quién recibe tus datos.
+- **Eliminar la cuenta.** [Eliminar la cuenta](/es/docs/settings-security-privacy/delete-account) indica que los datos de un hogar disuelto se borran 30 días después de la eliminación.
+
+## Agradecimientos
+
+- @nip10
