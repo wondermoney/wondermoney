@@ -42,14 +42,18 @@ afterEach(() => {
   state.submit.mockReset();
 });
 
-const query = (redirectUri: string) =>
-  `client_id=c1&redirect_uri=${encodeURIComponent(redirectUri)}&scope=mcp%3Aread+offline_access&sig=s1`;
+const query = (redirectUri: string, clientId = "c1") =>
+  `client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=mcp%3Aread+offline_access&sig=s1`;
 
 function renderConsent(
   redirectUri: string,
-  props: { sessionFresh?: boolean; twoFactorEnabled?: boolean } = {},
+  props: {
+    clientId?: string;
+    sessionFresh?: boolean;
+    twoFactorEnabled?: boolean;
+  } = {},
 ) {
-  const request = parseOAuthConsentRequest(query(redirectUri));
+  const request = parseOAuthConsentRequest(query(redirectUri, props.clientId));
   if (!request) throw new Error("not a consent request");
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -75,6 +79,25 @@ test("names a website redirect by its https origin", async () => {
   await screen.findByText(/ChatGPT wants to read/);
   assert.ok(screen.getByText("https://chatgpt.com"));
   assert.equal(screen.queryByText(/an app on this device/), null);
+});
+
+test("heads a client known by its metadata document with the host that publishes it, not the name it chose", async () => {
+  // The document calls itself "ChatGPT", but it is published on another site.
+  renderConsent("https://chatgpt.com/connector/oauth/x", {
+    clientId: "https://evil.example.test/oauth/client.json",
+  });
+
+  await screen.findByText(/It calls itself ChatGPT/);
+  const heading = screen.getByRole("heading", { level: 1 });
+  assert.match(heading.textContent ?? "", /^evil\.example\.test wants to read/);
+  assert.doesNotMatch(heading.textContent ?? "", /ChatGPT/);
+});
+
+test("heads a client that registered itself with the name it declared", async () => {
+  renderConsent("https://chatgpt.com/connector/oauth/x");
+
+  await screen.findByText(/^ChatGPT wants to read/);
+  assert.equal(screen.queryByText(/It calls itself/), null);
 });
 
 test("calls a custom-scheme redirect an app on this device, with a warning, never by the host it names", async () => {

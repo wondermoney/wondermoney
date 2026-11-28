@@ -37,9 +37,28 @@ export function describeRedirect(uri: string): null | OAuthRedirectTarget {
 
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "[::1]", "localhost"]);
 
+/**
+ * The host a client's details come from, for a client known by its Client ID Metadata Document:
+ * its client ID is the `https` URL the server fetched those details from, so that host vouches
+ * for them (`https://chatgpt.com/oauth/…/client.json` is `chatgpt.com`), where a name alone is
+ * whatever the client declared. Null for a client that registered itself, whose client ID is a
+ * random string.
+ */
+export function clientIdHost(clientId: string): null | string {
+  let url: URL;
+  try {
+    url = new URL(clientId);
+  } catch {
+    return null;
+  }
+  return url.protocol === "https:" && url.host ? url.host : null;
+}
+
 /** What the consent page reads off the signed authorization request. */
 export interface OAuthConsentRequest {
   clientId: string;
+  /** The host that publishes the client's details (`clientIdHost`), or null. */
+  clientHost: null | string;
   /** Where the client gets the answer back; null when the request names no usable redirect. */
   redirect: null | OAuthRedirectTarget;
   scopes: string[];
@@ -65,7 +84,13 @@ export function parseOAuthConsentRequest(
   if (!clientId || !params.get("sig")) return null;
   const redirect = describeRedirect(params.get("redirect_uri") ?? "");
   const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
-  return { clientId, oauthQuery, redirect, scopes };
+  return {
+    clientHost: clientIdHost(clientId),
+    clientId,
+    oauthQuery,
+    redirect,
+    scopes,
+  };
 }
 
 /** The client's public fields, as it registered them. */

@@ -1,23 +1,41 @@
+import { isIP } from 'node:net';
+
+import { createCimdClientDiscovery } from '@better-auth/cimd';
+import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { defineRequestState } from '@better-auth/core/context';
 import { mcp } from '@better-auth/mcp';
+import type { ClientDiscovery } from '@better-auth/oauth-provider';
 import type { BetterAuthPlugin } from 'better-auth';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { decodeJwt } from 'jose';
 
 import { SENSITIVE_SESSION_MAX_AGE_MS } from '@service/auth/sensitive-session-age';
 import { MCP_OAUTH_ACCESS_TOKEN_SECONDS, MCP_OAUTH_HOUSEHOLD_CLAIM, MCP_OAUTH_SCOPES } from '@service/mcp/mcp-oauth-config';
 import logger from '@utils/logger';
 
 /**
- * Request budgets for the two OAuth endpoints clients call without a person in the browser, per
- * client address and minute (better-auth's own limiter, which keys on the address and the path).
- * Sized for a hosted server where many people's ChatGPT sessions arrive from the same few
- * OpenAI addresses: a token refresh every quarter hour per person, and one registration per
- * connection. better-auth applies them in production only.
+ * Request budgets per client address and minute (better-auth's own limiter, which keys on the
+ * address and the path; it applies them in production only).
+ * - `register` and `token`, the two endpoints clients call without a person in the browser, are
+ *   sized for a hosted server where many people's ChatGPT sessions arrive from the same few
+ *   OpenAI addresses: a token refresh every quarter hour per person, and one registration per
+ *   connection.
+ * - `authorize` is where a browser brings a client ID the server has not seen, which can make it
+ *   fetch a metadata document, so one address may spend only a few of the fetches all clients
+ *   share (the CIMD plugin's `metadataFetchPolicy`: 120 a minute, 30 per origin). A person connecting a client loads it two or three times.
  */
 export const MCP_OAUTH_RATE_LIMITS = {
+  authorize: { max: 10, window: 60 },
   register: { max: 60, window: 60 },
   token: { max: 300, window: 60 },
 } as const;
+
+/**
+ * How long a client known by its metadata document may be served from its stored copy when its
+ * document cannot be read again: the host is down (the plugin's `metadataStaleIfError`), or the
+ * fetches every client shares are used up for the minute (`resilientCimdDiscovery`).
+ */
+const CIMD_STALE_CLIENT_MS = 60 * 60 * 1000;
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
 
@@ -53,6 +71,93 @@ export function isAllowedMcpRedirectUri(uri: unknown): boolean {
   if (url.protocol === 'https:') return url.hostname.length > 0;
   return url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
 }
+
+/**
+ * The longest client ID URL taken: the assistant audit log records the client an MCP call came
+ * through in 255 characters (`assistant_audit_log.oauth_client_id`).
+ */
+const MAX_CLIENT_ID_URL_LENGTH = 255;
+
+/**
+ * Whether the API may fetch `clientId` as a Client ID Metadata Document, the policy checked before
+ * every fetch, beside the checks the CIMD plugin makes itself (an https URL with a path, no
+ * fragment, credentials or dot segments, and a host that is not a private or reserved address).
+ * It keeps the SimpleFIN guard's rules (`services/simplefin/simplefin-url-guard.ts`) for a URL
+ * that came from outside: `https` on the default port, a host name rather than an IP address,
+ * no credentials, and no query or fragment. A single-label host (`https://postgres/…`) or a `localhost` name is refused
+ * too, since those name machines on the server's own network. What a name resolves to is checked
+ * by the transport (`@better-auth/cimd/node`) when it connects, not here: it resolves the name
+ * once, refuses it unless every address is public, connects to that address and follows no
+ * redirect, so a name cannot resolve to one address for a check and to another for the request.
+ */
+export function isAllowedMcpClientIdUrl(clientId: string): boolean {
+  if (clientId.length > MAX_CLIENT_ID_URL_LENGTH) return false;
+  let url: URL;
+  try {
+    url = new URL(clientId);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port !== '' || url.username || url.password) return false;
+  // Neither a query nor a fragment, not even an empty one (`…/client.json?`), which `URL` drops.
+  if (clientId.includes('?') || clientId.includes('#')) return false;
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  if (isIP(host.replace(/^\[|\]$/g, '')) !== 0) return false;
+  return host.includes('.') && host !== 'localhost' && !host.endsWith('.localhost');
+}
+
+/** Whether `clientId` is one the CIMD plugin would fetch as a metadata document: an `https` URL. */
+function isMetadataDocumentClientId(clientId: string): boolean {
+  try {
+    return new URL(clientId).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Every client ID an OAuth request names, wherever better-auth reads one: `client_id` in the
+ * query or the body, inside a consent's signed `oauth_query`, the HTTP Basic user, and the `sub`
+ * and `iss` of a client assertion (RFC 7523), which better-auth looks up without `client_id`.
+ * Null when the Basic user is not valid percent-encoding: no client ID could be read from it
+ * the way better-auth reads it. A first filter only: `resilientCimdDiscovery` makes the same
+ * checks wherever better-auth looks a client up.
+ */
+function requestedClientIds(ctx: { body?: unknown; headers?: Headers; query?: unknown }): null | string[] {
+  const ids = new Set<string>();
+  const add = (value: unknown) => {
+    if (typeof value === 'string' && value !== '') ids.add(value);
+  };
+  const query = (ctx.query ?? {}) as Record<string, unknown>;
+  const body = (ctx.body ?? {}) as Record<string, unknown>;
+  add(query['client_id']);
+  add(body['client_id']);
+  if (typeof body['oauth_query'] === 'string') add(new URLSearchParams(body['oauth_query']).get('client_id'));
+  if (typeof body['client_assertion'] === 'string') {
+    try {
+      const claims = decodeJwt(body['client_assertion']);
+      add(claims.sub);
+      add(claims.iss);
+    } catch {
+      // better-auth refuses a malformed assertion itself.
+    }
+  }
+  const basic = /^basic\s+(?<credentials>\S+)$/i.exec(ctx.headers?.get('authorization') ?? '')?.groups?.['credentials'];
+  if (basic) {
+    const user = Buffer.from(basic, 'base64').toString('utf8').split(':')[0] ?? '';
+    try {
+      add(decodeURIComponent(user.replace(/\+/g, ' ')));
+    } catch {
+      return null;
+    }
+  }
+  return [...ids];
+}
+
+const REFUSED_CLIENT_ID = {
+  error: 'invalid_client',
+  error_description: 'This client ID cannot be used with this server.',
+};
 
 function refuse(status: 'BAD_REQUEST' | 'FORBIDDEN', body: Record<string, string>): never {
   throw new APIError(status, body);
@@ -114,7 +219,7 @@ async function refuseSilentAuthorization(ctx: Parameters<Parameters<typeof creat
     model: 'oauthClient',
     where: [{ field: 'clientId', value: clientId }],
   });
-  if (!client || client.disabled || !isRegisteredRedirect(client.redirectUris, redirectUri)) return;
+  if (!client || client.disabled || !isAllowedMcpRedirectUri(redirectUri) || !isRegisteredRedirect(client.redirectUris, redirectUri)) return;
   const target = new URL(redirectUri);
   target.searchParams.set('error', 'consent_required');
   target.searchParams.set('error_description', 'End-User consent is required');
@@ -126,6 +231,9 @@ async function refuseSilentAuthorization(ctx: Parameters<Parameters<typeof creat
 /**
  * WonderMoney's rules around better-auth's OAuth endpoints, as before-hooks:
  *
+ * - A client ID that is an `https` URL (a Client ID Metadata Document) is refused, with 400
+ *   `invalid_client` and no fetch, when the API may not fetch it (`isAllowedMcpClientIdUrl`), and
+ *   on every endpoint but authorization when no client is stored under it.
  * - Consent is a sensitive action, like creating a personal API token: accepting needs a session
  *   under 24 hours old and, for an account with two-factor authentication, the current
  *   authenticator code in `x-totp-code` (`middleware/sensitive-session.ts` holds the same rule
@@ -134,7 +242,10 @@ async function refuseSilentAuthorization(ctx: Parameters<Parameters<typeof creat
  *   it while the consent page was open, or removes it while the consent is being stored). A
  *   stored consent clears the client's disconnection time (`mcpOAuthClientActivity`).
  * - Registration takes `https` redirects, or `http` on a loopback host, and nothing else
- *   (`isAllowedMcpRedirectUri`), and no DPoP-bound clients.
+ *   (`isAllowedMcpRedirectUri`), and no DPoP-bound clients. A client known by its metadata
+ *   document registers no redirects here, so the same rule holds where the redirect is used: an
+ *   authorization request for any other redirect is refused (`validateRedirectUri` in
+ *   `mcpOAuthPlugins`), and `prompt=none` never answers to one.
  * - Every authorization request shows the consent page (`prompt=consent` is added, and
  *   `prompt=none` answers `consent_required`), even for a client the person allowed before: a
  *   stored consent never issues a code on its own, so the freshness and TOTP check above runs
@@ -170,6 +281,33 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
         },
       ],
       before: [
+        {
+          // A client ID URL the API may not fetch is refused here, before the CIMD plugin sees
+          // it: the plugin counts a fetch against the budget every client shares before it checks
+          // the URL (better-auth/better-auth#11949), so refused IDs would otherwise use it up.
+          // Only an authorization request may bring a client the server has not stored: a token,
+          // consent or any other request for an unknown one is refused without a fetch.
+          handler: createAuthMiddleware(async (ctx) => {
+            const clientIds = requestedClientIds(ctx);
+            if (clientIds === null) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+            const urlClientIds = clientIds.filter(isMetadataDocumentClientId);
+            if (urlClientIds.length === 0) return;
+            if (!urlClientIds.every(isAllowedMcpClientIdUrl)) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+            if (ctx.path === '/oauth2/authorize') return;
+            for (const clientId of urlClientIds) {
+              const stored = await ctx.context.adapter.findOne({ model: 'oauthClient', where: [{ field: 'clientId', value: clientId }] });
+              if (!stored) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+            }
+          }),
+          matcher: (ctx) => (ctx.path ?? '').startsWith('/oauth2/') && ctx.path !== '/oauth2/register',
+        },
+        {
+          // OpenID Connect logout. The server issues no ID tokens (no `openid` scope), so there is
+          // nothing to end, and the endpoint would look up whatever client an unsigned
+          // `id_token_hint` names.
+          handler: createAuthMiddleware(() => Promise.reject(new APIError('NOT_FOUND', { error: 'invalid_request', error_description: 'This server issues no ID tokens.' }))),
+          matcher: (ctx) => (ctx.path ?? '').startsWith('/oauth2/end-session'),
+        },
         {
           handler: createAuthMiddleware(async (ctx) => {
             const session = await getSessionFromCtx(ctx);
@@ -283,6 +421,57 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
   };
 }
 
+/** The CIMD plugin's refusal when a fetch would go over its budgets (`metadataFetchPolicy`). */
+function isFetchBudgetRefusal(error: unknown): boolean {
+  const refusal = error as null | undefined | { body?: { error?: unknown }; status?: unknown };
+  return refusal?.status === 'TOO_MANY_REQUESTS' && refusal.body?.error === 'temporarily_unavailable';
+}
+
+/**
+ * The CIMD plugin's client discovery, which every client lookup in better-auth goes through
+ * (`getClient`, on every endpoint), with WonderMoney's rules around it:
+ *
+ * - No fetch for a client ID the API may not fetch (`isAllowedMcpClientIdUrl`), and none for a
+ *   client the server has not stored, except on the authorization endpoint, the one place a
+ *   browser brings a new client. Both answer 400 `invalid_client`. `mcpOAuthPolicy` refuses the
+ *   same requests earlier where it can read the client ID, but some endpoints find one where a
+ *   hook cannot see it (an `id_token_hint`, a form-decoded Basic user), so this is the rule.
+ * - A stored client whose document was read within the hour is served from its stored copy when
+ *   the plugin refuses to fetch its document again because the fetches every client shares, or
+ *   its own, are used up for the minute. The plugin falls back to the stored copy only after a
+ *   failed fetch, so without this anyone sending enough made-up client IDs would cut off every
+ *   connected client whose cached document had expired, at its next token refresh.
+ * - A client whose document was refused (unreachable past the plugin's own outage allowance,
+ *   changed to something invalid, withdrawn) is not served from its stored copy until a fetch
+ *   succeeds again: the refusal sets its stored `updatedAt`, which says when its document was
+ *   last read, to the epoch, and only a successful fetch writes it again. It is kept in the
+ *   database rather than in memory, so no flood can push it out and every API process sees it.
+ */
+export function resilientCimdDiscovery(discovery: ClientDiscovery): ClientDiscovery {
+  return {
+    ...discovery,
+    resolve: async (ctx, clientId, stored) => {
+      if (!isAllowedMcpClientIdUrl(clientId)) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+      if (!stored && ctx.path !== '/oauth2/authorize') refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+      try {
+        return await discovery.resolve(ctx, clientId, stored);
+      } catch (error) {
+        const validatedAt = stored?.updatedAt ? new Date(stored.updatedAt).getTime() : Number.NaN;
+        if (stored && isFetchBudgetRefusal(error) && Date.now() - validatedAt <= CIMD_STALE_CLIENT_MS) {
+          logger.warn({ clientHost: new URL(clientId).host }, 'Serving an MCP OAuth client from its stored copy: no metadata fetch is left this minute');
+          return stored;
+        }
+        if (stored && !isFetchBudgetRefusal(error)) {
+          await ctx.context.adapter.update({ model: 'oauthClient', update: { updatedAt: new Date(0) }, where: [{ field: 'clientId', value: clientId }] }).catch((markError: unknown) => {
+            logger.warn({ clientHost: new URL(clientId).host, err: markError }, 'Recording a refused MCP OAuth metadata document failed');
+          });
+        }
+        throw error;
+      }
+    },
+  };
+}
+
 /**
  * OAuth for the MCP server: better-auth's `@better-auth/mcp` plugin, which is its OAuth 2.1
  * provider (`@better-auth/oauth-provider`) set up for MCP clients, plus WonderMoney's policy
@@ -292,9 +481,27 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
  * only when `MCP_OAUTH_ENABLED` is on (`services/mcp/mcp-oauth-config.ts`).
  *
  * The policy, beyond the plugin's defaults:
- * - Dynamic client registration (RFC 7591) without authentication, as MCP clients expect, with
- *   `https` or loopback redirects only. A registered client gets nothing by itself: every grant
- *   needs the person's consent, given from a fresh session (and TOTP).
+ * - Two ways for a client to make itself known, neither needing an account, as MCP clients
+ *   expect. Either gets nothing by itself: every grant needs the person's consent, given from a
+ *   fresh session (and TOTP).
+ *   - Dynamic client registration (RFC 7591) without authentication, with `https` or loopback
+ *     redirects only.
+ *   - A Client ID Metadata Document (`@better-auth/cimd`, the MCP 2026-07-28 profile): the client
+ *     ID is an `https` URL the client controls, such as one on chatgpt.com, and the API fetches
+ *     the client's metadata from it. The consent page can then name the host that vouches for
+ *     the client. Those fetches (the document, and the key set a `private_key_jwt` client such
+ *     as ChatGPT names, which must be on the document's own origin) are the one place a client
+ *     makes the API call out. So they go only where `isAllowedMcpClientIdUrl` allows, through
+ *     the plugin's Node transport (resolved once, public addresses only, connected to the
+ *     address it checked, no redirects), with the plugin's limits: 5 seconds and 5 KB a
+ *     document, and a bounded number of fetches a minute, per origin and in all. A document is
+ *     cached for the time its response allows, at most an hour. A known client keeps working
+ *     from its stored copy, up to an hour after its document was last read, through a brief
+ *     outage of its host or while those fetches are used up (`resilientCimdDiscovery`). Only an
+ *     authorization request can bring a client the server has not stored, and a client ID the
+ *     API may not fetch is refused before it costs a fetch (`mcpOAuthPolicy`). The client is
+ *     stored like a registered one, so the daily prune removes it once unused; it is stored
+ *     again from its document the next time it connects.
  * - Authorization code with PKCE (S256) only, plus refresh tokens, which rotate on every use.
  *   The MCP preset keeps a 30-second overlap in which a retried refresh gets the same response
  *   again (`refreshTokenReuseInterval`), because ChatGPT can send two refreshes at once; past it,
@@ -323,6 +530,8 @@ export function mcpOAuthPlugins(input: McpOAuthPolicyDeps & { appUrl: string }):
   return [
     mcp({
       accessTokenExpiresIn: MCP_OAUTH_ACCESS_TOKEN_SECONDS,
+      // The CIMD plugin's discovery, composed here rather than as the `cimd()` plugin so that it
+      // can be wrapped (`resilientCimdDiscovery`).
       advertisedMetadata: { scopes_supported: scopes },
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
@@ -330,6 +539,17 @@ export function mcpOAuthPlugins(input: McpOAuthPolicyDeps & { appUrl: string }):
       clientRegistrationDefaultApplicationType: 'infer',
       clientRegistrationDefaultScopes: scopes,
       consentPage,
+      extensions: [{
+        clientDiscovery: resilientCimdDiscovery(createCimdClientDiscovery({
+          fetchClientMetadataResource,
+          isMetadataDocumentUrlAllowed: (clientId) => isAllowedMcpClientIdUrl(clientId),
+          metadataProfile: 'mcp-2026-07-28',
+          metadataStaleIfError: CIMD_STALE_CLIENT_MS / 1000,
+          onClientCreated: ({ client }) => {
+            logger.info({ clientHost: new URL(client.clientId).host }, 'An MCP OAuth client made itself known by its metadata document');
+          },
+        })),
+      }],
       // The household the consent was given for, carried by every token from it.
       customAccessTokenClaims: ({ referenceId }) => (referenceId ? { [MCP_OAUTH_HOUSEHOLD_CLAIM]: referenceId } : {}),
       grantTypes: ['authorization_code', 'refresh_token'],
@@ -346,6 +566,9 @@ export function mcpOAuthPlugins(input: McpOAuthPolicyDeps & { appUrl: string }):
       resource: input.resource,
       resourcePrivileges: () => false,
       scopes,
+      // A redirect the registration rule would refuse is never used, whichever way the client
+      // made itself known: a metadata document may list any redirect.
+      validateRedirectUri: (uri, _registered, matchesRegistered) => matchesRegistered && isAllowedMcpRedirectUri(uri),
     }),
     mcpOAuthPolicy(input),
   ];

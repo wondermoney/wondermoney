@@ -51,6 +51,8 @@
   "oauthConsent": {
     "title": "{client} vuole leggere le tue finanze su {instanceName}",
     "title-unnamed": "Un client IA vuole leggere le tue finanze su {instanceName}",
+    "title-host": "{host} vuole leggere le tue finanze su {instanceName}",
+    "client-host": "Si presenta come {client}. Chiunque può scegliere quel nome; l'indirizzo sopra è dove sono pubblicati i suoi dati.",
     "signed-in-as": "Accesso effettuato come {email}.",
     "household-title": "Cosa può vedere",
     "household-alone": "La tua famiglia: quello che vedi nell'app, compresi i tuoi conti privati.",

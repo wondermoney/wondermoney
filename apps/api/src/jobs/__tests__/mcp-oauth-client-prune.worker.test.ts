@@ -150,14 +150,25 @@ describe('the MCP OAuth client prune job', () => {
     expect(activity).toEqual({ count: 0 });
   });
 
-  it('removes at most the limit in one run, those unused longest first, and says when more are left', async () => {
+  it('goes on in batches until every unused client is gone, those unused longest first', async () => {
+    const byAge: string[] = [];
+    for (const days of [40, 35, 30, 20, 10]) byAge.push(await addClient(ago(days)));
+    const kept = await addClient(ago(2));
+
+    const result = await handleMcpOAuthClientPruneJob(job, { em: db.em(), isEnabled: () => true, limit: 2, logger: { info: vi.fn(), warn: vi.fn() }, now: () => NOW });
+
+    expect(result).toMatchObject({ batches: 3, more: false, pruned: 5 });
+    expect(await registered([...byAge, kept])).toEqual([kept]);
+  });
+
+  it('stops at the run\'s batch budget, unused longest first, and says the next run removes the rest', async () => {
     const byAge: string[] = [];
     for (const days of [40, 35, 30, 20, 10]) byAge.push(await addClient(ago(days)));
     // Registered first, but disconnected after all the others were registered.
     const disconnected = await addClient(ago(50));
     await disconnectedAt(disconnected, ago(9));
     const info = vi.fn();
-    const run = () => handleMcpOAuthClientPruneJob(job, { em: db.em(), isEnabled: () => true, limit: 2, logger: { info, warn: vi.fn() }, now: () => NOW });
+    const run = () => handleMcpOAuthClientPruneJob(job, { em: db.em(), isEnabled: () => true, limit: 2, logger: { info, warn: vi.fn() }, maxBatches: 1, now: () => NOW });
 
     expect(await run()).toMatchObject({ more: true, pruned: 2 });
     expect(await registered([...byAge, disconnected])).toEqual([byAge[2], byAge[3], byAge[4], disconnected]);
@@ -170,6 +181,16 @@ describe('the MCP OAuth client prune job', () => {
     expect(await run()).toMatchObject({ more: false, pruned: 2 });
     expect(await registered([...byAge, disconnected])).toEqual([]);
     expect(JSON.stringify(info.mock.calls)).not.toContain('next run');
+  });
+
+  it('starts no batch once the run\'s time budget has passed', async () => {
+    for (const days of [40, 35, 30]) await addClient(ago(days));
+    // The run starts, its first batch starts at once, and the next check comes 16 minutes in.
+    const clock = vi.fn().mockReturnValueOnce(0).mockReturnValueOnce(0).mockReturnValue(16 * 60 * 1000);
+
+    const result = await handleMcpOAuthClientPruneJob(job, { em: db.em(), isEnabled: () => true, limit: 1, logger: { info: vi.fn(), warn: vi.fn() }, monotonicNow: clock, now: () => NOW });
+
+    expect(result).toMatchObject({ batches: 1, more: true, pruned: 1 });
   });
 
   it('keeps an old client with a consent or a live refresh token, and every row of it', async () => {
