@@ -119,8 +119,11 @@ function isMetadataDocumentClientId(clientId: string): boolean {
  * Every client ID an OAuth request names, wherever better-auth reads one: `client_id` in the
  * query or the body, inside a consent's signed `oauth_query`, the HTTP Basic user, and the `sub`
  * and `iss` of a client assertion (RFC 7523), which better-auth looks up without `client_id`.
+ * Null when the Basic user is not valid percent-encoding: no client ID could be read from it
+ * the way better-auth reads it. A first filter only: `resilientCimdDiscovery` makes the same
+ * checks wherever better-auth looks a client up.
  */
-function requestedClientIds(ctx: { body?: unknown; headers?: Headers; query?: unknown }): string[] {
+function requestedClientIds(ctx: { body?: unknown; headers?: Headers; query?: unknown }): null | string[] {
   const ids = new Set<string>();
   const add = (value: unknown) => {
     if (typeof value === 'string' && value !== '') ids.add(value);
@@ -143,9 +146,9 @@ function requestedClientIds(ctx: { body?: unknown; headers?: Headers; query?: un
   if (basic) {
     const user = Buffer.from(basic, 'base64').toString('utf8').split(':')[0] ?? '';
     try {
-      add(decodeURIComponent(user));
+      add(decodeURIComponent(user.replace(/\+/g, ' ')));
     } catch {
-      add(user);
+      return null;
     }
   }
   return [...ids];
@@ -285,7 +288,9 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
           // Only an authorization request may bring a client the server has not stored: a token,
           // consent or any other request for an unknown one is refused without a fetch.
           handler: createAuthMiddleware(async (ctx) => {
-            const urlClientIds = requestedClientIds(ctx).filter(isMetadataDocumentClientId);
+            const clientIds = requestedClientIds(ctx);
+            if (clientIds === null) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+            const urlClientIds = clientIds.filter(isMetadataDocumentClientId);
             if (urlClientIds.length === 0) return;
             if (!urlClientIds.every(isAllowedMcpClientIdUrl)) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
             if (ctx.path === '/oauth2/authorize') return;
@@ -295,6 +300,13 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
             }
           }),
           matcher: (ctx) => (ctx.path ?? '').startsWith('/oauth2/') && ctx.path !== '/oauth2/register',
+        },
+        {
+          // OpenID Connect logout. The server issues no ID tokens (no `openid` scope), so there is
+          // nothing to end, and the endpoint would look up whatever client an unsigned
+          // `id_token_hint` names.
+          handler: createAuthMiddleware(() => Promise.reject(new APIError('NOT_FOUND', { error: 'invalid_request', error_description: 'This server issues no ID tokens.' }))),
+          matcher: (ctx) => (ctx.path ?? '').startsWith('/oauth2/end-session'),
         },
         {
           handler: createAuthMiddleware(async (ctx) => {
@@ -416,17 +428,31 @@ function isFetchBudgetRefusal(error: unknown): boolean {
 }
 
 /**
- * The CIMD plugin's client discovery, with one change: a stored client whose document was read
- * within the hour is served from its stored copy when the plugin refuses to fetch its document
- * again because the fetches every client shares, or its own, are used up for the minute. The
- * plugin falls back to the stored copy only after a failed fetch, so without this anyone sending
- * enough made-up client IDs would cut off every connected client whose cached document had
- * expired, at its next token refresh.
+ * The CIMD plugin's client discovery, which every client lookup in better-auth goes through
+ * (`getClient`, on every endpoint), with WonderMoney's rules around it:
+ *
+ * - No fetch for a client ID the API may not fetch (`isAllowedMcpClientIdUrl`), and none for a
+ *   client the server has not stored, except on the authorization endpoint, the one place a
+ *   browser brings a new client. Both answer 400 `invalid_client`. `mcpOAuthPolicy` refuses the
+ *   same requests earlier where it can read the client ID, but some endpoints find one where a
+ *   hook cannot see it (an `id_token_hint`, a form-decoded Basic user), so this is the rule.
+ * - A stored client whose document was read within the hour is served from its stored copy when
+ *   the plugin refuses to fetch its document again because the fetches every client shares, or
+ *   its own, are used up for the minute. The plugin falls back to the stored copy only after a
+ *   failed fetch, so without this anyone sending enough made-up client IDs would cut off every
+ *   connected client whose cached document had expired, at its next token refresh.
+ * - A client whose document was refused (unreachable past the plugin's own outage allowance,
+ *   changed to something invalid, withdrawn) is not served from its stored copy until a fetch
+ *   succeeds again: the refusal sets its stored `updatedAt`, which says when its document was
+ *   last read, to the epoch, and only a successful fetch writes it again. It is kept in the
+ *   database rather than in memory, so no flood can push it out and every API process sees it.
  */
-function resilientCimdDiscovery(discovery: ClientDiscovery): ClientDiscovery {
+export function resilientCimdDiscovery(discovery: ClientDiscovery): ClientDiscovery {
   return {
     ...discovery,
     resolve: async (ctx, clientId, stored) => {
+      if (!isAllowedMcpClientIdUrl(clientId)) refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
+      if (!stored && ctx.path !== '/oauth2/authorize') refuse('BAD_REQUEST', REFUSED_CLIENT_ID);
       try {
         return await discovery.resolve(ctx, clientId, stored);
       } catch (error) {
@@ -434,6 +460,11 @@ function resilientCimdDiscovery(discovery: ClientDiscovery): ClientDiscovery {
         if (stored && isFetchBudgetRefusal(error) && Date.now() - validatedAt <= CIMD_STALE_CLIENT_MS) {
           logger.warn({ clientHost: new URL(clientId).host }, 'Serving an MCP OAuth client from its stored copy: no metadata fetch is left this minute');
           return stored;
+        }
+        if (stored && !isFetchBudgetRefusal(error)) {
+          await ctx.context.adapter.update({ model: 'oauthClient', update: { updatedAt: new Date(0) }, where: [{ field: 'clientId', value: clientId }] }).catch((markError: unknown) => {
+            logger.warn({ clientHost: new URL(clientId).host, err: markError }, 'Recording a refused MCP OAuth metadata document failed');
+          });
         }
         throw error;
       }

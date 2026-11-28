@@ -875,6 +875,30 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
       expect(await isRegistered(clientId)).toBe(false);
     });
 
+    it('fetches nothing for a client an unsigned ID token hint names: there is no session to end', async () => {
+      const clientId = publishClient({ client_name: 'ChatGPT', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'hint.example.test');
+      const unsigned = `${Buffer.from(JSON.stringify({ alg: 'none' })).toString('base64url')}.${Buffer.from(JSON.stringify({ aud: clientId })).toString('base64url')}.`;
+
+      const endSession = await request(app).get(`/api/auth/oauth2/end-session?id_token_hint=${unsigned}`);
+
+      expect(endSession.status).toBe(404);
+      expect(clientHosts.fetched).not.toContain(clientId);
+      expect(await isRegistered(clientId)).toBe(false);
+    });
+
+    it('fetches nothing for a client ID hidden in a Basic user that is not valid percent-encoding', async () => {
+      const discovery = await discover();
+      const clientId = 'https://basic.example.test/c.json%ZZ';
+      clientHosts.documents.set(clientId, { client_id: clientId, client_name: 'ChatGPT', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' });
+      const basic = `Basic ${Buffer.from('https%3A//basic.example.test/c.json%ZZ:secret').toString('base64')}`;
+
+      const token = await request(app).post(pathOf(discovery.token_endpoint)).type('form').set('Authorization', basic).send({ grant_type: 'refresh_token', refresh_token: 'made-up' });
+
+      expect(token.status).toBe(400);
+      expect(token.body).toMatchObject({ error: 'invalid_client' });
+      expect(clientHosts.fetched.filter((url) => url.includes('basic.example.test'))).toEqual([]);
+    });
+
     it('is stored again from its document when it connects after the prune removed it', async () => {
       const { household } = await householdWithPartner();
       const cookie = await signInAs(household.appuser);
@@ -909,14 +933,22 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
       expect(clientHosts.fetched.filter((url) => refused.includes(url))).toEqual([]);
     });
 
-    it('keeps a connected client refreshing from its stored copy while someone uses up the fetch budget', async () => {
+    it('keeps a connected client refreshing from its stored copy while someone uses up the fetch budget, and never one whose document was refused', async () => {
       const { household } = await householdWithPartner();
       const cookie = await signInAs(household.appuser);
       const discovery = await discover();
-      const clientId = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'nocache.claude.example.test');
-      const { challenge, verifier } = pkce();
-      const code = await consent(discovery, clientId, cookie, { challenge });
-      const tokens = (await exchange(discovery, clientId, code, verifier)).body as { refresh_token: string };
+      /** A client whose host lets nothing be cached, connected: its refresh token. */
+      const connectClient = async (host: string) => {
+        const id = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, host);
+        const { challenge, verifier } = pkce();
+        const code = await consent(discovery, id, cookie, { challenge });
+        return { clientId: id, refreshToken: ((await exchange(discovery, id, code, verifier)).body as { refresh_token: string }).refresh_token };
+      };
+      const { clientId, refreshToken } = await connectClient('nocache.claude.example.test');
+      const withdrawn = await connectClient('nocache.withdrawn.example.test');
+      // Its document now names another client: the server refuses it from now on.
+      clientHosts.documents.set(withdrawn.clientId, { client_id: 'https://elsewhere.example.test/c.json', client_name: 'Claude', redirect_uris: [REDIRECT_URI] });
+      expect((await refresh(discovery, withdrawn.clientId, withdrawn.refreshToken)).status).toBeGreaterThanOrEqual(400);
 
       // Anonymous authorization requests for client IDs on hosts that do not resolve, each on an
       // origin of its own: every one is a fetch the API may make, so together they use up the minute.
@@ -927,10 +959,12 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
       await request(app).get(authorizeUrl(discovery, newcomer, { challenge: pkce().challenge }));
       expect(await isRegistered(newcomer)).toBe(false);
 
-      const refreshed = await refresh(discovery, clientId, tokens.refresh_token);
+      const refreshed = await refresh(discovery, clientId, refreshToken);
+      const withdrawnAgain = await refresh(discovery, withdrawn.clientId, withdrawn.refreshToken);
 
       expect(refreshed.status).toBe(200);
       expect((await listAccounts((refreshed.body as { access_token: string }).access_token)).status).toBe(200);
+      expect(withdrawnAgain.status).toBeGreaterThanOrEqual(400);
     });
   });
 });
