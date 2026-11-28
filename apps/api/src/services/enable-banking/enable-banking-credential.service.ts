@@ -9,7 +9,7 @@ import { bankKeyEventId } from '@service/analytics/bank-key-setup-events';
 import { recordServiceEvent } from '@service/analytics/service-events.service';
 import { decryptSecret, encryptSecret } from '@service/crypto/secret-encryption.service';
 import { getRef } from '@utils/em-helpers';
-import { ConflictError, EnableBankingCredentialInvalidError, ERROR_CODE } from '@utils/errors';
+import { BadRequestError, ConflictError, EnableBankingCredentialInvalidError, ERROR_CODE } from '@utils/errors';
 
 import { generateEnableBankingKeyPair } from './enable-banking-certificate';
 import { instanceEnableBankingCredential } from './instance-credential';
@@ -145,7 +145,7 @@ export class EnableBankingCredentialService {
     if (tenant) credential.tenantKey = tenant;
 
     await this.em.transactional(async (tx) => {
-      await lockAppuser(tx, appuser.appuserKey);
+      await lockLiveAppuser(tx, appuser.appuserKey);
       await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuser.appuserKey), status: EnableBankingCredentialStatus.PENDING });
       tx.persist(credential);
     });
@@ -161,7 +161,7 @@ export class EnableBankingCredentialService {
   async activatePendingCredential(pending: EnableBankingCredential, applicationId: string, now: Date = new Date()): Promise<EnableBankingCredentialStatusDto> {
     const appuserKey = pending.appuserKey.appuserKey;
     await this.em.transactional(async (tx) => {
-      await lockAppuser(tx, appuserKey);
+      await lockLiveAppuser(tx, appuserKey);
       const activated = await tx.nativeUpdate(
         EnableBankingCredential,
         { deletedAt: null, enableBankingCredentialKey: pending.enableBankingCredentialKey, status: EnableBankingCredentialStatus.PENDING },
@@ -251,8 +251,7 @@ export class EnableBankingCredentialService {
   async deleteForAppuser(appuserKey: number): Promise<void> {
     await this.em.transactional(async (tx) => {
       await lockAppuser(tx, appuserKey);
-      await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuserKey), status: EnableBankingCredentialStatus.PENDING });
-      await retireCurrentRows(tx, appuserKey, new Date());
+      await retireEnableBankingCredentialsOf(tx, appuserKey, new Date());
     });
   }
 
@@ -321,7 +320,7 @@ export class EnableBankingCredentialService {
     if (tenant) credential.tenantKey = tenant;
 
     await this.em.transactional(async (tx) => {
-      await lockAppuser(tx, appuser.appuserKey);
+      await lockLiveAppuser(tx, appuser.appuserKey);
       await retireCurrentRows(tx, appuser.appuserKey, now);
       await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuser.appuserKey), status: EnableBankingCredentialStatus.PENDING });
       tx.persist(credential);
@@ -364,6 +363,33 @@ function decryptPrivateKey(credential: EnableBankingCredential): string {
  */
 async function lockAppuser(em: EntityManager, appuserKey: number): Promise<void> {
   await em.findOneOrFail(Appuser, { appuserKey }, { fields: ['appuserKey'], lockMode: LockMode.PESSIMISTIC_WRITE });
+}
+
+/**
+ * Removes every credential of the person, as {@link EnableBankingCredentialService.deleteForAppuser}
+ * does, inside the caller's transaction, which must already hold the person's `appuser` row lock:
+ * a pending one is deleted, the others are retired at `now`. The retention purge deletes a retired
+ * one 30 days on (`purgeRetiredEnableBankingKeys`). Account deletion runs it for the deleted person.
+ */
+export async function retireEnableBankingCredentialsOf(tx: EntityManager, appuserKey: number, now: Date): Promise<void> {
+  await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuserKey), status: EnableBankingCredentialStatus.PENDING });
+  await retireCurrentRows(tx, appuserKey, now);
+}
+
+/**
+ * {@link lockAppuser} for a write that adds or activates a key: once the lock is held, an account
+ * deleted meanwhile is refused, as `getUser` refuses it. Account deletion holds the same lock while
+ * it retires the person's keys, so a request already past `getUser` when the deletion began cannot
+ * leave a key behind it.
+ */
+async function lockLiveAppuser(em: EntityManager, appuserKey: number): Promise<void> {
+  const [row] = await em.getConnection().execute<{ deleted_at: Date | null; record_active: boolean }[]>(
+    'select deleted_at, record_active from appuser where appuser_key = ? for update',
+    [appuserKey],
+    'all',
+    em.getTransactionContext(),
+  );
+  if (!row?.record_active || row.deleted_at !== null) throw new BadRequestError('User not found');
 }
 
 function pendingCredentialMissing(): ConflictError {

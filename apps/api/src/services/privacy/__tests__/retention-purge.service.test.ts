@@ -259,6 +259,18 @@ describe('the daily retention purge', () => {
       expect(ended?.['k'] ?? null).toBeNull();
     });
 
+    it('keeps a key until 30 days after the last connection that signed with it ended', async () => {
+      const household = await seedHousehold(db.em());
+      const recentlyFreed = await key(household.appuser, { deletedAt: daysAgo(90) });
+      await connectedWith(household, recentlyFreed, daysAgo(10));
+      const freedLongAgo = await key(household.appuser, { deletedAt: daysAgo(90) });
+      await connectedWith(household, freedLongAgo, daysAgo(31));
+      await connectedWith(household, freedLongAgo, daysAgo(45));
+
+      expect(await purgeRetiredEnableBankingKeys(db.em(), now)).toEqual({ deleted: 1, more: false });
+      expect(await remaining('enable_banking_credential', 'enable_banking_credential_key')).toEqual(new Set([recentlyFreed.enableBankingCredentialKey]));
+    });
+
     it('deletes the keys of an account deleted over 30 days ago', async () => {
       const gone = await seedHousehold(db.em());
       const recent = await seedHousehold(db.em());

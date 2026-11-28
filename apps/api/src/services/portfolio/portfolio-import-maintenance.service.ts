@@ -4,9 +4,7 @@ import { sql } from 'kysely';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { DI } from '@app/database/di';
 import { sqlQuery } from '@app/database/sql';
-import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import type { Enqueue } from '@service/queue/enqueue';
-import s3Service from '@service/storage/s3';
 
 import historicalAssetPriceBackfillClient from './historical-asset-price-backfill-client';
 import portfolioSnapshotService from './portfolio-snapshot.service';
@@ -21,7 +19,6 @@ interface ImportMaintenanceDeps {
   em?: typeof DI.em;
   historicalAssetPriceBackfillClient?: typeof historicalAssetPriceBackfillClient;
   portfolioSnapshotService?: typeof portfolioSnapshotService;
-  s3Service?: typeof s3Service;
 }
 
 interface ImportMaintenanceInput {
@@ -29,40 +26,7 @@ interface ImportMaintenanceInput {
   portfolioId: number;
 }
 
-interface StaleSessionLike {
-  createdAt?: Date;
-  deletedAt?: Date | null;
-  expiredAt?: Date;
-  expiresAt?: Date | null;
-  portfolioImportSessionKey: number;
-  s3Bucket: string;
-  s3Key: string;
-  status: PortfolioImportSessionStatus;
-}
-
 class PortfolioImportMaintenanceService {
-  async expireStaleSessions(deps: ImportMaintenanceDeps = {}): Promise<number> {
-    const em = deps.em ?? DI.em;
-    const storage = deps.s3Service ?? s3Service;
-    const now = new Date();
-    const stale = await em.find(PortfolioImportSession, {
-      $or: [
-        { expiresAt: { $lte: now } },
-        { createdAt: { $lte: new Date(now.getTime() - PORTFOLIO_IMPORT_SESSION_TTL_MS) }, expiresAt: null },
-      ],
-      deletedAt: undefined,
-      status: { $nin: [PortfolioImportSessionStatus.CANCELLED, PortfolioImportSessionStatus.EXPIRED, PortfolioImportSessionStatus.FAILED, PortfolioImportSessionStatus.SUCCEEDED] },
-    });
-    const staleObjects = stale as StaleSessionLike[];
-    for (const session of staleObjects) {
-      session.status = PortfolioImportSessionStatus.EXPIRED;
-      session.expiredAt = now;
-    }
-    if (staleObjects.length > 0) await em.persist(staleObjects).flush();
-    for (const session of staleObjects) await storage.deleteObject(session.s3Bucket, session.s3Key).catch(() => undefined);
-    return stale.length;
-  }
-
   async triggerPostImportMaintenance(
     input: ImportMaintenanceInput,
     deps: ImportMaintenanceDeps & { enqueue: Enqueue },
@@ -104,8 +68,6 @@ class PortfolioImportMaintenanceService {
     return rows;
   }
 }
-
-const PORTFOLIO_IMPORT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function toYmd(value: Date | string): string {
   const date = value instanceof Date ? value : new Date(value);

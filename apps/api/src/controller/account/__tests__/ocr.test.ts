@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   aiCapabilities: vi.fn(),
   completeJson: vi.fn(),
+  convertPDFToImage: vi.fn(),
   createTransaction: vi.fn(),
+  deleteObject: vi.fn(),
   findOne: vi.fn(),
   flush: vi.fn().mockResolvedValue(undefined),
   getAppuserTenantByAppuser: vi.fn(),
@@ -39,11 +41,14 @@ vi.mock('@validators/parser', () => ({
 
 vi.mock('@service/storage/s3', () => ({
   default: {
+    deleteObject: mocks.deleteObject,
     getFilesBucketName: mocks.getFilesBucketName,
     isEnabled: mocks.isStorageEnabled,
     uploadFile: mocks.uploadFile,
   },
 }));
+
+vi.mock('@utils/documents', () => ({ convertPDFToImage: mocks.convertPDFToImage }));
 
 vi.mock('@service/ai/ai-provider', () => ({ aiCapabilities: mocks.aiCapabilities }));
 
@@ -59,6 +64,8 @@ vi.mock('@service/transaction/transaction-attachment.service', () => ({
   linkReceiptAttachment: mocks.linkReceiptAttachment,
 }));
 
+import { TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
+
 import { confirmTransactionOCRImportAndCreateTransaction, createTransactionOCRImport } from '../ocr';
 
 const makeResponse = () => ({ json: vi.fn(), sendStatus: vi.fn() }) as unknown as Response;
@@ -72,6 +79,7 @@ describe('createTransactionOCRImport', () => {
     mocks.getAppuserTenantByAppuser.mockResolvedValue({ tenantKey: 42 });
     mocks.aiCapabilities.mockReturnValue({ ocr: true });
     mocks.isStorageEnabled.mockReturnValue(true);
+    mocks.deleteObject.mockResolvedValue(undefined);
     mocks.uploadFile.mockResolvedValue('https://example-files-bucket.s3.eu-west-2.amazonaws.com/wmocr/transaction_ocr_ext-user-1.123.png');
     // Short-circuit the flow right after upload so the test stays focused on the storage call.
     mocks.completeJson.mockResolvedValue({
@@ -128,6 +136,67 @@ describe('createTransactionOCRImport', () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
     expect(mocks.completeJson).toHaveBeenCalled();
     expect((mocks.persist.mock.calls[0]?.[0] as { fileUrl?: string }).fileUrl).toBe('');
+  });
+
+  interface Saved { fileKey?: string; status?: string; tenantKey?: number }
+  const savedRecord = () => mocks.persist.mock.calls[0]?.[0] as Saved | undefined;
+
+  // A server that restarts while the model reads the receipt must still leave a record the retention purge finds.
+  it('records the stored receipt before reading it', async () => {
+    let atModelCall: undefined | { flushed: number; record?: Saved };
+    mocks.completeJson.mockImplementation(() => {
+      const record = savedRecord();
+      atModelCall = { flushed: mocks.flush.mock.calls.length, record: record && { ...record } };
+      return new Promise(() => undefined);
+    });
+
+    void createTransactionOCRImport(receiptRequest(), makeResponse(), vi.fn() as NextFunction);
+    await vi.waitFor(() => {
+      expect(atModelCall).toBeDefined();
+    });
+
+    expect(atModelCall?.flushed).toBe(1);
+    expect(atModelCall?.record).toMatchObject({ status: TransactionOCRImportStatus.STARTED, tenantKey: 42 });
+    expect(atModelCall?.record?.fileKey).toMatch(/^wmocr\/transaction_ocr_ext-user-1\.\d+\.png$/);
+  });
+
+  it('removes the stored receipt when its record cannot be saved', async () => {
+    mocks.flush.mockRejectedValueOnce(new Error('database unavailable'));
+    const next = vi.fn() as NextFunction;
+
+    await createTransactionOCRImport(receiptRequest(), makeResponse(), next);
+
+    const [, key] = mocks.uploadFile.mock.calls[0] as [string, string];
+    expect(mocks.deleteObject).toHaveBeenCalledWith('example-files-bucket', key);
+    expect(mocks.completeJson).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: 'database unavailable' }));
+  });
+
+  it('keeps no record of a failed read when no file was stored', async () => {
+    mocks.isStorageEnabled.mockReturnValue(false);
+    mocks.completeJson.mockRejectedValue(new Error('model unavailable'));
+    const next = vi.fn() as NextFunction;
+
+    await createTransactionOCRImport(receiptRequest(), makeResponse(), next);
+
+    expect(mocks.persist).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: 'model unavailable' }));
+  });
+
+  // The retention purge finds a stored receipt through its import record; without one the file stays forever.
+  it('records a failed import for a stored PDF it cannot read, so the file is deleted with the record', async () => {
+    mocks.convertPDFToImage.mockRejectedValue(new Error('not a PDF'));
+    const req = { file: { buffer: Buffer.from('%PDF'), mimetype: 'application/pdf' }, user: { appuserKey: 1 } } as unknown as Request;
+    const next = vi.fn() as NextFunction;
+
+    await createTransactionOCRImport(req, makeResponse(), next);
+
+    expect(mocks.uploadFile).toHaveBeenCalledTimes(1);
+    expect(mocks.completeJson).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 500 }));
+    const persisted = mocks.persist.mock.calls[0]?.[0] as undefined | { fileKey?: string; status?: string; tenantKey?: number };
+    expect(persisted).toMatchObject({ status: TransactionOCRImportStatus.FAILED, tenantKey: 42 });
+    expect(persisted?.fileKey).toMatch(/^wmocr\/transaction_ocr_ext-user-1\.\d+\.pdf$/);
   });
 });
 

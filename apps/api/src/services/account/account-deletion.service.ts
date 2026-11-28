@@ -1,4 +1,4 @@
-import type { EntityManager } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { DI } from '@app/database/di';
@@ -9,6 +9,7 @@ import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
 import { SentEmail } from '@entity/SentEmail';
+import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
 import logger from '@utils/logger';
 
 import { revokeBankConnectionsOf, tearDownHouseholdOnOwnerDeletion } from '../household/household-membership.service';
@@ -91,6 +92,9 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // as leaving a household does: the scheduled refresh stops and SimpleFIN access is destroyed.
     const tenants = new Map(tenantMemberships.map((membership) => [membership.tenantKey.tenantKey, membership.tenantKey]));
     for (const tenant of tenants.values()) await revokeBankConnectionsOf(txEm, tenant, appuser.appuserKey, now);
+    // Their Enable Banking keys, as removing a key does: a pending one goes now, an activated one is
+    // retired and deleted by the retention purge 30 days on, once no live connection signs with it.
+    await retireEnableBankingCredentialsOf(txEm, appuser.appuserKey, now);
     appuser.deletedAt = now;
     appuser.emailAddress = `deleted+${appuser.appuserKey}@deleted.invalid`;
     appuser.externalUserId = `deleted:${appuser.appuserKey}`;

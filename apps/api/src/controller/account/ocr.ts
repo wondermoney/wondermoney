@@ -19,6 +19,7 @@ import { transactionCreationService } from '@service/transaction/transaction-cre
 import { STORAGE_OCR_PREFIX } from '@utils/constants';
 import { convertPDFToImage } from '@utils/documents';
 import { BadRequestError, FeatureDisabledError, InternalServerError, NotFoundError } from '@utils/errors';
+import logger from '@utils/logger';
 import { fromMimetypeToExtension } from '@utils/mimetype';
 import {
   acceptTransactionOCRImportRequestSchema,
@@ -150,27 +151,55 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
     return;
   }
 
+  const transactionOCRImport = new TransactionOCRImport();
+  transactionOCRImport.tenantKey = appUserTenant.tenantKey;
+  transactionOCRImport.appuserKey = appuser;
+  transactionOCRImport.fileUrl = '';
+  transactionOCRImport.tokensSpent = 0;
+  let saved = false;
+  const save = async () => {
+    await DI.em.persist(transactionOCRImport).flush();
+    saved = true;
+  };
+
   // Keeping a copy of the receipt is an audit trail, not a requirement: without file storage the
-  // scan still runs and the import records no file.
-  let fileUrl = '';
-  let fileKey: string | undefined;
+  // scan still runs and the import records no file. A stored file is recorded at once, before the
+  // conversion and the model call: the record is how the retention purge finds and deletes the
+  // file, so a request that fails or a server that restarts part-way never leaves one without it.
   if (s3Service.isEnabled()) {
+    const fileExtension = fromMimetypeToExtension(file.mimetype);
+    const fileKey = `${STORAGE_OCR_PREFIX}/transaction_ocr_${appuser.externalUserId}.${Date.now()}.${fileExtension}`;
     try {
-      const fileExtension = fromMimetypeToExtension(file.mimetype);
-      const fileName = `transaction_ocr_${appuser.externalUserId}.${Date.now()}.${fileExtension}`;
-      fileKey = `${STORAGE_OCR_PREFIX}/${fileName}`;
-      fileUrl = await s3Service.uploadFile(s3Service.getFilesBucketName(), fileKey, file.buffer, file.mimetype);
+      transactionOCRImport.fileUrl = await s3Service.uploadFile(s3Service.getFilesBucketName(), fileKey, file.buffer, file.mimetype);
     } catch (err) {
       next(new InternalServerError(`Error uploading file into storage. Error: ${err}`));
       return;
     }
+    transactionOCRImport.fileKey = fileKey;
+    try {
+      await save();
+    } catch (err) {
+      // No record, so the file must not stay either.
+      try {
+        await s3Service.deleteObject(s3Service.getFilesBucketName(), fileKey);
+      } catch (deleteError) { // no-excuse-ok: catch -- the save error is the one the person gets
+        logger.warn({ error: deleteError instanceof Error ? deleteError.message : String(deleteError) }, 'A receipt without a record could not be removed from storage');
+      }
+      next(err);
+      return;
+    }
   }
 
-  const transactionOCRImport = new TransactionOCRImport();
-  transactionOCRImport.tenantKey = appUserTenant.tenantKey;
-  transactionOCRImport.appuserKey = appuser;
-  transactionOCRImport.fileUrl = fileUrl;
-  transactionOCRImport.fileKey = fileKey;
+  /**
+   * A failed scan updates its record when one was saved (always, when a file was stored, for the
+   * purge to delete it with); a scan with neither a file nor a saved record leaves nothing behind.
+   */
+  const recordFailure = async () => {
+    if (!saved) return;
+    transactionOCRImport.status = TransactionOCRImportStatus.FAILED;
+    transactionOCRImport.tokensSpent = 0;
+    await save();
+  };
 
   // Convert PDF to images if necessary
   let images: string[];
@@ -180,6 +209,7 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
       images = await convertPDFToImage(`data:application/pdf;base64,${file.buffer.toString('base64')}`);
       mimetype = 'image/png';
     } catch (err) {
+      await recordFailure();
       next(new InternalServerError(`Error transforming PDF file into images. Error: ${err}`));
       return;
     }
@@ -200,7 +230,7 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
     // the shape turns out to be wrong.
     transactionOCRImport.llmResponse = sanitizeLlmResponse(JSON.stringify(object));
     transactionOCRImport.tokensSpent = tokens.totalTokens;
-    await DI.em.persist(transactionOCRImport).flush();
+    await save();
 
     const transactionInfo = transactionOCRModelOutputSchema.safeParse(object);
     if (!transactionInfo.success) {
@@ -230,9 +260,7 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
       transactionOcrImportId: transactionOCRImport.transactionOCRImportKey,
     });
   } catch (err) {
-    transactionOCRImport.status = TransactionOCRImportStatus.FAILED;
-    transactionOCRImport.tokensSpent = 0;
-    await DI.em.persist(transactionOCRImport).flush();
+    await recordFailure();
     next(err);
     return;
   }
