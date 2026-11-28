@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.15.0
+description: O WonderMoney apaga os dados pessoais de que já não precisa ao fim de 30 dias, e a política de privacidade diz durante quanto tempo é conservado cada tipo de dados.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.15.0)
+
+## Atualizar
+
+Nada a alterar e não é preciso cópia de segurança. Uma migração da base de dados corre quando a API arranca, e só adiciona índices.
+
+- **Uma nova tarefa diária de eliminação.** Se o teu worker corre o agendador (`PGBOSS_SCHEDULE`, ligado por omissão), corre `privacy.retention-purge` todos os dias às 04:20 UTC. A tarefa apaga de forma permanente os dados abaixo 30 dias depois de deixarem de ser precisos. A primeira execução limpa o que já tiver mais do que isso, até 25 contas eliminadas por dia. Não pode ser desligada.
+
+## Segurança e privacidade
+
+- **Os dados de que já não precisas são apagados ao fim de 30 dias.** Isto abrange:
+  - um agregado dissolvido quando o titular eliminou a conta, com os seus ficheiros;
+  - chaves Enable Banking removidas;
+  - o registo de auditoria do assistente e dos clientes de IA;
+  - os registos de emails e notificações enviados;
+  - os eventos de análise já entregues;
+  - as leituras de recibos;
+  - as importações de carteira.
+
+  Alguns registos duram mais, e só enquanto ainda são precisos: marcas que evitam que um alerta seja enviado duas vezes, uma chave que uma ligação bancária ativa ainda usa, e um recibo que confirmaste, que fica como anexo da transação. Um agregado que ainda tenha membros nunca é tocado.
+- **Uma política de privacidade mais clara.** A [política de privacidade](/pt/about/privacy-policy) diz agora durante quanto tempo é conservado cada tipo de dados, o que os clientes de IA ligados com OAuth podem ler, como os desligar, e quem recebe os teus dados.
+- **Eliminar a conta.** [Eliminar a conta](/pt/docs/settings-security-privacy/delete-account) diz que os dados de um agregado dissolvido são apagados 30 dias após a eliminação.
+
+## Agradecimentos
+
+- @nip10

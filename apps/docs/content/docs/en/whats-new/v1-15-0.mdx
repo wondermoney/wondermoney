@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.15.0
+description: WonderMoney deletes personal data it no longer needs after 30 days, and the privacy policy says how long each kind of data is kept.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.15.0)
+
+## Upgrading
+
+Nothing to change and no backup required. One database migration runs when the API starts, and it only adds indexes.
+
+- **A new daily deletion job.** If your worker runs the scheduler (`PGBOSS_SCHEDULE`, on by default), it runs `privacy.retention-purge` every day at 04:20 UTC. The job permanently deletes the data listed below 30 days after it is no longer needed. Its first run clears anything already older than that, up to 25 deleted accounts a day. It can't be turned off.
+
+## Security and privacy
+
+- **Data you no longer need is deleted after 30 days.** That covers:
+  - a household dissolved when its owner deleted their account, with its files;
+  - removed Enable Banking keys;
+  - the assistant and AI-client audit log;
+  - sent-email and notification records;
+  - analytics events already delivered;
+  - receipt scans;
+  - portfolio imports.
+
+  A few records last longer, and only while they are still needed: markers that stop an alert going out twice, a key a live bank connection still uses, and a receipt you confirmed, which stays as the transaction's attachment. A household that still has members is never touched.
+- **A clearer privacy policy.** The [privacy policy](/about/privacy-policy) now says how long each kind of data is kept, what AI clients connected over OAuth can read, how to disconnect them, and who receives your data.
+- **Deleting your account.** [Delete your account](/en/docs/settings-security-privacy/delete-account) says a dissolved household's data is erased 30 days after the deletion.
+
+## Thanks to
+
+- @nip10
