@@ -55,8 +55,8 @@ function otherMemberNames(
 }
 
 /**
- * The OAuth consent screen for the MCP server: which client asks, where it sends the person
- * back (a website by its `https` origin, anything else as an app on this device, with a
+ * The OAuth consent screen for the MCP server: which client asks (and, for a client known by its
+ * metadata document, the host that publishes its details), where it sends the person back (a website by its `https` origin, anything else as an app on this device, with a
  * warning), what it may read (the household, and that it sees what the person sees), and that it
  * changes nothing. Allowing is a sensitive action: it needs a sign-in from the last day and, with
  * two-factor on, the authenticator code. Allow and Cancel both hand the browser back to the client.
@@ -162,6 +162,14 @@ export function OAuthConsent({
           ? t("title", { client: clientName, instanceName })
           : t("title-unnamed", { instanceName })}
       </h1>
+      {request.clientHost ? (
+        <Text variant="mutedText" className="mt-2 text-sm leading-6">
+          {t.rich("client-host", {
+            host: request.clientHost,
+            code: (chunks) => <code className="font-mono">{chunks}</code>,
+          })}
+        </Text>
+      ) : null}
       {signedInEmail ? (
         <Text variant="mutedText" className="mt-2 text-sm leading-6">
           {t("signed-in-as", { email: signedInEmail })}

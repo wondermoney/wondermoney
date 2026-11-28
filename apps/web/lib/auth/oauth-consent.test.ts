@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
+  clientIdHost,
   describeRedirect,
   isSessionFreshForConsent,
   parseOAuthConsentRequest,
@@ -15,11 +16,26 @@ test("reads the client, its redirect host and the scopes off a signed authorizat
   const request = parseOAuthConsentRequest(`?${query}`);
 
   assert.deepEqual(request, {
+    clientHost: null,
     clientId: "abc",
     oauthQuery: query,
     redirect: { kind: "web", origin: "https://chatgpt.com" },
     scopes: ["mcp:read", "offline_access"],
   });
+});
+
+test("names the host that publishes a client's details when its client ID is a metadata document URL", () => {
+  const query = `client_id=${encodeURIComponent("https://chatgpt.com/oauth/ZoZTx6U8hji2/client.json")}&redirect_uri=${encodeURIComponent("https://chatgpt.com/connector/oauth/x")}&scope=mcp%3Aread&sig=s1`;
+
+  assert.equal(parseOAuthConsentRequest(query)?.clientHost, "chatgpt.com");
+  assert.equal(
+    clientIdHost("https://mcp.example.test:8443/client"),
+    "mcp.example.test:8443",
+  );
+  // A self-registered client's ID is a random string; anything but https names no host.
+  assert.equal(clientIdHost("q8mGnXKfVbrYcTDWpsLzhoeR7utAJk9E"), null);
+  assert.equal(clientIdHost("http://chatgpt.com/client.json"), null);
+  assert.equal(clientIdHost("evilapp://chatgpt.com/client.json"), null);
 });
 
 test("is not a consent request without a client or a signature", () => {

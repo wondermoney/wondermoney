@@ -42,14 +42,18 @@ afterEach(() => {
   state.submit.mockReset();
 });
 
-const query = (redirectUri: string) =>
-  `client_id=c1&redirect_uri=${encodeURIComponent(redirectUri)}&scope=mcp%3Aread+offline_access&sig=s1`;
+const query = (redirectUri: string, clientId = "c1") =>
+  `client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=mcp%3Aread+offline_access&sig=s1`;
 
 function renderConsent(
   redirectUri: string,
-  props: { sessionFresh?: boolean; twoFactorEnabled?: boolean } = {},
+  props: {
+    clientId?: string;
+    sessionFresh?: boolean;
+    twoFactorEnabled?: boolean;
+  } = {},
 ) {
-  const request = parseOAuthConsentRequest(query(redirectUri));
+  const request = parseOAuthConsentRequest(query(redirectUri, props.clientId));
   if (!request) throw new Error("not a consent request");
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -75,6 +79,22 @@ test("names a website redirect by its https origin", async () => {
   await screen.findByText(/ChatGPT wants to read/);
   assert.ok(screen.getByText("https://chatgpt.com"));
   assert.equal(screen.queryByText(/an app on this device/), null);
+});
+
+test("names the host that publishes the details of a client known by its metadata document", async () => {
+  renderConsent("https://chatgpt.com/connector/oauth/x", {
+    clientId: "https://chatgpt.com/oauth/ZoZTx6U8hji2/client.json",
+  });
+
+  await screen.findByText(/ChatGPT wants to read/);
+  assert.ok(screen.getByText("chatgpt.com"));
+});
+
+test("names no publishing host for a client that registered itself", async () => {
+  renderConsent("https://chatgpt.com/connector/oauth/x");
+
+  await screen.findByText(/ChatGPT wants to read/);
+  assert.equal(screen.queryByText("chatgpt.com"), null);
 });
 
 test("calls a custom-scheme redirect an app on this device, with a warning, never by the host it names", async () => {

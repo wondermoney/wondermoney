@@ -13,7 +13,23 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 vi.unmock('@service/auth/better-auth');
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
+/**
+ * The hosts that serve Client ID Metadata Documents and key sets, in place of the CIMD plugin's
+ * network transport: each URL answers the JSON stored for it, and every URL fetched is recorded.
+ */
+const clientHosts = vi.hoisted(() => ({ documents: new Map<string>(), fetched: [] as string[] }));
+vi.mock('@better-auth/cimd/node', () => ({
+  fetchClientMetadataResource: (input: Request | string | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    clientHosts.fetched.push(url);
+    const document = clientHosts.documents.get(url);
+    if (document === undefined) return Promise.reject(new TypeError('getaddrinfo ENOTFOUND'));
+    return Promise.resolve(new Response(JSON.stringify(document), { headers: { 'cache-control': 'public, max-age=300', 'content-type': 'application/json' } }));
+  },
+}));
+
 import { symmetricEncrypt } from 'better-auth/crypto';
+import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 
 import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -111,6 +127,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
 
   interface Discovery {
     authorization_endpoint: string;
+    client_id_metadata_document_supported?: boolean;
     code_challenge_methods_supported: string[];
     grant_types_supported: string[];
     registration_endpoint: string;
@@ -694,5 +711,155 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
 
     expect(claims['wm_household']).toEqual(expect.stringMatching(/^[\w-]{43}$/));
     expect(claims['wm_household']).not.toBe(String(household.tenant.tenantKey));
+  });
+  describe('a client known by its metadata document', () => {
+    let documents = 0;
+    /** A client ID URL on the client's host, serving `document` (with that `client_id`). */
+    function publishClient(document: Record<string, unknown>, host = 'chatgpt.example.test'): string {
+      documents += 1;
+      const clientId = `https://${host}/oauth/client-${documents}.json`;
+      clientHosts.documents.set(clientId, { client_id: clientId, ...document });
+      return clientId;
+    }
+
+    /** ChatGPT's document, on a test host: a confidential client signing with a key it publishes. */
+    async function publishChatGptLikeClient() {
+      const { privateKey, publicKey } = await generateKeyPair('RS256', { extractable: true });
+      const jwksUri = `https://chatgpt.example.test/oauth/jwks-${documents + 1}.json`;
+      clientHosts.documents.set(jwksUri, { keys: [{ ...await exportJWK(publicKey), alg: 'RS256', kid: 'key-1', use: 'sig' }] });
+      const clientId = publishClient({
+        client_name: 'ChatGPT',
+        client_uri: 'https://chatgpt.example.test/',
+        grant_types: ['authorization_code', 'refresh_token'],
+        jwks_uri: jwksUri,
+        redirect_uris: [REDIRECT_URI],
+        response_types: ['code'],
+        token_endpoint_auth_method: 'private_key_jwt',
+        token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+        token_endpoint_auth_signing_alg: 'RS256',
+      });
+      /** A client assertion (RFC 7523) for the token endpoint, as ChatGPT signs it. */
+      const assertion = (audience: string) => new SignJWT({})
+        .setProtectedHeader({ alg: 'RS256', kid: 'key-1' })
+        .setIssuer(clientId)
+        .setSubject(clientId)
+        .setAudience(audience)
+        .setIssuedAt()
+        .setExpirationTime('60s')
+        .setJti(randomBytes(16).toString('hex'))
+        .sign(privateKey);
+      return { assertion, clientId };
+    }
+
+    it('is advertised beside dynamic registration', async () => {
+      const discovery = await discover();
+
+      expect(discovery.client_id_metadata_document_supported).toBe(true);
+      expect(discovery.registration_endpoint).toEqual(expect.any(String));
+    });
+
+    it('connects ChatGPT\'s kind of client, which proves itself with a key its document publishes', async () => {
+      const { household } = await householdWithPartner();
+      const cookie = await signInAs(household.appuser);
+      const discovery = await discover();
+      const { assertion, clientId } = await publishChatGptLikeClient();
+      const { challenge, verifier } = pkce();
+      const code = await consent(discovery, clientId, cookie, { challenge });
+      const exchangeWith = async (clientAssertion?: string) => request(app).post(pathOf(discovery.token_endpoint)).type('form').send({
+        client_id: clientId,
+        code,
+        code_verifier: verifier,
+        grant_type: 'authorization_code',
+        redirect_uri: REDIRECT_URI,
+        resource: discovery.resource,
+        ...(clientAssertion ? { client_assertion: clientAssertion, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer' } : {}),
+      });
+
+      // Without the client's signature, or with one for another endpoint, the code buys nothing.
+      expect((await exchangeWith()).status).toBeGreaterThanOrEqual(400);
+      expect((await exchangeWith(await assertion(`${discovery.token_endpoint}/elsewhere`))).status).toBeGreaterThanOrEqual(400);
+      const tokens = await exchangeWith(await assertion(discovery.token_endpoint));
+
+      expect(tokens.status).toBe(200);
+      const names = accountNames(await listAccounts((tokens.body as { access_token: string }).access_token));
+      expect(names).toContain('Joint account');
+      expect(names).not.toContain('Partner private');
+      const listed = await request(app).get('/v1/user/mcp-clients').set('Cookie', cookie).expect(200);
+      expect(listed.body.clients).toEqual([expect.objectContaining({ clientId, name: 'ChatGPT', redirectOrigins: ['https://chatgpt.example.test'] })]);
+    });
+
+    it('connects Claude\'s kind of client, a public one that also lists a grant the server does not offer', async () => {
+      const { household } = await householdWithPartner();
+      const cookie = await signInAs(household.appuser);
+      const discovery = await discover();
+      const clientId = publishClient({
+        client_name: 'Claude',
+        grant_types: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'],
+        redirect_uris: [REDIRECT_URI],
+        response_types: ['code'],
+        token_endpoint_auth_method: 'none',
+      }, 'claude.example.test');
+      const { challenge, verifier } = pkce();
+
+      const code = await consent(discovery, clientId, cookie, { challenge });
+      const tokens = await exchange(discovery, clientId, code, verifier);
+
+      expect(tokens.status).toBe(200);
+      const { access_token: accessToken, refresh_token: refreshToken } = tokens.body as { access_token: string; refresh_token: string };
+      expect((await listAccounts(accessToken)).status).toBe(200);
+      expect((await refresh(discovery, clientId, refreshToken)).status).toBe(200);
+    });
+
+    it('never answers to a redirect that registration would refuse, though the document lists it', async () => {
+      const { household } = await householdWithPartner();
+      const cookie = await signInAs(household.appuser);
+      const discovery = await discover();
+      const redirect = 'evilapp://chatgpt.example.test/oauth/callback';
+      const clientId = publishClient({ client_name: 'ChatGPT', redirect_uris: [redirect], token_endpoint_auth_method: 'none' });
+      const params = (extra: Record<string, string>) => new URLSearchParams({
+        client_id: clientId, code_challenge: pkce().challenge, code_challenge_method: 'S256', redirect_uri: redirect, resource: discovery.resource, response_type: 'code', scope: 'mcp:read offline_access', state: 'state-1', ...extra,
+      });
+
+      for (const extra of [{}, { prompt: 'none' }] as Record<string, string>[]) {
+        const authorize = await request(app).get(`${pathOf(discovery.authorization_endpoint)}?${params(extra).toString()}`).set('Cookie', cookie);
+        const location = authorize.headers['location'] ?? '';
+        expect(location).not.toContain('/oauth/consent');
+        expect(location.startsWith('evilapp:')).toBe(false);
+      }
+    });
+
+    it.each([
+      ['an IP address', `https://${[34, 120, 0, 10].join('.')}/oauth/client.json`],
+      ['a private address', 'https://10.0.0.5/oauth/client.json'],
+      ['another port', 'https://chatgpt.example.test:8443/oauth/client.json'],
+      ['a name on the server\'s own network', 'https://postgres/oauth/client.json'],
+    ])('fetches no document from %s', async (_name, clientId) => {
+      const cookie = await signInAs((await householdWithPartner()).household.appuser);
+      const discovery = await discover();
+      clientHosts.documents.set(clientId, { client_id: clientId, client_name: 'ChatGPT', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' });
+
+      const authorize = await request(app).get(authorizeUrl(discovery, clientId, { challenge: pkce().challenge })).set('Cookie', cookie);
+
+      expect(authorize.headers['location'] ?? '').not.toContain('/oauth/consent');
+      expect(clientHosts.fetched).not.toContain(clientId);
+      expect(await isRegistered(clientId)).toBe(false);
+    });
+
+    it('is stored again from its document when it connects after the prune removed it', async () => {
+      const { household } = await householdWithPartner();
+      const cookie = await signInAs(household.appuser);
+      const discovery = await discover();
+      const clientId = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'claude.example.test');
+      await consent(discovery, clientId, cookie, { challenge: pkce().challenge });
+      await request(app).delete(`/v1/user/mcp-clients/${encodeURIComponent(clientId)}`).set('Cookie', cookie).expect(204);
+      await pruneUnusedMcpOAuthClients(db.em(), new Date(Date.now() + 8 * DAY));
+      expect(await isRegistered(clientId)).toBe(false);
+
+      const { challenge, verifier } = pkce();
+      const code = await consent(discovery, clientId, cookie, { challenge });
+
+      expect((await exchange(discovery, clientId, code, verifier)).status).toBe(200);
+      expect(await isRegistered(clientId)).toBe(true);
+    });
   });
 });

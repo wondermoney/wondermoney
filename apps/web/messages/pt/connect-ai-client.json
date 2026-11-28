@@ -51,6 +51,7 @@
   "oauthConsent": {
     "title": "{client} quer ler as tuas finanças em {instanceName}",
     "title-unnamed": "Um cliente de IA quer ler as tuas finanças em {instanceName}",
+    "client-host": "Identificado por <code>{host}</code>, que publica os dados deste cliente.",
     "signed-in-as": "Sessão iniciada como {email}.",
     "household-title": "O que pode ver",
     "household-alone": "O teu agregado: o que vês na app, incluindo as tuas contas privadas.",

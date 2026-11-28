@@ -1,3 +1,7 @@
+import { isIP } from 'node:net';
+
+import { cimd } from '@better-auth/cimd';
+import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { defineRequestState } from '@better-auth/core/context';
 import { mcp } from '@better-auth/mcp';
 import type { BetterAuthPlugin } from 'better-auth';
@@ -52,6 +56,38 @@ export function isAllowedMcpRedirectUri(uri: unknown): boolean {
   if (url.username || url.password || uri.includes('#')) return false;
   if (url.protocol === 'https:') return url.hostname.length > 0;
   return url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
+}
+
+/**
+ * The longest client ID URL taken: the assistant audit log records the client an MCP call came
+ * through in 255 characters (`assistant_audit_log.oauth_client_id`).
+ */
+const MAX_CLIENT_ID_URL_LENGTH = 255;
+
+/**
+ * Whether the API may fetch `clientId` as a Client ID Metadata Document, the policy checked before
+ * every fetch, beside the checks the CIMD plugin makes itself (an https URL with a path, no
+ * fragment, credentials or dot segments, and a host that is not a private or reserved address).
+ * It keeps the SimpleFIN guard's rules (`services/simplefin/simplefin-url-guard.ts`) for a URL
+ * that came from outside: `https` on the default port, a host name rather than an IP address,
+ * and no credentials. A single-label host (`https://postgres/…`) or a `localhost` name is refused
+ * too, since those name machines on the server's own network. What a name resolves to is checked
+ * by the transport (`@better-auth/cimd/node`) when it connects, not here: it resolves the name
+ * once, refuses it unless every address is public, connects to that address and follows no
+ * redirect, so a name cannot resolve to one address for a check and to another for the request.
+ */
+export function isAllowedMcpClientIdUrl(clientId: string): boolean {
+  if (clientId.length > MAX_CLIENT_ID_URL_LENGTH) return false;
+  let url: URL;
+  try {
+    url = new URL(clientId);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== 'https:' || url.port !== '' || url.username || url.password || url.hash) return false;
+  const host = url.hostname.toLowerCase().replace(/\.$/, '');
+  if (isIP(host.replace(/^\[|\]$/g, '')) !== 0) return false;
+  return host.includes('.') && host !== 'localhost' && !host.endsWith('.localhost');
 }
 
 function refuse(status: 'BAD_REQUEST' | 'FORBIDDEN', body: Record<string, string>): never {
@@ -114,7 +150,7 @@ async function refuseSilentAuthorization(ctx: Parameters<Parameters<typeof creat
     model: 'oauthClient',
     where: [{ field: 'clientId', value: clientId }],
   });
-  if (!client || client.disabled || !isRegisteredRedirect(client.redirectUris, redirectUri)) return;
+  if (!client || client.disabled || !isAllowedMcpRedirectUri(redirectUri) || !isRegisteredRedirect(client.redirectUris, redirectUri)) return;
   const target = new URL(redirectUri);
   target.searchParams.set('error', 'consent_required');
   target.searchParams.set('error_description', 'End-User consent is required');
@@ -134,7 +170,10 @@ async function refuseSilentAuthorization(ctx: Parameters<Parameters<typeof creat
  *   it while the consent page was open, or removes it while the consent is being stored). A
  *   stored consent clears the client's disconnection time (`mcpOAuthClientActivity`).
  * - Registration takes `https` redirects, or `http` on a loopback host, and nothing else
- *   (`isAllowedMcpRedirectUri`), and no DPoP-bound clients.
+ *   (`isAllowedMcpRedirectUri`), and no DPoP-bound clients. A client known by its metadata
+ *   document registers no redirects here, so the same rule holds where the redirect is used: an
+ *   authorization request for any other redirect is refused (`validateRedirectUri` in
+ *   `mcpOAuthPlugins`), and `prompt=none` never answers to one.
  * - Every authorization request shows the consent page (`prompt=consent` is added, and
  *   `prompt=none` answers `consent_required`), even for a client the person allowed before: a
  *   stored consent never issues a code on its own, so the freshness and TOTP check above runs
@@ -292,9 +331,24 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
  * only when `MCP_OAUTH_ENABLED` is on (`services/mcp/mcp-oauth-config.ts`).
  *
  * The policy, beyond the plugin's defaults:
- * - Dynamic client registration (RFC 7591) without authentication, as MCP clients expect, with
- *   `https` or loopback redirects only. A registered client gets nothing by itself: every grant
- *   needs the person's consent, given from a fresh session (and TOTP).
+ * - Two ways for a client to make itself known, neither needing an account, as MCP clients
+ *   expect. Either gets nothing by itself: every grant needs the person's consent, given from a
+ *   fresh session (and TOTP).
+ *   - Dynamic client registration (RFC 7591) without authentication, with `https` or loopback
+ *     redirects only.
+ *   - A Client ID Metadata Document (`@better-auth/cimd`, the MCP 2026-07-28 profile): the client
+ *     ID is an `https` URL the client controls, such as one on chatgpt.com, and the API fetches
+ *     the client's metadata from it. The consent page can then name the host that vouches for
+ *     the client. Those fetches (the document, and the key set a `private_key_jwt` client such
+ *     as ChatGPT names, which must be on the document's own origin) are the one place a client
+ *     makes the API call out. So they go only where `isAllowedMcpClientIdUrl` allows, through
+ *     the plugin's Node transport (resolved once, public addresses only, connected to the
+ *     address it checked, no redirects), with the plugin's limits: 5 seconds and 5 KB a
+ *     document, and a bounded number of fetches a minute, per origin and in all. A document is
+ *     cached for the time its response allows, at most an hour, and a known client keeps
+ *     working through a brief outage of its host, up to an hour after its document was last
+ *     read. The client is stored like a registered one, so the daily prune removes it once
+ *     unused; it is stored again from its document the next time it connects.
  * - Authorization code with PKCE (S256) only, plus refresh tokens, which rotate on every use.
  *   The MCP preset keeps a 30-second overlap in which a retried refresh gets the same response
  *   again (`refreshTokenReuseInterval`), because ChatGPT can send two refreshes at once; past it,
@@ -346,6 +400,18 @@ export function mcpOAuthPlugins(input: McpOAuthPolicyDeps & { appUrl: string }):
       resource: input.resource,
       resourcePrivileges: () => false,
       scopes,
+      // A redirect the registration rule would refuse is never used, whichever way the client
+      // made itself known: a metadata document may list any redirect.
+      validateRedirectUri: (uri, _registered, matchesRegistered) => matchesRegistered && isAllowedMcpRedirectUri(uri),
+    }),
+    cimd({
+      fetchClientMetadataResource,
+      isMetadataDocumentUrlAllowed: (clientId) => isAllowedMcpClientIdUrl(clientId),
+      metadataProfile: 'mcp-2026-07-28',
+      metadataStaleIfError: '1h',
+      onClientCreated: ({ client }) => {
+        logger.info({ clientHost: new URL(client.clientId).host }, 'An MCP OAuth client made itself known by its metadata document');
+      },
     }),
     mcpOAuthPolicy(input),
   ];

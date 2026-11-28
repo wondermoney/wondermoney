@@ -51,6 +51,7 @@
   "oauthConsent": {
     "title": "{client} wants to read your finances on {instanceName}",
     "title-unnamed": "An AI client wants to read your finances on {instanceName}",
+    "client-host": "Identified by <code>{host}</code>, which publishes this client's details.",
     "signed-in-as": "Signed in as {email}.",
     "household-title": "What it can see",
     "household-alone": "Your household: what you see in the app, including your private accounts.",
