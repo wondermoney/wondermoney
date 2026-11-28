@@ -16,6 +16,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 /**
  * The hosts that serve Client ID Metadata Documents and key sets, in place of the CIMD plugin's
  * network transport: each URL answers the JSON stored for it, and every URL fetched is recorded.
+ * A host named `nocache…` lets nothing be cached, so every use of its client fetches again.
  */
 const clientHosts = vi.hoisted(() => ({ documents: new Map<string>(), fetched: [] as string[] }));
 vi.mock('@better-auth/cimd/node', () => ({
@@ -24,7 +25,7 @@ vi.mock('@better-auth/cimd/node', () => ({
     clientHosts.fetched.push(url);
     const document = clientHosts.documents.get(url);
     if (document === undefined) return Promise.reject(new TypeError('getaddrinfo ENOTFOUND'));
-    return Promise.resolve(new Response(JSON.stringify(document), { headers: { 'cache-control': 'public, max-age=300', 'content-type': 'application/json' } }));
+    return Promise.resolve(new Response(JSON.stringify(document), { headers: { 'cache-control': new URL(url).hostname.startsWith('nocache') ? 'no-cache' : 'public, max-age=300', 'content-type': 'application/json' } }));
   },
 }));
 
@@ -781,9 +782,23 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
       const tokens = await exchangeWith(await assertion(discovery.token_endpoint));
 
       expect(tokens.status).toBe(200);
-      const names = accountNames(await listAccounts((tokens.body as { access_token: string }).access_token));
+      const { access_token: accessToken, refresh_token: refreshToken } = tokens.body as { access_token: string; refresh_token: string };
+      const names = accountNames(await listAccounts(accessToken));
       expect(names).toContain('Joint account');
       expect(names).not.toContain('Partner private');
+
+      // A refresh is signed too, and is refused without the signature.
+      const refreshWith = async (token: string, clientAssertion?: string) => request(app).post(pathOf(discovery.token_endpoint)).type('form').send({
+        client_id: clientId,
+        grant_type: 'refresh_token',
+        refresh_token: token,
+        resource: discovery.resource,
+        ...(clientAssertion ? { client_assertion: clientAssertion, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer' } : {}),
+      });
+      expect((await refreshWith(refreshToken)).status).toBeGreaterThanOrEqual(400);
+      const refreshed = await refreshWith(refreshToken, await assertion(discovery.token_endpoint));
+      expect(refreshed.status).toBe(200);
+      expect((await listAccounts((refreshed.body as { access_token: string }).access_token)).status).toBe(200);
       const listed = await request(app).get('/v1/user/mcp-clients').set('Cookie', cookie).expect(200);
       expect(listed.body.clients).toEqual([expect.objectContaining({ clientId, name: 'ChatGPT', redirectOrigins: ['https://chatgpt.example.test'] })]);
     });
@@ -845,6 +860,21 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
       expect(await isRegistered(clientId)).toBe(false);
     });
 
+    it('fetches nothing for a client ID that only an authorization request may bring', async () => {
+      const discovery = await discover();
+      const clientId = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'claude.example.test');
+
+      const token = await request(app).post(pathOf(discovery.token_endpoint)).type('form')
+        .send({ client_id: clientId, code: 'made-up', code_verifier: pkce().verifier, grant_type: 'authorization_code', redirect_uri: REDIRECT_URI });
+      const publicClient = await request(app).get(`/api/auth/oauth2/public-client?client_id=${encodeURIComponent(clientId)}`);
+
+      expect(token.status).toBe(400);
+      expect(token.body).toMatchObject({ error: 'invalid_client' });
+      expect(publicClient.status).toBe(400);
+      expect(clientHosts.fetched).not.toContain(clientId);
+      expect(await isRegistered(clientId)).toBe(false);
+    });
+
     it('is stored again from its document when it connects after the prune removed it', async () => {
       const { household } = await householdWithPartner();
       const cookie = await signInAs(household.appuser);
@@ -860,6 +890,47 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
 
       expect((await exchange(discovery, clientId, code, verifier)).status).toBe(200);
       expect(await isRegistered(clientId)).toBe(true);
+    });
+    // These two spend the CIMD plugin's fetch budget, which the auth instance keeps for a minute:
+    // they come last, so no other test runs out of it.
+    it('spends no fetch on client IDs the API may not fetch, however many arrive', async () => {
+      const discovery = await discover();
+      const refused = Array.from({ length: 130 }, (_, i) => `https://10.0.${i % 8}.${i}/c.json`);
+      for (const clientId of refused) {
+        const authorize = await request(app).get(authorizeUrl(discovery, clientId, { challenge: pkce().challenge }));
+        expect(authorize.status).toBe(400);
+      }
+
+      const clientId = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'claude.example.test');
+      const authorize = await request(app).get(authorizeUrl(discovery, clientId, { challenge: pkce().challenge }));
+
+      expect(String(authorize.headers['location'])).toContain('/oauth/consent');
+      expect(await isRegistered(clientId)).toBe(true);
+      expect(clientHosts.fetched.filter((url) => refused.includes(url))).toEqual([]);
+    });
+
+    it('keeps a connected client refreshing from its stored copy while someone uses up the fetch budget', async () => {
+      const { household } = await householdWithPartner();
+      const cookie = await signInAs(household.appuser);
+      const discovery = await discover();
+      const clientId = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'nocache.claude.example.test');
+      const { challenge, verifier } = pkce();
+      const code = await consent(discovery, clientId, cookie, { challenge });
+      const tokens = (await exchange(discovery, clientId, code, verifier)).body as { refresh_token: string };
+
+      // Anonymous authorization requests for client IDs on hosts that do not resolve, each on an
+      // origin of its own: every one is a fetch the API may make, so together they use up the minute.
+      for (let i = 0; i < 130; i += 1) {
+        await request(app).get(authorizeUrl(discovery, `https://flood-${i}.example.test/c.json`, { challenge: pkce().challenge }));
+      }
+      const newcomer = publishClient({ client_name: 'Claude', redirect_uris: [REDIRECT_URI], token_endpoint_auth_method: 'none' }, 'claude.example.test');
+      await request(app).get(authorizeUrl(discovery, newcomer, { challenge: pkce().challenge }));
+      expect(await isRegistered(newcomer)).toBe(false);
+
+      const refreshed = await refresh(discovery, clientId, tokens.refresh_token);
+
+      expect(refreshed.status).toBe(200);
+      expect((await listAccounts((refreshed.body as { access_token: string }).access_token)).status).toBe(200);
     });
   });
 });

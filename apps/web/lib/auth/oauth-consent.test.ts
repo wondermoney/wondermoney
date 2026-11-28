@@ -25,7 +25,7 @@ test("reads the client, its redirect host and the scopes off a signed authorizat
 });
 
 test("names the host that publishes a client's details when its client ID is a metadata document URL", () => {
-  const query = `client_id=${encodeURIComponent("https://chatgpt.com/oauth/ZoZTx6U8hji2/client.json")}&redirect_uri=${encodeURIComponent("https://chatgpt.com/connector/oauth/x")}&scope=mcp%3Aread&sig=s1`;
+  const query = `client_id=${encodeURIComponent("https://chatgpt.com/oauth/connector-1/client.json")}&redirect_uri=${encodeURIComponent("https://chatgpt.com/connector/oauth/x")}&scope=mcp%3Aread&sig=s1`;
 
   assert.equal(parseOAuthConsentRequest(query)?.clientHost, "chatgpt.com");
   assert.equal(

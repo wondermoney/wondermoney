@@ -7,7 +7,7 @@ const PUBLIC_IP = [34, 120, 0, 10].join('.');
 
 describe('isAllowedMcpClientIdUrl', () => {
   it.each([
-    'https://chatgpt.com/oauth/ZoZTx6U8hji2/client.json',
+    'https://chatgpt.com/oauth/connector-1/client.json',
     'https://claude.ai/oauth/mcp-oauth-client-metadata',
     'https://chatgpt.com:443/oauth/client.json',
     'https://mcp.example.com/client',
@@ -20,6 +20,9 @@ describe('isAllowedMcpClientIdUrl', () => {
     ['another port', 'https://chatgpt.com:8443/oauth/client.json'],
     ['credentials', 'https://user:secret@chatgpt.com/oauth/client.json'],
     ['a fragment', 'https://chatgpt.com/oauth/client.json#x'],
+    ['an empty fragment', 'https://chatgpt.com/oauth/client.json#'],
+    ['a query', 'https://chatgpt.com/oauth/client.json?tenant=1'],
+    ['an empty query', 'https://chatgpt.com/oauth/client.json?'],
     ['a public IPv4 address', `https://${PUBLIC_IP}/client.json`],
     ['a private IPv4 address', 'https://10.0.0.5/client.json'],
     ['loopback', 'https://127.0.0.1/client.json'],
@@ -36,7 +39,7 @@ describe('isAllowedMcpClientIdUrl', () => {
 
 describe('isAllowedMcpRedirectUri', () => {
   it.each([
-    ['https', 'https://chatgpt.com/connector/oauth/ZoZTx6U8hji2', true],
+    ['https', 'https://chatgpt.com/connector/oauth/connector-1', true],
     ['http on a loopback host', 'http://127.0.0.1:8976/callback', true],
     ['http elsewhere', 'http://chatgpt.com/callback', false],
     ['a private-use scheme', 'evilapp://chatgpt.com/oauth/callback', false],

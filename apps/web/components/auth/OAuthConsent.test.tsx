@@ -83,7 +83,7 @@ test("names a website redirect by its https origin", async () => {
 
 test("names the host that publishes the details of a client known by its metadata document", async () => {
   renderConsent("https://chatgpt.com/connector/oauth/x", {
-    clientId: "https://chatgpt.com/oauth/ZoZTx6U8hji2/client.json",
+    clientId: "https://chatgpt.com/oauth/connector-1/client.json",
   });
 
   await screen.findByText(/ChatGPT wants to read/);
