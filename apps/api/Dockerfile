@@ -159,6 +159,12 @@ ENV DEPLOY_ENV=${DEPLOY_ENV}
 # The app refuses to start without NODE_ENV and PORT; deployments may still override them.
 ENV NODE_ENV=production
 ENV PORT=3001
+# libuv's thread pool runs DNS lookups beside file access, compression and password hashing
+# (scrypt), four threads by default. The MCP OAuth metadata-document fetch keeps up to 16
+# lookups of client-supplied host names outstanding, and a lookup a name server never answers
+# holds its thread even after the request gives up, so the pool is sized to leave room for the
+# rest. Deployments may still override it.
+ENV UV_THREADPOOL_SIZE=24
 
 EXPOSE 3001
 
