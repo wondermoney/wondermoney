@@ -81,20 +81,23 @@ test("names a website redirect by its https origin", async () => {
   assert.equal(screen.queryByText(/an app on this device/), null);
 });
 
-test("names the host that publishes the details of a client known by its metadata document", async () => {
+test("heads a client known by its metadata document with the host that publishes it, not the name it chose", async () => {
+  // The document calls itself "ChatGPT", but it is published on another site.
   renderConsent("https://chatgpt.com/connector/oauth/x", {
-    clientId: "https://chatgpt.com/oauth/connector-1/client.json",
+    clientId: "https://evil.example.test/oauth/client.json",
   });
 
-  await screen.findByText(/ChatGPT wants to read/);
-  assert.ok(screen.getByText("chatgpt.com"));
+  await screen.findByText(/It calls itself ChatGPT/);
+  const heading = screen.getByRole("heading", { level: 1 });
+  assert.match(heading.textContent ?? "", /^evil\.example\.test wants to read/);
+  assert.doesNotMatch(heading.textContent ?? "", /ChatGPT/);
 });
 
-test("names no publishing host for a client that registered itself", async () => {
+test("heads a client that registered itself with the name it declared", async () => {
   renderConsent("https://chatgpt.com/connector/oauth/x");
 
-  await screen.findByText(/ChatGPT wants to read/);
-  assert.equal(screen.queryByText("chatgpt.com"), null);
+  await screen.findByText(/^ChatGPT wants to read/);
+  assert.equal(screen.queryByText(/It calls itself/), null);
 });
 
 test("calls a custom-scheme redirect an app on this device, with a warning, never by the host it names", async () => {

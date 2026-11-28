@@ -55,11 +55,14 @@ function otherMemberNames(
 }
 
 /**
- * The OAuth consent screen for the MCP server: which client asks (and, for a client known by its
- * metadata document, the host that publishes its details), where it sends the person back (a website by its `https` origin, anything else as an app on this device, with a
+ * The OAuth consent screen for the MCP server: which client asks, where it sends the person back (a website by its `https` origin, anything else as an app on this device, with a
  * warning), what it may read (the household, and that it sees what the person sees), and that it
  * changes nothing. Allowing is a sensitive action: it needs a sign-in from the last day and, with
  * two-factor on, the authenticator code. Allow and Cancel both hand the browser back to the client.
+ *
+ * A client known by its metadata document is named in the heading by the host that publishes its
+ * details (`chatgpt.com`), the one thing about it the server checked, with its self-declared name
+ * below as just that: a document on evil.example that calls itself "ChatGPT" is headed evil.example.
  */
 export function OAuthConsent({
   request,
@@ -158,16 +161,15 @@ export function OAuthConsent({
   return (
     <>
       <h1 className="text-foreground mt-8 text-2xl leading-9 font-bold tracking-tight">
-        {clientName
-          ? t("title", { client: clientName, instanceName })
-          : t("title-unnamed", { instanceName })}
+        {request.clientHost
+          ? t("title-host", { host: request.clientHost, instanceName })
+          : clientName
+            ? t("title", { client: clientName, instanceName })
+            : t("title-unnamed", { instanceName })}
       </h1>
-      {request.clientHost ? (
+      {request.clientHost && clientName ? (
         <Text variant="mutedText" className="mt-2 text-sm leading-6">
-          {t.rich("client-host", {
-            host: request.clientHost,
-            code: (chunks) => <code className="font-mono">{chunks}</code>,
-          })}
+          {t("client-host", { client: clientName })}
         </Text>
       ) : null}
       {signedInEmail ? (
