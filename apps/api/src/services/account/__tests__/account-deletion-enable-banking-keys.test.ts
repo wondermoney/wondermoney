@@ -2,14 +2,19 @@ import { randomUUID } from 'node:crypto';
 
 import { describe, expect, it, vi } from 'vitest';
 
+vi.hoisted(() => {
+  process.env['CREDENTIAL_ENCRYPTION_KEY_V1'] = Buffer.alloc(32, 7).toString('base64');
+});
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
-import { type TestDatabase, useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { DI } from '@app/database/di';
 import { Appuser } from '@entity/Appuser';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential, EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
+import { EnableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
 import { purgeRetiredEnableBankingKeys } from '@service/privacy/retention-purge.service';
 
 import { deleteWonderMoneyAccount } from '../account-deletion.service';
@@ -49,8 +54,9 @@ describe('deleting an account retires that person\'s Enable Banking keys', () =>
     await em.flush();
   }
 
-  async function deleteAccountOf(database: TestDatabase, member: Appuser) {
-    const appuser = await database.em().findOneOrFail(Appuser, { appuserKey: member.appuserKey });
+  /** As a request does: the person is loaded through `DI.em`, whose transaction the deletion runs in. */
+  async function deleteAccountOf(member: Appuser) {
+    const appuser = await DI.em.findOneOrFail(Appuser, { appuserKey: member.appuserKey });
     await deleteWonderMoneyAccount(appuser, { adminEmail: vi.fn(), authAdmin: { deleteUser: vi.fn() }, now: deletedAt, sentry: { captureException: vi.fn() } });
   }
 
@@ -65,8 +71,9 @@ describe('deleting an account retires that person\'s Enable Banking keys', () =>
     const ownerKey = await key(household.appuser);
     await connectedWith(household, household.appuser, ownerKey);
 
-    await deleteAccountOf(db, member);
+    await deleteAccountOf(member);
 
+    expect((await db.em().findOneOrFail(Appuser, { appuserKey: member.appuserKey })).deletedAt).toEqual(deletedAt);
     const afterDeletion = await keys();
     expect(afterDeletion.get(memberKey.enableBankingCredentialKey)?.deletedAt).toEqual(deletedAt);
     expect(afterDeletion.has(memberPending.enableBankingCredentialKey)).toBe(false);
@@ -79,5 +86,20 @@ describe('deleting an account retires that person\'s Enable Banking keys', () =>
     const later = await keys();
     expect(later.has(memberKey.enableBankingCredentialKey)).toBe(false);
     expect(later.get(ownerKey.enableBankingCredentialKey)?.deletedAt ?? null).toBeNull();
+  });
+  it('refuses a key that a request still holding the deleted account tries to add or activate', async () => {
+    const household = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), household);
+    const pending = await key(member, EnableBankingCredentialStatus.PENDING);
+    // The request loaded the person before the deletion committed.
+    const stale = await db.em().fork().findOneOrFail(Appuser, { appuserKey: member.appuserKey });
+
+    await deleteAccountOf(member);
+
+    const service = () => new EnableBankingCredentialService(db.em().fork());
+    await expect(service().createPendingCredential({ appuser: stale })).rejects.toThrow('User not found');
+    await expect(service().saveValidatedCredential({ applicationId: randomUUID(), appuser: stale, privateKeyPem: 'pem' })).rejects.toThrow('User not found');
+    await expect(service().activatePendingCredential(pending, randomUUID())).rejects.toThrow('User not found');
+    expect([...(await keys()).values()].filter((row) => row.appuserKey.appuserKey === member.appuserKey)).toEqual([]);
   });
 });

@@ -87,4 +87,30 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('Enable Banking credential writ
 
     expect(await activeRowsOf(appuserKey)).toHaveLength(1);
   });
+  it('refuses a create, activate or paste that waited for the lock while the account was deleted', async () => {
+    const household = await seedHousehold(db.em());
+    const { appuserKey } = household.appuser;
+    await serviceOn().createPendingCredential({ appuser: household.appuser });
+    const pending = await serviceOn().getLivePendingCredential(appuserKey);
+    if (!pending) throw new Error('no pending credential');
+    const pasted = await generateEnableBankingKeyPair();
+    const keysBefore = (await db.orm.em.fork().find(EnableBankingCredential, { appuserKey: { appuserKey } })).map((row) => [row.enableBankingCredentialKey, row.status]);
+
+    // Each write was already past sign-in when the deletion took the lock; it commits while they wait.
+    const deletion = db.orm.em.fork();
+    await deletion.begin();
+    await deletion.findOneOrFail(Appuser, { appuserKey }, { fields: ['appuserKey'], lockMode: LockMode.PESSIMISTIC_WRITE });
+    const writes = Promise.allSettled([
+      serviceOn().createPendingCredential({ appuser: household.appuser }),
+      serviceOn().activatePendingCredential(pending, APPLICATION_ID),
+      serviceOn().saveValidatedCredential({ applicationId: PASTED_APPLICATION_ID, appuser: household.appuser, privateKeyPem: pasted.privateKeyPem }),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, BLOCKED_FOR_MS));
+    await deletion.getConnection().execute('update appuser set deleted_at = now(), record_active = false where appuser_key = ?', [appuserKey], 'run', deletion.getTransactionContext());
+    await deletion.commit();
+
+    for (const outcome of await writes) expect(outcome).toMatchObject({ reason: expect.objectContaining({ message: 'User not found' }), status: 'rejected' });
+    const keysAfter = (await db.orm.em.fork().find(EnableBankingCredential, { appuserKey: { appuserKey } })).map((row) => [row.enableBankingCredentialKey, row.status]);
+    expect(keysAfter).toEqual(keysBefore);
+  });
 });
