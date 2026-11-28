@@ -251,8 +251,7 @@ export class EnableBankingCredentialService {
   async deleteForAppuser(appuserKey: number): Promise<void> {
     await this.em.transactional(async (tx) => {
       await lockAppuser(tx, appuserKey);
-      await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuserKey), status: EnableBankingCredentialStatus.PENDING });
-      await retireCurrentRows(tx, appuserKey, new Date());
+      await retireEnableBankingCredentialsOf(tx, appuserKey, new Date());
     });
   }
 
@@ -364,6 +363,17 @@ function decryptPrivateKey(credential: EnableBankingCredential): string {
  */
 async function lockAppuser(em: EntityManager, appuserKey: number): Promise<void> {
   await em.findOneOrFail(Appuser, { appuserKey }, { fields: ['appuserKey'], lockMode: LockMode.PESSIMISTIC_WRITE });
+}
+
+/**
+ * Removes every credential of the person, as {@link EnableBankingCredentialService.deleteForAppuser}
+ * does, inside the caller's transaction, which must already hold the person's `appuser` row lock:
+ * a pending one is deleted, the others are retired at `now`. The retention purge deletes a retired
+ * one 30 days on (`purgeRetiredEnableBankingKeys`). Account deletion runs it for the deleted person.
+ */
+export async function retireEnableBankingCredentialsOf(tx: EntityManager, appuserKey: number, now: Date): Promise<void> {
+  await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuserKey), status: EnableBankingCredentialStatus.PENDING });
+  await retireCurrentRows(tx, appuserKey, now);
 }
 
 function pendingCredentialMissing(): ConflictError {

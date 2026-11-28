@@ -19,7 +19,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | Step | Deleted | 30 days after |
  * |---|---|---|
  * | `deletedAccounts` | a dissolved household's records, the anonymised account record | the account deletion |
- * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted |
+ * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted, and its last connection ended |
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
  * | `pushClaims` | push notification dedupe rows | they were written |
@@ -232,13 +232,14 @@ export async function purgeBankSyncAlertDeliveries(em: EntityManager, now: Date)
 
 /**
  * Retired Enable Banking keys (encrypted), 30 days after they were removed (`deleted_at`) or their
- * owner's account was deleted. A key a live bank connection was made with is kept while that
- * connection is: Enable Banking ties the connection's session to the application the key signs
- * for, so deleting it would stop the connection syncing. The connections already ended that still
- * point at it lose the reference. A pending key lapses after 7 days on its own
- * (`purgeLapsedPendingCredentials`).
+ * owner's account was deleted, or 30 days after the last bank connection made with them ended,
+ * whichever is later. A key a live bank connection was made with is kept while that connection is:
+ * Enable Banking ties the connection's session to the application the key signs for, so deleting
+ * it would stop the connection syncing. The ended connections that still point at it lose the
+ * reference. A pending key lapses after 7 days on its own (`purgeLapsedPendingCredentials`).
  */
 export async function purgeRetiredEnableBankingKeys(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+  const cutoff = retentionCutoff(now);
   let deleted = 0;
   for (let batch = 0; batch < limits.maxBatches; batch += 1) {
     const count = await em.fork().transactional(async (tx) => {
@@ -249,10 +250,11 @@ export async function purgeRetiredEnableBankingKeys(em: EntityManager, now: Date
            from enable_banking_credential c join appuser a on a.appuser_key = c.appuser_key
           where c.status <> 'pending' and coalesce(c.deleted_at, a.deleted_at) < ?
             and not exists (select 1 from enable_banking_connection x
-                             where x.enable_banking_credential_key = c.enable_banking_credential_key and x.deleted_at is null)
+                             where x.enable_banking_credential_key = c.enable_banking_credential_key
+                               and (x.deleted_at is null or x.deleted_at >= ?))
           order by c.enable_banking_credential_key
           limit ? for update of c skip locked`,
-        [retentionCutoff(now), limits.batchSize],
+        [cutoff, cutoff, limits.batchSize],
         'all',
         context,
       )).map((row) => row.key);

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   aiCapabilities: vi.fn(),
   completeJson: vi.fn(),
+  convertPDFToImage: vi.fn(),
   createTransaction: vi.fn(),
   findOne: vi.fn(),
   flush: vi.fn().mockResolvedValue(undefined),
@@ -45,6 +46,8 @@ vi.mock('@service/storage/s3', () => ({
   },
 }));
 
+vi.mock('@utils/documents', () => ({ convertPDFToImage: mocks.convertPDFToImage }));
+
 vi.mock('@service/ai/ai-provider', () => ({ aiCapabilities: mocks.aiCapabilities }));
 
 vi.mock('@service/ai/complete-json', () => ({
@@ -58,6 +61,8 @@ vi.mock('@service/transaction/transaction-creation.service', () => ({
 vi.mock('@service/transaction/transaction-attachment.service', () => ({
   linkReceiptAttachment: mocks.linkReceiptAttachment,
 }));
+
+import { TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 
 import { confirmTransactionOCRImportAndCreateTransaction, createTransactionOCRImport } from '../ocr';
 
@@ -128,6 +133,22 @@ describe('createTransactionOCRImport', () => {
     expect(mocks.uploadFile).not.toHaveBeenCalled();
     expect(mocks.completeJson).toHaveBeenCalled();
     expect((mocks.persist.mock.calls[0]?.[0] as { fileUrl?: string }).fileUrl).toBe('');
+  });
+
+  // The retention purge finds a stored receipt through its import record; without one the file stays forever.
+  it('records a failed import for a stored PDF it cannot read, so the file is deleted with the record', async () => {
+    mocks.convertPDFToImage.mockRejectedValue(new Error('not a PDF'));
+    const req = { file: { buffer: Buffer.from('%PDF'), mimetype: 'application/pdf' }, user: { appuserKey: 1 } } as unknown as Request;
+    const next = vi.fn() as NextFunction;
+
+    await createTransactionOCRImport(req, makeResponse(), next);
+
+    expect(mocks.uploadFile).toHaveBeenCalledTimes(1);
+    expect(mocks.completeJson).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 500 }));
+    const persisted = mocks.persist.mock.calls[0]?.[0] as undefined | { fileKey?: string; status?: string; tenantKey?: number };
+    expect(persisted).toMatchObject({ status: TransactionOCRImportStatus.FAILED, tenantKey: 42 });
+    expect(persisted?.fileKey).toMatch(/^wmocr\/transaction_ocr_ext-user-1\.\d+\.pdf$/);
   });
 });
 

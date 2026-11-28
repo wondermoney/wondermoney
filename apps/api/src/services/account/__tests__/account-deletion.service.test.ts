@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   loggerError: vi.fn(),
   loggerInfo: vi.fn(),
   nativeDelete: vi.fn(),
+  nativeUpdate: vi.fn(),
   persist: vi.fn(),
   sendAccountDeletedEmail: vi.fn(),
   transactional: vi.fn(),

@@ -180,6 +180,10 @@ export async function createTransactionOCRImport(req: Request, res: Response, ne
       images = await convertPDFToImage(`data:application/pdf;base64,${file.buffer.toString('base64')}`);
       mimetype = 'image/png';
     } catch (err) {
+      // The file is already stored: its import record is how the retention purge finds and deletes it.
+      transactionOCRImport.status = TransactionOCRImportStatus.FAILED;
+      transactionOCRImport.tokensSpent = 0;
+      await DI.em.persist(transactionOCRImport).flush();
       next(new InternalServerError(`Error transforming PDF file into images. Error: ${err}`));
       return;
     }
