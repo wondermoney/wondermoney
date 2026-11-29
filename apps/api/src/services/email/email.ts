@@ -146,10 +146,20 @@ function classifyRenderedOutcome(result: CreateEmailResponse): RenderedEmailOutc
     const status = error.statusCode;
     if (status == null) return { type: 'unknown' };
     if (status === 429 || status >= 500) return { errorCode: error.name, retryable: true, type: 'rejected' };
-    if (status >= 400) return { errorCode: error.name, retryable: false, type: 'rejected' };
+    if (status >= 400) return { errorCode: error.name, ...(isRecipientRejection(error) ? { recipient: true } : {}), retryable: false, type: 'rejected' };
     return { type: 'unknown' };
   }
   return data?.id ? { providerMessageIds: [data.id], type: 'accepted' } : { type: 'unknown' };
+}
+
+/**
+ * Resend refuses a bad recipient with a 422 `validation_error` whose message names the `to`
+ * field. Resend has no code of its own for it, so the message is read; should its wording change,
+ * the rejection reads as a setup failure and is retried, the safe side. The message is typed but
+ * not guaranteed: an error body without one is not a recipient rejection.
+ */
+function isRecipientRejection(error: { message?: string; name: string; statusCode: null | number }): boolean {
+  return error.statusCode === 422 && error.name === 'validation_error' && typeof error.message === 'string' && error.message.includes('`to`');
 }
 
 function validateRenderedInput(input: RenderedEmailInput) {
@@ -380,7 +390,7 @@ const API_TOKEN_EXPIRY_COPY = {
 /** Seven-day warning that a personal API token is about to expire. */
 export function sendApiTokenExpiryEmail(
   to: { email: string; name?: string },
-  data: { expiresAt: Date; language: LANGUAGE; tokenName: string },
+  data: { expiresAt: Date; idempotencyKey?: string; language: LANGUAGE; tokenName: string },
 ) {
   const brand = instanceName();
   const copy = API_TOKEN_EXPIRY_COPY[copyLang(data.language)];
@@ -390,6 +400,7 @@ export function sendApiTokenExpiryEmail(
   return sendRenderedEmail({
     headers: {},
     html: copy.body(escapeHtml(name), tokenName, expiresOn, escapeHtml(brand)),
+    ...(data.idempotencyKey ? { idempotencyKey: data.idempotencyKey } : {}),
     subject: copy.subject(brand),
     text: copy.text(name, data.tokenName, expiresOn, brand),
     to,

@@ -118,6 +118,9 @@ describe('rendered Resend boundary', () => {
     [{ data: null, error: { message: 'x', name: 'internal_server_error', statusCode: 500 } }, { errorCode: 'internal_server_error', retryable: true, type: 'rejected' }],
     [{ data: null, error: { message: 'x', name: 'validation_error', statusCode: 422 } }, { errorCode: 'validation_error', retryable: false, type: 'rejected' }],
     [{ data: null, error: { message: 'x', name: 'invalid_from_address', statusCode: 403 } }, { errorCode: 'invalid_from_address', retryable: false, type: 'rejected' }],
+    [{ data: null, error: { message: 'Invalid `to` field. The email address needs to follow the `email@example.com` format.', name: 'validation_error', statusCode: 422 } }, { errorCode: 'validation_error', recipient: true, retryable: false, type: 'rejected' }],
+    [{ data: null, error: { message: 'API key is invalid', name: 'invalid_api_key', statusCode: 403 } }, { errorCode: 'invalid_api_key', retryable: false, type: 'rejected' }],
+    [{ data: null, error: { message: 'Missing API key in the authorization header.', name: 'missing_api_key', statusCode: 401 } }, { errorCode: 'missing_api_key', retryable: false, type: 'rejected' }],
     [{ data: null, error: { message: 'Unable to fetch data.', name: 'application_error', statusCode: null } }, { type: 'unknown' }],
   ])('classifies Resend error responses', async (response, expected) => {
     resendSendMock.mockResolvedValue(response);
@@ -135,6 +138,13 @@ describe('rendered Resend boundary', () => {
     const { sendRenderedEmail } = await loadModule('test');
     await expect(sendRenderedEmail({ headers: { test: 'set' }, html: 'h', subject: 's', text: 't', to: { email: 'u@example.com' } })).resolves.toEqual({ type: 'intercepted' });
     expect(resendSendMock).not.toHaveBeenCalled();
+  });
+
+  it('hands the API token reminder idempotency key to Resend, so a retried reminder is not sent twice', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'x' }, error: null });
+    const { sendApiTokenExpiryEmail } = await loadModule('production');
+    await sendApiTokenExpiryEmail({ email: 'u@example.com' }, { expiresAt: new Date('2026-11-20T10:00:00Z'), idempotencyKey: 'api-token-expiry:7:2026-11-20T10:00:00.000Z', language: 'EN', tokenName: 'Dashboard' });
+    expect(resendSendMock.mock.calls[0]?.[1]).toMatchObject({ idempotencyKey: 'api-token-expiry:7:2026-11-20T10:00:00.000Z' });
   });
 });
 

@@ -261,6 +261,20 @@ describe('BankRecoveryService', () => {
     expect(h.delivery.status).toBe(status);
   });
 
+  it('records an intercepted send as failed, not sent, and never claims it again', async () => {
+    const h = harness({ delivery: { attemptCount: 1, claimToken: 'token', status: BankRecoveryDeliveryStatus.CLAIMED } });
+    const send = vi.fn(async () => ({ code: 'intercepted', type: 'pre_acceptance_permanent' as const }));
+
+    await expect(h.service.sendClaim({ claimToken: 'token', deliveryKey: 3, send, timeoutMs: 1000 }))
+      .resolves.toMatchObject({ shouldRetry: false });
+
+    expect(h.delivery).toMatchObject({ completedAt: NOW, outcomeCode: 'intercepted', status: BankRecoveryDeliveryStatus.FAILED });
+    expect(h.delivery.sentAt).toBeUndefined();
+    expect(h.delivery.providerMessageId).toBeUndefined();
+    await expect(h.service.claim(3, 'job-2', 60_000)).resolves.toBeNull();
+    expect(h.delivery.status).toBe(BankRecoveryDeliveryStatus.FAILED);
+  });
+
   it('has no public split-send or accepted-evidence fabrication methods', () => {
     expect(BankRecoveryService.prototype).not.toHaveProperty('ensureIntent');
     expect(BankRecoveryService.prototype).not.toHaveProperty('releasePreAcceptanceRetry');

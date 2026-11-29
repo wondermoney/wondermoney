@@ -76,6 +76,10 @@ describe('API token expiry reminder job', () => {
   it.each([
     ['a retryable rejection', () => Promise.resolve({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' })],
     ['an unknown outcome', () => Promise.resolve({ type: 'unknown' })],
+    // Server setup failures are not the recipient's fault: a fixed key or domain sends it.
+    ['a Resend 401 (missing API key)', () => Promise.resolve({ errorCode: 'missing_api_key', retryable: false, type: 'rejected' })],
+    ['a Resend 403 (invalid API key or unverified domain)', () => Promise.resolve({ errorCode: 'invalid_api_key', retryable: false, type: 'rejected' })],
+    ['an SMTP 535 (authentication failed)', () => Promise.resolve({ errorCode: 'smtp_535', retryable: false, type: 'rejected' })],
     ['a thrown send', () => Promise.reject(new Error('render failed'))],
   ])('leaves the reminder unsent after %s and sends it on a later run', async (_label, failedSend) => {
     await tokenExpiringIn(5);
@@ -89,9 +93,12 @@ describe('API token expiry reminder job', () => {
     expect((await storedToken()).reminderSentAt?.getTime()).toBe(NOW.getTime());
   });
 
-  it('records a permanent rejection and does not retry it', async () => {
+  it.each([
+    ['Resend refusing the address', { errorCode: 'validation_error', recipient: true, retryable: false, type: 'rejected' }],
+    ['SMTP 550 (no such mailbox)', { errorCode: 'smtp_550', recipient: true, retryable: false, type: 'rejected' }],
+  ])('records a refused recipient (%s) and does not retry it', async (_label, outcome) => {
     await tokenExpiringIn(5);
-    const rejected = vi.fn().mockResolvedValue({ errorCode: 'validation_error', retryable: false, type: 'rejected' });
+    const rejected = vi.fn().mockResolvedValue(outcome);
 
     await expect(run(rejected)).resolves.toMatchObject({ rejected: 1, sent: 0 });
     const stored = await storedToken();
@@ -101,6 +108,15 @@ describe('API token expiry reminder job', () => {
     const later = vi.fn().mockResolvedValue({ providerMessageIds: ['m-1'], type: 'accepted' });
     await expect(run(later)).resolves.toMatchObject({ scanned: 0, sent: 0 });
     expect(later).not.toHaveBeenCalled();
+  });
+
+  it('sends each reminder with an idempotency key for that token and expiry', async () => {
+    const { apiToken } = await tokenExpiringIn(5);
+    const sendEmail = vi.fn().mockResolvedValue({ providerMessageIds: ['m-1'], type: 'accepted' });
+
+    await run(sendEmail);
+
+    expect(sendEmail.mock.calls[0]?.[1]).toMatchObject({ idempotencyKey: `api-token-expiry:${apiToken.apiTokenKey}:${inDays(5).toISOString()}` });
   });
 
   it('does not mark an intercepted reminder as sent', async () => {

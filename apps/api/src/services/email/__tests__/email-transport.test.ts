@@ -84,4 +84,17 @@ describe('sendWithTransport', () => {
     mocked.sendMail.mockRejectedValue(Object.assign(new Error('smtp failure'), error));
     await expect(sendWithTransport(message, {}, { SMTP_HOST: 'smtp.example.com' })).resolves.toMatchObject(outcome);
   });
+
+  it.each([
+    [550, true],
+    [551, true],
+    [553, true],
+    [530, false],
+    [535, false],
+    [554, false],
+  ])('marks SMTP %i as a refused recipient only when it is one: %s', async (responseCode, recipient) => {
+    mocked.sendMail.mockRejectedValue(Object.assign(new Error('smtp failure'), { responseCode }));
+    const outcome = await sendWithTransport(message, {}, { SMTP_HOST: 'smtp.example.com' });
+    expect(outcome.type === 'rejected' && outcome.recipient === true).toBe(recipient);
+  });
 });

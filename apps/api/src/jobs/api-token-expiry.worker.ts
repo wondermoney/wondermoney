@@ -28,9 +28,13 @@ interface ApiTokenExpiryDeps {
  * failure skips the ones already sent. By outcome:
  *
  * - accepted: `reminderSentAt` is set.
- * - rejected permanently (a bad address): `reminderRejectedAt` is set, and it is not retried.
- * - rejected as retryable, unknown, or a thrown send: nothing is recorded, so the job's own
- *   retry and the next daily run send it again. Such a failure fails the job.
+ * - the recipient refused (a bad address, a missing mailbox): `reminderRejectedAt` is set, and
+ *   it is not retried.
+ * - any other rejection, permanent ones included (a bad API key, an unverified domain, SMTP
+ *   authentication: the server's setup, which the operator can fix), an unknown outcome, or a
+ *   thrown send: nothing is recorded, so the job's own retry and the next daily run send it
+ *   again, until the token expires. Such a failure fails the job. The idempotency key per token
+ *   and expiry lets Resend drop a repeat of a reminder it already accepted.
  * - intercepted (outside production): nothing is recorded; nothing was sent.
  *
  * With no email provider configured (`EMAIL_DRIVER=log` or nothing set) the job does nothing:
@@ -74,7 +78,12 @@ export const handleApiTokenExpiryReminderJob = async (
     try {
       outcome = await sendEmail(
         { email: appuser.emailAddress, name: [appuser.firstName, appuser.lastName].filter(Boolean).join(' ') || undefined },
-        { expiresAt: apiToken.expiresAt, language: appuser.language, tokenName: apiToken.name },
+        {
+          expiresAt: apiToken.expiresAt,
+          idempotencyKey: `api-token-expiry:${apiToken.apiTokenKey}:${apiToken.expiresAt.toISOString()}`,
+          language: appuser.language,
+          tokenName: apiToken.name,
+        },
       );
     } catch (error) {
       failed += 1;
@@ -86,10 +95,10 @@ export const handleApiTokenExpiryReminderJob = async (
       sent += 1;
     } else if (outcome.type === 'intercepted') {
       intercepted += 1;
-    } else if (outcome.type === 'rejected' && !outcome.retryable) {
+    } else if (outcome.type === 'rejected' && outcome.recipient) {
       apiToken.reminderRejectedAt = now;
       rejected += 1;
-      log.warn({ apiTokenKey: apiToken.apiTokenKey, errorCode: outcome.errorCode, jobId: job.id }, 'API token expiry reminder permanently rejected; it will not be retried');
+      log.warn({ apiTokenKey: apiToken.apiTokenKey, errorCode: outcome.errorCode, jobId: job.id }, 'API token expiry reminder refused for its recipient; it will not be retried');
     } else {
       failed += 1;
       log.warn(
