@@ -39,15 +39,15 @@ export class Appuser extends Base {
   @Property({ columnType: 'timestamptz', nullable: true })
   analyticsObjectedAt?: Date | null;
 
+  @PrimaryKey()
+  @Unique({ name: 'appuser_appuserkey_uindex' })
+  appuserKey!: number;
+
   /**
    * When the person turned crash reports off (Settings → Privacy): the web and mobile apps then
    * send no Sentry report while they are signed in, and remember it on the device after they sign
    * out. Null while they have not. The server's own error reports are not affected.
    */
-  @PrimaryKey()
-  @Unique({ name: 'appuser_appuserkey_uindex' })
-  appuserKey!: number;
-
   @Property({ columnType: 'timestamptz', nullable: true })
   crashReportsObjectedAt?: Date | null;
 

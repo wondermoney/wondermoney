@@ -9,13 +9,17 @@ import { Switch } from "@/components/ui/switch";
 import { Heading, Text } from "@/components/ui/Typography";
 import {
   type AnalyticsConsent,
+  clearUnsaved,
+  markUnsaved,
   setAnalyticsConsent,
   setCrashReportsConsent,
   setGoogleTagsConsent,
+  type TelemetrySwitch,
   useAnalyticsConsent,
   useCrashReportsConsent,
   useGoogleTagsConsent,
 } from "@/lib/analytics/consent";
+import { useTelemetryHold } from "@/lib/analytics/telemetry-hold";
 import {
   type ServiceAnalyticsUpdate,
   useServiceAnalytics,
@@ -36,7 +40,9 @@ type Choice = Exclude<AnalyticsConsent, null>;
  * and Google Tag Manager, off until they turn it on. The first two are saved on the account
  * (`PUT /v1/user/me/service-analytics`), so they follow the person to every browser and the mobile
  * app, and in this browser at once (`lib/analytics/consent.ts`), so nothing more is sent while the
- * save is on its way. Google Tag Manager is a choice for this browser only. Each switch shows only
+ * save is on its way. A failed save of "off" keeps it off here and shows the error; a failed "on"
+ * goes back to off. The shared demo account cannot save, so its switches are this browser's only.
+ * Google Tag Manager is a choice for this browser only. Each switch shows only
  * where it does something: analytics on a server that records service events or a build with
  * PostHog, crash reports with a Sentry DSN, Google Tag Manager with a container.
  */
@@ -47,6 +53,7 @@ export default function AnalyticsSettings() {
   const analytics = useAnalyticsConsent();
   const crashReports = useCrashReportsConsent();
   const googleTags = useGoogleTagsConsent();
+  const demo = useTelemetryHold()?.demo ?? false;
 
   const showsAnalytics =
     isAnalyticsEnabled() || preferences.data?.available === true;
@@ -67,15 +74,24 @@ export default function AnalyticsSettings() {
   };
 
   const saveOnAccount = (
+    which: TelemetrySwitch,
     next: boolean,
-    previous: AnalyticsConsent,
     setLocal: (value: Choice) => void,
     body: ServiceAnalyticsUpdate,
     onSettled?: () => void,
   ) => {
     setLocal(next ? "granted" : "denied");
+    if (demo) {
+      onSettled?.();
+      return;
+    }
+    if (!next) markUnsaved(which);
     update.mutate(body, {
-      onError: () => setLocal(previous ?? "granted"),
+      onSuccess: () => clearUnsaved(which),
+      // Off stays off here whatever happened to the save; a failed "on" goes back.
+      onError: () => {
+        if (next) setLocal("denied");
+      },
       onSettled,
     });
   };
@@ -125,8 +141,8 @@ export default function AnalyticsSettings() {
                 disabled={update.isPending}
                 onCheckedChange={(next) =>
                   saveOnAccount(
+                    "analytics",
                     next,
-                    analytics,
                     setAnalyticsConsent,
                     { enabled: next },
                     next ? undefined : unloadGoogleTags,
@@ -142,7 +158,7 @@ export default function AnalyticsSettings() {
                 checked={crashReports === "granted"}
                 disabled={update.isPending}
                 onCheckedChange={(next) =>
-                  saveOnAccount(next, crashReports, setCrashReportsConsent, {
+                  saveOnAccount("crashReports", next, setCrashReportsConsent, {
                     crashReportsEnabled: next,
                   })
                 }

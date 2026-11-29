@@ -20,6 +20,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 1, apiClient: { read: mockRead, write: mockWrite } } }),
 }))
 
+const mockDemo = { value: false as boolean | undefined }
+jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => mockDemo.value }))
+
 const mockInstalled = { analytics: true, errorReporting: true }
 jest.mock('@/lib/telemetry/analytics', () => ({ isAnalyticsInstalled: () => mockInstalled.analytics }))
 jest.mock('@/lib/telemetry/error-reporting', () => ({ isErrorReportingInstalled: () => mockInstalled.errorReporting }))
@@ -54,6 +57,7 @@ describe('Settings › Privacy', () => {
     mockRead.mockReset()
     mockWrite.mockReset()
     Object.assign(mockInstalled, { analytics: true, errorReporting: true })
+    mockDemo.value = false
   })
 
   it('shows both switches on by default, and saves turning analytics off on the account and the device', async () => {
@@ -86,7 +90,8 @@ describe('Settings › Privacy', () => {
     expect(mockStore.get('wondermoney.crash-reports')).toBe('off')
   })
 
-  it('puts the switch and the device back when the save fails', async () => {
+  // Offline, a server error or a refusal: what the person turned off stays off.
+  it('keeps the switch and the device off when saving off fails, and says it was not saved', async () => {
     mockRead.mockResolvedValue(ON)
     mockWrite.mockRejectedValue(new Error('offline'))
     const view = await renderSection()
@@ -95,8 +100,39 @@ describe('Settings › Privacy', () => {
     await fireEvent(view.getByTestId('privacy-analytics'), 'valueChange', false)
 
     expect(await view.findByText('Could not save. Try again.')).toBeOnTheScreen()
-    expect(view.getByTestId('privacy-analytics').props.value).toBe(true)
-    expect(mockStore.get('wondermoney.analytics')).not.toBe('off')
+    expect(view.getByTestId('privacy-analytics').props.value).toBe(false)
+    expect(mockStore.get('wondermoney.analytics')).toBe('off')
+    expect(mockStore.get('wondermoney.telemetry-unsaved')).toBe('analytics')
+  })
+
+  it('puts the switch back to off when saving on fails', async () => {
+    mockStore.set('wondermoney.crash-reports', 'off')
+    mockRead.mockResolvedValue({ ...ON, crashReportsEnabled: false })
+    mockWrite.mockRejectedValue(new Error('offline'))
+    const view = await renderSection()
+    await waitFor(() => { expect(view.getByTestId('privacy-crash-reports').props.disabled).toBeFalsy() })
+
+    await fireEvent(view.getByTestId('privacy-crash-reports'), 'valueChange', true)
+
+    expect(await view.findByText('Could not save. Try again.')).toBeOnTheScreen()
+    expect(view.getByTestId('privacy-crash-reports').props.value).toBe(false)
+    expect(mockStore.get('wondermoney.crash-reports')).toBe('off')
+  })
+
+  // The shared demo account may not change its settings on the server (403).
+  it('changes only the device on the demo account', async () => {
+    mockDemo.value = true
+    mockRead.mockResolvedValue(ON)
+    const view = await renderSection()
+    await waitFor(() => { expect(view.getByTestId('privacy-analytics').props.disabled).toBeFalsy() })
+
+    await fireEvent(view.getByTestId('privacy-analytics'), 'valueChange', false)
+    await fireEvent(view.getByTestId('privacy-crash-reports'), 'valueChange', false)
+
+    expect(mockWrite).not.toHaveBeenCalled()
+    expect(view.getByTestId('privacy-analytics').props.value).toBe(false)
+    expect(mockStore.get('wondermoney.analytics')).toBe('off')
+    expect(mockStore.get('wondermoney.crash-reports')).toBe('off')
   })
 
   it("shows the account's choice, and only once it is read can it be changed", async () => {

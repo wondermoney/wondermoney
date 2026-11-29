@@ -4,10 +4,15 @@ const mockIdentify = jest.fn()
 const mockReset = jest.fn()
 const mockOptOut = jest.fn(async () => undefined)
 const mockOptIn = jest.fn(async () => undefined)
+const mockPersisted = new Map<string, unknown>()
 
 jest.mock('posthog-react-native', () => ({
   __esModule: true,
+  PostHogPersistedProperty: { Queue: 'queue' },
   default: class {
+    setPersistedProperty = (key: string, value: unknown) => {
+      mockPersisted.set(key, value)
+    }
     capture = mockCapture
     identify = mockIdentify
     reset = mockReset
@@ -76,5 +81,15 @@ describe('createPostHogAnalyticsClient', () => {
 
     expect(mockOptOut).toHaveBeenCalledTimes(1)
     expect(mockOptIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the events waiting to be sent when analytics are turned off', () => {
+    const client = createPostHogAnalyticsClient({ apiKey: 'phc_key' })
+    mockPersisted.set('queue', [{ message: { event: 'feature_screen_viewed' } }])
+
+    client.optOut()
+
+    expect(mockPersisted.get('queue')).toBeNull()
+    expect(mockOptOut).toHaveBeenCalled()
   })
 })

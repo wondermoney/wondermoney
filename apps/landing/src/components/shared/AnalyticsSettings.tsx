@@ -35,10 +35,11 @@ function openerOf(target: EventTarget | null): HTMLElement | null {
 
 /**
  * The site's analytics settings. Analytics (PostHog) is on and Advertising (Google Tag Manager)
- * off until the visitor changes them here (`consent.ts`); there is no banner, so nothing shows on
- * a visit until the visitor asks for the panel: the footer's "Analytics settings" link, any
- * other link to `#analytics-settings` (the privacy policy links `/<lang>#analytics-settings`), or
- * that fragment in the address on load.
+ * off until the visitor changes them here (`consent.ts`); Advertising needs Analytics on. There is
+ * no banner, so nothing shows on a visit until the visitor asks for the panel: the footer's
+ * "Analytics settings" link, any other link to `#analytics-settings`, or that fragment in the
+ * address on load. The privacy policy on docs.wonder.money links here as
+ * `https://wonder.money/<en|pt|es>#analytics-settings`.
  *
  * Mounted on every page (`Layout.astro`), it also applies the stored choices as the page loads.
  */
@@ -189,12 +190,14 @@ export function AnalyticsSettings({ locale }: Readonly<{ locale: Lang }>) {
           label={t("global.analyticsSettings.analyticsTitle")}
           description={t("global.analyticsSettings.analyticsDescription")}
           onChange={(analytics) => {
-            setSelection({ ...selection, analytics });
+            // Advertising measurement goes with analytics.
+            setSelection({ analytics, ads: analytics && selection.ads });
             if (state !== "open") setState("open");
           }}
         />
         <ConsentToggle
-          checked={selection.ads}
+          checked={selection.analytics && selection.ads}
+          disabled={!selection.analytics}
           label={t("global.analyticsSettings.adsTitle")}
           description={t("global.analyticsSettings.adsDescription")}
           onChange={(ads) => {

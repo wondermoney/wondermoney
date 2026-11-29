@@ -10,12 +10,19 @@ import { CrashReportsInit } from "./CrashReportsInit";
 
 const sentry = vi.hoisted(() => ({ init: vi.fn(), stop: vi.fn() }));
 vi.mock("@/lib/utils/sentry-enabled", () => ({ SENTRY_CLIENT_ENABLED: true }));
+const hold = vi.hoisted(() => ({ crashReports: false }));
+vi.mock("@/lib/analytics/telemetry-hold", () => ({
+  useTelemetryHold: () => ({ analytics: false, crashReports: hold.crashReports, demo: false }),
+}));
 vi.mock("@/lib/utils/sentry-client", () => ({
   initClientSentry: sentry.init,
   stopClientSentry: sentry.stop,
 }));
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => {
+  window.localStorage.clear();
+  hold.crashReports = false;
+});
 afterEach(cleanup);
 
 test("crash reports run by default, stop when turned off and start again when turned on", async () => {
@@ -27,4 +34,16 @@ test("crash reports run by default, stop when turned off and start again when tu
 
   act(() => setCrashReportsConsent("granted"));
   await vi.waitFor(() => assert.equal(sentry.init.mock.calls.length, 2));
+});
+
+test("a signed-in person in a new browser gets no crash reports until the account answers", async () => {
+  hold.crashReports = true;
+  const view = render(<CrashReportsInit />);
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const before = sentry.init.mock.calls.length;
+  assert.equal(before, 0);
+
+  hold.crashReports = false;
+  view.rerender(<CrashReportsInit />);
+  await vi.waitFor(() => assert.equal(sentry.init.mock.calls.length, 1));
 });

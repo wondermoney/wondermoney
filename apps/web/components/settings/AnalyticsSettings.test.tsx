@@ -10,6 +10,7 @@ import {
   getAnalyticsConsent,
   getCrashReportsConsent,
   getGoogleTagsConsent,
+  getUnsaved,
   setAnalyticsConsent,
 } from "@/lib/analytics/consent";
 
@@ -18,6 +19,8 @@ import AnalyticsSettings from "./AnalyticsSettings";
 
 const state = vi.hoisted(() => ({
   analytics: true,
+  demo: false,
+  isError: false,
   gtm: false,
   query: {} as Record<string, unknown>,
   mutate: vi.fn(),
@@ -29,9 +32,14 @@ vi.mock("@/lib/api/service-analytics/useServiceAnalytics", () => ({
   useUpdateServiceAnalytics: () => ({
     mutate: state.mutate,
     isPending: false,
-    isError: false,
+    get isError() {
+      return state.isError;
+    },
     isSuccess: false,
   }),
+}));
+vi.mock("@/lib/analytics/telemetry-hold", () => ({
+  useTelemetryHold: () => ({ analytics: false, crashReports: false, demo: state.demo }),
 }));
 vi.mock("@/lib/utils/analytics-enabled", () => ({
   isAnalyticsEnabled: () => state.analytics,
@@ -49,6 +57,8 @@ vi.mock("@/lib/instance", () => ({
 beforeEach(() => {
   window.localStorage.clear();
   state.analytics = true;
+  state.demo = false;
+  state.isError = false;
   state.gtm = false;
   state.sentryDsn = "https://key@sentry.example.com/1";
 });
@@ -96,13 +106,52 @@ test("turning crash reports off saves only that switch", async () => {
   assert.deepEqual(state.mutate.mock.calls[0]?.[0], { crashReportsEnabled: false });
 });
 
-test("a failed save puts the previous choice back in this browser", async () => {
-  state.mutate.mockImplementation((_body, options: { onError?: () => void }) => options.onError?.());
+// A 403, a server error or no network: what the person turned off stays off.
+test("a failed save of off leaves the switch off in this browser, and says it was not saved", async () => {
+  state.mutate.mockImplementation((_body, options: { onError?: () => void }) => {
+    state.isError = true;
+    options.onError?.();
+  });
   renderPanel();
 
   await userEvent.click(switchNamed("Crash reports"));
 
-  assert.equal(getCrashReportsConsent(), "granted");
+  assert.equal(getCrashReportsConsent(), "denied");
+  assert.equal(switchNamed("Crash reports").getAttribute("aria-checked"), "false");
+  assert.deepEqual(getUnsaved(), ["crashReports"]);
+  assert.ok(screen.getByRole("alert"));
+});
+
+test("a failed save of on goes back to off", async () => {
+  setAnalyticsConsent("denied");
+  state.mutate.mockImplementation((_body, options: { onError?: () => void }) => options.onError?.());
+  renderPanel({ available: true, crashReportsEnabled: true, enabled: false });
+
+  await userEvent.click(switchNamed("Usage analytics"));
+
+  assert.equal(getAnalyticsConsent(), "denied");
+});
+
+test("a saved off is no longer kept apart from the account's choice", async () => {
+  state.mutate.mockImplementation((_body, options: { onSuccess?: () => void }) => options.onSuccess?.());
+  renderPanel();
+
+  await userEvent.click(switchNamed("Usage analytics"));
+
+  assert.deepEqual(getUnsaved(), []);
+});
+
+// The shared demo account cannot change its settings on the server (403): the choice is the browser's.
+test("on the demo account, the switches change this browser only", async () => {
+  state.demo = true;
+  renderPanel();
+
+  await userEvent.click(switchNamed("Usage analytics"));
+  await userEvent.click(switchNamed("Crash reports"));
+
+  assert.equal(getAnalyticsConsent(), "denied");
+  assert.equal(getCrashReportsConsent(), "denied");
+  assert.equal(state.mutate.mock.calls.length, 0);
 });
 
 test("turning usage analytics back on saves it on the account", async () => {

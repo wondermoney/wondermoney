@@ -2,12 +2,20 @@
 // The config you add here will be used whenever a users loads a page in their browser.
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
-import { getCrashReportsConsent } from "@/lib/analytics/consent";
+import {
+  getCrashReportsConsent,
+  hasStoredChoice,
+} from "@/lib/analytics/consent";
 import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
 
-// Crash reports are on unless the person turned them off in Settings › Privacy; a change after
-// the page loaded is applied by CrashReportsInit.
-if (SENTRY_CLIENT_ENABLED && getCrashReportsConsent() === "granted") {
+// Crash reports are on unless the person turned them off in Settings › Privacy. Without a choice
+// stored in this browser, CrashReportsInit starts Sentry once it knows whether a signed-in
+// person's account turned them off; it also applies a change after the page loaded.
+if (
+  SENTRY_CLIENT_ENABLED &&
+  hasStoredChoice("crashReports") &&
+  getCrashReportsConsent() === "granted"
+) {
   void import("@/lib/utils/sentry-client")
     .then(({ initClientSentry }) => {
       initClientSentry();

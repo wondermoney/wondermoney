@@ -10,6 +10,7 @@ import {
   getCrashReportsConsent,
   getGoogleTagsConsent,
   GOOGLE_TAGS_KEY,
+  markUnsaved,
   setAnalyticsConsent,
   setCrashReportsConsent,
   setGoogleTagsConsent,
@@ -100,5 +101,17 @@ describe("Google Tag Manager in this browser", () => {
     setGoogleTagsConsent("granted");
     setAnalyticsConsent("denied");
     assert.equal(getGoogleTagsConsent(), "denied");
+  });
+});
+
+describe("an off whose save to the account failed", () => {
+  test("is not undone by the account's on until it is saved", () => {
+    setAnalyticsConsent("denied");
+    markUnsaved("analytics");
+
+    syncTelemetryFromAccount({ crashReportsEnabled: false, enabled: true });
+
+    assert.equal(getAnalyticsConsent(), "denied");
+    assert.equal(getCrashReportsConsent(), "denied");
   });
 });

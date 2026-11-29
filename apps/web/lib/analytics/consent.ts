@@ -18,12 +18,18 @@ import { useSyncExternalStore } from "react";
 export const ANALYTICS_CONSENT_KEY = "wondermoney:analytics-consent:v1";
 export const CRASH_REPORTS_KEY = "wondermoney:crash-reports:v1";
 export const GOOGLE_TAGS_KEY = "wondermoney:google-tags:v1";
+/**
+ * The switches turned off in this browser whose save to the account failed (offline, a server
+ * error): they stay off here, and the account's "on" does not undo them, until a save succeeds.
+ */
+export const UNSAVED_KEY = "wondermoney:telemetry-unsaved:v1";
 const CHANGE_EVENT = "wondermoney:analytics-consent-change";
 const LEGACY_DENIED = "denied";
 const LEGACY_GRANTED = "granted";
 
 export type AnalyticsConsent = "granted" | "denied" | null;
 type Choice = Exclude<AnalyticsConsent, null>;
+export type TelemetrySwitch = "analytics" | "crashReports";
 
 /** The stored value, or `undefined` when the storage cannot be read. */
 function read(key: string): null | string | undefined {
@@ -104,21 +110,61 @@ export function setGoogleTagsConsent(value: Choice) {
 }
 
 /**
+ * Whether this browser holds a choice for the switch: its own, or a copy of the account's. A
+ * signed-in person in a new browser has none until the account answers, and the app waits for it
+ * before it starts PostHog or Sentry, so a switch turned off elsewhere is never ignored here.
+ */
+export function hasStoredChoice(which: TelemetrySwitch): boolean {
+  const value = read(which === "analytics" ? ANALYTICS_CONSENT_KEY : CRASH_REPORTS_KEY);
+  return value !== null && value !== LEGACY_GRANTED;
+}
+
+function readUnsaved(): TelemetrySwitch[] {
+  try {
+    const parsed: unknown = JSON.parse(read(UNSAVED_KEY) ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is TelemetrySwitch => item === "analytics" || item === "crashReports")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A save of "off" to the account failed: keep it off here until a save succeeds. */
+export function markUnsaved(which: TelemetrySwitch) {
+  const unsaved = readUnsaved();
+  if (!unsaved.includes(which)) write(UNSAVED_KEY, JSON.stringify([...unsaved, which]));
+}
+
+export function clearUnsaved(which: TelemetrySwitch) {
+  const unsaved = readUnsaved();
+  if (unsaved.includes(which))
+    write(UNSAVED_KEY, JSON.stringify(unsaved.filter((item) => item !== which)));
+}
+
+export function getUnsaved(): readonly TelemetrySwitch[] {
+  return readUnsaved();
+}
+
+/**
  * Copies the signed-in account's choices to this browser. A refusal given to the earlier opt-in
- * prompt in this browser stays until the person turns analytics on here.
+ * prompt in this browser stays until the person turns analytics on here, and so does a switch
+ * turned off here whose save failed (`markUnsaved`). Not for the shared demo account, whose
+ * choices are this browser's own.
  */
 export function syncTelemetryFromAccount(account: {
   readonly crashReportsEnabled?: boolean;
   readonly enabled: boolean;
 }) {
-  const before = [getAnalyticsConsent(), getCrashReportsConsent()].join();
-  if (read(ANALYTICS_CONSENT_KEY) !== LEGACY_DENIED) {
+  const before = [read(ANALYTICS_CONSENT_KEY), read(CRASH_REPORTS_KEY), read(GOOGLE_TAGS_KEY)].join();
+  const unsaved = readUnsaved();
+  if (read(ANALYTICS_CONSENT_KEY) !== LEGACY_DENIED && !unsaved.includes("analytics")) {
     keepLegacyGoogleTags();
     write(ANALYTICS_CONSENT_KEY, account.enabled ? "on" : "off");
   }
-  if (account.crashReportsEnabled !== undefined)
+  if (account.crashReportsEnabled !== undefined && !unsaved.includes("crashReports"))
     write(CRASH_REPORTS_KEY, account.crashReportsEnabled ? "on" : "off");
-  if ([getAnalyticsConsent(), getCrashReportsConsent()].join() !== before)
+  if ([read(ANALYTICS_CONSENT_KEY), read(CRASH_REPORTS_KEY), read(GOOGLE_TAGS_KEY)].join() !== before)
     notify();
 }
 
@@ -142,4 +188,15 @@ export function useCrashReportsConsent(): AnalyticsConsent {
 
 export function useGoogleTagsConsent(): AnalyticsConsent {
   return useSyncExternalStore(subscribe, getGoogleTagsConsent, () => null);
+}
+
+const choicesKnown = () =>
+  [hasStoredChoice("analytics"), hasStoredChoice("crashReports")].join();
+
+/** Whether this browser holds an analytics and a crash report choice, as `"true,false"`; `null` on the server. */
+export function useStoredChoices(): { analytics: boolean; crashReports: boolean } | null {
+  const value = useSyncExternalStore(subscribe, choicesKnown, () => null);
+  if (value === null) return null;
+  const [analytics, crashReports] = value.split(",");
+  return { analytics: analytics === "true", crashReports: crashReports === "true" };
 }

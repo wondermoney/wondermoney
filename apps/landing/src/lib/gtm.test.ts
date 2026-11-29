@@ -42,16 +42,27 @@ describe("pushGtmEvent", () => {
     const localStorage = memoryStorage();
     const browserWindow: Record<string, unknown> = { localStorage };
     vi.stubGlobal("window", browserWindow);
-    writeConsentDecision(localStorage, createConsentDecision({ analytics: false, ads: true }));
+    writeConsentDecision(localStorage, createConsentDecision({ analytics: true, ads: true }));
 
     pushGtmEvent({ event: "cta_click" });
 
     expect(browserWindow.dataLayer).toEqual([{ event: "cta_click" }]);
   });
+
+  it("adds nothing to the dataLayer with analytics off, even with Advertising on", () => {
+    const localStorage = memoryStorage();
+    const browserWindow: Record<string, unknown> = { localStorage };
+    vi.stubGlobal("window", browserWindow);
+    writeConsentDecision(localStorage, createConsentDecision({ analytics: false, ads: true }));
+
+    pushGtmEvent({ event: "cta_click" });
+
+    expect(browserWindow).not.toHaveProperty("dataLayer");
+  });
 });
 
 describe("tracking consent", () => {
-  it("keeps Google Tag Manager off without Advertising, whatever the analytics choice", () => {
+  it("keeps Google Tag Manager off without Advertising, and without analytics", () => {
     // Given
     const browserWindow: Record<string, unknown> = {};
     const appendedScripts: unknown[] = [];
@@ -65,8 +76,9 @@ describe("tracking consent", () => {
     // When
     applyTrackingConsent({ analytics: false, ads: false });
     applyTrackingConsent({ analytics: true, ads: false });
+    applyTrackingConsent({ analytics: false, ads: true });
 
-    // Then: analytics on by default is PostHog alone; GTM waits for Advertising.
+    // Then: analytics on by default is PostHog alone; GTM waits for Advertising, with analytics.
     expect(browserWindow).not.toHaveProperty("dataLayer");
     expect(appendedScripts).toEqual([]);
   });
@@ -86,7 +98,7 @@ describe("tracking consent", () => {
     });
 
     // When
-    applyTrackingConsent({ analytics: false, ads: true });
+    applyTrackingConsent({ analytics: true, ads: true });
 
     // Then
     expect(browserWindow.dataLayer).toEqual([

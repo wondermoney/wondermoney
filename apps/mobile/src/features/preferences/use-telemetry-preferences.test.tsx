@@ -18,10 +18,14 @@ const mockRead = jest.fn()
 const mockSetIdentity = jest.fn()
 const mockSetAnalyticsEnabled = jest.fn()
 const mockSetErrorReportingEnabled = jest.fn()
-let mockProduct: { routeState: { status: string }; runtime: null | { epochId: number; apiClient: { read: jest.Mock } } }
+const mockWrite = jest.fn()
+let mockProduct: { routeState: { status: string }; runtime: null | { epochId: number; apiClient: { read: jest.Mock; write: jest.Mock } } }
 jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => mockProduct,
 }))
+const mockSession = { value: null as null | object, demo: false as boolean | undefined }
+jest.mock('@/components/providers/app-session-context', () => ({ useAppSession: () => ({ session: mockSession.value }) }))
+jest.mock('@/features/navigation/demo-banner', () => ({ useProfileDemoFlag: () => mockSession.demo }))
 jest.mock('@/lib/telemetry/analytics', () => ({
   setAnalyticsEnabled: (enabled: boolean) => mockSetAnalyticsEnabled(enabled),
   setAnalyticsIdentity: (distinctId: string | null) => mockSetIdentity(distinctId),
@@ -33,8 +37,14 @@ jest.mock('@/lib/telemetry/error-reporting', () => ({
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { resetTelemetryPreferencesCache } = require('@/lib/telemetry/telemetry-preference') as typeof import('@/lib/telemetry/telemetry-preference')
 
-const signedIn = () => ({ routeState: { status: 'authenticated' }, runtime: { epochId: 3, apiClient: { read: mockRead } } })
-const signedOut = () => ({ routeState: { status: 'signed-out' }, runtime: null })
+const signedIn = () => {
+  mockSession.value = { token: 'session' }
+  return { routeState: { status: 'authenticated' }, runtime: { epochId: 3, apiClient: { read: mockRead, write: mockWrite } } }
+}
+const signedOut = () => {
+  mockSession.value = null
+  return { routeState: { status: 'signed-out' }, runtime: null }
+}
 
 const wrap = (client: QueryClient) => {
   const Wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -53,6 +63,8 @@ describe('useTelemetryPreferences', () => {
     mockSetIdentity.mockReset()
     mockSetAnalyticsEnabled.mockReset()
     mockSetErrorReportingEnabled.mockReset()
+    mockWrite.mockReset()
+    mockSession.demo = false
     client = new QueryClient({ defaultOptions: { queries: { retry: 0 } } })
   })
   afterEach(() => client.clear())
@@ -78,11 +90,11 @@ describe('useTelemetryPreferences', () => {
     mockProduct = signedIn()
     const hook = await renderHook(() => useTelemetryPreferences(), { wrapper: wrap(client) })
 
-    await waitFor(() => { expect(last(mockSetAnalyticsEnabled)).toBe(false) })
+    // Mirrored, so the next launch starts with both off before the server answers.
+    await waitFor(() => { expect(mockStore.get('wondermoney.analytics')).toBe('off') })
+    expect(last(mockSetAnalyticsEnabled)).toBe(false)
     expect(last(mockSetErrorReportingEnabled)).toBe(false)
     expect(mockSetIdentity.mock.calls.every(([id]) => id === null)).toBe(true)
-    // Mirrored, so the next launch starts with both off before the server answers.
-    expect(mockStore.get('wondermoney.analytics')).toBe('off')
     expect(mockStore.get('wondermoney.crash-reports')).toBe('off')
 
     mockProduct = signedOut()
@@ -149,6 +161,60 @@ describe('useTelemetryPreferences', () => {
     expect(last(mockSetIdentity)).toBeNull()
     expect(last(mockSetAnalyticsEnabled)).toBe(false)
     expect(last(mockSetErrorReportingEnabled)).toBe(true)
+    await hook.unmount()
+  })
+
+  it('starts nothing on a new device until the account of the person signed in answers', async () => {
+    let answer: (value: object) => void = () => undefined
+    mockRead.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    mockProduct = signedIn()
+    const hook = await renderHook(() => useTelemetryPreferences(), { wrapper: wrap(client) })
+
+    expect(last(mockSetAnalyticsEnabled)).toBe(false)
+    expect(last(mockSetErrorReportingEnabled)).toBe(false)
+
+    await act(async () => { answer({ available: true, crashReportsEnabled: true, distinctId: ACCOUNT_ID, enabled: true }) })
+    await waitFor(() => { expect(last(mockSetAnalyticsEnabled)).toBe(true) })
+    expect(last(mockSetErrorReportingEnabled)).toBe(true)
+    await hook.unmount()
+  })
+
+  it('starts at once for someone signed out on a new device', async () => {
+    mockProduct = signedOut()
+    const hook = await renderHook(() => useTelemetryPreferences(), { wrapper: wrap(client) })
+
+    expect(last(mockSetAnalyticsEnabled)).toBe(true)
+    expect(last(mockSetErrorReportingEnabled)).toBe(true)
+    await hook.unmount()
+  })
+
+  it("keeps the demo account's switches on the device, whatever the shared account says", async () => {
+    mockSession.demo = true
+    mockStore.set('wondermoney.analytics', 'off')
+    mockRead.mockResolvedValue({ available: true, crashReportsEnabled: true, distinctId: null, enabled: true })
+    mockProduct = signedIn()
+    const hook = await renderHook(() => useTelemetryPreferences(), { wrapper: wrap(client) })
+
+    await waitFor(() => { expect(mockRead).toHaveBeenCalled() })
+    expect(last(mockSetAnalyticsEnabled)).toBe(false)
+    expect(mockStore.get('wondermoney.analytics')).toBe('off')
+    await hook.unmount()
+  })
+
+  it('keeps an off whose save failed, and saves it again once the account answers', async () => {
+    mockStore.set('wondermoney.analytics', 'off')
+    mockStore.set('wondermoney.telemetry-unsaved', 'analytics')
+    mockRead.mockResolvedValue({ available: true, crashReportsEnabled: true, distinctId: ACCOUNT_ID, enabled: true })
+    mockWrite.mockImplementation(async (_endpoint: unknown, request: { commit: (state: object) => void }) => {
+      request.commit({ available: true, crashReportsEnabled: true, distinctId: null, enabled: false })
+    })
+    mockProduct = signedIn()
+    const hook = await renderHook(() => useTelemetryPreferences(), { wrapper: wrap(client) })
+
+    await waitFor(() => { expect(mockWrite).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ body: { enabled: false } })) })
+    expect(last(mockSetAnalyticsEnabled)).toBe(false)
+    expect(mockSetIdentity.mock.calls.every(([id]) => id === null)).toBe(true)
+    await waitFor(() => { expect(mockStore.get('wondermoney.telemetry-unsaved')).toBe('') })
     await hook.unmount()
   })
 })

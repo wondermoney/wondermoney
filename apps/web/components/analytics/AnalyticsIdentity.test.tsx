@@ -7,6 +7,8 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import {
   getAnalyticsConsent,
   getCrashReportsConsent,
+  getUnsaved,
+  markUnsaved,
   setAnalyticsConsent,
 } from "@/lib/analytics/consent";
 
@@ -40,6 +42,8 @@ const mocked = vi.hoisted(() => ({
     data: undefined as undefined | { crashReportsEnabled?: boolean; distinctId: null | string; enabled: boolean },
   },
   user: null as null | { id: string },
+  demo: false,
+  mutate: vi.fn(),
 }));
 
 vi.mock("@/lib/utils/env", () => ({ env: mocked.env }));
@@ -50,6 +54,10 @@ vi.mock("@/lib/api/service-analytics/useServiceAnalytics", () => ({
     mocked.serviceAnalytics.enabled = options.enabled;
     return { data: options.enabled ? mocked.serviceAnalytics.data : undefined };
   },
+  useUpdateServiceAnalytics: () => ({ mutate: mocked.mutate }),
+}));
+vi.mock("@/lib/analytics/telemetry-hold", () => ({
+  useTelemetryHold: () => ({ analytics: false, crashReports: false, demo: mocked.demo }),
 }));
 
 beforeEach(() => {
@@ -59,6 +67,8 @@ beforeEach(() => {
   mocked.posthog.identified = false;
   mocked.serviceAnalytics.data = { crashReportsEnabled: true, distinctId: ACCOUNT_ID, enabled: true };
   mocked.user = { id: ACCOUNT_ID };
+  mocked.demo = false;
+  mocked.mutate.mockReset();
 });
 
 afterEach(() => {
@@ -114,4 +124,25 @@ test("a person who objected to service analytics is never identified", () => {
   render(<AnalyticsIdentity />);
 
   assert.equal(mocked.posthog.identified, false);
+});
+
+test("the shared demo account's choices are never copied into the browser", () => {
+  mocked.demo = true;
+  setAnalyticsConsent("denied");
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(getAnalyticsConsent(), "denied");
+});
+
+test("an off whose save failed stays off, and is saved again once the account answers", () => {
+  setAnalyticsConsent("denied");
+  markUnsaved("analytics");
+  mocked.mutate.mockImplementation((_body, options: { onSuccess?: () => void }) => options.onSuccess?.());
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(getAnalyticsConsent(), "denied");
+  assert.deepEqual(mocked.mutate.mock.calls[0]?.[0], { enabled: false });
+  assert.deepEqual(getUnsaved(), []);
 });

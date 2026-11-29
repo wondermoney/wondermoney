@@ -29,6 +29,10 @@ const mocked = vi.hoisted(() => ({
 vi.mock("@/lib/utils/env", () => ({ env: mocked.env }));
 vi.mock("posthog-js", () => ({ default: mocked.posthog }));
 vi.mock("@/lib/auth/user-context", () => ({ useUser: () => null }));
+const hold = vi.hoisted(() => ({ analytics: false }));
+vi.mock("@/lib/analytics/telemetry-hold", () => ({
+  useTelemetryHold: () => ({ analytics: hold.analytics, crashReports: false, demo: false }),
+}));
 
 const trackerScripts = () =>
   [...document.querySelectorAll("script")].filter((script) =>
@@ -43,6 +47,7 @@ beforeEach(() => {
   mocked.posthog.opt_out_capturing.mockClear();
   mocked.posthog.reset.mockClear();
   mocked.posthog.__loaded = false;
+  hold.analytics = false;
   window.localStorage.clear();
 });
 
@@ -106,6 +111,17 @@ test("Google Tag Manager loads only once turned on, and goes with analytics", ()
 
   act(() => setAnalyticsConsent("denied"));
   assert.equal(trackerScripts().length, 0);
+});
+
+test("waits, while it is held for a signed-in person's account, and starts once the account answers", () => {
+  mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
+  hold.analytics = true;
+  const view = render(<AnalyticsInit />);
+  assert.equal(mocked.posthog.init.mock.calls.length, 0);
+
+  hold.analytics = false;
+  view.rerender(<AnalyticsInit />);
+  assert.equal(mocked.posthog.init.mock.calls.length, 1);
 });
 
 test("a saved refusal survives a reload", () => {

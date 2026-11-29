@@ -117,6 +117,22 @@ describe("analytics settings", () => {
     expect(applyTrackingConsent).toHaveBeenLastCalledWith(expect.objectContaining({ ads: true }));
   });
 
+  it("turns Advertising off with Analytics, and offers it only with Analytics on", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(null, "", "/en#analytics-settings");
+    render(<AnalyticsSettings locale="en" />);
+    const ads = () => screen.getByRole("checkbox", { name: new RegExp(t("global.analyticsSettings.adsTitle").replace(/[()]/g, "\\$&")) });
+    const analytics = () => screen.getByRole("checkbox", { name: new RegExp(t("global.analyticsSettings.analyticsTitle").replace(/[()]/g, "\\$&")) });
+
+    await user.click(ads());
+    await user.click(analytics());
+
+    expect((ads() as HTMLInputElement).checked).toBe(false);
+    expect((ads() as HTMLInputElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: t("global.analyticsSettings.save") }));
+    expect(readConsentDecision(window.localStorage).purposes).toMatchObject({ analytics: false, ads: false });
+  });
+
   it("keeps a stored refusal from before the default changed", () => {
     writeConsentDecision(window.localStorage, createConsentDecision({ analytics: false, ads: false }));
 

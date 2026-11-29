@@ -12,6 +12,7 @@ import {
   useGoogleTagsConsent,
 } from "@/lib/analytics/consent";
 import { scrubEventProperties } from "@/lib/analytics/scrub-properties";
+import { useTelemetryHold } from "@/lib/analytics/telemetry-hold";
 import {
   getGtmId,
   isAnalyticsEnabled,
@@ -24,15 +25,18 @@ const GTM_SCRIPT_ID = "google-tag-manager";
 /**
  * Usage analytics start on the first page of a session, with no prompt, unless the person turned
  * them off in Settings › Privacy (`lib/analytics/consent.ts`). Turning them off stops every event
- * and makes the next ones anonymous; Google Tag Manager loads only when turned on there.
+ * and makes the next ones anonymous; Google Tag Manager loads only when turned on there. A
+ * signed-in person in a browser with no choice stored yet waits for their account's
+ * (`useTelemetryHold`).
  */
 export function AnalyticsInit() {
   const consent = useAnalyticsConsent();
   const googleTags = useGoogleTagsConsent();
+  const held = useTelemetryHold()?.analytics ?? true;
 
   useEffect(() => {
     const posthogKey = env.NEXT_PUBLIC_POSTHOG_KEY;
-    if (consent === null) return;
+    if (consent === null || (consent === "granted" && held)) return;
     if (consent !== "granted") {
       if (posthog.__loaded) {
         posthog.stopSessionRecording();
@@ -72,7 +76,7 @@ export function AnalyticsInit() {
       });
     }
     posthog.opt_in_capturing({ captureEventName: false });
-  }, [consent]);
+  }, [consent, held]);
 
   useEffect(() => {
     const gtmId = getGtmId();

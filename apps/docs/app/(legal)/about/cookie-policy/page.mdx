@@ -18,7 +18,7 @@ Cookies are small text files placed on your device by a website. Similar technol
 
 ## 2. Your Choices
 
-`wonder.money` shows no cookie banner. Necessary storage and **Analytics** (PostHog) are active from your first visit; **Advertising** stays off unless you turn it on. To change either, open **Analytics settings** from the link in the footer of any page (or go to [wonder.money/en#analytics-settings](https://wonder.money/en#analytics-settings)), set the switches and select **Save**. Your choice is stored in your browser and respected on every later visit until you change it or clear the site's data.
+`wonder.money` shows no cookie banner. Necessary storage and **Analytics** (PostHog) are active from your first visit; **Advertising** stays off unless you turn it on. To change either, open **Analytics settings** from the link in the footer of any page (or go to [wonder.money/en#analytics-settings](https://wonder.money/en#analytics-settings)), set the switches and select **Save choices**. Your choice is stored in your browser and respected on every later visit until you change it or clear the site's data.
 
 Turning **Analytics** off stops it at once, deletes PostHog's identifier and storage from your browser, and keeps PostHog from loading on later visits. If you declined analytics in the earlier banner, that choice still holds.
 
@@ -34,7 +34,6 @@ Required for the site to function. These cannot be disabled.
 
 | Name | Purpose | Duration |
 |---|---|---|
-| `wm_first_touch` | Remembers the campaign/referrer that first brought you to the site, so a signup can be attributed correctly. Contains no personal data — only marketing parameters (e.g. UTM values). | 30 minutes |
 | `wondermoney.consent.v1` (`localStorage`) | Remembers your choices in **Analytics settings**. Written only once you save them. | Until cleared by you |
 | `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Remember your analytics, crash report and Google Tag Manager choices in the web app, and your account's choices while you are signed in. | Until cleared by you |
 
@@ -47,7 +46,7 @@ Active unless you turn it off in **Analytics settings**. Helps us understand how
 | PostHog (`ph_<project key>_posthog` cookie and `localStorage`) | A random identifier for your browser, and PostHog's state for the visit, so page views and the tools you use count as one visitor. Deleted when you turn **Analytics** off. | Up to 1 year |
 | `wondermoney.referrer-class` (`sessionStorage`) | Which of five broad kinds of site sent you (an AI assistant, a search engine, a social network, none, or another), for the visit's later pages. | Until the tab is closed, or analytics is turned off |
 
-The web app's PostHog keeps nothing in your browser.
+In the web app at `app.wonder.money`, PostHog keeps no identifier in your browser: only `__ph_opt_in_out_<project key>` (`localStorage`), whether it may capture, until you clear the site's data.
 
 ### 3.3 Advertising (off by default)
 

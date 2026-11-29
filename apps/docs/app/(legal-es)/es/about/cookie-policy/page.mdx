@@ -34,7 +34,6 @@ Imprescindibles para el funcionamiento del sitio. No pueden desactivarse.
 
 | Nombre | Finalidad | Duración |
 |---|---|---|
-| `wm_first_touch` | Recuerda la campaña o el origen que le trajo por primera vez al sitio, para poder atribuir correctamente un registro. No contiene datos personales, únicamente parámetros de marketing (por ejemplo, valores UTM). | 30 minutos |
 | `wondermoney.consent.v1` (`localStorage`) | Recuerda sus elecciones en **Ajustes de analítica**. Solo se escribe cuando usted las guarda. | Hasta que usted la elimine |
 | `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Recuerdan sus elecciones de analítica, de informes de errores y de Google Tag Manager en la aplicación web, y las elecciones de su cuenta mientras tiene la sesión iniciada. | Hasta que usted las elimine |
 
@@ -47,7 +46,7 @@ Activa salvo que usted la desactive en **Ajustes de analítica**. Nos ayuda a en
 | PostHog (cookie `ph_<project key>_posthog` y `localStorage`) | Un identificador aleatorio para su navegador, y el estado de la visita en PostHog, para que las páginas vistas y las herramientas que usa cuenten como un solo visitante. Se elimina cuando usted desactiva la **Analítica**. | Hasta 1 año |
 | `wondermoney.referrer-class` (`sessionStorage`) | Cuál de cinco tipos generales de sitio le trajo (un asistente de IA, un buscador, una red social, ninguno u otro), para las páginas siguientes de la visita. | Hasta que se cierra la pestaña, o se desactiva la analítica |
 
-PostHog en la aplicación web no guarda nada en su navegador.
+En la aplicación web en `app.wonder.money`, PostHog no guarda ningún identificador en su navegador: solo `__ph_opt_in_out_<project key>` (`localStorage`), si puede recopilar datos, hasta que borre los datos del sitio.
 
 ### 3.3 Publicidad (desactivada por defecto)
 

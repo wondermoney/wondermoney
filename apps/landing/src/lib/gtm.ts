@@ -19,7 +19,7 @@ type GtmEvent = {
 /**
  * Fans out to PostHog as well as the dataLayer, each under its own choice
  * (`consent.ts`): PostHog while analytics is on (the default), the dataLayer
- * only while the visitor has turned Advertising on, since that is what loads
+ * only while the visitor has turned Advertising on with analytics, since that is what loads
  * Google Tag Manager. Nothing is queued in the dataLayer before that, so
  * turning Advertising on later hands Google no earlier events.
  *
@@ -32,7 +32,8 @@ type GtmEvent = {
  */
 export function pushGtmEvent(payload: GtmEvent): void {
   if (typeof window === "undefined") return;
-  if (readConsentDecision(window.localStorage).purposes.ads) {
+  const { ads, analytics } = readConsentDecision(window.localStorage).purposes;
+  if (ads && analytics) {
     const dataLayer = window.dataLayer ?? [];
     window.dataLayer = dataLayer;
     dataLayer.push(payload);
@@ -49,7 +50,7 @@ type TrackingConsent = {
 
 /**
  * Google Tag Manager loads only once the visitor turns Advertising on in the
- * analytics settings, which is off by default: on-by-default analytics on this
+ * analytics settings, which is off by default and needs Analytics on: on-by-default analytics on this
  * site is PostHog alone (`posthog.ts`). With it on, Google's analytics and ad
  * signals are granted together; turned off again, they are denied (the page
  * reloads on save to unload tags that already ran, `AnalyticsSettings.tsx`).
@@ -57,7 +58,8 @@ type TrackingConsent = {
 export function applyTrackingConsent(consent: TrackingConsent): void {
   if (typeof window === "undefined") return;
   const existingDataLayer = window.dataLayer;
-  if (!consent.ads) {
+  // Advertising measurement needs analytics on, as in the web app.
+  if (!consent.ads || !consent.analytics) {
     if (existingDataLayer) {
       existingDataLayer.push(["consent", "update", {
         analytics_storage: "denied",

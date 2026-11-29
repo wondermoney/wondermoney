@@ -80,6 +80,15 @@ export function captureRouterTransitionStart(
 
 let started = false;
 
+// One replay integration for the page: Sentry refuses a second instance, so starting again after
+// crash reports were turned off and on reuses this one.
+const replay = Sentry.replayIntegration({
+  // Screens show balances and transactions: text and inputs never leave the browser.
+  maskAllText: true,
+  maskAllInputs: true,
+  blockAllMedia: true,
+});
+
 /**
  * Starts Sentry in this browser. Crash reports are on unless the person turned them off in
  * Settings › Privacy (`lib/analytics/consent.ts`): the choice is read again for every event, so
@@ -87,7 +96,6 @@ let started = false;
  */
 export function initClientSentry() {
   if (started) return;
-  started = true;
   Sentry.init({
     dsn: instanceConfig.sentryDsn ?? undefined,
 
@@ -106,16 +114,10 @@ export function initClientSentry() {
     beforeSendTransaction(event) {
       return getCrashReportsConsent() === "granted" ? event : null;
     },
-    integrations: [
-      Sentry.replayIntegration({
-        // Screens show balances and transactions: text and inputs never leave the browser.
-        maskAllText: true,
-        maskAllInputs: true,
-        blockAllMedia: true,
-      }),
-    ],
+    integrations: [replay],
     enabled: true,
   });
+  started = true;
 }
 
 /** Crash reports were turned off: no more events, and the error replay buffer is dropped. */

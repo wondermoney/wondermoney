@@ -55,13 +55,15 @@ const liveDependencies = createDependencies()
 const telemetryAllowed = liveDependencies.status === 'available' && liveDependencies.dependencies.usesDefaultServer
 // The person's switches as this device last knew them (Settings › Privacy): on unless turned off.
 // Off here means no PostHog client is constructed and `Sentry.init` never runs this launch;
-// `useTelemetryPreferences` applies the account's choice once the server answers.
+// `useTelemetryPreferences` applies the account's choice once the server answers. A switch with
+// no choice stored on this device waits for that hook too: it starts at once for someone signed
+// out, and after the account answers for someone signed in.
 const telemetryPreferences = readTelemetryPreferences()
 
 initAnalytics({
   config: telemetryAllowed && liveDependencies.status === 'available' ? liveDependencies.dependencies.analytics : undefined,
   createClient: createPostHogAnalyticsClient,
-  enabled: telemetryPreferences.analytics,
+  enabled: telemetryPreferences.stored.analytics && telemetryPreferences.analytics,
 })
 
 // Same shape, same gate, same point in startup as analytics above:
@@ -77,7 +79,7 @@ initAnalytics({
 initErrorReporting({
   config: telemetryAllowed && liveDependencies.status === 'available' ? liveDependencies.dependencies.errorReporting : undefined,
   createClient: createSentryErrorClient,
-  enabled: telemetryPreferences.crashReports,
+  enabled: telemetryPreferences.stored.crashReports && telemetryPreferences.crashReports,
 })
 
 const hideNativeSplash = () => {
