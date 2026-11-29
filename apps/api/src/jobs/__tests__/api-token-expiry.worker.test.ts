@@ -7,6 +7,7 @@ import { DI } from '@app/database/di';
 import { handleApiTokenExpiryReminderJob } from '@app/jobs/api-token-expiry.worker';
 import { ApiToken } from '@entity/ApiToken';
 import { createApiToken } from '@service/api-token/api-token.service';
+import type { sendApiTokenExpiryEmail } from '@service/email/email';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
@@ -65,6 +66,50 @@ describe('API token expiry reminder job', () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
     const stored = await db.em().findOneOrFail(ApiToken, { apiTokenKey: { $gt: 0 } });
     expect(stored.reminderSentAt?.getTime()).toBe(NOW.getTime());
+  });
+
+  const run = (sendEmail: typeof sendApiTokenExpiryEmail) => handleApiTokenExpiryReminderJob(pgBossJob({}), {
+    em: db.em(), isEmailConfigured: () => true, now: () => NOW, sendEmail,
+  });
+  const storedToken = () => db.em().findOneOrFail(ApiToken, { apiTokenKey: { $gt: 0 } });
+
+  it.each([
+    ['a retryable rejection', () => Promise.resolve({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' })],
+    ['an unknown outcome', () => Promise.resolve({ type: 'unknown' })],
+    ['a thrown send', () => Promise.reject(new Error('render failed'))],
+  ])('leaves the reminder unsent after %s and sends it on a later run', async (_label, failedSend) => {
+    await tokenExpiringIn(5);
+
+    await expect(run(vi.fn().mockImplementation(failedSend))).rejects.toThrow(/failed for 1 of 1/);
+    expect((await storedToken()).reminderSentAt).toBeNull();
+
+    const sendEmail = vi.fn().mockResolvedValue({ providerMessageIds: ['m-1'], type: 'accepted' });
+    await expect(run(sendEmail)).resolves.toMatchObject({ sent: 1 });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect((await storedToken()).reminderSentAt?.getTime()).toBe(NOW.getTime());
+  });
+
+  it('records a permanent rejection and does not retry it', async () => {
+    await tokenExpiringIn(5);
+    const rejected = vi.fn().mockResolvedValue({ errorCode: 'validation_error', retryable: false, type: 'rejected' });
+
+    await expect(run(rejected)).resolves.toMatchObject({ rejected: 1, sent: 0 });
+    const stored = await storedToken();
+    expect(stored.reminderSentAt).toBeNull();
+    expect(stored.reminderRejectedAt?.getTime()).toBe(NOW.getTime());
+
+    const later = vi.fn().mockResolvedValue({ providerMessageIds: ['m-1'], type: 'accepted' });
+    await expect(run(later)).resolves.toMatchObject({ scanned: 0, sent: 0 });
+    expect(later).not.toHaveBeenCalled();
+  });
+
+  it('does not mark an intercepted reminder as sent', async () => {
+    await tokenExpiringIn(5);
+
+    await expect(run(vi.fn().mockResolvedValue({ type: 'intercepted' }))).resolves.toMatchObject({ intercepted: 1, sent: 0 });
+    const stored = await storedToken();
+    expect(stored.reminderSentAt).toBeNull();
+    expect(stored.reminderRejectedAt).toBeNull();
   });
 
   it('ignores tokens outside the window, revoked tokens and already-expired tokens', async () => {

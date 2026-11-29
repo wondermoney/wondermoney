@@ -6,7 +6,7 @@ import { DI } from '@app/database/di';
 import { ApiToken } from '@entity/ApiToken';
 import type { Appuser } from '@entity/Appuser';
 import { sendApiTokenExpiryEmail } from '@service/email/email';
-import { isEmailConfigured } from '@service/email/email-transport';
+import { type EmailOutcome, isEmailConfigured } from '@service/email/email-transport';
 import logger from '@utils/logger';
 
 const REMINDER_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -23,8 +23,15 @@ interface ApiTokenExpiryDeps {
  * Email a seven-day reminder for every live token that expires inside the window.
  *
  * The worker EM has no tenant context, so the query spans every household; each token is
- * handled independently. `reminderSentAt` makes the daily run idempotent: a token is reminded
- * once, and a retry after a partial failure skips the ones already sent.
+ * handled independently. `reminderSentAt` makes the daily run idempotent: it is set only when
+ * the provider accepted the reminder, so a token is reminded once, and a retry after a partial
+ * failure skips the ones already sent. By outcome:
+ *
+ * - accepted: `reminderSentAt` is set.
+ * - rejected permanently (a bad address): `reminderRejectedAt` is set, and it is not retried.
+ * - rejected as retryable, unknown, or a thrown send: nothing is recorded, so the job's own
+ *   retry and the next daily run send it again. Such a failure fails the job.
+ * - intercepted (outside production): nothing is recorded; nothing was sent.
  *
  * With no email provider configured (`EMAIL_DRIVER=log` or nothing set) the job does nothing:
  * a reminder written to the API log is not a reminder.
@@ -48,6 +55,7 @@ export const handleApiTokenExpiryReminderJob = async (
     {
       deletedAt: null,
       expiresAt: { $gt: now, $lte: new Date(now.getTime() + REMINDER_WINDOW_MS) },
+      reminderRejectedAt: null,
       reminderSentAt: null,
       revokedAt: null,
     },
@@ -57,24 +65,42 @@ export const handleApiTokenExpiryReminderJob = async (
   const sendEmail = deps.sendEmail ?? sendApiTokenExpiryEmail;
   let sent = 0;
   let failed = 0;
+  let intercepted = 0;
+  let rejected = 0;
   for (const apiToken of tokens) {
     const appuser = apiToken.appuserKey as Appuser;
     if (!appuser.emailAddress) continue;
+    let outcome: EmailOutcome;
     try {
-      await sendEmail(
+      outcome = await sendEmail(
         { email: appuser.emailAddress, name: [appuser.firstName, appuser.lastName].filter(Boolean).join(' ') || undefined },
         { expiresAt: apiToken.expiresAt, language: appuser.language, tokenName: apiToken.name },
       );
-      apiToken.reminderSentAt = now;
-      sent += 1;
     } catch (error) {
       failed += 1;
       log.warn({ apiTokenKey: apiToken.apiTokenKey, error, jobId: job.id }, 'API token expiry reminder failed for a token');
+      continue;
+    }
+    if (outcome.type === 'accepted') {
+      apiToken.reminderSentAt = now;
+      sent += 1;
+    } else if (outcome.type === 'intercepted') {
+      intercepted += 1;
+    } else if (outcome.type === 'rejected' && !outcome.retryable) {
+      apiToken.reminderRejectedAt = now;
+      rejected += 1;
+      log.warn({ apiTokenKey: apiToken.apiTokenKey, errorCode: outcome.errorCode, jobId: job.id }, 'API token expiry reminder permanently rejected; it will not be retried');
+    } else {
+      failed += 1;
+      log.warn(
+        { apiTokenKey: apiToken.apiTokenKey, errorCode: outcome.type === 'rejected' ? outcome.errorCode : undefined, jobId: job.id, outcome: outcome.type },
+        'API token expiry reminder not accepted; it will be retried',
+      );
     }
   }
 
   await em.flush();
-  const result = { failed, scanned: tokens.length, sent };
+  const result = { failed, intercepted, rejected, scanned: tokens.length, sent };
   log.info({ jobId: job.id, ...result, queue: 'api-token.expiry-reminder' }, 'API token expiry reminder finished');
   if (failed > 0) throw new Error(`API token expiry reminder failed for ${failed} of ${tokens.length} tokens`);
   return result;

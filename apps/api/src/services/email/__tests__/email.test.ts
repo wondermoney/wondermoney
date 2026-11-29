@@ -269,6 +269,25 @@ describe('bank recovery email provider seam', () => {
     await expect(sendBankRecoveryEmail(input)).resolves.toEqual({ messageId: ACCEPTED_ID });
   });
 
+  it.each(['test', 'development'])('intercepts the nudge outside production (%s) without contacting a provider', async (nodeEnv) => {
+    vi.stubEnv('EMAIL_DELIVERY_MODE', '');
+    const { sendBankRecoveryEmail } = await loadModule(nodeEnv);
+    const send = vi.fn();
+
+    await expect(sendBankRecoveryEmail(input)).resolves.toEqual({ code: 'intercepted', status: 'pre_acceptance_permanent' });
+    await expect(sendBankRecoveryEmail(input, { send })).resolves.toEqual({ code: 'intercepted', status: 'pre_acceptance_permanent' });
+    expect(send).not.toHaveBeenCalled();
+    expect(resendCtor).not.toHaveBeenCalled();
+    expect(resendSendMock).not.toHaveBeenCalled();
+  });
+
+  it('sends the nudge outside production when EMAIL_DELIVERY_MODE opts in', async () => {
+    vi.stubEnv('EMAIL_DELIVERY_MODE', 'live');
+    const { sendBankRecoveryEmail } = await loadModule('development');
+    await expect(sendBankRecoveryEmail(input)).resolves.toEqual({ messageId: ACCEPTED_ID });
+    expect(resendSendMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ idempotencyKey: 'incident-123:bank-recovery-v1' }));
+  });
+
   it('returns provider_timeout when the signal is already aborted', async () => {
     const { sendBankRecoveryEmail } = await loadModule('staging');
     const controller = new AbortController();

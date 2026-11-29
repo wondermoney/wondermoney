@@ -184,6 +184,7 @@ export type BankRecoveryEmailOutcome =
   }
   | {
     code:
+      | 'intercepted'
       | 'invalid_identifier'
       | 'invalid_language'
       | 'invalid_recipient'
@@ -481,6 +482,10 @@ export async function sendBankRecoveryEmail(
     text: rendered.text,
     to: input.recipient,
   };
+
+  // The same non-production interception as `sendRenderedEmail`, ahead of every transport and
+  // the injected one. Terminal and not sent: the delivery is recorded failed with this code.
+  if (isEmailInterceptionEnabled()) return { code: 'intercepted', status: 'pre_acceptance_permanent' };
 
   if (!seam.send && resolveEmailDriver() !== 'resend') {
     const outcome = await sendWithTransport({ from: payload.from, headers: payload.headers ?? {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: input.recipient }, input.signal ? { signal: input.signal } : {});
