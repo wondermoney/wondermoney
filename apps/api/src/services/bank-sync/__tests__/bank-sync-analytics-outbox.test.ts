@@ -10,7 +10,6 @@ import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { BankSyncIncidentService, type FinalizeBankSyncAttemptInput } from '@service/bank-sync/bank-sync-incident.service';
 
 const LIVE = { ANALYTICS_OUTBOX_MODE: 'live', POSTHOG_API_KEY: 'test-key' } as NodeJS.ProcessEnv;
-const TEST_POSTGRES_URL = process.env['TEST_POSTGRES_URL'];
 
 type Flow = 'initial-add' | 'scheduled-refresh';
 type Outcome = Pick<FinalizeBankSyncAttemptInput, 'accountCount' | 'errorCode' | 'result'>;
@@ -21,11 +20,9 @@ const SYNCS: [string, Flow, Outcome, string][] = [
   ['a scheduled refresh that failed', 'scheduled-refresh', { errorCode: 'rate_limited', result: 'failed' }, 'bank_sync_completed'],
 ];
 
-// The real producer, outbox writer and database; only PostHog is a double. The delivery worker
-// claims rows on a second connection inside its transaction, which PGlite's single backend cannot
-// serve, so delivery runs on the throwaway Postgres server when one is set.
+// The real producer, outbox writer, database and delivery worker; only PostHog is a double.
 describe('bank sync analytics, from the sync to the outbox and PostHog', () => {
-  const db = useTestDatabase({ postgresUrl: TEST_POSTGRES_URL });
+  const db = useTestDatabase();
 
   afterEach(() => vi.unstubAllEnvs());
 
@@ -61,7 +58,7 @@ describe('bank sync analytics, from the sync to the outbox and PostHog', () => {
     expect(Object.values(stored)).not.toContain(null);
   });
 
-  it.runIf(TEST_POSTGRES_URL).each(SYNCS)('delivers %s', async (_case, flow, outcome, eventName) => {
+  it.each(SYNCS)('delivers %s', async (_case, flow, outcome, eventName) => {
     await sync(flow, outcome);
     const posthogClient = { captureBatch: vi.fn().mockResolvedValue(undefined) };
 
