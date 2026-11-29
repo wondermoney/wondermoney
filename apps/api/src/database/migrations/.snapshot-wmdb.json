@@ -2135,6 +2135,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "crash_reports_objected_at": {
+          "name": "crash_reports_objected_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz(6)",
@@ -24511,16 +24528,6 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE INDEX recurring_occurrence_transaction_key_index ON recurring_occurrence (transaction_key) WHERE transaction_key IS NOT NULL"
-        },
-        {
-          "columnNames": [
-            "transaction_key"
-          ],
-          "composite": false,
-          "constraint": false,
-          "keyName": "recurring_occurrence_transaction_key_index",
-          "primary": false,
-          "unique": false
         }
       ],
       "checks": [

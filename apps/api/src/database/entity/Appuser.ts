@@ -32,16 +32,24 @@ export class Appuser extends Base {
   accountType: AppuserAccountType = AppuserAccountType.REGULAR;
 
   /**
-   * When the person objected to service analytics (Settings → Privacy): from then on the API
-   * records and delivers no service event of theirs (`services/analytics/service-events.service.ts`).
-   * Null while they have not.
+   * When the person turned analytics off (Settings → Privacy): from then on the API records and
+   * delivers no service event of theirs (`services/analytics/service-events.service.ts`), and the
+   * web and mobile apps send no usage events while they are signed in. Null while they have not.
    */
   @Property({ columnType: 'timestamptz', nullable: true })
   analyticsObjectedAt?: Date | null;
 
+  /**
+   * When the person turned crash reports off (Settings → Privacy): the web and mobile apps then
+   * send no Sentry report while they are signed in, and remember it on the device after they sign
+   * out. Null while they have not. The server's own error reports are not affected.
+   */
   @PrimaryKey()
   @Unique({ name: 'appuser_appuserkey_uindex' })
   appuserKey!: number;
+
+  @Property({ columnType: 'timestamptz', nullable: true })
+  crashReportsObjectedAt?: Date | null;
 
   @ManyToOne({ cascade: [], entity: () => Currency, fieldName: 'currency_key', nullable: false })
   currencyKey!: Rel<Currency>;

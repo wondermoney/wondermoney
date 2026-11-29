@@ -8,10 +8,14 @@ import { isAnalyticsOutboxEnabled, isCanonicalExternalUserId } from '@service/an
 import { putServiceAnalyticsSchema } from '@validators/service-analytics';
 
 /**
- * The person's choice about service analytics: the pseudonymous events the API records on
- * legitimate interest (`packages/shared/lib/analytics/README.md`). `available` says whether this
- * server records any at all (`ANALYTICS_OUTBOX_MODE=live`), so a client shows the switch only
- * where it does something; `enabled` is false once the person has objected.
+ * The person's analytics and crash report switches, both on until they turn them off.
+ *
+ * `enabled` is analytics: the pseudonymous service events the API records on legitimate interest
+ * (`packages/shared/lib/analytics/README.md`) and the usage events the web and mobile apps send
+ * while the person is signed in; false once the person has objected. `available` says whether this
+ * server records service events at all (`ANALYTICS_OUTBOX_MODE=live`). `crashReportsEnabled` is the
+ * apps' Sentry crash reports, false once the person turned them off; the server's own error
+ * reports do not depend on it.
  *
  * `distinctId` is the id the web and mobile apps identify the person with in their own analytics,
  * so their usage events and the service events are one person: the account's external id, which
@@ -20,7 +24,7 @@ import { putServiceAnalyticsSchema } from '@validators/service-analytics';
  * for the shared demo account, and for an account with no canonical id; the apps then stay
  * anonymous.
  */
-function serviceAnalyticsView(appuser: Pick<Appuser, 'accountType' | 'analyticsObjectedAt' | 'externalUserId'>) {
+function serviceAnalyticsView(appuser: Pick<Appuser, 'accountType' | 'analyticsObjectedAt' | 'crashReportsObjectedAt' | 'externalUserId'>) {
   const available = isAnalyticsOutboxEnabled();
   const identifiable = available
     && !appuser.analyticsObjectedAt
@@ -28,6 +32,7 @@ function serviceAnalyticsView(appuser: Pick<Appuser, 'accountType' | 'analyticsO
     && isCanonicalExternalUserId(appuser.externalUserId);
   return {
     available,
+    crashReportsEnabled: !appuser.crashReportsObjectedAt,
     distinctId: identifiable ? appuser.externalUserId : null,
     enabled: !appuser.analyticsObjectedAt,
   };
@@ -39,15 +44,18 @@ export function getServiceAnalytics(req: Request, res: Response) {
 }
 
 /**
- * `PUT /v1/user/me/service-analytics` with `{ enabled }`. Objecting stops every service event of
- * the person's from then on, including any still waiting in the outbox; allowing them again
- * records only what happens next.
+ * `PUT /v1/user/me/service-analytics` with `{ enabled }`, `{ crashReportsEnabled }` or both.
+ * Objecting to analytics stops every service event of the person's from then on, including any
+ * still waiting in the outbox; allowing them again records only what happens next. Each switch
+ * keeps the time it was first turned off while it stays off.
  */
 export async function putServiceAnalytics(req: Request, res: Response) {
   const user = authedUser(req);
-  const { body: { enabled } } = await zParse(putServiceAnalyticsSchema, req);
-  if (enabled) user.analyticsObjectedAt = null;
-  else user.analyticsObjectedAt ??= new Date();
+  const { body: { crashReportsEnabled, enabled } } = await zParse(putServiceAnalyticsSchema, req);
+  if (enabled === true) user.analyticsObjectedAt = null;
+  else if (enabled === false) user.analyticsObjectedAt ??= new Date();
+  if (crashReportsEnabled === true) user.crashReportsObjectedAt = null;
+  else if (crashReportsEnabled === false) user.crashReportsObjectedAt ??= new Date();
   await DI.em.persist(user).flush();
   return res.json(serviceAnalyticsView(user));
 }
