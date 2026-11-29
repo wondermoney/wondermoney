@@ -18,9 +18,11 @@ Cookies are small text files placed on your device by a website. Similar technol
 
 ## 2. Your Choices
 
-When you first visit `wonder.money`, a consent banner asks you to choose which categories of cookies to allow. Your choice is stored in your browser and respected on every subsequent visit until you change it. You can update your choice at any time using the "Privacy choices" link in the site footer.
+`wonder.money` shows no cookie banner. Necessary storage and **Analytics** (PostHog) are active from your first visit; **Advertising** stays off unless you turn it on. To change either, open **Analytics settings** from the link in the footer of any page (or go to [wonder.money/en#analytics-settings](https://wonder.money/en#analytics-settings)), set the switches and select **Save**. Your choice is stored in your browser and respected on every later visit until you change it or clear the site's data.
 
-We operate on a **default-deny** basis: only Necessary storage is active until you explicitly opt in to Analytics or Advertising.
+Turning **Analytics** off stops it at once, deletes PostHog's identifier and storage from your browser, and keeps PostHog from loading on later visits. If you declined analytics in the earlier banner, that choice still holds.
+
+In the web app at `app.wonder.money`, usage analytics and crash reports are also on by default, and Google Tag Manager is off unless you turn it on, all in **Settings → Privacy**. The [Privacy Policy](/about/privacy-policy) (section 12, "Analytics and crash reports") describes them.
 
 ---
 
@@ -33,23 +35,28 @@ Required for the site to function. These cannot be disabled.
 | Name | Purpose | Duration |
 |---|---|---|
 | `wm_first_touch` | Remembers the campaign/referrer that first brought you to the site, so a signup can be attributed correctly. Contains no personal data — only marketing parameters (e.g. UTM values). | 30 minutes |
-| Consent choice (`localStorage`) | Remembers your cookie preferences. | Until cleared by you |
+| `wondermoney.consent.v1` (`localStorage`) | Remembers your choices in **Analytics settings**. Written only once you save them. | Until cleared by you |
+| `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Remember your analytics, crash report and Google Tag Manager choices in the web app, and your account's choices while you are signed in. | Until cleared by you |
 
-### 3.2 Analytics (optional)
+### 3.2 Analytics (on by default)
 
-Active only if you opt in. Helps us understand how the site is used so we can improve it.
+Active unless you turn it off in **Analytics settings**. Helps us understand how the site is used so we can improve it.
+
+| Provider | Purpose | Duration |
+|---|---|---|
+| PostHog (`ph_<project key>_posthog` cookie and `localStorage`) | A random identifier for your browser, and PostHog's state for the visit, so page views and the tools you use count as one visitor. Deleted when you turn **Analytics** off. | Up to 1 year |
+| `wondermoney.referrer-class` (`sessionStorage`) | Which of five broad kinds of site sent you (an AI assistant, a search engine, a social network, none, or another), for the visit's later pages. | Until the tab is closed, or analytics is turned off |
+
+The web app's PostHog keeps nothing in your browser.
+
+### 3.3 Advertising (off by default)
+
+Active only if you turn it on in **Analytics settings**. Allows us to measure the performance of advertising campaigns (e.g. Meta/Facebook ads).
 
 | Provider | Purpose |
 |---|---|
-| Google Tag Manager (container `GTM-MGJJLRNH`) | Loads analytics tags. GTM itself sets no cookies directly; the tags it loads (e.g. Google Analytics) may set their own cookies once you've consented. |
-
-### 3.3 Advertising (optional)
-
-Active only if you opt in. Allows us to measure the performance of advertising campaigns (e.g. Meta/Facebook ads).
-
-| Provider | Purpose |
-|---|---|
-| Meta Pixel | Reads/sets `_fbc` and `_fbp` browser identifiers to measure ad campaign performance and attribute conversions. Only loaded after you grant Advertising consent. |
+| Google Tag Manager (container `GTM-MGJJLRNH`) | Loads the analytics and advertising tags below. GTM itself sets no cookies directly; the tags it loads (e.g. Google Analytics) may set their own cookies. |
+| Meta Pixel | Reads/sets `_fbc` and `_fbp` browser identifiers to measure ad campaign performance and attribute conversions. |
 
 ---
 
@@ -61,7 +68,7 @@ Some cookies are set by third parties whose services are embedded in our site (f
 
 ## 5. Managing Cookies in Your Browser
 
-In addition to the consent banner, most browsers let you block or delete cookies through their settings. Blocking Necessary cookies may affect how the site functions.
+In addition to **Analytics settings**, most browsers let you block or delete cookies through their settings. Blocking Necessary cookies may affect how the site functions.
 
 ---
 

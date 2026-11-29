@@ -307,15 +307,17 @@ Recommended settings for a demo instance:
 
 ## Analytics
 
-Your instance loads no analytics or tag manager and records no usage events unless you turn one on. Each setting below switches on one tracker, sending to your own account with that service; leave them empty to keep everything off.
+Your instance loads no analytics or tag manager and records no usage events unless you turn one on. Each setting below switches on one tracker, sending to your own account with that service; leave them empty to keep everything off. Upgrading changes nothing for an instance that sets none of them.
 
 | Setting | What it turns on |
 |---|---|
-| `NEXT_PUBLIC_GTM_ID` | Your Google Tag Manager container (`GTM-XXXXXXX`), loaded only after browser opt-in |
-| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog in the web app, only after browser opt-in: the screen opened, by name and never its address, and the steps of signing up, onboarding, imports and bank connections ([the full list](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). Session recording and email identification are disabled. With `ANALYTICS_OUTBOX_MODE=live` too, a signed-in person's events carry their account's random id (the one the service events use) unless they object; otherwise they stay anonymous |
+| `NEXT_PUBLIC_GTM_ID` | Your Google Tag Manager container (`GTM-XXXXXXX`). It loads only for a person who turns **Google Tag Manager** on in **Settings → Privacy**, in that browser |
+| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog in the web app, on by default for everyone: the screen opened, by name and never its address, and the steps of signing up, onboarding, imports and bank connections ([the full list](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). Session recording and email identification are disabled, and PostHog keeps nothing in the browser. With `ANALYTICS_OUTBOX_MODE=live` too, a signed-in person's events carry their account's random id (the one the service events use); otherwise they stay anonymous. Each person can turn it off in **Settings → Privacy** (**Usage analytics**) |
 | `ANALYTICS_OUTBOX_MODE=live` with `POSTHOG_API_KEY` | The service events sent to PostHog by the API and the worker: sign-up, sign-in, daily activity, accounts, budgets, goals, imports, bank connections and syncs, with no amounts or content ([the full list](https://github.com/wondermoney/wondermoney/blob/develop/docs/analytics-events.md)). Set both on the API and the worker; while the mode is off, no events are recorded. `POSTHOG_HOST` on the worker sets the PostHog address, `https://eu.i.posthog.com` by default |
 
-If you turn any of these on, tell your users in your privacy policy (`NEXT_PUBLIC_PRIVACY_URL`), and ask for consent where the law requires it.
+**Usage analytics** and **Crash reports** in **Settings → Privacy** are on by default and saved on each person's account, so they apply in every browser and in the mobile app; **Usage analytics** off also stops that person's service events. Crash reports are the web app's Sentry reports in the browser, with `NEXT_PUBLIC_SENTRY_DSN` (see [What your instance sends](#what-your-instance-sends)). The switches appear only where they do something: analytics with `NEXT_PUBLIC_POSTHOG_KEY` or `ANALYTICS_OUTBOX_MODE=live`, crash reports with `NEXT_PUBLIC_SENTRY_DSN`, Google Tag Manager with `NEXT_PUBLIC_GTM_ID`.
+
+If you turn any of these on, tell your users in your privacy policy (`NEXT_PUBLIC_PRIVACY_URL`), and ask for consent where the law requires it: the web app does not ask before it starts PostHog or Sentry.
 
 ## What your instance sends
 
@@ -335,7 +337,7 @@ Nothing is sent to the WonderMoney project. Each outside service your instance c
 | Push notifications (Expo push service) | The API and the worker, with each registered phone's push token and the notification's text, which never holds an amount or a merchant ([Push notifications](#push-notifications)) | `PUSH_ENABLED=true` |
 | File storage (your S3-compatible store) | The API and browsers, for CSV imports and receipt copies | `S3_ENDPOINT` and `S3_BUCKET` |
 | Off-site backups (your rclone remote) | The `backup-offsite` service, once a day, with the database and file backups | The `backup-offsite` profile and `BACKUP_DESTINATION` ([Updates and backups](/en/docs/self-hosting/upgrade-and-backup#off-site-copies)) |
-| Error tracking (Sentry) | The API, the worker and the web app, with error reports | `SENTRY_DSN` (API and worker), `NEXT_PUBLIC_SENTRY_DSN` (web app). The published images run as production, where `SENTRY_DSN` takes effect; it is ignored if you set `APP_ENV` to `development` |
+| Error tracking (Sentry) | The API, the worker and the web app, with error reports | `SENTRY_DSN` (API and worker), `NEXT_PUBLIC_SENTRY_DSN` (web app). The published images run as production, where `SENTRY_DSN` takes effect; it is ignored if you set `APP_ENV` to `development`. Each person can turn off the reports from their browser in **Settings → Privacy** (**Crash reports**) |
 | Analytics (Google Tag Manager, PostHog) | See [Analytics](#analytics) | `NEXT_PUBLIC_GTM_ID`, `NEXT_PUBLIC_POSTHOG_KEY`, `ANALYTICS_OUTBOX_MODE=live` |
 | Bank sync (Enable Banking) | The API and the worker, for the users who connect a bank | Each user's own Enable Banking key, added in Settings, or the server's application (`ENABLE_BANKING_APP_ID`) |
 | Bank sync (SimpleFIN) | The API, to claim a user's setup token, and the worker, to sync, at SimpleFIN Bridge or the hosts in `SIMPLEFIN_BRIDGE_HOSTS`. Off by default | `simplefin` in `BANK_PROVIDERS`, then each user's own setup token |

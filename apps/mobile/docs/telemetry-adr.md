@@ -62,10 +62,25 @@ terms: the account's distinct id alone (the API's external id, the same id the
 server's service events carry), never an email, a name or person properties. The app reads it
 from `GET /v1/user/me/service-analytics` (`distinctId`), which gives none after the person
 objects to service analytics and none for the demo account, and identifies with it while signed
-in (`src/features/preferences/use-analytics-identity.ts`); it resets on sign-out and on an
+in (`src/features/preferences/use-telemetry-preferences.ts` since #808); it resets on sign-out and on an
 objection. `analytics.ts` exposes it as one call, `setIdentity`, which takes nothing but a
 canonical UUID. The client now uses `personProfiles: 'identified_only'` and `persistence:
 'memory'`, so no identity outlives the process. The event and property allowlist is unchanged.
+
+**Record (2026-11-29, #808), maintainer decision on 2026-11-29: analytics and crash reports on by
+default, with switches to turn them off:** Settings › Privacy (a new section,
+`src/features/preferences/privacy-screen.tsx`) has two switches, both on by default: **Usage
+analytics** and **Crash reports**. Usage analytics is the account's analytics objection
+(`enabled` on `/v1/user/me/service-analytics`), now covering the app's usage events, anonymous or
+identified, as well as the server's service events; off stops every capture, resets the identity
+and opts the PostHog client out (`setAnalyticsEnabled` in `analytics.ts`). The switches are saved
+on the account (`crashReportsEnabled` for crash reports, `telemetry-adr-sentry.md`) and copied to
+the device (`src/lib/telemetry/telemetry-preference.ts`: SecureStore keys `wondermoney.analytics`
+and `wondermoney.crash-reports`, `on` or `off`, unset meaning on). The root layout reads the
+device's copy before anything else, so a launch with analytics off never constructs a PostHog
+client; once signed in, the account's choice wins when the server answers and replaces the
+device's copy, which also applies after signing out. The event and property allowlist is
+unchanged; the `screen` list gains `settings_privacy`.
 
 ## Why this exists
 

@@ -32,7 +32,12 @@ const POLICIES = {
  * Headings inside §12–15 that introduce a third party, as opposed to structuring the
  * document. Anything else at `###` level in those sections is prose.
  */
-const NON_PROCESSOR_HEADINGS = new Set([]);
+const NON_PROCESSOR_HEADINGS = new Set([
+  // §12's summary of what is on by default and how to turn it off, before the providers.
+  'Analytics and crash reports',
+  'Estatísticas e relatórios de erros',
+  'Analítica e informes de errores',
+]);
 
 const manifest = JSON.parse(readFileSync(join(root, 'content/sub-processors.json'), 'utf8'));
 const failures = [];
