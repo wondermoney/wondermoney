@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 // everything that imports it are imported only once the test database exists.
 vi.unmock('@service/auth/better-auth');
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
+vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: vi.fn(() => Promise.resolve('sent')) }));
 vi.mock('@service/email/email', async (importOriginal) => ({
   ...await importOriginal<object>(),
   sendSignupEmail: vi.fn(() => Promise.resolve()),

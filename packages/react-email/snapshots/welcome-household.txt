@@ -1,0 +1,109 @@
+# welcome-household: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Welcome to WonderMoney
+Preheader: You've joined Marta's household.
+
+Hi Tomás,
+
+
+WELCOME TO WONDERMONEY
+
+You've joined Marta's household on WonderMoney. The accounts, budgets and goals shared with you are already there.
+
+WonderMoney is free and open source: no ads, no paid plan, and your data is never sold.
+
+We won't fill your inbox. We only email you about your own money, such as budget alerts and your weekly summary, and you can turn any of them off in Settings.
+
+WonderMoney is shaped by the people who use it. Reply to this email with anything: a bug, an idea, something that didn't make sense. We read every message, and it's how the app gets better.
+
+Open WonderMoney https://app.wonder.money/en
+
+You're receiving this because you created a WonderMoney account.
+
+Settings https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Bem-vindo à WonderMoney
+Preheader: Juntaste-te ao agregado de Marta.
+
+Olá Tomás,
+
+
+BEM-VINDO À WONDERMONEY
+
+Juntaste-te ao agregado de Marta na WonderMoney. As contas, os orçamentos e os objetivos partilhados contigo já lá estão.
+
+A WonderMoney é gratuita e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
+
+Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.
+
+A WonderMoney é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.
+
+Abrir WonderMoney https://app.wonder.money/en
+
+Recebes este email porque criaste uma conta WonderMoney.
+
+Definições https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Te damos la bienvenida a WonderMoney
+Preheader: Te has unido al hogar de Marta.
+
+Hola Tomás,
+
+
+TE DAMOS LA BIENVENIDA A WONDERMONEY
+
+Te has unido al hogar de Marta en WonderMoney. Las cuentas, los presupuestos y los objetivos compartidos contigo ya están ahí.
+
+WonderMoney es gratuito y de código abierto: sin anuncios, sin planes de pago, y tus datos nunca se venden.
+
+No vamos a llenar tu bandeja de entrada. Solo te escribimos sobre tu propio dinero, como las alertas de presupuesto y tu resumen semanal, y puedes desactivar cualquiera de ellos en Configuración.
+
+WonderMoney se hace con quienes lo usan. Responde a este correo con lo que quieras: un error, una idea, algo que no tenía sentido. Leemos todos los mensajes, y así es como mejora la app.
+
+Abrir WonderMoney https://app.wonder.money/en
+
+Recibes este correo porque creaste una cuenta de WonderMoney.
+
+Configuración https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Ti diamo il benvenuto in WonderMoney
+Preheader: Ora fai parte della famiglia di Marta.
+
+Ciao Tomás,
+
+
+TI DIAMO IL BENVENUTO IN WONDERMONEY
+
+Ora fai parte della famiglia di Marta su WonderMoney. I conti, i budget e gli obiettivi condivisi con te sono già lì.
+
+WonderMoney è gratuito e open source: niente pubblicità, nessun piano a pagamento, e i tuoi dati non vengono mai venduti.
+
+Non ti riempiremo la casella di posta. Ti scriviamo solo sul tuo denaro, come gli avvisi sui budget e il riepilogo settimanale, e puoi disattivare ciascuno di essi nelle Impostazioni.
+
+WonderMoney cresce con chi lo usa. Rispondi a questa email con qualsiasi cosa: un bug, un'idea, qualcosa che non aveva senso. Leggiamo ogni messaggio, ed è così che l'app migliora.
+
+Apri WonderMoney https://app.wonder.money/en
+
+Ricevi questa email perché hai creato un account WonderMoney.
+
+Impostazioni https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

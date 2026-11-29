@@ -16,6 +16,7 @@ const mocked = vi.hoisted(() => ({
   recordSignup: vi.fn(),
   sendSignupEmail: vi.fn(),
   sendWelcomeEmail: vi.fn(),
+  sendWelcomeEmailOnce: vi.fn(),
   validateInviteForEmail: vi.fn(),
   zParse: vi.fn(),
 }));
@@ -33,6 +34,7 @@ vi.mock('@service/email/email', () => ({
   sendSignupEmail: mocked.sendSignupEmail,
   sendWelcomeEmail: mocked.sendWelcomeEmail,
 }));
+vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: mocked.sendWelcomeEmailOnce }));
 vi.mock('@service/household/household-invite.service', () => ({
   consumeInvite: mocked.consumeInvite,
   validateInviteForEmail: mocked.validateInviteForEmail,
@@ -140,6 +142,67 @@ describe('auth callback signup', () => {
     const unlinked = vi.fn().mockResolvedValue('job');
     await authCallback(request(unlinked), makeResponse());
     expect(unlinked).not.toHaveBeenCalled();
+  });
+
+  describe('the welcome email', () => {
+    const signUp = (response = makeResponse()) => authCallback(
+      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      response,
+    );
+
+    it('goes to a new account', async () => {
+      await signUp();
+
+      expect(mocked.sendWelcomeEmailOnce).toHaveBeenCalledExactlyOnceWith(expect.anything(), appuser);
+    });
+
+    it('goes to a member who signed up through a household invite, once they have joined', async () => {
+      const invite = { householdInviteKey: 17, tenantKey: { tenantKey: 99 } };
+      mocked.zParse.mockResolvedValueOnce({ body: { inviteToken: 'invite-token', locale: 'en' } });
+      mocked.validateInviteForEmail.mockResolvedValueOnce(invite);
+      let joined = false;
+      mocked.consumeInvite.mockImplementationOnce(() => {
+        joined = true;
+        return Promise.resolve(invite.tenantKey);
+      });
+      mocked.sendWelcomeEmailOnce.mockImplementationOnce(() => {
+        expect(joined).toBe(true);
+        return Promise.resolve('sent');
+      });
+
+      await signUp();
+
+      expect(mocked.sendWelcomeEmailOnce).toHaveBeenCalledExactlyOnceWith(expect.anything(), appuser);
+    });
+
+    it('is not sent when an existing account signs in', async () => {
+      mocked.getUserByExternalId.mockResolvedValueOnce(appuser);
+
+      await signUp();
+
+      expect(mocked.sendWelcomeEmailOnce).not.toHaveBeenCalled();
+    });
+
+    it('is not sent again by a callback that replays a sign-up', async () => {
+      mocked.recordSignup.mockResolvedValue({ appuser, created: false });
+
+      await signUp();
+
+      expect(mocked.sendWelcomeEmailOnce).not.toHaveBeenCalled();
+    });
+
+    it('cannot fail the sign-up when the email provider fails', async () => {
+      mocked.sendWelcomeEmailOnce.mockRejectedValueOnce(new Error('provider down'));
+      mocked.sendSignupEmail.mockRejectedValueOnce(new Error('provider down'));
+      const response = makeResponse();
+
+      await signUp(response);
+
+      expect(response.json).toHaveBeenCalledWith({ appuserKey: 42, method: 'email', outcome: 'signup' });
+      await vi.waitFor(() => {
+        expect(mocked.loggerError).toHaveBeenCalledWith(expect.objectContaining({ task: 'sendWelcomeEmail' }), expect.any(String));
+      });
+    });
   });
 
   describe('with admin groups set on the identity provider', () => {

@@ -229,9 +229,18 @@ export type InternalAlertEmailProps = { brandName?: string } & (
 export interface WelcomeEmailProps {
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
-  /** Absolute link to where the first account is added. */
+  /**
+   * Absolute link for the button: where the first account is added, or the app's home for an
+   * account that joined a household.
+   */
   ctaUrl: string;
   firstName?: string;
+  /**
+   * The household owner's name when this account joined their household through an invite: their
+   * first name, or their email address when they have none. Switches to the household-member
+   * copy: whose household it joined, no first-account steps, and a button that opens the app.
+   */
+  householdOwnerName?: string;
   language: TransactionalEmailLanguage;
   /**
    * True when replies reach someone who reads them (the server has a support inbox, which the API

@@ -8,6 +8,7 @@ const mocked = vi.hoisted(() => ({
   recordAnalyticsOutboxEvent: vi.fn(),
   recordSignup: vi.fn(),
   sendReconnectVerificationEmail: vi.fn(),
+  sendWelcomeEmailOnce: vi.fn(),
   zParse: vi.fn(),
 }));
 
@@ -32,6 +33,7 @@ vi.mock('@service/auth/better-auth', () => ({
   sendReconnectVerificationEmail: mocked.sendReconnectVerificationEmail,
 }));
 vi.mock('@service/auth/legacy-account-reconnect.service', () => ({ reconnectLegacyAppuser: mocked.reconnectLegacyAppuser }));
+vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: mocked.sendWelcomeEmailOnce }));
 vi.mock('@service/email/email', () => ({ sendSignupEmail: vi.fn() }));
 vi.mock('@service/analytics/analytics-outbox.service', () => ({ recordAnalyticsOutboxEvent: mocked.recordAnalyticsOutboxEvent }));
 vi.mock('@service/auth/signup-record.service', () => ({ recordSignup: mocked.recordSignup }));
@@ -75,6 +77,7 @@ describe('auth callback for an account from before better-auth', () => {
 
     expect(json).toHaveBeenCalledWith({ appuserKey: 149, method: 'google', outcome: 'login' });
     expect(mocked.recordSignup).not.toHaveBeenCalled();
+    expect(mocked.sendWelcomeEmailOnce).not.toHaveBeenCalled();
   });
 
   it('emails a verification link to an unverified login and says why it cannot continue yet', async () => {

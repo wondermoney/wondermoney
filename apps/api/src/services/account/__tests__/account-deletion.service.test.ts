@@ -68,6 +68,7 @@ describe('deleteWonderMoneyAccount', () => {
     const retryableSentEmail = { deletedAt: null, sentEmailKey: 6, status: 'failed' };
     const sendingSentEmail = { deletedAt: null, sentEmailKey: 7, status: 'sending' };
     const acceptedFinancialEmail = { deletedAt: null, emailType: 'ba:d:20260718', errorMessage: 'old', metadata: { amount: '100' }, providerMessageIds: ['provider'], providerOutcome: 'accepted', providerRequestStartedAt: now, retryable: false, sentEmailKey: 8, status: 'sent', terminalReason: 'old' };
+    const acceptedWelcomeEmail = { deletedAt: null, emailType: 'welcome:v1', providerMessageIds: ['welcome-provider'], providerOutcome: 'accepted', retryable: false, sentEmailKey: 9, status: 'sent' };
 
     mocks.find.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
       const entityName = (entity as { name: string }).name;
@@ -77,7 +78,7 @@ describe('deleteWonderMoneyAccount', () => {
       if (entityName === 'AssistantConsent') return Promise.resolve([assistantConsent]);
       if (entityName === 'SentEmail') {
         sentEmailQueryWhere = where;
-        return Promise.resolve([retryableSentEmail, sendingSentEmail, acceptedFinancialEmail]);
+        return Promise.resolve([retryableSentEmail, sendingSentEmail, acceptedFinancialEmail, acceptedWelcomeEmail]);
       }
 
       return Promise.resolve([]);
@@ -110,6 +111,7 @@ describe('deleteWonderMoneyAccount', () => {
     expect(retryableSentEmail).toMatchObject({ deletedAt: now });
     expect(sendingSentEmail).toMatchObject({ deletedAt: now });
     expect(acceptedFinancialEmail).toMatchObject({ deletedAt: now, errorMessage: undefined, metadata: undefined, providerMessageIds: undefined, providerOutcome: undefined, providerRequestStartedAt: undefined, retryable: false, terminalReason: undefined });
+    expect(acceptedWelcomeEmail).toMatchObject({ deletedAt: now, providerMessageIds: undefined, providerOutcome: undefined });
 
     expect(mocks.authAdminDeleteUser).toHaveBeenCalledWith('better-auth-user-123');
     expect(mocks.sendAccountDeletedEmail).toHaveBeenCalledWith(
@@ -119,7 +121,7 @@ describe('deleteWonderMoneyAccount', () => {
         userEmail: 'real.user@example.com',
       }),
     );
-    expect(sentEmailQueryWhere).toMatchObject({ $or: expect.arrayContaining([{ status: { $in: ['sending', 'failed', 'unknown'] } }, { emailType: { $like: 'ba:%' } }, { emailType: { $like: 'wi:%' } }]) });
+    expect(sentEmailQueryWhere).toMatchObject({ $or: expect.arrayContaining([{ status: { $in: ['sending', 'failed', 'unknown'] } }, { emailType: { $like: 'ba:%' } }, { emailType: { $like: 'wi:%' } }, { emailType: { $like: 'welcome:%' } }]) });
 
     expect(mocks.flush).toHaveBeenCalled();
     expect(mocks.nativeDelete).toHaveBeenCalledWith(expect.any(Function), { appuserKey: appuser });

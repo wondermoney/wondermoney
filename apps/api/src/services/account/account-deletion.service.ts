@@ -79,6 +79,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
         { status: { $in: ['sending', 'failed', 'unknown'] } },
         { emailType: { $like: 'ba:%' } },
         { emailType: { $like: 'wi:%' } },
+        { emailType: { $like: 'welcome:%' } },
       ],
       appuser,
     });
@@ -117,7 +118,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
       consent.deletedAt = now;
     }
     for (const email of foundSentEmails) {
-      if (typeof email.emailType === 'string' && (email.emailType.startsWith('ba:') || email.emailType.startsWith('wi:'))) {
+      if (typeof email.emailType === 'string' && ['ba:', 'wi:', 'welcome:'].some((prefix) => email.emailType.startsWith(prefix))) {
         email.errorMessage = undefined;
         email.metadata = undefined;
         email.providerMessageIds = undefined;
