@@ -77,6 +77,7 @@ describe('SignInScreen', () => {
 
   it('reveals the typed password with the eye and masks it again', async () => {
     const { view, onSubmit } = await renderScreen()
+    await continueAs(view)
     await fireEvent.changeText(view.getByLabelText('Password'), 'secret')
     await fireEvent.press(view.getByRole('button', { name: 'Show password' }))
     expect(view.getByLabelText('Password').props.secureTextEntry).toBe(false)
