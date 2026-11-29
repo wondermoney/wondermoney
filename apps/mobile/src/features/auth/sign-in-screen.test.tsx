@@ -55,6 +55,17 @@ describe('SignInScreen', () => {
     expect(view.queryByText(/sign up|google|apple|magic|forgot|recover|bank|billing/i)).not.toBeOnTheScreen()
   })
 
+  it('reveals the typed password with the eye and masks it again', async () => {
+    const { view, onSubmit } = await renderScreen()
+    await fireEvent.changeText(view.getByLabelText('Password'), 'secret')
+    await fireEvent.press(view.getByRole('button', { name: 'Show password' }))
+    expect(view.getByLabelText('Password').props.secureTextEntry).toBe(false)
+    expect(view.getByLabelText('Password').props.value).toBe('secret')
+    await fireEvent.press(view.getByRole('button', { name: 'Hide password' }))
+    expect(view.getByLabelText('Password').props.secureTextEntry).toBe(true)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('prevents a second submit while loading', async () => {
     let resolve: (value: 'accepted') => void = () => undefined
     const onSubmit = jest.fn(() => new Promise<'accepted'>((done) => { resolve = done }))

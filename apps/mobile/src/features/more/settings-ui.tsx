@@ -2,10 +2,7 @@ import { useRouter, type Href } from 'expo-router'
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -13,6 +10,7 @@ import {
   type TextInputProps,
 } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { BackControl } from '@/components/ui/back-control'
 import { FLOATING_ACTION_SIZE } from '@/components/ui/floating-action-button'
 import { FORM_ROW_HEIGHT } from '@/components/ui/form-row'
@@ -89,32 +87,29 @@ export function SettingsPage({ section, children, backLabel, onBack, backDisable
   return (
     <View style={[styles.safe, { backgroundColor: palette.background }]}>
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} testID={testID}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safe}>
-        <ScrollView
-          contentContainerStyle={[styles.content, floatingAction ? styles.contentUnderButton : null]}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refreshControl}
-        >
-          <View style={styles.page}>
-            <View style={styles.head}>
-              <BackControl disabled={backDisabled} fallback="/more" label={backLabel} onPress={onBack} />
-              <PageHeader
-                title={t('settings.title')}
-                actions={(
-                  <SelectTrigger
-                    accessibilityLabel={t('settings.title')}
-                    block
-                    onPress={() => setPicking(true)}
-                    testID="settings-section-select"
-                    value={t(`settings.sections.${section}`)}
-                  />
-                )}
-              />
-            </View>
-            <View style={styles.body}>{children}</View>
+      <FormScrollView
+        contentContainerStyle={[styles.content, floatingAction ? styles.contentUnderButton : null]}
+        refreshControl={refreshControl}
+      >
+        <View style={styles.page}>
+          <View style={styles.head}>
+            <BackControl disabled={backDisabled} fallback="/more" label={backLabel} onPress={onBack} />
+            <PageHeader
+              title={t('settings.title')}
+              actions={(
+                <SelectTrigger
+                  accessibilityLabel={t('settings.title')}
+                  block
+                  onPress={() => setPicking(true)}
+                  testID="settings-section-select"
+                  value={t(`settings.sections.${section}`)}
+                />
+              )}
+            />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <View style={styles.body}>{children}</View>
+        </View>
+      </FormScrollView>
       <OptionSheet
         groups={groups}
         onClose={() => setPicking(false)}

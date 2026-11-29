@@ -11,6 +11,8 @@
     "retry": "Reintentar",
     "refresh": "Actualizar",
     "cancel": "Cancelar",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
     "signOut": "Cerrar sesión",
     "preview": "Vista previa",
     "unavailable": "No disponible",

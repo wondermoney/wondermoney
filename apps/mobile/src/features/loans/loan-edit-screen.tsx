@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, BackHandler, StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
@@ -245,76 +246,74 @@ function LoanEditForm({ model, stale, onBack, onSaveLoan, onRefreshAuthoritative
         saving={pending && confirmationTarget === null}
         title={t('loanEdit.title')}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
-          <View style={styles.page}>
-            {stale && !refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.stale')} /> : null}
-            {failure ? <Notice message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
-            {refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" /> : null}
-            <AmountEntry
-              accessibilityLabel={t('loanEdit.principal')}
-              caption={t('loanEdit.principal')}
-              currency={model.currencyCode ?? null}
-              editable={!fieldsLocked}
-              error={numbers.principal ? t('loanCreate.fieldErrors.principal') : null}
-              locale={locale}
-              onChangeText={setOpeningPrincipalBalance}
-              value={openingPrincipalBalance}
-            />
-            <View style={styles.section}>
-              <Text accessibilityRole="header" variant="heading">{t('loanEdit.detailsTitle')}</Text>
-              <FormGroup>
-                <FormTextRow key="name" accessibilityHint={t('loanEdit.nameHint')} editable={!fieldsLocked} error={nameError} label={t('loanEdit.name')} maxLength={255} onChangeText={setName} returnKeyType="next" value={name} />
-                <FormTextRow key="provider" accessibilityHint={t('loanEdit.providerHint')} editable={!fieldsLocked} label={t('loanEdit.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} returnKeyType="next" value={providerName} />
-                <FormSelectRow key="type" disabled={fieldsLocked} label={t('loanEdit.type')} onChange={setType} options={CREDIT_TYPES.map((item) => ({ value: item, label: t(`loans.type.${item}`) }))} placeholder={t('loanCreate.choose')} value={type} />
-                {securedAssets.length > 0 || securedAssetKey !== null ? (
-                  <FormSelectRow
-                    key="secured-asset"
-                    disabled={fieldsLocked}
-                    hint={t('loanForm.securedAssetHint')}
-                    label={t('loanForm.securedAsset')}
-                    onChange={(value) => setSecuredAssetKey(value === NO_SECURED_ASSET ? null : value)}
-                    options={[{ value: NO_SECURED_ASSET, label: t('loanForm.securedAssetNone') }, ...securedAssets.map((asset) => ({ value: asset.key, label: asset.name }))]}
-                    placeholder={t('loanForm.securedAssetNone')}
-                    value={securedAssetKey ?? NO_SECURED_ASSET}
-                  />
-                ) : null}
-                <DateField key="date" appearance="row" disabled={fieldsLocked} error={dateError} label={t('loanEdit.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
-                <FormTextRow key="installment" accessibilityLabel={t('loanEdit.installmentOptional')} editable={!fieldsLocked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
-                <FormTextRow key="rate" accessibilityLabel={t('loanEdit.interestRateOptional')} editable={!fieldsLocked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
-                <FormTextRow key="term" accessibilityLabel={t('loanEdit.termMonthsOptional')} editable={!fieldsLocked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
-                <FormTextRow key="notes" accessibilityHint={t('loanEdit.notesHint')} editable={!fieldsLocked} label={t('loanEdit.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('loanCreate.optional')} value={notes} />
-              </FormGroup>
-            </View>
-            <View style={styles.section}>
-              <Text accessibilityRole="header" variant="heading">{t('loanEdit.netWorthTitle')}</Text>
-              <FormGroup>
-                <FormSwitchRow
-                  accessibilityHint={t('loanEdit.netWorthHint')}
-                  accessibilityLabel={t('loanEdit.netWorthSwitch')}
-                  disabled={inclusionLocked || confirmationTarget !== null}
-                  hint={t('loanEdit.netWorthHelper')}
-                  label={t('loanCreate.includeInNetWorth')}
-                  onValueChange={stageInclusion}
-                  value={includeInNetWorth}
-                />
-              </FormGroup>
-              {confirmationTarget !== null ? (
-                <Notice
-                  action={(
-                    <View style={styles.actions}>
-                      <Button disabled={locked} label={t('common.cancel')} onPress={cancelInclusion} size="sm" variant="secondary" />
-                      <Button disabled={inclusionLocked} label={pending ? t('loanEdit.saving') : t('loanEdit.netWorthConfirm')} loading={pending} onPress={() => void saveInclusion()} size="sm" />
-                    </View>
-                  )}
-                  message={t(confirmationTarget ? 'loanEdit.netWorthConfirmInclude' : 'loanEdit.netWorthConfirmExclude')}
-                  title={t('loanEdit.netWorthConfirmTitle')}
+      <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          {stale && !refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.stale')} /> : null}
+          {failure ? <Notice message={t(`loanEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {refreshRequired ? <Notice action={refreshAction} message={t('loanEdit.refreshRequired')} tone="destructive" /> : null}
+          <AmountEntry
+            accessibilityLabel={t('loanEdit.principal')}
+            caption={t('loanEdit.principal')}
+            currency={model.currencyCode ?? null}
+            editable={!fieldsLocked}
+            error={numbers.principal ? t('loanCreate.fieldErrors.principal') : null}
+            locale={locale}
+            onChangeText={setOpeningPrincipalBalance}
+            value={openingPrincipalBalance}
+          />
+          <View style={styles.section}>
+            <Text accessibilityRole="header" variant="heading">{t('loanEdit.detailsTitle')}</Text>
+            <FormGroup>
+              <FormTextRow key="name" accessibilityHint={t('loanEdit.nameHint')} editable={!fieldsLocked} error={nameError} label={t('loanEdit.name')} maxLength={255} onChangeText={setName} returnKeyType="next" value={name} />
+              <FormTextRow key="provider" accessibilityHint={t('loanEdit.providerHint')} editable={!fieldsLocked} label={t('loanEdit.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} returnKeyType="next" value={providerName} />
+              <FormSelectRow key="type" disabled={fieldsLocked} label={t('loanEdit.type')} onChange={setType} options={CREDIT_TYPES.map((item) => ({ value: item, label: t(`loans.type.${item}`) }))} placeholder={t('loanCreate.choose')} value={type} />
+              {securedAssets.length > 0 || securedAssetKey !== null ? (
+                <FormSelectRow
+                  key="secured-asset"
+                  disabled={fieldsLocked}
+                  hint={t('loanForm.securedAssetHint')}
+                  label={t('loanForm.securedAsset')}
+                  onChange={(value) => setSecuredAssetKey(value === NO_SECURED_ASSET ? null : value)}
+                  options={[{ value: NO_SECURED_ASSET, label: t('loanForm.securedAssetNone') }, ...securedAssets.map((asset) => ({ value: asset.key, label: asset.name }))]}
+                  placeholder={t('loanForm.securedAssetNone')}
+                  value={securedAssetKey ?? NO_SECURED_ASSET}
                 />
               ) : null}
-            </View>
+              <DateField key="date" appearance="row" disabled={fieldsLocked} error={dateError} label={t('loanEdit.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
+              <FormTextRow key="installment" accessibilityLabel={t('loanEdit.installmentOptional')} editable={!fieldsLocked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
+              <FormTextRow key="rate" accessibilityLabel={t('loanEdit.interestRateOptional')} editable={!fieldsLocked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
+              <FormTextRow key="term" accessibilityLabel={t('loanEdit.termMonthsOptional')} editable={!fieldsLocked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
+              <FormTextRow key="notes" accessibilityHint={t('loanEdit.notesHint')} editable={!fieldsLocked} label={t('loanEdit.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('loanCreate.optional')} value={notes} />
+            </FormGroup>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          <View style={styles.section}>
+            <Text accessibilityRole="header" variant="heading">{t('loanEdit.netWorthTitle')}</Text>
+            <FormGroup>
+              <FormSwitchRow
+                accessibilityHint={t('loanEdit.netWorthHint')}
+                accessibilityLabel={t('loanEdit.netWorthSwitch')}
+                disabled={inclusionLocked || confirmationTarget !== null}
+                hint={t('loanEdit.netWorthHelper')}
+                label={t('loanCreate.includeInNetWorth')}
+                onValueChange={stageInclusion}
+                value={includeInNetWorth}
+              />
+            </FormGroup>
+            {confirmationTarget !== null ? (
+              <Notice
+                action={(
+                  <View style={styles.actions}>
+                    <Button disabled={locked} label={t('common.cancel')} onPress={cancelInclusion} size="sm" variant="secondary" />
+                    <Button disabled={inclusionLocked} label={pending ? t('loanEdit.saving') : t('loanEdit.netWorthConfirm')} loading={pending} onPress={() => void saveInclusion()} size="sm" />
+                  </View>
+                )}
+                message={t(confirmationTarget ? 'loanEdit.netWorthConfirmInclude' : 'loanEdit.netWorthConfirmExclude')}
+                title={t('loanEdit.netWorthConfirmTitle')}
+              />
+            ) : null}
+          </View>
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -337,7 +336,6 @@ function EditFailure({ status, onBack, onRetry }: { status: Exclude<LoanEditView
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: themeTokens.spacing[4] },
   section: { gap: themeTokens.spacing[4], paddingTop: themeTokens.spacing[4] },

@@ -17,12 +17,12 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
-import { Input } from "@/components/ui/input";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Text } from "@/components/ui/Typography";
 import { authClient } from "@/lib/auth/client";
 
@@ -170,8 +170,7 @@ export function useTwoFactorEnrollmentFlow({
                 <FormItem>
                   <FormLabel required>{t("password")}</FormLabel>
                   <FormControl>
-                    <Input
-                      type="password"
+                    <PasswordInput
                       placeholder={t("password")}
                       autoComplete="current-password"
                       autoFocus

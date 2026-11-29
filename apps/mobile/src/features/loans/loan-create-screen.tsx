@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
@@ -109,47 +110,45 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
         saving={pending}
         title={t('loanCreate.title')}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.page}>
-            <AmountEntry
-              accessibilityLabel={t('loanCreate.principal')}
-              caption={t('loanCreate.principal')}
-              currency={currency?.code ?? null}
-              editable={!locked}
-              error={principalError}
-              locale={locale}
-              onChangeText={setOpeningPrincipalBalance}
-              value={openingPrincipalBalance}
-            />
-            <FormGroup>
-              <FormTextRow key="name" editable={!locked} error={nameError} label={t('loanCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('loanCreate.namePlaceholder')} value={name} />
-              <FormSelectRow key="type" disabled={locked} label={t('loanCreate.type')} onChange={setType} options={CREDIT_TYPES.map((item) => ({ value: item, label: t(`loans.type.${item}`) }))} placeholder={t('loanCreate.choose')} value={type} />
-              <FormSelectRow key="currency" disabled={locked} label={t('loanCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('loanCreate.choose')} value={currencyId} />
-              <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('loanCreate.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
-              <FormTextRow key="provider" accessibilityLabel={t('loanCreate.providerOptional')} editable={!locked} label={t('loanCreate.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} value={providerName} />
-              <FormTextRow key="installment" accessibilityLabel={t('loanCreate.installmentOptional')} editable={!locked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
-              <FormTextRow key="rate" accessibilityLabel={t('loanCreate.interestRateOptional')} editable={!locked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
-              <FormTextRow key="term" accessibilityLabel={t('loanCreate.termMonthsOptional')} editable={!locked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
-              {securedAssets.length > 0 ? (
-                <FormSelectRow
-                  key="secured-asset"
-                  disabled={locked}
-                  hint={t('loanForm.securedAssetHint')}
-                  label={t('loanForm.securedAsset')}
-                  onChange={(value) => setSecuredAssetKey(value === NO_SECURED_ASSET ? null : value)}
-                  options={[{ value: NO_SECURED_ASSET, label: t('loanForm.securedAssetNone') }, ...securedAssets.map((asset) => ({ value: asset.key, label: asset.name }))]}
-                  placeholder={t('loanForm.securedAssetNone')}
-                  value={securedAssetKey ?? NO_SECURED_ASSET}
-                />
-              ) : null}
-              <FormSwitchRow key="net-worth" disabled={locked} label={t('loanCreate.includeInNetWorth')} onValueChange={setIncludeInNetWorth} value={includeInNetWorth} />
-              <FormTextRow key="notes" accessibilityLabel={t('loanCreate.notesOptional')} editable={!locked} label={t('loanCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('loanCreate.notesPlaceholder')} value={notes} />
-            </FormGroup>
-            {outcome ? <Notice message={t(`loanCreate.failures.${outcome}`)} tone="destructive" /> : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          <AmountEntry
+            accessibilityLabel={t('loanCreate.principal')}
+            caption={t('loanCreate.principal')}
+            currency={currency?.code ?? null}
+            editable={!locked}
+            error={principalError}
+            locale={locale}
+            onChangeText={setOpeningPrincipalBalance}
+            value={openingPrincipalBalance}
+          />
+          <FormGroup>
+            <FormTextRow key="name" editable={!locked} error={nameError} label={t('loanCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('loanCreate.namePlaceholder')} value={name} />
+            <FormSelectRow key="type" disabled={locked} label={t('loanCreate.type')} onChange={setType} options={CREDIT_TYPES.map((item) => ({ value: item, label: t(`loans.type.${item}`) }))} placeholder={t('loanCreate.choose')} value={type} />
+            <FormSelectRow key="currency" disabled={locked} label={t('loanCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('loanCreate.choose')} value={currencyId} />
+            <DateField key="date" appearance="row" disabled={locked} error={dateError} label={t('loanCreate.startDate')} onChange={(value) => setOpeningBalanceDate(value ?? '')} value={openingBalanceDate || null} />
+            <FormTextRow key="provider" accessibilityLabel={t('loanCreate.providerOptional')} editable={!locked} label={t('loanCreate.provider')} maxLength={255} onChangeText={setProviderName} placeholder={t('loanCreate.optional')} value={providerName} />
+            <FormTextRow key="installment" accessibilityLabel={t('loanCreate.installmentOptional')} editable={!locked} error={numbers.installment ? t('loanCreate.fieldErrors.installment') : null} keyboardType="decimal-pad" label={t('loanCreate.installment')} onChangeText={setRegularPaymentAmount} placeholder={t('loanCreate.optional')} value={regularPaymentAmount} />
+            <FormTextRow key="rate" accessibilityLabel={t('loanCreate.interestRateOptional')} editable={!locked} error={numbers.rate ? t('loanCreate.fieldErrors.interestRate') : null} keyboardType="decimal-pad" label={t('loanCreate.interestRate')} onChangeText={setAnnualInterestRateBps} placeholder={t('loanCreate.optional')} value={annualInterestRateBps} />
+            <FormTextRow key="term" accessibilityLabel={t('loanCreate.termMonthsOptional')} editable={!locked} error={numbers.term ? t('loanCreate.fieldErrors.termMonths') : null} keyboardType="number-pad" label={t('loanCreate.termMonths')} onChangeText={setTermMonths} placeholder={t('loanCreate.optional')} value={termMonths} />
+            {securedAssets.length > 0 ? (
+              <FormSelectRow
+                key="secured-asset"
+                disabled={locked}
+                hint={t('loanForm.securedAssetHint')}
+                label={t('loanForm.securedAsset')}
+                onChange={(value) => setSecuredAssetKey(value === NO_SECURED_ASSET ? null : value)}
+                options={[{ value: NO_SECURED_ASSET, label: t('loanForm.securedAssetNone') }, ...securedAssets.map((asset) => ({ value: asset.key, label: asset.name }))]}
+                placeholder={t('loanForm.securedAssetNone')}
+                value={securedAssetKey ?? NO_SECURED_ASSET}
+              />
+            ) : null}
+            <FormSwitchRow key="net-worth" disabled={locked} label={t('loanCreate.includeInNetWorth')} onValueChange={setIncludeInNetWorth} value={includeInNetWorth} />
+            <FormTextRow key="notes" accessibilityLabel={t('loanCreate.notesOptional')} editable={!locked} label={t('loanCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('loanCreate.notesPlaceholder')} value={notes} />
+          </FormGroup>
+          {outcome ? <Notice message={t(`loanCreate.failures.${outcome}`)} tone="destructive" /> : null}
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -168,7 +167,6 @@ function StatePage({ palette, title, onBack, progress = false }: { palette: Retu
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: themeTokens.spacing[4] },
   state: { flex: 1, alignItems: 'flex-start', padding: themeTokens.layout.screenPadding },

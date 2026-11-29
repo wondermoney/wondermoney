@@ -8,6 +8,7 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Link } from "@/i18n/navigation";
 import {
   useConfirmedFeature,
@@ -253,12 +254,11 @@ export default function LoginForm({
                 <FormItem>
                   <FormLabel>{t("password")}</FormLabel>
                   <FormControl>
-                    <Input
-                      type="password"
+                    <PasswordInput
                       placeholder={t("password")}
                       required
                       autoComplete="current-password"
-                      className="bg-card"
+                      wrapperClassName="bg-card"
                       {...field}
                     />
                   </FormControl>

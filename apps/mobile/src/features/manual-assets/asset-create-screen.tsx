@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
@@ -94,35 +95,33 @@ export function AssetCreateScreen({ currencies, userCurrency, loading, metadataE
         saving={pending}
         title={t('manualAssetCreate.title')}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.page}>
-            <AmountEntry
-              accessibilityLabel={t('manualAssetCreate.value')}
-              caption={t('manualAssetCreate.value')}
-              currency={currency?.code ?? null}
-              editable={!pending}
-              error={errorFor('value', value, 'value')}
-              locale={locale}
-              onChangeText={setValue}
-              value={value}
-            />
-            <FormGroup>
-              <FormTextRow key="name" editable={!pending} label={t('manualAssetCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('manualAssetCreate.namePlaceholder')} value={name} />
-              <FormSelectRow key="kind" disabled={pending} label={t('manualAssetCreate.kind')} onChange={setKind} options={MANUAL_ASSET_KINDS.map((item) => ({ value: item, label: t(`manualAssets.kinds.${item}`) }))} placeholder={t('manualAssetCreate.choose')} value={kind} />
-              <FormSelectRow key="currency" disabled={pending} label={t('manualAssetCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('manualAssetCreate.choose')} value={currencyId} />
-              <DateField key="valued-on" appearance="row" disabled={pending} label={t('manualAssetCreate.valuationDate')} maximumDate={today} onChange={(next) => setValuationDate(next ?? today)} value={valuationDate} />
-              <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={errorFor('purchasePrice', purchasePrice, 'amount')} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
-              <DateField key="purchase-date" appearance="row" disabled={pending} helperText={t('manualAssetCreate.purchaseHint')} label={t('manualAssetCreate.purchaseDate')} maximumDate={today} onChange={(next) => setPurchaseDate(next ?? '')} optional value={purchaseDate || null} />
-              <FormTextRow key="growth" accessibilityLabel={t('manualAssetCreate.growthRateOptional')} editable={!pending} error={errorFor('growthRatePercent', growthRatePercent, 'growthRate')} hint={t('manualAssetCreate.growthRateHint')} keyboardType="numbers-and-punctuation" label={t('manualAssetCreate.growthRate')} onChangeText={setGrowthRatePercent} placeholder={t('manualAssetCreate.optional')} value={growthRatePercent} />
-              <DateField key="growth-start" appearance="row" disabled={pending} error={errorFor('growthStartDate', growthStartDate, 'date') ?? undefined} helperText={t('manualAssetEdit.growthStartDateHint')} label={t('manualAssetEdit.growthStartDate')} onChange={(next) => setGrowthStartDate(next ?? '')} optional value={growthStartDate || null} />
-              <FormSwitchRow key="private" disabled={pending} hint={t('manualAssetCreate.privateDescription')} label={t('manualAssetCreate.private')} onValueChange={setIsPrivate} value={isPrivate} />
-              <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('manualAssetCreate.optional')} value={notes} />
-            </FormGroup>
-            {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          <AmountEntry
+            accessibilityLabel={t('manualAssetCreate.value')}
+            caption={t('manualAssetCreate.value')}
+            currency={currency?.code ?? null}
+            editable={!pending}
+            error={errorFor('value', value, 'value')}
+            locale={locale}
+            onChangeText={setValue}
+            value={value}
+          />
+          <FormGroup>
+            <FormTextRow key="name" editable={!pending} label={t('manualAssetCreate.name')} maxLength={255} onChangeText={setName} placeholder={t('manualAssetCreate.namePlaceholder')} value={name} />
+            <FormSelectRow key="kind" disabled={pending} label={t('manualAssetCreate.kind')} onChange={setKind} options={MANUAL_ASSET_KINDS.map((item) => ({ value: item, label: t(`manualAssets.kinds.${item}`) }))} placeholder={t('manualAssetCreate.choose')} value={kind} />
+            <FormSelectRow key="currency" disabled={pending} label={t('manualAssetCreate.currency')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code} · ${item.description}` }))} placeholder={t('manualAssetCreate.choose')} value={currencyId} />
+            <DateField key="valued-on" appearance="row" disabled={pending} label={t('manualAssetCreate.valuationDate')} maximumDate={today} onChange={(next) => setValuationDate(next ?? today)} value={valuationDate} />
+            <FormTextRow key="purchase-price" accessibilityLabel={t('manualAssetCreate.purchasePriceOptional')} editable={!pending} error={errorFor('purchasePrice', purchasePrice, 'amount')} keyboardType="decimal-pad" label={t('manualAssetCreate.purchasePrice')} onChangeText={setPurchasePrice} placeholder={t('manualAssetCreate.optional')} value={purchasePrice} />
+            <DateField key="purchase-date" appearance="row" disabled={pending} helperText={t('manualAssetCreate.purchaseHint')} label={t('manualAssetCreate.purchaseDate')} maximumDate={today} onChange={(next) => setPurchaseDate(next ?? '')} optional value={purchaseDate || null} />
+            <FormTextRow key="growth" accessibilityLabel={t('manualAssetCreate.growthRateOptional')} editable={!pending} error={errorFor('growthRatePercent', growthRatePercent, 'growthRate')} hint={t('manualAssetCreate.growthRateHint')} keyboardType="numbers-and-punctuation" label={t('manualAssetCreate.growthRate')} onChangeText={setGrowthRatePercent} placeholder={t('manualAssetCreate.optional')} value={growthRatePercent} />
+            <DateField key="growth-start" appearance="row" disabled={pending} error={errorFor('growthStartDate', growthStartDate, 'date') ?? undefined} helperText={t('manualAssetEdit.growthStartDateHint')} label={t('manualAssetEdit.growthStartDate')} onChange={(next) => setGrowthStartDate(next ?? '')} optional value={growthStartDate || null} />
+            <FormSwitchRow key="private" disabled={pending} hint={t('manualAssetCreate.privateDescription')} label={t('manualAssetCreate.private')} onValueChange={setIsPrivate} value={isPrivate} />
+            <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('manualAssetCreate.optional')} value={notes} />
+          </FormGroup>
+          {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -142,7 +141,6 @@ function StatePage({ title, onBack, progress = false }: { title: string; onBack:
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: themeTokens.spacing[4] },
   state: { flex: 1, alignItems: 'flex-start', padding: themeTokens.layout.screenPadding },

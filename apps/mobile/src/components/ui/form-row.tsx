@@ -1,6 +1,7 @@
 import { Children, isValidElement, useRef, useState } from 'react'
 import { Pressable, StyleSheet, Switch, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native'
 
+import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { OptionSheet, type SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -149,6 +150,7 @@ export function FormTextRow({
   multiline = false,
   editable = true,
   testID,
+  secureTextEntry,
   ...input
 }: Omit<TextInputProps, 'style' | 'accessibilityLabel'> & {
   label: string
@@ -161,6 +163,9 @@ export function FormTextRow({
   const palette = usePalette()
   const ref = useRef<TextInputInstance>(null)
   const [focused, setFocused] = useState(false)
+  // A password row (`secureTextEntry`) ends with the eye, so the person can
+  // check what they typed.
+  const [revealed, setRevealed] = useState(false)
   return (
     <View>
       <Pressable
@@ -183,12 +188,21 @@ export function FormTextRow({
           editable={editable}
           multiline={multiline}
           placeholderTextColor={palette.mutedForeground}
+          secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
           testID={testID}
           {...input}
           onBlur={(event) => { setFocused(false); input.onBlur?.(event) }}
           onFocus={(event) => { setFocused(true); input.onFocus?.(event) }}
           style={[styles.input, multiline ? styles.multiline : styles.inline, { color: palette.foreground }]}
         />
+        {secureTextEntry && !multiline ? (
+          <PasswordVisibilityToggle
+            disabled={!editable}
+            onToggle={() => setRevealed((current) => !current)}
+            style={styles.secureToggle}
+            visible={revealed}
+          />
+        ) : null}
       </Pressable>
       {error ? <FormRowNote alert tone="destructive">{error}</FormRowNote> : hint ? <FormRowNote>{hint}</FormRowNote> : null}
     </View>
@@ -274,6 +288,10 @@ const styles = StyleSheet.create({
   inline: { flex: 1, minWidth: 0, minHeight: themeTokens.touchTarget.minimum, textAlign: 'right' },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   switchCopy: { flex: 1, minWidth: 0, gap: themeTokens.spacing[1] },
+  // The 44pt target sits flush with the row's edge: the glyph lines up with
+  // the 16pt inset, and the gap before it is the row's 16 less the target's
+  // own 12pt of padding.
+  secureToggle: { marginLeft: -themeTokens.spacing[3], marginRight: -themeTokens.spacing[3] },
   note: { paddingHorizontal: themeTokens.spacing[4], paddingBottom: themeTokens.spacing[3] },
   disabled: { opacity: 0.5 },
 })

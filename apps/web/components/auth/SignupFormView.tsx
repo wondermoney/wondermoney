@@ -3,6 +3,8 @@
 import { useTranslations } from "next-intl";
 import type { SubmitHandler, UseFormReturn } from "react-hook-form";
 
+import { PasswordInput } from "@/components/ui/PasswordInput";
+
 import { Button } from "../ui/button";
 import {
   Form,
@@ -105,12 +107,11 @@ export function SignupFormView({
                 <FormItem>
                   <FormLabel required>{t("password")}</FormLabel>
                   <FormControl>
-                    <Input
-                      type="password"
+                    <PasswordInput
                       placeholder={t("password")}
                       required
                       autoComplete="current-password"
-                      className="bg-card"
+                      wrapperClassName="bg-card"
                       disabled={!hydrated || form.formState.isSubmitting}
                       {...field}
                     />

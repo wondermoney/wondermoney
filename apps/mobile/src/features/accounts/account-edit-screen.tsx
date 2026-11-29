@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, BackHandler, ScrollView, StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Button } from '@/components/ui/button'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
@@ -296,114 +297,112 @@ function AccountEditForm({ model, stale, onBack, onSaveAccount, onSaveCreditCard
         saving={saving}
         title={t('accountEdit.title')}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
-          <View style={styles.page}>
-            <UiText tone="muted" variant="meta">{t('accountEdit.helper')}</UiText>
-            {stale ? <Notice message={t('accountEdit.stale')} /> : null}
-            {failure ? <Notice message={t(`accountEdit.failures.${failure}`)} tone="destructive" /> : null}
-            {deleteFailure ? <Notice message={t(`accountEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
-            {sharingFailureNotice}
-            <FormGroup>
-              <FormTextRow
-                key="name"
-                accessibilityHint={t('accountEdit.nameHint')}
-                accessibilityLabel={t('accountEdit.name')}
-                editable={!locked}
-                hint={t('accountEdit.characterCount', { count: name.length, max: 100 })}
-                label={t('accountEdit.name')}
-                maxLength={100}
-                onChangeText={setName}
-                value={name}
-              />
-              {legacyPrivacy && model.isOwnedByViewer ? (
-                <FormSwitchRow
-                  key="privacy"
-                  accessibilityLabel={t('accountEdit.privacySwitch')}
-                  disabled={locked}
-                  hint={t('accountEdit.privacyHelper')}
-                  label={t('accountEdit.privacyTitle')}
-                  onValueChange={setIsPrivate}
-                  value={isPrivate}
-                />
-              ) : null}
-              {showJoint ? (
-                <FormSwitchRow
-                  key="joint"
-                  accessibilityLabel={t('memberAttribution.jointTitle')}
-                  disabled={locked}
-                  hint={t('memberAttribution.jointHelper')}
-                  label={t('memberAttribution.jointTitle')}
-                  onValueChange={setIsJoint}
-                  testID="account-joint-switch"
-                  value={isJoint === true}
-                />
-              ) : null}
-            </FormGroup>
-            {sharingSection}
-            <FormGroup>
+      <FormScrollView keyboardDismissMode="interactive" contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          <UiText tone="muted" variant="meta">{t('accountEdit.helper')}</UiText>
+          {stale ? <Notice message={t('accountEdit.stale')} /> : null}
+          {failure ? <Notice message={t(`accountEdit.failures.${failure}`)} tone="destructive" /> : null}
+          {deleteFailure ? <Notice message={t(`accountEdit.deleteFailures.${deleteFailure}`)} tone="destructive" /> : null}
+          {sharingFailureNotice}
+          <FormGroup>
+            <FormTextRow
+              key="name"
+              accessibilityHint={t('accountEdit.nameHint')}
+              accessibilityLabel={t('accountEdit.name')}
+              editable={!locked}
+              hint={t('accountEdit.characterCount', { count: name.length, max: 100 })}
+              label={t('accountEdit.name')}
+              maxLength={100}
+              onChangeText={setName}
+              value={name}
+            />
+            {legacyPrivacy && model.isOwnedByViewer ? (
               <FormSwitchRow
-                key="credit-card"
-                accessibilityHint={t('accountEdit.creditCardHelper')}
-                accessibilityLabel={t('accountEdit.creditCardTitle')}
-                disabled={locked || Boolean(model.creditCard)}
-                hint={t('accountEdit.creditCardHelper')}
-                label={t('accountEdit.creditCardTitle')}
-                onValueChange={setCardEnabled}
-                value={cardEnabled}
+                key="privacy"
+                accessibilityLabel={t('accountEdit.privacySwitch')}
+                disabled={locked}
+                hint={t('accountEdit.privacyHelper')}
+                label={t('accountEdit.privacyTitle')}
+                onValueChange={setIsPrivate}
+                value={isPrivate}
               />
-              {cardEnabled ? (
-                <>
-                  <FormTextRow
-                    key="close-day"
-                    accessibilityLabel={t('accountEdit.statementCloseDay')}
-                    editable={!locked}
-                    keyboardType="number-pad"
-                    label={t('accountEdit.statementCloseDay')}
-                    maxLength={2}
-                    onChangeText={setStatementCloseDay}
-                    value={statementCloseDay}
-                  />
-                  <FormTextRow
-                    key="due-day"
-                    accessibilityLabel={t('accountEdit.paymentDueDay')}
-                    editable={!locked}
-                    keyboardType="number-pad"
-                    label={t('accountEdit.paymentDueDay')}
-                    maxLength={2}
-                    onChangeText={setPaymentDueDay}
-                    value={paymentDueDay}
-                  />
-                  <FormTextRow
-                    key="limit"
-                    accessibilityLabel={t('accountEdit.creditLimit')}
-                    editable={!locked}
-                    keyboardType="decimal-pad"
-                    label={t('accountEdit.creditLimit')}
-                    onChangeText={setCreditLimit}
-                    placeholder={t('accountEdit.optional')}
-                    value={creditLimit}
-                  />
-                  <FormTextRow
-                    key="minimum"
-                    accessibilityLabel={t('accountEdit.minimumPaymentPercent')}
-                    editable={!locked}
-                    keyboardType="decimal-pad"
-                    label={t('accountEdit.minimumPaymentPercent')}
-                    onChangeText={setMinimumPaymentPercent}
-                    placeholder={t('accountEdit.optional')}
-                    value={minimumPaymentPercent}
-                  />
-                </>
-              ) : null}
-            </FormGroup>
-            <View style={styles.danger}>
-              <Button disabled={locked} icon="trash" label={deletePending ? t('accountEdit.deleting') : t('accountEdit.deleteAccount')} loading={deletePending} onPress={() => void deleteAccount()} variant="destructive-quiet" />
-              <UiText tone="muted" variant="meta">{t('accountEdit.dangerHelper')}</UiText>
-            </View>
+            ) : null}
+            {showJoint ? (
+              <FormSwitchRow
+                key="joint"
+                accessibilityLabel={t('memberAttribution.jointTitle')}
+                disabled={locked}
+                hint={t('memberAttribution.jointHelper')}
+                label={t('memberAttribution.jointTitle')}
+                onValueChange={setIsJoint}
+                testID="account-joint-switch"
+                value={isJoint === true}
+              />
+            ) : null}
+          </FormGroup>
+          {sharingSection}
+          <FormGroup>
+            <FormSwitchRow
+              key="credit-card"
+              accessibilityHint={t('accountEdit.creditCardHelper')}
+              accessibilityLabel={t('accountEdit.creditCardTitle')}
+              disabled={locked || Boolean(model.creditCard)}
+              hint={t('accountEdit.creditCardHelper')}
+              label={t('accountEdit.creditCardTitle')}
+              onValueChange={setCardEnabled}
+              value={cardEnabled}
+            />
+            {cardEnabled ? (
+              <>
+                <FormTextRow
+                  key="close-day"
+                  accessibilityLabel={t('accountEdit.statementCloseDay')}
+                  editable={!locked}
+                  keyboardType="number-pad"
+                  label={t('accountEdit.statementCloseDay')}
+                  maxLength={2}
+                  onChangeText={setStatementCloseDay}
+                  value={statementCloseDay}
+                />
+                <FormTextRow
+                  key="due-day"
+                  accessibilityLabel={t('accountEdit.paymentDueDay')}
+                  editable={!locked}
+                  keyboardType="number-pad"
+                  label={t('accountEdit.paymentDueDay')}
+                  maxLength={2}
+                  onChangeText={setPaymentDueDay}
+                  value={paymentDueDay}
+                />
+                <FormTextRow
+                  key="limit"
+                  accessibilityLabel={t('accountEdit.creditLimit')}
+                  editable={!locked}
+                  keyboardType="decimal-pad"
+                  label={t('accountEdit.creditLimit')}
+                  onChangeText={setCreditLimit}
+                  placeholder={t('accountEdit.optional')}
+                  value={creditLimit}
+                />
+                <FormTextRow
+                  key="minimum"
+                  accessibilityLabel={t('accountEdit.minimumPaymentPercent')}
+                  editable={!locked}
+                  keyboardType="decimal-pad"
+                  label={t('accountEdit.minimumPaymentPercent')}
+                  onChangeText={setMinimumPaymentPercent}
+                  placeholder={t('accountEdit.optional')}
+                  value={minimumPaymentPercent}
+                />
+              </>
+            ) : null}
+          </FormGroup>
+          <View style={styles.danger}>
+            <Button disabled={locked} icon="trash" label={deletePending ? t('accountEdit.deleting') : t('accountEdit.deleteAccount')} loading={deletePending} onPress={() => void deleteAccount()} variant="destructive-quiet" />
+            <UiText tone="muted" variant="meta">{t('accountEdit.dangerHelper')}</UiText>
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -425,7 +424,6 @@ function EditFailure({ status, onBack, onRetry, palette }: { status: Exclude<Acc
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: themeTokens.spacing[4] },
   center: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[4] },

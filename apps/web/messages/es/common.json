@@ -15,6 +15,8 @@
   "welcome-back": "¡Te damos la bienvenida de nuevo!",
   "or": "o",
   "password": "Contraseña",
+  "show-password": "Mostrar contraseña",
+  "hide-password": "Ocultar contraseña",
   "log-in": "Iniciar sesión",
   "login-with-fb": "Iniciar sesión con Facebook",
   "log-in-facebook": "Iniciar sesión con Facebook",

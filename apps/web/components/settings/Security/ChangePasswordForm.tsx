@@ -15,7 +15,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { authClient } from "@/lib/auth/client";
 import { useUser } from "@/lib/auth/user-context";
 import { cn } from "@/lib/utils";
@@ -90,8 +90,7 @@ export default function ChangePasswordForm({ className }: Props) {
             <FormItem>
               <FormLabel required>{t("current-password")}</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
+                <PasswordInput
                   placeholder={t("current-password")}
                   required
                   autoComplete="current-password"
@@ -109,8 +108,7 @@ export default function ChangePasswordForm({ className }: Props) {
             <FormItem>
               <FormLabel required>{t("new-password")}</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
+                <PasswordInput
                   placeholder={t("new-password")}
                   required
                   autoComplete="new-password"
@@ -128,8 +126,7 @@ export default function ChangePasswordForm({ className }: Props) {
             <FormItem>
               <FormLabel required>{t("repeat-new-password")}</FormLabel>
               <FormControl>
-                <Input
-                  type="password"
+                <PasswordInput
                   placeholder={t("new-password")}
                   required
                   autoComplete="new-password"

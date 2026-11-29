@@ -15,6 +15,8 @@
   "welcome-back": "Welcome back!",
   "or": "or",
   "password": "Password",
+  "show-password": "Show password",
+  "hide-password": "Hide password",
   "log-in": "Sign in",
   "login-with-fb": "Sign in with Facebook",
   "log-in-facebook": "Sign in with Facebook",
