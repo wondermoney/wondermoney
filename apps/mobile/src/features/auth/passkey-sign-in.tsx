@@ -48,7 +48,7 @@ export function PasskeySignIn() {
         label={pending ? t('auth.passkey.signingIn') : t('auth.passkey.signIn')}
         loading={pending}
         onPress={() => void submit()}
-        variant="outline"
+        variant="ghost"
       />
       {failed ? (
         <Text accessible accessibilityRole="alert" tone="destructive" variant="meta">

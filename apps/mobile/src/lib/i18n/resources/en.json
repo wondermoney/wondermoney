@@ -218,6 +218,65 @@
       "errors": {
         "unavailable": "Signing in with that passkey didn't work. Try again, or use your password."
       }
+    },
+    "intro": {
+      "progress": "Step {{current}} of {{total}}",
+      "skip": "Skip",
+      "back": "Back",
+      "continue": "Continue",
+      "welcome": {
+        "headline": "All your money in one calm place.",
+        "description": "Accounts, budgets and investments together. Free and open source.",
+        "start": "Get started",
+        "haveAccount": "I already have an account",
+        "example": "Example",
+        "netWorth": "Net worth",
+        "thisMonth": "{{amount}} this month",
+        "accounts": {
+          "everyday": "Everyday account",
+          "savings": "Savings",
+          "etf": "ETF portfolio"
+        }
+      },
+      "budget": {
+        "headline": "See where your money goes.",
+        "description": "Budgets fill in from your transactions, so you know what's left before the month ends.",
+        "title": "This month's budget",
+        "of": "{{spent}} of {{planned}}",
+        "categories": {
+          "groceries": "Groceries",
+          "eatingOut": "Eating out",
+          "transport": "Transport",
+          "subscriptions": "Subscriptions"
+        }
+      },
+      "privacy": {
+        "openSource": "Open source. Read the code, or run it on your own server."
+      },
+      "save": {
+        "headline": "Save your setup",
+        "description": "Create a free account to keep your goals and see your money on any device.",
+        "email": "Continue with email",
+        "termsBefore": "By continuing, you agree to the",
+        "termsBetween": "and",
+        "termsAfter": ".",
+        "notReady": "Not ready?",
+        "sampleData": "Explore with sample data"
+      }
+    },
+    "signInSteps": {
+      "continue": "Continue",
+      "passwordTitle": "Enter your password",
+      "changeEmail": "Use a different email"
+    },
+    "connectServer": {
+      "lead": "Self-hosting?",
+      "link": "Connect your server",
+      "title": "Connect your server",
+      "description": "For people who run WonderMoney on their own server. Everyone else can go back.",
+      "pairTitle": "Scan a pairing code",
+      "pairDescription": "On the web, open Settings → Security. Scanning the code shown there connects this phone to your server and signs you in.",
+      "pairButton": "Scan pairing code"
     }
   },
   "access": {

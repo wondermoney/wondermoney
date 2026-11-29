@@ -22,7 +22,10 @@ export function RootRouter() {
   return (
     <Stack screenOptions={{ headerShown: false, animation: 'none' }}>
       <Stack.Protected guard={signedOut}>
+        {/* First, so signing out or a fresh install lands here (#799); it sends returning people on to sign-in. */}
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="connect-server" />
         <Stack.Screen name="sign-up" />
         <Stack.Screen name="forgot-password" />
         <Stack.Screen name="reset-password" />

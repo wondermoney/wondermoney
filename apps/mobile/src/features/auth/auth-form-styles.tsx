@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { Icon } from '@/components/ui/icon'
 import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
@@ -40,7 +41,7 @@ export function AuthLogo() {
   )
 }
 
-export function AuthLayout({ title, lead, eyebrow, notice, children, footer }: {
+export function AuthLayout({ title, lead, eyebrow, notice, children, footer, back }: {
   title: string
   /** Web's muted line under the title ("Not a member? Create an account"). */
   lead?: ReactNode
@@ -50,12 +51,26 @@ export function AuthLayout({ title, lead, eyebrow, notice, children, footer }: {
   notice?: ReactNode
   children: ReactNode
   footer?: ReactNode
+  /** "← Back" above the wordmark, as detail pages open (DESIGN.md): to the intro, or a step back. */
+  back?: { label: string; onPress: () => void }
 }) {
   const palette = usePalette()
   return (
     <SafeAreaView style={[authFormStyles.safeArea, { backgroundColor: palette.muted }]}>
       <FormScrollView contentContainerStyle={authFormStyles.scrollContent}>
         <View style={authFormStyles.panel}>
+          {back ? (
+            <Pressable
+              accessibilityLabel={back.label}
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={back.onPress}
+              style={({ pressed }) => [authFormStyles.back, pressed && authFormStyles.buttonPressed]}
+            >
+              <Icon color={palette.mutedForeground} name="arrow-left" />
+              <Text tone="muted" variant="metaStrong">{back.label}</Text>
+            </Pressable>
+          ) : null}
           <AuthLogo />
           <View style={authFormStyles.headingGroup}>
             {eyebrow ? <Text tone="primary" variant="metaStrong">{eyebrow}</Text> : null}
@@ -270,6 +285,7 @@ export const authFormStyles = StyleSheet.create({
   linkStrong: { fontWeight: '600' },
   routeLink: { textDecorationLine: 'underline', fontWeight: '600' },
   divider: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[4] },
+  back: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: themeTokens.spacing[2], marginBottom: -themeTokens.spacing[4] },
   dividerRule: { flex: 1, height: 1 },
   notice: { borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
 })

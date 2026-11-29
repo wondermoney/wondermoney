@@ -218,6 +218,65 @@
       "errors": {
         "unavailable": "No se ha podido iniciar sesión con esa llave de acceso. Inténtalo de nuevo o usa tu contraseña."
       }
+    },
+    "intro": {
+      "progress": "Paso {{current}} de {{total}}",
+      "skip": "Saltar",
+      "back": "Atrás",
+      "continue": "Continuar",
+      "welcome": {
+        "headline": "Todo tu dinero en un solo lugar.",
+        "description": "Cuentas, presupuestos e inversiones juntos. Gratis y de código abierto.",
+        "start": "Empezar",
+        "haveAccount": "Ya tengo una cuenta",
+        "example": "Ejemplo",
+        "netWorth": "Patrimonio neto",
+        "thisMonth": "{{amount}} este mes",
+        "accounts": {
+          "everyday": "Cuenta corriente",
+          "savings": "Ahorros",
+          "etf": "Cartera de ETF"
+        }
+      },
+      "budget": {
+        "headline": "Mira a dónde va tu dinero.",
+        "description": "Los presupuestos se rellenan con tus transacciones, para que sepas cuánto te queda antes de fin de mes.",
+        "title": "Presupuesto de este mes",
+        "of": "{{spent}} de {{planned}}",
+        "categories": {
+          "groceries": "Supermercado",
+          "eatingOut": "Comer fuera",
+          "transport": "Transporte",
+          "subscriptions": "Suscripciones"
+        }
+      },
+      "privacy": {
+        "openSource": "Código abierto. Lee el código o ejecútalo en tu propio servidor."
+      },
+      "save": {
+        "headline": "Guarda tu configuración",
+        "description": "Crea una cuenta gratuita para guardar tus objetivos y ver tu dinero en cualquier dispositivo.",
+        "email": "Continuar con email",
+        "termsBefore": "Al continuar, aceptas los",
+        "termsBetween": "y la",
+        "termsAfter": ".",
+        "notReady": "¿Aún no?",
+        "sampleData": "Explorar con datos de ejemplo"
+      }
+    },
+    "signInSteps": {
+      "continue": "Continuar",
+      "passwordTitle": "Introduce tu contraseña",
+      "changeEmail": "Usar otro email"
+    },
+    "connectServer": {
+      "lead": "¿Tienes tu propio servidor?",
+      "link": "Conecta tu servidor",
+      "title": "Conecta tu servidor",
+      "description": "Para quienes ejecutan WonderMoney en su propio servidor. Si no es tu caso, vuelve atrás.",
+      "pairTitle": "Escanea un código de vinculación",
+      "pairDescription": "En la web, abre Ajustes → Seguridad. Al escanear el código que aparece allí, este teléfono se conecta a tu servidor e inicia sesión.",
+      "pairButton": "Escanear código de vinculación"
     }
   },
   "access": {

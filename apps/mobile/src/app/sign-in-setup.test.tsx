@@ -135,7 +135,7 @@ describe('SignInRoute, by what the server says about setup', () => {
     await waitFor(() => expect(queryClient.getQueryState(['instance', SERVER])?.status).toBe('success'))
 
     expect(view.getByRole('header', { name: 'Welcome back' })).toBeOnTheScreen()
-    expect(view.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Continue' })).toBeOnTheScreen()
     expect(view.queryByText('Set up this server')).toBeNull()
   })
 

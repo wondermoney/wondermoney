@@ -18,7 +18,9 @@ let capturedInvalidProps: Record<string, unknown> | null = null
 let capturedSocialProps: Record<string, unknown> | null = null
 let capturedSsoProps: Record<string, unknown> | null = null
 
+const mockSearchParams: { via?: string } = {}
 jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ replace: mockReplace }),
   Link: ({ children }: { children: React.ReactNode }) => children,
 }))
@@ -80,6 +82,7 @@ async function renderRoute() {
 
 describe('SignUpRoute', () => {
   beforeEach(() => {
+    delete mockSearchParams.via
     mockReplace.mockClear()
     mockSignUp.mockReset()
     mockValidateHouseholdInvite.mockReset()
@@ -189,6 +192,14 @@ describe('SignUpRoute', () => {
 
     expect(outcome).toBe('accepted')
     expect(mockSignUp).toHaveBeenCalledWith('partner@example.com', 'pw12345678')
+  })
+
+  it('leaves Apple and Google out when opened from the intro, which offered them beside it', async () => {
+    takePendingInviteToken()
+    mockSearchParams.via = 'intro'
+    await renderRoute()
+    await waitFor(() => expect(capturedSignUpProps).not.toBeNull())
+    expect(capturedSignUpProps?.footer).toBeUndefined()
   })
 
   it('re-arms the invite token before a native provider sign-up too', async () => {

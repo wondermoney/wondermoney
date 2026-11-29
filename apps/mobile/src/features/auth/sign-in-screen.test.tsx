@@ -17,18 +17,36 @@ async function renderScreen(onSubmit = jest.fn(), extraProps: Partial<SignInScre
   return { view, onSubmit }
 }
 
-describe('SignInScreen', () => {
-  it('validates required fields and email locally', async () => {
-    const { view, onSubmit } = await renderScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Sign in' }))
-    await waitFor(() => expect(view.getByText('Enter your email address')).toBeOnTheScreen())
-    expect(view.getByText('Enter your password')).toBeOnTheScreen()
-    expect(onSubmit).not.toHaveBeenCalled()
+async function continueAs(view: Awaited<ReturnType<typeof renderScreen>>['view'], email = 'person@example.com') {
+  await fireEvent.changeText(view.getByLabelText('Email'), email)
+  await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+}
 
-    await fireEvent.changeText(view.getByLabelText('Email'), 'not-an-email')
-    await fireEvent.changeText(view.getByLabelText('Password'), 'secret')
-    await fireEvent.press(view.getByRole('button', { name: 'Sign in' }))
+describe('SignInScreen', () => {
+  it('asks for the email first, checking it locally, then the password', async () => {
+    const { view, onSubmit } = await renderScreen()
+    expect(view.queryByLabelText('Password')).not.toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+    await waitFor(() => expect(view.getByText('Enter your email address')).toBeOnTheScreen())
+
+    await continueAs(view, 'not-an-email')
     await waitFor(() => expect(view.getByText('Enter a valid email address')).toBeOnTheScreen())
+    expect(view.queryByLabelText('Password')).not.toBeOnTheScreen()
+
+    await continueAs(view)
+    expect(view.getByLabelText('Password')).toBeOnTheScreen()
+    expect(view.getByText('person@example.com')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Sign in' }))
+    await waitFor(() => expect(view.getByRole('alert', { name: 'Enter your password' })).toBeOnTheScreen())
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the email from the password step', async () => {
+    const { view } = await renderScreen()
+    await continueAs(view)
+    await fireEvent.press(view.getByRole('link', { name: 'Use a different email' }))
+    expect(view.getByLabelText('Email')).toBeOnTheScreen()
+    expect(view.queryByLabelText('Password')).not.toBeOnTheScreen()
   })
 
   it.each([
@@ -37,17 +55,19 @@ describe('SignInScreen', () => {
   ] as const)('shows a safe translated %s outcome', async (outcome, message) => {
     const onSubmit = jest.fn().mockResolvedValue(outcome)
     const { view } = await renderScreen(onSubmit)
-    await fireEvent.changeText(view.getByLabelText('Email'), 'person@example.com')
+    await continueAs(view)
     await fireEvent.changeText(view.getByLabelText('Password'), 'secret')
     await fireEvent.press(view.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => expect(view.getByRole('alert', { name: message })).toBeOnTheScreen())
+    expect(onSubmit).toHaveBeenCalledWith('person@example.com', 'secret')
   })
 
   it('uses secure, scalable 44pt-target controls and exposes no forbidden auth paths', async () => {
     const { view } = await renderScreen()
+    expect(view.getByLabelText('Email').props.autoCapitalize).toBe('none')
+    await continueAs(view)
     const password = view.getByLabelText('Password')
     expect(password.props.secureTextEntry).toBe(true)
-    expect(view.getByLabelText('Email').props.autoCapitalize).toBe('none')
     const button = view.getByRole('button', { name: 'Sign in' })
     expect(touchHeight(button)).toBeGreaterThanOrEqual(44)
     await fireEvent(button, 'focus')
@@ -70,7 +90,7 @@ describe('SignInScreen', () => {
     let resolve: (value: 'accepted') => void = () => undefined
     const onSubmit = jest.fn(() => new Promise<'accepted'>((done) => { resolve = done }))
     const { view } = await renderScreen(onSubmit)
-    await fireEvent.changeText(view.getByLabelText('Email'), 'person@example.com')
+    await continueAs(view)
     await fireEvent.changeText(view.getByLabelText('Password'), 'secret')
     await fireEvent.press(view.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => expect(view.getByRole('button', { name: 'Signing in' })).toBeDisabled())
@@ -86,8 +106,24 @@ describe('SignInScreen', () => {
     expect(view.getByText("We couldn't finish setting up your account. Try again")).toBeOnTheScreen()
   })
 
-  it('renders an optional footer under the submit button', async () => {
-    const { view } = await renderScreen(jest.fn(), { footer: <Text>New here? Create an account</Text> })
-    expect(view.getByText('New here? Create an account')).toBeOnTheScreen()
+  it('shows the other ways in on the email step only', async () => {
+    const { view } = await renderScreen(jest.fn(), { footer: <Text>Continue with Google</Text> })
+    expect(view.getByText('Continue with Google')).toBeOnTheScreen()
+    await continueAs(view)
+    expect(view.queryByText('Continue with Google')).not.toBeOnTheScreen()
+  })
+
+  it('puts "Forgot your password?" on the password step only', async () => {
+    const { view } = await renderScreen(jest.fn(), { forgotPasswordLink: <Text>Forgot your password?</Text> })
+    expect(view.queryByText('Forgot your password?')).not.toBeOnTheScreen()
+    await continueAs(view)
+    expect(view.getByText('Forgot your password?')).toBeOnTheScreen()
+  })
+
+  it('offers a way back when sign-in was opened from the intro', async () => {
+    const onBack = jest.fn()
+    const { view } = await renderScreen(jest.fn(), { onBack })
+    await fireEvent.press(view.getByRole('button', { name: 'Back' }))
+    expect(onBack).toHaveBeenCalled()
   })
 })

@@ -1,5 +1,4 @@
-import * as SecureStore from 'expo-secure-store'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Image, Pressable, ScrollView, StyleSheet, useColorScheme, View } from 'react-native'
 
@@ -10,6 +9,7 @@ import { Text } from '@/components/ui/text'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
+import { GoalOptions, IconTile, toneColor, useSavedGoals, type Tone } from './goal-options'
 import type { OnboardingAccountOrigin } from './onboarding-account-origin'
 import type { OnboardingJourneyView } from './onboarding-view-model'
 import type { CompleteOnboardingFailure } from './use-complete-onboarding'
@@ -17,8 +17,9 @@ import type { CompleteOnboardingFailure } from './use-complete-onboarding'
 export type OnboardingCompletionFailure = Exclude<CompleteOnboardingFailure, 'access' | 'cancelled'>
 
 type Step = 'welcome' | 'goals' | 'privacy' | 'account'
-const STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
-const GOALS_KEY = 'wondermoney.onboarding.goals'
+const ALL_STEPS: readonly Step[] = ['welcome', 'goals', 'privacy', 'account']
+// After the signed-out intro (#799) covered welcome, goals and privacy, only the account is left.
+const AFTER_INTRO: readonly Step[] = ['account']
 
 export type OnboardingScreenProps = Readonly<{
   state: { status: 'loading' } | { status: 'invalid-id' } | { status: 'invalid-response' } | { status: 'error' } | { status: 'access-transition' } | { status: 'loaded'; view: OnboardingJourneyView }
@@ -37,9 +38,11 @@ export type OnboardingScreenProps = Readonly<{
   resumeAt?: OnboardingAccountOrigin
   /** Whether the server stores files: without it a statement upload fails, so no import is offered. */
   importAvailable?: boolean
+  /** The signed-out intro was finished before sign-up: open on the account step, alone. */
+  afterIntro?: boolean
 }>
 
-export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false }: OnboardingScreenProps) {
+export function OnboardingScreen({ state, pending, completionFailure = null, onSkip, onConnectBank, onCreateAccount, onImportStatement, onRetry, resumeAt, importAvailable = false, afterIntro = false }: OnboardingScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'access-transition') return null
@@ -69,7 +72,7 @@ export function OnboardingScreen({ state, pending, completionFailure = null, onS
       </SafeAreaView>
     )
   }
-  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} />
+  return <OnboardingJourney palette={palette} view={state.view} pending={pending} completionFailure={completionFailure} onSkip={onSkip} onConnectBank={onConnectBank} onCreateAccount={onCreateAccount} onImportStatement={onImportStatement} resumeAt={resumeAt} importAvailable={importAvailable} afterIntro={afterIntro} />
 }
 
 /**
@@ -93,39 +96,22 @@ function OnboardingHeader({ action }: { action?: React.ReactNode }) {
   )
 }
 
-const GOAL_OPTIONS = ['all_in_one', 'spending', 'budget', 'investments_net_worth', 'financial_freedom', 'exploring'] as const
-type Goal = (typeof GOAL_OPTIONS)[number]
-type Tone = 'violet' | 'sky' | 'green' | 'slate'
-const GOAL_ICONS: Record<Goal, { icon: IconName; tone: Tone }> = {
-  all_in_one: { icon: 'wallet-cards', tone: 'violet' },
-  spending: { icon: 'bar-chart', tone: 'sky' },
-  budget: { icon: 'piggy-bank', tone: 'sky' },
-  investments_net_worth: { icon: 'line-chart', tone: 'violet' },
-  financial_freedom: { icon: 'circle-dollar-sign', tone: 'green' },
-  exploring: { icon: 'compass', tone: 'slate' },
-}
 const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon: IconName; tone: Tone }[] = [
   { key: 'connected', icon: 'layers', tone: 'violet' },
   { key: 'readOnly', icon: 'shield-check', tone: 'slate' },
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
-const MAX_GOALS = 2
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: () => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean }) {
+function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: () => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean }) {
   const { t } = useTranslation()
-  const [step, setStep] = useState<Step>(resumeAt ? 'account' : 'welcome')
+  const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
+  const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : 'welcome')
   // Web's no-bank choice (`FirstRunAccountStep`, mode `choice`): skipping on the account step
   // offers importing a statement or adding an account by hand before finishing without one.
   const [noBank, setNoBank] = useState(resumeAt === 'no-bank')
-  const [goals, setGoals] = useState<string[]>([])
+  const [goals, toggleGoal] = useSavedGoals()
   const index = STEPS.indexOf(step)
 
-  useEffect(() => { if (process.env.NODE_ENV === 'test') return; void SecureStore.getItemAsync(GOALS_KEY).then((value) => { if (value) { const saved = JSON.parse(value) as string[]; setGoals(saved) } }).catch(() => undefined) }, [])
-  const toggleGoal = (goal: string) => {
-    const next = goals.includes(goal) ? goals.filter((item) => item !== goal) : goals.length < MAX_GOALS ? [...goals, goal] : goals
-    setGoals(next)
-    void SecureStore.setItemAsync(GOALS_KEY, JSON.stringify(next)).catch(() => undefined)
-  }
   const next = () => { if (index < STEPS.length - 1) setStep(STEPS[index + 1]) }
   const back = () => { if (noBank) setNoBank(false); else if (index > 0) setStep(STEPS[index - 1]) }
   const finish = () => { if (!pending) void onSkip() }
@@ -138,7 +124,6 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   const NO_DESCRIPTION = '\u0000'
   const resolvedDescription = t(`onboarding.firstRun.${copyKey}.description`, { defaultValue: NO_DESCRIPTION })
   const description = resolvedDescription === NO_DESCRIPTION ? '' : resolvedDescription
-  const toneColor = (tone: Tone) => ({ violet: palette.primary, sky: palette.chart5, green: palette.chart3, slate: palette.mutedForeground }[tone])
 
   return <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
     <OnboardingHeader
@@ -153,7 +138,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
         </View>
       ) : null}
 
-      <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: STEPS.length, now: index + 1 }} style={styles.progress}>
+      {STEPS.length > 1 ? <View accessible accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: STEPS.length, now: index + 1 }} style={styles.progress}>
         <View style={styles.segmentRail}>
           {STEPS.map((item, position) => <View key={item} style={[styles.segment, { backgroundColor: position <= index ? palette.primary : palette.border }]} />)}
         </View>
@@ -161,7 +146,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
           <Text tone="muted" variant="label">{t('onboarding.firstRun.progress', { current: index + 1, total: STEPS.length })}</Text>
           <Text style={styles.stepLabel} variant="label">{t(`onboarding.firstRun.stepLabels.${step}`)}</Text>
         </View>
-      </View>
+      </View> : null}
 
       <View style={styles.intro}>
         <Text accessibilityRole="header" variant="title">{title}</Text>
@@ -172,7 +157,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
         <View style={styles.facts}>
           {WELCOME_FACTS.map((fact) => (
             <View key={fact.key} style={styles.fact}>
-              <IconTile color={toneColor(fact.tone)} icon={fact.icon} />
+              <IconTile color={toneColor(palette, fact.tone)} icon={fact.icon} />
               <View style={styles.factText}>
                 <Text variant="metaStrong">{t(`onboarding.firstRun.facts.${fact.key}.title`)}</Text>
                 <Text tone="muted" variant="meta">{t(`onboarding.firstRun.facts.${fact.key}.description`)}</Text>
@@ -182,46 +167,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
         </View>
       ) : null}
 
-      {step === 'goals' ? (
-        <View style={styles.goals}>
-          <View style={styles.options}>
-            {GOAL_OPTIONS.map((goal) => {
-              const selected = goals.includes(goal)
-              const disabled = !selected && goals.length >= MAX_GOALS
-              const label = t(`onboarding.firstRun.goals.options.${goal}`)
-              return (
-                <Pressable
-                  key={goal}
-                  accessibilityLabel={label}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: selected, disabled }}
-                  disabled={disabled}
-                  onPress={() => toggleGoal(goal)}
-                  style={({ pressed }) => [
-                    styles.option,
-                    { borderColor: selected ? palette.primary : palette.border, backgroundColor: selected ? palette.primaryWash : palette.card },
-                    disabled && styles.disabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <IconTile color={toneColor(GOAL_ICONS[goal].tone)} icon={GOAL_ICONS[goal].icon} />
-                  <View style={styles.factText}>
-                    <Text variant="metaStrong">{label}</Text>
-                    <Text tone="muted" variant="label">{t(`onboarding.firstRun.goals.helpers.${goal}`)}</Text>
-                  </View>
-                  <View style={[styles.checkbox, { borderColor: selected ? palette.primary : palette.input, backgroundColor: selected ? palette.primary : 'transparent' }]}>
-                    {selected ? <Icon color={palette.primaryForeground} name="check" size={14} weight="bold" /> : null}
-                  </View>
-                </Pressable>
-              )
-            })}
-          </View>
-          <View style={styles.hint}>
-            <Icon color={palette.mutedForeground} name="info" />
-            <Text tone="muted" variant="label">{t('onboarding.firstRun.goals.maxSelected')}</Text>
-          </View>
-        </View>
-      ) : null}
+      {step === 'goals' ? <GoalOptions goals={goals} onToggle={toggleGoal} /> : null}
 
       {step === 'privacy' ? (
         <View style={styles.facts}>
@@ -291,16 +237,6 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
   </SafeAreaView>
 }
 
-/** Web `FirstRunIconTile`: a 36pt muted rounded tile with an 18pt glyph in the step's tone. */
-function IconTile({ icon, color }: { icon: IconName; color: string }) {
-  const palette = usePalette()
-  return (
-    <View style={[styles.tile, { backgroundColor: palette.muted }]}>
-      <Icon color={color} name={icon} size={18} />
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: {
@@ -323,21 +259,6 @@ const styles = StyleSheet.create({
   facts: { gap: themeTokens.spacing[4] },
   fact: { flexDirection: 'row', alignItems: 'flex-start', gap: themeTokens.spacing[3] },
   factText: { flex: 1, minWidth: 0, gap: 2 },
-  tile: { width: 36, height: 36, borderRadius: themeTokens.radius.lg, alignItems: 'center', justifyContent: 'center' },
-  goals: { gap: themeTokens.spacing[3] },
-  options: { gap: themeTokens.spacing[2] },
-  option: {
-    minHeight: themeTokens.touchTarget.minimum,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: themeTokens.spacing[3],
-    borderWidth: 1,
-    borderRadius: themeTokens.radius.md,
-    paddingHorizontal: themeTokens.spacing[3],
-    paddingVertical: themeTokens.spacing[2],
-  },
-  checkbox: { width: 20, height: 20, borderRadius: themeTokens.radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  hint: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   footer: {
     minHeight: 64,
     flexDirection: 'row',
@@ -349,7 +270,6 @@ const styles = StyleSheet.create({
   },
   back: { minHeight: themeTokens.touchTarget.minimum, flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2], paddingHorizontal: themeTokens.spacing[3] },
   spacer: { flex: 1 },
-  disabled: { opacity: 0.5 },
   pressed: { opacity: 0.72 },
   loading: { flex: 1, padding: themeTokens.layout.screenPadding, gap: themeTokens.spacing[6] },
   skeleton: { maxWidth: '100%', borderRadius: themeTokens.radius.sm },

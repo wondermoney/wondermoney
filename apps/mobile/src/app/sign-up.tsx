@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router'
+import { Link, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -24,6 +24,9 @@ export default function SignUpRoute() {
   const { t } = useTranslation()
   const { signUp, validateHouseholdInvite } = useProductRuntime()
   const router = useRouter()
+  // "Continue with email" on the intro's last step (#799): Apple and Google were the buttons
+  // beside it, so they are not offered again under the form.
+  const fromIntro = useLocalSearchParams<{ via?: string }>().via === 'intro'
   const [pendingToken] = useState(() => takePendingInviteToken())
   const [invite, setInvite] = useState<InviteState>(() => (pendingToken ? { status: 'validating' } : { status: 'none' }))
   // OIDC_ONLY: accounts come through the identity provider only.
@@ -82,7 +85,7 @@ export default function SignUpRoute() {
           text={`${t('auth.signup.helper')} ${t('auth.alreadyMember')}`}
         />
       )}
-      footer={(
+      footer={fromIntro ? undefined : (
         <>
           <SsoSignIn
             onBeforeSignIn={() => {

@@ -218,6 +218,65 @@
       "errors": {
         "unavailable": "Não foi possível iniciar sessão com essa chave de acesso. Tenta novamente ou usa a palavra-passe."
       }
+    },
+    "intro": {
+      "progress": "Passo {{current}} de {{total}}",
+      "skip": "Saltar",
+      "back": "Voltar",
+      "continue": "Continuar",
+      "welcome": {
+        "headline": "Todo o teu dinheiro num só lugar.",
+        "description": "Contas, orçamentos e investimentos juntos. Gratuito e de código aberto.",
+        "start": "Começar",
+        "haveAccount": "Já tenho conta",
+        "example": "Exemplo",
+        "netWorth": "Património líquido",
+        "thisMonth": "{{amount}} este mês",
+        "accounts": {
+          "everyday": "Conta à ordem",
+          "savings": "Poupança",
+          "etf": "Carteira de ETF"
+        }
+      },
+      "budget": {
+        "headline": "Vê para onde vai o teu dinheiro.",
+        "description": "Os orçamentos preenchem-se com as tuas transações, para saberes o que sobra antes do fim do mês.",
+        "title": "Orçamento deste mês",
+        "of": "{{spent}} de {{planned}}",
+        "categories": {
+          "groceries": "Supermercado",
+          "eatingOut": "Restaurantes",
+          "transport": "Transportes",
+          "subscriptions": "Subscrições"
+        }
+      },
+      "privacy": {
+        "openSource": "Código aberto. Lê o código ou corre-o no teu próprio servidor."
+      },
+      "save": {
+        "headline": "Guarda a tua configuração",
+        "description": "Cria uma conta gratuita para guardares os teus objetivos e veres o teu dinheiro em qualquer dispositivo.",
+        "email": "Continuar com email",
+        "termsBefore": "Ao continuar, aceitas os",
+        "termsBetween": "e a",
+        "termsAfter": ".",
+        "notReady": "Ainda não?",
+        "sampleData": "Explorar com dados de exemplo"
+      }
+    },
+    "signInSteps": {
+      "continue": "Continuar",
+      "passwordTitle": "Introduz a tua palavra-passe",
+      "changeEmail": "Usar outro email"
+    },
+    "connectServer": {
+      "lead": "Tens o teu próprio servidor?",
+      "link": "Liga o teu servidor",
+      "title": "Liga o teu servidor",
+      "description": "Para quem corre o WonderMoney no seu próprio servidor. Se não é o teu caso, volta atrás.",
+      "pairTitle": "Lê um código de emparelhamento",
+      "pairDescription": "Na web, abre Definições → Segurança. Ao leres o código que lá aparece, este telemóvel liga-se ao teu servidor e inicia sessão.",
+      "pairButton": "Ler código de emparelhamento"
     }
   },
   "access": {

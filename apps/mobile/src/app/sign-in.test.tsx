@@ -21,7 +21,7 @@ const captured = jest.mocked(captureAnalyticsEvent)
 
 jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, canGoBack: () => false, back: jest.fn() }),
   Link: ({ children }: { children: React.ReactNode }) => children,
 }))
 
@@ -64,6 +64,7 @@ async function renderRoute() {
 
 async function submitCredentials(view: Awaited<ReturnType<typeof renderRoute>>) {
   await fireEvent.changeText(view.getByLabelText('Email'), 'person@example.com')
+  await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
   await fireEvent.changeText(view.getByLabelText('Password'), 'pw12345678')
   await fireEvent.press(view.getByRole('button', { name: 'Sign in' }))
 }
@@ -110,36 +111,38 @@ describe('SignInRoute', () => {
   it('composes the native provider buttons into the screen footer, not the screen itself', async () => {
     const view = await renderRoute()
 
-    // The password form still comes from the provider-agnostic SignInScreen…
-    expect(view.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen()
+    // The email step still comes from the provider-agnostic SignInScreen…
+    expect(view.getByRole('button', { name: 'Continue' })).toBeOnTheScreen()
     // …and Apple/Google only exist because the route composed them in.
     expect(view.getByText('social-sign-in-block')).toBeOnTheScreen()
-    expect(view.getByRole('link', { name: 'Forgot your password?' })).toBeOnTheScreen()
     expect(view.getByText('Not a member?')).toBeOnTheScreen()
     expect(view.getByRole('link', { name: 'Create an account' })).toBeOnTheScreen()
+
+    await fireEvent.changeText(view.getByLabelText('Email'), 'person@example.com')
+    await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+    expect(view.getByRole('link', { name: 'Forgot your password?' })).toBeOnTheScreen()
   })
 
-  it('offers the demo only when the server does', async () => {
-    const i18n = await initMobileI18n('en')
-    const without = await renderRoute()
-    expect(without.queryByRole('button', { name: i18n.t('auth.demo.button') })).toBeNull()
-    await without.unmount()
-
+  it('leaves the demo, the QR code and the server to other screens (#799)', async () => {
     mockServer.demo = true
+    const i18n = await initMobileI18n('en')
     const view = await renderRoute()
-    expect(view.getByRole('button', { name: i18n.t('auth.demo.button') })).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: i18n.t('auth.demo.button') })).toBeNull()
+    expect(view.queryByRole('button', { name: 'Scan QR code' })).toBeNull()
+    expect(view.getByText('Self-hosting?')).toBeOnTheScreen()
+    expect(view.getByRole('link', { name: 'Connect your server' })).toBeOnTheScreen()
   })
 
   it('offers a passkey only where the app can use this server\'s passkeys, beside the password form', async () => {
     const without = await renderRoute()
     expect(without.queryByRole('button', { name: 'Sign in with a passkey' })).toBeNull()
-    expect(without.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen()
+    expect(without.getByRole('button', { name: 'Continue' })).toBeOnTheScreen()
     await without.unmount()
 
     mockServer.passkey = true
     mockSignInWithPasskey.mockResolvedValue({ status: 'accepted' })
     const view = await renderRoute()
-    expect(view.getByRole('button', { name: 'Sign in' })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Continue' })).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Sign in with a passkey' }))
     await waitFor(() => expect(mockSignInWithPasskey).toHaveBeenCalledTimes(1))
     expect(mockSignInWithPassword).not.toHaveBeenCalled()
@@ -159,12 +162,6 @@ describe('SignInRoute', () => {
     expect(mockReplace).not.toHaveBeenCalled()
   })
 
-  it('offers to scan a pairing QR code', async () => {
-    const view = await renderRoute()
-
-    expect(view.getByRole('button', { name: 'Scan QR code' })).toBeOnTheScreen()
-  })
-
   it('exchanges a pairing code that arrived as a deep link, once', async () => {
     mockParams.pairServer = 'https://api.example.test'
     mockParams.pairCode = 'abcdefghijklmnop'
@@ -182,7 +179,7 @@ describe('SignInRoute', () => {
       const view = await renderRoute()
 
       expect(view.getByRole('button', { name: 'Sign in with Home SSO' })).toBeOnTheScreen()
-      expect(view.getByLabelText('Password')).toBeOnTheScreen()
+      expect(view.getByLabelText('Email')).toBeOnTheScreen()
     })
 
     it('has no single sign-on button on a server without it', async () => {

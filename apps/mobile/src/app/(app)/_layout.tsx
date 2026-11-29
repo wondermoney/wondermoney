@@ -1,12 +1,14 @@
 import { Stack, usePathname } from 'expo-router'
+import { useEffect } from 'react'
 import { View } from 'react-native'
 
 import { AuthenticatedRouteBoundary } from '@/components/providers/authenticated-route-boundary'
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
 import { showsTopBar } from '@/components/shell/navigation'
 import { UnderTopBarProvider } from '@/components/ui/screen-safe-area'
-import { DemoBanner, useIsDemoAccount } from '@/features/navigation/demo-banner'
+import { DemoBanner, useProfileDemoFlag } from '@/features/navigation/demo-banner'
 import { usePushNotificationNavigation, usePushRegistrationRefresh } from '@/features/notifications/use-push-lifecycle'
+import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { installForegroundNotificationHandler } from '@/lib/push/push-device'
 import { ShellTopBar } from '@/features/navigation/shell-top-bar'
 import { OnboardingGate } from '@/features/onboarding/onboarding-gate'
@@ -39,7 +41,11 @@ function SignedInShell() {
   // A tapped notification opens its screen; an opted-in phone stays registered (features/notifications).
   usePushNotificationNavigation()
   usePushRegistrationRefresh()
-  return <Shell demo={useIsDemoAccount()} />
+  const demo = useProfileDemoFlag()
+  // A person signed in here: from now on signing out lands on sign-in, not the intro (#799).
+  // The shared demo account doesn't count; someone trying it is still new.
+  useEffect(() => { if (demo === false) rememberSignedIn() }, [demo])
+  return <Shell demo={demo === true} />
 }
 
 function Shell({ demo }: { demo: boolean }) {
