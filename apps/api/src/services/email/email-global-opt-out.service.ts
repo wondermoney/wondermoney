@@ -25,8 +25,9 @@ const CATEGORY_COLUMN: Record<EmailCategory, string> = {
 
 /**
  * v1: the original, category-less token, which budget alerts, weekly insights and the monthly story
- * carried until each kind got its own. Kept valid forever, with its old meaning: "turn off budget
- * alerts and weekly insights". No email issues one any more.
+ * carried until each kind got its own. The format is still accepted, with its old meaning ("turn
+ * off budget alerts and weekly insights"), until the link expires like any other token
+ * (`DEFAULT_TTL_SECONDS`, 30 days after it was sent). No email issues one any more.
  */
 const LEGACY_TOKEN_VERSION = 1;
 /** v2: carries an explicit category (or the sentinel 'all' for a full account opt-out). */

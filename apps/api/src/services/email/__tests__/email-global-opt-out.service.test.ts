@@ -11,7 +11,9 @@ const now = new Date('2026-07-18T10:00:00.000Z');
 
 describe('EmailGlobalOptOutService', () => {
   const execute = vi.fn();
-  const tx = { getConnection: () => ({ execute }), getTransactionContext: () => undefined };
+  /** What `tx.getTransactionContext()` hands back: every statement must run on it, inside the transaction. */
+  const TX_CONTEXT = { transaction: 'opt-out' };
+  const tx = { getConnection: () => ({ execute }), getTransactionContext: () => TX_CONTEXT };
   const transactional = vi.fn((callback: (em: typeof tx) => Promise<void>) => callback(tx));
   const service = new EmailGlobalOptOutService({ em: { transactional } as unknown as EntityManager, now: () => now, secret });
 
@@ -111,5 +113,16 @@ describe('EmailGlobalOptOutService', () => {
       await service.applyOptOut(service.generateToken(42));
       expect(execute.mock.calls[1]?.[0]).toContain('"budget_alerts_enabled" = false, "weekly_insights_enabled" = false');
     });
+  });
+
+  it.each([
+    ['an old v1 token', () => service.generateToken(42)],
+    ['the account-wide token', () => service.generateCategoryToken(42, GLOBAL_EMAIL_OPT_OUT_CATEGORY)],
+    ['a category token', () => service.generateCategoryToken(42, EmailCategory.MONTHLY_STORY)],
+  ])('locks and writes inside the transaction for %s', async (_kind, token) => {
+    await service.applyOptOut(token());
+
+    expect(execute).toHaveBeenCalledTimes(2);
+    for (const call of execute.mock.calls) expect(call[3]).toBe(TX_CONTEXT);
   });
 });

@@ -33,7 +33,9 @@ const freshRow = (overrides: Record<string, unknown> = {}) => ({
 describe('EmailNotificationPreferenceService', () => {
   const execute = vi.fn();
   const findOne = vi.fn();
-  const em = Object.assign(mockEm(), { findOne, getConnection: () => ({ execute }), transactional: (callback: (tx: unknown) => unknown) => callback(em) });
+  /** What `tx.getTransactionContext()` hands back: a patch's statements must all run on it. */
+  const TX_CONTEXT = { transaction: 'preference-patch' };
+  const em = Object.assign(mockEm(), { findOne, getConnection: () => ({ execute }), getTransactionContext: () => TX_CONTEXT, transactional: (callback: (tx: unknown) => unknown) => callback(em) });
   const service = new EmailNotificationPreferenceService(em);
 
   beforeEach(() => {
@@ -180,6 +182,23 @@ describe('EmailNotificationPreferenceService', () => {
     const [sql] = execute.mock.calls[1] as [string];
     expect(sql).toContain('"monthly_story_enabled" = excluded."monthly_story_enabled"');
     expect(result.monthlyStory.storedEnabled).toBe(false);
+  });
+
+  it.each([
+    ['a category change', { weeklyInsightsEnabled: false }],
+    ['the global opt-out alone', { marketingOptOut: true }],
+    ['both', { budgetAlertsEnabled: false, marketingOptOut: false }],
+  ] as const)('locks, reads and writes inside the transaction for %s', async (_kind, patch) => {
+    execute.mockImplementation((sql: string) => Promise.resolve(sql.includes('for update')
+      ? eligibleUser()
+      : sql.startsWith('insert')
+        ? { account_recovery_enabled: true, bank_sync_alerts_enabled: true, budget_alerts_enabled: true, credit_card_due_reminders_enabled: true, growth_emails_enabled: true, monthly_story_enabled: true, weekly_insights_enabled: true }
+        : undefined));
+
+    await service.patchForAppuser(7, patch);
+
+    expect(execute.mock.calls.length).toBeGreaterThanOrEqual(2);
+    for (const call of execute.mock.calls) expect(call[3]).toBe(TX_CONTEXT);
   });
 
   it('rejects an empty patch', async () => {
