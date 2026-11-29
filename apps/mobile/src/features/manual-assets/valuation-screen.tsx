@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
@@ -56,36 +57,33 @@ export function ValuationScreen({ assetName, currency, pending, outcome, onBack,
         saving={pending}
         title={t('manualAssetValuation.title')}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.page}>
-            {assetName ? <Text tone="muted" variant="meta">{assetName}</Text> : null}
-            <AmountEntry
-              accessibilityLabel={t('manualAssetValuation.value')}
-              caption={t('manualAssetValuation.value')}
-              currency={currency}
-              editable={!pending}
-              error={valueError}
-              locale={locale}
-              onChangeText={setValue}
-              value={value}
-            />
-            <FormGroup>
-              <DateField key="date" appearance="row" disabled={pending} label={t('manualAssetValuation.date')} maximumDate={today} onChange={(next) => setDate(next ?? today)} value={date} />
-              <FormTextRow key="note" accessibilityLabel={t('manualAssetValuation.noteOptional')} editable={!pending} label={t('manualAssetValuation.note')} maxLength={2000} onChangeText={setNote} placeholder={t('manualAssetValuation.notePlaceholder')} value={note} />
-            </FormGroup>
-            <Text tone="muted" variant="meta">{t('manualAssetValuation.description')}</Text>
-            {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          {assetName ? <Text tone="muted" variant="meta">{assetName}</Text> : null}
+          <AmountEntry
+            accessibilityLabel={t('manualAssetValuation.value')}
+            caption={t('manualAssetValuation.value')}
+            currency={currency}
+            editable={!pending}
+            error={valueError}
+            locale={locale}
+            onChangeText={setValue}
+            value={value}
+          />
+          <FormGroup>
+            <DateField key="date" appearance="row" disabled={pending} label={t('manualAssetValuation.date')} maximumDate={today} onChange={(next) => setDate(next ?? today)} value={date} />
+            <FormTextRow key="note" accessibilityLabel={t('manualAssetValuation.noteOptional')} editable={!pending} label={t('manualAssetValuation.note')} maxLength={2000} onChangeText={setNote} placeholder={t('manualAssetValuation.notePlaceholder')} value={note} />
+          </FormGroup>
+          <Text tone="muted" variant="meta">{t('manualAssetValuation.description')}</Text>
+          {outcome ? <Notice message={t(`manualAssets.failures.${outcome}`)} tone="destructive" /> : null}
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: themeTokens.spacing[4] },
 })

@@ -4,6 +4,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppState, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { AppErrorBoundary } from '@/components/app-error-boundary'
@@ -103,7 +104,10 @@ function RootTheme() {
   return (
     <ThemeProvider value={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}>
       <SafeAreaProvider>
-        <RootRuntime dependencies={liveDependencies} locale={resolvedLocale} />
+        {/* Feeds the keyboard's position to FormScrollView, so a focused field stays above it. */}
+        <KeyboardProvider>
+          <RootRuntime dependencies={liveDependencies} locale={resolvedLocale} />
+        </KeyboardProvider>
       </SafeAreaProvider>
     </ThemeProvider>
   )

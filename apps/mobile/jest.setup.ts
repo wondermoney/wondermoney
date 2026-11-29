@@ -18,6 +18,11 @@ jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'))
 
+// The keyboard controller is a native module; its official jest mock renders
+// KeyboardAwareScrollView as a plain ScrollView and KeyboardProvider as its children.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'))
+
 // NetInfo has no JS-only implementation either; use its official jest mock so code that
 // wires React Query's onlineManager to it (see src/lib/query/query-client.ts) can run in tests.
 // eslint-disable-next-line @typescript-eslint/no-require-imports

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { Button } from '@/components/ui/button'
 import { FormBar } from '@/components/ui/form-bar'
 import { FormGroup, FormSelectRow, FormSwitchRow, FormTextRow } from '@/components/ui/form-row'
@@ -120,32 +121,30 @@ export function CryptoWalletCreateScreen({ chains, pending, onBack, onCreate }: 
         saving={pending}
         title={t('cryptoWallet.create.title')}
       />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.keyboard}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.page}>
-            <Notice message={t('cryptoWallet.publicOnly')} testID="wallet-public-only" />
-            <FormGroup>
-              <FormTextRow key="name" editable={!pending} label={t('cryptoWallet.create.name')} maxLength={255} onChangeText={setName} placeholder={t('cryptoWallet.create.namePlaceholder')} value={name} />
-              <FormSwitchRow key="private" disabled={pending} hint={t('manualAssetCreate.privateDescription')} label={t('cryptoWallet.create.private')} onValueChange={setIsPrivate} value={isPrivate} />
-              <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('manualAssetCreate.optional')} value={notes} />
-            </FormGroup>
-            {rows.map((row, index) => (
-              <View key={row.id} style={styles.address} testID={`wallet-address-${index}`}>
-                <View style={styles.addressHead}>
-                  <Text accessibilityRole="header" variant="metaStrong">{t('cryptoWallet.create.addressHeading', { number: index + 1 })}</Text>
-                  {rows.length > 1 ? <Button disabled={pending} label={t('cryptoWallet.create.removeAddress')} accessibilityLabel={t('cryptoWallet.create.removeAddressNumber', { number: index + 1 })} onPress={() => removeRow(row.id)} size="sm" variant="ghost" /> : null}
-                </View>
-                <AddressFields chains={chains} disabled={pending} error={errorFor(index, row)} number={index + 1} onChange={(patch) => update(row.id, patch)} value={row} />
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          <Notice message={t('cryptoWallet.publicOnly')} testID="wallet-public-only" />
+          <FormGroup>
+            <FormTextRow key="name" editable={!pending} label={t('cryptoWallet.create.name')} maxLength={255} onChangeText={setName} placeholder={t('cryptoWallet.create.namePlaceholder')} value={name} />
+            <FormSwitchRow key="private" disabled={pending} hint={t('manualAssetCreate.privateDescription')} label={t('cryptoWallet.create.private')} onValueChange={setIsPrivate} value={isPrivate} />
+            <FormTextRow key="notes" accessibilityLabel={t('manualAssetCreate.notesOptional')} editable={!pending} label={t('manualAssetCreate.notes')} maxLength={10_000} multiline onChangeText={setNotes} placeholder={t('manualAssetCreate.optional')} value={notes} />
+          </FormGroup>
+          {rows.map((row, index) => (
+            <View key={row.id} style={styles.address} testID={`wallet-address-${index}`}>
+              <View style={styles.addressHead}>
+                <Text accessibilityRole="header" variant="metaStrong">{t('cryptoWallet.create.addressHeading', { number: index + 1 })}</Text>
+                {rows.length > 1 ? <Button disabled={pending} label={t('cryptoWallet.create.removeAddress')} accessibilityLabel={t('cryptoWallet.create.removeAddressNumber', { number: index + 1 })} onPress={() => removeRow(row.id)} size="sm" variant="ghost" /> : null}
               </View>
-            ))}
-            {rows.length < MAX_WALLET_ADDRESSES ? <Button disabled={pending} icon="plus" label={t('cryptoWallet.create.addAddress')} onPress={addRow} style={styles.hug} variant="outline" /> : null}
-            {/* An error about one address shows under it; the rest here. */}
-            {failure && !(failure.addressIndex !== null && ['address-invalid', 'address-exists', 'secret-rejected'].includes(failure.kind)) ? (
-              <Notice message={failure.kind === 'secret-rejected' ? t('cryptoWallet.secretBlocked') : t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-create-failure" />
-            ) : null}
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+              <AddressFields chains={chains} disabled={pending} error={errorFor(index, row)} number={index + 1} onChange={(patch) => update(row.id, patch)} value={row} />
+            </View>
+          ))}
+          {rows.length < MAX_WALLET_ADDRESSES ? <Button disabled={pending} icon="plus" label={t('cryptoWallet.create.addAddress')} onPress={addRow} style={styles.hug} variant="outline" /> : null}
+          {/* An error about one address shows under it; the rest here. */}
+          {failure && !(failure.addressIndex !== null && ['address-invalid', 'address-exists', 'secret-rejected'].includes(failure.kind)) ? (
+            <Notice message={failure.kind === 'secret-rejected' ? t('cryptoWallet.secretBlocked') : t(`cryptoWallet.failures.${failure.kind}`)} tone="destructive" testID="wallet-create-failure" />
+          ) : null}
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -203,7 +202,6 @@ export function AddressFields({ chains, value, onChange, error, disabled, number
 
 const styles = StyleSheet.create({
   safe: { flex: 1 },
-  keyboard: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: themeTokens.spacing[4] },
   address: { gap: themeTokens.spacing[2] },

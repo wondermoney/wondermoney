@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth/client";
 import { INVALID_RESET_LINK_REDIRECT } from "@/lib/auth/reset-link";
@@ -21,7 +22,6 @@ import {
   FormLabel,
   FormMessage,
 } from "../ui/Form";
-import { Input } from "../ui/input";
 
 const formSchema = z
   .object({
@@ -93,8 +93,7 @@ export default function ResetPasswordForm() {
               <FormItem>
                 <FormLabel>{t("new-password")}</FormLabel>
                 <FormControl>
-                  <Input
-                    type="password"
+                  <PasswordInput
                     placeholder={t("password")}
                     required
                     autoComplete="new-password"
@@ -112,8 +111,7 @@ export default function ResetPasswordForm() {
               <FormItem>
                 <FormLabel>{t("repeat-new-password")}</FormLabel>
                 <FormControl>
-                  <Input
-                    type="password"
+                  <PasswordInput
                     placeholder={t("password")}
                     required
                     autoComplete="new-password"

@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { getApiErrorCode } from "@/lib/api/errors";
 import { isRateLimitError } from "@/lib/api/rate-limit";
 import {
@@ -250,9 +251,8 @@ export default function DataRestore({
             <Label htmlFor={`${id}-password`}>
               {t("privacy-data-restore-password")}
             </Label>
-            <Input
+            <PasswordInput
               id={`${id}-password`}
-              type="password"
               autoComplete="off"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

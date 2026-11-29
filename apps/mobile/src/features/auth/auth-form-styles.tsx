@@ -1,10 +1,7 @@
 import React, { useState, type ReactElement, type ReactNode } from 'react'
 import {
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text as RNText,
   TextInput,
@@ -14,6 +11,8 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { PasswordVisibilityToggle } from '@/components/ui/password-visibility-toggle'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -55,21 +54,19 @@ export function AuthLayout({ title, lead, eyebrow, notice, children, footer }: {
   const palette = usePalette()
   return (
     <SafeAreaView style={[authFormStyles.safeArea, { backgroundColor: palette.muted }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={authFormStyles.keyboard}>
-        <ScrollView contentContainerStyle={authFormStyles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={authFormStyles.panel}>
-            <AuthLogo />
-            <View style={authFormStyles.headingGroup}>
-              {eyebrow ? <Text tone="primary" variant="metaStrong">{eyebrow}</Text> : null}
-              <Text accessibilityRole="header" style={authFormStyles.title} variant="title">{title}</Text>
-              {lead ? <View>{lead}</View> : null}
-            </View>
-            {notice}
-            <View style={authFormStyles.form}>{children}</View>
-            {footer ? <View style={authFormStyles.footer}>{footer}</View> : null}
+      <FormScrollView contentContainerStyle={authFormStyles.scrollContent}>
+        <View style={authFormStyles.panel}>
+          <AuthLogo />
+          <View style={authFormStyles.headingGroup}>
+            {eyebrow ? <Text tone="primary" variant="metaStrong">{eyebrow}</Text> : null}
+            <Text accessibilityRole="header" style={authFormStyles.title} variant="title">{title}</Text>
+            {lead ? <View>{lead}</View> : null}
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          {notice}
+          <View style={authFormStyles.form}>{children}</View>
+          {footer ? <View style={authFormStyles.footer}>{footer}</View> : null}
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }
@@ -136,16 +133,21 @@ export function AuthField({ label, error, required = false, children }: {
  * Web's auth `Input` (`className="bg-card"`): 40pt, input border, 6pt radius, `px-4`, 14px,
  * placeholder in muted ink, a 2pt ring when focused, a destructive border when invalid.
  */
-export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editable, ...rest }: TextInputProps & { invalid?: boolean }) {
+export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editable, secureTextEntry, ...rest }: TextInputProps & { invalid?: boolean }) {
   const palette = usePalette()
   const [focused, setFocused] = useState(false)
-  return (
+  // A password field (`secureTextEntry`) gets the eye on its right edge; the
+  // input keeps 44pt clear on that side so the text never runs under it.
+  const [revealed, setRevealed] = useState(false)
+  const inset = focused ? themeTokens.spacing[4] - 1 : themeTokens.spacing[4]
+  const input = (
     <TextInput
       allowFontScaling
       editable={editable}
       onBlur={(event) => { setFocused(false); onBlur?.(event) }}
       onFocus={(event) => { setFocused(true); onFocus?.(event) }}
       placeholderTextColor={palette.mutedForeground}
+      secureTextEntry={secureTextEntry ? !revealed : secureTextEntry}
       {...rest}
       style={[
         authFormStyles.input,
@@ -154,11 +156,24 @@ export function AuthTextInput({ invalid = false, style, onFocus, onBlur, editabl
           backgroundColor: editable === false ? palette.muted : palette.card,
           borderColor: focused ? palette.ring : invalid ? palette.destructiveText : palette.input,
           borderWidth: focused ? 2 : 1,
-          paddingHorizontal: focused ? themeTokens.spacing[4] - 1 : themeTokens.spacing[4],
+          paddingHorizontal: inset,
         },
+        secureTextEntry ? { paddingRight: themeTokens.touchTarget.minimum } : null,
         style,
       ]}
     />
+  )
+  if (!secureTextEntry) return input
+  return (
+    <View style={authFormStyles.secureField}>
+      {input}
+      <PasswordVisibilityToggle
+        disabled={editable === false}
+        onToggle={() => setRevealed((current) => !current)}
+        style={authFormStyles.secureToggle}
+        visible={revealed}
+      />
+    </View>
   )
 }
 
@@ -212,7 +227,6 @@ export function AuthFooter({ children }: { children: ReactNode }) {
 
 export const authFormStyles = StyleSheet.create({
   safeArea: { flex: 1 },
-  keyboard: { flex: 1 },
   // Web centres the column in the viewport (`min-h-dvh justify-center`). Mobile's
   // sign-in carries Apple and the server rows too, so web's 48pt vertical padding
   // left it taller than the screen and the column sat at the top: 24pt keeps it
@@ -240,6 +254,8 @@ export const authFormStyles = StyleSheet.create({
     paddingVertical: themeTokens.spacing[2],
   },
   error: { ...textStyles.meta },
+  secureField: { position: 'relative', justifyContent: 'center' },
+  secureToggle: { position: 'absolute', right: 0, top: 0, bottom: 0 },
   primaryButton: {
     minHeight: themeTokens.size.control,
     borderRadius: themeTokens.radius.md,

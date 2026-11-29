@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { FormScrollView } from '@/components/ui/form-scroll-view'
 import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
@@ -41,65 +42,63 @@ export function SimplefinConnectScreen({ submitting, failure, onBack, onSubmit, 
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={styles.page}>
-            <BackControl disabled={submitting} fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
-            <PageHeader title={t('banking.simplefin.heading')} instruction={t('banking.simplefin.helper')} />
+      <FormScrollView contentContainerStyle={styles.content}>
+        <View style={styles.page}>
+          <BackControl disabled={submitting} fallback="/more/banking" label={t('banking.connect.back')} onPress={onBack} />
+          <PageHeader title={t('banking.simplefin.heading')} instruction={t('banking.simplefin.helper')} />
 
-            <View style={styles.explainer}>
-              <Text tone="muted" variant="meta">{t('banking.simplefin.tokenExplainer')}</Text>
-              <Text tone="muted" variant="meta">{t('banking.simplefin.storageExplainer')}</Text>
-              <Button
-                accessibilityHint={t('banking.simplefin.bridgeLinkHint')}
-                icon="external-link"
-                label={t('banking.simplefin.bridgeLink')}
-                onPress={onOpenBridge}
-                size="sm"
-                variant="outline"
-              />
-            </View>
-
-            {failure ? (
-              <SettingsNotice
-                alert
-                message={failure.reason === 'rejected' && failure.serverMessage
-                  ? failure.serverMessage
-                  : t(simplefinConnectFailureMessageKey(failure.reason))}
-                tone="destructive"
-              />
-            ) : null}
-
-            <SettingsField label={t('banking.simplefin.tokenLabel')}>
-              <SettingsInput
-                accessibilityLabel={t('banking.simplefin.tokenLabel')}
-                autoCapitalize="none"
-                autoComplete="off"
-                autoCorrect={false}
-                editable={!submitting}
-                importantForAutofill="no"
-                multiline
-                onChangeText={setSetupToken}
-                placeholder={t('banking.simplefin.tokenPlaceholder')}
-                spellCheck={false}
-                style={styles.tokenInput}
-                testID="simplefin-setup-token"
-                textAlignVertical="top"
-                textContentType="none"
-                value={setupToken}
-              />
-            </SettingsField>
-
+          <View style={styles.explainer}>
+            <Text tone="muted" variant="meta">{t('banking.simplefin.tokenExplainer')}</Text>
+            <Text tone="muted" variant="meta">{t('banking.simplefin.storageExplainer')}</Text>
             <Button
-              block
-              disabled={!trimmed}
-              label={submitting ? t('banking.simplefin.connecting') : t('banking.simplefin.submit')}
-              loading={submitting}
-              onPress={submit}
+              accessibilityHint={t('banking.simplefin.bridgeLinkHint')}
+              icon="external-link"
+              label={t('banking.simplefin.bridgeLink')}
+              onPress={onOpenBridge}
+              size="sm"
+              variant="outline"
             />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+
+          {failure ? (
+            <SettingsNotice
+              alert
+              message={failure.reason === 'rejected' && failure.serverMessage
+                ? failure.serverMessage
+                : t(simplefinConnectFailureMessageKey(failure.reason))}
+              tone="destructive"
+            />
+          ) : null}
+
+          <SettingsField label={t('banking.simplefin.tokenLabel')}>
+            <SettingsInput
+              accessibilityLabel={t('banking.simplefin.tokenLabel')}
+              autoCapitalize="none"
+              autoComplete="off"
+              autoCorrect={false}
+              editable={!submitting}
+              importantForAutofill="no"
+              multiline
+              onChangeText={setSetupToken}
+              placeholder={t('banking.simplefin.tokenPlaceholder')}
+              spellCheck={false}
+              style={styles.tokenInput}
+              testID="simplefin-setup-token"
+              textAlignVertical="top"
+              textContentType="none"
+              value={setupToken}
+            />
+          </SettingsField>
+
+          <Button
+            block
+            disabled={!trimmed}
+            label={submitting ? t('banking.simplefin.connecting') : t('banking.simplefin.submit')}
+            loading={submitting}
+            onPress={submit}
+          />
+        </View>
+      </FormScrollView>
     </SafeAreaView>
   )
 }

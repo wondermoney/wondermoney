@@ -19,6 +19,8 @@
   "log-in-facebook": "Iniciar sessão com Facebook",
   "log-in-here": "Iniciar sessão aqui",
   "password": "Palavra-passe",
+  "show-password": "Mostrar palavra-passe",
+  "hide-password": "Ocultar palavra-passe",
   "invalid-email": "Endereço de email inválido",
   "invalid-password": "Palavra-passe inválida",
   "invalid-name": "Nome inválido",

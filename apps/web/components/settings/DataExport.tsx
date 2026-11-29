@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { getApiErrorCode } from "@/lib/api/errors";
 import { isRateLimitError } from "@/lib/api/rate-limit";
 import {
@@ -20,7 +21,6 @@ import { formatShortDateForLocale } from "@/lib/utils/formatDate";
 
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
-import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
 import { Text } from "../ui/Typography";
 
@@ -176,9 +176,8 @@ export default function DataExport() {
                     <Label htmlFor={`${id}-password`}>
                       {t("privacy-data-export-password")}
                     </Label>
-                    <Input
+                    <PasswordInput
                       id={`${id}-password`}
-                      type="password"
                       autoComplete="new-password"
                       value={password}
                       aria-invalid={problem === "too-short"}
@@ -190,9 +189,8 @@ export default function DataExport() {
                     <Label htmlFor={`${id}-confirm`}>
                       {t("privacy-data-export-password-confirm")}
                     </Label>
-                    <Input
+                    <PasswordInput
                       id={`${id}-confirm`}
-                      type="password"
                       autoComplete="new-password"
                       value={confirmation}
                       aria-invalid={problem === "mismatch"}
