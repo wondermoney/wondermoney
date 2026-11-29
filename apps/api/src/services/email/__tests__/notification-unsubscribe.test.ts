@@ -223,6 +223,20 @@ describe('each notification email unsubscribes from its own kind only', () => {
     expect(await stored(neighbour.appuserKey)).toEqual(allOn);
   });
 
+  it("accepts the unsubscribe page's button exactly as the web app sends it: the RFC 8058 form body", async () => {
+    const recipient = (await seedHousehold(db.em())).appuser;
+    const token = emailGlobalOptOutService.generateCategoryToken(recipient.appuserKey, EmailCategory.MONTHLY_STORY);
+
+    // `new URLSearchParams({ 'List-Unsubscribe': 'One-Click' })` with the content type the page sets.
+    const response = await request(optOutApp())
+      .post(`/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`)
+      .set('Content-Type', 'application/x-www-form-urlencoded')
+      .send(new URLSearchParams({ 'List-Unsubscribe': 'One-Click' }).toString());
+
+    expect(response.status).toBe(204);
+    expect(await stored(recipient.appuserKey)).toEqual({ ...allOn, monthlyStory: false });
+  });
+
   it('still honours an old link from before each kind had its own: it names and turns off budget alerts and weekly insights', async () => {
     const recipient = (await seedHousehold(db.em())).appuser;
     const neighbour = (await seedHousehold(db.em())).appuser;

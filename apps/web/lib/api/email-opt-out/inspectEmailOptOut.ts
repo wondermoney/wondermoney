@@ -1,5 +1,6 @@
-import { getServerApiUrl } from "@/lib/api/server-api-url";
+import { useQuery } from "@tanstack/react-query";
 
+import api from "../api";
 import {
   EMAIL_OPT_OUT_CATEGORIES,
   type EmailOptOutCategory,
@@ -24,26 +25,43 @@ export function parseEmailOptOutScope(body: unknown): EmailOptOutLink {
   };
 }
 
-type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+export interface EmailOptOutReader {
+  get: (url: string) => Promise<{ data: unknown }>;
+}
+
+const statusOf = (error: unknown) =>
+  (error as { response?: { status?: unknown } } | undefined)?.response?.status;
 
 /**
- * Server-side read of an unsubscribe link for the /unsubscribe page: what it turns off, without
- * redeeming it. The GET changes nothing, so mail scanners that open the page change nothing
- * either. The API answers 400 for an expired or invalid token.
+ * Reads an unsubscribe link without redeeming it: what it turns off. The GET changes nothing, so
+ * mail scanners that open the page change nothing either. It runs in the visitor's browser, never
+ * on the web server: the API limits this route per address, and a server-side read would put
+ * every visitor on the web server's one budget. The API answers 400 for an expired or invalid
+ * token; any other failure (a rate limit, an outage) is `unavailable`.
  */
 export async function inspectEmailOptOut(
   token: string,
-  fetcher: Fetch = fetch,
+  client: EmailOptOutReader = api,
 ): Promise<EmailOptOutLink> {
   try {
-    const response = await fetcher(
-      `${getServerApiUrl()}/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`,
-      { cache: "no-store", headers: { Accept: "application/json" } },
+    const { data } = await client.get(
+      `/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`,
     );
-    if (response.status === 400) return { status: "invalid" };
-    if (!response.ok) return { status: "unavailable" };
-    return parseEmailOptOutScope(await response.json());
-  } catch {
-    return { status: "unavailable" };
+    return parseEmailOptOutScope(data);
+  } catch (error) {
+    return statusOf(error) === 400
+      ? { status: "invalid" }
+      : { status: "unavailable" };
   }
+}
+
+/** The unsubscribe page's read of its link, once per page view. */
+export function useEmailOptOutLink(token: string) {
+  return useQuery({
+    queryFn: () => inspectEmailOptOut(token),
+    queryKey: ["email-opt-out", token],
+    refetchOnWindowFocus: false,
+    retry: false,
+    staleTime: Infinity,
+  });
 }

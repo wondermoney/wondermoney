@@ -1,31 +1,33 @@
 import assert from "node:assert/strict";
 
-import { test } from "vitest";
+import { test, vi } from "vitest";
+
+vi.mock("../api", () => ({ default: { get: () => Promise.reject(new Error("unused")) } }));
 
 import { inspectEmailOptOut, parseEmailOptOutScope } from "./inspectEmailOptOut";
 
-const json = (status: number, body: unknown) =>
-  Promise.resolve(new Response(JSON.stringify(body), { headers: { "content-type": "application/json" }, status }));
+const failing = (status?: number) => ({
+  get: () => Promise.reject(Object.assign(new Error("failed"), status ? { response: { status } } : {})),
+});
 
-test("reads the link with a GET that names the token and caches nothing", async () => {
-  const calls: Array<{ init?: RequestInit; url: string }> = [];
-  const link = await inspectEmailOptOut("a+b.c/d", (url, init) => {
-    calls.push({ init, url });
-    return json(200, { action: "confirm_email_opt_out", categories: ["BUDGET_ALERTS"], scope: "categories" });
+test("reads the link with one GET that names the token", async () => {
+  const urls: string[] = [];
+  const link = await inspectEmailOptOut("a+b.c/d", {
+    get: (url) => {
+      urls.push(url);
+      return Promise.resolve({ data: { action: "confirm_email_opt_out", categories: ["BUDGET_ALERTS"], scope: "categories" } });
+    },
   });
 
   assert.deepEqual(link, { categories: ["BUDGET_ALERTS"], scope: "categories", status: "valid" });
-  assert.equal(calls.length, 1);
-  assert.match(calls[0]!.url, /\/v1\/marketing\/email-opt-out\?token=a%2Bb\.c%2Fd$/u);
-  assert.equal(calls[0]!.init?.method ?? "GET", "GET");
-  assert.equal(calls[0]!.init?.cache, "no-store");
+  assert.deepEqual(urls, ["/v1/marketing/email-opt-out?token=a%2Bb.c%2Fd"]);
 });
 
-test("an expired or invalid token (400) is invalid; any other failure is unavailable", async () => {
-  assert.deepEqual(await inspectEmailOptOut("t", () => json(400, { message: "INVALID_EMAIL_OPT_OUT_TOKEN" })), { status: "invalid" });
-  assert.deepEqual(await inspectEmailOptOut("t", () => json(429, {})), { status: "unavailable" });
-  assert.deepEqual(await inspectEmailOptOut("t", () => json(503, {})), { status: "unavailable" });
-  assert.deepEqual(await inspectEmailOptOut("t", () => Promise.reject(new Error("ECONNREFUSED"))), { status: "unavailable" });
+test("an expired or invalid token (400) is invalid; a rate limit, an outage or no answer is unavailable", async () => {
+  assert.deepEqual(await inspectEmailOptOut("t", failing(400)), { status: "invalid" });
+  assert.deepEqual(await inspectEmailOptOut("t", failing(429)), { status: "unavailable" });
+  assert.deepEqual(await inspectEmailOptOut("t", failing(503)), { status: "unavailable" });
+  assert.deepEqual(await inspectEmailOptOut("t", failing()), { status: "unavailable" });
 });
 
 test("the account-wide scope, and unknown categories dropped", () => {

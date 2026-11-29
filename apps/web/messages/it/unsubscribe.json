@@ -1,6 +1,7 @@
 {
   "unsubscribe": {
     "metaTitle": "Annulla l'iscrizione",
+    "checking": "Verifica del link in corso…",
     "kinds": {
       "ACCOUNT_RECOVERY": "email per il ripristino dei conti",
       "BANK_SYNC_ALERTS": "avvisi sulle connessioni bancarie",

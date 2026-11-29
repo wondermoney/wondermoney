@@ -110,3 +110,12 @@ test("an email's unsubscribe link opens its page signed out and signed in", asyn
     );
   }
 });
+
+test("only the unsubscribe page itself is open: neighbouring paths still need sign-in", async () => {
+  for (const path of ["/en/unsubscribe-x", "/en/unsubscribe/x"]) {
+    const location = await redirectFor(`http://localhost:3000${path}`);
+    assert.ok(location, path);
+    assert.equal(location.pathname, "/en/auth/login");
+    assert.equal(location.searchParams.get("next"), path);
+  }
+});

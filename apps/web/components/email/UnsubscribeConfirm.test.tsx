@@ -10,17 +10,25 @@ import { afterEach, test, vi } from "vitest";
 import enUnsubscribe from "../../messages/en/unsubscribe.json";
 import ptUnsubscribe from "../../messages/pt/unsubscribe.json";
 import { UnsubscribeConfirm, type UnsubscribeConfirmProps } from "./UnsubscribeConfirm";
+import { UnsubscribeFlow } from "./UnsubscribeFlow";
 import { UnsubscribeLinkProblem } from "./UnsubscribeLinkProblem";
 
 const state = vi.hoisted(() => ({
-  posts: [] as Array<{ body: Record<string, string>; url: string }>,
+  gets: [] as string[],
+  posts: [] as Array<{ body: string; contentType?: string; url: string }>,
+  read: (): Promise<{ data: unknown }> =>
+    Promise.resolve({ data: { action: "confirm_email_opt_out", categories: ["BUDGET_ALERTS"], scope: "categories" } }),
   reply: (): Promise<unknown> => Promise.resolve({ status: 204 }),
 }));
 
 vi.mock("@/lib/api/api", () => ({
   default: {
-    post: (url: string, body: Record<string, string>) => {
-      state.posts.push({ body, url });
+    get: (url: string) => {
+      state.gets.push(url);
+      return state.read();
+    },
+    post: (url: string, body: URLSearchParams, config?: { headers?: Record<string, string> }) => {
+      state.posts.push({ body: body.toString(), contentType: config?.headers?.["Content-Type"], url });
       return state.reply();
     },
   },
@@ -47,7 +55,10 @@ vi.mock("@/components/ui/Link", () => ({
 
 afterEach(() => {
   cleanup();
+  state.gets = [];
   state.posts = [];
+  state.read = () =>
+    Promise.resolve({ data: { action: "confirm_email_opt_out", categories: ["BUDGET_ALERTS"], scope: "categories" } });
   state.reply = () => Promise.resolve({ status: 204 });
 });
 
@@ -90,8 +101,13 @@ test("opening the page names the kind and sends nothing; one press sends the one
 
   await screen.findByRole("heading", { name: en.done.title });
   screen.getByText("You will no longer get budget alerts.");
+  // The RFC 8058 form body, exactly as a mail app sends it.
   assert.deepEqual(state.posts, [
-    { body: { "List-Unsubscribe": "One-Click" }, url: "/v1/marketing/email-opt-out?token=tok.sig" },
+    {
+      body: "List-Unsubscribe=One-Click",
+      contentType: "application/x-www-form-urlencoded",
+      url: "/v1/marketing/email-opt-out?token=tok.sig",
+    },
   ]);
   assert.equal(
     screen.getByRole("link", { name: "notification settings" }).getAttribute("href"),
@@ -170,4 +186,27 @@ test("a link the API could not check offers to try the same link again", () => {
     screen.getByRole("link", { name: en.unavailable.retry }).getAttribute("href"),
     "/unsubscribe?token=tok.sig",
   );
+});
+
+test("the browser reads the link once, then asks; nothing is posted until the press", async () => {
+  renderWith(<UnsubscribeFlow token="tok.sig" />);
+
+  screen.getByText(en.checking);
+  await screen.findByRole("heading", { name: "Unsubscribe from budget alerts?" });
+  assert.deepEqual(state.gets, ["/v1/marketing/email-opt-out?token=tok.sig"]);
+  assert.equal(state.posts.length, 0);
+});
+
+test("a link the API refuses on reading shows the explanation page", async () => {
+  state.read = () => Promise.reject(Object.assign(new Error("400"), { response: { status: 400 } }));
+  renderWith(<UnsubscribeFlow token="old" />);
+
+  await screen.findByRole("heading", { name: en.invalid.title });
+});
+
+test("a rate-limited or failed read offers to try again, without calling the link invalid", async () => {
+  state.read = () => Promise.reject(Object.assign(new Error("429"), { response: { status: 429 } }));
+  renderWith(<UnsubscribeFlow token="tok.sig" />);
+
+  await screen.findByRole("heading", { name: en.unavailable.title });
 });

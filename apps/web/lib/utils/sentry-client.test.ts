@@ -12,13 +12,15 @@ vi.mock("@sentry/nextjs", () => ({
   captureRouterTransitionStart: () => {},
 }));
 
-import { initClientSentry } from "./sentry-client";
+import { initClientSentry, scrubBreadcrumb } from "./sentry-client";
 
 let beforeSend: (event: ErrorEvent) => ErrorEvent | null;
+let beforeBreadcrumb: unknown;
 
 beforeAll(() => {
   initClientSentry();
   beforeSend = sentry.init.mock.calls[0][0].beforeSend;
+  beforeBreadcrumb = sentry.init.mock.calls[0][0].beforeBreadcrumb;
 });
 
 const BRIDGE_NOISE =
@@ -38,4 +40,31 @@ test("every other error is still reported", () => {
 
   assert.equal(beforeSend(ours), ours);
   assert.equal(beforeSend(sameTextOtherType), sameTextOtherType);
+});
+
+test("breadcrumbs keep no query string but paging, and no fragment", () => {
+  assert.equal(beforeBreadcrumb, scrubBreadcrumb);
+
+  const navigation = scrubBreadcrumb({
+    category: "navigation",
+    data: { from: "/en/unsubscribe?token=abc.def", to: "/en/settings?tab=notifications#top" },
+  });
+  assert.deepEqual(navigation.data, { from: "/en/unsubscribe", to: "/en/settings" });
+
+  const fetch = scrubBreadcrumb({
+    category: "fetch",
+    data: {
+      method: "GET",
+      status_code: 200,
+      url: "https://api.example.test/v1/marketing/email-opt-out?token=abc.def&page=2&Sort=date",
+    },
+  });
+  assert.deepEqual(fetch.data, {
+    method: "GET",
+    status_code: 200,
+    url: "https://api.example.test/v1/marketing/email-opt-out?page=2&Sort=date",
+  });
+
+  const console = { category: "console", message: "hello" };
+  assert.equal(scrubBreadcrumb(console), console);
 });

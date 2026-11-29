@@ -1,6 +1,7 @@
 {
   "unsubscribe": {
     "metaTitle": "Unsubscribe",
+    "checking": "Checking this link…",
     "kinds": {
       "ACCOUNT_RECOVERY": "account recovery emails",
       "BANK_SYNC_ALERTS": "bank connection alerts",
