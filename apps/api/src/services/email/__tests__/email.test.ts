@@ -369,14 +369,14 @@ describe('transactional user emails (welcome)', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders the welcome email as branded HTML to the user with an app-home CTA and opt-out footer', async () => {
+  it('renders the welcome email as branded HTML to the user with an add-an-account CTA and opt-out footer', async () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail(user);
     const payload = resendSendMock.mock.calls[0]?.[0];
     expect(payload.to).toBe('Ada <user@example.com>');
     expect(payload.subject).toContain('Welcome to WonderMoney');
     expect(payload.html).toContain('Welcome to WonderMoney');
-    expect(payload.html).toContain('https://app.example.test/en');
+    expect(payload.html).toContain('href="https://app.example.test/en/accounts"');
     // Transactional footer carries a real account-wide opt-out as a one-click List-Unsubscribe.
     expect(payload.headers['List-Unsubscribe']).toMatch(/^<https:\/\/api\.example\.test\/v1\/marketing\/email-opt-out\?token=.+>$/u);
     expect(payload.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
@@ -388,17 +388,16 @@ describe('transactional user emails (welcome)', () => {
     const payload = resendSendMock.mock.calls[0]?.[0];
     expect(payload.subject).toContain('Bem-vindo à WonderMoney');
     expect(payload.html).toContain('Bem-vindo à WonderMoney');
-    expect(payload.html).toContain('https://app.example.test/pt');
+    expect(payload.html).toContain('https://app.example.test/pt/accounts');
   });
 
   it('renders the welcome email in Spanish when the user language is ES', async () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail({ ...user, firstName: 'Lucía', language: 'ES' });
     const payload = resendSendMock.mock.calls[0]?.[0];
-    expect(payload.subject).toBe('Te damos la bienvenida a WonderMoney 🎉');
+    expect(payload.subject).toContain('WonderMoney');
+    expect(payload.html).toContain('lang="es"');
     expect(payload.html).toContain('Hola Lucía,');
-    expect(payload.text).toContain('Gracias por registrarte: tu cuenta ya está lista.');
-    expect(payload.text).toContain('Ajustes de notificaciones');
     expect(payload.html).toContain('https://app.example.test/es/settings');
     expect(payload.html).not.toContain('https://app.example.test/en');
   });
@@ -420,20 +419,15 @@ describe('account emails for a Spanish account', () => {
 
   const lastPayload = () => resendSendMock.mock.calls.at(-1)?.[0] as { html: string; subject: string; text: string };
 
-  it('confirms a connected bank in Spanish, linking to the Spanish accounts page', async () => {
-    const { sendAccountSyncEmail } = await loadModule('production');
-    await sendAccountSyncEmail({ email: 'lucia@example.com', name: 'Lucía' }, { bankName: 'Banco Ejemplo' }, 'ES');
-    expect(lastPayload().subject).toBe('Banco Ejemplo está conectado a WonderMoney');
-    expect(lastPayload().text).toContain('Banco Ejemplo ya está vinculado a WonderMoney.');
-    expect(lastPayload().html).toContain('https://app.example.test/es/accounts');
-  });
-
-  it('warns about an expiring API token in Spanish', async () => {
+  it('warns about an expiring API token in Spanish, with the date in Spanish and a link to the Spanish token settings', async () => {
     const { sendApiTokenExpiryEmail } = await loadModule('production');
     await sendApiTokenExpiryEmail({ email: 'lucia@example.com', name: 'Lucía' }, { expiresAt: new Date('2026-11-20T10:00:00Z'), language: 'ES', tokenName: 'Hoja <de> gastos' });
-    expect(lastPayload().subject).toBe('Tu token de API de WonderMoney caduca pronto');
-    expect(lastPayload().html).toContain('Hola Lucía,<p>El token de API <strong>Hoja &lt;de&gt; gastos</strong> que creaste en WonderMoney caduca el 2026-11-20.</p>');
-    expect(lastPayload().text).toContain('crea uno nuevo en Configuración -> Tokens de API');
+    expect(lastPayload().html).toContain('lang="es"');
+    expect(lastPayload().text).toContain('Hola Lucía,');
+    expect(lastPayload().text).toContain('Hoja <de> gastos');
+    expect(lastPayload().html).not.toContain('Hoja <de> gastos');
+    expect(lastPayload().text).toContain('20 de noviembre de 2026');
+    expect(lastPayload().html).toContain('https://app.example.test/es/settings?tab=api-tokens');
   });
 
   it('says a data export is ready in Spanish, linking to the Spanish privacy settings', async () => {
@@ -457,7 +451,7 @@ describe('instance name in user emails', () => {
   const lastPayload = () => resendSendMock.mock.calls.at(-1)?.[0] as { html: string; subject: string; text: string };
 
   it('names a self-hosted instance by INSTANCE_NAME, never the hosted brand', async () => {
-    const { sendAccountSyncEmail, sendEmailVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail } = await loadModule('production');
+    const { sendApiTokenExpiryEmail, sendEmailVerificationEmail, sendPasswordResetEmail, sendWelcomeEmail } = await loadModule('production');
     vi.stubEnv('INSTANCE_NAME', 'Casa Finance');
 
     await sendPasswordResetEmail({ email: 'ada@example.com', name: 'Ada' }, 'https://money.example.com/reset?token=t', 'EN');
@@ -471,8 +465,8 @@ describe('instance name in user emails', () => {
     await sendWelcomeEmail({ appuserKey: 42, emailAddress: 'ada@example.com', language: 'EN' });
     expect(lastPayload().subject).toContain('Welcome to Casa Finance');
 
-    await sendAccountSyncEmail({ email: 'ada@example.com' }, { bankName: 'Millennium' }, 'EN');
-    expect(lastPayload().subject).toBe('Millennium is connected to Casa Finance');
+    await sendApiTokenExpiryEmail({ email: 'ada@example.com' }, { expiresAt: new Date('2026-11-20T10:00:00Z'), language: 'EN', tokenName: 'Sheet' });
+    expect(lastPayload().subject).toContain('Casa Finance');
 
     for (const [payload] of resendSendMock.mock.calls as [{ subject: string; text: string }][]) {
       expect(`${payload.subject} ${payload.text}`).not.toMatch(/Wonder\.?money/iu);

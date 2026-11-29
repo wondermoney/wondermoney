@@ -13,6 +13,8 @@ interface LanguageCopy {
   intro: (account: string, amount: string, period: string, date: string) => string;
   preheader: (amount: string, date: string) => string;
   settingsLink: string;
+  /** What the email calls a card that has no name. */
+  unnamedCard: string;
   settingsNote: string;
   subject: (account: string, days: number) => string;
 }
@@ -29,6 +31,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     cta: "View statement",
     settingsNote: "You can turn off payment reminders in your",
     settingsLink: "notification settings",
+    unnamedCard: "card",
     footer: (brand) => `You're receiving this because you set a statement cycle on a card in ${brand}.`,
   },
   pt: {
@@ -42,6 +45,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     cta: "Ver extrato",
     settingsNote: "Podes desligar os lembretes de pagamento nas",
     settingsLink: "definições de notificações",
+    unnamedCard: "cartão",
     footer: (brand) => `Recebes este email porque definiste um ciclo de extrato num cartão na ${brand}.`,
   },
   es: {
@@ -54,6 +58,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     cta: "Ver extracto",
     settingsNote: "Puedes desactivar los recordatorios de pago en los",
     settingsLink: "ajustes de notificaciones",
+    unnamedCard: "tarjeta",
     footer: (brand) => `Recibes este correo porque configuraste un ciclo de extracto para una tarjeta en ${brand}.`,
   },
   it: {
@@ -67,12 +72,16 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     cta: "Vedi l'estratto conto",
     settingsNote: "Puoi disattivare i promemoria di pagamento nelle",
     settingsLink: "impostazioni delle notifiche",
+    unnamedCard: "carta",
     footer: (brand) => `Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su ${brand}.`,
   },
 };
 
+const accountNameOf = (props: Pick<CreditCardDueReminderEmailProps, "accountName" | "language">) =>
+  props.accountName?.trim() || COPY[props.language].unnamedCard;
+
 export const getCreditCardDueReminderSubject = (props: CreditCardDueReminderEmailProps) =>
-  COPY[props.language].subject(props.accountName, props.daysUntilDue);
+  COPY[props.language].subject(accountNameOf(props), props.daysUntilDue);
 export const getCreditCardDueReminderPreheader = (props: CreditCardDueReminderEmailProps) =>
   COPY[props.language].preheader(props.amountDue, props.dueDate);
 
@@ -91,7 +100,7 @@ export default function CreditCardDueReminderEmail(props: CreditCardDueReminderE
       preview={t.preheader(props.amountDue, props.dueDate)}
       firstName={props.firstName}
       heading={t.heading}
-      intro={t.intro(props.accountName, props.amountDue, props.periodLabel, props.dueDate)}
+      intro={t.intro(accountNameOf(props), props.amountDue, props.periodLabel, props.dueDate)}
       ctaLabel={t.cta}
       ctaUrl={props.statementUrl}
       footerNote={t.footer(brand)}

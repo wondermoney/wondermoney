@@ -19,9 +19,6 @@ interface EmailChannelDependencies {
 
 const trimSlash = (url: string) => url.replace(/\/$/u, '');
 
-/** What the email calls a card that has no name. */
-const CARD_FALLBACK_NAME = { en: 'card', es: 'tarjeta', it: 'carta', pt: 'cartão' } as const;
-
 /**
  * Payment-due reminders by email, in the owner's language: EN, PT or ES, the languages the template
  * is written in.
@@ -44,7 +41,8 @@ export function createCreditCardDueReminderEmailChannel(dependencies: EmailChann
       const app = trimSlash(FRONTEND_URL);
       const formatDate = (value: string) => new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00.000Z`));
       const rendered = await renderCreditCardDueReminderEmail({
-        accountName: message.accountName?.trim() || CARD_FALLBACK_NAME[lang],
+        // Without a name, the template calls it "the card" in the email's language.
+        ...(message.accountName?.trim() ? { accountName: message.accountName.trim() } : {}),
         amountDue: new Intl.NumberFormat(intlLocale, { currency: message.currencyCode, currencyDisplay: 'symbol', style: 'currency' }).format(message.amountDue),
         brandName: instanceName(),
         daysUntilDue: message.daysUntilDue,

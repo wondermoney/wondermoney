@@ -1,269 +1,124 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+/**
+ * Render every preview in `emails/` in every email language and check what a reader would get.
+ *
+ *   tsx scripts/render-handoff.ts           # write out/<preview>.<language>.html and .txt
+ *   tsx scripts/render-handoff.ts --check   # render and check only
+ *
+ * The check fails when:
+ *  - a template in `src/templates/` has no preview in `emails/`, so an email can ship without
+ *    anyone having looked at it;
+ *  - a preview renders empty, declares another language than its copy, or leaks a value that was
+ *    never filled in ("undefined", "NaN", "[object Object]", a `[[PLACEHOLDER]]`);
+ *  - a tracked email (budget alert, weekly summary, monthly story) loses its `next` path or UTM
+ *    parameters.
+ *
+ * Each preview is rendered in its own language, then once more in each of the other languages:
+ * `pnpm export` is the way to read an email in a language that has no preview of its own.
+ */
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { basename, resolve } from "node:path";
 
 import { render } from "@react-email/render";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentType } from "react";
 
-import BudgetThresholdAlert, {
-  getBudgetThresholdPreheader,
-  getBudgetThresholdSubject,
-} from "../emails/budget-threshold-alert";
-import MonthlyStory from "../emails/monthly-story";
-import RecoveryBankConnection from "../emails/recovery-bank-connection";
-import RetentionRenewBankConnection from "../emails/retention-renew-bank-connection";
-import RetentionWeeklyOverview from "../emails/retention-weekly-overview";
-import WeeklyInsights from "../emails/weekly-insights";
+import { getBudgetThresholdPreheader, getBudgetThresholdSubject } from "../src/templates/budget-threshold-alert";
+import type { TransactionalEmailLanguage } from "../src/types";
 
+const LANGUAGES: readonly TransactionalEmailLanguage[] = ["en", "pt", "es", "it"];
 const isCheck = process.argv.includes("--check");
+const root = resolve(import.meta.dirname, "..");
 const outputDirectory = resolve(process.cwd(), "out");
-const templates: Array<{
-  name: string;
-  element: () => ReactElement;
-  campaign: string;
-  content: string;
-  expectedNext: string;
-}> = [
-  {
-    name: "retention-weekly-overview",
-    element: () => createElement(RetentionWeeklyOverview, {
-      firstName: "Marta",
-      netWorth: "€42.860,20",
-      netWorthChange: "+€315,40",
-      weeklySpending: "€286,70",
-      topCategory: "Supermercado",
-      budgetStatus: "62% utilizado",
-      portfolioChange: "+1,8%",
-    }),
-    campaign: "retention_weekly_overview",
-    content: "active_weekly_digest",
-    expectedNext: "next=%2Fpt",
-  },
-  {
-    name: "retention-renew-bank-connection",
-    element: () => createElement(RetentionRenewBankConnection, {
-      firstName: "Marta",
-      bankName: "Banco Exemplo",
-      expiryDate: "24 jul 2026",
-    }),
-    campaign: "retention_renew_bank_connection",
-    content: "bank_authorization_renewal",
-    expectedNext: "next=%2Fpt%2Faccounts",
-  },
-  {
-    name: "recovery-bank-connection",
-    element: () => createElement(RecoveryBankConnection, {
-      firstName: "Marta",
-      bankName: "Banco Exemplo",
-    }),
-    campaign: "recovery_bank_connection",
-    content: "incomplete_bank_connection",
-    expectedNext: "next=%2Fpt%2Faccounts",
-  },
+const failures: string[] = [];
 
+/** The emails whose button carries campaign tracking and the app path it lands on. */
+const TRACKED: Record<string, { campaign: string; content: string; next: (language: TransactionalEmailLanguage) => string }> = {
+  "budget-threshold-alert": { campaign: "budget_threshold_alert", content: "daily_aggregated_thresholds", next: (l) => `next=%2F${l}%2Fbudgets` },
+  "weekly-insights": { campaign: "weekly_insights", content: "completed_lisbon_week", next: (l) => `next=%2F${l}` },
+  "monthly-story": { campaign: "monthly_story", content: "monthly_story", next: (l) => `next=%2F${l}%2Freports` },
+  "monthly-story-insufficient": { campaign: "monthly_story", content: "monthly_story_insufficient", next: (l) => `next=%2F${l}%2Freports` },
+};
 
-  {
-    name: "budget-threshold-alert",
-    element: () => createElement(BudgetThresholdAlert, {
-      firstName: "Marta",
-      periodLabel: "julho de 2026",
-      items: [
-        {
-          budgetName: "Casa",
-          categoryName: "Supermercado",
-          state: "over",
-          threshold: 100,
-          formattedPercentageUsed: "107%",
-          formattedSpent: "€428,30",
-          formattedBudgeted: "€400,00",
-          formattedRemainingOrOver: "€28,30",
-        },
-        {
-          budgetName: "Despesas mensais",
-          categoryName: "Transportes",
-          state: "at_limit",
-          threshold: 100,
-          formattedPercentageUsed: "100%",
-          formattedSpent: "€120,00",
-          formattedBudgeted: "€120,00",
-          formattedRemainingOrOver: "€0,00",
-        },
-        {
-          budgetName: "Família",
-          categoryName: "Atividades",
-          state: "near",
-          threshold: 80,
-          formattedPercentageUsed: "80%",
-          formattedSpent: "€72,00",
-          formattedBudgeted: "€90,00",
-          formattedRemainingOrOver: "€18,00",
-        },
-        {
-          budgetName: "Casa",
-          categoryName: "Refeições fora",
-          state: "near",
-          threshold: 80,
-          formattedPercentageUsed: "83%",
-          formattedSpent: "€82,50",
-          formattedBudgeted: "€100,00",
-          formattedRemainingOrOver: "€17,50",
-        },
-      ],
-      ctaUrl: "https://app.wonder.money/pt/budgets",
-      settingsUrl: "https://app.wonder.money/pt/settings?tab=notifications",
-      privacyUrl: "https://docs.wonder.money/pt/about/privacy-policy",
-      unsubscribeUrl: "https://app.wonder.money/pt/email/unsubscribe/EXEMPLO",
-    }),
-    campaign: "budget_threshold_alert",
-    content: "daily_aggregated_thresholds",
-    expectedNext: "next=%2Fpt%2Fbudgets",
-  },
-  {
-    name: "weekly-insights",
-    element: () => createElement(WeeklyInsights, {
-      firstName: "Marta",
-      weekDateRange: "6 a 12 de julho de 2026",
-      formattedTotalSpending: "€436,80",
-      previousWeekComparisonText: "Comparação com a semana anterior",
-      previousWeekComparisonValue: "€38,20 abaixo",
-      topCategoryDisplay: "Alimentação · Supermercado",
-      formattedTopCategoryAmount: "€168,45",
-      budgetSummary: {
-        status: "near",
-        withinPlanCount: 5,
-        nearCount: 2,
-        overCount: 0,
-      },
-      dataContext: "Os valores usam as transações atualmente disponíveis na tua conta.",
-      ctaUrl: "https://app.wonder.money/pt",
-      settingsUrl: "https://app.wonder.money/pt/settings?tab=notifications",
-      privacyUrl: "https://docs.wonder.money/pt/about/privacy-policy",
-      unsubscribeUrl: "https://app.wonder.money/pt/email/unsubscribe/EXEMPLO",
-    }),
-    campaign: "weekly_insights",
-    content: "completed_lisbon_week",
-    expectedNext: "next=%2Fpt",
-  },
-  {
-    name: "monthly-story",
-    element: () => createElement(MonthlyStory, {
-      status: "sufficient",
-      firstName: "Marta",
-      monthLabel: "julho de 2026",
-      narrativeSentences: [
-        "Julho ficou 420 € mais caro do que o habitual.",
-        "Viagens e restaurantes explicam a maior parte do aumento.",
-        "A tua taxa de poupança desceu de 28% para 19%.",
-      ],
-      formattedIncomeBaseline: "2.400 €",
-      formattedIncomeSubject: "2.400 €",
-      formattedSpendingBaseline: "1.680 €",
-      formattedSpendingSubject: "2.100 €",
-      categoryDeltas: [
-        { categoryName: "Viagens", direction: "increase", formattedBaselineAmount: "80 €", formattedSubjectAmount: "310 €", formattedDelta: "+230 €" },
-        { categoryName: "Restaurantes", direction: "increase", formattedBaselineAmount: "140 €", formattedSubjectAmount: "260 €", formattedDelta: "+120 €" },
-      ],
-      recurringChanges: [
-        { displayName: "Netflix", kind: "changed", formattedPreviousAmount: "12,99 €", formattedNewAmount: "14,99 €" },
-        { displayName: "Ginásio Fit24", kind: "new", formattedNewAmount: "39,90 €" },
-      ],
-      budgetPressureStatus: "Perto do definido",
-      budgetPressureDetail: "2 categorias perto do valor definido",
-      savingsRateMetric: { label: "Taxa de poupança", formattedValue: "19%", formattedBaseline: "28%", tone: "negative" },
-      netWorthMetric: { label: "Património", formattedValue: "+1.240 €", tone: "positive" },
-      language: "pt",
-      ctaUrl: "https://app.wonder.money/pt/reports",
-      settingsUrl: "https://app.wonder.money/pt/settings?tab=notifications",
-      privacyUrl: "https://docs.wonder.money/pt/about/privacy-policy",
-      unsubscribeUrl: "https://app.wonder.money/pt/email/unsubscribe/EXEMPLO",
-    }),
-    campaign: "monthly_story",
-    content: "monthly_story",
-    expectedNext: "next=%2Fpt%2Freports",
-  },
+const UNFILLED = [/\bundefined\b/, /\bNaN\b/, /\[object Object\]/, /\[\[[A-Z_]+\]\]/, /\bnull\b/];
 
-];
+type Preview = ComponentType<Record<string, unknown>> & { PreviewProps?: Record<string, unknown> };
 
+const previewFiles = (await readdir(resolve(root, "emails"))).filter((file) => file.endsWith(".tsx")).sort();
+const templateFiles = (await readdir(resolve(root, "src/templates"))).filter((file) => file.endsWith(".tsx")).sort();
+
+// Every template is rendered by at least one preview.
+const previewSources = await Promise.all(previewFiles.map((file) => readFile(resolve(root, "emails", file), "utf8")));
+for (const template of templateFiles) {
+  const name = basename(template, ".tsx");
+  if (!previewSources.some((source) => source.includes(`"../src/templates/${name}"`))) {
+    failures.push(`src/templates/${template}: no preview in emails/ renders it`);
+  }
+}
+
+if (!isCheck) await mkdir(outputDirectory, { recursive: true });
+
+let rendered = 0;
+for (const file of previewFiles) {
+  const name = basename(file, ".tsx");
+  const module = (await import(resolve(root, "emails", file))) as { default?: Preview };
+  const Preview = module.default;
+  if (!Preview?.PreviewProps) {
+    failures.push(`emails/${file}: the default export needs PreviewProps`);
+    continue;
+  }
+
+  const ownLanguage = Preview.PreviewProps.language as TransactionalEmailLanguage | undefined;
+  // Team notices (internal alerts) are English only and take no language.
+  const languages = ownLanguage ? [ownLanguage, ...LANGUAGES.filter((l) => l !== ownLanguage)] : ["en" as const];
+
+  for (const language of languages) {
+    const props = ownLanguage ? { ...Preview.PreviewProps, language } : Preview.PreviewProps;
+    const element = createElement(Preview, props);
+    const [html, text] = await Promise.all([render(element, { pretty: true }), render(element, { plainText: true })]);
+    const where = `emails/${file} (${language})`;
+    rendered += 1;
+
+    if (!text.trim()) failures.push(`${where}: the plain-text output is empty`);
+    if (!new RegExp(`<html[^>]*lang="${language}"`).test(html)) failures.push(`${where}: <html> does not declare lang="${language}"`);
+    for (const pattern of UNFILLED) {
+      if (pattern.test(text)) failures.push(`${where}: the text carries an unfilled value (${pattern})`);
+    }
+
+    const tracked = TRACKED[name];
+    if (tracked) {
+      if (!html.includes(tracked.next(language))) failures.push(`${where}: the CTA lost its next path (${tracked.next(language)})`);
+      for (const parameter of ["utm_source=mailjet", "utm_medium=email", `utm_campaign=${tracked.campaign}`, `utm_content=${tracked.content}`]) {
+        if (!html.includes(parameter)) failures.push(`${where}: the CTA lost ${parameter}`);
+      }
+    }
+
+    if (!isCheck) {
+      await Promise.all([
+        writeFile(resolve(outputDirectory, `${name}.${language}.html`), html),
+        writeFile(resolve(outputDirectory, `${name}.${language}.txt`), text),
+      ]);
+    }
+  }
+}
+
+// The budget alert's subject and preheader follow the worst state among its items.
 const budgetCopyCases = [
-  {
-    items: [{ state: "over" as const }, { state: "at_limit" as const }],
-    subject: "Há categorias acima do valor planeado",
-    preheader: "Algumas categorias estão acima do valor planeado para este mês.",
-  },
-  {
-    items: [{ state: "at_limit" as const }, { state: "near" as const }],
-    subject: "Há categorias que atingiram o valor definido",
-    preheader: "Algumas categorias atingiram o valor definido para este mês.",
-  },
-  {
-    items: [{ state: "near" as const }],
-    subject: "Há categorias perto do valor definido",
-    preheader: "Algumas categorias estão perto do valor definido para este mês.",
-  },
+  { items: [{ state: "over" as const }, { state: "at_limit" as const }], subject: "Há categorias acima do valor planeado", preheader: "Algumas categorias estão acima do valor planeado para este mês." },
+  { items: [{ state: "at_limit" as const }, { state: "near" as const }], subject: "Há categorias que atingiram o valor definido", preheader: "Algumas categorias atingiram o valor definido para este mês." },
+  { items: [{ state: "near" as const }], subject: "Há categorias perto do valor definido", preheader: "Algumas categorias estão perto do valor definido para este mês." },
 ];
-
 for (const copyCase of budgetCopyCases) {
-  if (getBudgetThresholdSubject(copyCase.items) !== copyCase.subject) {
-    throw new Error("budget-threshold-alert: subject adaptativo incorreto");
-  }
-  if (getBudgetThresholdPreheader(copyCase.items) !== copyCase.preheader) {
-    throw new Error("budget-threshold-alert: preheader adaptativo incorreto");
-  }
+  if (getBudgetThresholdSubject(copyCase.items, "pt") !== copyCase.subject) failures.push("budget-threshold-alert: the subject does not follow the worst state");
+  if (getBudgetThresholdPreheader(copyCase.items, "pt") !== copyCase.preheader) failures.push("budget-threshold-alert: the preheader does not follow the worst state");
 }
 
-if (!isCheck) {
-  await mkdir(outputDirectory, { recursive: true });
-}
-
-for (const template of templates) {
-  const element = template.element();
-  const [html, text] = await Promise.all([
-    render(element, { pretty: true }),
-    render(element, { plainText: true }),
-  ]);
-
-  if (!html.includes(template.expectedNext)) {
-    throw new Error(`${template.name}: o parâmetro next não foi preservado`);
-  }
-  const expectedUtmSource = "mailjet";
-  if (!html.includes(`utm_source=${expectedUtmSource}`) || !html.includes("utm_medium=email")) {
-    throw new Error(`${template.name}: tracking base em falta`);
-  }
-  if (!html.includes(`utm_campaign=${template.campaign}`)) {
-    throw new Error(`${template.name}: campanha UTM incorreta`);
-  }
-  if (!html.includes(`utm_content=${template.content}`)) {
-    throw new Error(`${template.name}: conteúdo UTM incorreto`);
-  }
-  if (!text.trim()) {
-    throw new Error(`${template.name}: o output plain-text está vazio`);
-  }
-
-  if (template.name === "budget-threshold-alert") {
-    if (!html.includes("Refeições fora")) {
-      throw new Error("budget-threshold-alert: nem todos os cruzamentos foram renderizados");
-    }
-    if (html.includes("no resumo completo")) {
-      throw new Error("budget-threshold-alert: encontrou truncamento de categorias");
-    }
-  }
-
-  if (
-    template.name.startsWith("portfolio-launch-") &&
-    !html.includes("next=%2Fpt%2Fportfolio")
-  ) {
-    throw new Error(`${template.name}: validação dedicada de Portefólios falhou`);
-  }
-
-  if (!isCheck) {
-    await Promise.all([
-      writeFile(resolve(outputDirectory, `${template.name}.html`), html),
-      writeFile(resolve(outputDirectory, `${template.name}.txt`), text),
-    ]);
-  }
+if (failures.length > 0) {
+  console.error(`Email render check failed (${failures.length}):\n`);
+  for (const failure of failures) console.error(`  • ${failure}`);
+  process.exit(1);
 }
 
 console.log(
   isCheck
-    ? "Render e tracking verificados para os doze templates."
-    : `HTML e TXT exportados para ${outputDirectory}`,
+    ? `Rendered ${previewFiles.length} previews covering ${templateFiles.length} templates (${rendered} renders across en, pt, es and it).`
+    : `HTML and TXT for ${previewFiles.length} previews written to ${outputDirectory}`,
 );

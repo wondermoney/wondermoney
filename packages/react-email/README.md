@@ -13,8 +13,11 @@ pnpm --filter @wondermoney/react-email build:lib    # compile dist/ for the API
 ```
 
 Renderers require absolute `http(s)` URLs for every link and reject incomplete props, so a
-broken email fails loudly instead of being sent. The preview data in `PreviewProps` and
-`scripts/render-handoff.ts` is fictional and only for previews.
+broken email fails loudly instead of being sent. The preview data in `PreviewProps` is
+fictional and only for previews.
 
-Templates are in English, Portuguese and Spanish where the API sends them in those
-languages; add a translation alongside the existing ones.
+Every template owns its copy in English, Portuguese, Spanish and Italian (the team's internal
+alerts are English only); the API passes facts such as names, formatted amounts, dates and
+links, never words. Every email has a preview in `emails/`, in English, with a Portuguese one
+for the account emails; `pnpm --filter @wondermoney/react-email export` writes every preview in
+all four languages to `out/`.
