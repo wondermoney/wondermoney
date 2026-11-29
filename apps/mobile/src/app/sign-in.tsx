@@ -2,7 +2,9 @@ import { type Href, Link, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { AuthLink, AuthLead } from '@/features/auth/auth-form-styles'
+import { DemoSignIn } from '@/features/auth/demo-sign-in'
 import { PasskeySignIn } from '@/features/auth/passkey-sign-in'
 import { ServerSetup } from '@/features/auth/server-setup'
 import { SignInScreen } from '@/features/auth/sign-in-screen'
@@ -10,6 +12,7 @@ import { SocialSignIn } from '@/features/auth/social-sign-in'
 import { SsoSignIn } from '@/features/auth/sso-sign-in'
 import { describePairing } from '@/features/auth/pairing-notice'
 import { usePairing } from '@/features/auth/use-pairing'
+import { rememberSignedIn } from '@/lib/auth/first-run-intro'
 import { takeSignUpAfterSignOut } from '@/lib/auth/sign-up-after-sign-out'
 import { usePasswordSignIn, useServerSetup } from '@/lib/server/use-instance'
 
@@ -27,6 +30,9 @@ export default function SignInRoute() {
   // Signing out of the demo to create an account comes back through here (see
   // sign-up-after-sign-out.ts): carry on to sign-up.
   const router = useRouter()
+  // On someone's own server the intro is skipped (welcome.tsx), so its demo line is too: the
+  // demo stays here, where the self-hosting docs say it is.
+  const ownServer = useServerSwitch()?.usesDefaultServer === false
   useEffect(() => {
     if (takeSignUpAfterSignOut()) router.replace('/sign-up')
   }, [router])
@@ -74,6 +80,9 @@ export default function SignInRoute() {
           // session yet, so there is nothing to activate; surface the existing
           // mfa-required access screen, whose challenge form verifies the code
           // and only then resumes activation.
+          // The signed-in shell, which remembers a sign-in, doesn't mount until the second
+          // factor is in; remember it now so cancelling lands on sign-in, not the intro.
+          rememberSignedIn()
           blockAccess('mfa-required')
           return 'mfa-pending'
         }
@@ -85,6 +94,7 @@ export default function SignInRoute() {
           <PasskeySignIn />
           <SsoSignIn primary={!passwordSignIn} />
           <SocialSignIn />
+          {ownServer ? <DemoSignIn /> : null}
           <AuthLead
             link={<Link asChild href={'/connect-server' as Href}><AuthLink label={t('auth.connectServer.link')} strong /></Link>}
             text={t('auth.connectServer.lead')}

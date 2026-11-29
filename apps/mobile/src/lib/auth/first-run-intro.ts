@@ -41,5 +41,9 @@ export function hasSignedInBefore(): boolean {
 
 export function rememberSignedIn(): void {
   if (hasSignedInBefore()) return
-  void SecureStore.setItemAsync(SIGNED_IN_BEFORE_KEY, '1').catch(() => undefined)
+  try {
+    void SecureStore.setItemAsync(SIGNED_IN_BEFORE_KEY, '1').catch(() => undefined)
+  } catch {
+    // No keychain (tests, a broken store): the intro shows again, which is harmless.
+  }
 }

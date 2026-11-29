@@ -1,5 +1,5 @@
-import { type Href, Redirect, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { type Href, Redirect, useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
@@ -32,11 +32,18 @@ export default function WelcomeRoute() {
     if (!toSignIn && takeSignUpAfterSignOut()) router.push('/sign-up')
   }, [router, toSignIn])
 
+  const [focused, setFocused] = useState(true)
+  useFocusEffect(useCallback(() => {
+    setFocused(true)
+    return () => setFocused(false)
+  }, []))
+
   if (toSignIn) return <Redirect href="/sign-in" />
 
   return (
     <IntroScreen
       demoAction={<DemoSignIn variant="link" />}
+      focused={focused}
       goals={goals}
       onReachSave={markIntroCompleted}
       onSignIn={() => router.push('/sign-in')}

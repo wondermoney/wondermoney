@@ -11,7 +11,7 @@ La forma más rápida de conectar la aplicación es escanear un código desde la
 
 1. En la aplicación web, abre **Configuración → Seguridad**.
 2. En **Conectar la aplicación móvil**, toca **Mostrar código QR**.
-3. En la pantalla de inicio de sesión de la aplicación, toca **Escanear código QR** y apunta la cámara al código.
+3. En la aplicación, ve a la pantalla de inicio de sesión (**Ya tengo una cuenta** en la primera pantalla), toca **Conecta tu servidor** en **¿Tienes tu propio servidor?**, luego **Escanear código de vinculación**, y apunta la cámara al código.
 
 El código funciona una vez y caduca a los dos minutos; si caduca, muestra uno nuevo. Si la autenticación en dos pasos está activa en tu cuenta, introduce el código del autenticador en la web antes de que aparezca el QR: el teléfono no lo pide, porque la sesión web ya lo validó.
 
@@ -19,8 +19,8 @@ También puedes escanear el código con la aplicación de cámara del teléfono:
 
 ## Conectar la aplicación a mano
 
-1. Abre la aplicación y ve a la pantalla de inicio de sesión.
-2. Toca **Usar otro servidor**.
+1. Abre la aplicación y ve a la pantalla de inicio de sesión (**Ya tengo una cuenta** en la primera pantalla).
+2. En **¿Tienes tu propio servidor?**, toca **Conecta tu servidor**.
 3. Introduce la dirección de tu servidor, el `API_URL` de tu `.env` — con un solo dominio, la misma dirección que la aplicación web, por ejemplo `money.example.com`.
 4. Toca **Conectar** e inicia sesión con tu cuenta en ese servidor.
 
@@ -64,4 +64,4 @@ Con Docker Compose, todas van en `.env`. Con el chart de Helm, las de la aplicac
 
 ## Volver a wonder.money
 
-En la pantalla de inicio de sesión, toca **Usar el servidor predeterminado**.
+En la pantalla de inicio de sesión, toca **Conecta tu servidor** en **¿Tienes tu propio servidor?** y luego **Usar el servidor predeterminado**.

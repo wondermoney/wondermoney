@@ -1,6 +1,6 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
-import { Text } from 'react-native'
+import { BackHandler, Text } from 'react-native'
 
 import { initMobileI18n } from '@/lib/i18n'
 
@@ -75,6 +75,34 @@ describe('IntroScreen', () => {
 
     await fireEvent.press(view.getByRole('button', { name: 'Back' }))
     expect(view.getByRole('header', { name: 'What do you want to improve first?' })).toBeOnTheScreen()
+  })
+
+  it('walks back with Android\'s back button only while it is the screen showing', async () => {
+    const listeners: (() => boolean)[] = []
+    const spy = jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, listener) => {
+      listeners.push(listener as () => boolean)
+      return { remove: () => { listeners.splice(listeners.indexOf(listener as () => boolean), 1) } }
+    })
+    try {
+      const i18n = await initMobileI18n('en')
+      const tree = (focused: boolean) => (
+        <I18nextProvider i18n={i18n}>
+          <IntroScreen focused={focused} goals={[]} onSignIn={jest.fn()} onToggleGoal={jest.fn()} saveActions={null} />
+        </I18nextProvider>
+      )
+      const view = await render(tree(true))
+      await fireEvent.press(view.getByRole('button', { name: 'Get started' }))
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(listeners).toHaveLength(1)
+      await act(async () => { expect(listeners[0]()).toBe(true) })
+      expect(view.getByRole('header', { name: 'See where your money goes.' })).toBeOnTheScreen()
+
+      // Sign-up pushed over the intro: the press is the router's.
+      await view.rerender(tree(false))
+      expect(listeners).toHaveLength(0)
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('passes goal choices up', async () => {

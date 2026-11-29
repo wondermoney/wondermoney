@@ -25,6 +25,14 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
 }))
 
+const mockServerSwitch = { usesDefaultServer: true }
+jest.mock('@/components/providers/server-switch-provider', () => ({
+  useServerSwitch: () => ({ apiBaseUrl: 'https://api.example.test', usesDefaultServer: mockServerSwitch.usesDefaultServer, switchServer: jest.fn() }),
+}))
+
+const mockRememberSignedIn = jest.fn()
+jest.mock('@/lib/auth/first-run-intro', () => ({ rememberSignedIn: () => mockRememberSignedIn() }))
+
 jest.mock('@/features/auth/use-pairing', () => ({
   usePairing: () => ({ minAppVersion: null, pair: mockPair, reset: jest.fn(), status: 'idle' }),
 }))
@@ -86,6 +94,8 @@ describe('SignInRoute', () => {
     takeSignUpAfterSignOut()
     mockSignInWithSso.mockReset()
     mockBlockAccess.mockReset()
+    mockRememberSignedIn.mockReset()
+    mockServerSwitch.usesDefaultServer = true
   })
 
   it('sends no analytics for an accepted sign-in: the server records it as login', async () => {
@@ -131,6 +141,22 @@ describe('SignInRoute', () => {
     expect(view.queryByRole('button', { name: 'Scan QR code' })).toBeNull()
     expect(view.getByText('Self-hosting?')).toBeOnTheScreen()
     expect(view.getByRole('link', { name: 'Connect your server' })).toBeOnTheScreen()
+  })
+
+  it('keeps the demo on sign-in on someone\'s own server, where there is no intro', async () => {
+    mockServer.demo = true
+    mockServerSwitch.usesDefaultServer = false
+    const i18n = await initMobileI18n('en')
+    const view = await renderRoute()
+    expect(view.getByRole('button', { name: i18n.t('auth.demo.button') })).toBeOnTheScreen()
+  })
+
+  it('remembers a sign-in that stops at the second factor, so cancelling lands on sign-in', async () => {
+    mockSignInWithPassword.mockResolvedValue({ status: 'mfa-pending' })
+    const view = await renderRoute()
+    await submitCredentials(view)
+    await waitFor(() => expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required'))
+    expect(mockRememberSignedIn).toHaveBeenCalled()
   })
 
   it('offers a passkey only where the app can use this server\'s passkeys, beside the password form', async () => {

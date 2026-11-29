@@ -39,9 +39,14 @@ export type IntroScreenProps = Readonly<{
   /** "Not ready? Explore with sample data", when the server offers the demo. */
   demoAction?: ReactNode
   initialStep?: IntroStep
+  /**
+   * Whether this screen is the one showing. Android's back button walks the steps only then: a
+   * sign-up or sign-in pushed over the intro must get the press, not the hidden intro.
+   */
+  focused?: boolean
 }>
 
-export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveActions, demoAction, initialStep = 'welcome' }: IntroScreenProps) {
+export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveActions, demoAction, initialStep = 'welcome', focused = true }: IntroScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [step, setStep] = useState<IntroStep>(initialStep)
@@ -55,13 +60,13 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
 
   // Android's back button walks the steps before it leaves the app.
   useEffect(() => {
-    if (index === 0) return
+    if (index === 0 || !focused) return
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       setStep(STEPS[index - 1])
       return true
     })
     return () => subscription.remove()
-  }, [index])
+  }, [index, focused])
 
   const next = () => setStep(STEPS[Math.min(index + 1, STEPS.length - 1)])
   const back = () => setStep(STEPS[Math.max(index - 1, 0)])

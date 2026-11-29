@@ -11,6 +11,7 @@ const mockIntro = { signedInBefore: false, defaultServer: true, demo: false, pas
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
+  useFocusEffect: () => undefined,
   Redirect: ({ href }: { href: string }) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text } = require('react-native')

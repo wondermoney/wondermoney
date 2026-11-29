@@ -11,7 +11,7 @@ A forma mais rápida de ligar a aplicação é ler um código a partir da aplica
 
 1. Na aplicação web, abre **Definições → Segurança**.
 2. Em **Ligar a aplicação móvel**, toca em **Mostrar código QR**.
-3. No ecrã de início de sessão da aplicação, toca em **Ler código QR** e aponta a câmara para o código.
+3. Na aplicação, vai ao ecrã de início de sessão (**Já tenho conta** no primeiro ecrã), toca em **Liga o teu servidor** em **Tens o teu próprio servidor?**, depois em **Ler código de emparelhamento**, e aponta a câmara para o código.
 
 O código funciona uma vez e expira ao fim de dois minutos; se expirar, mostra um novo. Se a autenticação de dois fatores estiver ativa na tua conta, introduz o código do autenticador na web antes de o QR aparecer — o telemóvel não o pede, porque a sessão web já o validou.
 
@@ -19,8 +19,8 @@ Também podes ler o código com a aplicação de câmara do telemóvel: o códig
 
 ## Ligar a aplicação manualmente
 
-1. Abre a aplicação e vai ao ecrã de início de sessão.
-2. Toca em **Usar outro servidor**.
+1. Abre a aplicação e vai ao ecrã de início de sessão (**Já tenho conta** no primeiro ecrã).
+2. Em **Tens o teu próprio servidor?**, toca em **Liga o teu servidor**.
 3. Introduz o endereço do teu servidor, o `API_URL` do teu `.env` — com um só domínio, o mesmo endereço da aplicação web, por exemplo `money.example.com`.
 4. Toca em **Ligar** e inicia sessão com a tua conta nesse servidor.
 
@@ -64,4 +64,4 @@ Com o Docker Compose, ficam todas no `.env`. Com o chart Helm, as da aplicação
 
 ## Voltar ao wonder.money
 
-No ecrã de início de sessão, toca em **Usar o servidor predefinido**.
+No ecrã de início de sessão, toca em **Liga o teu servidor** em **Tens o teu próprio servidor?** e depois em **Usar o servidor predefinido**.
