@@ -7,6 +7,8 @@ import * as regexp from 'eslint-plugin-regexp';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+import { emailFromTemplatesRule } from './src/lint/email-from-templates.ts';
+
 /**
  * The only test files allowed to touch the filesystem, and why.
  *
@@ -47,27 +49,14 @@ const RESTRICTED_SYNTAX = [
 ];
 
 /**
- * The API never writes an email itself. Every subject, HTML body and plain-text body comes from a
+ * The API never writes an email itself: every subject, HTML body and plain-text body comes from a
  * `render*Email` function of `@wondermoney/react-email`, whose templates own the copy in every
- * language; the API passes facts (names, amounts, dates, links) and sends `rendered.html`,
- * `rendered.text` and `rendered.subject` as they come. Tests are exempt: they hand the transport
- * fixed payloads.
+ * language. `wondermoney/email-from-templates` (`src/lint/email-from-templates.ts`) checks the
+ * messages the API sends; the imports below keep email rendering out of the API. Tests are exempt:
+ * they hand the transport fixed payloads.
  */
 const EMAIL_FROM_TEMPLATES_MESSAGE =
   'Emails are built by @wondermoney/react-email: write the copy in a template under packages/react-email/src/templates and send the `rendered.html`, `rendered.text` and `rendered.subject` its render*Email function returns.';
-const EMAIL_FROM_TEMPLATES = [
-  ...(['html', 'text', 'subject'] as const).map((field) => ({
-    message: EMAIL_FROM_TEMPLATES_MESSAGE,
-    selector: `ObjectExpression:has(> Property[key.name="html"]) > Property[key.name="${field}"]:not([value.property.name="${field}"])`,
-  })),
-  {
-    message: `${EMAIL_FROM_TEMPLATES_MESSAGE} (HTML markup in a string.)`,
-    selector: [
-      'Literal[value=/<(a|b|body|br|div|em|h[1-6]|head|html|i|img|li|ol|p|span|strong|table|td|th|tr|ul)(\\s[^>]*)?>/i]',
-      'TemplateElement[value.raw=/<(a|b|body|br|div|em|h[1-6]|head|html|i|img|li|ol|p|span|strong|table|td|th|tr|ul)(\\s[^>]*)?>/i]',
-    ].join(', '),
-  },
-];
 
 export default defineConfig(
   globalIgnores(
@@ -243,6 +232,7 @@ export default defineConfig(
   {
     files: ['src/**/*.ts'],
     ignores: ['**/*.test.ts', '**/__tests__/**'],
+    plugins: { wondermoney: { rules: { 'email-from-templates': emailFromTemplatesRule } } },
     rules: {
       'no-restricted-imports': [
         'error',
@@ -251,7 +241,7 @@ export default defineConfig(
           patterns: [{ group: ['@react-email/*'], message: EMAIL_FROM_TEMPLATES_MESSAGE }],
         },
       ],
-      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...EMAIL_FROM_TEMPLATES],
+      'wondermoney/email-from-templates': 'error',
     },
   },
   {
