@@ -1991,15 +1991,20 @@
     "saveError": "Impossibile salvare. Riprova.",
     "retry": "Riprova"
   },
-  "serviceAnalytics": {
-    "title": "Statistiche del servizio",
-    "description": "Conteggi che ci dicono se WonderMoney funziona e quali parti vengono usate.",
-    "toggleLabel": "Condividi le statistiche del servizio",
-    "hint": "Il server registra un breve elenco fisso di eventi relativi al tuo account, come l'accesso, l'aggiunta di un conto, di un budget o di un obiettivo, un'importazione o una connessione bancaria, associati a un identificatore casuale e mai con importi, nomi o altri contenuti. Disattivando questa opzione li interrompi per tutte le app che usi e rimuovi quelli non ancora inviati. Anche le statistiche di utilizzo, se le hai consentite, non sono più collegate al tuo account. Non cambia la scelta sulle statistiche del browser qui sopra.",
-    "loadError": "Impossibile caricare la tua scelta.",
+  "analyticsSettings": {
+    "title": "Statistiche e segnalazioni di errori",
+    "description": "Sono attive, a meno che non le disattivi. Le tue scelte sono salvate nel tuo account, quindi valgono in ogni browser e nell'app mobile.",
+    "analyticsLabel": "Statistiche di utilizzo",
+    "analyticsHint": "L'app invia a PostHog il nome di ogni schermata che apri e un breve elenco fisso di eventi di utilizzo, e il server registra eventi come l'accesso o l'aggiunta di un budget. Sono collegati al tuo account da un identificatore casuale, mai dalla tua email, dal tuo nome, da importi o da altri contenuti. La registrazione delle sessioni è disattivata. Disattivandole le interrompi in tutte le app che usi e rimuovi quelle non ancora inviate.",
+    "crashReportsLabel": "Segnalazioni di errori",
+    "crashReportsHint": "Quando qualcosa va storto, l'app invia a Sentry l'errore, il punto del codice in cui si è verificato e una breve registrazione della schermata precedente, con tutto il testo, i campi e le immagini nascosti. Disattivandole le interrompi in tutte le app che usi.",
+    "googleTagsLabel": "Google Tag Manager",
+    "googleTagsHint": "Disattivato a meno che non lo attivi, solo in questo browser. Carica i tag di Google configurati su questo server, come Google Analytics.",
+    "googleTagsNeedsAnalytics": "Richiede le statistiche di utilizzo attive.",
+    "loadError": "Impossibile caricare le tue scelte.",
     "saving": "Salvataggio…",
     "saved": "Salvato",
-    "saveError": "Impossibile salvare. Riprova.",
+    "saveError": "Impossibile salvare. È stata ripristinata la scelta precedente; riprova.",
     "retry": "Riprova"
   },
   "previewFeatures": {
@@ -2558,15 +2563,6 @@
     "calendarStatusDue": "In scadenza",
     "calendarStatusOverdue": "Scaduto",
     "calendarStatusProjected": "Previsto"
-  },
-  "analytics-opt-in": {
-    "title": "Statistiche facoltative",
-    "description": "Consenti le statistiche di utilizzo per aiutarci a migliorare WonderMoney. Mentre hai effettuato l'accesso, sono collegate al tuo account da un identificatore casuale, mai dalla tua email o dal tuo nome. La registrazione delle sessioni è disattivata.",
-    "change-later": "Puoi cambiare questa scelta in Impostazioni → Privacy.",
-    "decline": "Rifiuta le statistiche",
-    "allow": "Consenti le statistiche",
-    "enabled": "Le statistiche sono attive in questo browser.",
-    "disabled": "Le statistiche sono disattivate in questo browser."
   },
   "analytics-consent": {
     "title": "Le tue scelte sulla privacy",

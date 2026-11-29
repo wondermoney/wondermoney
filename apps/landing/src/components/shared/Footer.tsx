@@ -19,6 +19,7 @@ import { GITHUB_URL, selfHostingDocsUrl } from "@/lib/openSource";
 import type { Lang } from "@/lib/i18nLocale";
 import { appFaqUrl } from "@/lib/appLinks";
 import { Select } from "@/components/ui/select";
+import { ANALYTICS_SETTINGS_HASH } from "./AnalyticsSettings";
 
 export type Props = {
   className?: string;
@@ -81,6 +82,12 @@ export default function Footer({ className, locale }: Props) {
       {
         name: t("footer.privacy"),
         href: "https://docs.wonder.money/about/privacy-policy",
+      },
+      // Opens the analytics settings (`AnalyticsSettings.tsx`): analytics is on by default and
+      // this is where a visitor turns it off.
+      {
+        name: t("footer.analyticsSettings"),
+        href: ANALYTICS_SETTINGS_HASH,
       },
       {
         name: t("footer.terms"),

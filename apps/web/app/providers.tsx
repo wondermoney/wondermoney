@@ -10,9 +10,9 @@ import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 import { Toaster } from "sonner";
 
-import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
 import { AnalyticsIdentity } from "@/components/analytics/AnalyticsIdentity";
 import { AnalyticsInit } from "@/components/analytics/AnalyticsInit";
+import { CrashReportsInit } from "@/components/analytics/CrashReportsInit";
 import { SignupCompletionTracker } from "@/components/analytics/SignupCompletionTracker";
 import { HouseholdReadOnlyNotifier } from "@/components/household/HouseholdReadOnlyNotifier";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -38,6 +38,7 @@ export function Providers(props: { children: React.ReactNode }) {
         <AuthUserProvider>
           <AnalyticsInit />
           <AnalyticsIdentity />
+          <CrashReportsInit />
           <SignupCompletionTracker
             analyticsEnabled={isAnalyticsEnabled() && consent === "granted"}
           />
@@ -62,7 +63,6 @@ export function Providers(props: { children: React.ReactNode }) {
                   {props.children}
                 </div>
               </div>
-              <AnalyticsConsent />
             </ProgressProvider>
             <Toaster {...getToastOptions()} />
           </ThemeProvider>

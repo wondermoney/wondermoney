@@ -7,14 +7,15 @@ import type { CuratedListRouteId, ToolRouteId } from "./routes";
  * Landing attribution: which free tool or curated list a signup came from.
  *
  * A tool or list page marks its `<body>` with its route id (`data-landing-source`, set by
- * `Layout.astro`). With the visitor's analytics consent on this site, every link to the app's
- * signup on that page gets `?landing_source=<route id>` when it is followed, and the app sends
- * it with the signup only when the visitor allows analytics in the app too
+ * `Layout.astro`). While analytics is on on this site (the default, until the visitor turns it
+ * off in the analytics settings), every link to the app's signup on that page gets
+ * `?landing_source=<route id>` when it is followed, and the app sends it with the signup only
+ * while analytics is on in the app too
  * (`apps/web/lib/analytics/landing-source.ts`). Nothing is stored: the id rides in the link.
  * The same id is added to every analytics event the page sends (`posthog.ts`), so a tool's
  * visits, uses and next-step clicks line up with its signups (`docs/landing-attribution.md`).
  *
- * Every page's signup links also get `?referrer_class=<class>` under the same consent: where the
+ * Every page's signup links also get `?referrer_class=<class>` under the same choice: where the
  * visitor came to the site from, as a coarse class (`referrerClass.ts`), and
  * `?landing_visitor=<id>`, this browser's random PostHog id (`posthog.ts`), which the API links
  * to the new account so the visit and the account are one person in PostHog.
@@ -72,8 +73,8 @@ export function withSignupAttribution(href: string, attribution: SignupAttributi
 /**
  * Sets the landing source (on a tool or list page) and the referrer class (on every page) on a
  * signup link as it is followed (click, middle click, or the context menu's "open in new tab"),
- * reading the consent at that moment, so a choice changed after the page loaded is honoured and a
- * withdrawn one takes them all back off. The visitor's PostHog id (`visitorId`,
+ * reading the analytics choice at that moment, so a choice changed after the page loaded is
+ * honoured and turning analytics off takes them all back off. The visitor's PostHog id (`visitorId`,
  * `getPostHogVisitorId` in `posthog.ts`, passed in by the layout) is added on a click or a middle
  * click only, and taken off when the context menu opens, so a copied link never carries it.
  */
@@ -86,13 +87,13 @@ export function installLandingSourceLinks(
   const decorate = (event: Event) => {
     const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
     if (!link) return;
-    const consented = readConsentDecision(window.localStorage).purposes.analytics;
+    const analyticsOn = readConsentDecision(window.localStorage).purposes.analytics;
     // The browser's id rides only a link being followed: a link copied from the context menu can
     // be opened by someone else, whose signup must not be linked to this browser's visits.
     const followed = event.type !== "contextmenu";
     const next = withSignupAttribution(
       link.href,
-      consented
+      analyticsOn
         ? {
             landingSource: source,
             referrerClass: consentedReferrerClass(doc, window),

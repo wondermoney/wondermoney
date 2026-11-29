@@ -5,11 +5,15 @@ import { consentedReferrerClass, forgetReferrerClass } from "./referrerClass";
 /**
  * Same project as the app (PostHog project 3621, EU region), so the site's
  * events and the app's signup and activation events can be read side by side.
- * With the visitor's analytics consent, a signup link carries this browser's
- * random PostHog id (`getPostHogVisitorId`, `landingSource.ts`); when the
- * app's analytics are allowed too, the API links it to the new account, so the
- * visit and the account are one person (`docs/landing-attribution.md`). Every
- * event from a tool or list page also carries its route id as `landing_source`.
+ * PostHog is on by default, with no banner: a visitor turns it off in the
+ * analytics settings (`AnalyticsSettings.tsx`, the footer's "Analytics
+ * settings" or `#analytics-settings`), which stops capture, clears PostHog's
+ * storage in this browser and is remembered (`consent.ts`). While it is on, a
+ * signup link carries this browser's random PostHog id (`getPostHogVisitorId`,
+ * `landingSource.ts`); when the app's analytics are on too, the API links it to
+ * the new account, so the visit and the account are one person
+ * (`docs/landing-attribution.md`). Every event from a tool or list page also
+ * carries its route id as `landing_source`.
  *
  * The key is publishable — it ships in the page bundle either way, exactly like
  * the GTM container id next door in `gtm.ts`. It is inlined rather than read
@@ -27,13 +31,15 @@ type PostHogClient = {
   get_distinct_id: () => string;
   opt_in_capturing: () => void;
   opt_out_capturing: () => void;
+  reset: () => void;
+  set_config: (config: Record<string, unknown>) => void;
 };
 
 let client: PostHogClient | null = null;
 let loading: Promise<void> | null = null;
 
 /**
- * Events fired between the consent click and the module finishing its network
+ * Events fired between the page loading and the module finishing its network
  * fetch. Small, but dropping them would silently lose exactly the events most
  * worth having — the first CTA click of a session often lands in that window.
  */
@@ -48,27 +54,78 @@ function flushPending(): void {
 }
 
 /**
+ * Whether a storage key or cookie name is PostHog's: `ph_<key>_posthog` and its session and
+ * window keys, and the `__ph_opt_in_out_<key>` flag.
+ */
+function isPostHogStorageName(name: string): boolean {
+  return name.startsWith("ph_") || name.startsWith("__ph_") || name.includes(POSTHOG_KEY);
+}
+
+function clearStorage(storage: Storage): void {
+  const names: string[] = [];
+  for (let index = 0; index < storage.length; index += 1) {
+    const name = storage.key(index);
+    if (name && isPostHogStorageName(name)) names.push(name);
+  }
+  for (const name of names) storage.removeItem(name);
+}
+
+/**
+ * Removes everything PostHog keeps in this browser: its local and session storage, and its
+ * cookies on this host and on the parent domain it sets them on (`.wonder.money`).
+ */
+export function clearPostHogStorage(win: Window = window): void {
+  for (const storage of [() => win.localStorage, () => win.sessionStorage]) {
+    try {
+      clearStorage(storage());
+    } catch {
+      // Blocked storage holds nothing of PostHog's.
+    }
+  }
+  try {
+    const host = win.location.hostname;
+    const domains = ["", host, `.${host}`, `.${host.split(".").slice(-2).join(".")}`];
+    for (const cookie of win.document.cookie.split(";")) {
+      const name = cookie.split("=")[0]?.trim();
+      if (!name || !isPostHogStorageName(name)) continue;
+      for (const domain of domains) {
+        win.document.cookie = `${name}=; Max-Age=0; path=/${domain ? `; domain=${domain}` : ""}`;
+      }
+    }
+  } catch {
+    // No cookies to clear.
+  }
+}
+
+/**
  * Mirrors `applyTrackingConsent` in `gtm.ts`, and is called from the same two
- * places in `ConsentBanner` — on mount and on save.
+ * places in `AnalyticsSettings` — on mount and on save.
  *
- * `posthog-js` is imported dynamically rather than at module scope so that a
- * visitor who never grants analytics consent never downloads or executes it.
- * On a marketing site that is both the correct reading of the consent banner
- * and a meaningful chunk of JavaScript not shipped to most visitors.
+ * Analytics is on unless the visitor turned it off (`consent.ts`). `posthog-js`
+ * is imported dynamically rather than at module scope so that a visitor who
+ * turned it off never downloads or executes it again.
  */
 export function applyPostHogConsent(consent: { analytics: boolean }): void {
   if (typeof window === "undefined") return;
 
   if (!consent.analytics) {
-    // Withdrawal after a previous grant: stop capturing, and drop anything
-    // still queued so it cannot be sent later.
+    // Turned off: drop anything still queued so it cannot be sent later, stop
+    // capturing and storing, and leave nothing of PostHog's in the browser. For
+    // the rest of this page `before_send` drops anything still captured (it
+    // re-reads the choice); later pages do not load PostHog at all.
     pending.length = 0;
-    client?.opt_out_capturing();
+    if (client) {
+      client.reset();
+      client.opt_out_capturing();
+      client.set_config({ disable_persistence: true });
+    }
+    clearPostHogStorage();
     forgetReferrerClass();
     return;
   }
 
   if (client) {
+    client.set_config({ disable_persistence: false });
     client.opt_in_capturing();
     flushPending();
     return;
@@ -77,14 +134,19 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
 
   loading = import("posthog-js")
     .then(({ default: posthog }) => {
+      // Turned off while the module was on its way: start nothing.
+      if (!readConsentDecision(window.localStorage).purposes.analytics) {
+        loading = null;
+        return;
+      }
       posthog.init(POSTHOG_KEY, {
         api_host: POSTHOG_HOST,
         // This is a multi-page Astro site, so every navigation is a real page
         // load and PostHog's own pageview capture is correct here. The app sets
         // this to false because Next.js routes client-side and captures manually.
         capture_pageview: true,
-        // Not enabled on a public marketing site: a generic "analytics" consent
-        // is not informed consent to have the session replayed.
+        // Not enabled on a public marketing site: analytics on by default is not
+        // a reason to replay anyone's session.
         disable_session_recording: true,
         // PostHog drops events from anything it considers a bot, and it counts
         // `navigator.webdriver` — which every automated browser sets — as one
@@ -96,16 +158,17 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
         // The tool or list page's route id on every event it sends, the automatic
         // page view included: a page's visits, uses and next-step clicks group by it,
         // whatever the locale's slug.
+        // Nothing at all once the visitor turned analytics off, even in another tab.
         // Where the visit came from, as a coarse class (`referrerClass.ts`), on every event of
-        // every page, read with the consent at that moment. PostHog's own `$referrer`,
-        // `$referring_domain` and `utm_*` properties are left as they were.
+        // every page. PostHog's own `$referrer`, `$referring_domain` and `utm_*` properties are
+        // left as they were.
         // The URL's fragment is dropped: a tool's share link carries the visitor's inputs there
         // (the electricity comparator's bill and consumption), and an anchor says nothing useful.
         before_send: (event) => {
+          if (!readConsentDecision(window.localStorage).purposes.analytics) return null;
           const source = getLandingSource();
           if (event && source) event.properties.landing_source = source;
-          const consented = readConsentDecision(window.localStorage).purposes.analytics;
-          const referrerClass = consented ? consentedReferrerClass() : undefined;
+          const referrerClass = consentedReferrerClass();
           if (event && referrerClass) event.properties.referrer_class = referrerClass;
           const url = event?.properties.$current_url;
           if (typeof url === "string" && url.includes("#")) event!.properties.$current_url = url.slice(0, url.indexOf("#"));
@@ -124,8 +187,8 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
 }
 
 /**
- * Consent is re-read per call rather than trusted from init, matching
- * `pushGtmEvent`. A visitor can withdraw consent in another tab, and the
+ * The choice is re-read per call rather than trusted from init, matching
+ * `pushGtmEvent`. A visitor can turn analytics off in another tab, and the
  * cheapest correct thing is to check the source of truth every time.
  */
 export function capturePostHogEvent(
@@ -143,7 +206,7 @@ export function capturePostHogEvent(
 
 /**
  * This browser's random PostHog id, for a signup link to carry (`landingSource.ts`), or
- * undefined without analytics consent or before PostHog has loaded: no id exists without consent.
+ * undefined while analytics is off or before PostHog has loaded: no id exists with it off.
  */
 export function getPostHogVisitorId(): string | undefined {
   if (typeof window === "undefined" || !client) return undefined;

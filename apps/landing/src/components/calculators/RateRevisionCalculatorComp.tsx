@@ -78,7 +78,7 @@ function RateRevisionCalculatorContent() {
   const calculation = useMemo(() => computeRateRevision(input), [input]);
 
   // Count the first valid result produced by an edit. The default example and invalid
-  // input do not count. The shared tracker applies analytics consent.
+  // input do not count. The shared tracker applies the analytics choice.
   const usageSent = useRef(false);
   useEffect(() => {
     if (input === EXAMPLE_INPUT || !calculation.ok || usageSent.current) return;

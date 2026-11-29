@@ -3,14 +3,17 @@ import {
   createErrorReporting,
   disabledErrorReporting,
   initErrorReporting,
+  isErrorReportingInstalled,
   resetErrorReporting,
   SENTRY_DSN,
+  setErrorReportingEnabled,
   type ErrorReporterPort,
 } from './error-reporting'
 
 const fakeClient = () => {
   const captureException = jest.fn()
-  return { port: { captureException } as ErrorReporterPort, captureException }
+  const close = jest.fn()
+  return { port: { captureException, close } as ErrorReporterPort, captureException, close }
 }
 
 describe('error reporting boundary', () => {
@@ -142,5 +145,49 @@ describe('initErrorReporting', () => {
     captureError(new Error('boom'))
 
     expect(captureException).not.toHaveBeenCalled()
+  })
+})
+
+describe('the crash report switch', () => {
+  afterEach(() => resetErrorReporting())
+
+  it('never initializes the SDK at launch when the device has crash reports turned off', () => {
+    const createClient = jest.fn(() => fakeClient().port)
+
+    initErrorReporting({ config: { environment: 'production' }, createClient, enabled: false })
+    captureError(new Error('boom'))
+
+    expect(createClient).not.toHaveBeenCalled()
+    expect(isErrorReportingInstalled()).toBe(true)
+  })
+
+  it('closes the SDK and stops capturing when turned off, and starts it again when turned on', () => {
+    const first = fakeClient()
+    const second = fakeClient()
+    const createClient = jest.fn().mockReturnValueOnce(first.port).mockReturnValueOnce(second.port)
+    initErrorReporting({ config: { environment: 'production' }, createClient })
+
+    setErrorReportingEnabled(false)
+    captureError(new Error('while off'))
+
+    expect(first.close).toHaveBeenCalledTimes(1)
+    expect(first.captureException).not.toHaveBeenCalled()
+
+    setErrorReportingEnabled(true)
+    setErrorReportingEnabled(true)
+    captureError(new Error('after'))
+
+    expect(createClient).toHaveBeenCalledTimes(2)
+    expect(second.captureException).toHaveBeenCalledTimes(1)
+  })
+
+  it('changes nothing where crash reporting is not installed', () => {
+    const createClient = jest.fn(() => fakeClient().port)
+    initErrorReporting({ config: undefined, createClient })
+
+    setErrorReportingEnabled(true)
+
+    expect(createClient).not.toHaveBeenCalled()
+    expect(isErrorReportingInstalled()).toBe(false)
   })
 })

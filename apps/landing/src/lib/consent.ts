@@ -18,7 +18,25 @@ export type ConsentSelection = Readonly<
   Pick<ConsentDecision["purposes"], "analytics" | "ads">
 >;
 
+/**
+ * The site's choices before the visitor makes any (`decidedAt` 0): analytics (PostHog) on,
+ * advertising (Google Tag Manager) off. There is no banner; the visitor changes either in the
+ * analytics settings (`AnalyticsSettings.tsx`, opened from the footer or `#analytics-settings`),
+ * and a stored choice, a refusal made before this default included, is always honoured.
+ */
 export function defaultConsentDecision(): ConsentDecision {
+  return {
+    version: "consent.v1",
+    purposes: { necessary: true, analytics: true, ads: false },
+    decidedAt: 0,
+  };
+}
+
+/**
+ * The choices when the browser's storage cannot be read: everything off, because a visitor's
+ * "off" could not be remembered there either.
+ */
+export function unavailableStorageDecision(): ConsentDecision {
   return {
     version: "consent.v1",
     purposes: { necessary: true, analytics: false, ads: false },
@@ -55,7 +73,7 @@ export function readConsentDecision(storage: Storage): ConsentDecision {
   try {
     return parseConsentDecision(storage.getItem(CONSENT_STORAGE_KEY));
   } catch (error) {
-    if (error instanceof Error) return defaultConsentDecision();
+    if (error instanceof Error) return unavailableStorageDecision();
     throw error;
   }
 }

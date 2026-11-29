@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
-import { setAnalyticsConsent } from "@/lib/analytics/consent";
+import {
+  getAnalyticsConsent,
+  getCrashReportsConsent,
+  setAnalyticsConsent,
+} from "@/lib/analytics/consent";
 
 import { AnalyticsIdentity } from "./AnalyticsIdentity";
 
@@ -31,7 +35,10 @@ const mocked = vi.hoisted(() => ({
       this.identified = false;
     },
   },
-  serviceAnalytics: { enabled: false as boolean | undefined, data: undefined as undefined | { distinctId: null | string } },
+  serviceAnalytics: {
+    enabled: false as boolean | undefined,
+    data: undefined as undefined | { crashReportsEnabled?: boolean; distinctId: null | string; enabled: boolean },
+  },
   user: null as null | { id: string },
 }));
 
@@ -50,7 +57,7 @@ beforeEach(() => {
   window.localStorage.clear();
   mocked.posthog.distinctId = "019d5d0b-d629-73b4-a00a-901f7c2392e9";
   mocked.posthog.identified = false;
-  mocked.serviceAnalytics.data = { distinctId: ACCOUNT_ID };
+  mocked.serviceAnalytics.data = { crashReportsEnabled: true, distinctId: ACCOUNT_ID, enabled: true };
   mocked.user = { id: ACCOUNT_ID };
 });
 
@@ -59,17 +66,34 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-test("a signed-in person's events carry their account's id once they opt in, and go anonymous when they withdraw", () => {
+test("a signed-in person's events carry their account's id from the start, and go anonymous when they turn analytics off", () => {
   const view = render(<AnalyticsIdentity />);
-  assert.equal(mocked.posthog.identified, false);
-  assert.equal(mocked.serviceAnalytics.enabled, false);
-
-  act(() => setAnalyticsConsent("granted"));
+  assert.equal(mocked.serviceAnalytics.enabled, true);
   assert.equal(mocked.posthog.get_distinct_id(), ACCOUNT_ID);
 
   act(() => setAnalyticsConsent("denied"));
   assert.equal(mocked.posthog.identified, false);
   view.unmount();
+});
+
+test("switches turned off on the account, on another device or in the mobile app, apply in this browser", () => {
+  mocked.serviceAnalytics.data = { crashReportsEnabled: false, distinctId: null, enabled: false };
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(getAnalyticsConsent(), "denied");
+  assert.equal(getCrashReportsConsent(), "denied");
+  assert.equal(mocked.posthog.identified, false);
+});
+
+test("signed out, the browser keeps its own choices and asks the server nothing", () => {
+  mocked.user = null;
+  setAnalyticsConsent("denied");
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(mocked.serviceAnalytics.enabled, false);
+  assert.equal(getAnalyticsConsent(), "denied");
 });
 
 test("signing out makes the next events anonymous", () => {
@@ -85,8 +109,7 @@ test("signing out makes the next events anonymous", () => {
 });
 
 test("a person who objected to service analytics is never identified", () => {
-  setAnalyticsConsent("granted");
-  mocked.serviceAnalytics.data = { distinctId: null };
+  mocked.serviceAnalytics.data = { crashReportsEnabled: true, distinctId: null, enabled: false };
 
   render(<AnalyticsIdentity />);
 

@@ -153,9 +153,8 @@ test("says the feedback was not sent when the API fails, and keeps the message",
   );
 });
 
-test("records only the category, after explicit opt-in, and still emails the message", async () => {
+test("records only the category, with analytics on by default, and still emails the message", async () => {
   mocked.analytics = true;
-  window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "granted");
   renderFeedback(queryClientWithInstance(instanceFeatures({ feedback: true })));
   await sendFeedback();
 
@@ -177,11 +176,11 @@ test("records nothing when the API fails", async () => {
   assert.equal(mocked.capture.mock.calls.length, 0);
 });
 
-test.each([null, "denied"])(
-  "delivers feedback through the API when analytics consent is %s",
+test.each(["off", "denied"])(
+  "delivers feedback through the API, and records nothing, with analytics stored as %s",
   async (consent) => {
     mocked.analytics = true;
-    if (consent) window.localStorage.setItem(ANALYTICS_CONSENT_KEY, consent);
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, consent);
     renderFeedback(
       queryClientWithInstance(instanceFeatures({ feedback: true })),
     );

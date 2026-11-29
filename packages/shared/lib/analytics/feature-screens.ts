@@ -104,6 +104,7 @@ export const mobileFeatureScreens = [
   'settings_household_join',
   'settings_notifications',
   'settings_preferences',
+  'settings_privacy',
   'settings_profile',
   'settings_profile_edit',
   'settings_rules',

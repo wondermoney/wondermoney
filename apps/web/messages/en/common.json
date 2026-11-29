@@ -1991,15 +1991,20 @@
     "saveError": "Could not save. Try again.",
     "retry": "Retry"
   },
-  "serviceAnalytics": {
-    "title": "Service analytics",
-    "description": "Counts that tell us whether WonderMoney works and which parts people use.",
-    "toggleLabel": "Share service analytics",
-    "hint": "The server records a short, fixed list of events about your account, such as signing in, adding an account, a budget or a goal, an import, or a bank connection, keyed by a random identifier and never with amounts, names or other content. Turning this off stops them for every app you use, and removes any not yet sent. Your usage analytics, if you allowed them, are then no longer linked to your account either. It does not change the browser analytics choice above.",
-    "loadError": "Could not load your choice.",
+  "analyticsSettings": {
+    "title": "Analytics and crash reports",
+    "description": "Both are on unless you turn them off. Your choices are saved with your account, so they apply in every browser and in the mobile app.",
+    "analyticsLabel": "Usage analytics",
+    "analyticsHint": "The app sends PostHog the name of each screen you open and a short, fixed list of usage events, and the server records events such as signing in or adding a budget. They are linked to your account by a random identifier, never your email, your name, amounts or other content. Session recording is off. Turning this off stops them in every app you use and removes any not yet sent.",
+    "crashReportsLabel": "Crash reports",
+    "crashReportsHint": "When something goes wrong, the app sends Sentry the error, where in the code it happened, and a short recording of the screen before it with all text, inputs and images hidden. Turning this off stops them in every app you use.",
+    "googleTagsLabel": "Google Tag Manager",
+    "googleTagsHint": "Off unless you turn it on, in this browser only. Loads the Google tags this server is set up with, such as Google Analytics.",
+    "googleTagsNeedsAnalytics": "Needs usage analytics on.",
+    "loadError": "Could not load your choices.",
     "saving": "Saving…",
     "saved": "Saved",
-    "saveError": "Could not save. Try again.",
+    "saveError": "Could not save. Your previous choice is back; try again.",
     "retry": "Retry"
   },
   "previewFeatures": {
@@ -2558,15 +2563,6 @@
     "calendarStatusDue": "Due",
     "calendarStatusOverdue": "Overdue",
     "calendarStatusProjected": "Projected"
-  },
-  "analytics-opt-in": {
-    "title": "Optional analytics",
-    "description": "Allow usage analytics to help improve WonderMoney. While you are signed in, they are linked to your account by a random identifier, never your email or name. Session recording is disabled.",
-    "change-later": "You can change this choice in Settings → Privacy.",
-    "decline": "Decline analytics",
-    "allow": "Allow analytics",
-    "enabled": "Analytics is enabled in this browser.",
-    "disabled": "Analytics is disabled in this browser."
   },
   "analytics-consent": {
     "title": "Your privacy choices",

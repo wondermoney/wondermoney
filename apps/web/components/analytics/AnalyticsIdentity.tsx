@@ -3,7 +3,10 @@
 import posthog from "posthog-js";
 import { useEffect } from "react";
 
-import { useAnalyticsConsent } from "@/lib/analytics/consent";
+import {
+  syncTelemetryFromAccount,
+  useAnalyticsConsent,
+} from "@/lib/analytics/consent";
 import {
   analyticsIdentityFor,
   applyAnalyticsIdentity,
@@ -11,18 +14,32 @@ import {
 import { useServiceAnalytics } from "@/lib/api/service-analytics/useServiceAnalytics";
 import { useUser } from "@/lib/auth/user-context";
 import { isAnalyticsEnabled } from "@/lib/utils/analytics-enabled";
+import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
 
 /**
- * Identifies the signed-in person in PostHog with their account's distinct id as soon as there is
- * a session, and makes the events anonymous again on sign-out, a withdrawn opt-in or an objection
- * (`lib/analytics/identity.ts`). Mounted beside AnalyticsInit, after it, so PostHog is loaded first.
+ * While a person is signed in, their account holds their analytics and crash report switches: this
+ * copies them to the browser (`syncTelemetryFromAccount`), so a switch turned off on another device
+ * or in the mobile app applies here too, and identifies them in PostHog with their account's
+ * distinct id while analytics are on. Sign-out, analytics turned off or an objection make the events
+ * anonymous again (`lib/analytics/identity.ts`). Mounted beside AnalyticsInit, after it, so PostHog
+ * is loaded first.
  */
 export function AnalyticsIdentity() {
-  const consent = useAnalyticsConsent();
   const signedIn = useUser() !== null;
-  const asks = isAnalyticsEnabled() && consent === "granted" && signedIn;
+  const asks = signedIn && (isAnalyticsEnabled() || SENTRY_CLIENT_ENABLED);
   const { data } = useServiceAnalytics({ enabled: asks });
-  const target = analyticsIdentityFor({ consent, serviceAnalytics: data, signedIn });
+
+  useEffect(() => {
+    if (asks && typeof data?.enabled === "boolean")
+      syncTelemetryFromAccount(data);
+  }, [asks, data]);
+
+  const consent = useAnalyticsConsent();
+  const target = analyticsIdentityFor({
+    consent,
+    serviceAnalytics: asks ? data : undefined,
+    signedIn,
+  });
 
   useEffect(() => {
     if (!isAnalyticsEnabled() || !posthog.__loaded) return;

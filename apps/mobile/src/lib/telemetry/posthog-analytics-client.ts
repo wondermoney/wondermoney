@@ -56,5 +56,11 @@ export function createPostHogAnalyticsClient(
     reset: () => {
       posthog.reset()
     },
+    optOut: () => {
+      void posthog.optOut()
+    },
+    optIn: () => {
+      void posthog.optIn()
+    },
   })
 }

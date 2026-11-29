@@ -5031,6 +5031,7 @@
     "sections": {
       "profile": "Perfil",
       "security": "Seguridad",
+      "privacy": "Privacidad",
       "household": "Hogar",
       "connections": "Conexiones",
       "categories": "Categorías",
@@ -5051,13 +5052,17 @@
       "saveError": "No se pudo guardar. Inténtalo de nuevo.",
       "loadError": "No se pudieron cargar tus preferencias."
     },
-    "serviceAnalytics": {
-      "heading": "Estadísticas del servicio",
-      "description": "Recuentos que nos indican si WonderMoney funciona y qué partes usan las personas.",
-      "label": "Compartir estadísticas del servicio",
-      "hint": "El servidor registra una lista corta y fija de eventos sobre tu cuenta, como iniciar sesión, añadir una cuenta, un presupuesto o un objetivo, una importación o una conexión bancaria, asociados a un identificador aleatorio y nunca con importes, nombres u otro contenido. Desactivarlo los detiene en todas las aplicaciones que usas y borra los que aún no se han enviado. Los eventos de uso de la aplicación dejan también de estar vinculados a tu cuenta.",
+    "privacy": {
+      "heading": "Analítica e informes de errores",
+      "description": "Ambos están activados de forma predeterminada. Tu elección se guarda en tu cuenta, así que se aplica en todos tus dispositivos y en la aplicación web.",
+      "analyticsLabel": "Analítica de uso",
+      "analyticsHint": "Las pantallas que abres y una lista corta y fija de pasos, como terminar la configuración inicial o una importación, y los eventos del propio servidor sobre tu cuenta, como iniciar sesión o añadir un presupuesto. Mientras tienes la sesión iniciada, se vinculan a tu cuenta mediante un identificador aleatorio, nunca tu correo electrónico ni tu nombre, y nunca con importes, nombres u otro contenido. Si lo desactivas, dejan de enviarse en todas las aplicaciones que usas y se eliminan los que aún no se han enviado.",
+      "crashReportsLabel": "Informes de errores",
+      "crashReportsHint": "Cuando la aplicación se cierra inesperadamente o encuentra un error, envía a Sentry un informe técnico: el error, el punto del código donde ocurrió y las versiones de la aplicación, del dispositivo y del sistema. Nunca tu correo electrónico, importes u otro contenido, y nunca vinculado a tu cuenta.",
+      "none": "La aplicación no envía analítica ni informes de errores mientras está conectada a este servidor.",
       "saving": "Guardando…",
-      "saveError": "No se pudo guardar. Inténtalo de nuevo."
+      "saveError": "No se pudo guardar. Inténtalo de nuevo.",
+      "loadError": "No se pudieron cargar tus elecciones. Podrás cambiarlas cuando se carguen."
     },
     "appearance": {
       "heading": "Apariencia",

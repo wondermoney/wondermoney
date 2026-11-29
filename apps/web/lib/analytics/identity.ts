@@ -1,12 +1,12 @@
 import type { AnalyticsConsent } from "./consent";
 
 /**
- * Who the app's PostHog events belong to. A signed-in person who allowed analytics in the app
- * (`consent.ts`) and has not objected to service analytics is identified with their account's
+ * Who the app's PostHog events belong to. A signed-in person whose analytics are on in this
+ * browser (`consent.ts`) and on their account is identified with their account's
  * distinct id, the one the API's service events carry, so onboarding, the bank key wizard and
  * every screen view join their `signup` and activation events as one person. Anyone else stays
  * anonymous. The id comes from the server (`GET /v1/user/me/service-analytics`, `distinctId`),
- * which gives none after an objection or for the shared demo account.
+ * which gives none once they turned analytics off or for the shared demo account.
  *
  * - a string: identify as that id;
  * - `null`: anonymous (reset if the events currently belong to someone);

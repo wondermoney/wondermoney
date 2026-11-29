@@ -28,8 +28,8 @@ jest.mock('expo-router', () => {
   return { Stack, useRouter, usePathname: () => mockPathname() }
 })
 const mockPathname = jest.fn(() => '/sign-in')
-// The analytics identity has its own test (`use-analytics-identity.test.tsx`).
-jest.mock('@/features/preferences/use-analytics-identity', () => ({ useAnalyticsIdentity: () => undefined }))
+// The analytics and crash report switches have their own test (`use-telemetry-preferences.test.tsx`).
+jest.mock('@/features/preferences/use-telemetry-preferences', () => ({ useTelemetryPreferences: () => undefined }))
 jest.mock('@/lib/telemetry/analytics', () => ({
   ...jest.requireActual<typeof import('@/lib/telemetry/analytics')>('@/lib/telemetry/analytics'),
   captureAnalyticsEvent: jest.fn(),

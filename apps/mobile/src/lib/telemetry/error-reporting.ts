@@ -46,6 +46,8 @@ export const SENTRY_DSN = 'https://397525327286be42f3f2f5d7cc89ac28@o438497.inge
  */
 export type ErrorReporterPort = Readonly<{
   captureException: (error: unknown) => void
+  /** Shut the SDK down: the person turned crash reports off (Settings › Privacy). */
+  close: () => void
 }>
 
 export type ErrorReporting = Readonly<{
@@ -83,32 +85,70 @@ export function createErrorReporting(
 let active: ErrorReporting = disabledErrorReporting
 
 /**
+ * What `initErrorReporting` installed for an approved environment: enough to start Sentry later
+ * when the person turns crash reports on after a launch that started with them off. Null when the
+ * environment is not approved, so Sentry can never start.
+ */
+let installed: {
+  readonly config: ErrorReportingConfig
+  readonly createClient: (input: Readonly<{ environment: string }>) => ErrorReporterPort
+  client: ErrorReporterPort | null
+} | null = null
+
+/**
  * Installs the process-wide crash/error boundary. Called once, from the root
- * layout, with the validated public environment. `createClient` is invoked only
- * for an approved environment, so an unapproved build never calls `Sentry.init`
- * at all — no native SDK start, no global error handlers, no offline envelope
- * cache on disk. The gate is not "initialize it and hope nothing captures".
+ * layout, with the validated public environment and the device's crash report
+ * switch (`telemetry-preference.ts`). `createClient` is invoked only for an
+ * approved environment with the switch on, so an unapproved build, or a person
+ * who turned crash reports off, never calls `Sentry.init` at all — no native SDK
+ * start, no global error handlers, no offline envelope cache on disk. The gate is
+ * not "initialize it and hope nothing captures".
  */
 export function initErrorReporting(
   input: Readonly<{
     config: ErrorReportingConfig | undefined
     createClient: (input: Readonly<{ environment: string }>) => ErrorReporterPort
+    /** The device's crash report switch; on unless the person turned it off. */
+    enabled?: boolean
   }>,
 ): ErrorReporting {
   const { config } = input
   if (!config || !isAnalyticsCaptureApproved(config.environment)) {
+    installed = null
     active = disabledErrorReporting
     return active
   }
-  active = createErrorReporting({
-    environment: config.environment,
-    client: input.createClient({ environment: config.environment }),
-  })
+  installed = { config, createClient: input.createClient, client: null }
+  setErrorReportingEnabled(input.enabled ?? true)
   return active
+}
+
+/**
+ * The person's crash report switch, applied at once. Off: Sentry is closed (its handlers stop
+ * reporting) and every capture is a no-op. On: Sentry starts again. A no-op where crash reporting
+ * is not installed (an unapproved environment, or a server other than the build's default).
+ */
+export function setErrorReportingEnabled(enabled: boolean): void {
+  if (!installed || (installed.client !== null) === enabled) return
+  if (!enabled) {
+    const { client } = installed
+    installed.client = null
+    active = disabledErrorReporting
+    client?.close()
+    return
+  }
+  installed.client = installed.createClient({ environment: installed.config.environment })
+  active = createErrorReporting({ environment: installed.config.environment, client: installed.client })
+}
+
+/** Whether this launch can send crash reports at all: an approved environment on the build's default server. */
+export function isErrorReportingInstalled(): boolean {
+  return installed !== null
 }
 
 /** Test seam: restores the pre-init, inert boundary. */
 export function resetErrorReporting(): void {
+  installed = null
   active = disabledErrorReporting
 }
 

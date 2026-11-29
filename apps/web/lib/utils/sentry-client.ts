@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 
+import { getCrashReportsConsent } from "@/lib/analytics/consent";
 import { instanceConfig } from "@/lib/instance";
 import {
   SENTRY_DATA_COLLECTION,
@@ -77,7 +78,16 @@ export function captureRouterTransitionStart(
   return Sentry.captureRouterTransitionStart(...args);
 }
 
+let started = false;
+
+/**
+ * Starts Sentry in this browser. Crash reports are on unless the person turned them off in
+ * Settings › Privacy (`lib/analytics/consent.ts`): the choice is read again for every event, so
+ * nothing leaves once it is off, and `stopClientSentry` closes the client and its error replay.
+ */
 export function initClientSentry() {
+  if (started) return;
+  started = true;
   Sentry.init({
     dsn: instanceConfig.sentryDsn ?? undefined,
 
@@ -89,8 +99,12 @@ export function initClientSentry() {
     replaysSessionSampleRate: 0,
     beforeBreadcrumb: scrubBreadcrumb,
     beforeSend(event) {
+      if (getCrashReportsConsent() !== "granted") return null;
       // iOS WKWebView bridge noise from third-party/injected code; do not broaden.
       return isKnownWKWebViewBridgeNoise(event) ? null : event;
+    },
+    beforeSendTransaction(event) {
+      return getCrashReportsConsent() === "granted" ? event : null;
     },
     integrations: [
       Sentry.replayIntegration({
@@ -102,4 +116,12 @@ export function initClientSentry() {
     ],
     enabled: true,
   });
+}
+
+/** Crash reports were turned off: no more events, and the error replay buffer is dropped. */
+export async function stopClientSentry() {
+  if (!started) return;
+  started = false;
+  await Sentry.getReplay()?.stop();
+  await Sentry.getClient()?.close();
 }

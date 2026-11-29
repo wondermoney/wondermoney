@@ -1991,15 +1991,20 @@
     "saveError": "Não foi possível guardar. Tenta novamente.",
     "retry": "Tentar novamente"
   },
-  "serviceAnalytics": {
-    "title": "Estatísticas do serviço",
-    "description": "Contagens que nos mostram se o WonderMoney funciona e que partes as pessoas usam.",
-    "toggleLabel": "Partilhar estatísticas do serviço",
-    "hint": "O servidor regista uma lista curta e fixa de eventos sobre a tua conta, como iniciar sessão, adicionar uma conta, um orçamento ou um objetivo, uma importação ou uma ligação bancária, associados a um identificador aleatório e nunca com montantes, nomes ou outro conteúdo. Se desligares, deixam de ser registados em todas as aplicações que usas e os que ainda não foram enviados são apagados. As tuas estatísticas de utilização, se as permitiste, deixam também de estar ligadas à tua conta. Não altera a escolha das estatísticas do navegador acima.",
-    "loadError": "Não foi possível carregar a tua escolha.",
+  "analyticsSettings": {
+    "title": "Estatísticas e relatórios de erros",
+    "description": "Estão ligados, a não ser que os desligues. As tuas escolhas ficam guardadas na tua conta, por isso aplicam-se em todos os navegadores e na aplicação móvel.",
+    "analyticsLabel": "Estatísticas de utilização",
+    "analyticsHint": "A aplicação envia ao PostHog o nome de cada ecrã que abres e uma lista curta e fixa de eventos de utilização, e o servidor regista eventos como iniciar sessão ou adicionar um orçamento. Ficam ligados à tua conta por um identificador aleatório, nunca pelo teu email, pelo teu nome, por montantes ou por outro conteúdo. A gravação de sessões está desligada. Se desligares, deixam de ser enviados em todas as aplicações que usas e os que ainda não foram enviados são apagados.",
+    "crashReportsLabel": "Relatórios de erros",
+    "crashReportsHint": "Quando algo corre mal, a aplicação envia ao Sentry o erro, o sítio do código onde aconteceu e uma gravação curta do ecrã antes dele, com todo o texto, campos e imagens escondidos. Se desligares, deixam de ser enviados em todas as aplicações que usas.",
+    "googleTagsLabel": "Google Tag Manager",
+    "googleTagsHint": "Desligado, a não ser que o ligues, só neste navegador. Carrega as etiquetas da Google configuradas neste servidor, como o Google Analytics.",
+    "googleTagsNeedsAnalytics": "Precisa das estatísticas de utilização ligadas.",
+    "loadError": "Não foi possível carregar as tuas escolhas.",
     "saving": "A guardar…",
     "saved": "Guardado",
-    "saveError": "Não foi possível guardar. Tenta novamente.",
+    "saveError": "Não foi possível guardar. A escolha anterior foi reposta; tenta novamente.",
     "retry": "Tentar novamente"
   },
   "previewFeatures": {
@@ -2558,15 +2563,6 @@
     "calendarStatusDue": "A vencer",
     "calendarStatusOverdue": "Em atraso",
     "calendarStatusProjected": "Previsto"
-  },
-  "analytics-opt-in": {
-    "title": "Estatísticas opcionais",
-    "description": "Permite estatísticas de utilização para ajudar a melhorar o WonderMoney. Enquanto tiveres sessão iniciada, ficam ligadas à tua conta por um identificador aleatório, nunca pelo teu email nem pelo teu nome. A gravação de sessões está desativada.",
-    "change-later": "Podes alterar esta escolha em Definições → Privacidade.",
-    "decline": "Recusar estatísticas",
-    "allow": "Permitir estatísticas",
-    "enabled": "As estatísticas estão ativadas neste navegador.",
-    "disabled": "As estatísticas estão desativadas neste navegador."
   },
   "analytics-consent": {
     "title": "As tuas escolhas de privacidade",

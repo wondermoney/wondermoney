@@ -5031,6 +5031,7 @@
     "sections": {
       "profile": "Perfil",
       "security": "Segurança",
+      "privacy": "Privacidade",
       "household": "Agregado familiar",
       "connections": "Ligações",
       "categories": "Categorias",
@@ -5051,13 +5052,17 @@
       "saveError": "Não foi possível guardar. Tenta novamente.",
       "loadError": "Não foi possível carregar as tuas preferências."
     },
-    "serviceAnalytics": {
-      "heading": "Estatísticas do serviço",
-      "description": "Contagens que nos mostram se o WonderMoney funciona e que partes as pessoas usam.",
-      "label": "Partilhar estatísticas do serviço",
-      "hint": "O servidor regista uma lista curta e fixa de eventos sobre a tua conta, como iniciar sessão, adicionar uma conta, um orçamento ou um objetivo, uma importação ou uma ligação bancária, associados a um identificador aleatório e nunca com montantes, nomes ou outro conteúdo. Se desligares, deixam de ser registados em todas as aplicações que usas e os que ainda não foram enviados são apagados. Os eventos de utilização da aplicação deixam também de estar ligados à tua conta.",
+    "privacy": {
+      "heading": "Estatísticas e relatórios de erros",
+      "description": "Ambos estão ligados por predefinição. A tua escolha fica guardada na tua conta, por isso aplica-se em todos os dispositivos e na aplicação web.",
+      "analyticsLabel": "Estatísticas de utilização",
+      "analyticsHint": "Os ecrãs que abres e uma lista curta e fixa de passos, como concluir a configuração inicial ou uma importação, e os eventos do próprio servidor sobre a tua conta, como iniciar sessão ou adicionar um orçamento. Enquanto tiveres sessão iniciada, ficam ligados à tua conta por um identificador aleatório, nunca pelo teu email nem pelo teu nome, e nunca com montantes, nomes ou outro conteúdo. Se desligares, deixam de ser enviados em todas as aplicações que usas e os que ainda não foram enviados são apagados.",
+      "crashReportsLabel": "Relatórios de erros",
+      "crashReportsHint": "Quando a aplicação falha ou encontra um erro, envia ao Sentry um relatório técnico: o erro, o ponto do código onde aconteceu e as versões da aplicação, do dispositivo e do sistema. Nunca o teu email, montantes ou outro conteúdo, e nunca ligado à tua conta.",
+      "none": "A aplicação não envia estatísticas nem relatórios de erros enquanto estiver ligada a este servidor.",
       "saving": "A guardar…",
-      "saveError": "Não foi possível guardar. Tenta novamente."
+      "saveError": "Não foi possível guardar. Tenta novamente.",
+      "loadError": "Não foi possível carregar as tuas escolhas. Podes alterá-las quando carregarem."
     },
     "appearance": {
       "heading": "Aparência",

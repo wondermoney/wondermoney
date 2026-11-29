@@ -6,8 +6,8 @@ import { getPageType, pushGtmEvent } from "./gtm";
  * `curated_list_entry_click` for each entry followed. Both carry only the list's id (the
  * `data-curated-list` of `root`) and, for a click, the entry's format and its public address
  * (https, no query string: `curatedLists.test.ts`), never anything about the visitor. Like
- * every event on this site they are sent only with analytics consent (`pushGtmEvent`); a view
- * whose consent is given after the page loaded is counted then.
+ * every event on this site they are sent only while analytics is on (`pushGtmEvent`); a view
+ * on a page where the visitor turns analytics back on is counted then.
  */
 export function trackCuratedListPage(root: HTMLElement): void {
   const list = root.dataset.curatedList;

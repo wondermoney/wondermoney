@@ -2,21 +2,22 @@ import assert from "node:assert/strict";
 
 import { afterEach, beforeEach, describe, it, vi } from "vitest";
 
+import { ANALYTICS_CONSENT_KEY, GOOGLE_TAGS_KEY } from "./consent";
 import { captureSignupFunnelEvent, SIGNUP_FUNNEL_EVENTS } from "./signup";
 import { track } from "./track";
 
 vi.mock("./track", () => ({ track: vi.fn() }));
 
 const tracked = vi.mocked(track);
-const consentValue = "granted";
+const consentValue = { [ANALYTICS_CONSENT_KEY]: "on", [GOOGLE_TAGS_KEY]: "on" };
 
 let originalAnalyticsFlag: string | undefined;
 let originalWindow: PropertyDescriptor | undefined;
 
-function givenWindow(dataLayer: unknown[], consent: null | string) {
+function givenWindow(dataLayer: unknown[], stored: Record<string, string>) {
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: { dataLayer, localStorage: { getItem: () => consent } },
+    value: { dataLayer, localStorage: { getItem: (key: string) => stored[key] ?? null } },
   });
 }
 
@@ -42,13 +43,23 @@ afterEach(() => {
 });
 
 describe("signup analytics", () => {
-  it("sends neither an event nor a tag-manager event without opt-in", () => {
+  it("sends neither an event nor a tag-manager event with analytics turned off", () => {
     const dataLayer: unknown[] = [];
-    givenWindow(dataLayer, null);
+    givenWindow(dataLayer, { [ANALYTICS_CONSENT_KEY]: "off", [GOOGLE_TAGS_KEY]: "on" });
 
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started);
 
     assert.equal(tracked.mock.calls.length, 0);
+    assert.deepEqual(dataLayer, []);
+  });
+
+  it("sends PostHog its steps by default, and the tag manager nothing until it is turned on", () => {
+    const dataLayer: unknown[] = [];
+    givenWindow(dataLayer, {});
+
+    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started);
+
+    assert.deepEqual(tracked.mock.calls, [["signup_started"]]);
     assert.deepEqual(dataLayer, []);
   });
 

@@ -2,14 +2,56 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyTrackingConsent } from "./gtm";
+import { createConsentDecision, writeConsentDecision } from "./consent";
+import { applyTrackingConsent, pushGtmEvent } from "./gtm";
+import { capturePostHogEvent } from "./posthog";
+
+vi.mock("./posthog", () => ({ capturePostHogEvent: vi.fn() }));
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.mocked(capturePostHogEvent).mockClear();
+});
+
+function memoryStorage(): Storage {
+  const values = new Map<string, string>();
+  return {
+    get length() {
+      return values.size;
+    },
+    clear: () => values.clear(),
+    getItem: (key) => values.get(key) ?? null,
+    key: (index) => [...values.keys()][index] ?? null,
+    removeItem: (key) => values.delete(key),
+    setItem: (key, value) => values.set(key, value),
+  };
+}
+
+describe("pushGtmEvent", () => {
+  it("sends a first visit's events to PostHog only, keeping nothing for Google Tag Manager", () => {
+    const browserWindow: Record<string, unknown> = { localStorage: memoryStorage() };
+    vi.stubGlobal("window", browserWindow);
+
+    pushGtmEvent({ event: "cta_click", cta_position: "hero" });
+
+    expect(browserWindow).not.toHaveProperty("dataLayer");
+    expect(capturePostHogEvent).toHaveBeenCalledWith("cta_click", { cta_position: "hero" });
+  });
+
+  it("adds the dataLayer only once Advertising is on", () => {
+    const localStorage = memoryStorage();
+    const browserWindow: Record<string, unknown> = { localStorage };
+    vi.stubGlobal("window", browserWindow);
+    writeConsentDecision(localStorage, createConsentDecision({ analytics: false, ads: true }));
+
+    pushGtmEvent({ event: "cta_click" });
+
+    expect(browserWindow.dataLayer).toEqual([{ event: "cta_click" }]);
+  });
 });
 
 describe("tracking consent", () => {
-  it("keeps denied and undecided tracking state entirely local", () => {
+  it("keeps Google Tag Manager off without Advertising, whatever the analytics choice", () => {
     // Given
     const browserWindow: Record<string, unknown> = {};
     const appendedScripts: unknown[] = [];
@@ -22,13 +64,14 @@ describe("tracking consent", () => {
 
     // When
     applyTrackingConsent({ analytics: false, ads: false });
+    applyTrackingConsent({ analytics: true, ads: false });
 
-    // Then
+    // Then: analytics on by default is PostHog alone; GTM waits for Advertising.
     expect(browserWindow).not.toHaveProperty("dataLayer");
     expect(appendedScripts).toEqual([]);
   });
 
-  it("queues required consent commands only when granting analytics before loading GTM", () => {
+  it("queues required consent commands only when Advertising is turned on, before loading GTM", () => {
     // Given
     const browserWindow: Record<string, unknown> = {};
     const appendedScripts: Array<Record<string, unknown>> = [];
@@ -43,7 +86,7 @@ describe("tracking consent", () => {
     });
 
     // When
-    applyTrackingConsent({ analytics: true, ads: false });
+    applyTrackingConsent({ analytics: false, ads: true });
 
     // Then
     expect(browserWindow.dataLayer).toEqual([
@@ -62,9 +105,9 @@ describe("tracking consent", () => {
         "update",
         {
           analytics_storage: "granted",
-          ad_storage: "denied",
-          ad_user_data: "denied",
-          ad_personalization: "denied",
+          ad_storage: "granted",
+          ad_user_data: "granted",
+          ad_personalization: "granted",
         },
       ],
       expect.objectContaining({ event: "gtm.js" }),

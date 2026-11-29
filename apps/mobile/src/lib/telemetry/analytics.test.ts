@@ -5,8 +5,10 @@ import {
   featureScreens,
   initAnalytics,
   isAnalyticsCaptureApproved,
+  isAnalyticsInstalled,
   resetAnalytics,
   POSTHOG_HOST,
+  setAnalyticsEnabled,
   setAnalyticsIdentity,
   type AnalyticsClientPort,
 } from './analytics'
@@ -15,7 +17,9 @@ const fakeClient = () => {
   const capture = jest.fn()
   const identify = jest.fn()
   const reset = jest.fn()
-  return { port: { capture, identify, reset } as AnalyticsClientPort, capture, identify, reset }
+  const optOut = jest.fn()
+  const optIn = jest.fn()
+  return { port: { capture, identify, reset, optOut, optIn } as AnalyticsClientPort, capture, identify, reset, optOut, optIn }
 }
 
 const ACCOUNT_ID = 'd429ca40-d20c-4c37-bfbd-f1dbaeced27a'
@@ -210,5 +214,68 @@ describe('the account identity', () => {
     analytics.setIdentity(ACCOUNT_ID)
 
     expect(identify).not.toHaveBeenCalled()
+  })
+})
+
+describe('the usage analytics switch', () => {
+  afterEach(() => resetAnalytics())
+  const config = { environment: 'production', apiKey: 'phc_key' }
+
+  it('never constructs a client at launch when the device has analytics turned off', () => {
+    const createClient = jest.fn(() => fakeClient().port)
+
+    initAnalytics({ config, createClient, enabled: false })
+    captureAnalyticsEvent('onboarding_completed')
+    setAnalyticsIdentity(ACCOUNT_ID)
+
+    expect(createClient).not.toHaveBeenCalled()
+    expect(isAnalyticsInstalled()).toBe(true)
+  })
+
+  it('builds the client when the person turns analytics on after such a launch', () => {
+    const { port, capture } = fakeClient()
+    const createClient = jest.fn(() => port)
+    initAnalytics({ config, createClient, enabled: false })
+
+    setAnalyticsEnabled(true)
+    captureAnalyticsEvent('onboarding_completed')
+
+    expect(createClient).toHaveBeenCalledTimes(1)
+    expect(capture).toHaveBeenCalledWith('onboarding_completed', undefined)
+  })
+
+  it('goes anonymous and stops every capture when turned off, and resumes when turned back on', () => {
+    const { port, capture, identify, reset, optOut, optIn } = fakeClient()
+    const createClient = jest.fn(() => port)
+    initAnalytics({ config, createClient })
+    setAnalyticsIdentity(ACCOUNT_ID)
+
+    setAnalyticsEnabled(false)
+    captureAnalyticsEvent('onboarding_completed')
+    setAnalyticsIdentity(ACCOUNT_ID)
+
+    expect(capture).not.toHaveBeenCalled()
+    expect(identify).toHaveBeenCalledTimes(1)
+    // The reset first: PostHog's reset would clear an opt-out made before it.
+    expect(reset.mock.invocationCallOrder[0]).toBeLessThan(optOut.mock.invocationCallOrder[0] ?? 0)
+
+    setAnalyticsEnabled(true)
+    captureAnalyticsEvent('onboarding_completed')
+    setAnalyticsIdentity(ACCOUNT_ID)
+
+    expect(optIn).toHaveBeenCalledTimes(1)
+    expect(createClient).toHaveBeenCalledTimes(1)
+    expect(capture).toHaveBeenCalledWith('onboarding_completed', undefined)
+    expect(identify).toHaveBeenCalledTimes(2)
+  })
+
+  it('changes nothing where analytics is not installed', () => {
+    const createClient = jest.fn(() => fakeClient().port)
+    initAnalytics({ config: { environment: 'preview', apiKey: 'phc_key' }, createClient })
+
+    setAnalyticsEnabled(true)
+
+    expect(createClient).not.toHaveBeenCalled()
+    expect(isAnalyticsInstalled()).toBe(false)
   })
 })

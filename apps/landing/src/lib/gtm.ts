@@ -17,7 +17,11 @@ type GtmEvent = {
 };
 
 /**
- * Fans out to PostHog as well as the dataLayer.
+ * Fans out to PostHog as well as the dataLayer, each under its own choice
+ * (`consent.ts`): PostHog while analytics is on (the default), the dataLayer
+ * only while the visitor has turned Advertising on, since that is what loads
+ * Google Tag Manager. Nothing is queued in the dataLayer before that, so
+ * turning Advertising on later hands Google no earlier events.
  *
  * Every CTA on this site already calls this with `{ event, cta_position,
  * page_type }`, so forwarding here gets PostHog the full set of existing call
@@ -28,10 +32,11 @@ type GtmEvent = {
  */
 export function pushGtmEvent(payload: GtmEvent): void {
   if (typeof window === "undefined") return;
-  if (!readConsentDecision(window.localStorage).purposes.analytics) return;
-  const dataLayer = window.dataLayer ?? [];
-  window.dataLayer = dataLayer;
-  dataLayer.push(payload);
+  if (readConsentDecision(window.localStorage).purposes.ads) {
+    const dataLayer = window.dataLayer ?? [];
+    window.dataLayer = dataLayer;
+    dataLayer.push(payload);
+  }
 
   const { event, ...properties } = payload;
   capturePostHogEvent(event, properties);
@@ -42,10 +47,17 @@ type TrackingConsent = {
   readonly ads: boolean;
 };
 
+/**
+ * Google Tag Manager loads only once the visitor turns Advertising on in the
+ * analytics settings, which is off by default: on-by-default analytics on this
+ * site is PostHog alone (`posthog.ts`). With it on, Google's analytics and ad
+ * signals are granted together; turned off again, they are denied (the page
+ * reloads on save to unload tags that already ran, `AnalyticsSettings.tsx`).
+ */
 export function applyTrackingConsent(consent: TrackingConsent): void {
   if (typeof window === "undefined") return;
   const existingDataLayer = window.dataLayer;
-  if (!consent.analytics) {
+  if (!consent.ads) {
     if (existingDataLayer) {
       existingDataLayer.push(["consent", "update", {
         analytics_storage: "denied",
@@ -69,9 +81,9 @@ export function applyTrackingConsent(consent: TrackingConsent): void {
   });
   sendConsent("consent", "update", {
     analytics_storage: "granted",
-    ad_storage: consent.ads ? "granted" : "denied",
-    ad_user_data: consent.ads ? "granted" : "denied",
-    ad_personalization: consent.ads ? "granted" : "denied",
+    ad_storage: "granted",
+    ad_user_data: "granted",
+    ad_personalization: "granted",
   });
 
   if (document.getElementById(GTM_SCRIPT_ID)) return;

@@ -43,7 +43,7 @@ function PersonalLoanCalculatorContent() {
   });
   const calculation = useMemo(() => computePersonalLoan(input), [input]);
 
-  // Completion means an edit produced a valid result; the shared tracker applies consent.
+  // Completion means an edit produced a valid result; the shared tracker applies the analytics choice.
   const usageSent = useRef(false);
   const [edited, setEdited] = useState(false);
   useEffect(() => {
