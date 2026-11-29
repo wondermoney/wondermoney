@@ -30,7 +30,8 @@ export const COPY = {
     savingsRate: "Savings rate",
     netWorth: "Net worth",
     ctaLabel: "See your reports",
-    marketingFooterText: (brand: string) => `You're receiving this because you turned on the monthly money story in ${brand}.`,
+    footer: (brand: string) => `You're receiving this because you turned on the monthly money story in ${brand}.`,
+    unsubscribe: "Unsubscribe from the monthly story",
     dataContext: "Based on the transactions currently available.",
   },
   pt: {
@@ -54,7 +55,8 @@ export const COPY = {
     savingsRate: "Taxa de poupança",
     netWorth: "Património",
     ctaLabel: "Ver os teus relatórios",
-    marketingFooterText: (brand: string) => `Recebeste este email porque ativaste a história financeira mensal na ${brand}.`,
+    footer: (brand: string) => `Recebeste este email porque ativaste a história financeira mensal na ${brand}.`,
+    unsubscribe: "Deixar de receber a história financeira mensal",
     dataContext: "Com base nas transações atualmente disponíveis.",
   },
   es: {
@@ -78,7 +80,8 @@ export const COPY = {
     savingsRate: "Tasa de ahorro",
     netWorth: "Patrimonio neto",
     ctaLabel: "Ver tus informes",
-    marketingFooterText: (brand: string) => `Recibes este correo porque activaste el resumen mensual en ${brand}.`,
+    footer: (brand: string) => `Recibes este correo porque activaste el resumen mensual en ${brand}.`,
+    unsubscribe: "Dejar de recibir el resumen mensual",
     dataContext: "Según las transacciones disponibles actualmente.",
   },
   it: {
@@ -102,7 +105,8 @@ export const COPY = {
     savingsRate: "Tasso di risparmio",
     netWorth: "Patrimonio netto",
     ctaLabel: "Vedi i tuoi report",
-    marketingFooterText: (brand: string) => `Ricevi questa email perché hai attivato la storia finanziaria mensile su ${brand}.`,
+    footer: (brand: string) => `Ricevi questa email perché hai attivato la storia finanziaria mensile su ${brand}.`,
+    unsubscribe: "Annulla l'iscrizione alla storia finanziaria mensile",
     dataContext: "In base alle transazioni attualmente disponibili.",
   },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
@@ -207,11 +211,8 @@ function SufficientBody({ language, appLocale = language, ...props }: MonthlySto
       }
       ctaLabel={t.ctaLabel}
       ctaUrl={trackedCtaUrl}
-      marketingFooterText={t.marketingFooterText(brand)}
+      footer={{ kind: "notification", privacyUrl: props.privacyUrl, reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
-      settingsUrl={props.settingsUrl}
-      privacyUrl={props.privacyUrl}
-      unsubscribeUrl={props.unsubscribeUrl}
     >
       <p className="m-0">{t.dataContext}</p>
     </LifecycleEmailLayout>
@@ -241,11 +242,8 @@ function InsufficientBody({ language, appLocale = language, ...props }: MonthlyS
       }
       ctaLabel={t.ctaLabel}
       ctaUrl={trackedCtaUrl}
-      marketingFooterText={t.marketingFooterText(brand)}
+      footer={{ kind: "notification", privacyUrl: props.privacyUrl, reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
-      settingsUrl={props.settingsUrl}
-      privacyUrl={props.privacyUrl}
-      unsubscribeUrl={props.unsubscribeUrl}
     >
       <p className="m-0">{t.dataContext}</p>
     </LifecycleEmailLayout>

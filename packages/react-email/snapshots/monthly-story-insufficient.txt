@@ -1,0 +1,141 @@
+# monthly-story-insufficient: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Building your money story
+Preheader: We need 2 more months of history before we can compare this month to your usual. Once we have it, your story will start showing up here.
+
+Hi Marta,
+
+
+BUILDING YOUR MONEY STORY
+
+We need 2 more months of history before we can compare this month to your usual. Once we have it, your story will start showing up here.
+
+July 2026
+
+----------------------------------------
+
+Income vs. usual
+
+€2,400.00
+
+Spending vs. usual
+
+€1,830.00
+
+Based on the transactions currently available.
+
+See your reports https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fen%2Freports
+
+You're receiving this because you turned on the monthly money story in WonderMoney.
+
+Unsubscribe from the monthly story https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A construir a tua história financeira
+Preheader: Precisamos de mais 2 meses de histórico antes de podermos comparar este mês com o teu habitual. Assim que tivermos, a tua história vai começar a aparecer aqui.
+
+Olá Marta,
+
+
+A CONSTRUIR A TUA HISTÓRIA FINANCEIRA
+
+Precisamos de mais 2 meses de histórico antes de podermos comparar este mês com o teu habitual. Assim que tivermos, a tua história vai começar a aparecer aqui.
+
+July 2026
+
+----------------------------------------
+
+Rendimento vs. habitual
+
+€2,400.00
+
+Gastos vs. habitual
+
+€1,830.00
+
+Com base nas transações atualmente disponíveis.
+
+Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fpt%2Freports
+
+Recebeste este email porque ativaste a história financeira mensal na WonderMoney.
+
+Deixar de receber a história financeira mensal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Preparando tu resumen financiero
+Preheader: Necesitamos 2 meses más de historial antes de poder comparar este mes con lo habitual. Cuando lo tengamos, tu resumen empezará a aparecer aquí.
+
+Hola Marta,
+
+
+PREPARANDO TU RESUMEN FINANCIERO
+
+Necesitamos 2 meses más de historial antes de poder comparar este mes con lo habitual. Cuando lo tengamos, tu resumen empezará a aparecer aquí.
+
+July 2026
+
+----------------------------------------
+
+Ingresos vs. lo habitual
+
+€2,400.00
+
+Gastos vs. lo habitual
+
+€1,830.00
+
+Según las transacciones disponibles actualmente.
+
+Ver tus informes https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fes%2Freports
+
+Recibes este correo porque activaste el resumen mensual en WonderMoney.
+
+Dejar de recibir el resumen mensual https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Stiamo preparando la tua storia finanziaria
+Preheader: Ci servono ancora 2 mesi di storico prima di poter confrontare questo mese con il tuo solito andamento. Quando avremo abbastanza dati, la tua storia inizierà ad apparire qui.
+
+Ciao Marta,
+
+
+STIAMO PREPARANDO LA TUA STORIA FINANZIARIA
+
+Ci servono ancora 2 mesi di storico prima di poter confrontare questo mese con il tuo solito andamento. Quando avremo abbastanza dati, la tua storia inizierà ad apparire qui.
+
+July 2026
+
+----------------------------------------
+
+Entrate rispetto al solito
+
+€2,400.00
+
+Spese rispetto al solito
+
+€1,830.00
+
+In base alle transazioni attualmente disponibili.
+
+Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story_insufficient&next=%2Fit%2Freports
+
+Ricevi questa email perché hai attivato la storia finanziaria mensile su WonderMoney.
+
+Annulla l'iscrizione alla storia finanziaria mensile https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

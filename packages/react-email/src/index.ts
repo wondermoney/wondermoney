@@ -173,6 +173,7 @@ export async function renderBankSyncAlertEmail(
 ): Promise<RenderedEmail> {
   assertWebUrl("reconnectUrl", props.reconnectUrl);
   assertWebUrl("settingsUrl", props.settingsUrl);
+  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
   // Subject and preheader first: they throw when the kind's date is missing.
   const subject = getBankSyncAlertSubject(props);
   const preheader = getBankSyncAlertPreheader(props);
@@ -186,6 +187,7 @@ export async function renderCreditCardDueReminderEmail(
 ): Promise<RenderedEmail> {
   assertWebUrl("statementUrl", props.statementUrl);
   assertWebUrl("settingsUrl", props.settingsUrl);
+  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
   // Subject and preheader first: they are the contract the copy-parity check reads.
   const subject = getCreditCardDueReminderSubject(props);
   const preheader = getCreditCardDueReminderPreheader(props);
@@ -211,7 +213,6 @@ export async function renderWelcomeEmail(
 ): Promise<RenderedEmail> {
   assertWebUrl("ctaUrl", props.ctaUrl);
   assertWebUrl("settingsUrl", props.settingsUrl);
-  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
   const output = await renderElement(createElement(WelcomeEmail, props));
 
   return { subject: getWelcomeSubject(props), preheader: getWelcomePreheader(props), ...output };
@@ -222,7 +223,6 @@ export async function renderDataExportReadyEmail(
 ): Promise<RenderedEmail> {
   assertWebUrl("downloadUrl", props.downloadUrl);
   assertWebUrl("settingsUrl", props.settingsUrl);
-  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
   const output = await renderElement(createElement(DataExportReadyEmail, props));
 
   return { subject: getDataExportReadySubject(props), preheader: getDataExportReadyPreheader(props), ...output };
@@ -232,6 +232,7 @@ export async function renderBankRecoveryEmail(
   props: BankRecoveryEmailProps,
 ): Promise<RenderedEmail> {
   assertWebUrl("recoveryUrl", props.recoveryUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
   assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
   const output = await renderElement(createElement(BankRecoveryEmail, props));
 

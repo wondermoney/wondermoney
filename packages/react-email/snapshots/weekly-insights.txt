@@ -1,0 +1,181 @@
+# weekly-insights: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your weekly money summary
+Preheader: Spending, top category and budget status for the completed week.
+
+Hi Marta,
+
+
+YOUR WEEKLY MONEY SUMMARY
+
+Completed week of 6 to 12 July 2026. The key points to see where the recorded activity was concentrated.
+
+Total spending
+
+Compared to the previous week: 8.04% below
+
+€436.80
+
+----------------------------------------
+
+Top category
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Budgets
+
+Some categories are close to the set amount
+
+Based on the transactions currently available.
+
+In the full summary you can review the transactions included and see the detail of the categories and budgets shown.
+
+View summary https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fen
+
+You're receiving this summary because you turned on weekly insights in WonderMoney.
+
+Unsubscribe from weekly insights https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: O resumo da tua semana financeira
+Preheader: Gastos, categoria principal e estado dos orçamentos da semana completa.
+
+Olá Marta,
+
+
+O RESUMO DA TUA SEMANA FINANCEIRA
+
+Semana completa de 6 a 12 de julho de 2026. Os principais pontos para perceberes onde se concentrou a atividade registada.
+
+Total de gastos
+
+Comparação com a semana anterior: 8,04% abaixo
+
+€436.80
+
+----------------------------------------
+
+Categoria com maior valor
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Orçamentos
+
+Há categorias perto do valor definido
+
+Com base nas transações atualmente disponíveis.
+
+No resumo completo podes rever as transações incluídas e consultar o detalhe das categorias e dos orçamentos apresentados.
+
+Ver resumo https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fpt
+
+Recebeste este resumo porque ativaste os insights semanais na WonderMoney.
+
+Deixar de receber o resumo semanal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu resumen financiero semanal
+Preheader: Gastos, categoría principal y estado de los presupuestos de la semana completa.
+
+Hola Marta,
+
+
+TU RESUMEN FINANCIERO SEMANAL
+
+Semana completa del 6 al 12 de julio de 2026. Los puntos clave para ver dónde se concentró la actividad registrada.
+
+Gasto total
+
+Comparado con la semana anterior: 8,04 % por debajo
+
+€436.80
+
+----------------------------------------
+
+Categoría principal
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Presupuestos
+
+Hay categorías cerca del importe fijado
+
+Según las transacciones disponibles actualmente.
+
+En el resumen completo puedes revisar las transacciones incluidas y ver el detalle de las categorías y los presupuestos que aparecen.
+
+Ver resumen https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fes
+
+Recibes este resumen porque activaste el resumen semanal en WonderMoney.
+
+Dejar de recibir el resumen semanal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il riepilogo finanziario della tua settimana
+Preheader: Spese, categoria principale e stato dei budget della settimana conclusa.
+
+Ciao Marta,
+
+
+IL RIEPILOGO FINANZIARIO DELLA TUA SETTIMANA
+
+Settimana conclusa: dal 6 al 12 luglio 2026. I punti principali per capire dove si è concentrata l'attività registrata.
+
+Spese totali
+
+Rispetto alla settimana precedente: 8,04% sotto
+
+€436.80
+
+----------------------------------------
+
+Categoria principale
+
+Food · Groceries
+
+€168.45
+
+----------------------------------------
+
+Budget
+
+Alcune categorie sono vicine all'importo impostato
+
+In base alle transazioni attualmente disponibili.
+
+Nel riepilogo completo puoi controllare le transazioni incluse e vedere il dettaglio delle categorie e dei budget mostrati.
+
+Vedi il riepilogo https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_campaign=weekly_insights&utm_content=completed_lisbon_week&next=%2Fit
+
+Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su WonderMoney.
+
+Annulla l'iscrizione al riepilogo settimanale https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

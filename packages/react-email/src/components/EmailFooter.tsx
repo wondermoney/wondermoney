@@ -1,0 +1,92 @@
+import { Fragment } from "react";
+import { Hr, Link, Section, Text } from "react-email";
+
+import { BrandFooterLine } from "./Brand.js";
+import type { TransactionalEmailLanguage } from "../types";
+
+/**
+ * What an email's footer says. Every email has one of two kinds, and each template supplies the
+ * sentence saying why the person got it (and, for a notification, what the unsubscribe turns off):
+ *
+ * - `account`: mail about the account itself (verification, password reset, welcome, data export,
+ *   API token expiry, household invite). It is sent whatever the person's email preferences, so it
+ *   carries no unsubscribe link, and the API sends no `List-Unsubscribe` header with it.
+ * - `notification`: optional mail with its own switch in the notification settings (budget alerts,
+ *   weekly insights, monthly story, bank connection alerts, bank recovery, card reminders). Its
+ *   unsubscribe turns off that kind of email only; the API sends the same link as the one-click
+ *   `List-Unsubscribe` header.
+ */
+export type EmailFooterContent =
+  | {
+      kind: "account";
+      /** Why the person got this email, in the template's language. */
+      reason: string;
+      /** Absolute link to the settings, where the account has any; omitted when the reader cannot sign in. */
+      settingsUrl?: string;
+    }
+  | {
+      kind: "notification";
+      /** Why the person got this email, in the template's language. */
+      reason: string;
+      /** Names the one kind of email the link turns off ("Unsubscribe from budget alerts"). */
+      unsubscribeLabel: string;
+      /** Absolute one-click unsubscribe link for this kind of email only. */
+      unsubscribeUrl: string;
+      /** Absolute link to the notification settings. */
+      settingsUrl: string;
+      /** Absolute link to the privacy policy. */
+      privacyUrl?: string;
+    };
+
+export const FOOTER_COPY = {
+  en: { settings: "Settings", notificationSettings: "Notification settings", privacy: "Privacy" },
+  pt: { settings: "Definições", notificationSettings: "Definições de notificações", privacy: "Privacidade" },
+  es: { settings: "Configuración", notificationSettings: "Ajustes de notificaciones", privacy: "Privacidad" },
+  it: { settings: "Impostazioni", notificationSettings: "Impostazioni delle notifiche", privacy: "Privacy" },
+} as const satisfies Record<TransactionalEmailLanguage, Record<string, string>>;
+
+const TEXT = "m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]";
+const LINK = "text-[#6b7280] underline";
+
+/** The one footer every email to an account holder ends with (team alerts have their own). */
+export function EmailFooter({
+  brandName,
+  content,
+  language,
+}: {
+  brandName: string;
+  content: EmailFooterContent;
+  language: TransactionalEmailLanguage;
+}) {
+  const t = FOOTER_COPY[language];
+  const links: { href: string; label: string }[] =
+    content.kind === "notification"
+      ? [
+          { href: content.unsubscribeUrl, label: content.unsubscribeLabel },
+          { href: content.settingsUrl, label: t.notificationSettings },
+          ...(content.privacyUrl ? [{ href: content.privacyUrl, label: t.privacy }] : []),
+        ]
+      : content.settingsUrl
+        ? [{ href: content.settingsUrl, label: t.settings }]
+        : [];
+
+  return (
+    <Section className="px-[20px] pb-[8px] pt-[20px] text-center">
+      <Text className={TEXT}>{content.reason}</Text>
+      {links.length > 0 ? (
+        <Text className={`${TEXT} mt-[5px]`}>
+          {links.map((link, index) => (
+            <Fragment key={index}>
+              {index > 0 ? " · " : null}
+              <Link href={link.href} className={LINK}>
+                {link.label}
+              </Link>
+            </Fragment>
+          ))}
+        </Text>
+      ) : null}
+      <Hr className="my-[15px] border-[#e5e7eb]" />
+      <BrandFooterLine brandName={brandName} />
+    </Section>
+  );
+}

@@ -10,6 +10,7 @@ describe('EMAIL_CATEGORY_FLAG', () => {
       [EmailCategory.BUDGET_ALERTS]: 'budgetAlertsEnabled',
       [EmailCategory.CREDIT_CARD_DUE_REMINDERS]: 'creditCardDueRemindersEnabled',
       [EmailCategory.GROWTH]: 'growthEmailsEnabled',
+      [EmailCategory.MONTHLY_STORY]: 'monthlyStoryEnabled',
       [EmailCategory.WEEKLY_INSIGHTS]: 'weeklyInsightsEnabled',
     });
     expect(new Set(Object.values(EMAIL_CATEGORY_FLAG)).size).toBe(Object.keys(EmailCategory).length);

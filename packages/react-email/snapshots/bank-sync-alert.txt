@@ -1,0 +1,85 @@
+# bank-sync-alert: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your Example Bank connection ends on 16 November
+Preheader: Reconnect Example Bank before 16 November to keep it syncing.
+
+Hi Marta,
+
+
+TIME TO RENEW YOUR BANK CONNECTION
+
+WonderMoney can read Example Bank until 16 November. After that, new transactions and balances stop syncing. Reconnecting takes a minute and keeps your accounts and history.
+
+Reconnect your bank https://app.wonder.money/en/settings?tab=connections
+
+You're receiving this because a bank is connected to your WonderMoney account.
+
+Unsubscribe from bank connection alerts https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A ligação ao Example Bank termina a 16 November
+Preheader: Volta a ligar o Example Bank antes de 16 November para que continue a sincronizar.
+
+Olá Marta,
+
+
+ESTÁ NA HORA DE RENOVAR A LIGAÇÃO AO BANCO
+
+A WonderMoney pode ler o Example Bank até 16 November. Depois disso, as novas transações e saldos deixam de sincronizar. Voltar a ligar demora um minuto e mantém as tuas contas e o histórico.
+
+Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections
+
+Recebes este email porque tens um banco ligado à tua conta WonderMoney.
+
+Deixar de receber alertas de ligações bancárias https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu conexión con Example Bank termina el 16 November
+Preheader: Vuelve a conectar Example Bank antes del 16 November para que siga sincronizándose.
+
+Hola Marta,
+
+
+ES HORA DE RENOVAR LA CONEXIÓN CON TU BANCO
+
+WonderMoney puede leer Example Bank hasta el 16 November. Después, las nuevas transacciones y los saldos dejarán de sincronizarse. Volver a conectar lleva un minuto y conserva tus cuentas y tu historial.
+
+Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections
+
+Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
+
+Dejar de recibir alertas de conexiones bancarias https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: La tua connessione con Example Bank scade il 16 November
+Preheader: Ricollega Example Bank entro il 16 November perché continui a sincronizzarsi.
+
+Ciao Marta,
+
+
+È ORA DI RINNOVARE LA CONNESSIONE BANCARIA
+
+WonderMoney può leggere i dati di Example Bank fino al 16 November. Dopo quella data, nuove transazioni e saldi non verranno più sincronizzati. Ricollegare la banca richiede un minuto e mantiene i tuoi conti e lo storico.
+
+Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections
+
+Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
+
+Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

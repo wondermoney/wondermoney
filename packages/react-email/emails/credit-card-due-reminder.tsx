@@ -17,6 +17,7 @@ CreditCardDueReminderPreview.PreviewProps = {
   daysUntilDue: 3,
   statementUrl: "https://app.wonder.money/en/accounts/12?tab=statements",
   settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
+  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
 } satisfies CreditCardDueReminderEmailProps;
 
 export default CreditCardDueReminderPreview;

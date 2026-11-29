@@ -16,10 +16,11 @@ import { SHOULD_INTERCEPT_EMAILS } from '@config/env';
 import { instanceName } from '@config/instance-name';
 import { loadDotenv } from '@config/load-dotenv';
 import { SupportedLanguages } from '@entity/Appuser';
-import { emailGlobalOptOutService, GLOBAL_EMAIL_OPT_OUT_CATEGORY } from '@service/email/email-global-opt-out.service';
+import { formatAddress } from '@service/email/email-address';
 import { type EmailOutcome, emailSender, resolveEmailDriver, sendWithTransport, supportInbox } from '@service/email/email-transport';
+import { oneClickUnsubscribeHeaders } from '@service/email/notification-unsubscribe';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
-import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
+import { FRONTEND_URL } from '@utils/constants';
 import logger from '@utils/logger';
 
 loadDotenv();
@@ -33,7 +34,7 @@ loadDotenv();
 const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
 const copyLang = (language: LANGUAGE) => copyLocale(language, COPY_LOCALES);
 const appBase = () => FRONTEND_URL.replace(/\/$/u, '');
-const backendBase = () => BACKEND_URL.replace(/\/$/u, '');
+const notificationSettingsUrl = (language: LANGUAGE) => `${appBase()}/${accountLocale(language)}/settings?tab=notifications`;
 
 const getResend = () => {
   const { RESEND_API_KEY } = process.env;
@@ -43,8 +44,6 @@ const getResend = () => {
   return new Resend(RESEND_API_KEY);
 };
 
-/** Formats a `Name <email>` sender/recipient string for Resend, or a bare address when unnamed. */
-const formatAddress = (email: string, name?: string) => (name ? `${name} <${email}>` : email);
 
 /**
  * Default wall-clock budget for one Resend send. Applies to `sendRenderedEmail`.
@@ -168,7 +167,10 @@ export interface BankRecoveryEmailInput {
   recoveryUrl: string;
   signal?: AbortSignal;
   templateVersion: string;
-  /** Category-scoped (`EmailCategory.ACCOUNT_RECOVERY`) one-click unsubscribe link; carried as a `List-Unsubscribe` header. */
+  /**
+   * Unsubscribe link for account recovery emails only (`notificationUnsubscribe` with
+   * `EmailCategory.ACCOUNT_RECOVERY`): the footer shows it and the one-click `List-Unsubscribe` carries it.
+   */
   unsubscribeUrl: string;
 }
 
@@ -335,6 +337,8 @@ export async function sendBankRecoveryEmail(
     return { code: 'invalid_recipient', status: 'pre_acceptance_permanent' };
   }
 
+  // The copy offers help by reply only when replies reach the team inbox, which is then the reply-to.
+  const inbox = supportInbox();
   let rendered;
   try {
     rendered = await renderBankRecoveryEmail({
@@ -342,6 +346,8 @@ export async function sendBankRecoveryEmail(
       brandName: instanceName(),
       language: copyLang(input.language),
       recoveryUrl: input.recoveryUrl,
+      replyEnabled: Boolean(inbox),
+      settingsUrl: notificationSettingsUrl(input.language),
       unsubscribeUrl: input.unsubscribeUrl,
     });
   } catch {
@@ -350,8 +356,9 @@ export async function sendBankRecoveryEmail(
   const sender = emailSender();
   const payload: CreateEmailOptions = {
     from: formatAddress(sender.email, sender.name),
-    headers: { 'List-Unsubscribe': `<${input.unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+    headers: oneClickUnsubscribeHeaders(input.unsubscribeUrl),
     html: rendered.html,
+    ...(inbox ? { replyTo: inbox } : {}),
     subject: rendered.subject,
     text: rendered.text,
     to: input.recipient,
@@ -362,7 +369,7 @@ export async function sendBankRecoveryEmail(
   if (isEmailInterceptionEnabled()) return { code: 'intercepted', status: 'pre_acceptance_permanent' };
 
   if (!seam.send && resolveEmailDriver() !== 'resend') {
-    const outcome = await sendWithTransport({ from: payload.from, headers: payload.headers ?? {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: input.recipient }, input.signal ? { signal: input.signal } : {});
+    const outcome = await sendWithTransport({ from: payload.from, headers: payload.headers ?? {}, html: rendered.html, ...(inbox ? { replyTo: inbox } : {}), subject: rendered.subject, text: rendered.text, to: input.recipient }, input.signal ? { signal: input.signal } : {});
     return toBankRecoveryOutcome(outcome);
   }
 
@@ -396,8 +403,12 @@ export function sendSignupEmail(data: SignupData, language: LANGUAGE) {
   return sendInternalAlert({ accountLanguage: copyLang(language), kind: 'user_signup', userEmail: data.userEmail });
 }
 
+/** A message from the landing site's contact form, to `SUPPORT_EMAIL`. Replies go to the person who wrote it. */
 export function sendSupportEmail(data: SupportEmailData) {
-  return sendInternalAlert({ email: data.email, kind: 'support_request', message: data.message, name: data.name });
+  return sendInternalAlert(
+    { email: data.email, kind: 'support_request', message: data.message, name: data.name },
+    { replyTo: { email: data.email, ...(data.name.trim() ? { name: data.name.trim() } : {}) } },
+  );
 }
 
 /** In-app feedback from a signed-in user, to `SUPPORT_EMAIL`. Replies go to the user. */
@@ -418,54 +429,56 @@ function toBankRecoveryOutcome(outcome: RenderedEmailOutcome): BankRecoveryEmail
   return { code: 'provider_unknown', status: 'ambiguous' };
 }
 
-/* Account emails (welcome, data export ready). They are not marketing: callers send them whatever
- * the person's notification toggles say. Their footer still carries the account-wide opt-out, which
- * turns off optional email and never these. */
+/* Account emails (welcome, data export ready). They are about the account itself, so callers send
+ * them whatever the person's notification toggles say, and they carry no unsubscribe link and no
+ * `List-Unsubscribe` header: an unsubscribe could not turn them off. */
 
 /** Minimal user identity every account email needs. */
 export interface TransactionalUserEmailInput {
-  appuserKey: number;
   emailAddress: string;
   firstName?: string;
   language: LANGUAGE;
 }
 
-/** Account-wide ("all") email opt-out link for the branded footer + List-Unsubscribe header. */
-const accountOptOutUrl = (appuserKey: number) =>
-  `${backendBase()}/v1/marketing/email-opt-out?token=${encodeURIComponent(emailGlobalOptOutService.generateCategoryToken(appuserKey, GLOBAL_EMAIL_OPT_OUT_CATEGORY))}`;
-
-const oneClickUnsubscribe = (unsubscribeUrl: string) => ({ 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
 const userRecipient = (input: TransactionalUserEmailInput) => ({ email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) });
 
-/** Welcome to a new account; its button opens the accounts page, where the first account is added. */
+/**
+ * Welcome to a new account; its button opens the accounts page, where the first account is added.
+ * With a support inbox the email invites a reply and replies go there; without one it does not.
+ */
 export async function sendWelcomeEmail(input: TransactionalUserEmailInput) {
   const link = accountLocale(input.language);
-  const unsubscribeUrl = accountOptOutUrl(input.appuserKey);
+  const inbox = supportInbox();
   const rendered = await renderWelcomeEmail({
     brandName: instanceName(),
     ctaUrl: `${appBase()}/${link}/accounts`,
     ...(input.firstName ? { firstName: input.firstName } : {}),
     language: copyLang(input.language),
+    replyEnabled: Boolean(inbox),
     settingsUrl: `${appBase()}/${link}/settings`,
-    unsubscribeUrl,
   });
-  return sendRenderedEmail({ headers: oneClickUnsubscribe(unsubscribeUrl), html: rendered.html, subject: rendered.subject, text: rendered.text, to: userRecipient(input) });
+  return sendRenderedEmail({
+    headers: {},
+    html: rendered.html,
+    ...(inbox ? { replyTo: { email: inbox } } : {}),
+    subject: rendered.subject,
+    text: rendered.text,
+    to: userRecipient(input),
+  });
 }
 
 /* Data export ready (trigger: the export job stored the archive). The button opens Settings >
  * Privacy, which makes a fresh download link; the email never carries the file or a link to it. */
 export async function sendDataExportReadyEmail(input: TransactionalUserEmailInput) {
   const privacyUrl = `${appBase()}/${accountLocale(input.language)}/settings?tab=privacy`;
-  const unsubscribeUrl = accountOptOutUrl(input.appuserKey);
   const rendered = await renderDataExportReadyEmail({
     brandName: instanceName(),
     downloadUrl: privacyUrl,
     ...(input.firstName ? { firstName: input.firstName } : {}),
     language: copyLang(input.language),
     settingsUrl: privacyUrl,
-    unsubscribeUrl,
   });
-  return sendRenderedEmail({ headers: oneClickUnsubscribe(unsubscribeUrl), html: rendered.html, subject: rendered.subject, text: rendered.text, to: userRecipient(input) });
+  return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: userRecipient(input) });
 }
 
 /**

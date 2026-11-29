@@ -1,0 +1,109 @@
+# household-invite-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## pt
+Subject: Marta convidou-te para o seu agregado em WonderMoney
+Preheader: Marta quer partilhar as finanças contigo.
+
+Olá,
+
+
+FOSTE CONVIDADO PARA UM AGREGADO
+
+Marta convidou-te para o seu agregado em WonderMoney para partilharem contas, orçamentos e objetivos.
+
+Aceitar o convite https://app.wonder.money/pt/join?token=EXAMPLE
+
+Se o botão não funcionar, copia este link para o teu navegador:
+
+https://app.wonder.money/pt/join?token=EXAMPLE
+
+Este link expira dentro de 7 dias.
+
+Se não estavas à espera deste convite, podes ignorar este email.
+
+Recebes este email porque alguém em WonderMoney convidou este endereço para o seu agregado.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## en
+Subject: Marta invited you to their WonderMoney household
+Preheader: Marta wants to share their finances with you.
+
+Hi there,
+
+
+YOU'RE INVITED TO A HOUSEHOLD
+
+Marta invited you to their household on WonderMoney to share accounts, budgets and goals.
+
+Accept the invitation https://app.wonder.money/pt/join?token=EXAMPLE
+
+If the button doesn't work, copy this link into your browser:
+
+https://app.wonder.money/pt/join?token=EXAMPLE
+
+This link expires in 7 days.
+
+If you weren't expecting this, you can ignore this email.
+
+You're receiving this because someone on WonderMoney invited this address to their household.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Marta te invitó a su hogar en WonderMoney
+Preheader: Marta quiere compartir sus finanzas contigo.
+
+Hola,
+
+
+TE HAN INVITADO A UN HOGAR
+
+Marta te invitó a su hogar en WonderMoney para compartir cuentas, presupuestos y objetivos.
+
+Aceptar la invitación https://app.wonder.money/pt/join?token=EXAMPLE
+
+Si el botón no funciona, copia este enlace en tu navegador:
+
+https://app.wonder.money/pt/join?token=EXAMPLE
+
+Este enlace caduca dentro de 7 días.
+
+Si no esperabas esta invitación, puedes ignorar este correo.
+
+Recibes este correo porque alguien en WonderMoney invitó a esta dirección a su hogar.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Marta ti invita nella sua famiglia su WonderMoney
+Preheader: Marta vuole condividere le sue finanze con te.
+
+Ciao,
+
+
+UN INVITO A UNIRTI A UNA FAMIGLIA
+
+Marta ti invita a unirti alla sua famiglia su WonderMoney per condividere conti, budget e obiettivi.
+
+Accetta l'invito https://app.wonder.money/pt/join?token=EXAMPLE
+
+Se il pulsante non funziona, copia questo link nel tuo browser:
+
+https://app.wonder.money/pt/join?token=EXAMPLE
+
+Questo link scade tra 7 giorni.
+
+Se non ti aspettavi questo invito, puoi ignorare questa email.
+
+Ricevi questa email perché qualcuno su WonderMoney ha invitato questo indirizzo nella sua famiglia.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

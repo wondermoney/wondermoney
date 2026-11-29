@@ -38,11 +38,12 @@ export function BrandHeader({ brandName }: { brandName: string }) {
   );
 }
 
-/** Closing footer line. The legal entity belongs to the hosted service only. */
+/** Who sends the email, as the closing footer line says it. The legal entity belongs to the hosted service only. */
+export function brandFooterText(brandName: string): string {
+  return isDefaultBrand(brandName) ? `${DEFAULT_BRAND_NAME} · Radix Catch, Lda. · Portugal` : brandName;
+}
+
+/** Closing footer line. */
 export function BrandFooterLine({ brandName }: { brandName: string }) {
-  return (
-    <Text className="m-0 font-sans text-[10px] leading-[16px] text-[#9ca3af]">
-      {isDefaultBrand(brandName) ? `${DEFAULT_BRAND_NAME} · Radix Catch, Lda. · Portugal` : brandName}
-    </Text>
-  );
+  return <Text className="m-0 font-sans text-[10px] leading-[16px] text-[#9ca3af]">{brandFooterText(brandName)}</Text>;
 }

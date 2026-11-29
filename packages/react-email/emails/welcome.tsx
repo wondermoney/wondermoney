@@ -12,7 +12,6 @@ WelcomePreview.PreviewProps = {
   firstName: "Marta",
   ctaUrl: "https://app.wonder.money/en/accounts",
   settingsUrl: "https://app.wonder.money/en/settings",
-  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
   replyEnabled: true,
 } satisfies WelcomeEmailProps;
 

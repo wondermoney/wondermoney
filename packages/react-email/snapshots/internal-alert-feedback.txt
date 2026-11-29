@@ -1,0 +1,32 @@
+# internal-alert-feedback: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en (team alert, English only)
+Subject: WonderMoney - Feedback (Feature request)
+Preheader: It would help to see last month's budget next to this one.
+
+WonderMoney · Internal notice
+
+
+FEEDBACK
+
+It would help to see last month's budget next to this one.
+
+Type
+
+Feature request
+
+Name
+
+Marta
+
+Email
+
+marta@example.com
+
+Page
+
+/en/budgets
+
+----------------------------------------
+
+Automated internal notification · WonderMoney · Radix Catch, Lda. · Portugal

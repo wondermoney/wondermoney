@@ -1,0 +1,101 @@
+# api-token-expiry-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## pt
+Subject: O teu token de API da WonderMoney expira em breve
+Preheader: Deixa de funcionar a 6 de dezembro de 2026.
+
+Olá Marta,
+
+
+O TEU TOKEN DE API EXPIRA EM BREVE
+
+O token de API "Folha de orçamento" que criaste na WonderMoney expira a 6 de dezembro de 2026.
+
+Abrir tokens de API https://app.wonder.money/pt/settings?tab=api-tokens
+
+Se um script, folha de cálculo ou dashboard o utiliza, cria um substituto em Definições → Tokens de API antes dessa data. O token antigo deixa de funcionar no dia em que expira.
+
+Se já não precisas dele, podes revogá-lo agora no mesmo sítio.
+
+Recebes este email porque um token de API da tua conta WonderMoney está prestes a expirar.
+
+Definições https://app.wonder.money/pt/settings?tab=api-tokens
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## en
+Subject: Your WonderMoney API token expires soon
+Preheader: It stops working on 6 December 2026.
+
+Hi Marta,
+
+
+YOUR API TOKEN EXPIRES SOON
+
+The API token "Folha de orçamento" you created in WonderMoney expires on 6 December 2026.
+
+Open API tokens https://app.wonder.money/pt/settings?tab=api-tokens
+
+If a script, spreadsheet or dashboard uses it, create a replacement in Settings → API tokens before then. The old token stops working on its expiry date.
+
+If you no longer need it, you can revoke it now in the same place.
+
+You're receiving this because an API token on your WonderMoney account is about to expire.
+
+Settings https://app.wonder.money/pt/settings?tab=api-tokens
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu token de API de WonderMoney caduca pronto
+Preheader: Deja de funcionar el 6 de diciembre de 2026.
+
+Hola Marta,
+
+
+TU TOKEN DE API CADUCA PRONTO
+
+El token de API "Folha de orçamento" que creaste en WonderMoney caduca el 6 de diciembre de 2026.
+
+Abrir los tokens de API https://app.wonder.money/pt/settings?tab=api-tokens
+
+Si un script, una hoja de cálculo o un panel lo usa, crea uno nuevo en Configuración → Tokens de API antes de esa fecha. El token antiguo deja de funcionar el día que caduca.
+
+Si ya no lo necesitas, puedes revocarlo ahora en el mismo sitio.
+
+Recibes este correo porque un token de API de tu cuenta de WonderMoney está a punto de caducar.
+
+Configuración https://app.wonder.money/pt/settings?tab=api-tokens
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il tuo token API di WonderMoney scade a breve
+Preheader: Smette di funzionare il 6 dicembre 2026.
+
+Ciao Marta,
+
+
+IL TUO TOKEN API SCADE A BREVE
+
+Il token API "Folha de orçamento" che hai creato in WonderMoney scade il 6 dicembre 2026.
+
+Apri i token API https://app.wonder.money/pt/settings?tab=api-tokens
+
+Se lo usa uno script, un foglio di calcolo o una dashboard, creane uno nuovo in Impostazioni → Token API prima di quella data. Il vecchio token smette di funzionare il giorno in cui scade.
+
+Se non ti serve più, puoi revocarlo subito nello stesso punto.
+
+Ricevi questa email perché un token API del tuo account WonderMoney sta per scadere.
+
+Impostazioni https://app.wonder.money/pt/settings?tab=api-tokens
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

@@ -269,6 +269,8 @@ for (const invalidUrl of ["/pt/budgets", "ftp://app.wonder.money/pt/budgets", "j
   assert.equal(support.subject, "Casa Finance - Support");
   assert.equal(support.preheader, "Line one\nLine <two>");
   assert.ok(support.html.includes("Line &lt;two&gt;") && !support.html.includes("Line <two>"), "a support message must arrive as text");
+  assert.ok(support.text.includes("Casa Finance · Internal notice") && !/Wonder\.?money|Radix Catch/i.test(support.text), "an internal alert names the instance, not the hosted service");
+  assert.ok(deleted.text.includes("WonderMoney · Internal notice"), "the hosted instance keeps its name on internal alerts");
   const feedback = await renderInternalAlertEmail({ kind: "feedback", feedbackType: "feature_request", email: "ada@example.com", message: "An idea", page: "/en/home" });
   assert.equal(feedback.subject, "WonderMoney - Feedback (Feature request)");
   assert.ok(feedback.text.includes("/en/home") && !feedback.text.includes("Name"), "feedback rows must follow the facts given");
@@ -287,10 +289,11 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 {
   const subjects = new Set<string>();
   for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"]] as const) {
-    const welcome = await renderWelcomeEmail({ language, firstName: "Ada", ctaUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings`, unsubscribeUrl });
-    const replying = await renderWelcomeEmail({ language, firstName: "Ada", ctaUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings`, unsubscribeUrl, replyEnabled: true });
-    const exportReady = await renderDataExportReadyEmail({ language, firstName: "Ada", downloadUrl: `https://app.wonder.money/${language}/settings?tab=privacy`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=privacy`, unsubscribeUrl });
-    const recovery = await renderBankRecoveryEmail({ language, bankName: "Banco Exemplo", recoveryUrl: `https://app.wonder.money/${language}/accounts`, unsubscribeUrl });
+    const welcome = await renderWelcomeEmail({ language, firstName: "Ada", ctaUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings` });
+    const replying = await renderWelcomeEmail({ language, firstName: "Ada", ctaUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings`, replyEnabled: true });
+    const exportReady = await renderDataExportReadyEmail({ language, firstName: "Ada", downloadUrl: `https://app.wonder.money/${language}/settings?tab=privacy`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=privacy` });
+    const recovery = await renderBankRecoveryEmail({ language, bankName: "Banco Exemplo", recoveryUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl });
+    const recoveryReplying = await renderBankRecoveryEmail({ language, bankName: "Banco Exemplo", recoveryUrl: `https://app.wonder.money/${language}/accounts`, settingsUrl: `https://app.wonder.money/${language}/settings?tab=notifications`, unsubscribeUrl, replyEnabled: true });
     const token = await renderApiTokenExpiryEmail({ language, firstName: "Ada", tokenName: "Sheet <x>", expiresAt: "2026-11-20T23:30:00.000Z", settingsUrl: `https://app.wonder.money/${language}/settings?tab=api-tokens` });
     for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["bank-recovery", recovery], ["api-token-expiry", token]] as const) {
       assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(email.html), `${name} must declare ${language}`);
@@ -301,13 +304,19 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token]] as const) {
       assert.ok(email.text.includes(greeting), `${name} greeting missing for ${language}`);
     }
-    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["bank-recovery", recovery]] as const) {
-      assert.ok(email.html.includes(unsubscribeUrl), `${name} must carry the unsubscribe link in ${language}`);
+    // Account mail never offers an unsubscribe; the bank recovery nudge (a notification) does, for its own kind.
+    for (const [name, email] of [["welcome", welcome], ["data-export-ready", exportReady], ["api-token-expiry", token]] as const) {
+      assert.ok(!email.html.includes("email-opt-out"), `${name} is account mail: no unsubscribe link in ${language}`);
+      assert.ok(email.html.includes(`app.wonder.money/${language}/settings`), `${name} must link the settings in ${language}`);
     }
+    assert.ok(recovery.html.includes(unsubscribeUrl), `bank-recovery must carry its unsubscribe link in ${language}`);
+    assert.ok(recovery.html.includes("tab=notifications"), `bank-recovery must link the notification settings in ${language}`);
+    assert.equal(recovery.text.length < recoveryReplying.text.length, true, `bank-recovery offers help by reply only when replies are read (${language})`);
+    assert.equal(recovery.preheader, recoveryReplying.preheader, `bank-recovery preheader does not depend on replies (${language})`);
     assert.equal(welcome.text.split("\n\n").length + 1, replying.text.split("\n\n").length, `welcome adds exactly the reply paragraph when replies are read (${language})`);
     assert.ok(recovery.text.includes("Banco Exemplo"), `bank-recovery must name the bank in ${language}`);
     assert.ok(token.text.includes("Sheet <x>") && !token.html.includes("Sheet <x>"), `api-token-expiry must print the token name as text in ${language}`);
-    assert.ok(!/unsubscribe/i.test(token.html), "api-token-expiry is account mail: no unsubscribe");
+
   }
   assert.equal(subjects.size, 16, "each notice and language needs its own subject");
 
@@ -319,14 +328,14 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   await assert.rejects(renderApiTokenExpiryEmail({ language: "en", tokenName: "t", expiresAt: "soon", settingsUrl: "https://a.test/" }), /must be a valid date/);
 
   // Without a bank name the recovery email still reads.
-  const noBank = await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", unsubscribeUrl });
+  const noBank = await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", settingsUrl: "https://a.test/settings", unsubscribeUrl });
   assert.ok(noBank.text.includes("The last attempt didn't reach linked status"), "bank-recovery must read without a bank name");
 
   for (const render of [
-    () => renderWelcomeEmail({ language: "en", ctaUrl: "javascript:alert(1)", settingsUrl: "https://a.test/", unsubscribeUrl }),
-    () => renderWelcomeEmail({ language: "en", ctaUrl: "https://a.test/", settingsUrl: "https://a.test/", unsubscribeUrl: "/unsubscribe" }),
-    () => renderDataExportReadyEmail({ language: "en", downloadUrl: "data:text/html,x", settingsUrl: "https://a.test/", unsubscribeUrl }),
-    () => renderBankRecoveryEmail({ language: "en", recoveryUrl: "ftp://a.test/", unsubscribeUrl }),
+    () => renderWelcomeEmail({ language: "en", ctaUrl: "javascript:alert(1)", settingsUrl: "https://a.test/" }),
+    () => renderWelcomeEmail({ language: "en", ctaUrl: "https://a.test/", settingsUrl: "/settings" }),
+    () => renderDataExportReadyEmail({ language: "en", downloadUrl: "data:text/html,x", settingsUrl: "https://a.test/" }),
+    () => renderBankRecoveryEmail({ language: "en", recoveryUrl: "ftp://a.test/", settingsUrl: "https://a.test/settings", unsubscribeUrl }),
     () => renderApiTokenExpiryEmail({ language: "en", tokenName: "t", expiresAt: new Date(), settingsUrl: "/settings" }),
   ]) {
     await assert.rejects(render(), /must be an absolute http\(s\) URL/);
@@ -343,7 +352,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
         language, firstName: "Ada", kind, bankName: "Banco Exemplo",
         expiryDate: "14 November", failingSinceDate: "2 November",
         reconnectUrl: "https://app.wonder.money/en/settings?tab=connections",
-        settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
+        settingsUrl: "https://app.wonder.money/en/settings?tab=notifications", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
       });
       assert.ok(alert.subject.includes("Banco Exemplo"), `bank-sync-alert ${kind} subject missing bank for ${language}`);
       assert.ok(alert.text.includes("Banco Exemplo"), `bank-sync-alert ${kind} body missing bank for ${language}`);
@@ -358,20 +367,20 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   const spanish = await renderCreditCardDueReminderEmail({
     language: "es", accountName: "Tarjeta", amountDue: "428,30 €",
     periodLabel: "1–31 de octubre", dueDate: "25 de noviembre", daysUntilDue: 3,
-    statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings",
+    statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
   });
   assert.ok(spanish.text.includes("extracto"), "credit-card-due-reminder must render Spanish copy");
   assert.equal(subjects.size, kinds.length * 4, "each bank-sync-alert kind and language needs its own subject");
   await assert.rejects(
-    renderBankSyncAlertEmail({ language: "en", kind: "consent_revoked", bankName: "X", reconnectUrl: "javascript:alert(1)", settingsUrl: "https://app.wonder.money/en/settings" }),
+    renderBankSyncAlertEmail({ language: "en", kind: "consent_revoked", bankName: "X", reconnectUrl: "javascript:alert(1)", settingsUrl: "https://app.wonder.money/en/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT" }),
     /reconnectUrl must be an absolute http\(s\) URL/,
   );
   await assert.rejects(
-    renderBankSyncAlertEmail({ language: "en", kind: "consent_expiring_7d", bankName: "X", reconnectUrl: "https://a.test/", settingsUrl: "https://a.test/" }),
+    renderBankSyncAlertEmail({ language: "en", kind: "consent_expiring_7d", bankName: "X", reconnectUrl: "https://a.test/", settingsUrl: "https://a.test/", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT" }),
     /expiryDate is required/,
   );
   await assert.rejects(
-    renderBankSyncAlertEmail({ language: "en", kind: "sync_failing", bankName: "X", reconnectUrl: "https://a.test/", settingsUrl: "https://a.test/" }),
+    renderBankSyncAlertEmail({ language: "en", kind: "sync_failing", bankName: "X", reconnectUrl: "https://a.test/", settingsUrl: "https://a.test/", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT" }),
     /failingSinceDate is required/,
   );
 }
@@ -384,7 +393,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
       language, firstName: "Ada", accountName: "Millennium Card", amountDue: "€428.30",
       periodLabel: "1 – 31 October", dueDate: "25 November", daysUntilDue: 3,
       statementUrl: "https://app.wonder.money/en/accounts/12?tab=statements",
-      settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
+      settingsUrl: "https://app.wonder.money/en/settings?tab=notifications", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
     });
     assert.ok(reminder.subject.includes("Millennium Card"), `credit-card-due-reminder subject missing account for ${language}`);
     assert.ok(reminder.text.includes("€428.30"), `credit-card-due-reminder body missing amount for ${language}`);
@@ -397,28 +406,28 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
   for (const [language, word] of [["en", "card"], ["pt", "cartão"], ["es", "tarjeta"], ["it", "carta"]] as const) {
     const unnamed = await renderCreditCardDueReminderEmail({
       language, accountName: " ", amountDue: "€10.00", periodLabel: "p", dueDate: "d", daysUntilDue: 3,
-      statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings",
+      statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
     });
     assert.ok(unnamed.subject.includes(word), `an unnamed card must read as "${word}" in ${language}`);
   }
   const tomorrow = await renderCreditCardDueReminderEmail({
     language: "en", accountName: "Millennium Card", amountDue: "€10.00",
     periodLabel: "1 – 31 October", dueDate: "12 November", daysUntilDue: 1,
-    statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings",
+    statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
   });
   assert.ok(/tomorrow/i.test(tomorrow.subject), "a reminder due in one day must read as tomorrow");
   for (const [language, word] of [["en", /today/i], ["pt", /hoje/i], ["es", /hoy/i], ["it", /oggi/i]] as const) {
     const today = await renderCreditCardDueReminderEmail({
       language, accountName: "Millennium Card", amountDue: "€10.00",
       periodLabel: "1 – 31 October", dueDate: "12 November", daysUntilDue: 0,
-      statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings",
+      statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
     });
     assert.ok(word.test(today.subject), `a reminder due today must say so in ${language}`);
   }
   await assert.rejects(
     renderCreditCardDueReminderEmail({
       language: "en", accountName: "X", amountDue: "€1.00", periodLabel: "p", dueDate: "d", daysUntilDue: 3,
-      statementUrl: "javascript:alert(1)", settingsUrl: "https://a.test/",
+      statementUrl: "javascript:alert(1)", settingsUrl: "https://a.test/", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
     }),
     /statementUrl must be an absolute http\(s\) URL/,
   );
@@ -463,7 +472,7 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
 }
 
 // A self-hosted instance on a LAN address sends plain-http links.
-const lanWelcome = await renderWelcomeEmail({ language: "en", ctaUrl: "http://192.168.1.10:3000/en/accounts", settingsUrl: "http://192.168.1.10:3000/en/settings", unsubscribeUrl: "http://192.168.1.10:3000/v1/marketing/email-opt-out?token=T" });
+const lanWelcome = await renderWelcomeEmail({ language: "en", ctaUrl: "http://192.168.1.10:3000/en/accounts", settingsUrl: "http://192.168.1.10:3000/en/settings" });
 assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "http link must render");
 
 // A self-hosted instance's emails carry its own name, not WonderMoney's logo, name or legal entity.
@@ -476,12 +485,12 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     unsubscribeUrl: "http://192.168.1.10:3000/en/email/unsubscribe/T",
   };
   const selfHosted = [
-    await renderWelcomeEmail({ language: "en", ctaUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, unsubscribeUrl: lan.unsubscribeUrl, brandName }),
-    await renderWelcomeEmail({ language: "pt", ctaUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, unsubscribeUrl: lan.unsubscribeUrl, brandName, replyEnabled: true }),
+    await renderWelcomeEmail({ language: "en", ctaUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, brandName }),
+    await renderWelcomeEmail({ language: "pt", ctaUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, brandName, replyEnabled: true }),
     await renderBudgetThresholdAlert({ ...budgetProps([budgetItem("near")]), ...lan, language: "en", brandName }),
-    await renderDataExportReadyEmail({ language: "en", downloadUrl: lan.settingsUrl, settingsUrl: lan.settingsUrl, unsubscribeUrl: lan.unsubscribeUrl, brandName }),
+    await renderDataExportReadyEmail({ language: "en", downloadUrl: lan.settingsUrl, settingsUrl: lan.settingsUrl, brandName }),
     await renderApiTokenExpiryEmail({ language: "en", tokenName: "t", expiresAt: new Date(), settingsUrl: lan.settingsUrl, brandName }),
-    await renderBankSyncAlertEmail({ language: "en", kind: "consent_revoked", bankName: "X", reconnectUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, brandName }),
+    await renderBankSyncAlertEmail({ language: "en", kind: "consent_revoked", bankName: "X", reconnectUrl: lan.ctaUrl, settingsUrl: lan.settingsUrl, unsubscribeUrl: lan.unsubscribeUrl, brandName }),
   ];
   for (const email of selfHosted) {
     assert.ok(email.text.includes(brandName), "self-hosted email must name the instance");
@@ -491,7 +500,7 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
   assert.ok(selfHosted[0].subject.includes(brandName), "welcome subject must name the instance");
 
   // Unset or blank, the hosted brand stays.
-  const hosted = await renderWelcomeEmail({ language: "en", ctaUrl: "https://app.wonder.money/en/accounts", settingsUrl: "https://app.wonder.money/en/settings", unsubscribeUrl, brandName: " " });
+  const hosted = await renderWelcomeEmail({ language: "en", ctaUrl: "https://app.wonder.money/en/accounts", settingsUrl: "https://app.wonder.money/en/settings", brandName: " " });
   assert.ok(hosted.subject.includes("WonderMoney"));
   assert.ok(hosted.html.includes("app.wonder.money/logo.png") && hosted.text.includes("Radix Catch"));
 }
@@ -540,14 +549,14 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 
   const sync = await renderBankSyncAlertEmail({
     language: "es", kind: "consent_expiring_7d", bankName: "Banco Ejemplo", expiryDate: "14 de noviembre",
-    reconnectUrl: "https://app.wonder.money/es/settings?tab=connections", settingsUrl: "https://app.wonder.money/es/settings?tab=notifications",
+    reconnectUrl: "https://app.wonder.money/es/settings?tab=connections", settingsUrl: "https://app.wonder.money/es/settings?tab=notifications", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
   });
   assert.equal(sync.subject, "Tu conexión con Banco Ejemplo termina el 14 de noviembre");
-  assert.ok(sync.text.includes("ajustes de notificaciones") && sync.html.includes("/es/settings?tab=connections"), "Spanish bank-sync alert copy or link missing");
+  assert.ok(sync.text.includes("Dejar de recibir alertas de conexiones bancarias") && sync.text.includes("Ajustes de notificaciones") && sync.html.includes("/es/settings?tab=connections"), "Spanish bank-sync alert copy or link missing");
 
-  const nudge = await renderDataExportReadyEmail({ language: "es", downloadUrl: esUrls.settingsUrl, settingsUrl: esUrls.settingsUrl, unsubscribeUrl });
-  for (const fragment of ["Hola,", "Recibes este correo porque tienes una cuenta de WonderMoney.", "Cancelar la suscripción", "Ajustes de notificaciones"]) {
-    assert.ok(nudge.text.includes(fragment), `Spanish nudge footer missing: ${fragment}`);
+  const nudge = await renderDataExportReadyEmail({ language: "es", downloadUrl: esUrls.settingsUrl, settingsUrl: esUrls.settingsUrl });
+  for (const fragment of ["Hola,", "Recibes este correo porque pediste una exportación de tus datos de WonderMoney.", "Configuración"]) {
+    assert.ok(nudge.text.includes(fragment), `Spanish account footer missing: ${fragment}`);
   }
 }
 
@@ -600,22 +609,44 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
 
   const sync = await renderBankSyncAlertEmail({
     language: "it", kind: "consent_expiring_7d", bankName: "Banca Esempio", expiryDate: "14 novembre",
-    reconnectUrl: "https://app.wonder.money/it/settings?tab=connections", settingsUrl: "https://app.wonder.money/it/settings?tab=notifications",
+    reconnectUrl: "https://app.wonder.money/it/settings?tab=connections", settingsUrl: "https://app.wonder.money/it/settings?tab=notifications", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
   });
   assert.equal(sync.subject, "La tua connessione con Banca Esempio scade il 14 novembre");
-  assert.ok(sync.text.includes("impostazioni delle notifiche") && sync.html.includes("/it/settings?tab=connections"), "Italian bank-sync alert copy or link missing");
+  assert.ok(sync.text.includes("Annulla l'iscrizione agli avvisi sulle connessioni bancarie") && sync.text.includes("Impostazioni delle notifiche") && sync.html.includes("/it/settings?tab=connections"), "Italian bank-sync alert copy or link missing");
 
   const reminder = await renderCreditCardDueReminderEmail({
     language: "it", accountName: "Carta", amountDue: "428,30 €",
     periodLabel: "1–31 ottobre", dueDate: "25 novembre", daysUntilDue: 3,
-    statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings",
+    statementUrl: "https://a.test/statements", settingsUrl: "https://a.test/settings", unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=ALERT",
   });
   assert.equal(reminder.subject, "Il pagamento di Carta scade tra 3 giorni");
   assert.ok(reminder.text.includes("estratto conto"), "credit-card-due-reminder must render Italian copy");
 
-  const nudge = await renderDataExportReadyEmail({ language: "it", downloadUrl: itUrls.settingsUrl, settingsUrl: itUrls.settingsUrl, unsubscribeUrl });
-  for (const fragment of ["Ciao,", "Ricevi questa email perché hai un account WonderMoney.", "Annulla l'iscrizione", "Impostazioni delle notifiche"]) {
-    assert.ok(nudge.text.includes(fragment), `Italian nudge footer missing: ${fragment}`);
+  const nudge = await renderDataExportReadyEmail({ language: "it", downloadUrl: itUrls.settingsUrl, settingsUrl: itUrls.settingsUrl });
+  for (const fragment of ["Ciao,", "Ricevi questa email perché hai richiesto un'esportazione dei tuoi dati di WonderMoney.", "Impostazioni"]) {
+    assert.ok(nudge.text.includes(fragment), `Italian account footer missing: ${fragment}`);
+  }
+}
+
+// The notification footer: each notification links an unsubscribe for its own kind, named in the
+// footer, beside the notification settings. (Account mail has none; see above.)
+{
+  const own = (kind: string) => `https://api.example.test/v1/marketing/email-opt-out?token=${kind}`;
+  const settingsUrl = "https://app.example.test/en/settings?tab=notifications";
+  const notifications = [
+    ["budget alerts", await renderBudgetThresholdAlert({ ...budgetProps([budgetItem("near")]), language: "en", settingsUrl, unsubscribeUrl: own("BUDGET") }), own("BUDGET")],
+    ["weekly insights", await renderWeeklyInsights({ ...weeklyProps, language: "en", settingsUrl, unsubscribeUrl: own("WEEKLY") }), own("WEEKLY")],
+    ["the monthly story", await renderMonthlyStory({ ...monthlyStorySufficientProps, language: "en", settingsUrl, unsubscribeUrl: own("MONTHLY") }), own("MONTHLY")],
+    ["the monthly story", await renderMonthlyStory({ ...monthlyStoryInsufficientProps, language: "en", settingsUrl, unsubscribeUrl: own("MONTHLY") }), own("MONTHLY")],
+    ["bank connection alerts", await renderBankSyncAlertEmail({ language: "en", kind: "consent_revoked", bankName: "X", reconnectUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("SYNC") }), own("SYNC")],
+    ["card payment reminders", await renderCreditCardDueReminderEmail({ language: "en", amountDue: "€1.00", periodLabel: "p", dueDate: "d", daysUntilDue: 3, statementUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("CARD") }), own("CARD")],
+    ["account recovery emails", await renderBankRecoveryEmail({ language: "en", recoveryUrl: "https://a.test/", settingsUrl, unsubscribeUrl: own("RECOVERY") }), own("RECOVERY")],
+  ] as const;
+  for (const [kind, email, url] of notifications) {
+    assert.ok(email.html.includes(`href="${url}"`), `the ${kind} email must link its own unsubscribe`);
+    assert.ok(email.text.includes(`Unsubscribe from ${kind}`), `the ${kind} email must name what its unsubscribe turns off`);
+    assert.ok(email.html.includes(`href="${settingsUrl.replaceAll("&", "&amp;")}"`) && email.text.includes("Notification settings"), `the ${kind} email must link the notification settings`);
+    assert.ok(!/product updates|billing notice/i.test(email.text), `the ${kind} email must not carry the old footers`);
   }
 }
 

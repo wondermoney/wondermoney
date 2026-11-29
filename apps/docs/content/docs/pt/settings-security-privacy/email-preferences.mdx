@@ -19,7 +19,7 @@ Cada categoria de email cobre um conjunto de mensagens relacionadas. Podes ativa
 
 - **Alertas de orçamento** enviam um email agregado quando uma categoria do orçamento atinge 80% ou 100% do valor planeado. É enviado, no máximo, um email de orçamento por dia.
 - **Resumo semanal** envia à segunda-feira um resumo da semana completa anterior.
-- **Emails de recuperação de conta** são alertas quando uma ligação bancária precisa de ser restabelecida, com os passos para resolver. Não incluem alertas de segurança sobre o teu início de sessão, que são sempre enviados.
+- **Emails de recuperação de conta** enviam um email quando uma ligação bancária que começaste não ficou concluída, com um botão para tentar novamente.
 - **Alertas de ligações bancárias** avisam-te quando uma ligação bancária precisa de ti. Recebes um email cerca de 7 dias antes e outro no último dia antes de o acesso a um banco terminar, um quando o banco termina o acesso mais cedo e um quando um banco não sincroniza há mais de 2 dias por um motivo que precisa de ti, como um consentimento ou uma chave do Enable Banking recusados. Problemas temporários, como o banco estar indisponível por pouco tempo ou limitar os pedidos, não enviam email. Cada alerta é enviado uma vez por ligação e apenas ao membro do agregado que ligou o banco.
 - **Lembretes de pagamento do cartão** enviam um email alguns dias antes do vencimento de um extrato de cartão de crédito fechado, se ainda tiver saldo por pagar. É enviado, no máximo, um email por extrato.
 
@@ -27,18 +27,25 @@ Todas as categorias estão ativas por predefinição, por isso os emails são en
 
 Os alertas de ligações bancárias aparecem também como um aviso no ecrã inicial, na web e na app móvel, com uma ligação para voltar a ligar o banco. Fechar o aviso esconde esse alerta até ao próximo.
 
+Para deixares de receber um destes emails, usa o botão para cancelar a subscrição que a tua aplicação de email mostra, que desativa apenas essa categoria, ou desliga a categoria aqui. Cada email tem também uma ligação para estas definições. Um alerta de orçamento ou um resumo semanal mais antigo pode trazer a ligação anterior, que desativa essas duas categorias em conjunto; continua a ser aceite até a ligação expirar, 30 dias depois do envio do email.
+
+Se o servidor tiver uma caixa de suporte, responder a um email de recuperação de conta chega à equipa que o gere.
+
 ## Interruptor principal
 
-O interruptor principal, **Cancelar subscrição de todos os emails de marketing**, desliga de uma vez todas as categorias acima. A tua escolha em cada categoria fica guardada e volta a aplicar-se quando desligas o interruptor principal. Não impede o envio de email transacional crítico para a segurança.
+O interruptor principal (**Pausar todos os emails opcionais** na web, **Cancelar subscrição de todos os emails de marketing** na aplicação móvel) desliga de uma vez todas as categorias acima. A tua escolha em cada categoria fica guardada e volta a aplicar-se quando desligas o interruptor principal. Não impede os emails que são sempre enviados.
 
-## Consentimento de marketing e transacional
+## Emails que são sempre enviados
 
-O consentimento para email tem duas partes:
+Alguns emails são sobre a tua própria conta, por isso nenhuma categoria nem o interruptor principal os desativam, e não têm ligação para cancelar a subscrição:
 
-- **Email de marketing e informativo** é opcional. Podes desativá-lo por categoria ou com o interruptor principal.
-- **Email transacional** é necessário para o funcionamento do serviço. Mensagens como o email de reposição da palavra-passe, o email que confirma o teu endereço e um convite para um agregado não podem ser desativadas.
+- o email que confirma o teu endereço;
+- o email de reposição da palavra-passe;
+- o email que avisa que a exportação de dados que pediste está pronta;
+- o aviso de que um dos teus tokens de API expira dentro de uma semana;
+- um convite para um agregado, enviado para o endereço que convidas.
 
-O consentimento transacional é gerido separadamente das categorias de email. Mesmo com o interruptor principal desligado, o WonderMoney continua a enviar as mensagens necessárias para manter a conta segura e para prestar o serviço.
+Cada um diz no fim porque o recebeste.
 
 ## Onde encontrar
 

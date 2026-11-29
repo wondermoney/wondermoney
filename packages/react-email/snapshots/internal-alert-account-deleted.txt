@@ -1,0 +1,26 @@
+# internal-alert-account-deleted: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en (team alert, English only)
+Subject: WonderMoney - Account deleted
+Preheader: Account deleted
+
+WonderMoney · Internal notice
+
+
+ACCOUNT DELETED
+
+User email
+
+marta@example.com
+
+Appuser key
+
+4821
+
+Deleted at
+
+2026-11-29T10:15:00.000Z
+
+----------------------------------------
+
+Automated internal notification · WonderMoney · Radix Catch, Lda. · Portugal

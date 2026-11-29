@@ -5,8 +5,9 @@ import { instanceName } from '@config/instance-name';
 import { type RenderedEmailInput, type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { categoryEnabled, EmailCategory, isRecipientReachable } from '@service/email/email-preferences';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { accountLocale, copyLocale, INTL_LOCALE } from '@utils/account-language';
-import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
+import { FRONTEND_URL } from '@utils/constants';
 
 import type { BankSyncAlertChannelHandler, BankSyncAlertChannelOutcome, BankSyncAlertMessage } from './bank-sync-alert-channel';
 
@@ -36,6 +37,7 @@ export function createBankSyncAlertEmailChannel(dependencies: EmailChannelDepend
         ? new Intl.DateTimeFormat(INTL_LOCALE[lang], { day: 'numeric', month: 'long', timeZone: FINANCIAL_EMAIL_TIME_ZONE }).format(value)
         : undefined);
       const app = trimSlash(FRONTEND_URL);
+      const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.BANK_SYNC_ALERTS, optOut);
       const rendered = await renderBankSyncAlertEmail({
         bankName: message.bankName,
         brandName: instanceName(),
@@ -46,11 +48,10 @@ export function createBankSyncAlertEmailChannel(dependencies: EmailChannelDepend
         language: lang,
         reconnectUrl: `${app}/${link}/settings?tab=connections`,
         settingsUrl: `${app}/${link}/settings?tab=notifications`,
+        unsubscribeUrl: unsubscribe.url,
       });
-      const token = optOut.generateCategoryToken(message.recipient.appuserKey, EmailCategory.BANK_SYNC_ALERTS);
-      const unsubscribeUrl = `${trimSlash(BACKEND_URL)}/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`;
       const outcome = await send({
-        headers: { 'List-Unsubscribe': `<${unsubscribeUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        headers: unsubscribe.headers,
         html: rendered.html,
         idempotencyKey: message.deliveryId,
         preheader: rendered.preheader,

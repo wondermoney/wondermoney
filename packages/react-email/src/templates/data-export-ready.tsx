@@ -7,6 +7,7 @@ export type { DataExportReadyEmailProps } from "../types";
 interface LanguageCopy {
   body: [(brand: string) => string, string, string];
   cta: string;
+  footer: (brand: string) => string;
   heading: string;
   subject: (brand: string) => string;
 }
@@ -21,6 +22,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       "If you did not ask for this export, change your password and check the devices signed in to your account.",
     ],
     cta: "Download your data",
+    footer: (brand) => `You're receiving this because you asked for an export of your ${brand} data.`,
   },
   pt: {
     subject: (brand) => `A exportação dos teus dados da ${brand} está pronta`,
@@ -31,6 +33,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       "Se não pediste esta exportação, muda a tua palavra-passe e verifica os dispositivos com sessão iniciada na tua conta.",
     ],
     cta: "Descarregar os teus dados",
+    footer: (brand) => `Recebes este email porque pediste uma exportação dos teus dados da ${brand}.`,
   },
   es: {
     subject: (brand) => `La exportación de tus datos de ${brand} está lista`,
@@ -41,6 +44,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       "Si no pediste esta exportación, cambia tu contraseña y revisa los dispositivos con sesión iniciada en tu cuenta.",
     ],
     cta: "Descargar tus datos",
+    footer: (brand) => `Recibes este correo porque pediste una exportación de tus datos de ${brand}.`,
   },
   it: {
     subject: (brand) => `L'esportazione dei tuoi dati di ${brand} è pronta`,
@@ -51,6 +55,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       "Se non hai richiesto tu questa esportazione, cambia la password e controlla i dispositivi collegati al tuo account.",
     ],
     cta: "Scarica i tuoi dati",
+    footer: (brand) => `Ricevi questa email perché hai richiesto un'esportazione dei tuoi dati di ${brand}.`,
   },
 };
 
@@ -66,8 +71,9 @@ export const getDataExportReadyPreheader = (props: Pick<DataExportReadyEmailProp
   paragraphs(props.language, resolveBrandName(props.brandName))[0] as string;
 
 /**
- * The data export the person asked for is stored. The email never carries the file or a link to
- * it: the button opens Settings > Privacy, which makes a fresh download link.
+ * The data export the person asked for is stored. Account mail: no unsubscribe. The email never
+ * carries the file or a link to it: the button opens Settings > Privacy, which makes a fresh
+ * download link.
  */
 export default function DataExportReadyEmail(props: DataExportReadyEmailProps) {
   const t = COPY[props.language];
@@ -83,8 +89,7 @@ export default function DataExportReadyEmail(props: DataExportReadyEmailProps) {
       body={body}
       ctaLabel={t.cta}
       ctaUrl={props.downloadUrl}
-      unsubscribeUrl={props.unsubscribeUrl}
-      settingsUrl={props.settingsUrl}
+      footer={{ kind: "account", reason: t.footer(brand), settingsUrl: props.settingsUrl }}
       brandName={brand}
     />
   );

@@ -1,5 +1,3 @@
-import { Link, Text } from "react-email";
-
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
 import { resolveBrandName } from "../components/Brand";
 import type { BankSyncAlertEmailProps, BankSyncAlertKind, TransactionalEmailLanguage } from "../types";
@@ -16,8 +14,7 @@ interface KindCopy {
 interface LanguageCopy {
   kinds: Record<BankSyncAlertKind, KindCopy>;
   cta: string;
-  settingsNote: string;
-  settingsLink: string;
+  unsubscribe: string;
   footer: (brand: string) => string;
 }
 
@@ -54,8 +51,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       },
     },
     cta: "Reconnect your bank",
-    settingsNote: "You can turn off bank connection alerts in your",
-    settingsLink: "notification settings",
+    unsubscribe: "Unsubscribe from bank connection alerts",
     footer: (brand) => `You're receiving this because a bank is connected to your ${brand} account.`,
   },
   pt: {
@@ -90,8 +86,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       },
     },
     cta: "Voltar a ligar o banco",
-    settingsNote: "Podes desligar os alertas de ligação bancária nas",
-    settingsLink: "definições de notificações",
+    unsubscribe: "Deixar de receber alertas de ligações bancárias",
     footer: (brand) => `Recebes este email porque tens um banco ligado à tua conta ${brand}.`,
   },
   es: {
@@ -126,8 +121,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       },
     },
     cta: "Volver a conectar el banco",
-    settingsNote: "Puedes desactivar las alertas de conexión bancaria en los",
-    settingsLink: "ajustes de notificaciones",
+    unsubscribe: "Dejar de recibir alertas de conexiones bancarias",
     footer: (brand) => `Recibes este correo porque tienes un banco conectado a tu cuenta de ${brand}.`,
   },
   it: {
@@ -162,8 +156,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       },
     },
     cta: "Ricollega la tua banca",
-    settingsNote: "Puoi disattivare gli avvisi sulla connessione bancaria nelle",
-    settingsLink: "impostazioni delle notifiche",
+    unsubscribe: "Annulla l'iscrizione agli avvisi sulle connessioni bancarie",
     footer: (brand) => `Ricevi questa email perché hai una banca collegata al tuo account ${brand}.`,
   },
 };
@@ -188,9 +181,9 @@ export const getBankSyncAlertPreheader = (props: BankSyncAlertEmailProps) =>
 
 /**
  * A bank connection needs the user: its consent ends in about 7 days or within a day, the bank
- * ended it early, or scheduled syncs have kept failing. Optional (the bank-sync-alerts email
- * category), so the API sends it with a `List-Unsubscribe` header; the body links to the
- * notification settings instead of a marketing footer.
+ * ended it early, or scheduled syncs have kept failing. Notification mail (bank connection
+ * alerts): its unsubscribe turns off that kind only, and the API sends the same link as
+ * `List-Unsubscribe`.
  */
 export default function BankSyncAlertEmail(props: BankSyncAlertEmailProps) {
   const t = COPY[props.language];
@@ -207,16 +200,8 @@ export default function BankSyncAlertEmail(props: BankSyncAlertEmailProps) {
       intro={copy.intro(props.bankName, brand, date)}
       ctaLabel={t.cta}
       ctaUrl={props.reconnectUrl}
-      footerNote={t.footer(brand)}
+      footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
-    >
-      <Text className="m-0 font-sans text-[13px] leading-[20px] text-[#6b7280]">
-        {t.settingsNote}{" "}
-        <Link href={props.settingsUrl} className="text-[#6b7280] underline">
-          {t.settingsLink}
-        </Link>
-        .
-      </Text>
-    </TransactionalEmailLayout>
+    />
   );
 }

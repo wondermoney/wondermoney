@@ -1,0 +1,141 @@
+# bank-recovery-no-reply: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your bank connection needs another try
+Preheader: Your bank connection didn't finish, so your accounts may be out of date in WonderMoney.
+
+Hi there,
+
+
+LET'S FINISH CONNECTING YOUR BANK
+
+Your bank connection didn't finish, so your accounts may be out of date in WonderMoney.
+
+1
+
+Attempt interrupted
+
+Attempt with Example Bank
+
+2
+
+Resume the connection
+
+Confirm the authorization with your bank again
+
+Reopen WonderMoney and retry the connection from the app. It only takes a moment.
+
+Retry the connection https://app.wonder.money/en/accounts
+
+You're receiving this because a bank connection you started in WonderMoney didn't finish.
+
+Unsubscribe from account recovery emails https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A tua ligação bancária precisa de nova tentativa
+Preheader: A tua ligação bancária não ficou concluída, por isso as tuas contas podem não estar atualizadas na WonderMoney.
+
+Olá,
+
+
+VAMOS CONCLUIR A LIGAÇÃO AO TEU BANCO
+
+A tua ligação bancária não ficou concluída, por isso as tuas contas podem não estar atualizadas na WonderMoney.
+
+1
+
+Tentativa interrompida
+
+Tentativa com Example Bank
+
+2
+
+Retomar a ligação
+
+Volta a confirmar a autorização junto do banco
+
+Volta a abrir a WonderMoney e tenta novamente a ligação a partir da aplicação. Demora só um momento.
+
+Tentar novamente https://app.wonder.money/en/accounts
+
+Recebes este email porque uma ligação bancária que começaste na WonderMoney não ficou concluída.
+
+Deixar de receber emails de recuperação de conta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu conexión bancaria necesita otro intento
+Preheader: Tu conexión bancaria no llegó a completarse, así que es posible que tus cuentas no estén al día en WonderMoney.
+
+Hola,
+
+
+TERMINEMOS DE CONECTAR TU BANCO
+
+Tu conexión bancaria no llegó a completarse, así que es posible que tus cuentas no estén al día en WonderMoney.
+
+1
+
+Intento interrumpido
+
+Intento con Example Bank
+
+2
+
+Retomar la conexión
+
+Vuelve a confirmar la autorización con tu banco
+
+Vuelve a abrir WonderMoney e intenta de nuevo la conexión desde la aplicación. Solo lleva un momento.
+
+Reintentar la conexión https://app.wonder.money/en/accounts
+
+Recibes este correo porque una conexión bancaria que empezaste en WonderMoney no llegó a completarse.
+
+Dejar de recibir correos de recuperación de cuenta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: La tua connessione bancaria ha bisogno di un nuovo tentativo
+Preheader: La connessione con la tua banca non è stata completata, quindi i tuoi conti in WonderMoney potrebbero non essere aggiornati.
+
+Ciao,
+
+
+COMPLETIAMO LA CONNESSIONE CON LA TUA BANCA
+
+La connessione con la tua banca non è stata completata, quindi i tuoi conti in WonderMoney potrebbero non essere aggiornati.
+
+1
+
+Tentativo interrotto
+
+Tentativo con Example Bank
+
+2
+
+Riprendi la connessione
+
+Conferma di nuovo l'autorizzazione con la tua banca
+
+Riapri WonderMoney e riprova la connessione dall'app. Ci vuole solo un attimo.
+
+Riprova la connessione https://app.wonder.money/en/accounts
+
+Ricevi questa email perché una connessione bancaria che hai avviato su WonderMoney non è stata completata.
+
+Annulla l'iscrizione alle email per il ripristino dei conti https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

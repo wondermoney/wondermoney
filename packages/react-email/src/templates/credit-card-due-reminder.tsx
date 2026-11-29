@@ -1,5 +1,3 @@
-import { Link, Text } from "react-email";
-
 import { TransactionalEmailLayout } from "../../emails/components/TransactionalEmail";
 import { resolveBrandName } from "../components/Brand";
 import type { CreditCardDueReminderEmailProps } from "../types";
@@ -12,10 +10,9 @@ interface LanguageCopy {
   heading: string;
   intro: (account: string, amount: string, period: string, date: string) => string;
   preheader: (amount: string, date: string) => string;
-  settingsLink: string;
+  unsubscribe: string;
   /** What the email calls a card that has no name. */
   unnamedCard: string;
-  settingsNote: string;
   subject: (account: string, days: number) => string;
 }
 
@@ -29,8 +26,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     intro: (account, amount, period, date) =>
       `Your ${account} statement for ${period} is closed with ${amount} still to pay. The payment is due by ${date}. Paying before then avoids interest and late fees.`,
     cta: "View statement",
-    settingsNote: "You can turn off payment reminders in your",
-    settingsLink: "notification settings",
+    unsubscribe: "Unsubscribe from card payment reminders",
     unnamedCard: "card",
     footer: (brand) => `You're receiving this because you set a statement cycle on a card in ${brand}.`,
   },
@@ -43,8 +39,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     intro: (account, amount, period, date) =>
       `O extrato do ${account} de ${period} fechou com ${amount} por pagar. O pagamento vence até ${date}. Pagar antes dessa data evita juros e comissões de atraso.`,
     cta: "Ver extrato",
-    settingsNote: "Podes desligar os lembretes de pagamento nas",
-    settingsLink: "definições de notificações",
+    unsubscribe: "Deixar de receber lembretes de pagamento do cartão",
     unnamedCard: "cartão",
     footer: (brand) => `Recebes este email porque definiste um ciclo de extrato num cartão na ${brand}.`,
   },
@@ -56,8 +51,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     heading: "El pago de tu tarjeta vence pronto",
     intro: (account, amount, period, date) => `El extracto de ${account} de ${period} está cerrado y quedan ${amount} por pagar. El pago vence el ${date}. Pagar antes puede evitar intereses y recargos por demora.`,
     cta: "Ver extracto",
-    settingsNote: "Puedes desactivar los recordatorios de pago en los",
-    settingsLink: "ajustes de notificaciones",
+    unsubscribe: "Dejar de recibir recordatorios de pago de la tarjeta",
     unnamedCard: "tarjeta",
     footer: (brand) => `Recibes este correo porque configuraste un ciclo de extracto para una tarjeta en ${brand}.`,
   },
@@ -70,8 +64,7 @@ export const COPY: Record<"en" | "pt" | "es" | "it", LanguageCopy> = {
     intro: (account, amount, period, date) =>
       `L'estratto conto di ${account} per ${period} si è chiuso con ${amount} ancora da pagare. Il pagamento scade il ${date}. Pagare prima di quella data ti evita interessi e penali di ritardo.`,
     cta: "Vedi l'estratto conto",
-    settingsNote: "Puoi disattivare i promemoria di pagamento nelle",
-    settingsLink: "impostazioni delle notifiche",
+    unsubscribe: "Annulla l'iscrizione ai promemoria di pagamento della carta",
     unnamedCard: "carta",
     footer: (brand) => `Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su ${brand}.`,
   },
@@ -86,9 +79,9 @@ export const getCreditCardDueReminderPreheader = (props: CreditCardDueReminderEm
   COPY[props.language].preheader(props.amountDue, props.dueDate);
 
 /**
- * A credit-card statement is due in a few days and still has a balance. Optional (the
- * credit-card-due-reminders email category), so the API sends it with a `List-Unsubscribe`
- * header; the body links to the notification settings where reminders are turned off.
+ * A credit-card statement is due in a few days and still has a balance. Notification mail (card
+ * payment reminders): its unsubscribe turns off that kind only, and the API sends the same link
+ * as `List-Unsubscribe`.
  */
 export default function CreditCardDueReminderEmail(props: CreditCardDueReminderEmailProps) {
   const t = COPY[props.language];
@@ -103,16 +96,8 @@ export default function CreditCardDueReminderEmail(props: CreditCardDueReminderE
       intro={t.intro(accountNameOf(props), props.amountDue, props.periodLabel, props.dueDate)}
       ctaLabel={t.cta}
       ctaUrl={props.statementUrl}
-      footerNote={t.footer(brand)}
+      footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
       brandName={brand}
-    >
-      <Text className="m-0 font-sans text-[13px] leading-[20px] text-[#6b7280]">
-        {t.settingsNote}{" "}
-        <Link href={props.settingsUrl} className="text-[#6b7280] underline">
-          {t.settingsLink}
-        </Link>
-        .
-      </Text>
-    </TransactionalEmailLayout>
+    />
   );
 }

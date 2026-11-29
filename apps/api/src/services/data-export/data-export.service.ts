@@ -395,7 +395,7 @@ export class DataExportService {
 }
 
 const defaultSendReadyEmail = (appuser: Appuser) =>
-  sendDataExportReadyEmail({ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, ...(appuser.firstName ? { firstName: appuser.firstName } : {}), language: appuser.language });
+  sendDataExportReadyEmail({ emailAddress: appuser.emailAddress, ...(appuser.firstName ? { firstName: appuser.firstName } : {}), language: appuser.language });
 
 /** Holdings as the portfolio page shows them; a portfolio that cannot be valued is left out of the spreadsheet. */
 function defaultHoldings(em: EntityManager): NonNullable<HouseholdExportDeps['holdings']> {

@@ -8,8 +8,9 @@ import { type BankRecoveryProviderOutcome, BankRecoveryService } from '@service/
 import { type BankRecoveryEmailOutcome, sendBankRecoveryEmail } from '@service/email/email';
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailCategory } from '@service/email/email-preferences';
+import { notificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { accountLocale } from '@utils/account-language';
-import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
+import { FRONTEND_URL } from '@utils/constants';
 import logger from '@utils/logger';
 
 const CLAIM_LEASE_MS = 5 * 60 * 1000;
@@ -61,7 +62,6 @@ export async function handleBankRecoveryJob(
       deliveryKey: payload.deliveryKey,
       send: async ({ appuser, signal }) => {
         const language = appuser.language;
-        const unsubscribeToken = optOutService.generateCategoryToken(appuser.appuserKey, EmailCategory.ACCOUNT_RECOVERY);
         const emailOutcome = await (dependencies.sendEmail ?? sendBankRecoveryEmail)({
           bankName,
           incidentId: payload.incidentId,
@@ -70,7 +70,7 @@ export async function handleBankRecoveryJob(
           recoveryUrl: `${FRONTEND_URL.replace(/\/$/, '')}/${accountLocale(language)}/accounts`,
           signal,
           templateVersion: payload.templateVersion,
-          unsubscribeUrl: `${backendBaseUrl()}/v1/marketing/email-opt-out?token=${encodeURIComponent(unsubscribeToken)}`,
+          unsubscribeUrl: notificationUnsubscribe(appuser.appuserKey, EmailCategory.ACCOUNT_RECOVERY, optOutService).url,
         });
         return providerOutcome(emailOutcome);
       },
@@ -84,10 +84,6 @@ export async function handleBankRecoveryJob(
   if (result.shouldRetry) throw new Error('Bank recovery provider failed before acceptance');
   log.info({ authorized: result.authorized, deliveryKey: payload.deliveryKey, jobId: job.id }, 'Bank recovery job resolved');
   return true;
-}
-
-function backendBaseUrl(): string {
-  return BACKEND_URL.replace(/\/$/u, '');
 }
 
 function providerOutcome(outcome: BankRecoveryEmailOutcome): BankRecoveryProviderOutcome {

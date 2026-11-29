@@ -1,0 +1,413 @@
+# monthly-story: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your money story this month: July 2026
+Preheader: July cost €420 more than usual.
+
+Hi Marta,
+
+
+YOUR MONEY STORY THIS MONTH
+
+July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
+
+Income vs. usual
+
+----------------------------------------
+
+Usual
+
+€2,400.00
+
+
+
+July 2026
+
+€2,400.00
+
+
+
+Spending vs. usual
+
+----------------------------------------
+
+Usual
+
+€1,680.00
+
+
+
+July 2026
+
+€2,100.00
+
+
+
+What changed the most
+
+----------------------------------------
+
+Travel
+
+€80.00 → €310.00
+
+▲ €230.00
+
+Eating out
+
+€140.00 → €260.00
+
+▲ €120.00
+
+Recurring payments
+
+----------------------------------------
+
+Streaming service
+
+€12.99 → €14.99
+
+Gym
+
+New · €39.90
+
+Budget pressure
+
+Close to budget
+
+You're close to your budget limits this month.
+
+Your numbers
+
+----------------------------------------
+
+Savings rate
+
+was 28%
+
+19%
+
+Net worth
+
+€51,240.00
+
+Based on the transactions currently available.
+
+See your reports https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fen%2Freports
+
+You're receiving this because you turned on the monthly money story in WonderMoney.
+
+Unsubscribe from the monthly story https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A tua história financeira deste mês: July 2026
+Preheader: July cost €420 more than usual.
+
+Olá Marta,
+
+
+A TUA HISTÓRIA FINANCEIRA DESTE MÊS
+
+July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
+
+Rendimento vs. habitual
+
+----------------------------------------
+
+Habitual
+
+€2,400.00
+
+
+
+July 2026
+
+€2,400.00
+
+
+
+Gastos vs. habitual
+
+----------------------------------------
+
+Habitual
+
+€1,680.00
+
+
+
+July 2026
+
+€2,100.00
+
+
+
+O que mais mudou
+
+----------------------------------------
+
+Travel
+
+€80.00 → €310.00
+
+▲ €230.00
+
+Eating out
+
+€140.00 → €260.00
+
+▲ €120.00
+
+Pagamentos recorrentes
+
+----------------------------------------
+
+Streaming service
+
+€12.99 → €14.99
+
+Gym
+
+Novo · €39.90
+
+Pressão no orçamento
+
+Perto do orçamento
+
+Estás perto dos limites do orçamento este mês.
+
+Os teus números
+
+----------------------------------------
+
+Taxa de poupança
+
+era 28%
+
+19%
+
+Património
+
+€51,240.00
+
+Com base nas transações atualmente disponíveis.
+
+Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fpt%2Freports
+
+Recebeste este email porque ativaste a história financeira mensal na WonderMoney.
+
+Deixar de receber a história financeira mensal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu resumen financiero del mes: July 2026
+Preheader: July cost €420 more than usual.
+
+Hola Marta,
+
+
+TU RESUMEN FINANCIERO DEL MES
+
+July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
+
+Ingresos vs. lo habitual
+
+----------------------------------------
+
+Habitual
+
+€2,400.00
+
+
+
+July 2026
+
+€2,400.00
+
+
+
+Gastos vs. lo habitual
+
+----------------------------------------
+
+Habitual
+
+€1,680.00
+
+
+
+July 2026
+
+€2,100.00
+
+
+
+Lo que más cambió
+
+----------------------------------------
+
+Travel
+
+€80.00 → €310.00
+
+▲ €230.00
+
+Eating out
+
+€140.00 → €260.00
+
+▲ €120.00
+
+Pagos recurrentes
+
+----------------------------------------
+
+Streaming service
+
+€12.99 → €14.99
+
+Gym
+
+Nuevo · €39.90
+
+Presión sobre el presupuesto
+
+Cerca del presupuesto
+
+Estás cerca de los límites de tu presupuesto este mes.
+
+Tus cifras
+
+----------------------------------------
+
+Tasa de ahorro
+
+antes 28%
+
+19%
+
+Patrimonio neto
+
+€51,240.00
+
+Según las transacciones disponibles actualmente.
+
+Ver tus informes https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fes%2Freports
+
+Recibes este correo porque activaste el resumen mensual en WonderMoney.
+
+Dejar de recibir el resumen mensual https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: La tua storia finanziaria del mese: July 2026
+Preheader: July cost €420 more than usual.
+
+Ciao Marta,
+
+
+LA TUA STORIA FINANZIARIA DEL MESE
+
+July cost €420 more than usual. Travel and eating out explain most of the increase. Your savings rate went from 28% to 19%.
+
+Entrate rispetto al solito
+
+----------------------------------------
+
+Di solito
+
+€2,400.00
+
+
+
+July 2026
+
+€2,400.00
+
+
+
+Spese rispetto al solito
+
+----------------------------------------
+
+Di solito
+
+€1,680.00
+
+
+
+July 2026
+
+€2,100.00
+
+
+
+Cosa è cambiato di più
+
+----------------------------------------
+
+Travel
+
+€80.00 → €310.00
+
+▲ €230.00
+
+Eating out
+
+€140.00 → €260.00
+
+▲ €120.00
+
+Pagamenti ricorrenti
+
+----------------------------------------
+
+Streaming service
+
+€12.99 → €14.99
+
+Gym
+
+Nuovo · €39.90
+
+Pressione sul budget
+
+Vicino al budget
+
+Questo mese il tuo budget è vicino ai limiti.
+
+I tuoi numeri
+
+----------------------------------------
+
+Tasso di risparmio
+
+prima 28%
+
+19%
+
+Patrimonio netto
+
+€51,240.00
+
+In base alle transazioni attualmente disponibili.
+
+Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=mailjet&utm_medium=email&utm_campaign=monthly_story&utm_content=monthly_story&next=%2Fit%2Freports
+
+Ricevi questa email perché hai attivato la storia finanziaria mensile su WonderMoney.
+
+Annulla l'iscrizione alla storia finanziaria mensile https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

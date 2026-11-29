@@ -19,7 +19,7 @@ Cada categoría de correo agrupa un conjunto de mensajes relacionados. Puedes ac
 
 - **Alertas de presupuesto** envían un correo agregado cuando una categoría del presupuesto alcanza el 80% o el 100% del importe planificado. Se envía, como máximo, un correo de presupuesto al día.
 - **Resumen semanal** envía los lunes un resumen de la semana completa anterior.
-- **Correos de recuperación de cuenta** son alertas cuando una conexión bancaria necesita reconectarse, con los pasos para solucionarlo. No incluyen alertas de seguridad sobre tu inicio de sesión, que siempre se envían.
+- **Correos de recuperación de cuenta** envían un correo cuando una conexión bancaria que empezaste no llegó a completarse, con un botón para volver a intentarlo.
 - **Alertas de conexiones bancarias** te avisan cuando una conexión bancaria te necesita. Recibes un correo unos 7 días antes y otro en el último día antes de que termine el acceso a un banco, uno cuando el banco termina el acceso antes de tiempo y uno cuando un banco lleva más de 2 días sin sincronizar por un motivo que te necesita, como un consentimiento o una clave de Enable Banking rechazados. Los problemas temporales, como que el banco no esté disponible un rato o limite las solicitudes, no envían correo. Cada alerta se envía una vez por conexión y solo al miembro del hogar que conectó el banco.
 - **Recordatorios de pago de la tarjeta** envían un correo unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente. Se envía, como máximo, un correo por extracto.
 
@@ -27,18 +27,25 @@ Todas las categorías están activadas por defecto, así que sus correos se env�
 
 Las alertas de conexiones bancarias aparecen también como un aviso en la pantalla de inicio, en la web y en la app móvil, con un enlace para volver a conectar el banco. Cerrar el aviso oculta esa alerta hasta la siguiente.
 
+Para dejar de recibir uno de estos correos, usa el botón para darte de baja que muestra tu aplicación de correo, que desactiva solo esa categoría, o desactiva la categoría aquí. Cada correo también enlaza a esta configuración. Una alerta de presupuesto o un resumen semanal más antiguo puede llevar el enlace anterior, que desactiva esas dos categorías a la vez; se sigue aceptando hasta que el enlace caduca, 30 días después del envío del correo.
+
+Si el servidor tiene un buzón de soporte, responder a un correo de recuperación de cuenta llega al equipo que lo gestiona.
+
 ## Interruptor principal
 
-El interruptor principal, **Cancelar la suscripción a todos los correos de marketing**, desactiva de una vez todas las categorías anteriores. Tu elección en cada categoría se conserva y vuelve a aplicarse cuando desactivas el interruptor principal. No detiene el correo transaccional de seguridad crítica.
+El interruptor principal (**Pausar todos los correos opcionales** en la web, **Cancelar la suscripción a todos los correos de marketing** en la aplicación móvil) desactiva de una vez todas las categorías anteriores. Tu elección en cada categoría se conserva y vuelve a aplicarse cuando desactivas el interruptor principal. No detiene los correos que siempre se envían.
 
-## Consentimiento de marketing y transaccional
+## Correos que siempre se envían
 
-El consentimiento para el correo funciona en dos partes:
+Algunos correos tratan sobre tu propia cuenta, así que ninguna categoría ni el interruptor principal los detienen, y no tienen enlace para darte de baja:
 
-- **El correo de marketing e informativo** es opcional. Puedes desactivarlo por categoría o con el interruptor principal.
-- **El correo transaccional** es necesario para que el servicio funcione. Mensajes como el correo para restablecer la contraseña, el correo que confirma tu dirección y una invitación a un hogar no se pueden cancelar.
+- el correo que confirma tu dirección;
+- el correo para restablecer la contraseña;
+- el correo que avisa de que la exportación de datos que pediste está lista;
+- el aviso de que uno de tus tokens de API caduca en una semana;
+- una invitación a un hogar, enviada a la dirección que invitas.
 
-El consentimiento transaccional se gestiona por separado de las categorías de correo. Incluso con el interruptor principal desactivado, WonderMoney sigue enviando los mensajes necesarios para mantener tu cuenta segura y prestar el servicio.
+Cada uno indica al final por qué lo recibiste.
 
 ## Dónde encontrarlo
 

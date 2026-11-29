@@ -15,6 +15,7 @@ BankSyncAlertPreview.PreviewProps = {
   expiryDate: "16 November",
   reconnectUrl: "https://app.wonder.money/en/settings?tab=connections",
   settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
+  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
 } satisfies BankSyncAlertEmailProps;
 
 export default BankSyncAlertPreview;

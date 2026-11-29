@@ -5,7 +5,6 @@ import {
   Container,
   Head,
   Heading,
-  Hr,
   Html,
   Preview,
   Section,
@@ -14,7 +13,8 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
-import { BrandFooterLine, BrandHeader, resolveBrandName } from "../../src/components/Brand";
+import { BrandHeader, resolveBrandName } from "../../src/components/Brand";
+import { EmailFooter, type EmailFooterContent } from "../../src/components/EmailFooter";
 
 import type { TransactionalEmailLanguage } from "../../src/types";
 
@@ -26,11 +26,11 @@ export interface TransactionalEmailLayoutProps {
   firstName?: string;
   heading: string;
   intro: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   ctaLabel?: string;
   ctaUrl?: string;
-  /** Localized single-line explanation of why the recipient got this email. */
-  footerNote: string;
+  /** The footer: an account email's reason and settings link, or a notification's unsubscribe. */
+  footer: EmailFooterContent;
   /** Instance name shown in the header and footer; defaults to WonderMoney. */
   brandName?: string;
 }
@@ -44,9 +44,9 @@ function greetingFor(language: TransactionalEmailLanguage, firstName?: string): 
 }
 
 /**
- * Brand-consistent layout for TRANSACTIONAL emails (auth, receipts) — no marketing footer,
- * no unsubscribe, no tracking. Shares the WonderMoney visual system with `LifecycleEmailLayout`
- * but is localized (EN/PT/ES/IT) so it can back English auth emails without a Portuguese greeting.
+ * The plain layout: greeting, heading, intro, one button and the template's own content, with no
+ * tracking. Backs the account emails (verification, reset, invite, API token expiry) and the
+ * short notices (bank connection alerts, card reminders); the footer says which it is.
  */
 export function TransactionalEmailLayout({
   language,
@@ -57,7 +57,7 @@ export function TransactionalEmailLayout({
   children,
   ctaLabel,
   ctaUrl,
-  footerNote,
+  footer,
   brandName,
 }: TransactionalEmailLayoutProps) {
   const brand = resolveBrandName(brandName);
@@ -101,18 +101,14 @@ export function TransactionalEmailLayout({
                 </Button>
               ) : null}
 
-              <Section className="mt-[22px] font-sans text-[14px] leading-[22px] text-[#4b5563]">
-                {children}
-              </Section>
+              {children ? (
+                <Section className="mt-[22px] font-sans text-[14px] leading-[22px] text-[#4b5563]">
+                  {children}
+                </Section>
+              ) : null}
             </Section>
 
-            <Section className="px-[20px] pb-[8px] pt-[20px] text-center">
-              <Text className="m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]">
-                {footerNote}
-              </Text>
-              <Hr className="my-[15px] border-[#e5e7eb]" />
-              <BrandFooterLine brandName={brand} />
-            </Section>
+            <EmailFooter brandName={brand} content={footer} language={language} />
           </Container>
         </Body>
       </Tailwind>

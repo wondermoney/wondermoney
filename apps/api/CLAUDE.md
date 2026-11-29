@@ -267,8 +267,11 @@ Every integration is optional and fails closed: unconfigured, its feature report
   when `SMTP_HOST` is, otherwise the log driver writes the whole message, links included, to
   the log. `EMAIL_DRIVER` overrides; `EMAIL_FROM`/`EMAIL_FROM_NAME` set the sender (`RESEND_FROM_*`
   are deprecated fallbacks; don't document them). Every email is a `@wondermoney/react-email` template that owns its copy;
-  the API passes facts and sends the `render*Email` result as is (a lint rule in
-  `eslint.config.ts` fails on email HTML, text or a subject built here). Sends run as pg-boss jobs.
+  the API passes facts and sends the `render*Email` result as is (the `wondermoney/email-from-templates`
+  lint rule, `src/lint/email-from-templates.ts`, fails on email HTML, text or a subject built here).
+  A notification email carries `notificationUnsubscribe` for its own `EmailCategory` (footer link and
+  one-click `List-Unsubscribe`); account emails carry neither. Emails that invite a reply set
+  `SUPPORT_EMAIL` as reply-to, and only offer it when it is set. Sends run as pg-boss jobs.
 - **Mobile push** (`services/push`): off unless `PUSH_ENABLED=true`; sends through the Expo push
   service over HTTP (`expo-push-client.ts`, optional `EXPO_ACCESS_TOKEN`) from the `push-send`
   queue, which also reads Expo's receipts and disables tokens reported as `DeviceNotRegistered`.
