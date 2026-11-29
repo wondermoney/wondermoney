@@ -101,3 +101,21 @@ test("a logged-out visit to first-run setup is let through", async () => {
   assert.equal(await redirectFor("http://localhost:3000/en/setup"), null);
   assert.equal(await redirectFor("http://localhost:3000/pt/setup"), null);
 });
+
+test("an email's unsubscribe link opens its page signed out and signed in", async () => {
+  for (const loggedIn of [false, true]) {
+    assert.equal(
+      await redirectFor("http://localhost:3000/pt/unsubscribe?token=abc.def", { loggedIn }),
+      null,
+    );
+  }
+});
+
+test("only the unsubscribe page itself is open: neighbouring paths still need sign-in", async () => {
+  for (const path of ["/en/unsubscribe-x", "/en/unsubscribe/x"]) {
+    const location = await redirectFor(`http://localhost:3000${path}`);
+    assert.ok(location, path);
+    assert.equal(location.pathname, "/en/auth/login");
+    assert.equal(location.searchParams.get("next"), path);
+  }
+});

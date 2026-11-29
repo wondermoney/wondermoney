@@ -13,7 +13,7 @@ BankRecoveryPreview.PreviewProps = {
   recoveryUrl: "https://app.wonder.money/en/accounts",
   replyEnabled: true,
   settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
-  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
+  unsubscribeUrl: "https://app.wonder.money/en/unsubscribe?token=EXAMPLE",
 } satisfies BankRecoveryEmailProps;
 
 export default BankRecoveryPreview;

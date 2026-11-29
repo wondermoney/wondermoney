@@ -1,0 +1,45 @@
+{
+  "unsubscribe": {
+    "metaTitle": "Cancelar subscrição",
+    "checking": "A verificar este link…",
+    "kinds": {
+      "ACCOUNT_RECOVERY": "emails de recuperação de conta",
+      "BANK_SYNC_ALERTS": "alertas de ligações bancárias",
+      "BUDGET_ALERTS": "alertas de orçamento",
+      "CREDIT_CARD_DUE_REMINDERS": "lembretes de pagamento do cartão",
+      "GROWTH": "dicas e novidades do produto",
+      "MONTHLY_STORY": "a história financeira mensal",
+      "WEEKLY_INSIGHTS": "o resumo semanal"
+    },
+    "confirm": {
+      "title": "Deixar de receber {kinds}?",
+      "titleAll": "Deixar de receber todos os emails opcionais?",
+      "titleGeneric": "Deixar de receber estes emails?",
+      "body": "Vais deixar de receber {kinds}. Os teus outros emails continuam iguais.",
+      "bodyAll": "Vais deixar de receber todos os emails que podes desativar, como alertas, lembretes e resumos. Os emails sobre a tua conta, como a reposição da palavra-passe, continuam a chegar.",
+      "bodyGeneric": "Vais deixar de receber o tipo de email de onde veio este link. Os teus outros emails continuam iguais.",
+      "button": "Cancelar subscrição"
+    },
+    "done": {
+      "title": "Subscrição cancelada",
+      "body": "Já não vais receber {kinds}.",
+      "bodyAll": "Já não vais receber emails opcionais.",
+      "bodyGeneric": "Já não vais receber o tipo de email de onde veio este link."
+    },
+    "settingsHint": "Podes alterar isto a qualquer momento nas <link>definições de notificações</link>.",
+    "error": {
+      "title": "Não foi possível cancelar a subscrição",
+      "body": "Nada foi alterado. Verifica a tua ligação e tenta novamente."
+    },
+    "invalid": {
+      "title": "Este link para cancelar a subscrição já não funciona",
+      "body": "Expirou ou está incompleto. Os links para cancelar a subscrição funcionam durante 30 dias depois do envio do email. Podes desativar qualquer email nas definições de notificações, depois de iniciares sessão.",
+      "settingsLink": "Abrir definições de notificações"
+    },
+    "unavailable": {
+      "title": "Não é possível verificar este link agora",
+      "body": "Nada foi alterado. Tenta novamente daqui a alguns minutos.",
+      "retry": "Tentar novamente"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "unsubscribe": {
+    "metaTitle": "Unsubscribe",
+    "checking": "Checking this link…",
+    "kinds": {
+      "ACCOUNT_RECOVERY": "account recovery emails",
+      "BANK_SYNC_ALERTS": "bank connection alerts",
+      "BUDGET_ALERTS": "budget alerts",
+      "CREDIT_CARD_DUE_REMINDERS": "card payment reminders",
+      "GROWTH": "tips and product news",
+      "MONTHLY_STORY": "the monthly story",
+      "WEEKLY_INSIGHTS": "weekly insights"
+    },
+    "confirm": {
+      "title": "Unsubscribe from {kinds}?",
+      "titleAll": "Unsubscribe from all optional emails?",
+      "titleGeneric": "Unsubscribe from these emails?",
+      "body": "You will no longer get {kinds}. Your other emails stay as they are.",
+      "bodyAll": "You will no longer get any email you can turn off, such as alerts, reminders and summaries. Emails about your account itself, such as a password reset, still arrive.",
+      "bodyGeneric": "You will no longer get the kind of email this link came from. Your other emails stay as they are.",
+      "button": "Unsubscribe"
+    },
+    "done": {
+      "title": "You are unsubscribed",
+      "body": "You will no longer get {kinds}.",
+      "bodyAll": "You will no longer get optional emails.",
+      "bodyGeneric": "You will no longer get the kind of email this link came from."
+    },
+    "settingsHint": "You can change this at any time in your <link>notification settings</link>.",
+    "error": {
+      "title": "Could not unsubscribe",
+      "body": "Nothing has changed. Check your connection and try again."
+    },
+    "invalid": {
+      "title": "This unsubscribe link no longer works",
+      "body": "It has expired or is incomplete. Unsubscribe links work for 30 days after the email is sent. You can still turn off any email in your notification settings once you sign in.",
+      "settingsLink": "Open notification settings"
+    },
+    "unavailable": {
+      "title": "This link cannot be checked right now",
+      "body": "Nothing has changed. Try again in a few minutes.",
+      "retry": "Try again"
+    }
+  }
+}

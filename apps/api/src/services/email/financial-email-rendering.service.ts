@@ -53,7 +53,7 @@ export class FinancialEmailRenderingService {
   async renderBudget(input: { appuserKey: number; facts: BudgetThresholdFact[]; firstName?: string; language: FinancialLanguage; recipient: string }): Promise<RenderedEmailInput> {
     const frontendUrl = FRONTEND_URL;
     const { lang, link, locale } = languagesFor(input.language);
-    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.BUDGET_ALERTS);
+    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.BUDGET_ALERTS, input.language);
     const rendered = await this.budgetRenderer({
       appLocale: link,
       brandName: instanceName(),
@@ -86,7 +86,7 @@ export class FinancialEmailRenderingService {
   async renderMonthlyStory(input: { appuserKey: number; currencyCode: string; facts: MonthlyStoryFacts; firstName?: string; language: FinancialLanguage; monthLabel: string; narrativeSentences: string[]; netWorth: null | { subject: string; tone: 'negative' | 'neutral' | 'positive' }; recipient: string }): Promise<RenderedEmailInput> {
     const frontendUrl = FRONTEND_URL;
     const { lang, link, locale } = languagesFor(input.language);
-    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.MONTHLY_STORY);
+    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.MONTHLY_STORY, input.language);
     // Only surface the budget-pressure panel when there's something worth flagging (over/near) —
     // `within_plan`, like `null`, conveys "nothing to flag" and is treated the same as absent,
     // mirroring renderBudget/BudgetThresholdAlert, which never fires an "on track" alert either.
@@ -133,7 +133,7 @@ export class FinancialEmailRenderingService {
   async renderWeekly(input: { appuserKey: number; currencyCode: string; facts: WeeklyInsightFacts; firstName?: string; language: FinancialLanguage; recipient: string; subjectWeek: { end: Date; start: Date } }): Promise<RenderedEmailInput> {
     const frontendUrl = FRONTEND_URL;
     const { lang, link, locale } = languagesFor(input.language);
-    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.WEEKLY_INSIGHTS);
+    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.WEEKLY_INSIGHTS, input.language);
     const rendered = await this.weeklyRenderer({
       appLocale: link,
       brandName: instanceName(),
@@ -168,7 +168,7 @@ export class FinancialEmailRenderingService {
   async renderMonthlyStoryInsufficient(input: { appuserKey: number; currencyCode?: string; firstName?: string; incomeSubject?: string; language: FinancialLanguage; monthLabel: string; monthsAvailable: number; monthsNeeded: number; reason: 'insufficient_history' | 'zero_activity'; recipient: string; spendingSubject?: string }): Promise<RenderedEmailInput> {
     const frontendUrl = FRONTEND_URL;
     const { lang, link, locale } = languagesFor(input.language);
-    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.MONTHLY_STORY);
+    const unsubscribe = this.unsubscribe(input.appuserKey, EmailCategory.MONTHLY_STORY, input.language);
     const rendered = await this.monthlyStoryRenderer({
       appLocale: link,
       brandName: instanceName(),
@@ -190,8 +190,8 @@ export class FinancialEmailRenderingService {
   }
 
   /** Each financial email unsubscribes from its own kind only: budget alerts, weekly insights or the monthly story. */
-  private unsubscribe(appuserKey: number, category: EmailCategory.BUDGET_ALERTS | EmailCategory.MONTHLY_STORY | EmailCategory.WEEKLY_INSIGHTS) {
-    return notificationUnsubscribe(appuserKey, category, this.optOutService);
+  private unsubscribe(appuserKey: number, category: EmailCategory.BUDGET_ALERTS | EmailCategory.MONTHLY_STORY | EmailCategory.WEEKLY_INSIGHTS, language: FinancialLanguage) {
+    return notificationUnsubscribe(appuserKey, category, language, this.optOutService);
   }
 }
 

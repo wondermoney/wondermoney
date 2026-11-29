@@ -20,7 +20,7 @@ WeeklyInsightsPreview.PreviewProps = {
   ctaUrl: "https://app.wonder.money/en",
   settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
   privacyUrl: "https://docs.wonder.money/en/about/privacy-policy",
-  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
+  unsubscribeUrl: "https://app.wonder.money/en/unsubscribe?token=EXAMPLE",
 } satisfies WeeklyInsightsProps;
 
 export default WeeklyInsightsPreview;

@@ -13,7 +13,8 @@ import type { TransactionalEmailLanguage } from "../types";
  *   carries no unsubscribe link, and the API sends no `List-Unsubscribe` header with it.
  * - `notification`: optional mail with its own switch in the notification settings (budget alerts,
  *   weekly insights, monthly story, bank connection alerts, bank recovery, card reminders). Its
- *   unsubscribe turns off that kind of email only; the API sends the same link as the one-click
+ *   unsubscribe link opens the web app's confirmation page, which turns off that kind of email
+ *   only when its button is pressed; the API sends the same token in the one-click
  *   `List-Unsubscribe` header.
  */
 export type EmailFooterContent =
@@ -30,7 +31,7 @@ export type EmailFooterContent =
       reason: string;
       /** Names the one kind of email the link turns off ("Unsubscribe from budget alerts"). */
       unsubscribeLabel: string;
-      /** Absolute one-click unsubscribe link for this kind of email only. */
+      /** Absolute link to the unsubscribe page for this kind of email only. */
       unsubscribeUrl: string;
       /** Absolute link to the notification settings. */
       settingsUrl: string;

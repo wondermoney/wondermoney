@@ -29,7 +29,7 @@ Retry the connection https://app.wonder.money/en/accounts
 
 You're receiving this because a bank connection you started in WonderMoney didn't finish.
 
-Unsubscribe from account recovery emails https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+Unsubscribe from account recovery emails https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -64,7 +64,7 @@ Tentar novamente https://app.wonder.money/en/accounts
 
 Recebes este email porque uma ligação bancária que começaste na WonderMoney não ficou concluída.
 
-Deixar de receber emails de recuperação de conta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+Deixar de receber emails de recuperação de conta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -99,7 +99,7 @@ Reintentar la conexión https://app.wonder.money/en/accounts
 
 Recibes este correo porque una conexión bancaria que empezaste en WonderMoney no llegó a completarse.
 
-Dejar de recibir correos de recuperación de cuenta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+Dejar de recibir correos de recuperación de cuenta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -134,7 +134,7 @@ Riprova la connessione https://app.wonder.money/en/accounts
 
 Ricevi questa email perché una connessione bancaria che hai avviato su WonderMoney non è stata completata.
 
-Annulla l'iscrizione alle email per il ripristino dei conti https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+Annulla l'iscrizione alle email per il ripristino dei conti https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

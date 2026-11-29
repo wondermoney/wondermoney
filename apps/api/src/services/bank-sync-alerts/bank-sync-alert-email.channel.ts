@@ -37,7 +37,7 @@ export function createBankSyncAlertEmailChannel(dependencies: EmailChannelDepend
         ? new Intl.DateTimeFormat(INTL_LOCALE[lang], { day: 'numeric', month: 'long', timeZone: FINANCIAL_EMAIL_TIME_ZONE }).format(value)
         : undefined);
       const app = trimSlash(FRONTEND_URL);
-      const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.BANK_SYNC_ALERTS, optOut);
+      const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.BANK_SYNC_ALERTS, message.recipient.language, optOut);
       const rendered = await renderBankSyncAlertEmail({
         bankName: message.bankName,
         brandName: instanceName(),

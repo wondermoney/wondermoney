@@ -183,7 +183,7 @@ export interface CreditCardDueReminderEmailProps {
   settingsUrl: string;
   /** Absolute link to the card's statements. */
   statementUrl: string;
-  /** Absolute one-click unsubscribe link for card payment reminders only (also sent as List-Unsubscribe). */
+  /** Absolute link to the unsubscribe page for card payment reminders only (its token is also sent as List-Unsubscribe). */
   unsubscribeUrl: string;
 }
 
@@ -204,7 +204,7 @@ export interface BankSyncAlertEmailProps {
   reconnectUrl: string;
   /** Absolute link to the notification settings. */
   settingsUrl: string;
-  /** Absolute one-click unsubscribe link for bank connection alerts only (also sent as List-Unsubscribe). */
+  /** Absolute link to the unsubscribe page for bank connection alerts only (its token is also sent as List-Unsubscribe). */
   unsubscribeUrl: string;
 }
 
@@ -277,7 +277,7 @@ export interface BankRecoveryEmailProps {
   replyEnabled?: boolean;
   /** Absolute link to the notification settings. */
   settingsUrl: string;
-  /** Absolute one-click unsubscribe link for account recovery emails only (also sent as List-Unsubscribe). */
+  /** Absolute link to the unsubscribe page for account recovery emails only (its token is also sent as List-Unsubscribe). */
   unsubscribeUrl: string;
 }
 

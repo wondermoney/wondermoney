@@ -1,0 +1,45 @@
+{
+  "unsubscribe": {
+    "metaTitle": "Darse de baja",
+    "checking": "Comprobando este enlace…",
+    "kinds": {
+      "ACCOUNT_RECOVERY": "correos de recuperación de cuenta",
+      "BANK_SYNC_ALERTS": "alertas de conexiones bancarias",
+      "BUDGET_ALERTS": "alertas de presupuesto",
+      "CREDIT_CARD_DUE_REMINDERS": "recordatorios de pago de la tarjeta",
+      "GROWTH": "consejos y novedades del producto",
+      "MONTHLY_STORY": "el resumen mensual",
+      "WEEKLY_INSIGHTS": "el resumen semanal"
+    },
+    "confirm": {
+      "title": "¿Dejar de recibir {kinds}?",
+      "titleAll": "¿Dejar de recibir todos los correos opcionales?",
+      "titleGeneric": "¿Dejar de recibir estos correos?",
+      "body": "Dejarás de recibir {kinds}. El resto de tus correos no cambia.",
+      "bodyAll": "Dejarás de recibir todos los correos que puedes desactivar, como alertas, recordatorios y resúmenes. Los correos sobre tu cuenta, como el restablecimiento de la contraseña, seguirán llegando.",
+      "bodyGeneric": "Dejarás de recibir el tipo de correo del que viene este enlace. El resto de tus correos no cambia.",
+      "button": "Darse de baja"
+    },
+    "done": {
+      "title": "Te has dado de baja",
+      "body": "Ya no recibirás {kinds}.",
+      "bodyAll": "Ya no recibirás correos opcionales.",
+      "bodyGeneric": "Ya no recibirás el tipo de correo del que viene este enlace."
+    },
+    "settingsHint": "Puedes cambiarlo cuando quieras en los <link>ajustes de notificaciones</link>.",
+    "error": {
+      "title": "No se pudo completar la baja",
+      "body": "No ha cambiado nada. Comprueba tu conexión e inténtalo de nuevo."
+    },
+    "invalid": {
+      "title": "Este enlace para darse de baja ya no funciona",
+      "body": "Ha caducado o está incompleto. Los enlaces para darse de baja funcionan durante 30 días después de enviar el correo. Puedes desactivar cualquier correo en los ajustes de notificaciones después de iniciar sesión.",
+      "settingsLink": "Abrir ajustes de notificaciones"
+    },
+    "unavailable": {
+      "title": "No se puede comprobar este enlace ahora",
+      "body": "No ha cambiado nada. Inténtalo de nuevo en unos minutos.",
+      "retry": "Intentar de nuevo"
+    }
+  }
+}

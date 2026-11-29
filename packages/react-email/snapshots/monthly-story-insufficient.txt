@@ -29,7 +29,7 @@ See your reports https://app.wonder.money/en/reports?utm_source=mailjet&utm_medi
 
 You're receiving this because you turned on the monthly money story in WonderMoney.
 
-Unsubscribe from the monthly story https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Unsubscribe from the monthly story https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -64,7 +64,7 @@ Ver os teus relatórios https://app.wonder.money/en/reports?utm_source=mailjet&u
 
 Recebeste este email porque ativaste a história financeira mensal na WonderMoney.
 
-Deixar de receber a história financeira mensal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+Deixar de receber a história financeira mensal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -99,7 +99,7 @@ Ver tus informes https://app.wonder.money/en/reports?utm_source=mailjet&utm_medi
 
 Recibes este correo porque activaste el resumen mensual en WonderMoney.
 
-Dejar de recibir el resumen mensual https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+Dejar de recibir el resumen mensual https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -134,7 +134,7 @@ Vedi i tuoi report https://app.wonder.money/en/reports?utm_source=mailjet&utm_me
 
 Ricevi questa email perché hai attivato la storia finanziaria mensile su WonderMoney.
 
-Annulla l'iscrizione alla storia finanziaria mensile https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Annulla l'iscrizione alla storia finanziaria mensile https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 

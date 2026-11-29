@@ -18,7 +18,7 @@ import { loadDotenv } from '@config/load-dotenv';
 import { SupportedLanguages } from '@entity/Appuser';
 import { formatAddress } from '@service/email/email-address';
 import { type EmailOutcome, emailSender, resolveEmailDriver, sendWithTransport, supportInbox } from '@service/email/email-transport';
-import { oneClickUnsubscribeHeaders } from '@service/email/notification-unsubscribe';
+import type { NotificationUnsubscribe } from '@service/email/notification-unsubscribe';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 import logger from '@utils/logger';
@@ -168,10 +168,10 @@ export interface BankRecoveryEmailInput {
   signal?: AbortSignal;
   templateVersion: string;
   /**
-   * Unsubscribe link for account recovery emails only (`notificationUnsubscribe` with
-   * `EmailCategory.ACCOUNT_RECOVERY`): the footer shows it and the one-click `List-Unsubscribe` carries it.
+   * The unsubscribe for account recovery emails only (`notificationUnsubscribe` with
+   * `EmailCategory.ACCOUNT_RECOVERY`): the footer shows its link and the headers carry its one-click POST.
    */
-  unsubscribeUrl: string;
+  unsubscribe: NotificationUnsubscribe;
 }
 
 export type BankRecoveryEmailOutcome =
@@ -348,7 +348,7 @@ export async function sendBankRecoveryEmail(
       recoveryUrl: input.recoveryUrl,
       replyEnabled: Boolean(inbox),
       settingsUrl: notificationSettingsUrl(input.language),
-      unsubscribeUrl: input.unsubscribeUrl,
+      unsubscribeUrl: input.unsubscribe.url,
     });
   } catch {
     return { code: 'local_provider_setup_failed', status: 'pre_acceptance_retryable' };
@@ -356,7 +356,7 @@ export async function sendBankRecoveryEmail(
   const sender = emailSender();
   const payload: CreateEmailOptions = {
     from: formatAddress(sender.email, sender.name),
-    headers: oneClickUnsubscribeHeaders(input.unsubscribeUrl),
+    headers: input.unsubscribe.headers,
     html: rendered.html,
     ...(inbox ? { replyTo: inbox } : {}),
     subject: rendered.subject,

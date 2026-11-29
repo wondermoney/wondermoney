@@ -3,6 +3,12 @@ import type * as Sentry from "@sentry/nextjs";
 type DataCollection = NonNullable<Parameters<typeof Sentry.init>[0]["dataCollection"]>;
 
 /**
+ * The query parameters a URL sent to Sentry may keep: paging and ordering only. Links can carry
+ * an invite, unsubscribe or reset token, or a bank's callback code, in their query string.
+ */
+export const SENTRY_URL_QUERY_PARAMS = ["page", "limit", "offset", "sort", "order", "direction"] as const;
+
+/**
  * What a Sentry event from the web app may carry. Every web init —
  * browser (`sentry-client.ts`), server and edge — passes this object, because
  * Sentry 11 collects everything by default when `dataCollection` is left unset:
@@ -27,7 +33,7 @@ export const SENTRY_DATA_COLLECTION: DataCollection = {
     response: { allow: ["content-type", "content-length"] },
   },
   httpBodies: [],
-  urlQueryParams: { allow: ["page", "limit", "offset", "sort", "order", "direction"] },
+  urlQueryParams: { allow: [...SENTRY_URL_QUERY_PARAMS] },
   graphQL: { document: false, variables: false },
   genAI: { inputs: false, outputs: false },
   databaseQueryData: false,

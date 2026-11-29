@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import { resolveFeatureScreen } from "./feature-screen";
 
-/** Routes walked from the app that are deliberately not counted. */
-const NOT_COUNTED = new Set(["/admin/bank-sync", "/sample-rest"]);
+/**
+ * Routes walked from the app that are deliberately not counted. An email's unsubscribe page is
+ * mostly opened signed out, and its address holds the link's token.
+ */
+const NOT_COUNTED = new Set(["/admin/bank-sync", "/sample-rest", "/unsubscribe"]);
 
 /**
  * Every `page.tsx` under `app/[locale]`, as the pathname `usePathname` reports for it: route
