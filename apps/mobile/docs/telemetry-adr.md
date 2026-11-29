@@ -56,8 +56,9 @@ the old names and what replaced them.
 never existed. A failed sync's "Import a statement" opens the transaction import, which sends the
 import funnel above, and the `bank_statement_import` screen identifier is retired.
 
-**Record (2026-11-29, #784), pending the maintainer's decision on #784:** user-level
-identification, on decision 3's terms: the account's distinct id alone (the API's external id, the same id the
+**Record (2026-11-29, #784), maintainer decision on 2026-11-29: on by default, the person can
+turn it off (the analytics objection in settings):** user-level identification, on decision 3's
+terms: the account's distinct id alone (the API's external id, the same id the
 server's service events carry), never an email, a name or person properties. The app reads it
 from `GET /v1/user/me/service-analytics` (`distinctId`), which gives none after the person
 objects to service analytics and none for the demo account, and identifies with it while signed
