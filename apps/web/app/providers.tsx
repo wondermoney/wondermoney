@@ -11,6 +11,7 @@ import { PostHogProvider } from "posthog-js/react";
 import { Toaster } from "sonner";
 
 import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
+import { AnalyticsIdentity } from "@/components/analytics/AnalyticsIdentity";
 import { AnalyticsInit } from "@/components/analytics/AnalyticsInit";
 import { SignupCompletionTracker } from "@/components/analytics/SignupCompletionTracker";
 import { HouseholdReadOnlyNotifier } from "@/components/household/HouseholdReadOnlyNotifier";
@@ -36,6 +37,7 @@ export function Providers(props: { children: React.ReactNode }) {
       <PostHogProvider client={posthog}>
         <AuthUserProvider>
           <AnalyticsInit />
+          <AnalyticsIdentity />
           <SignupCompletionTracker
             analyticsEnabled={isAnalyticsEnabled() && consent === "granted"}
           />

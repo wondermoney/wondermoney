@@ -28,6 +28,7 @@ import {
   scheduleAnalyticsOutboxJob,
 } from '@app/jobs/analytics-outbox.queue';
 import { handleAnalyticsOutboxJob } from '@app/jobs/analytics-outbox.worker';
+import { ANALYTICS_VISITOR_ALIAS_QUEUE, ensureAnalyticsVisitorAliasQueue } from '@app/jobs/analytics-visitor-alias.queue';
 import {
   API_TOKEN_EXPIRY_CRON,
   API_TOKEN_EXPIRY_QUEUE,
@@ -354,6 +355,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureAccountAutoSyncScheduleQueue(boss);
     await ensureAccountAutoSyncRequisitionQueue(boss);
     await ensureAnalyticsOutboxQueue(boss);
+    await ensureAnalyticsVisitorAliasQueue(boss);
     await ensureBackgroundOperationRecoveryQueue(boss);
     await ensureAssetPriceRefreshQueue(boss);
     await ensureDemoDataRefreshQueue(boss);
@@ -785,6 +787,10 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await boss.work(PUSH_SEND_QUEUE, workJobs<Job<unknown>>(PUSH_SEND_QUEUE, async (job) => {
       const { handlePushSendJob } = await import('@app/jobs/push-send.worker');
       await runInRequestContext(() => handlePushSendJob(job, { enqueue, logger: log }));
+    }));
+    await boss.work(ANALYTICS_VISITOR_ALIAS_QUEUE, workJobs<Job<unknown>>(ANALYTICS_VISITOR_ALIAS_QUEUE, async (job) => {
+      const { handleAnalyticsVisitorAliasJob } = await import('@app/jobs/analytics-visitor-alias.worker');
+      await runInRequestContext(() => handleAnalyticsVisitorAliasJob(job, { logger: log }));
     }));
     await boss.work(CREDIT_CARD_DUE_REMINDER_QUEUE, workCronJobs<Job<unknown>>(
       CREDIT_CARD_DUE_REMINDER_QUEUE,

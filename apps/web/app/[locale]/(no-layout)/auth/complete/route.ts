@@ -1,7 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 import { NextRequest, NextResponse } from "next/server";
 
-import { LANDING_SOURCE_PARAM, REFERRER_CLASS_PARAM } from "@/lib/analytics/landing-source";
+import {
+  LANDING_SOURCE_PARAM,
+  LANDING_VISITOR_PARAM,
+  REFERRER_CLASS_PARAM,
+} from "@/lib/analytics/landing-source";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
 import { getServerApiUrl } from "@/lib/api/server-api-url";
@@ -106,6 +110,9 @@ async function completeAuth(request: NextRequest) {
   // known class.
   const referrerClass =
     request.nextUrl.searchParams.get(REFERRER_CLASS_PARAM) || undefined;
+  // The website visitor's PostHog id, under the same consent; the API links it to a new account.
+  const landingVisitorId =
+    request.nextUrl.searchParams.get(LANDING_VISITOR_PARAM) || undefined;
 
   let session: BetterAuthSession | null;
   try {
@@ -129,7 +136,7 @@ async function completeAuth(request: NextRequest) {
   try {
     const { data: callbackResult } = await api.post<AuthCallbackResponse>(
       "/v1/auth/callback",
-      { inviteToken, landingSource, locale, referrerClass },
+      { inviteToken, landingSource, landingVisitorId, locale, referrerClass },
       {
         baseURL: getServerApiUrl(),
         // The API refuses a cookie-authenticated POST without an allowed

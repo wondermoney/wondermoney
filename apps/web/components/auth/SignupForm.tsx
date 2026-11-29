@@ -24,9 +24,11 @@ import {
 import {
   captureSignupFunnelEvent,
   getConsentedLandingSource,
+  getConsentedLandingVisitorId,
   getConsentedReferrerClass,
   getSignupFailureCategory,
   LANDING_SOURCE_PARAM,
+  LANDING_VISITOR_PARAM,
   REFERRER_CLASS_PARAM,
   SIGNUP_FUNNEL_EVENTS,
 } from "@/lib/utils/analytics";
@@ -182,10 +184,13 @@ export default function SignupForm({
       {
         inviteToken: values.inviteToken || undefined,
         landingSource: getConsentedLandingSource(searchParams),
+        landingVisitorId: getConsentedLandingVisitorId(searchParams),
         locale,
         referrerClass: getConsentedReferrerClass(searchParams),
       },
       "signup_form",
+      null,
+      { accountId: data.user.id },
     );
 
     if (!completed.ok) {
@@ -205,7 +210,8 @@ export default function SignupForm({
   };
 
   const signUpWithGoogle = async () => {
-    // `/auth/complete` hands the landing source and referrer class to the API with the signup.
+    // `/auth/complete` hands the landing source, referrer class and website visitor id to the
+    // API with the signup.
     const callbackURL = new URL(getCallbackURL(locale));
     const landingSource = getConsentedLandingSource(searchParams);
     if (landingSource) {
@@ -214,6 +220,10 @@ export default function SignupForm({
     const referrerClass = getConsentedReferrerClass(searchParams);
     if (referrerClass) {
       callbackURL.searchParams.set(REFERRER_CLASS_PARAM, referrerClass);
+    }
+    const landingVisitorId = getConsentedLandingVisitorId(searchParams);
+    if (landingVisitorId) {
+      callbackURL.searchParams.set(LANDING_VISITOR_PARAM, landingVisitorId);
     }
     const { error } = await authClient.signIn.social({
       provider: "google",

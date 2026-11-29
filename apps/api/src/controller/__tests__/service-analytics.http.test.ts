@@ -9,7 +9,7 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 import { addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
-import { Appuser } from '@entity/Appuser';
+import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import userRoutes from '@route/user';
 
@@ -28,23 +28,46 @@ describe('/v1/user/me/service-analytics', () => {
     vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
     const owner = await seedHousehold(db.em());
 
-    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body).toEqual({ available: true, enabled: true });
+    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body).toEqual({ available: true, distinctId: owner.appuser.externalUserId, enabled: true });
 
     const objected = await http.as(owner.appuser).put('/v1/user/me/service-analytics').send({ enabled: false });
     expect(objected.status).toBe(200);
-    expect(objected.body).toEqual({ available: true, enabled: false });
+    expect(objected.body).toEqual({ available: true, distinctId: null, enabled: false });
     const stored = await db.em().fork().findOneOrFail(Appuser, { appuserKey: owner.appuser.appuserKey });
     expect(stored.analyticsObjectedAt).toBeInstanceOf(Date);
 
     const allowed = await http.as(owner.appuser).put('/v1/user/me/service-analytics').send({ enabled: true });
-    expect(allowed.body).toEqual({ available: true, enabled: true });
+    expect(allowed.body).toEqual({ available: true, distinctId: owner.appuser.externalUserId, enabled: true });
     expect((await db.em().fork().findOneOrFail(Appuser, { appuserKey: owner.appuser.appuserKey })).analyticsObjectedAt).toBeNull();
   });
 
   it('says when this server records no service analytics at all', async () => {
     const owner = await seedHousehold(db.em());
 
-    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body).toEqual({ available: false, enabled: true });
+    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body).toEqual({ available: false, distinctId: owner.appuser.externalUserId, enabled: true });
+  });
+
+  /*
+   * `distinctId` is what the web and mobile apps identify the person with in PostHog: the account's
+   * own id, the one its service events carry. Never someone else's, and none at all once the person
+   * objected or for the demo account that every visitor shares.
+   */
+  it("names only the caller's own analytics id, and none after an objection or for the demo", async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    const owner = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), owner, { role: HouseholdRole.MEMBER });
+
+    expect((await http.as(partner).get('/v1/user/me/service-analytics')).body.distinctId).toBe(partner.externalUserId);
+
+    await http.as(partner).put('/v1/user/me/service-analytics').send({ enabled: false });
+    expect((await http.as(partner).get('/v1/user/me/service-analytics')).body.distinctId).toBeNull();
+    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body.distinctId).toBe(owner.appuser.externalUserId);
+
+    const em = db.em().fork();
+    const stored = await em.findOneOrFail(Appuser, { appuserKey: owner.appuser.appuserKey });
+    stored.accountType = AppuserAccountType.DEMO;
+    await em.flush();
+    expect((await http.as(stored).get('/v1/user/me/service-analytics')).body.distinctId).toBeNull();
   });
 
   it("changes only the caller's own choice, and a viewer may make it", async () => {

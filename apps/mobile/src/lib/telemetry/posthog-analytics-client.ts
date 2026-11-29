@@ -15,8 +15,13 @@ import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
  *   answers, neither of which is approved.
  * - feature flags would add `$feature_flag_called` events and per-launch
  *   requests for a capability this app does not use.
- * - `personProfiles: 'never'` makes user-level identification structurally
- *   impossible, matching the ADR's "no `identify()` carrying PII" decision.
+ * - `personProfiles: 'identified_only'`: a person profile exists only once the
+ *   app identifies the signed-in person with their account's distinct id
+ *   (`analytics.ts`, `setIdentity`), never with person properties, so the ADR's
+ *   "no `identify()` carrying PII" holds (record of 2026-11-29). Everyone else
+ *   stays anonymous.
+ * - `persistence: 'memory'`: nothing about the identity outlives the process, so
+ *   a launch is anonymous until the server confirms the person has not objected.
  *
  * Autocapture (touches and screen views) is only wired up by `PostHogProvider`,
  * which this app deliberately does not mount — screen views come from the closed
@@ -37,12 +42,19 @@ export function createPostHogAnalyticsClient(
     disableRemoteFeatureFlags: true,
     preloadFeatureFlags: false,
     sendFeatureFlagEvent: false,
-    personProfiles: 'never',
+    personProfiles: 'identified_only',
+    persistence: 'memory',
   })
 
   return Object.freeze({
     capture: (event, properties) => {
       posthog.capture(event, properties)
+    },
+    identify: (distinctId) => {
+      posthog.identify(distinctId)
+    },
+    reset: () => {
+      posthog.reset()
     },
   })
 }

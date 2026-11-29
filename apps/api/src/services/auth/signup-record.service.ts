@@ -2,8 +2,10 @@ import type { AnalyticsReferrerClass } from '@wondermoney/shared';
 import { z } from 'zod';
 
 import { DI } from '@app/database/di';
+import type { AnalyticsVisitorAliasPayload } from '@app/jobs/analytics-visitor-alias.queue';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
+import { LANDING_VISITOR_ID_PATTERN } from '@service/analytics/analytics-ids';
 import { analyticsOutboxRowProperties, isAnalyticsOutboxEnabled } from '@service/analytics/analytics-outbox.service';
 import { analyticsSignInMethod } from '@service/analytics/service-events.service';
 import { claimFirstAccount } from '@service/auth/instance-admin.service';
@@ -25,6 +27,8 @@ export type SignupRecordInput = Readonly<{
   firstName?: string;
   /** The landing tool or list route id the signup came from, sent only with analytics consent. */
   landingSource?: string;
+  /** The website visitor's PostHog id, sent only with analytics consent on the website and the app. */
+  landingVisitorId?: string;
   language?: SupportedLanguages;
   lastName?: string;
   method: string;
@@ -35,6 +39,11 @@ export type SignupRecordInput = Readonly<{
 export type SignupRecordResult = Readonly<{
   appuser: Appuser;
   created: boolean;
+  /**
+   * The PostHog link from the website visit to the new account, for the caller to queue
+   * (`enqueueAnalyticsVisitorAlias`): only for an account this call created, with delivery on.
+   */
+  visitorAlias?: AnalyticsVisitorAliasPayload;
 }>;
 
 /**
@@ -47,7 +56,9 @@ export type SignupRecordResult = Readonly<{
  * The `signup` analytics event commits in the same transaction, so it exists exactly when the
  * appuser does (and only while analytics delivery is on). It carries no email or name; its
  * `landing_source` is the landing page the signup came from and `referrer_class` where the visitor
- * came to the website from, each only when the visitor consented.
+ * came to the website from, each only when the visitor consented. A website visitor id sent with a
+ * new signup comes back as `visitorAlias`, so the visit and the account become one person in
+ * PostHog; a replayed signup links nothing.
  */
 export async function recordSignup(input: SignupRecordInput): Promise<SignupRecordResult> {
   const externalUserId = externalUserIdSchema.parse(input.externalUserId);
@@ -89,7 +100,7 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
       }
       await em.flush();
 
-      return { appuser, created: true };
+      return { appuser, created: true, visitorAlias: visitorAliasFor(externalUserId, input.landingVisitorId) };
     });
   } catch (error) {
     const uniqueViolation = z.object({ code: z.literal(ERROR.DB.DUPLICATE_RECORD_CODE) }).safeParse(error);
@@ -99,6 +110,12 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
     if (!winner) throw error;
     return { appuser: winner, created: false };
   }
+}
+
+function visitorAliasFor(externalUserId: string, landingVisitorId: string | undefined): AnalyticsVisitorAliasPayload | undefined {
+  if (!isAnalyticsOutboxEnabled() || !landingVisitorId) return undefined;
+  if (!LANDING_VISITOR_ID_PATTERN.test(landingVisitorId) || landingVisitorId === externalUserId) return undefined;
+  return { alias: landingVisitorId, distinctId: externalUserId };
 }
 
 /**

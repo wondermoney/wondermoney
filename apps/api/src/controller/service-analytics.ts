@@ -2,8 +2,9 @@ import type { Request, Response } from 'express';
 
 import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
+import { type Appuser, AppuserAccountType } from '@entity/Appuser';
 import { authedUser } from '@middleware/authed-context';
-import { isAnalyticsOutboxEnabled } from '@service/analytics/analytics-outbox.service';
+import { isAnalyticsOutboxEnabled, isCanonicalExternalUserId } from '@service/analytics/analytics-outbox.service';
 import { putServiceAnalyticsSchema } from '@validators/service-analytics';
 
 /**
@@ -11,9 +12,21 @@ import { putServiceAnalyticsSchema } from '@validators/service-analytics';
  * legitimate interest (`packages/shared/lib/analytics/README.md`). `available` says whether this
  * server records any at all (`ANALYTICS_OUTBOX_MODE=live`), so a client shows the switch only
  * where it does something; `enabled` is false once the person has objected.
+ *
+ * `distinctId` is the id the web and mobile apps identify the person with in their own analytics,
+ * so their usage events and the service events are one person: the account's external id, which
+ * every service event carries. It is null once the person has objected, for the shared demo
+ * account, and for an account with no canonical id; the apps then stay anonymous.
  */
-function serviceAnalyticsView(appuser: { analyticsObjectedAt?: Date | null }) {
-  return { available: isAnalyticsOutboxEnabled(), enabled: !appuser.analyticsObjectedAt };
+function serviceAnalyticsView(appuser: Pick<Appuser, 'accountType' | 'analyticsObjectedAt' | 'externalUserId'>) {
+  const identifiable = !appuser.analyticsObjectedAt
+    && appuser.accountType !== AppuserAccountType.DEMO
+    && isCanonicalExternalUserId(appuser.externalUserId);
+  return {
+    available: isAnalyticsOutboxEnabled(),
+    distinctId: identifiable ? appuser.externalUserId : null,
+    enabled: !appuser.analyticsObjectedAt,
+  };
 }
 
 /** `GET /v1/user/me/service-analytics` */

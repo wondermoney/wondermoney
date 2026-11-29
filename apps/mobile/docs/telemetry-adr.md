@@ -56,6 +56,16 @@ the old names and what replaced them.
 never existed. A failed sync's "Import a statement" opens the transaction import, which sends the
 import funnel above, and the `bank_statement_import` screen identifier is retired.
 
+**Record (2026-11-29, #784), by owner decision:** user-level identification is approved, on
+decision 3's terms: the account's distinct id alone (the API's external id, the same id the
+server's service events carry), never an email, a name or person properties. The app reads it
+from `GET /v1/user/me/service-analytics` (`distinctId`), which gives none after the person
+objects to service analytics and none for the demo account, and identifies with it while signed
+in (`src/features/preferences/use-analytics-identity.ts`); it resets on sign-out and on an
+objection. `analytics.ts` exposes it as one call, `setIdentity`, which takes nothing but a
+canonical UUID. The client now uses `personProfiles: 'identified_only'` and `persistence:
+'memory'`, so no identity outlives the process. The event and property allowlist is unchanged.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

@@ -43,6 +43,8 @@ event. The account never holds any of them.
 | Use | website | `tool_used` (tools), `curated_list_viewed` and `curated_list_entry_click` (lists) | site **Analytics** |
 | Next step | website | `cta_click` (`cta_position` `cta_banner` or `tool_result`) | site **Analytics** |
 | Signup | API outbox | `signup` with `landing_source` and `referrer_class` | site **and** app analytics |
+| Visitor to account | API, `analytics.visitor-alias` job | PostHog `alias`: the website visitor's id joins the new account's person | site **and** app analytics, no objection |
+| Onboarding, screens | web and mobile | usage events, identified with the account's distinct id | app analytics (web) and no objection |
 | Activation | API outbox | `first_budget_created`, `first_goal_created` | none: service events (keyed to the signup) |
 
 - **Website** (`apps/landing/src/lib/landingSource.ts`, `posthog.ts`, `curatedListTracking.ts`).
@@ -69,10 +71,35 @@ event. The account never holds any of them.
   window, so they don't reach it. Like every outbox event, they exist only with
   `ANALYTICS_OUTBOX_MODE=live`, so a self-hosted server records none of this.
 
-The app's PostHog keeps no identity across visits (memory persistence, no person profiles), so
-the website's anonymous visitor and the new account are never joined as one person. The route
-id is the join: the site's events are counted per id, and the account's events per the id on
-its `signup` event.
+## One person from the first visit
+
+The visitor and the account are one PostHog person, so a funnel can run from a website page
+view to activation:
+
+- **Website** (`landingSource.ts`, `posthog.ts`). With the site's Analytics consent, a followed
+  signup link also gets `?landing_visitor=<id>`: posthog-js's anonymous id for this browser
+  (`getPostHogVisitorId`, a UUID version 7). No id exists without consent: PostHog is not loaded.
+- **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards it as
+  `landingVisitorId`, under the app's own opt-in, like the landing source.
+- **API** (`validators/auth.ts`, `signup-record.service.ts`, `jobs/analytics-visitor-alias.*`).
+  A value that is not a UUID version 7 is dropped (an account id is version 4, so a link can
+  never merge two accounts). Only a signup that created the account, with
+  `ANALYTICS_OUTBOX_MODE=live`, queues one `analytics.visitor-alias` job; the worker checks again
+  that the account exists, is not the demo and has not objected, then calls PostHog's `alias`
+  (the account's distinct id, the visitor's id as the alias). The id is never stored on the
+  account.
+- **Identify** (`apps/web/lib/analytics/identity.ts`, `components/analytics/AnalyticsIdentity.tsx`;
+  `apps/mobile/src/features/preferences/use-analytics-identity.ts`). Once a session exists, web
+  and mobile identify with the account's distinct id, which `GET /v1/user/me/service-analytics`
+  returns as `distinctId` (null after an objection and for the demo), and reset on sign-out, an
+  objection or (web) a withdrawn opt-in. Web needs its analytics opt-in; mobile has no opt-in of
+  its own, so there the objection is the switch. Neither keeps the identity across launches
+  (memory persistence), so each launch is anonymous until the server answers, and neither sets
+  person properties (web's `before_send` drops `$set` and `$set_once`). An email signup also
+  identifies just before its page navigates, so the signup page's own events join the person.
+
+Signups that come without both consents keep only what the table above says: the route id and
+the class on the `signup` event when they are there, and no link to the visit.
 
 ## Signups from AI assistants
 
@@ -110,8 +137,9 @@ share of new users who decline the app's opt-in.
 - A new tool or list needs nothing: its route id flows from the page archetype.
 - A new signup path in the app (another sign-in provider, a page other than `/auth/signup`)
   forwards `getConsentedLandingSource(searchParams)` the same way `SignupForm.tsx` does.
-- Keep the route id and the referrer class the only things the link carries: no visitor data,
-  no free text, never the referrer or a campaign value. The API's `LANDING_SOURCE_PATTERN` and the
+- Keep the route id, the referrer class and the visitor's PostHog id the only things the link
+  carries: no other visitor data, no free text, never the referrer or a campaign value (the
+  campaign parameters reach the person through the website's own page views once it is linked). The API's `LANDING_SOURCE_PATTERN` and the
   web's copy of it must stay in step; the referrer classes are the catalogue's
   `ANALYTICS_REFERRER_CLASSES`, which the API and the web import and the website copies
   (`REFERRER_CLASSES`).

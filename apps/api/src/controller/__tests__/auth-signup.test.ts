@@ -121,6 +121,27 @@ describe('auth callback signup', () => {
     expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingSource: 'toolMortgage', referrerClass: 'ai_assistant' }));
   });
 
+  it('queues the link from the website visit to the new account, and nothing for a signup without one', async () => {
+    const visitorAlias = { alias: '019d5d0b-d629-73b4-a00a-901f7c2392e9', distinctId: externalUserId };
+    const request = (send: ReturnType<typeof vi.fn>) => ({
+      authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } },
+      enqueue: { send, sendAfter: vi.fn() },
+    }) as unknown as Parameters<typeof authCallback>[0];
+    mocked.zParse.mockResolvedValue({ body: { landingVisitorId: visitorAlias.alias, locale: 'en' } });
+    mocked.recordSignup.mockResolvedValue({ appuser, created: true, visitorAlias });
+    const linked = vi.fn().mockResolvedValue('job');
+
+    await authCallback(request(linked), makeResponse());
+
+    expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingVisitorId: visitorAlias.alias }));
+    expect(linked).toHaveBeenCalledWith('analytics.visitor-alias', visitorAlias);
+
+    mocked.recordSignup.mockResolvedValue({ appuser, created: true });
+    const unlinked = vi.fn().mockResolvedValue('job');
+    await authCallback(request(unlinked), makeResponse());
+    expect(unlinked).not.toHaveBeenCalled();
+  });
+
   describe('with admin groups set on the identity provider', () => {
     beforeEach(() => {
       vi.stubEnv('OIDC_ISSUER', 'https://id.example.com');

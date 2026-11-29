@@ -1,6 +1,7 @@
 import { type Request, type Response } from 'express';
 
 import { DI } from '@app/app';
+import { enqueueAnalyticsVisitorAlias } from '@app/jobs/analytics-visitor-alias.queue';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import { analyticsSignInMethod, loginEventId, recordServiceEvent } from '@service/analytics/service-events.service';
 import { isAppError, provisionHomeTenant } from '@service/auth/auth-callback.service';
@@ -106,7 +107,7 @@ export async function authCallback(req: Request, res: Response) {
     const validatedInvite = body.inviteToken ? await validateInviteForEmail(DI.em, body.inviteToken, email) : null;
 
     const [firstName, lastName] = fullName ? fullName.split(' ') : [undefined, undefined];
-    const { appuser: appUser, created: signupCreated } = await recordSignup({
+    const { appuser: appUser, created: signupCreated, visitorAlias } = await recordSignup({
       // With OIDC_ADMIN_GROUPS, the identity provider's groups at sign-in (services/auth/oidc.ts),
       // kept in step at every later OIDC sign-in; without, null: the first account on the instance
       // is its admin (instance-admin.service.ts).
@@ -115,12 +116,14 @@ export async function authCallback(req: Request, res: Response) {
       externalUserId,
       firstName: firstName ?? email.split('@')[0],
       landingSource: body.landingSource,
+      landingVisitorId: body.landingVisitorId,
       language: mapRouteLocaleToEmailLanguage(body.locale),
       lastName,
       method,
       referrerClass: body.referrerClass,
     });
     committedSignupAppuserKey = appUser.appuserKey;
+    if (visitorAlias) fireAndForget(enqueueAnalyticsVisitorAlias(visitorAlias, { enqueue: req.enqueue }), { task: 'analyticsVisitorAlias' });
 
     if (validatedInvite) {
       // Household member: join the owner's tenant as a member, so skip creating a

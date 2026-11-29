@@ -1,5 +1,6 @@
 "use client";
 
+import { identifyNewAccount } from "@/lib/analytics/identify-new-account";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
 import { authClient } from "@/lib/auth/client";
@@ -17,6 +18,8 @@ export type AuthCallbackBody = {
   readonly inviteToken?: string;
   /** The website page the signup came from (`lib/analytics/landing-source.ts`), only with consent. */
   readonly landingSource?: string;
+  /** The website visitor's PostHog id (`landing-source.ts`), only with consent; linked to a new account. */
+  readonly landingVisitorId?: string;
   readonly locale?: string;
   /** Where the visitor came to the website from, a coarse class (`landing-source.ts`), only with consent. */
   readonly referrerClass?: string;
@@ -72,6 +75,10 @@ function buildPostAuthRedirectUrl(
  * `next` is the `?next=` destination the user was originally headed to; it is
  * re-validated here and falls back to `/{locale}` when missing or unsafe.
  *
+ * `accountId` is the signed-up account's id, from a signup form: when the API
+ * says it created the account, analytics identify it before the page navigates
+ * (`lib/analytics/identify-new-account.ts`).
+ *
  * On failure, best-effort signs the now-orphaned session out and returns the
  * error so the caller can show a message instead of navigating away.
  */
@@ -80,12 +87,16 @@ export async function completeAuthAndRedirect(
   body: AuthCallbackBody,
   signupSource: string,
   next: string | null = null,
+  options: { readonly accountId?: string } = {},
 ): Promise<{ ok: true } | { ok: false; error: unknown }> {
   try {
     const { data } = await api.post<AuthCallbackResponse | undefined>(
       "/v1/auth/callback",
       body,
     );
+    if (data?.outcome === "signup" && options.accountId) {
+      identifyNewAccount(options.accountId);
+    }
     window.location.assign(
       buildPostAuthRedirectUrl(locale, signupSource, data, next),
     );

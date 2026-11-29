@@ -4,6 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useInviteDeepLink } from '@/features/auth/use-invite-deep-link'
 import { useRecoveryDeepLink } from '@/features/auth/use-recovery-deep-link'
 import { useFeatureScreenAnalytics } from '@/features/navigation/screen-analytics'
+import { useAnalyticsIdentity } from '@/features/preferences/use-analytics-identity'
 
 export function RootRouter() {
   useRecoveryDeepLink()
@@ -13,6 +14,8 @@ export function RootRouter() {
   // `(app)` render null while they resolve, which would silently drop views
   // for any observer placed under them.
   useFeatureScreenAnalytics()
+  // Above the guards too: the identity must be set before onboarding, which is outside `(app)`.
+  useAnalyticsIdentity()
   const { routeState } = useProductRuntime()
   const signedOut = routeState.status === 'signed-out'
   const financial = routeState.status === 'authenticated' || routeState.status === 'deactivating'

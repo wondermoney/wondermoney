@@ -7,10 +7,15 @@
  * mobile events, so an event name or a property shape that is not catalogued is
  * a compile error at the call site rather than a code-review question.
  *
- * Deliberately absent: `identify`, `alias`, `group`, `register`, and any
- * free-form `properties` escape hatch. The ADR leaves user-level identification
- * unapproved, so there is no surface here that could carry an email, a name, a
- * user ID, a resource ID, an amount, or user-authored text.
+ * Identity is one call, `setIdentity`: the signed-in person's account id, the
+ * distinct id the API's service events carry, which the server hands out only
+ * while the person has not objected to service analytics
+ * (`features/preferences/use-analytics-identity.ts`), or `null` to go
+ * anonymous. It takes nothing but a canonical UUID and sets no person
+ * properties (ADR record of 2026-11-29). Deliberately absent: `alias`, `group`,
+ * `register`, traits, and any free-form `properties` escape hatch, so there is
+ * no surface here that could carry an email, a name, a resource ID, an amount,
+ * or user-authored text.
  *
  * This module never imports the PostHog SDK; the vendor client is injected as an
  * `AnalyticsClientPort` (see `posthog-analytics-client.ts`), the same
@@ -58,11 +63,20 @@ export type AnalyticsClientPort = Readonly<{
     event: AnalyticsEvent,
     properties?: Readonly<Record<string, AnalyticsPropertyValue>>,
   ) => void
+  /** Identify with a distinct id alone: no person properties. */
+  identify: (distinctId: string) => void
+  /** A new anonymous id for the events that follow. */
+  reset: () => void
 }>
 
 export type Analytics = Readonly<{
   capture: (...args: AnalyticsCaptureArgs) => void
+  /** The account's distinct id to identify with, or `null` to go anonymous. */
+  setIdentity: (distinctId: string | null) => void
 }>
+
+/** An account's distinct id: the API's external id, a canonical lowercase UUID. */
+const ACCOUNT_DISTINCT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 
 /**
  * The approved capture environments (`local`, `staging`, `production`) — see
@@ -79,6 +93,7 @@ export function isAnalyticsCaptureApproved(environment: string): boolean {
 
 export const disabledAnalytics: Analytics = Object.freeze({
   capture: (..._args: AnalyticsCaptureArgs): void => undefined,
+  setIdentity: (_distinctId: string | null): void => undefined,
 })
 
 export type AnalyticsConfig = Readonly<{
@@ -97,10 +112,22 @@ export function createAnalytics(
   const { client } = input
   if (!isAnalyticsCaptureApproved(input.environment) || !client) return disabledAnalytics
 
+  let identifiedAs: string | null = null
   return Object.freeze({
     capture: (...args: AnalyticsCaptureArgs): void => {
       const [event, properties] = args
       client.capture(event, properties)
+    },
+    setIdentity: (distinctId: string | null): void => {
+      if (distinctId === null) {
+        if (identifiedAs === null) return
+        identifiedAs = null
+        client.reset()
+        return
+      }
+      if (!ACCOUNT_DISTINCT_ID.test(distinctId) || distinctId === identifiedAs) return
+      identifiedAs = distinctId
+      client.identify(distinctId)
     },
   })
 }
@@ -142,4 +169,13 @@ export function resetAnalytics(): void {
  */
 export function captureAnalyticsEvent(...args: AnalyticsCaptureArgs): void {
   active.capture(...args)
+}
+
+/**
+ * Who the events that follow belong to: the signed-in person's account id, or `null` for
+ * anonymous (signed out, or objected). A no-op until `initAnalytics` runs in an approved
+ * environment, and for the id already set.
+ */
+export function setAnalyticsIdentity(distinctId: string | null): void {
+  active.setIdentity(distinctId)
 }
