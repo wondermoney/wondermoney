@@ -5055,7 +5055,7 @@
       "heading": "Statistiche del servizio",
       "description": "Conteggi che ci dicono se WonderMoney funziona e quali parti vengono usate.",
       "label": "Condividi le statistiche del servizio",
-      "hint": "Il server registra un elenco breve e fisso di eventi sul tuo account, come l'accesso, l'aggiunta di un conto, un budget o un obiettivo, un'importazione o una connessione bancaria, associati a un identificativo casuale e mai con importi, nomi o altri contenuti. Disattivandole si fermano per tutte le app che usi e vengono rimossi gli eventi non ancora inviati.",
+      "hint": "Il server registra un elenco breve e fisso di eventi sul tuo account, come l'accesso, l'aggiunta di un conto, un budget o un obiettivo, un'importazione o una connessione bancaria, associati a un identificativo casuale e mai con importi, nomi o altri contenuti. Disattivandole si fermano per tutte le app che usi e vengono rimossi gli eventi non ancora inviati. Anche gli eventi di utilizzo dell'app non sono più collegati al tuo account.",
       "saving": "Salvataggio…",
       "saveError": "Impossibile salvare. Riprova."
     },

@@ -1,10 +1,14 @@
 const mockCapture = jest.fn()
 const mockConstructor = jest.fn()
+const mockIdentify = jest.fn()
+const mockReset = jest.fn()
 
 jest.mock('posthog-react-native', () => ({
   __esModule: true,
   default: class {
     capture = mockCapture
+    identify = mockIdentify
+    reset = mockReset
     constructor(apiKey: string, options: Record<string, unknown>) {
       mockConstructor(apiKey, options)
     }
@@ -18,6 +22,8 @@ describe('createPostHogAnalyticsClient', () => {
   beforeEach(() => {
     mockCapture.mockReset()
     mockConstructor.mockReset()
+    mockIdentify.mockReset()
+    mockReset.mockReset()
   })
 
   it('sends to the approved EU host with every unapproved capture surface switched off', () => {
@@ -32,7 +38,8 @@ describe('createPostHogAnalyticsClient', () => {
       disableRemoteFeatureFlags: true,
       preloadFeatureFlags: false,
       sendFeatureFlagEvent: false,
-      personProfiles: 'never',
+      personProfiles: 'identified_only',
+      persistence: 'memory',
     })
   })
 
@@ -44,11 +51,16 @@ describe('createPostHogAnalyticsClient', () => {
     expect(mockCapture).toHaveBeenCalledWith('feedback_submitted', { category: 'bug' })
   })
 
-  it('exposes capture alone, so no identify or reset can be reached through it', () => {
+  it('identifies with the id alone, never with person properties, and resets', () => {
     const client = createPostHogAnalyticsClient({ apiKey: 'phc_key' })
 
-    expect(Object.keys(client)).toEqual(['capture'])
-    expect(client).not.toHaveProperty('identify')
+    client.identify('d429ca40-d20c-4c37-bfbd-f1dbaeced27a')
+    client.reset()
+
+    expect(mockIdentify.mock.calls).toEqual([['d429ca40-d20c-4c37-bfbd-f1dbaeced27a']])
+    expect(mockReset).toHaveBeenCalledTimes(1)
+    expect(Object.keys(client)).toEqual(['capture', 'identify', 'reset'])
+    expect(client).not.toHaveProperty('alias')
     expect(Object.isFrozen(client)).toBe(true)
   })
 })

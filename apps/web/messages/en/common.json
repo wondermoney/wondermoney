@@ -1995,7 +1995,7 @@
     "title": "Service analytics",
     "description": "Counts that tell us whether WonderMoney works and which parts people use.",
     "toggleLabel": "Share service analytics",
-    "hint": "The server records a short, fixed list of events about your account, such as signing in, adding an account, a budget or a goal, an import, or a bank connection, keyed by a random identifier and never with amounts, names or other content. Turning this off stops them for every app you use, and removes any not yet sent. It does not change the browser analytics choice above.",
+    "hint": "The server records a short, fixed list of events about your account, such as signing in, adding an account, a budget or a goal, an import, or a bank connection, keyed by a random identifier and never with amounts, names or other content. Turning this off stops them for every app you use, and removes any not yet sent. Your usage analytics, if you allowed them, are then no longer linked to your account either. It does not change the browser analytics choice above.",
     "loadError": "Could not load your choice.",
     "saving": "Saving…",
     "saved": "Saved",
@@ -2561,7 +2561,7 @@
   },
   "analytics-opt-in": {
     "title": "Optional analytics",
-    "description": "Allow usage analytics to help improve WonderMoney. Session recording is disabled and your email is not sent to PostHog.",
+    "description": "Allow usage analytics to help improve WonderMoney. While you are signed in, they are linked to your account by a random identifier, never your email or name. Session recording is disabled.",
     "change-later": "You can change this choice in Settings → Privacy.",
     "decline": "Decline analytics",
     "allow": "Allow analytics",

@@ -14,9 +14,10 @@ import enMessages from "../../messages/en/common.json";
 import SignupForm from "./SignupForm";
 
 // A visitor who followed a signup link from a wonder.money tool page, having come to the
-// website from ChatGPT: the website put both values on the link (`apps/landing/src/lib/landingSource.ts`).
+// website from ChatGPT: the website put the page, the class and its PostHog id for the visitor
+// on the link (`apps/landing/src/lib/landingSource.ts`).
 const mocked = vi.hoisted(() => ({
-  search: "landing_source=toolMortgage&referrer_class=ai_assistant",
+  search: "landing_source=toolMortgage&referrer_class=ai_assistant&landing_visitor=019d5d0b-d629-73b4-a00a-901f7c2392e9",
   social: vi.fn(),
 }));
 
@@ -61,6 +62,7 @@ test("a Google signup carries the landing source and referrer class with the app
   assert.equal(callbackURL.pathname, "/en/auth/complete");
   assert.equal(callbackURL.searchParams.get("landing_source"), "toolMortgage");
   assert.equal(callbackURL.searchParams.get("referrer_class"), "ai_assistant");
+  assert.equal(callbackURL.searchParams.get("landing_visitor"), "019d5d0b-d629-73b4-a00a-901f7c2392e9");
 });
 
 test("a Google signup carries neither without the app's analytics consent", async () => {
@@ -68,4 +70,17 @@ test("a Google signup carries neither without the app's analytics consent", asyn
 
   assert.equal(callbackURL.searchParams.has("landing_source"), false);
   assert.equal(callbackURL.searchParams.has("referrer_class"), false);
+  assert.equal(callbackURL.searchParams.has("landing_visitor"), false);
+});
+
+test("the website visitor id leaves the address bar as the page opens, and still rides the signup", async () => {
+  window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "granted");
+  window.history.replaceState(null, "", `/en/auth/signup?${mocked.search}`);
+
+  const callbackURL = await signUpWithGoogle();
+
+  const address = new URL(window.location.href);
+  assert.equal(address.searchParams.has("landing_visitor"), false);
+  assert.equal(address.searchParams.get("landing_source"), "toolMortgage");
+  assert.equal(callbackURL.searchParams.get("landing_visitor"), "019d5d0b-d629-73b4-a00a-901f7c2392e9");
 });

@@ -5,11 +5,11 @@ import { consentedReferrerClass, forgetReferrerClass } from "./referrerClass";
 /**
  * Same project as the app (PostHog project 3621, EU region), so the site's
  * events and the app's signup and activation events can be read side by side.
- * The app keeps no PostHog identity across visits (in-memory persistence, no
- * person profiles), so a visitor is not joined across the hop to
- * `app.wonder.money`: a tool or list page is linked to its signups only by its
- * route id, which every event from that page carries as `landing_source` and
- * its signup links carry with consent (`landingSource.ts`).
+ * With the visitor's analytics consent, a signup link carries this browser's
+ * random PostHog id (`getPostHogVisitorId`, `landingSource.ts`); when the
+ * app's analytics are allowed too, the API links it to the new account, so the
+ * visit and the account are one person (`docs/landing-attribution.md`). Every
+ * event from a tool or list page also carries its route id as `landing_source`.
  *
  * The key is publishable — it ships in the page bundle either way, exactly like
  * the GTM container id next door in `gtm.ts`. It is inlined rather than read
@@ -24,6 +24,7 @@ const POSTHOG_HOST = "https://eu.posthog.com";
 type PostHogClient = {
   init: (key: string, options: Record<string, unknown>) => void;
   capture: (event: string, properties?: Record<string, unknown>) => void;
+  get_distinct_id: () => string;
   opt_in_capturing: () => void;
   opt_out_capturing: () => void;
 };
@@ -138,4 +139,18 @@ export function capturePostHogEvent(
     return;
   }
   client.capture(event, properties);
+}
+
+/**
+ * This browser's random PostHog id, for a signup link to carry (`landingSource.ts`), or
+ * undefined without analytics consent or before PostHog has loaded: no id exists without consent.
+ */
+export function getPostHogVisitorId(): string | undefined {
+  if (typeof window === "undefined" || !client) return undefined;
+  if (!readConsentDecision(window.localStorage).purposes.analytics) return undefined;
+  try {
+    return client.get_distinct_id() || undefined;
+  } catch {
+    return undefined;
+  }
 }

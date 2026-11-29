@@ -12,6 +12,7 @@ export type QueueName =
   | 'account.csv-import'
   | 'account.initial-sync'
   | 'account.recalculate'
+  | 'analytics.visitor-alias'
   | 'asset-price.historical-backfill'
   | 'bank-recovery.send'
   | 'bank-sync-alert.send'

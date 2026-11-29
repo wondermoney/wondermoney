@@ -94,9 +94,10 @@ const enableReactDevTools =
     <StickyMobileCta locale={locale} client:idle />
     <StructuredData data={ORGANIZATION_SCHEMA} />
     <script>
-      // Does nothing on a page without `data-landing-source`.
+      // Signup links carry the page's attribution, and the visitor's PostHog id, with consent.
       import { installLandingSourceLinks } from "@/lib/landingSource";
-      installLandingSourceLinks();
+      import { getPostHogVisitorId } from "@/lib/posthog";
+      installLandingSourceLinks(document, { visitorId: getPostHogVisitorId });
     </script>
   </body>
 </html>

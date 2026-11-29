@@ -43,7 +43,7 @@ beforeEach(() => {
   window.localStorage.clear();
 });
 
-test("explicit opt-in starts usage analytics without replay or identification, and withdrawal blocks events", () => {
+test("explicit opt-in starts usage analytics without replay or person properties, and withdrawal blocks events", () => {
   mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
   mocked.env.NEXT_PUBLIC_GTM_ID = "GTM-TEST123";
   mocked.posthog.init.mockImplementation(() => {
@@ -54,7 +54,8 @@ test("explicit opt-in starts usage analytics without replay or identification, a
 
   const options = mocked.posthog.init.mock.calls[0]?.[1];
   assert.equal(options.disable_session_recording, true);
-  assert.equal(options.person_profiles, "never");
+  // Profiles only for an identified person (AnalyticsIdentity), never on init alone.
+  assert.equal(options.person_profiles, "identified_only");
   assert.equal(mocked.posthog.startSessionRecording.mock.calls.length, 0);
   assert.equal(mocked.posthog.identify.mock.calls.length, 0);
   assert.equal(trackerScripts().length, 1);
@@ -74,6 +75,16 @@ test("explicit opt-in starts usage analytics without replay or identification, a
   assert.deepEqual(options.before_send(leaky).properties, {
     $session_id: "s1",
   });
+  const identify = {
+    event: "$identify",
+    properties: { $anon_distinct_id: "019d5d0b-d629-73b4-a00a-901f7c2392e9" },
+    $set: { email: "person@example.com" },
+    $set_once: { $initial_current_url: "https://app.example.com/en/join?token=abc" },
+  };
+  const sent = options.before_send(identify);
+  assert.equal(sent.properties.$anon_distinct_id, "019d5d0b-d629-73b4-a00a-901f7c2392e9");
+  assert.equal("$set" in sent, false);
+  assert.equal("$set_once" in sent, false);
 
   act(() => setAnalyticsConsent("denied"));
   assert.equal(options.before_send(event), null);

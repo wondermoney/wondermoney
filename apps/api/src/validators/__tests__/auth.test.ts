@@ -63,4 +63,25 @@ describe('auth callback request boundary', () => {
 
     expect(parsed.body).toEqual({ locale: 'pt' });
   });
+
+  it("keeps the website visitor's PostHog id", () => {
+    const parsed = authCallbackRequestSchema.parse({ body: { landingVisitorId: '019d5d0b-d629-73b4-a00a-901f7c2392e9' } });
+
+    expect(parsed.body.landingVisitorId).toBe('019d5d0b-d629-73b4-a00a-901f7c2392e9');
+  });
+
+  // Only an anonymous visitor's id (a UUID version 7, as posthog-js makes them) is accepted: an
+  // account's id (version 4), an email or any other text is dropped, never stored and never a 400.
+  it.each([
+    'd429ca40-d20c-4c37-bfbd-f1dbaeced27a',
+    '019D5D0B-D629-73B4-A00A-901F7C2392E9',
+    'person@example.com',
+    '019d5d0b-d629-73b4-a00a-901f7c2392e9 ',
+    '',
+    7,
+  ])('drops a value that is not a visitor id: %s', (landingVisitorId) => {
+    const parsed = authCallbackRequestSchema.parse({ body: { landingVisitorId, locale: 'pt' } });
+
+    expect(parsed.body).toEqual({ locale: 'pt' });
+  });
 });

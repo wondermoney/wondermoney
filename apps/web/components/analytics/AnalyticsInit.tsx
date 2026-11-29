@@ -40,14 +40,22 @@ export function AnalyticsInit() {
         autocapture: false,
         disable_session_recording: true,
         disable_surveys: true,
-        person_profiles: "never",
-        // Ignore identity and traits persisted by earlier app versions.
+        // A person is identified only by their account's distinct id, and only with this
+        // opt-in and no objection (AnalyticsIdentity, `lib/analytics/identity.ts`); events
+        // before that, and everyone else's, stay anonymous.
+        person_profiles: "identified_only",
+        // Ignore identity and traits persisted by earlier app versions; the identity is set
+        // again on every load from the session.
         persistence: "memory",
         // Consent is re-read per event, and no event leaves with an identifier, an email
-        // or a whole object in it (`lib/analytics/scrub-properties.ts`).
+        // or a whole object in it (`lib/analytics/scrub-properties.ts`). No person
+        // properties either: posthog-js would set the first page's address and referrer
+        // on the person, and the person is only ever the account's id.
         before_send: (event) => {
           if (!event || getAnalyticsConsent() !== "granted") return null;
           event.properties = scrubEventProperties(event.properties);
+          delete event.$set;
+          delete event.$set_once;
           return event;
         },
       });

@@ -2,6 +2,7 @@ import { ANALYTICS_REFERRER_CLASSES } from '@wondermoney/shared';
 import { z } from 'zod';
 
 import { SupportedLanguages } from '@entity/Appuser';
+import { LANDING_VISITOR_ID_PATTERN } from '@service/analytics/analytics-ids';
 
 /** The web locales a signup can start from. */
 export const SIGNUP_ROUTE_LOCALES = ['en', 'pt', 'es', 'it'] as const;
@@ -23,10 +24,18 @@ const landingSourceSchema = z.string().regex(LANDING_SOURCE_PATTERN).optional().
  */
 const referrerClassSchema = z.enum(ANALYTICS_REFERRER_CLASSES).optional().catch(undefined);
 
+/**
+ * The website visitor's PostHog id, which the website adds to its signup links and the web app
+ * sends under the same consent as the landing source: the new account is linked to that visit
+ * (`jobs/analytics-visitor-alias.queue.ts`). Anything but an anonymous visitor's id is dropped.
+ */
+const landingVisitorIdSchema = z.string().regex(LANDING_VISITOR_ID_PATTERN).optional().catch(undefined);
+
 export const authCallbackRequestSchema = z.object({
   body: z.object({
     inviteToken: z.string().max(200).optional(),
     landingSource: landingSourceSchema,
+    landingVisitorId: landingVisitorIdSchema,
     locale: z.enum(SIGNUP_ROUTE_LOCALES).default('en'),
     referrerClass: referrerClassSchema,
   }),

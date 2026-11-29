@@ -7,13 +7,18 @@ import {
   isAnalyticsCaptureApproved,
   resetAnalytics,
   POSTHOG_HOST,
+  setAnalyticsIdentity,
   type AnalyticsClientPort,
 } from './analytics'
 
 const fakeClient = () => {
   const capture = jest.fn()
-  return { port: { capture } as AnalyticsClientPort, capture }
+  const identify = jest.fn()
+  const reset = jest.fn()
+  return { port: { capture, identify, reset } as AnalyticsClientPort, capture, identify, reset }
 }
+
+const ACCOUNT_ID = 'd429ca40-d20c-4c37-bfbd-f1dbaeced27a'
 
 describe('analytics allowlist boundary', () => {
   afterEach(() => resetAnalytics())
@@ -61,11 +66,11 @@ describe('analytics allowlist boundary', () => {
     analytics.capture('feedback_submitted', { category: 'bug', message: 'it broke' })
   })
 
-  it('exposes no identity, group or free-form capture surface', () => {
+  it('exposes capture and the account identity only: no alias, group, traits or free-form capture', () => {
     const { port } = fakeClient()
     const analytics = createAnalytics({ environment: 'staging', client: port })
 
-    expect(Object.keys(analytics)).toEqual(['capture'])
+    expect(Object.keys(analytics)).toEqual(['capture', 'setIdentity'])
     expect(analytics).not.toHaveProperty('identify')
     expect(analytics).not.toHaveProperty('alias')
     expect(analytics).not.toHaveProperty('group')
@@ -169,5 +174,41 @@ describe('featureScreens', () => {
       expect(screen).toMatch(/^[a-z][a-z0-9_]*$/)
     }
     expect(new Set(featureScreens).size).toBe(featureScreens.length)
+  })
+})
+
+describe('the account identity', () => {
+  afterEach(() => resetAnalytics())
+
+  it("identifies the person with their account's id once, and goes anonymous once when it is taken away", () => {
+    const { port, identify, reset } = fakeClient()
+    initAnalytics({ config: { environment: 'production', apiKey: 'phc_key' }, createClient: () => port })
+
+    setAnalyticsIdentity(null)
+    setAnalyticsIdentity(ACCOUNT_ID)
+    setAnalyticsIdentity(ACCOUNT_ID)
+    setAnalyticsIdentity(null)
+    setAnalyticsIdentity(null)
+
+    expect(identify.mock.calls).toEqual([[ACCOUNT_ID]])
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('never identifies with anything but an account id: no email, no name, no other id', () => {
+    const { port, identify } = fakeClient()
+    const analytics = createAnalytics({ environment: 'production', client: port })
+
+    for (const value of ['person@example.com', 'Person Name', ACCOUNT_ID.toUpperCase(), '42']) analytics.setIdentity(value)
+
+    expect(identify).not.toHaveBeenCalled()
+  })
+
+  it('identifies nobody outside an approved environment', () => {
+    const { port, identify } = fakeClient()
+    const analytics = createAnalytics({ environment: 'preview', client: port })
+
+    analytics.setIdentity(ACCOUNT_ID)
+
+    expect(identify).not.toHaveBeenCalled()
   })
 })

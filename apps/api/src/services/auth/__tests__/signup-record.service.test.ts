@@ -186,6 +186,41 @@ describe('recordSignup', () => {
     expect(db.outbox[0]?.properties).not.toHaveProperty('referrer_class');
   });
 
+  it("links a new account to the website visit it came from", async () => {
+    fakeDatabase();
+    const landingVisitorId = '019d5d0b-d629-73b4-a00a-901f7c2392e9';
+
+    const result = await recordSignup({ ...signupInput, landingVisitorId });
+
+    expect(result.visitorAlias).toEqual({ alias: landingVisitorId, distinctId: signupInput.externalUserId });
+  });
+
+  it('links no visit to a signup that brought none, or while delivery is off', async () => {
+    fakeDatabase();
+    expect((await recordSignup(signupInput)).visitorAlias).toBeUndefined();
+
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'off');
+    fakeDatabase();
+    expect((await recordSignup({ ...signupInput, landingVisitorId: '019d5d0b-d629-73b4-a00a-901f7c2392e9' })).visitorAlias).toBeUndefined();
+  });
+
+  it('links a visit only to a new account, never to one that already existed', async () => {
+    fakeDatabase();
+    await recordSignup(signupInput);
+
+    const replay = await recordSignup({ ...signupInput, landingVisitorId: '019d5d0b-d629-73b4-a00a-901f7c2392e9' });
+
+    expect(replay.created).toBe(false);
+    expect(replay.visitorAlias).toBeUndefined();
+  });
+
+  it("never links an account's own id, or anything but a visitor id, as a visit", async () => {
+    for (const landingVisitorId of [signupInput.externalUserId, '5b0e7e1e-3f7a-4c41-9a43-2f1d4f6f0b11', 'person@example.com']) {
+      fakeDatabase();
+      expect((await recordSignup({ ...signupInput, landingVisitorId })).visitorAlias).toBeUndefined();
+    }
+  });
+
   it('creates the appuser but no analytics event while delivery is off', async () => {
     vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'off');
     const db = fakeDatabase();

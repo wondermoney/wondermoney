@@ -9,6 +9,11 @@ import api from "../api";
  */
 export interface ServiceAnalytics {
   available: boolean;
+  /**
+   * The id the app identifies the person with in its own analytics (`lib/analytics/identity.ts`):
+   * the account's, or null after an objection and for the demo account. Absent on an older server.
+   */
+  distinctId?: null | string;
   enabled: boolean;
 }
 
@@ -20,8 +25,9 @@ export const serviceAnalyticsQueryKey = [
 
 const PATH = "/v1/user/me/service-analytics";
 
-export function useServiceAnalytics() {
+export function useServiceAnalytics(options: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled: options.enabled,
     queryKey: serviceAnalyticsQueryKey,
     queryFn: async () => (await api.get<ServiceAnalytics>(PATH)).data,
   });

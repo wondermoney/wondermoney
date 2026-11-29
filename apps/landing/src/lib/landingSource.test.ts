@@ -129,3 +129,68 @@ describe("referrer class on signup links", () => {
     );
   });
 });
+
+describe("website visitor id on signup links", () => {
+  afterEach(() => window.localStorage.clear());
+
+  // posthog-js's anonymous id for this browser, as `getPostHogVisitorId` (`posthog.ts`) gives it.
+  const VISITOR_ID = "019d5d0b-d629-73b4-a00a-901f7c2392e9";
+
+  it("rides a followed signup link with analytics consent, so the new account joins the visit", () => {
+    const page = document.implementation.createHTMLDocument();
+    page.body.innerHTML = `<a id="signup" href="${CTA_URL}">Start</a><a id="login" href="https://app.wonder.money/it/auth/login">Sign in</a>`;
+    installLandingSourceLinks(page, { visitorId: () => VISITOR_ID });
+    const follow = (id: string) => page.getElementById(id)?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+
+    allowAnalytics(true);
+    follow("signup");
+    follow("login");
+
+    expect(new URL((page.getElementById("signup") as HTMLAnchorElement).href).searchParams.get("landing_visitor")).toBe(VISITOR_ID);
+    expect(page.getElementById("login")?.getAttribute("href")).toBe("https://app.wonder.money/it/auth/login");
+  });
+
+  it("rides only a link being followed, never one copied from the context menu", () => {
+    allowAnalytics(true);
+    const page = document.implementation.createHTMLDocument();
+    page.body.innerHTML = `<a id="signup" href="${CTA_URL}">Start</a>`;
+    installLandingSourceLinks(page, { visitorId: () => VISITOR_ID });
+    const signup = page.getElementById("signup") as HTMLAnchorElement;
+    const fire = (type: string, button = 0) => signup.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button }));
+    const carried = () => new URL(signup.href).searchParams.get("landing_visitor");
+
+    fire("contextmenu", 2);
+    expect(carried()).toBeNull();
+    // The class still rides a copied link; only this browser's id stays behind.
+    expect(new URL(signup.href).searchParams.has("referrer_class")).toBe(true);
+
+    fire("auxclick", 1);
+    expect(carried()).toBe(VISITOR_ID);
+
+    // Copied after a middle click opened it in a new tab: the id comes back off.
+    fire("contextmenu", 2);
+    expect(carried()).toBeNull();
+  });
+
+  it("is never added without consent or before PostHog has an id, and comes back off when consent is withdrawn", () => {
+    const page = document.implementation.createHTMLDocument();
+    page.body.innerHTML = `<a id="signup" href="${CTA_URL}">Start</a>`;
+    const posthog: { visitorId?: string } = {};
+    installLandingSourceLinks(page, { visitorId: () => posthog.visitorId });
+    const signup = page.getElementById("signup") as HTMLAnchorElement;
+    const follow = () => signup.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    const carried = () => new URL(signup.href).searchParams.get("landing_visitor");
+
+    allowAnalytics(true);
+    follow();
+    expect(carried()).toBeNull();
+
+    posthog.visitorId = VISITOR_ID;
+    follow();
+    expect(carried()).toBe(VISITOR_ID);
+
+    allowAnalytics(false);
+    follow();
+    expect(carried()).toBeNull();
+  });
+});

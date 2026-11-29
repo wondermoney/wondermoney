@@ -14,6 +14,7 @@ vi.mock("posthog-js", () => ({
       mocked.options = options;
     },
     capture: vi.fn(),
+    get_distinct_id: () => "019d5d0b-d629-73b4-a00a-901f7c2392e9",
     opt_in_capturing: vi.fn(),
     opt_out_capturing: vi.fn(),
   },
@@ -72,5 +73,22 @@ describe("PostHog and the referrer class", () => {
     posthog.applyPostHogConsent({ analytics: false });
 
     expect(window.sessionStorage.getItem(REFERRER_CLASS_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe("the visitor's PostHog id", () => {
+  afterEach(() => window.localStorage.clear());
+
+  it("is given out only with analytics consent, once PostHog has loaded", async () => {
+    vi.resetModules();
+    const fresh = await import("./posthog");
+    allowAnalytics(true);
+    expect(fresh.getPostHogVisitorId()).toBeUndefined();
+
+    const { posthog } = await loadPostHog();
+    await vi.waitFor(() => expect(posthog.getPostHogVisitorId()).toBe("019d5d0b-d629-73b4-a00a-901f7c2392e9"));
+
+    allowAnalytics(false);
+    expect(posthog.getPostHogVisitorId()).toBeUndefined();
   });
 });

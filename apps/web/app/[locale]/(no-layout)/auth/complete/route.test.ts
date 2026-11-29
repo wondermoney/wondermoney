@@ -154,6 +154,7 @@ test("a Google signup hands its landing source to the API", async () => {
     {
       inviteToken: undefined,
       landingSource: "toolMortgage",
+      landingVisitorId: undefined,
       locale: "en",
       referrerClass: undefined,
     },
@@ -174,8 +175,25 @@ test("a Google signup from an AI assistant hands its referrer class to the API",
     {
       inviteToken: undefined,
       landingSource: "toolMortgage",
+      landingVisitorId: undefined,
       locale: "en",
       referrerClass: "ai_assistant",
     },
   ]);
+});
+
+test("a Google signup from a website visit hands the visitor's PostHog id to the API", async () => {
+  stubSession(true);
+  const bodies: unknown[] = [];
+  apiPost.mockImplementation(async (_url: string, body: unknown) => {
+    bodies.push(body);
+    return { data: { outcome: "signup", method: "google" } };
+  });
+
+  await completeWith("?landing_visitor=019d5d0b-d629-73b4-a00a-901f7c2392e9");
+
+  assert.equal(
+    (bodies[0] as { landingVisitorId?: string }).landingVisitorId,
+    "019d5d0b-d629-73b4-a00a-901f7c2392e9",
+  );
 });
