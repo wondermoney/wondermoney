@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.16.0
+description: O ChatGPT pode ligar-se com um documento de metadados do cliente, a limpeza diária de 30 dias apaga todos os registos que deve, e eliminar uma conta retira as suas chaves bancárias.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.16.0)
+
+## Atualizar
+
+Nada a fazer: nenhuma definição a alterar, nenhuma migração e não é preciso cópia de segurança.
+
+- **A limpeza diária corrigida.** Desde a 1.15.0, `privacy.retention-purge` falhava em todas as execuções ao apagar os registos de emails enviados e de notificações; o resto da tarefa funcionava. A 1.16.0 corrige-a, e a próxima execução apaga os registos que ficaram.
+- **Clientes com documento de metadados.** Com `MCP_OAUTH_ENABLED` ligado, a API passa a fazer pedidos HTTPS para fora (porta 443, só endereços públicos) ao site do cliente que se liga, como chatgpt.com. Os clientes que se registam sozinhos funcionam sem isso. As imagens definem `UV_THREADPOOL_SIZE=24`; se corres a API fora delas, define-o tu. Consulta [Configurar](/pt/docs/self-hosting/configure).
+
+## Novo
+
+- **ChatGPT com documento de metadados.** Quando o ChatGPT pergunta como o cliente se regista, podes escolher **Client Identifier Metadata Document**: o WonderMoney vai buscar os dados do ChatGPT ao seu próprio site, e a página de consentimento indica esse site. O registo automático continua a funcionar. Consulta [Ligar um cliente de IA](/pt/docs/settings-security-privacy/connect-ai-client#ligar-o-chatgpt).
+
+## Correções
+
+- **A limpeza de 30 dias** passa a apagar os registos de emails enviados e de notificações push, que ignorava desde a 1.15.0.
+
+## Segurança e privacidade
+
+- **Eliminar a tua conta retira as tuas chaves da Enable Banking** de imediato. São apagadas 30 dias depois, ou 30 dias depois de terminar a última ligação bancária feita com uma delas.
+- **Os recibos** ficam registados assim que o ficheiro é guardado, por isso uma leitura que falhe ou seja interrompida também é apagada com o resto.
+- **Os pedidos de início de sessão OAuth** ficam limitados a 10 por endereço e por minuto.
+
+## Agradecimentos
+
+- @nip10

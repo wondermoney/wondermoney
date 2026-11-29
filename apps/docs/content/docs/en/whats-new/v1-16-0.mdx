@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.16.0
+description: ChatGPT can connect with a Client ID Metadata Document, the daily 30-day cleanup deletes every kind of record it should, and deleting an account retires its bank keys.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.16.0)
+
+## Upgrading
+
+Nothing to do: no settings to change, no migration and no backup required.
+
+- **The daily cleanup fixed.** Since 1.15.0, `privacy.retention-purge` failed to delete sent-email and notification records on every run; the rest of the job worked. 1.16.0 fixes it, and the next run deletes the records left over.
+- **Metadata-document clients.** With `MCP_OAUTH_ENABLED` on, the API now makes outbound HTTPS requests (port 443, public addresses only) to a connecting client's own site, such as chatgpt.com. Clients that register themselves work without that. The images set `UV_THREADPOOL_SIZE=24`; if you run the API outside them, set it yourself. See [Configure](/en/docs/self-hosting/configure).
+
+## New
+
+- **ChatGPT with a metadata document.** When ChatGPT asks how the client registers, you can choose **Client Identifier Metadata Document**: WonderMoney fetches ChatGPT's details from its own website, and the consent page names that website. Registering itself still works. See [Connect an AI client](/en/docs/settings-security-privacy/connect-ai-client#connect-chatgpt).
+
+## Fixes
+
+- **The 30-day cleanup** now deletes sent-email records and push-notification records, which it skipped since 1.15.0.
+
+## Security and privacy
+
+- **Deleting your account retires your Enable Banking keys** at once. They are deleted 30 days later, or 30 days after the last bank connection made with one ends.
+- **Receipts** are recorded as soon as the file is stored, so a scan that fails or is interrupted is still deleted with the rest.
+- **OAuth sign-in requests** are limited to 10 per address and minute.
+
+## Thanks to
+
+- @nip10

@@ -1,0 +1,31 @@
+---
+title: WonderMoney 1.16.0
+description: ChatGPT puede conectarse con un documento de metadatos del cliente, la limpieza diaria de 30 días elimina todos los registros que debe, y eliminar una cuenta retira sus claves bancarias.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.16.0)
+
+## Actualizar
+
+Nada que hacer: ningún ajuste que cambiar, ninguna migración y no hace falta copia de seguridad.
+
+- **La limpieza diaria, corregida.** Desde la 1.15.0, `privacy.retention-purge` fallaba en cada ejecución al eliminar los registros de correos enviados y de notificaciones; el resto de la tarea funcionaba. La 1.16.0 lo corrige, y la próxima ejecución elimina los registros pendientes.
+- **Clientes con documento de metadatos.** Con `MCP_OAUTH_ENABLED` activado, la API ahora hace peticiones HTTPS salientes (puerto 443, solo direcciones públicas) al sitio del cliente que se conecta, como chatgpt.com. Los clientes que se registran solos funcionan sin ello. Las imágenes fijan `UV_THREADPOOL_SIZE=24`; si ejecutas la API fuera de ellas, fíjalo tú. Consulta [Configurar](/es/docs/self-hosting/configure).
+
+## Nuevo
+
+- **ChatGPT con documento de metadatos.** Cuando ChatGPT pregunta cómo se registra el cliente, puedes elegir **Client Identifier Metadata Document**: WonderMoney obtiene los datos de ChatGPT de su propio sitio web, y la página de consentimiento muestra ese sitio. El registro automático sigue funcionando. Consulta [Conectar un cliente de IA](/es/docs/settings-security-privacy/connect-ai-client#conectar-chatgpt).
+
+## Correcciones
+
+- **La limpieza de 30 días** ahora elimina los registros de correos enviados y de notificaciones push, que omitía desde la 1.15.0.
+
+## Seguridad y privacidad
+
+- **Eliminar tu cuenta retira tus claves de Enable Banking** al instante. Se eliminan 30 días después, o 30 días después de que termine la última conexión bancaria hecha con una de ellas.
+- **Los recibos** se registran en cuanto se guarda el archivo, así que un escaneo que falle o se interrumpa también se elimina con el resto.
+- **Las peticiones de inicio de sesión OAuth** se limitan a 10 por dirección y minuto.
+
+## Agradecimientos
+
+- @nip10
