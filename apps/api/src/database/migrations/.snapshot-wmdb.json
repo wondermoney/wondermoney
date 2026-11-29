@@ -1886,6 +1886,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "reminder_rejected_at": {
+          "name": "reminder_rejected_at",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "reminder_sent_at": {
           "name": "reminder_sent_at",
           "type": "timestamptz(6)",

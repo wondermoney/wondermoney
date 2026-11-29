@@ -399,9 +399,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       await scheduleQueueDepthMonitorJob(boss);
       await scheduleAnalyticsOutboxJob(boss);
       await scheduleBackgroundOperationRecoveryJob(boss);
-      // Paused as part of the free/BYOK pivot — chasing incomplete bank connections to pull more
-      // hosted financial data contradicts the cost-driven reason for this pivot. Revert this one
-      // line if there's a support-ticket-reduction reason to keep it (flagged for founder review).
+      // Only the five-minute backup dispatcher is unscheduled (since the free/BYOK pivot). The
+      // bank recovery email itself still goes out: a failed initial sync enqueues
+      // `bank-recovery.send` directly (`account-initial-sync.worker.ts`), and that queue is
+      // worked below. What the dispatcher adds is a retry for a send that could not be enqueued
+      // then, and marking stale claims for reconciliation; without it those wait.
       await unscheduleBankRecoveryDispatchJob(boss);
       await scheduleAssetPriceRefreshJob(boss);
       if (demoRefreshOwnerEnabled) {

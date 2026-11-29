@@ -18,7 +18,18 @@ import logger from '@utils/logger';
 export type EmailDriver = 'log' | 'resend' | 'smtp';
 
 export type EmailOutcome =
-  | { errorCode?: string; retryable: boolean; type: 'rejected' }
+  | {
+    errorCode?: string;
+    /**
+     * The provider refused the recipient address itself (an SMTP 550, 551 or 553, or Resend
+     * rejecting the `to` field), so sending to it again cannot succeed. Every other permanent
+     * rejection may be the server's own setup (a bad API key, an unverified domain, SMTP
+     * authentication), which the operator can fix.
+     */
+    recipient?: true;
+    retryable: boolean;
+    type: 'rejected';
+  }
   | { providerMessageIds: string[]; type: 'accepted' }
   | { type: 'intercepted' }
   | { type: 'unknown' };
@@ -150,12 +161,17 @@ async function sendViaSmtp(message: OutgoingEmail, options: { signal?: AbortSign
 
 /**
  * An SMTP reply code says whether the server took responsibility: 4xx is a temporary refusal
- * worth retrying, 5xx a permanent one. Failing to connect at all means nothing was sent, so it is
- * retryable too. Anything else (a timeout mid-transfer) leaves delivery unknowable.
+ * worth retrying, 5xx a permanent one; 550, 551 and 553 refuse the recipient's mailbox or address.
+ * Failing to connect at all means nothing was sent, so it is retryable too. Anything else (a
+ * timeout mid-transfer) leaves delivery unknowable.
  */
+const SMTP_RECIPIENT_CODES = new Set([550, 551, 553]);
+
 function classifySmtpError(error: unknown): EmailOutcome {
   const { code, responseCode } = (error ?? {}) as { code?: string; responseCode?: number };
-  if (typeof responseCode === 'number' && responseCode >= 500) return { errorCode: `smtp_${responseCode}`, retryable: false, type: 'rejected' };
+  if (typeof responseCode === 'number' && responseCode >= 500) {
+    return { errorCode: `smtp_${responseCode}`, ...(SMTP_RECIPIENT_CODES.has(responseCode) ? { recipient: true } : {}), retryable: false, type: 'rejected' };
+  }
   if (typeof responseCode === 'number' && responseCode >= 400) return { errorCode: `smtp_${responseCode}`, retryable: true, type: 'rejected' };
   if (code === 'ECONNECTION' || code === 'EDNS' || code === 'ESOCKET') return { errorCode: code.toLowerCase(), retryable: true, type: 'rejected' };
   return { type: 'unknown' };
