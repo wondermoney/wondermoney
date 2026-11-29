@@ -49,12 +49,13 @@ import { loginEventId } from '@service/analytics/service-events.service';
 import { mockRes } from '../../__tests__/__helpers__/mock-request';
 import { authCallback } from '../auth';
 
-function makeAuthUser(id: string, email: string, sessionId?: string): Parameters<typeof authCallback>[0] {
+function makeAuthUser(id: string, email: string, sessionId?: string, headers: Record<string, string> = {}): Parameters<typeof authCallback>[0] {
   return {
     authUser: {
       session: { id: sessionId ?? 'session-default' },
       user: { email, id },
     },
+    headers,
   } as unknown as Parameters<typeof authCallback>[0];
 }
 
@@ -125,7 +126,7 @@ describe('auth callback', () => {
       distinctId: 'a1f0c3d2-5b6e-4f70-8a91-b2c3d4e5f601',
       eventId: loginEventId('session-demo'),
       eventName: 'login',
-      properties: { locale: 'EN', method: 'email' },
+      properties: { locale: 'EN', method: 'email', platform: 'web' },
     }, undefined);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ appuserKey: 7, method: 'email', outcome: 'demo' });
@@ -188,5 +189,37 @@ describe('auth callback', () => {
       properties: expect.objectContaining({ method: 'email' }),
     }, undefined);
     expect(res.json).toHaveBeenCalledWith({ appuserKey: 13, method: 'email', outcome: 'login' });
+  });
+
+  // The mobile app signs its requests with a bearer token; the web app sends its session cookie.
+  it.each([
+    ['mobile', { authorization: 'Bearer session-token' }],
+    ['web', { cookie: 'better-auth.session_token=session-token' }],
+  ] as const)('records a signup made in the %s app as coming from it', async (platform, headers) => {
+    const appuser = { accountType: AppuserAccountType.REGULAR, appuserKey: 31, emailAddress: 'new@example.com', externalUserId: 'a1f0c3d2-5b6e-4f70-8a91-b2c3d4e5f610', language: SupportedLanguages.EN };
+    mocked.getUserByExternalId.mockResolvedValueOnce(null);
+    mocked.getUserByEmail.mockResolvedValueOnce(null);
+    mocked.recordSignup.mockResolvedValueOnce({ appuser, created: true });
+    mocked.provisionHomeTenant.mockResolvedValueOnce({ tenantKey: 6 });
+
+    await authCallback(makeAuthUser(appuser.externalUserId, appuser.emailAddress, 'session-new', headers), makeRes().res);
+
+    expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ platform }));
+  });
+
+  it.each([
+    ['mobile', { authorization: 'Bearer session-token' }],
+    ['web', { cookie: 'better-auth.session_token=session-token' }],
+  ] as const)('records a login from the %s app as coming from it', async (platform, headers) => {
+    const existingUser = { accountType: AppuserAccountType.REGULAR, appuserKey: 32, emailAddress: 'back@example.com', language: SupportedLanguages.EN };
+    mocked.getUserByExternalId.mockResolvedValueOnce(existingUser);
+    mocked.getPrimaryAuthProvider.mockResolvedValueOnce('email');
+
+    await authCallback(makeAuthUser('a1f0c3d2-5b6e-4f70-8a91-b2c3d4e5f611', 'back@example.com', 'session-back', headers), makeRes().res);
+
+    expect(mocked.recordAnalyticsOutboxEvent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      eventName: 'login',
+      properties: expect.objectContaining({ platform }),
+    }), undefined);
   });
 });

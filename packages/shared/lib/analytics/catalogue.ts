@@ -113,6 +113,16 @@ const requiredPlatform = {
 /** Absent when the change was made by the server itself (a sync, a scheduled job). */
 const platform = { ...requiredPlatform, optional: true } as const;
 
+/**
+ * The app a person signed up or signed in from. Optional only so the outbox still delivers the
+ * rows an older API wrote without it during a deploy; the API always sends it.
+ */
+const authPlatform = {
+  ...requiredPlatform,
+  description: 'Which app the person signed in from: the web app or the mobile app.',
+  optional: true,
+} as const;
+
 const BANK_SYNC_PROPERTIES = {
   account_count: {
     type: 'count',
@@ -217,6 +227,7 @@ export const ANALYTICS_EVENTS = {
         values: LOCALES,
         description: 'The language of the account.',
       },
+      platform: authPlatform,
       landing_source: {
         type: 'code',
         pattern: /^[a-z][A-Za-z0-9]{1,63}$/u,
@@ -249,6 +260,7 @@ export const ANALYTICS_EVENTS = {
         values: LOCALES,
         description: 'The language of the account.',
       },
+      platform: authPlatform,
     },
   },
   user_active: {

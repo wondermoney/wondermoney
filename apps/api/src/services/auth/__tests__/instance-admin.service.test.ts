@@ -50,11 +50,11 @@ describe('the instance-admin flag from the identity provider', () => {
     await seedHousehold(db.em());
     const externalUserId = randomUUID();
 
-    await recordSignup({ admin: true, email: 'grace@example.com', externalUserId, method: 'oidc' });
+    await recordSignup({ admin: true, email: 'grace@example.com', externalUserId, method: 'oidc', platform: 'web' });
     expect(await accountTypeOf(externalUserId)).toBe(AppuserAccountType.ADMIN);
 
     const regular = randomUUID();
-    await recordSignup({ email: 'alan@example.com', externalUserId: regular, method: 'oidc' });
+    await recordSignup({ email: 'alan@example.com', externalUserId: regular, method: 'oidc', platform: 'web' });
     expect(await accountTypeOf(regular)).toBe(AppuserAccountType.REGULAR);
   });
 });
