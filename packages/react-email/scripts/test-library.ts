@@ -314,6 +314,13 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     assert.equal(recovery.text.length < recoveryReplying.text.length, true, `bank-recovery offers help by reply only when replies are read (${language})`);
     assert.equal(recovery.preheader, recoveryReplying.preheader, `bank-recovery preheader does not depend on replies (${language})`);
     assert.equal(welcome.text.split("\n\n").length + 1, replying.text.split("\n\n").length, `welcome adds exactly the reply paragraph when replies are read (${language})`);
+    // An account that joined a household is told whose, gets no first-account steps, and its button opens the app.
+    const joined = await renderWelcomeEmail({ language, firstName: "Ada", householdOwnerName: "Grace", ctaUrl: `https://app.wonder.money/${language}`, settingsUrl: `https://app.wonder.money/${language}/settings` });
+    assert.ok(joined.text.includes("Grace") && joined.preheader.includes("Grace"), `welcome names the household owner for a joiner (${language})`);
+    assert.ok(!welcome.text.includes("Grace"), `welcome names no household for a new household's owner (${language})`);
+    assert.equal(joined.subject, welcome.subject, `a joiner's welcome keeps the welcome subject (${language})`);
+    assert.ok(joined.text.length < welcome.text.length, `a joiner's welcome has no first-account steps (${language})`);
+    assert.ok(joined.html.includes(`href="https://app.wonder.money/${language}"`), `a joiner's welcome button opens the app (${language})`);
     assert.ok(recovery.text.includes("Banco Exemplo"), `bank-recovery must name the bank in ${language}`);
     assert.ok(token.text.includes("Sheet <x>") && !token.html.includes("Sheet <x>"), `api-token-expiry must print the token name as text in ${language}`);
 

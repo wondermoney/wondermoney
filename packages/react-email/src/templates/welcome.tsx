@@ -10,6 +10,8 @@ interface LanguageCopy {
   heading: (brand: string) => string;
   inbox: string;
   intro: string;
+  /** The household-member variant: this account joined someone else's household through an invite. */
+  joined: { cta: (brand: string) => string; intro: (owner: string, brand: string) => string; preheader: (owner: string) => string };
   openSource: (brand: string) => string;
   preheader: string;
   reply: (brand: string) => string;
@@ -32,6 +34,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "We won't fill your inbox. We only email you about your own money, such as budget alerts and your weekly summary, and you can turn any of them off in Settings.",
     reply: (brand) => `${brand} is shaped by the people who use it. Reply to this email with anything: a bug, an idea, something that didn't make sense. We read every message, and it's how the app gets better.`,
     cta: "Add your first account",
+    joined: {
+      preheader: (owner) => `You've joined ${owner}'s household.`,
+      intro: (owner, brand) => `You've joined ${owner}'s household on ${brand}. The accounts, budgets and goals shared with you are already there.`,
+      cta: (brand) => `Open ${brand}`,
+    },
     footer: (brand) => `You're receiving this because you created a ${brand} account.`,
   },
   pt: {
@@ -48,6 +55,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.",
     reply: (brand) => `A ${brand} é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.`,
     cta: "Adicionar a primeira conta",
+    joined: {
+      preheader: (owner) => `Juntaste-te ao agregado de ${owner}.`,
+      intro: (owner, brand) => `Juntaste-te ao agregado de ${owner} em ${brand}. As contas, os orçamentos e os objetivos partilhados contigo já lá estão.`,
+      cta: (brand) => `Abrir ${brand}`,
+    },
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand}.`,
   },
   es: {
@@ -64,6 +76,11 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "No vamos a llenar tu bandeja de entrada. Solo te escribimos sobre tu propio dinero, como las alertas de presupuesto y tu resumen semanal, y puedes desactivar cualquiera de ellos en Configuración.",
     reply: (brand) => `${brand} se hace con quienes lo usan. Responde a este correo con lo que quieras: un error, una idea, algo que no tenía sentido. Leemos todos los mensajes, y así es como mejora la app.`,
     cta: "Añadir tu primera cuenta",
+    joined: {
+      preheader: (owner) => `Te has unido al hogar de ${owner}.`,
+      intro: (owner, brand) => `Te has unido al hogar de ${owner} en ${brand}. Las cuentas, los presupuestos y los objetivos compartidos contigo ya están ahí.`,
+      cta: (brand) => `Abrir ${brand}`,
+    },
     footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand}.`,
   },
   it: {
@@ -80,33 +97,45 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "Non ti riempiremo la casella di posta. Ti scriviamo solo sul tuo denaro, come gli avvisi sui budget e il riepilogo settimanale, e puoi disattivare ciascuno di essi nelle Impostazioni.",
     reply: (brand) => `${brand} cresce con chi lo usa. Rispondi a questa email con qualsiasi cosa: un bug, un'idea, qualcosa che non aveva senso. Leggiamo ogni messaggio, ed è così che l'app migliora.`,
     cta: "Aggiungi il tuo primo conto",
+    joined: {
+      preheader: (owner) => `Ora fai parte della famiglia di ${owner}.`,
+      intro: (owner, brand) => `Ora fai parte della famiglia di ${owner} su ${brand}. I conti, i budget e gli obiettivi condivisi con te sono già lì.`,
+      cta: (brand) => `Apri ${brand}`,
+    },
     footer: (brand) => `Ricevi questa email perché hai creato un account ${brand}.`,
   },
 };
 
 export const getWelcomeSubject = (props: Pick<WelcomeEmailProps, "brandName" | "language">) =>
   COPY[props.language].subject(resolveBrandName(props.brandName));
-export const getWelcomePreheader = (props: Pick<WelcomeEmailProps, "language">) => COPY[props.language].preheader;
+export const getWelcomePreheader = (props: Pick<WelcomeEmailProps, "householdOwnerName" | "language">) => {
+  const owner = props.householdOwnerName?.trim();
+  return owner ? COPY[props.language].joined.preheader(owner) : COPY[props.language].preheader;
+};
 
 /**
  * Sent once when an account is created. Account mail: no unsubscribe. The paragraph inviting a
  * reply appears only when the server has an inbox that reads replies (`replyEnabled`); the API
- * then sends the email with that inbox as its reply-to.
+ * then sends the email with that inbox as its reply-to. An account that joined someone else's
+ * household (`householdOwnerName`) finds the household's accounts already there, so it is told
+ * whose household it joined instead of how to add a first account, and the button opens the app.
  */
 export default function WelcomeEmail(props: WelcomeEmailProps) {
   const t = COPY[props.language];
   const brand = resolveBrandName(props.brandName);
-  const body = [t.intro, t.openSource(brand), t.inbox, ...(props.replyEnabled ? [t.reply(brand)] : [])];
+  const owner = props.householdOwnerName?.trim();
+  const intro = owner ? t.joined.intro(owner, brand) : t.intro;
+  const body = [intro, t.openSource(brand), t.inbox, ...(props.replyEnabled ? [t.reply(brand)] : [])];
 
   return (
     <LifecycleNudgeLayout
       language={props.language}
-      preview={t.preheader}
+      preview={getWelcomePreheader(props)}
       firstName={props.firstName}
       heading={t.heading(brand)}
       body={body}
-      steps={t.steps}
-      ctaLabel={t.cta}
+      {...(owner ? {} : { steps: t.steps })}
+      ctaLabel={owner ? t.joined.cta(brand) : t.cta}
       ctaUrl={props.ctaUrl}
       footer={{ kind: "account", reason: t.footer(brand), settingsUrl: props.settingsUrl }}
       brandName={brand}
