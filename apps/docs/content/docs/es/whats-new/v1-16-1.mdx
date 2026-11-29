@@ -1,0 +1,19 @@
+---
+title: WonderMoney 1.16.1
+description: Las sincronizaciones bancarias correctas vuelven a llegar a la analítica del producto, y la pantalla de inicio de la app móvil muestra el logotipo completo y sigue el modo oscuro.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.16.1)
+
+## Actualizar
+
+Nada que hacer: ningún ajuste que cambiar, ninguna migración y no hace falta copia de seguridad.
+
+## Correcciones
+
+- **Analítica de la sincronización bancaria.** Las actualizaciones programadas correctas, y las primeras sincronizaciones sin número de cuentas, se descartaban antes de llegar a PostHog. Vuelven a enviarse. Solo importa en las instancias con analítica configurada.
+- **Pantalla de inicio de la app móvil.** En Android, el logotipo aparecía cortado por los bordes; ahora se ve completo. La pantalla de inicio también sigue el modo oscuro, en iOS y Android. Llega con la versión 1.0.9 de la app, en las tiendas.
+
+## Agradecimientos
+
+- @nip10
