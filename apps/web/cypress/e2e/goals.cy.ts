@@ -14,6 +14,8 @@ describe("Goals navigation", () => {
     cy.url().should("include", "/en/auth/login");
     cy.get('[data-testid="bottom-nav"]').should("not.exist");
     cy.get('form input[type="email"]').should("be.visible");
-    cy.get('form input[type="password"]').should("be.visible");
+    // Email first; the password has its own step (#810).
+    cy.get('form input[type="password"]').should("not.exist");
+    cy.contains("form button", "Continue").should("be.visible");
   });
 });

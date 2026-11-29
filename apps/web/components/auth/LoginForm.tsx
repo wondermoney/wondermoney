@@ -86,6 +86,9 @@ export default function LoginForm({
   // The server has answered and has no demo: a `?demo=1` visitor is told so, not left waiting.
   const demoOff = useConfirmedFeature((features) => features.demo !== true);
   const [isNavigating, setIsNavigating] = useState(false);
+  // Email first, then the password on its own step (#810, as mobile since #799). Continue only
+  // checks the address's format: it never asks the server whether the account exists.
+  const [step, setStep] = useState<"email" | "password">("email");
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: { email: "", password: "" },
@@ -203,7 +206,7 @@ export default function LoginForm({
   const passkeyButton = passkeySignIn && (
     <Button
       type="button"
-      variant="secondary"
+      variant={passwordSignIn ? "ghost" : "secondary"}
       className="w-full font-semibold"
       disabled={isLoading}
       onClick={() => void onPasskeySignIn()}
@@ -211,6 +214,19 @@ export default function LoginForm({
       {t("passkeys-sign-in")}
     </Button>
   );
+
+  const continueWithEmail = async () => {
+    if (await form.trigger("email")) setStep("password");
+  };
+
+  const changeEmail = () => {
+    form.resetField("password");
+    form.clearErrors();
+    setStep("email");
+    setTimeout(() => form.setFocus("email"));
+  };
+
+  const onPasswordStep = passwordSignIn && step === "password";
 
   // With password sign-in on, single sign-on sits with Google under "Or continue with"; under
   // OIDC_ONLY it is the main action.
@@ -223,13 +239,22 @@ export default function LoginForm({
           <form
             method="post"
             className="space-y-6"
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={(event) => {
+              if (step === "password") {
+                void form.handleSubmit(onSubmit)(event);
+                return;
+              }
+              event.preventDefault();
+              void continueWithEmail();
+            }}
           >
+            {/* On the password step the email stays in the form, out of sight, as the username a
+              password manager saves with the password; it also keeps passkey autofill attached. */}
             <FormField
               control={form.control}
               name="email"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className={onPasswordStep ? "sr-only" : undefined}>
                   <FormLabel>{t("email")}</FormLabel>
                   <FormControl>
                     <Input
@@ -240,6 +265,9 @@ export default function LoginForm({
                       autoComplete="username webauthn"
                       autoFocus
                       className="bg-card"
+                      readOnly={onPasswordStep}
+                      tabIndex={onPasswordStep ? -1 : undefined}
+                      aria-hidden={onPasswordStep || undefined}
                       {...field}
                     />
                   </FormControl>
@@ -247,46 +275,69 @@ export default function LoginForm({
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("password")}</FormLabel>
-                  <FormControl>
-                    <PasswordInput
-                      placeholder={t("password")}
-                      required
-                      autoComplete="current-password"
-                      wrapperClassName="bg-card"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {/* Was muted grey with an underline that only appeared on hover, so
-              at rest the one route back into a locked-out account looked
-              quieter than body text — and on touch, where there is no hover,
-              it never announced itself as a link at all. */}
-            <div className="flex items-center justify-end">
-              <Link
-                href="/auth/forgot"
-                className="text-primary text-sm underline underline-offset-2 hover:decoration-2"
-              >
-                {t("forgot-pw")}
-              </Link>
-            </div>
-            <Button
-              type="submit"
-              className="w-full font-semibold"
-              loading={isLoading}
-              disabled={isLoading}
-            >
-              {t("log-in")}
-            </Button>
-            {passkeyButton}
+            {onPasswordStep ? (
+              <>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
+                  <span className="text-muted-foreground">
+                    {form.getValues("email")}
+                  </span>
+                  <button
+                    type="button"
+                    className="text-primary underline underline-offset-2 hover:decoration-2"
+                    onClick={changeEmail}
+                  >
+                    {t("sign-in-steps.change-email")}
+                  </button>
+                </div>
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("password")}</FormLabel>
+                      <FormControl>
+                        <PasswordInput
+                          placeholder={t("password")}
+                          required
+                          autoFocus
+                          autoComplete="current-password"
+                          wrapperClassName="bg-card"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {/* Was muted grey with an underline that only appeared on hover, so
+                  at rest the one route back into a locked-out account looked
+                  quieter than body text — and on touch, where there is no hover,
+                  it never announced itself as a link at all. */}
+                <div className="flex items-center justify-end">
+                  <Link
+                    href="/auth/forgot"
+                    className="text-primary text-sm underline underline-offset-2 hover:decoration-2"
+                  >
+                    {t("forgot-pw")}
+                  </Link>
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full font-semibold"
+                  loading={isLoading}
+                  disabled={isLoading}
+                >
+                  {t("log-in")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button type="submit" className="w-full font-semibold">
+                  {t("sign-in-steps.continue")}
+                </Button>
+                {passkeyButton}
+              </>
+            )}
           </form>
         </Form>
       ) : (
@@ -309,7 +360,7 @@ export default function LoginForm({
         </div>
       )}
 
-      {(googleSignIn || oidcWithOthers) && (
+      {!onPasswordStep && (googleSignIn || oidcWithOthers) && (
         <div className="mt-10">
           <div className="relative">
             <div
@@ -369,6 +420,7 @@ export default function LoginForm({
 
       {demoSignIn ? (
         <DemoSignInButton
+          hidden={onPasswordStep}
           autoStart={autoStartDemo}
           disabled={isLoading}
           locale={locale}
