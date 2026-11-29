@@ -1,0 +1,85 @@
+# credit-card-due-reminder: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your Gold Card payment is due in 3 days
+Preheader: €428.30 is due by 25 November.
+
+Hi Marta,
+
+
+YOUR CARD PAYMENT IS DUE SOON
+
+Your Gold Card statement for 1 October – 31 October is closed with €428.30 still to pay. The payment is due by 25 November. Paying before then avoids interest and late fees.
+
+View statement https://app.wonder.money/en/accounts/12?tab=statements
+
+You're receiving this because you set a statement cycle on a card in WonderMoney.
+
+Unsubscribe from card payment reminders https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: O pagamento do Gold Card vence dentro de 3 dias
+Preheader: €428.30 vence até 25 November.
+
+Olá Marta,
+
+
+O PAGAMENTO DO TEU CARTÃO ESTÁ A CHEGAR
+
+O extrato do Gold Card de 1 October – 31 October fechou com €428.30 por pagar. O pagamento vence até 25 November. Pagar antes dessa data evita juros e comissões de atraso.
+
+Ver extrato https://app.wonder.money/en/accounts/12?tab=statements
+
+Recebes este email porque definiste um ciclo de extrato num cartão na WonderMoney.
+
+Deixar de receber lembretes de pagamento do cartão https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: El pago de Gold Card vence dentro de 3 días
+Preheader: €428.30 vence el 25 November.
+
+Hola Marta,
+
+
+EL PAGO DE TU TARJETA VENCE PRONTO
+
+El extracto de Gold Card de 1 October – 31 October está cerrado y quedan €428.30 por pagar. El pago vence el 25 November. Pagar antes puede evitar intereses y recargos por demora.
+
+Ver extracto https://app.wonder.money/en/accounts/12?tab=statements
+
+Recibes este correo porque configuraste un ciclo de extracto para una tarjeta en WonderMoney.
+
+Dejar de recibir recordatorios de pago de la tarjeta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il pagamento di Gold Card scade tra 3 giorni
+Preheader: €428.30 da pagare entro il 25 November.
+
+Ciao Marta,
+
+
+IL PAGAMENTO DELLA TUA CARTA SCADE A BREVE
+
+L'estratto conto di Gold Card per 1 October – 31 October si è chiuso con €428.30 ancora da pagare. Il pagamento scade il 25 November. Pagare prima di quella data ti evita interessi e penali di ritardo.
+
+Vedi l'estratto conto https://app.wonder.money/en/accounts/12?tab=statements
+
+Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su WonderMoney.
+
+Annulla l'iscrizione ai promemoria di pagamento della carta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

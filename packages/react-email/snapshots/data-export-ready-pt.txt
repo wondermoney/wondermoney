@@ -1,0 +1,101 @@
+# data-export-ready-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## pt
+Subject: A exportação dos teus dados da WonderMoney está pronta
+Preheader: A exportação dos teus dados da WonderMoney que pediste está pronta.
+
+Olá Marta,
+
+
+A EXPORTAÇÃO DOS TEUS DADOS ESTÁ PRONTA
+
+A exportação dos teus dados da WonderMoney que pediste está pronta.
+
+Descarrega-a em Definições > Privacidade nas próximas 24 horas. Depois disso o ficheiro é apagado e podes pedir uma nova exportação.
+
+Se não pediste esta exportação, muda a tua palavra-passe e verifica os dispositivos com sessão iniciada na tua conta.
+
+Descarregar os teus dados https://app.wonder.money/pt/settings?tab=privacy
+
+Recebes este email porque pediste uma exportação dos teus dados da WonderMoney.
+
+Definições https://app.wonder.money/pt/settings?tab=privacy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## en
+Subject: Your WonderMoney data export is ready
+Preheader: The export of your WonderMoney data you asked for is ready.
+
+Hi Marta,
+
+
+YOUR DATA EXPORT IS READY
+
+The export of your WonderMoney data you asked for is ready.
+
+Download it from Settings > Privacy within 24 hours. After that the file is deleted and you can start a new export.
+
+If you did not ask for this export, change your password and check the devices signed in to your account.
+
+Download your data https://app.wonder.money/pt/settings?tab=privacy
+
+You're receiving this because you asked for an export of your WonderMoney data.
+
+Settings https://app.wonder.money/pt/settings?tab=privacy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: La exportación de tus datos de WonderMoney está lista
+Preheader: La exportación de tus datos de WonderMoney que pediste está lista.
+
+Hola Marta,
+
+
+LA EXPORTACIÓN DE TUS DATOS ESTÁ LISTA
+
+La exportación de tus datos de WonderMoney que pediste está lista.
+
+Descárgala en Configuración > Privacidad en las próximas 24 horas. Después, el archivo se elimina y puedes pedir una nueva exportación.
+
+Si no pediste esta exportación, cambia tu contraseña y revisa los dispositivos con sesión iniciada en tu cuenta.
+
+Descargar tus datos https://app.wonder.money/pt/settings?tab=privacy
+
+Recibes este correo porque pediste una exportación de tus datos de WonderMoney.
+
+Configuración https://app.wonder.money/pt/settings?tab=privacy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: L'esportazione dei tuoi dati di WonderMoney è pronta
+Preheader: L'esportazione dei tuoi dati di WonderMoney che hai richiesto è pronta.
+
+Ciao Marta,
+
+
+L'ESPORTAZIONE DEI TUOI DATI È PRONTA
+
+L'esportazione dei tuoi dati di WonderMoney che hai richiesto è pronta.
+
+Scaricala da Impostazioni > Privacy entro 24 ore. Dopo, il file viene eliminato e puoi avviare una nuova esportazione.
+
+Se non hai richiesto tu questa esportazione, cambia la password e controlla i dispositivi collegati al tuo account.
+
+Scarica i tuoi dati https://app.wonder.money/pt/settings?tab=privacy
+
+Ricevi questa email perché hai richiesto un'esportazione dei tuoi dati di WonderMoney.
+
+Impostazioni https://app.wonder.money/pt/settings?tab=privacy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

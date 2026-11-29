@@ -1,0 +1,18 @@
+# internal-alert-signup: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en (team alert, English only)
+Subject: WonderMoney - INTERNAL User Signup
+Preheader: New user signup
+
+WonderMoney · Internal notice
+
+
+NEW USER SIGNUP
+
+Email
+
+marta@example.com
+
+----------------------------------------
+
+Automated internal notification · WonderMoney · Radix Catch, Lda. · Portugal

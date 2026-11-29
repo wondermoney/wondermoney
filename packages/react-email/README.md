@@ -19,5 +19,7 @@ fictional and only for previews.
 Every template owns its copy in English, Portuguese, Spanish and Italian (the team's internal
 alerts are English only); the API passes facts such as names, formatted amounts, dates and
 links, never words. Every email has a preview in `emails/`, in English, with a Portuguese one
-for the account emails; `pnpm --filter @wondermoney/react-email export` writes every preview in
-all four languages to `out/`.
+for each account email; `pnpm --filter @wondermoney/react-email export` writes every preview in
+all four languages to `out/`. `snapshots/` holds what each preview sends (subject, preheader and
+plain text) in every language; the check fails when it drifts, and
+`pnpm --filter @wondermoney/react-email snapshots` rewrites it after an intended change.

@@ -29,6 +29,7 @@
     "build:lib": "tsup src/index.ts --format esm --clean && tsc -p tsconfig.build.json && tsx scripts/finalize-types.ts",
     "build:preview": "email build --dir emails",
     "export": "tsx scripts/render-handoff.ts",
+    "snapshots": "tsx scripts/render-handoff.ts --check --update-snapshots",
     "check:lib": "tsx scripts/test-library.ts",
     "check:copy": "tsx scripts/check-copy-parity.ts",
     "check:package": "tsx scripts/check-package.ts",

@@ -1,8 +1,9 @@
 /**
  * Render every preview in `emails/` in every email language and check what a reader would get.
  *
- *   tsx scripts/render-handoff.ts           # write out/<preview>.<language>.html and .txt
- *   tsx scripts/render-handoff.ts --check   # render and check only
+ *   tsx scripts/render-handoff.ts                              # write out/<preview>.<language>.html and .txt
+ *   tsx scripts/render-handoff.ts --check                      # render and check only
+ *   tsx scripts/render-handoff.ts --check --update-snapshots   # rewrite snapshots/ (`pnpm snapshots`)
  *
  * The check fails when:
  *  - a template in `src/templates/` has no preview in `emails/`, so an email can ship without
@@ -10,25 +11,64 @@
  *  - a preview renders empty, declares another language than its copy, or leaks a value that was
  *    never filled in ("undefined", "NaN", "[object Object]", a `[[PLACEHOLDER]]`);
  *  - a tracked email (budget alert, weekly summary, monthly story) loses its `next` path or UTM
- *    parameters.
+ *    parameters;
+ *  - what the API would send for a preview (the subject, preheader and plain text its `render*`
+ *    function returns, in every language) differs from `snapshots/<preview>.txt`. The snapshots are
+ *    committed, so a change to an email's words shows up in review as a diff of what readers get;
+ *    after an intended change, `pnpm snapshots` rewrites them.
  *
  * Each preview is rendered in its own language, then once more in each of the other languages:
  * `pnpm export` is the way to read an email in a language that has no preview of its own.
  */
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 
 import { render } from "@react-email/render";
 import { createElement, type ComponentType } from "react";
 
+import {
+  renderApiTokenExpiryEmail,
+  renderBankRecoveryEmail,
+  renderBankSyncAlertEmail,
+  renderBudgetThresholdAlert,
+  renderCreditCardDueReminderEmail,
+  renderDataExportReadyEmail,
+  renderEmailVerificationEmail,
+  renderHouseholdInviteEmail,
+  renderInternalAlertEmail,
+  renderMonthlyStory,
+  renderPasswordResetEmail,
+  renderWeeklyInsights,
+  renderWelcomeEmail,
+  type RenderedEmail,
+} from "../src/index";
 import { getBudgetThresholdPreheader, getBudgetThresholdSubject } from "../src/templates/budget-threshold-alert";
 import type { TransactionalEmailLanguage } from "../src/types";
 
 const LANGUAGES: readonly TransactionalEmailLanguage[] = ["en", "pt", "es", "it"];
 const isCheck = process.argv.includes("--check");
+const updateSnapshots = process.argv.includes("--update-snapshots");
 const root = resolve(import.meta.dirname, "..");
 const outputDirectory = resolve(process.cwd(), "out");
+const snapshotDirectory = resolve(root, "snapshots");
 const failures: string[] = [];
+
+/** Each template's public render function: what the API calls, so what a reader gets. Each preview's props fit its own template. */
+const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
+  "api-token-expiry": renderApiTokenExpiryEmail,
+  "bank-recovery": renderBankRecoveryEmail,
+  "bank-sync-alert": renderBankSyncAlertEmail,
+  "budget-threshold-alert": renderBudgetThresholdAlert,
+  "credit-card-due-reminder": renderCreditCardDueReminderEmail,
+  "data-export-ready": renderDataExportReadyEmail,
+  "email-verification": renderEmailVerificationEmail,
+  "household-invite": renderHouseholdInviteEmail,
+  "internal-alert": renderInternalAlertEmail,
+  "monthly-story": renderMonthlyStory,
+  "password-reset": renderPasswordResetEmail,
+  "weekly-insights": renderWeeklyInsights,
+  welcome: renderWelcomeEmail,
+};
 
 /** The emails whose button carries campaign tracking and the app path it lands on. */
 const TRACKED: Record<string, { campaign: string; content: string; next: (language: TransactionalEmailLanguage) => string }> = {
@@ -52,7 +92,18 @@ for (const template of templateFiles) {
   if (!previewSources.some((source) => source.includes(`"../src/templates/${name}"`))) {
     failures.push(`src/templates/${template}: no preview in emails/ renders it`);
   }
+  if (!RENDERERS[name]) failures.push(`src/templates/${template}: add its render function to RENDERERS in scripts/render-handoff.ts`);
 }
+
+/** The template a preview renders: the one it imports, or the one its parent preview imports (`welcome-pt` → `welcome`). */
+const templateOf = (file: string): string | undefined => {
+  const source = previewSources[previewFiles.indexOf(file)] ?? "";
+  const direct = source.match(/"\.\.\/src\/templates\/([\w-]+)"/)?.[1];
+  if (direct) return direct;
+  const parent = source.match(/from "\.\/([\w-]+)"/)?.[1];
+  return parent ? templateOf(`${parent}.tsx`) : undefined;
+};
+const snapshots = new Map<string, string[]>();
 
 if (!isCheck) await mkdir(outputDirectory, { recursive: true });
 
@@ -91,6 +142,19 @@ for (const file of previewFiles) {
       }
     }
 
+    const renderer = RENDERERS[templateOf(file) ?? ""];
+    if (renderer) {
+      try {
+        const email = await renderer(props);
+        const heading = ownLanguage ? `## ${language}` : "## en (team alert, English only)";
+        snapshots.set(name, [...(snapshots.get(name) ?? []), [heading, `Subject: ${email.subject}`, `Preheader: ${email.preheader}`, "", email.text.trim(), ""].join("\n")]);
+      } catch (error) {
+        failures.push(`${where}: its render function refuses the preview props (${(error as Error).message})`);
+      }
+    } else {
+      failures.push(`emails/${file}: cannot tell which template it renders`);
+    }
+
     if (!isCheck) {
       await Promise.all([
         writeFile(resolve(outputDirectory, `${name}.${language}.html`), html),
@@ -98,6 +162,32 @@ for (const file of previewFiles) {
       ]);
     }
   }
+}
+
+// What every preview sends, in every language, matches its committed snapshot.
+if (!isCheck && !updateSnapshots) snapshots.clear();
+if (updateSnapshots) await mkdir(snapshotDirectory, { recursive: true });
+const existingSnapshots = new Set((await readdir(snapshotDirectory).catch(() => [] as string[])).filter((file) => file.endsWith(".txt")));
+for (const [name, sections] of snapshots) {
+  const file = `${name}.txt`;
+  existingSnapshots.delete(file);
+  const expected = `# ${name}: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)\n\n${sections.join("\n")}`;
+  if (updateSnapshots) {
+    await writeFile(resolve(snapshotDirectory, file), expected);
+    continue;
+  }
+  const actual = await readFile(resolve(snapshotDirectory, file), "utf8").catch(() => null);
+  if (actual === null) failures.push(`snapshots/${file}: missing; run pnpm snapshots and commit it`);
+  else if (actual !== expected) {
+    const expectedLines = expected.split("\n");
+    const actualLines = actual.split("\n");
+    const line = expectedLines.findIndex((text, index) => text !== actualLines[index]);
+    failures.push(`snapshots/${file}: what the email sends changed (line ${line + 1}: ${JSON.stringify(actualLines[line] ?? "")} is now ${JSON.stringify(expectedLines[line] ?? "")}); run pnpm snapshots if intended and commit the diff`);
+  }
+}
+for (const stale of isCheck || updateSnapshots ? existingSnapshots : []) {
+  if (updateSnapshots) await rm(resolve(snapshotDirectory, stale));
+  else failures.push(`snapshots/${stale}: no preview renders it any more; run pnpm snapshots`);
 }
 
 // The budget alert's subject and preheader follow the worst state among its items.
@@ -119,6 +209,6 @@ if (failures.length > 0) {
 
 console.log(
   isCheck
-    ? `Rendered ${previewFiles.length} previews covering ${templateFiles.length} templates (${rendered} renders across en, pt, es and it).`
+    ? `Rendered ${previewFiles.length} previews covering ${templateFiles.length} templates (${rendered} renders across en, pt, es and it); ${updateSnapshots ? "snapshots rewritten" : "snapshots match"}.`
     : `HTML and TXT for ${previewFiles.length} previews written to ${outputDirectory}`,
 );

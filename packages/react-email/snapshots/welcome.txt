@@ -1,0 +1,181 @@
+# welcome: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Welcome to WonderMoney
+Preheader: Your account is ready. Here's how to start.
+
+Hi Marta,
+
+
+WELCOME TO WONDERMONEY
+
+Your account is ready. Start by adding your first account, whichever way suits you:
+
+1
+
+Connect your bank
+
+Transactions arrive on their own, every day.
+
+2
+
+Import a statement
+
+A CSV or PDF from your bank's website.
+
+3
+
+Add an account by hand
+
+For cash, or a bank that isn't supported yet.
+
+WonderMoney is free and open source: no ads, no paid plan, and your data is never sold.
+
+We won't fill your inbox. We only email you about your own money, such as budget alerts and your weekly summary, and you can turn any of them off in Settings.
+
+WonderMoney is shaped by the people who use it. Reply to this email with anything: a bug, an idea, something that didn't make sense. We read every message, and it's how the app gets better.
+
+Add your first account https://app.wonder.money/en/accounts
+
+You're receiving this because you created a WonderMoney account.
+
+Settings https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Bem-vindo à WonderMoney
+Preheader: A tua conta está pronta. Começa por aqui.
+
+Olá Marta,
+
+
+BEM-VINDO À WONDERMONEY
+
+A tua conta está pronta. Começa por adicionar a tua primeira conta, da forma que te der mais jeito:
+
+1
+
+Liga o teu banco
+
+Os movimentos chegam sozinhos, todos os dias.
+
+2
+
+Importa um extrato
+
+Um CSV ou PDF do site do teu banco.
+
+3
+
+Cria uma conta à mão
+
+Para dinheiro, ou um banco que ainda não é suportado.
+
+A WonderMoney é gratuita e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.
+
+Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.
+
+A WonderMoney é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.
+
+Adicionar a primeira conta https://app.wonder.money/en/accounts
+
+Recebes este email porque criaste uma conta WonderMoney.
+
+Definições https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Te damos la bienvenida a WonderMoney
+Preheader: Tu cuenta está lista. Así puedes empezar.
+
+Hola Marta,
+
+
+TE DAMOS LA BIENVENIDA A WONDERMONEY
+
+Tu cuenta está lista. Empieza por añadir tu primera cuenta, de la forma que mejor te venga:
+
+1
+
+Conecta tu banco
+
+Los movimientos llegan solos, cada día.
+
+2
+
+Importa un extracto
+
+Un CSV o PDF de la web de tu banco.
+
+3
+
+Añade una cuenta a mano
+
+Para el efectivo, o un banco que todavía no es compatible.
+
+WonderMoney es gratuito y de código abierto: sin anuncios, sin planes de pago, y tus datos nunca se venden.
+
+No vamos a llenar tu bandeja de entrada. Solo te escribimos sobre tu propio dinero, como las alertas de presupuesto y tu resumen semanal, y puedes desactivar cualquiera de ellos en Configuración.
+
+WonderMoney se hace con quienes lo usan. Responde a este correo con lo que quieras: un error, una idea, algo que no tenía sentido. Leemos todos los mensajes, y así es como mejora la app.
+
+Añadir tu primera cuenta https://app.wonder.money/en/accounts
+
+Recibes este correo porque creaste una cuenta de WonderMoney.
+
+Configuración https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Ti diamo il benvenuto in WonderMoney
+Preheader: Il tuo account è pronto. Ecco come iniziare.
+
+Ciao Marta,
+
+
+TI DIAMO IL BENVENUTO IN WONDERMONEY
+
+Il tuo account è pronto. Inizia aggiungendo il tuo primo conto, nel modo che preferisci:
+
+1
+
+Collega la tua banca
+
+I movimenti arrivano da soli, ogni giorno.
+
+2
+
+Importa un estratto conto
+
+Un CSV o un PDF dal sito della tua banca.
+
+3
+
+Aggiungi un conto a mano
+
+Per i contanti, o una banca non ancora supportata.
+
+WonderMoney è gratuito e open source: niente pubblicità, nessun piano a pagamento, e i tuoi dati non vengono mai venduti.
+
+Non ti riempiremo la casella di posta. Ti scriviamo solo sul tuo denaro, come gli avvisi sui budget e il riepilogo settimanale, e puoi disattivare ciascuno di essi nelle Impostazioni.
+
+WonderMoney cresce con chi lo usa. Rispondi a questa email con qualsiasi cosa: un bug, un'idea, qualcosa che non aveva senso. Leggiamo ogni messaggio, ed è così che l'app migliora.
+
+Aggiungi il tuo primo conto https://app.wonder.money/en/accounts
+
+Ricevi questa email perché hai creato un account WonderMoney.
+
+Impostazioni https://app.wonder.money/en/settings
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

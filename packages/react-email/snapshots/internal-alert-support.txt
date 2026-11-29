@@ -1,0 +1,25 @@
+# internal-alert-support: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en (team alert, English only)
+Subject: WonderMoney - Support
+Preheader: I can't find where to change the currency of an account.
+Is it in Settings?
+
+WonderMoney · Internal notice
+
+
+SUPPORT REQUEST
+
+I can't find where to change the currency of an account. Is it in Settings?
+
+Name
+
+Marta
+
+Email
+
+marta@example.com
+
+----------------------------------------
+
+Automated internal notification · WonderMoney · Radix Catch, Lda. · Portugal

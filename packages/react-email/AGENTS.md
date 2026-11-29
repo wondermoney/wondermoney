@@ -13,6 +13,7 @@ template so it does not duplicate an existing send.
 
 - `src/`: the library the API imports (`src/templates/`, render functions).
 - `emails/`: preview entries for the playground (`pnpm dev`).
+- `snapshots/`: the subject, preheader and plain text each preview sends, in every language.
 - `scripts/`: render, handoff and package checks.
 
 ## Commands
@@ -23,6 +24,7 @@ pnpm run check       # typecheck, render every template, validate tracking/UTM/c
 pnpm build:lib       # compile the library to dist/
 pnpm check:package   # validate the packed dist/ in an isolated consumer
 pnpm export          # render HTML + TXT to out/
+pnpm snapshots       # rewrite snapshots/ after an intended copy change
 pnpm build           # build the preview playground (what its deployment runs)
 ```
 
@@ -49,8 +51,20 @@ Run `pnpm run check` before calling a template change done.
   template formats in its language, links, the instance name). The monthly story's narrative
   sentences are the one text the API writes. `apps/api` has a lint rule that fails when it
   builds an email body itself.
-- Every template has a preview in `emails/` (English, plus a `-pt` one for account emails);
+- Every template has a preview in `emails/` (English, plus a `-pt` one for each account email:
+  verification, password reset, welcome, data export, API token expiry, household invite);
   `pnpm run check` fails on a template without one, and renders every preview in en, pt, es
   and it.
+- `pnpm run check` also compares what each preview sends (subject, preheader and plain text, in
+  every language) with `snapshots/<preview>.txt`, so a copy change shows up in review as a diff.
+  After an intended change, run `pnpm snapshots` and commit the result.
+- Every email ends with the shared `EmailFooter` (`src/components/EmailFooter.tsx`), of one of two
+  kinds. An **account** email (verification, reset, welcome, data export, API token expiry,
+  household invite) says why it was sent and links the settings; it has no unsubscribe, and the
+  API sends no `List-Unsubscribe`. A **notification** (budget alerts, weekly insights, monthly
+  story, bank connection alerts, bank recovery, card reminders) adds an unsubscribe for its own
+  kind only, named in the template's copy, beside the notification settings; the API sends the
+  same link as its one-click `List-Unsubscribe`. The team's internal alerts have their own footer
+  with the instance name.
 - `PreviewProps` use fictional names and values only.
 - CTA, settings, privacy and unsubscribe URLs are absolute `https:` links.

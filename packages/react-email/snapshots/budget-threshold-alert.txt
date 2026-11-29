@@ -1,0 +1,349 @@
+# budget-threshold-alert: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Some categories are over plan
+Preheader: Some categories are over the amount planned for this month.
+
+Hi Marta,
+
+
+CATEGORIES TO REVIEW IN YOUR BUDGETS
+
+This is the aggregated summary for July 2026. It shows the categories that reached 80% or 100% of their set amount.
+
+Groceries
+
+Home
+
+107% · over plan
+
+Used / planned
+
+€428.30 / €400.00
+
+Over plan
+
+€28.30
+
+----------------------------------------
+
+Transport
+
+Monthly costs
+
+100% · set amount reached
+
+Used / planned
+
+€120.00 / €120.00
+
+Available
+
+€0.00
+
+----------------------------------------
+
+Activities
+
+Family
+
+80% · close to set
+
+Used / planned
+
+€72.00 / €90.00
+
+Still available
+
+€18.00
+
+----------------------------------------
+
+Eating out
+
+Home
+
+83% · close to set
+
+Used / planned
+
+€82.50 / €100.00
+
+Still available
+
+€17.50
+
+The amounts are based on the transactions currently available. Review the transactions included in each category to confirm the summary matches what you expected.
+
+Categories from different budgets may appear together in this email to avoid several notifications on the same day.
+
+View budgets https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fen%2Fbudgets
+
+You're receiving this summary because you turned on budget alerts in WonderMoney.
+
+Unsubscribe from budget alerts https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Há categorias acima do valor planeado
+Preheader: Algumas categorias estão acima do valor planeado para este mês.
+
+Olá Marta,
+
+
+CATEGORIAS A REVER NOS TEUS ORÇAMENTOS
+
+Este é o resumo agregado de July 2026. Mostra as categorias que chegaram a 80% ou 100% do valor definido.
+
+Groceries
+
+Home
+
+107% · acima do planeado
+
+Utilizado / definido
+
+€428.30 / €400.00
+
+Acima do planeado
+
+€28.30
+
+----------------------------------------
+
+Transport
+
+Monthly costs
+
+100% · valor definido atingido
+
+Utilizado / definido
+
+€120.00 / €120.00
+
+Disponível
+
+€0.00
+
+----------------------------------------
+
+Activities
+
+Family
+
+80% · perto do definido
+
+Utilizado / definido
+
+€72.00 / €90.00
+
+Ainda disponível
+
+€18.00
+
+----------------------------------------
+
+Eating out
+
+Home
+
+83% · perto do definido
+
+Utilizado / definido
+
+€82.50 / €100.00
+
+Ainda disponível
+
+€17.50
+
+Os valores baseiam-se nas transações atualmente disponíveis. Revê os movimentos incluídos em cada categoria para confirmares se o resumo corresponde ao que esperavas.
+
+Categorias de diferentes orçamentos podem aparecer juntas neste email para evitar várias notificações no mesmo dia.
+
+Ver orçamentos https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fpt%2Fbudgets
+
+Recebeste este resumo porque ativaste os alertas de orçamento na WonderMoney.
+
+Deixar de receber alertas de orçamento https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Hay categorías por encima de lo planificado
+Preheader: Algunas categorías superan el importe planificado para este mes.
+
+Hola Marta,
+
+
+CATEGORÍAS PARA REVISAR EN TUS PRESUPUESTOS
+
+Este es el resumen agregado de July 2026. Muestra las categorías que llegaron al 80% o al 100% del importe fijado.
+
+Groceries
+
+Home
+
+107% · por encima de lo planificado
+
+Usado / planificado
+
+€428.30 / €400.00
+
+Excedido
+
+€28.30
+
+----------------------------------------
+
+Transport
+
+Monthly costs
+
+100% · importe fijado alcanzado
+
+Usado / planificado
+
+€120.00 / €120.00
+
+Disponible
+
+€0.00
+
+----------------------------------------
+
+Activities
+
+Family
+
+80% · cerca del límite
+
+Usado / planificado
+
+€72.00 / €90.00
+
+Aún disponible
+
+€18.00
+
+----------------------------------------
+
+Eating out
+
+Home
+
+83% · cerca del límite
+
+Usado / planificado
+
+€82.50 / €100.00
+
+Aún disponible
+
+€17.50
+
+Los importes se basan en las transacciones disponibles actualmente. Revisa las transacciones incluidas en cada categoría para confirmar que el resumen coincide con lo que esperabas.
+
+Este correo puede reunir categorías de distintos presupuestos para evitar varias notificaciones el mismo día.
+
+Ver presupuestos https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fes%2Fbudgets
+
+Recibes este resumen porque activaste las alertas de presupuesto en WonderMoney.
+
+Dejar de recibir alertas de presupuesto https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Alcune categorie sono oltre il previsto
+Preheader: Alcune categorie hanno superato l'importo previsto per questo mese.
+
+Ciao Marta,
+
+
+CATEGORIE DA CONTROLLARE NEI TUOI BUDGET
+
+Questo è il riepilogo aggregato di July 2026. Mostra le categorie che hanno raggiunto l'80% o il 100% dell'importo impostato.
+
+Groceries
+
+Home
+
+107% · oltre il previsto
+
+Speso / previsto
+
+€428.30 / €400.00
+
+Oltre il previsto
+
+€28.30
+
+----------------------------------------
+
+Transport
+
+Monthly costs
+
+100% · importo impostato raggiunto
+
+Speso / previsto
+
+€120.00 / €120.00
+
+Disponibile
+
+€0.00
+
+----------------------------------------
+
+Activities
+
+Family
+
+80% · vicino al limite
+
+Speso / previsto
+
+€72.00 / €90.00
+
+Ancora disponibile
+
+€18.00
+
+----------------------------------------
+
+Eating out
+
+Home
+
+83% · vicino al limite
+
+Speso / previsto
+
+€82.50 / €100.00
+
+Ancora disponibile
+
+€17.50
+
+Gli importi si basano sulle transazioni attualmente disponibili. Controlla le transazioni incluse in ogni categoria per verificare che il riepilogo corrisponda a quanto ti aspettavi.
+
+Questa email può riunire categorie di budget diversi per evitare più notifiche nello stesso giorno.
+
+Vedi i budget https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=email&utm_campaign=budget_threshold_alert&utm_content=daily_aggregated_thresholds&next=%2Fit%2Fbudgets
+
+Ricevi questo riepilogo perché hai attivato gli avvisi sui budget su WonderMoney.
+
+Annulla l'iscrizione agli avvisi sul budget https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
