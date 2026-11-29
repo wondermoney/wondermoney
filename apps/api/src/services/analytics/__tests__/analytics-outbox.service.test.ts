@@ -35,6 +35,41 @@ describe('analytics outbox producer', () => {
     }
   });
 
+  // A stored null is a value, and the delivery worker would refuse it as one.
+  it('leaves out an optional property with no value', async () => {
+    const upsert = vi.fn().mockResolvedValue({});
+
+    await recordAnalyticsOutboxEvent({ upsert }, {
+      distinctId: EXTERNAL_USER_ID,
+      eventId: 'account_created.v1:1',
+      eventName: 'account_created',
+      properties: { method: 'manual', platform: null },
+    }, LIVE);
+    await recordAnalyticsOutboxEvent({ upsert }, {
+      distinctId: EXTERNAL_USER_ID,
+      eventId: 'account_created.v1:2',
+      eventName: 'account_created',
+      properties: { method: 'manual', platform: undefined },
+    }, LIVE);
+
+    for (const [, data] of upsert.mock.calls) {
+      expect((data as { properties: unknown }).properties).toEqual({ $insert_id: expect.any(String), method: 'manual' });
+    }
+  });
+
+  it.each([null, undefined])('refuses a required property that is %s', async (method) => {
+    const upsert = vi.fn();
+
+    await expect(recordAnalyticsOutboxEvent({ upsert }, {
+      distinctId: EXTERNAL_USER_ID,
+      eventId: 'account_created.v1:1',
+      eventName: 'account_created',
+      properties: { method, platform: 'web' },
+    }, LIVE)).rejects.toThrow('account_created');
+
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   // A self-hosted instance delivers nothing by default, so it must not pile up rows either.
   it.each([
     {},

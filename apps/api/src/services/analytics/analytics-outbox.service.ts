@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/core';
-import { ANALYTICS_EVENTS, analyticsEventProblems } from '@wondermoney/shared';
+import { ANALYTICS_EVENTS, type AnalyticsCatalogue, analyticsEventProblems } from '@wondermoney/shared';
 
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 
@@ -35,6 +35,25 @@ export function hasSensitiveAnalyticsProperties(properties: Record<string, unkno
 
 export function isCanonicalExternalUserId(externalUserId: string): boolean {
   return CANONICAL_UUID.test(externalUserId);
+}
+
+/**
+ * The properties as the outbox stores them: an optional catalogue property with no value
+ * (`undefined` or `null`) is left out. The jsonb column keeps an `undefined` as `null`, which the
+ * delivery worker's catalogue check reads as a value and refuses, so the whole event would be
+ * dropped. A required property is kept whatever it holds, for the catalogue check to refuse.
+ */
+export function withoutAbsentOptionalProperties(
+  eventName: string,
+  properties: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const catalogue: AnalyticsCatalogue = ANALYTICS_EVENTS;
+  const spec = Object.hasOwn(catalogue, eventName) ? catalogue[eventName] : undefined;
+  return Object.fromEntries(Object.entries(properties).filter(([key, value]) => {
+    if (value !== undefined && value !== null) return true;
+    const property = spec && Object.hasOwn(spec.properties, key) ? spec.properties[key] : undefined;
+    return !property?.optional;
+  }));
 }
 
 /**
@@ -80,7 +99,8 @@ export async function recordAnalyticsOutboxEvent(
   input: AnalyticsOutboxEventInput,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<void> {
-  assertAnalyticsOutboxEvent(input);
+  const properties = withoutAbsentOptionalProperties(input.eventName, input.properties);
+  assertAnalyticsOutboxEvent({ ...input, properties });
   if (!isAnalyticsOutboxEnabled(env)) return;
   const timestamp = new Date();
   await em.upsert(
@@ -90,7 +110,7 @@ export async function recordAnalyticsOutboxEvent(
       distinctId: input.distinctId,
       eventId: input.eventId,
       eventName: input.eventName,
-      properties: { ...input.properties, $insert_id: input.eventId },
+      properties: { ...properties, $insert_id: input.eventId },
       updatedAt: timestamp,
     },
     { onConflictAction: 'ignore', onConflictFields: ['eventId'] },
