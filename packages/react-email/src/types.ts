@@ -236,9 +236,9 @@ export interface WelcomeEmailProps {
   ctaUrl: string;
   firstName?: string;
   /**
-   * The first name of the household's owner when this account joined their household through an
-   * invite. Switches to the household-member copy: whose household it joined, no first-account
-   * steps, and a button that opens the app.
+   * The household owner's name when this account joined their household through an invite: their
+   * first name, or their email address when they have none. Switches to the household-member
+   * copy: whose household it joined, no first-account steps, and a button that opens the app.
    */
   householdOwnerName?: string;
   language: TransactionalEmailLanguage;

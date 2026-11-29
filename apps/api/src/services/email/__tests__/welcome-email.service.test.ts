@@ -31,11 +31,11 @@ describe('the welcome email', () => {
     const { appuser } = await seedHousehold(db.em());
     const provider = acceptingProvider();
 
-    const first = await sendWelcomeEmailOnce(db.em(), appuser, provider);
-    const again = await Promise.all([sendWelcomeEmailOnce(db.em(), appuser, provider), sendWelcomeEmailOnce(db.em(), appuser, provider)]);
+    const racing = await Promise.all([sendWelcomeEmailOnce(db.em(), appuser, provider), sendWelcomeEmailOnce(db.em(), appuser, provider)]);
+    const again = await sendWelcomeEmailOnce(db.em(), appuser, provider);
 
-    expect(first).toBe('sent');
-    expect(again).toEqual(['already-sent', 'already-sent']);
+    expect(racing.toSorted()).toEqual(['already-sent', 'sent']);
+    expect(again).toBe('already-sent');
     expect(provider.sent).toHaveLength(1);
     expect(provider.sent[0]).toMatchObject({ emailAddress: appuser.emailAddress, firstName: 'Owner' });
     expect(await welcomeRow(appuser)).toMatchObject({ providerMessageIds: ['message-1'], providerOutcome: 'accepted', status: 'sent' });

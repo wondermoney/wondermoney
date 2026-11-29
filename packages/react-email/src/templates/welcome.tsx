@@ -57,7 +57,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     cta: "Adicionar a primeira conta",
     joined: {
       preheader: (owner) => `Juntaste-te ao agregado de ${owner}.`,
-      intro: (owner, brand) => `Juntaste-te ao agregado de ${owner} em ${brand}. As contas, os orçamentos e os objetivos partilhados contigo já lá estão.`,
+      intro: (owner, brand) => `Juntaste-te ao agregado de ${owner} na ${brand}. As contas, os orçamentos e os objetivos partilhados contigo já lá estão.`,
       cta: (brand) => `Abrir ${brand}`,
     },
     footer: (brand) => `Recebes este email porque criaste uma conta ${brand}.`,

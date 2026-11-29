@@ -10,6 +10,7 @@ const mocked = vi.hoisted(() => ({
   recordSignup: vi.fn(),
   sendSignupEmail: vi.fn(),
   sendWelcomeEmail: vi.fn(),
+  sendWelcomeEmailOnce: vi.fn(),
   zParse: vi.fn(),
 }));
 
@@ -32,7 +33,7 @@ vi.mock('@service/auth/auth-callback.service', () => ({
 }));
 vi.mock('@service/auth/auth-callback.utils', () => ({ getAuthUserFullName: vi.fn(() => 'Demo User') }));
 vi.mock('@service/auth/better-auth', () => ({ getPrimaryAuthProvider: mocked.getPrimaryAuthProvider }));
-vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: vi.fn() }));
+vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: mocked.sendWelcomeEmailOnce }));
 vi.mock('@service/email/email', () => ({
   sendSignupEmail: mocked.sendSignupEmail,
   sendWelcomeEmail: mocked.sendWelcomeEmail,
@@ -130,6 +131,7 @@ describe('auth callback', () => {
     }, undefined);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ appuserKey: 7, method: 'email', outcome: 'demo' });
+    expect(mocked.sendWelcomeEmailOnce).not.toHaveBeenCalled();
   });
 
   it('returns early for demo email matches after external-id miss without writes or provider calls', async () => {
@@ -144,6 +146,7 @@ describe('auth callback', () => {
     expect(mocked.provisionHomeTenant).not.toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ appuserKey: 9, method: 'email', outcome: 'demo' });
+    expect(mocked.sendWelcomeEmailOnce).not.toHaveBeenCalled();
   });
 
   it('uses the primary auth provider for login analytics and response', async () => {
