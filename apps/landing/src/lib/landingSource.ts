@@ -16,7 +16,7 @@ import type { CuratedListRouteId, ToolRouteId } from "./routes";
  *
  * Every page's signup links also get `?referrer_class=<class>` under the same consent: where the
  * visitor came to the site from, as a coarse class (`referrerClass.ts`), and
- * `?landing_visitor=<id>`, this browser's anonymous PostHog id (`posthog.ts`), which the API links
+ * `?landing_visitor=<id>`, this browser's random PostHog id (`posthog.ts`), which the API links
  * to the new account so the visit and the account are one person in PostHog.
  */
 export type LandingSource = ToolRouteId | CuratedListRouteId;

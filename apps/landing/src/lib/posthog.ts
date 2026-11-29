@@ -6,7 +6,7 @@ import { consentedReferrerClass, forgetReferrerClass } from "./referrerClass";
  * Same project as the app (PostHog project 3621, EU region), so the site's
  * events and the app's signup and activation events can be read side by side.
  * With the visitor's analytics consent, a signup link carries this browser's
- * anonymous PostHog id (`getPostHogVisitorId`, `landingSource.ts`); when the
+ * random PostHog id (`getPostHogVisitorId`, `landingSource.ts`); when the
  * app's analytics are allowed too, the API links it to the new account, so the
  * visit and the account are one person (`docs/landing-attribution.md`). Every
  * event from a tool or list page also carries its route id as `landing_source`.
@@ -142,7 +142,7 @@ export function capturePostHogEvent(
 }
 
 /**
- * This browser's anonymous PostHog id, for a signup link to carry (`landingSource.ts`), or
+ * This browser's random PostHog id, for a signup link to carry (`landingSource.ts`), or
  * undefined without analytics consent or before PostHog has loaded: no id exists without consent.
  */
 export function getPostHogVisitorId(): string | undefined {
