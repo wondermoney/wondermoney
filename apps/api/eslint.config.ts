@@ -22,6 +22,53 @@ const FS_IN_TESTS_ALLOWLIST = [
   'src/jobs/__tests__/certificado-aforro-rate-table.test.ts',
 ];
 
+/** Syntax the whole codebase avoids, tests included. */
+const RESTRICTED_SYNTAX = [
+  {
+    message: 'Use authedContext(req) or authedUser(req) from @middleware/authed-context. `req.user!` asserts to the compiler and checks nothing at runtime, so a route mounted without getUser/resolveTenantForRequest proceeds with undefined instead of failing.',
+    selector: 'TSNonNullExpression > MemberExpression[object.name="req"][property.name=/^(user|tenant)$/]',
+  },
+  {
+    message: '`as never` is forbidden — it is assignable to every type and erases the compiler\'s ability to flag a genuine mismatch. Retype the value (FilterQuery<T>, FindOptions<T>, RequiredEntityData<T>, EntityKey<T>) or use the typed test helpers in src/__tests__/__helpers__/. New uses are caught here; existing usages are tracked in the arch/as-never-batch refactor.',
+    selector: 'TSAsExpression[typeAnnotation.typeName.name="never"], TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
+  },
+  {
+    message: 'No implied exchange rate of 1: a missing rate means no converted amount, not the amount itself. Resolve rates through resolveExchangeRate/convertWithStatus (@service/currency/exchange-rate) and store null with FxStatus.MISSING when there is none.',
+    selector: [
+      'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="Identifier"][left.name=/[Rr]ate$/]',
+      'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="MemberExpression"][left.property.name=/[Rr]ate$/]',
+      'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="ChainExpression"][left.expression.property.name=/[Rr]ate$/]',
+    ].join(', '),
+  },
+  {
+    message: 'tsc-alias rewrites any string where the word "from" is followed by a single quote, taking it for an import path: backslashes become slashes and a dollar sign before a quote is dropped. In SQL use regexp_match(x, pattern) rather than substring(x from pattern), or put the quoted text in a parameter.',
+    selector: "TemplateElement[value.raw=/(^|[^'\\w])from\\s*'/], Literal[value=/(^|[^'\\w])from\\s*'/]",
+  },
+];
+
+/**
+ * The API never writes an email itself. Every subject, HTML body and plain-text body comes from a
+ * `render*Email` function of `@wondermoney/react-email`, whose templates own the copy in every
+ * language; the API passes facts (names, amounts, dates, links) and sends `rendered.html`,
+ * `rendered.text` and `rendered.subject` as they come. Tests are exempt: they hand the transport
+ * fixed payloads.
+ */
+const EMAIL_FROM_TEMPLATES_MESSAGE =
+  'Emails are built by @wondermoney/react-email: write the copy in a template under packages/react-email/src/templates and send the `rendered.html`, `rendered.text` and `rendered.subject` its render*Email function returns.';
+const EMAIL_FROM_TEMPLATES = [
+  ...(['html', 'text', 'subject'] as const).map((field) => ({
+    message: EMAIL_FROM_TEMPLATES_MESSAGE,
+    selector: `ObjectExpression:has(> Property[key.name="html"]) > Property[key.name="${field}"]:not([value.property.name="${field}"])`,
+  })),
+  {
+    message: `${EMAIL_FROM_TEMPLATES_MESSAGE} (HTML markup in a string.)`,
+    selector: [
+      'Literal[value=/<(a|b|body|br|div|em|h[1-6]|head|html|i|img|li|ol|p|span|strong|table|td|th|tr|ul)(\\s[^>]*)?>/i]',
+      'TemplateElement[value.raw=/<(a|b|body|br|div|em|h[1-6]|head|html|i|img|li|ol|p|span|strong|table|td|th|tr|ul)(\\s[^>]*)?>/i]',
+    ].join(', '),
+  },
+];
+
 export default defineConfig(
   globalIgnores(
     [
@@ -104,29 +151,7 @@ export default defineConfig(
       '@typescript-eslint/require-await': 'warn',
       '@typescript-eslint/restrict-template-expressions': 'off',
       // The narrow version of the above, as an error because it is precise enough to obey.
-      'no-restricted-syntax': [
-        'error',
-        {
-          message: 'Use authedContext(req) or authedUser(req) from @middleware/authed-context. `req.user!` asserts to the compiler and checks nothing at runtime, so a route mounted without getUser/resolveTenantForRequest proceeds with undefined instead of failing.',
-          selector: 'TSNonNullExpression > MemberExpression[object.name="req"][property.name=/^(user|tenant)$/]',
-        },
-        {
-          message: '`as never` is forbidden — it is assignable to every type and erases the compiler\'s ability to flag a genuine mismatch. Retype the value (FilterQuery<T>, FindOptions<T>, RequiredEntityData<T>, EntityKey<T>) or use the typed test helpers in src/__tests__/__helpers__/. New uses are caught here; existing usages are tracked in the arch/as-never-batch refactor.',
-          selector: 'TSAsExpression[typeAnnotation.typeName.name="never"], TSAsExpression[typeAnnotation.type="TSNeverKeyword"]',
-        },
-        {
-          message: 'No implied exchange rate of 1: a missing rate means no converted amount, not the amount itself. Resolve rates through resolveExchangeRate/convertWithStatus (@service/currency/exchange-rate) and store null with FxStatus.MISSING when there is none.',
-          selector: [
-            'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="Identifier"][left.name=/[Rr]ate$/]',
-            'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="MemberExpression"][left.property.name=/[Rr]ate$/]',
-            'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="ChainExpression"][left.expression.property.name=/[Rr]ate$/]',
-          ].join(', '),
-        },
-        {
-          message: 'tsc-alias rewrites any string where the word "from" is followed by a single quote, taking it for an import path: backslashes become slashes and a dollar sign before a quote is dropped. In SQL use regexp_match(x, pattern) rather than substring(x from pattern), or put the quoted text in a parameter.',
-          selector: "TemplateElement[value.raw=/(^|[^'\\w])from\\s*'/], Literal[value=/(^|[^'\\w])from\\s*'/]",
-        },
-      ],
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX],
 
       // Stylistic concerns that don't interfere with Prettier
       'logical-assignment-operators': ['error', 'always', { enforceForIfStatements: true }],
@@ -214,6 +239,20 @@ export default defineConfig(
   {
     files: FS_IN_TESTS_ALLOWLIST,
     rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['**/*.test.ts', '**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['react-email', 'react-dom/server', 'mjml'].map((name) => ({ message: EMAIL_FROM_TEMPLATES_MESSAGE, name })),
+          patterns: [{ group: ['@react-email/*'], message: EMAIL_FROM_TEMPLATES_MESSAGE }],
+        },
+      ],
+      'no-restricted-syntax': ['error', ...RESTRICTED_SYNTAX, ...EMAIL_FROM_TEMPLATES],
+    },
   },
   {
     // New in typescript-eslint 8.73.0's strict config. It overflows the stack on MikroORM's

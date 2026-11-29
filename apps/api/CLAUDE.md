@@ -266,8 +266,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
 - **Email** (`services/email/email-transport.ts`): Resend when `RESEND_API_KEY` is set, SMTP
   when `SMTP_HOST` is, otherwise the log driver writes the whole message, links included, to
   the log. `EMAIL_DRIVER` overrides; `EMAIL_FROM`/`EMAIL_FROM_NAME` set the sender (`RESEND_FROM_*`
-  are deprecated fallbacks; don't document them). Templates come from `@wondermoney/react-email`. Sends run as
-  pg-boss jobs.
+  are deprecated fallbacks; don't document them). Every email is a `@wondermoney/react-email` template that owns its copy;
+  the API passes facts and sends the `render*Email` result as is (a lint rule in
+  `eslint.config.ts` fails on email HTML, text or a subject built here). Sends run as pg-boss jobs.
 - **Mobile push** (`services/push`): off unless `PUSH_ENABLED=true`; sends through the Expo push
   service over HTTP (`expo-push-client.ts`, optional `EXPO_ACCESS_TOKEN`) from the `push-send`
   queue, which also reads Expo's receipts and disables tokens reported as `DeviceNotRegistered`.
