@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { DI } from '@app/database/di';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
-import { assertAnalyticsOutboxEvent, isAnalyticsOutboxEnabled } from '@service/analytics/analytics-outbox.service';
+import { analyticsOutboxRowProperties, isAnalyticsOutboxEnabled } from '@service/analytics/analytics-outbox.service';
 import { analyticsSignInMethod } from '@service/analytics/service-events.service';
 import { claimFirstAccount } from '@service/auth/instance-admin.service';
 import { ERROR } from '@utils/constants';
@@ -71,18 +71,20 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
         receiveUpdates: false,
       });
       const eventId = `${SIGNUP_EVENT_ID_PREFIX}${externalUserId}`;
-      const properties = {
-        ...(input.landingSource ? { landing_source: input.landingSource } : {}),
-        locale: appuser.language,
-        method: analyticsSignInMethod(input.method),
-        ...(input.referrerClass ? { referrer_class: input.referrerClass } : {}),
-      };
-      if (isAnalyticsOutboxEnabled() && isValidSignupEvent(externalUserId, eventId, properties)) {
+      const properties = isAnalyticsOutboxEnabled()
+        ? signupEventProperties(externalUserId, eventId, {
+          landing_source: input.landingSource,
+          locale: appuser.language,
+          method: analyticsSignInMethod(input.method),
+          referrer_class: input.referrerClass,
+        })
+        : undefined;
+      if (properties) {
         const outbox = new AnalyticsOutbox();
         outbox.distinctId = externalUserId;
         outbox.eventId = eventId;
         outbox.eventName = 'signup';
-        outbox.properties = { ...properties, $insert_id: eventId };
+        outbox.properties = properties;
         em.persist(outbox);
       }
       await em.flush();
@@ -99,13 +101,16 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
   }
 }
 
-/** A signup event the catalogue would refuse is dropped, never the signup. */
-function isValidSignupEvent(distinctId: string, eventId: string, properties: Record<string, unknown>): boolean {
+/**
+ * What the signup's outbox row stores, the same as every other outbox write
+ * (`analyticsOutboxRowProperties`). A signup event the catalogue would refuse is dropped, never
+ * the signup.
+ */
+function signupEventProperties(distinctId: string, eventId: string, properties: Record<string, unknown>): Record<string, unknown> | undefined {
   try {
-    assertAnalyticsOutboxEvent({ distinctId, eventId, eventName: 'signup', properties });
-    return true;
+    return analyticsOutboxRowProperties({ distinctId, eventId, eventName: 'signup', properties });
   } catch (error) { // no-excuse-ok: catch -- analytics must never fail the signup
     logger.warn({ error }, 'Signup analytics event not recorded');
-    return false;
+    return undefined;
   }
 }

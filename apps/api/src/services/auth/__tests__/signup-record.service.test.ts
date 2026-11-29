@@ -160,6 +160,16 @@ describe('recordSignup', () => {
     expect(db.outbox[0]?.properties).not.toHaveProperty('landing_source');
   });
 
+  // The outbox's jsonb would keep a null, and the delivery worker refuses the whole event for it.
+  it.each([undefined, null])('leaves out a landing source and referrer class that are %s', async (value) => {
+    const db = fakeDatabase();
+
+    await recordSignup({ ...signupInput, landingSource: value as unknown as string, referrerClass: value as unknown as 'ai_assistant' });
+
+    expect(db.outbox).toHaveLength(1);
+    expect(db.outbox[0]?.properties).toEqual({ $insert_id: `signup.v1:${signupInput.externalUserId}`, locale: 'EN', method: 'email' });
+  });
+
   it('records the referrer class on the signup event, beside the landing source', async () => {
     const db = fakeDatabase();
 

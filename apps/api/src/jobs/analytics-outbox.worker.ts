@@ -173,6 +173,10 @@ export async function handleAnalyticsOutboxJob(
   return { ...(await deliverAnalyticsOutboxBatch(deps)), purged };
 }
 
+// Runs on the delivery transaction's own connection (its context passed explicitly), so the outbox
+// and appuser rows stay locked until delivery commits: an objection committed meanwhile waits for
+// the batch instead of racing it. Without the context the query takes another pooled connection
+// and commits its locks away at once.
 async function claimEligibleAnalyticsOutboxIds(em: EntityManager): Promise<number[]> {
   const claimed = await em.getConnection().execute(
     `
@@ -190,6 +194,8 @@ async function claimEligibleAnalyticsOutboxIds(em: EntityManager): Promise<numbe
       for update of outbox, appuser skip locked
     `,
     [ANALYTICS_OUTBOX_BATCH_SIZE],
+    'all',
+    em.getTransactionContext(),
   ) as { analyticsOutboxKey: number | string }[];
 
   return claimed.map(({ analyticsOutboxKey }) => Number(analyticsOutboxKey));

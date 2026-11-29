@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/core';
-import { ANALYTICS_EVENTS, analyticsEventProblems } from '@wondermoney/shared';
+import { ANALYTICS_EVENTS, type AnalyticsCatalogue, analyticsEventProblems } from '@wondermoney/shared';
 
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 
@@ -38,6 +38,25 @@ export function isCanonicalExternalUserId(externalUserId: string): boolean {
 }
 
 /**
+ * The properties as the outbox stores them: an optional catalogue property with no value
+ * (`undefined` or `null`) is left out. The jsonb column keeps an `undefined` as `null`, which the
+ * delivery worker's catalogue check reads as a value and refuses, so the whole event would be
+ * dropped. A required property is kept whatever it holds, for the catalogue check to refuse.
+ */
+export function withoutAbsentOptionalProperties(
+  eventName: string,
+  properties: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  const catalogue: AnalyticsCatalogue = ANALYTICS_EVENTS;
+  const spec = Object.hasOwn(catalogue, eventName) ? catalogue[eventName] : undefined;
+  return Object.fromEntries(Object.entries(properties).filter(([key, value]) => {
+    if (value !== undefined && value !== null) return true;
+    const property = spec && Object.hasOwn(spec.properties, key) ? spec.properties[key] : undefined;
+    return !property?.optional;
+  }));
+}
+
+/**
  * Throws unless the event may be written: a canonical identity, a valid id and name, nothing
  * sensitive, and a catalogued service event with exactly its properties. Checked whether or not
  * delivery is on, so a drift fails in tests and on every server alike.
@@ -66,6 +85,17 @@ export function assertAnalyticsOutboxEvent(input: AnalyticsOutboxEventInput): vo
 }
 
 /**
+ * The properties an outbox row stores for the event: its optional properties with no value left
+ * out (`withoutAbsentOptionalProperties`), checked (`assertAnalyticsOutboxEvent`, which throws),
+ * and the row's own `$insert_id`. Every writer of an outbox row stores what this returns.
+ */
+export function analyticsOutboxRowProperties(input: AnalyticsOutboxEventInput): Record<string, unknown> {
+  const properties = withoutAbsentOptionalProperties(input.eventName, input.properties);
+  assertAnalyticsOutboxEvent({ ...input, properties });
+  return { ...properties, $insert_id: input.eventId };
+}
+
+/**
  * Product analytics are opt-in: the worker delivers only with ANALYTICS_OUTBOX_MODE=live (and a
  * POSTHOG_API_KEY). Anything else, including an unset mode, is off, and then no outbox rows are
  * written either, so a self-hosted instance never accumulates events it will not send. Set the
@@ -80,7 +110,7 @@ export async function recordAnalyticsOutboxEvent(
   input: AnalyticsOutboxEventInput,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<void> {
-  assertAnalyticsOutboxEvent(input);
+  const properties = analyticsOutboxRowProperties(input);
   if (!isAnalyticsOutboxEnabled(env)) return;
   const timestamp = new Date();
   await em.upsert(
@@ -90,7 +120,7 @@ export async function recordAnalyticsOutboxEvent(
       distinctId: input.distinctId,
       eventId: input.eventId,
       eventName: input.eventName,
-      properties: { ...input.properties, $insert_id: input.eventId },
+      properties,
       updatedAt: timestamp,
     },
     { onConflictAction: 'ignore', onConflictFields: ['eventId'] },

@@ -405,15 +405,17 @@ async function reconcileTask14Fields(em: EntityManager, incident: BankSyncIncide
  * The event's catalogued properties (`@wondermoney/shared`'s ANALYTICS_EVENTS). The incident,
  * requisition and institution stay on the incident row: they identify a connection, and a
  * person's bank, so they are not sent. `distinct_id` and `event_id` ride on the outbox row.
+ * An optional property with no value (the error of a success, an unknown account count) is left
+ * out rather than set to `undefined`, which the outbox's jsonb would keep as a refused `null`.
  */
 function bankSyncAnalyticsProperties(event: BankSyncEvent): AnalyticsEventProperties<'bank_sync_completed'> {
   return {
-    account_count: event.account_count,
+    ...(event.account_count === undefined ? {} : { account_count: event.account_count }),
     attempt: event.attempt,
     contract_version: event.contract_version,
     environment: event.environment,
-    error_category: event.error_category,
-    error_code: event.error_code,
+    ...(event.error_category === undefined ? {} : { error_category: event.error_category }),
+    ...(event.error_code === undefined ? {} : { error_code: event.error_code }),
     final: event.final,
     flow: event.flow,
     producer: event.producer,

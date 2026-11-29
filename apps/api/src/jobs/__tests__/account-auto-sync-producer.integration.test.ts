@@ -54,6 +54,8 @@ it.each([
   expect(event.eventId).toMatch(/^bank-sync\.v1:[a-f0-9]{64}$/);
   expect(h.tx.upsert).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ eventId: event.eventId, properties: expect.objectContaining({ $insert_id: event.eventId }) }), expect.anything());
   expect(event.properties).toMatchObject({ account_count: 2 });
+  // An optional property with no value is left out: the outbox's jsonb would keep it as a refused null.
+  expect(Object.values(event.properties)).not.toContain(undefined);
   // The incident, requisition and institution identify a connection and a person's bank.
   for (const key of ['incident_id', 'institution_id', 'requisition_context', 'event_id']) expect(event.properties).not.toHaveProperty(key);
   expect(JSON.stringify(event)).not.toContain('raw-connection-secret');

@@ -12,6 +12,7 @@ import {
 } from '../analytics-outbox.worker';
 
 const EXTERNAL_USER_ID = '1f8fab82-1cc1-427b-9f51-5b9fe416bd88';
+const DELIVERY_TRANSACTION = { transaction: 'delivery' };
 
 type AnalyticsOutboxDeps = Parameters<typeof deliverAnalyticsOutboxBatch>[0];
 
@@ -31,6 +32,7 @@ function makeHarness(options: { analyticsObjectedAt?: Date; row?: AnalyticsOutbo
     }),
     flush: vi.fn().mockResolvedValue(undefined),
     getConnection: vi.fn(() => ({ execute })),
+    getTransactionContext: vi.fn(() => DELIVERY_TRANSACTION),
   };
   const em = {
     transactional: vi.fn().mockImplementation((callback: (inner: typeof tx) => Promise<unknown>) => callback(tx)),
@@ -110,7 +112,7 @@ describe('analytics outbox worker', () => {
     expect(harness.posthog.captureBatch).not.toHaveBeenCalled();
   });
 
-  it('claims pending rows with FOR UPDATE SKIP LOCKED and sends the canonical external UUID', async () => {
+  it('claims pending rows with FOR UPDATE SKIP LOCKED in the delivery transaction and sends the canonical external UUID', async () => {
     const harness = makeHarness();
 
     await deliverAnalyticsOutboxBatch({
@@ -128,6 +130,8 @@ describe('analytics outbox worker', () => {
     expect(harness.execute).toHaveBeenCalledWith(
       expect.stringMatching(/for update of outbox, appuser skip locked/i),
       [expect.any(Number)],
+      'all',
+      DELIVERY_TRANSACTION,
     );
     expect(harness.posthog.captureBatch).toHaveBeenCalledWith([
       {
