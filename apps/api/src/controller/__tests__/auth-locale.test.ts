@@ -30,6 +30,7 @@ vi.mock('@service/auth/auth-callback.service', () => ({
 vi.mock('@service/auth/auth-callback.utils', () => ({ getAuthUserFullName: vi.fn(() => 'Demo User') }));
 vi.mock('@service/auth/better-auth', () => ({ getPrimaryAuthProvider: mocked.getPrimaryAuthProvider }));
 vi.mock('@service/analytics/analytics-outbox.service', () => ({ recordAnalyticsOutboxEvent: vi.fn() }));
+vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: vi.fn() }));
 vi.mock('@service/email/email', () => ({
   sendSignupEmail: mocked.sendSignupEmail,
   sendWelcomeEmail: mocked.sendWelcomeEmail,

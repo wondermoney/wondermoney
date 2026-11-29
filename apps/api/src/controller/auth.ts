@@ -11,6 +11,7 @@ import { signupAdminFromGroups } from '@service/auth/instance-admin.service';
 import { reconnectLegacyAppuser } from '@service/auth/legacy-account-reconnect.service';
 import { recordSignup } from '@service/auth/signup-record.service';
 import { sendSignupEmail } from '@service/email/email';
+import { sendWelcomeEmailOnce } from '@service/email/welcome-email.service';
 import { consumeInvite, validateInviteForEmail } from '@service/household/household-invite.service';
 import { ERROR } from '@utils/constants';
 import { BadRequestError, ERROR_CODE, InternalServerError } from '@utils/errors';
@@ -130,23 +131,13 @@ export async function authCallback(req: Request, res: Response) {
       // tenant of their own.
       provisioningStage = 'household-join';
       await consumeInvite(DI.em, validatedInvite, appUser);
-      if (signupCreated) {
-        fireAndForget(sendSignupEmail({ userEmail: appUser.emailAddress }, appUser.language), {
-          appuserKey: appUser.appuserKey,
-          task: 'sendSignupEmail',
-        });
-      }
+      if (signupCreated) sendSignupEmails(appUser);
       return sendAuthCallbackSuccess(res, appUser.appuserKey, method, signupCreated ? 'signup' : 'login');
     }
 
     provisioningStage = 'tenant';
     await provisionHomeTenant(DI.em, appUser);
-    if (signupCreated) {
-      fireAndForget(sendSignupEmail({ userEmail: appUser.emailAddress }, appUser.language), {
-        appuserKey: appUser.appuserKey,
-        task: 'sendSignupEmail',
-      });
-    }
+    if (signupCreated) sendSignupEmails(appUser);
     return sendAuthCallbackSuccess(res, appUser.appuserKey, method, signupCreated ? 'signup' : 'login');
   } catch (error) {
     if (committedSignupAppuserKey !== undefined) {
@@ -206,4 +197,13 @@ function isDemoAccount(appuser: Appuser) {
 
 function sendAuthCallbackSuccess(res: Response, appuserKey: number, method: string, outcome: 'demo' | 'login' | 'signup') {
   return res.status(200).json({ appuserKey, method, outcome });
+}
+
+/**
+ * The emails a new account sets off, both fire-and-forget so neither can fail the sign-up: the
+ * team's signup notice and, once per account, the person's welcome.
+ */
+function sendSignupEmails(appUser: Appuser) {
+  fireAndForget(sendSignupEmail({ userEmail: appUser.emailAddress }, appUser.language), { appuserKey: appUser.appuserKey, task: 'sendSignupEmail' });
+  fireAndForget(sendWelcomeEmailOnce(DI.em, appUser), { appuserKey: appUser.appuserKey, task: 'sendWelcomeEmail' });
 }

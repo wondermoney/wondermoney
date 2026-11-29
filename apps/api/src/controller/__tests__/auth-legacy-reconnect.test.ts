@@ -32,6 +32,7 @@ vi.mock('@service/auth/better-auth', () => ({
   sendReconnectVerificationEmail: mocked.sendReconnectVerificationEmail,
 }));
 vi.mock('@service/auth/legacy-account-reconnect.service', () => ({ reconnectLegacyAppuser: mocked.reconnectLegacyAppuser }));
+vi.mock('@service/email/welcome-email.service', () => ({ sendWelcomeEmailOnce: vi.fn() }));
 vi.mock('@service/email/email', () => ({ sendSignupEmail: vi.fn() }));
 vi.mock('@service/analytics/analytics-outbox.service', () => ({ recordAnalyticsOutboxEvent: mocked.recordAnalyticsOutboxEvent }));
 vi.mock('@service/auth/signup-record.service', () => ({ recordSignup: mocked.recordSignup }));

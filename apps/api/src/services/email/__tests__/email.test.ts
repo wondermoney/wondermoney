@@ -442,6 +442,15 @@ describe('transactional user emails (welcome)', () => {
     expect(payload.html).not.toContain('https://app.example.test/en');
   });
 
+  it('tells a member who joined a household whose it is, and opens the app rather than the first-account page', async () => {
+    const { sendWelcomeEmail } = await loadModule('production');
+    await sendWelcomeEmail({ ...user, householdOwnerName: 'Grace' });
+    const payload = resendSendMock.mock.calls[0]?.[0];
+    expect(payload.text).toContain('Grace');
+    expect(payload.html).toContain('href="https://app.example.test/en"');
+    expect(payload.html).not.toContain('https://app.example.test/en/accounts');
+  });
+
   it('omits the recipient name when the user has no first name', async () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail({ ...user, firstName: undefined });

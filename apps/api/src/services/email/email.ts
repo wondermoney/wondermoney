@@ -442,17 +442,25 @@ export interface TransactionalUserEmailInput {
 
 const userRecipient = (input: TransactionalUserEmailInput) => ({ email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) });
 
+export interface WelcomeEmailInput extends TransactionalUserEmailInput {
+  /** The household owner's name, for an account that joined their household through an invite. */
+  householdOwnerName?: string;
+}
+
 /**
  * Welcome to a new account; its button opens the accounts page, where the first account is added.
- * With a support inbox the email invites a reply and replies go there; without one it does not.
+ * An account that joined someone's household is told whose instead, and its button opens the app,
+ * where the household's accounts already are. With a support inbox the email invites a reply and
+ * replies go there; without one it does not. Sent once per account (`sendWelcomeEmailOnce`).
  */
-export async function sendWelcomeEmail(input: TransactionalUserEmailInput) {
+export async function sendWelcomeEmail(input: WelcomeEmailInput) {
   const link = accountLocale(input.language);
   const inbox = supportInbox();
   const rendered = await renderWelcomeEmail({
     brandName: instanceName(),
-    ctaUrl: `${appBase()}/${link}/accounts`,
+    ctaUrl: input.householdOwnerName ? `${appBase()}/${link}` : `${appBase()}/${link}/accounts`,
     ...(input.firstName ? { firstName: input.firstName } : {}),
+    ...(input.householdOwnerName ? { householdOwnerName: input.householdOwnerName } : {}),
     language: copyLang(input.language),
     replyEnabled: Boolean(inbox),
     settingsUrl: `${appBase()}/${link}/settings`,
