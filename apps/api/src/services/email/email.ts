@@ -16,6 +16,7 @@ import { SHOULD_INTERCEPT_EMAILS } from '@config/env';
 import { instanceName } from '@config/instance-name';
 import { loadDotenv } from '@config/load-dotenv';
 import { SupportedLanguages } from '@entity/Appuser';
+import { formatAddress } from '@service/email/email-address';
 import { type EmailOutcome, emailSender, resolveEmailDriver, sendWithTransport, supportInbox } from '@service/email/email-transport';
 import { oneClickUnsubscribeHeaders } from '@service/email/notification-unsubscribe';
 import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
@@ -43,8 +44,6 @@ const getResend = () => {
   return new Resend(RESEND_API_KEY);
 };
 
-/** Formats a `Name <email>` sender/recipient string for Resend, or a bare address when unnamed. */
-const formatAddress = (email: string, name?: string) => (name ? `${name} <${email}>` : email);
 
 /**
  * Default wall-clock budget for one Resend send. Applies to `sendRenderedEmail`.

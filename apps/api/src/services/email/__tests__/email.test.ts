@@ -77,12 +77,12 @@ describe('rendered Resend boundary', () => {
     });
     const payload = resendSendMock.mock.calls[0]?.[0];
     expect(payload).toMatchObject({
-      from: 'Wonder.money <hello@wonder.money>',
+      from: '"Wonder.money" <hello@wonder.money>',
       headers: { 'List-Unsubscribe': '<https://api.example/unsubscribe?token=redacted>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
       html: '<p>financial</p>',
       subject: 'Resumo',
       text: 'financial',
-      to: 'User <user@example.com>',
+      to: '"User" <user@example.com>',
     });
     expect(payload).not.toHaveProperty('template');
     expect(payload).not.toHaveProperty('replyTo');
@@ -110,7 +110,7 @@ describe('rendered Resend boundary', () => {
     resendSendMock.mockResolvedValue({ data: { id: 'x' }, error: null });
     const { sendRenderedEmail } = await loadModule('production');
     await sendRenderedEmail({ from: { email: 'someone@example.com', name: 'Someone' }, headers: {}, html: 'h', subject: 's', text: 't', to: { email: 'u@example.com' } });
-    expect(resendSendMock.mock.calls[0]?.[0].from).toBe('Someone <someone@example.com>');
+    expect(resendSendMock.mock.calls[0]?.[0].from).toBe('"Someone" <someone@example.com>');
   });
 
   it.each([
@@ -162,8 +162,8 @@ describe('legacy sendEmail via Resend', () => {
     await sendSupportEmail({ email: 'user@example.com', message: 'Please help me', name: 'Ada' });
     const payload = resendSendMock.mock.calls[0]?.[0];
     expect(payload).toMatchObject({
-      from: 'Wonder.money <hello@wonder.money>',
-      replyTo: 'Ada <user@example.com>',
+      from: '"Wonder.money" <hello@wonder.money>',
+      replyTo: '"Ada" <user@example.com>',
       subject: 'WonderMoney - Support',
       to: 'support@wonder.money',
     });
@@ -189,7 +189,7 @@ describe('legacy sendEmail via Resend', () => {
 
     expect(outcome).toEqual({ providerMessageIds: ['resend-id'], type: 'accepted' });
     const payload = resendSendMock.mock.calls[0]?.[0];
-    expect(payload).toMatchObject({ replyTo: 'Ada <user@example.com>', to: 'support@wonder.money' });
+    expect(payload).toMatchObject({ replyTo: '"Ada" <user@example.com>', to: 'support@wonder.money' });
     expect(payload.html).toContain('The chart is wrong');
     expect(payload.html).toContain('/budgets');
   });
@@ -243,7 +243,7 @@ describe('bank recovery email provider seam', () => {
 
     expect(resendSendMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        from: 'Wonder.money <hello@wonder.money>',
+        from: '"Wonder.money" <hello@wonder.money>',
         headers: { 'List-Unsubscribe': '<https://api.wonder.money/v1/marketing/email-opt-out?token=abc>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
         subject,
         to: 'private@example.com',
@@ -399,7 +399,7 @@ describe('transactional user emails (welcome)', () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail(user);
     const payload = resendSendMock.mock.calls[0]?.[0];
-    expect(payload.to).toBe('Ada <user@example.com>');
+    expect(payload.to).toBe('"Ada" <user@example.com>');
     expect(payload.subject).toContain('Welcome to WonderMoney');
     expect(payload.html).toContain('Welcome to WonderMoney');
     expect(payload.html).toContain('href="https://app.example.test/en/accounts"');
@@ -547,7 +547,7 @@ describe('password reset and email verification in the account language', () => 
     const verification = lastPayload();
 
     expect(languageOf(reset)).toBe(locale);
-    expect(reset.to).toBe('Ana <ana@example.test>');
+    expect(reset.to).toBe('"Ana" <ana@example.test>');
     expect(reset.text).toContain(resetUrl);
     expect(reset.html).toContain(`href="${resetUrl}"`);
     expect(languageOf(verification)).toBe(locale);
