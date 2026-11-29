@@ -113,7 +113,7 @@ const PASSKEY_DOMAINS = [...new Set((process.env.WONDERMONEY_PASSKEY_DOMAINS ?? 
 const config: ExpoConfig = {
   name: 'WonderMoney',
   slug: 'wondermoney',
-  version: '1.0.7',
+  version: '1.0.8',
   orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'wondermoney',
@@ -159,9 +159,22 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#ffffff',
+        // The app's own background tokens (src/theme/tokens.ts), so the splash hands
+        // over to the first screen without a flash, in either colour scheme.
+        backgroundColor: '#faf9fe',
         image: './assets/images/wondermoney-logo.png',
         imageWidth: 240,
+        dark: {
+          backgroundColor: '#0a090f',
+          image: './assets/images/wondermoney-logo-dark.png',
+        },
+        android: {
+          // Android 12+ draws the splash icon on a 288dp canvas and shows only its
+          // centre 192dp circle. The wordmark is about 2.7:1, so at 240dp wide its
+          // edges fell outside the circle and were cut off; at 170dp (about 170 by
+          // 62dp) the whole logo fits inside it.
+          imageWidth: 170,
+        },
       },
     ],
     // Both plugins write the same Info.plist key (NSFaceIDUsageDescription); giving
