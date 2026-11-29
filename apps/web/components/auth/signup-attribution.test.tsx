@@ -72,3 +72,15 @@ test("a Google signup carries neither without the app's analytics consent", asyn
   assert.equal(callbackURL.searchParams.has("referrer_class"), false);
   assert.equal(callbackURL.searchParams.has("landing_visitor"), false);
 });
+
+test("the website visitor id leaves the address bar as the page opens, and still rides the signup", async () => {
+  window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "granted");
+  window.history.replaceState(null, "", `/en/auth/signup?${mocked.search}`);
+
+  const callbackURL = await signUpWithGoogle();
+
+  const address = new URL(window.location.href);
+  assert.equal(address.searchParams.has("landing_visitor"), false);
+  assert.equal(address.searchParams.get("landing_source"), "toolMortgage");
+  assert.equal(callbackURL.searchParams.get("landing_visitor"), "019d5d0b-d629-73b4-a00a-901f7c2392e9");
+});

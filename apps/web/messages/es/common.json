@@ -1993,7 +1993,7 @@
     "title": "Estadísticas del servicio",
     "description": "Recuentos que nos indican si WonderMoney funciona y qué partes usan las personas.",
     "toggleLabel": "Compartir estadísticas del servicio",
-    "hint": "El servidor registra una lista corta y fija de eventos sobre tu cuenta, como iniciar sesión, añadir una cuenta, un presupuesto o un objetivo, una importación o una conexión bancaria, asociados a un identificador aleatorio y nunca con importes, nombres u otro contenido. Desactivarlo los detiene en todas las aplicaciones que usas y borra los que aún no se han enviado. No cambia la elección de la analítica del navegador de arriba.",
+    "hint": "El servidor registra una lista corta y fija de eventos sobre tu cuenta, como iniciar sesión, añadir una cuenta, un presupuesto o un objetivo, una importación o una conexión bancaria, asociados a un identificador aleatorio y nunca con importes, nombres u otro contenido. Desactivarlo los detiene en todas las aplicaciones que usas y borra los que aún no se han enviado. Tu análisis de uso, si lo permitiste, deja también de estar vinculado a tu cuenta. No cambia la elección de la analítica del navegador de arriba.",
     "loadError": "No se pudo cargar tu elección.",
     "saving": "Guardando…",
     "saved": "Guardado",
@@ -2559,7 +2559,7 @@
   },
   "analytics-opt-in": {
     "title": "Analítica opcional",
-    "description": "Permite el análisis de uso para ayudar a mejorar WonderMoney. La grabación de sesiones está desactivada y tu correo no se envía a PostHog.",
+    "description": "Permite el análisis de uso para ayudar a mejorar WonderMoney. Mientras tengas la sesión iniciada, se vincula a tu cuenta con un identificador aleatorio, nunca con tu correo ni tu nombre. La grabación de sesiones está desactivada.",
     "change-later": "Puedes cambiar esta elección en Ajustes → Privacidad.",
     "decline": "Rechazar analítica",
     "allow": "Permitir analítica",

@@ -41,10 +41,10 @@ describe('/v1/user/me/service-analytics', () => {
     expect((await db.em().fork().findOneOrFail(Appuser, { appuserKey: owner.appuser.appuserKey })).analyticsObjectedAt).toBeNull();
   });
 
-  it('says when this server records no service analytics at all', async () => {
+  it('says when this server records no service analytics at all, and then names no analytics id', async () => {
     const owner = await seedHousehold(db.em());
 
-    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body).toEqual({ available: false, distinctId: owner.appuser.externalUserId, enabled: true });
+    expect((await http.as(owner.appuser).get('/v1/user/me/service-analytics')).body).toEqual({ available: false, distinctId: null, enabled: true });
   });
 
   /*

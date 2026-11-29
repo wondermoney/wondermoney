@@ -82,12 +82,18 @@ view to activation:
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards it as
   `landingVisitorId`, under the app's own opt-in, like the landing source.
 - **API** (`validators/auth.ts`, `signup-record.service.ts`, `jobs/analytics-visitor-alias.*`).
-  A value that is not a UUID version 7 is dropped (an account id is version 4, so a link can
-  never merge two accounts). Only a signup that created the account, with
-  `ANALYTICS_OUTBOX_MODE=live`, queues one `analytics.visitor-alias` job; the worker checks again
-  that the account exists, is not the demo and has not objected, then calls PostHog's `alias`
-  (the account's distinct id, the visitor's id as the alias). The id is never stored on the
-  account.
+  A value that is not a UUID version 7 is dropped (an account id is version 4, so a link never
+  names an account). Only a signup that created the account, with `ANALYTICS_OUTBOX_MODE=live`,
+  queues an `analytics.visitor-alias` job, one per visitor id (pg-boss's throttle, keyed on the id
+  and kept 30 days); the worker checks again that the account exists, is not the demo and has not
+  objected, identifies the account (no properties), then calls PostHog's `alias` (the account's
+  distinct id, the visitor's id as the alias). The id is never stored on the account.
+- **The same browser, a second account.** posthog-js keeps the website's id for up to a year, so
+  a shared computer, or a copied signup link, can bring it to a second signup. That account is
+  identified before the alias, and PostHog refuses to merge two identified persons, so it stays a
+  person of its own; the throttle normally keeps the second job from existing at all. The site
+  adds the id only to a link being followed (click, middle click), never to one copied from the
+  context menu, and the web app takes it out of the address bar.
 - **Identify** (`apps/web/lib/analytics/identity.ts`, `components/analytics/AnalyticsIdentity.tsx`;
   `apps/mobile/src/features/preferences/use-analytics-identity.ts`). Once a session exists, web
   and mobile identify with the account's distinct id, which `GET /v1/user/me/service-analytics`

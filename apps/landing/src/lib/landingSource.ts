@@ -70,11 +70,12 @@ export function withSignupAttribution(href: string, attribution: SignupAttributi
 }
 
 /**
- * Sets the landing source (on a tool or list page), the referrer class and the visitor's PostHog
- * id (on every page) on a signup link as it is followed (click, middle click, or the context
- * menu's "open in new tab"), reading the consent at that moment, so a choice changed after the
- * page loaded is honoured and a withdrawn one takes them all back off. `visitorId` is
- * `getPostHogVisitorId` (`posthog.ts`), passed in by the layout.
+ * Sets the landing source (on a tool or list page) and the referrer class (on every page) on a
+ * signup link as it is followed (click, middle click, or the context menu's "open in new tab"),
+ * reading the consent at that moment, so a choice changed after the page loaded is honoured and a
+ * withdrawn one takes them all back off. The visitor's PostHog id (`visitorId`,
+ * `getPostHogVisitorId` in `posthog.ts`, passed in by the layout) is added on a click or a middle
+ * click only, and taken off when the context menu opens, so a copied link never carries it.
  */
 export function installLandingSourceLinks(
   doc: Document = document,
@@ -86,10 +87,17 @@ export function installLandingSourceLinks(
     const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
     if (!link) return;
     const consented = readConsentDecision(window.localStorage).purposes.analytics;
+    // The browser's id rides only a link being followed: a link copied from the context menu can
+    // be opened by someone else, whose signup must not be linked to this browser's visits.
+    const followed = event.type !== "contextmenu";
     const next = withSignupAttribution(
       link.href,
       consented
-        ? { landingSource: source, referrerClass: consentedReferrerClass(doc, window), visitorId: options.visitorId?.() }
+        ? {
+            landingSource: source,
+            referrerClass: consentedReferrerClass(doc, window),
+            visitorId: followed ? options.visitorId?.() : undefined,
+          }
         : {},
     );
     if (next !== link.href) link.href = next;

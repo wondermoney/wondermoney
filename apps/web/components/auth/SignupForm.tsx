@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { type SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -23,14 +23,16 @@ import {
 } from "@/lib/auth/signup-error";
 import {
   captureSignupFunnelEvent,
+  consentedLandingVisitorId,
   getConsentedLandingSource,
-  getConsentedLandingVisitorId,
   getConsentedReferrerClass,
   getSignupFailureCategory,
   LANDING_SOURCE_PARAM,
   LANDING_VISITOR_PARAM,
+  readLandingVisitorId,
   REFERRER_CLASS_PARAM,
   SIGNUP_FUNNEL_EVENTS,
+  withoutLandingVisitorId,
 } from "@/lib/utils/analytics";
 import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
 import { getCallbackURL, getEmailVerificationCallbackURL } from "@/lib/utils/url";
@@ -90,6 +92,13 @@ export default function SignupForm({
   }, [locale]);
 
   const searchParams = useSearchParams();
+  // The website visitor's PostHog id is kept here and taken out of the address bar, so the
+  // signup link cannot be copied or bookmarked with it (`lib/analytics/landing-source.ts`).
+  const [landingVisitorId] = useState(() => readLandingVisitorId(searchParams));
+  useEffect(() => {
+    const address = withoutLandingVisitorId(window.location.href);
+    if (address) window.history.replaceState(window.history.state, "", address);
+  }, []);
   const forceRecaptchaFailure = searchParams.get("testRecaptcha") === "fail";
 
   const verifyRecaptcha =
@@ -184,7 +193,7 @@ export default function SignupForm({
       {
         inviteToken: values.inviteToken || undefined,
         landingSource: getConsentedLandingSource(searchParams),
-        landingVisitorId: getConsentedLandingVisitorId(searchParams),
+        landingVisitorId: consentedLandingVisitorId(landingVisitorId),
         locale,
         referrerClass: getConsentedReferrerClass(searchParams),
       },
@@ -221,9 +230,9 @@ export default function SignupForm({
     if (referrerClass) {
       callbackURL.searchParams.set(REFERRER_CLASS_PARAM, referrerClass);
     }
-    const landingVisitorId = getConsentedLandingVisitorId(searchParams);
-    if (landingVisitorId) {
-      callbackURL.searchParams.set(LANDING_VISITOR_PARAM, landingVisitorId);
+    const visitorId = consentedLandingVisitorId(landingVisitorId);
+    if (visitorId) {
+      callbackURL.searchParams.set(LANDING_VISITOR_PARAM, visitorId);
     }
     const { error } = await authClient.signIn.social({
       provider: "google",

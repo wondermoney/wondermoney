@@ -1993,7 +1993,7 @@
     "title": "Statistiche del servizio",
     "description": "Conteggi che ci dicono se WonderMoney funziona e quali parti vengono usate.",
     "toggleLabel": "Condividi le statistiche del servizio",
-    "hint": "Il server registra un breve elenco fisso di eventi relativi al tuo account, come l'accesso, l'aggiunta di un conto, di un budget o di un obiettivo, un'importazione o una connessione bancaria, associati a un identificatore casuale e mai con importi, nomi o altri contenuti. Disattivando questa opzione li interrompi per tutte le app che usi e rimuovi quelli non ancora inviati. Non cambia la scelta sulle statistiche del browser qui sopra.",
+    "hint": "Il server registra un breve elenco fisso di eventi relativi al tuo account, come l'accesso, l'aggiunta di un conto, di un budget o di un obiettivo, un'importazione o una connessione bancaria, associati a un identificatore casuale e mai con importi, nomi o altri contenuti. Disattivando questa opzione li interrompi per tutte le app che usi e rimuovi quelli non ancora inviati. Anche le statistiche di utilizzo, se le hai consentite, non sono più collegate al tuo account. Non cambia la scelta sulle statistiche del browser qui sopra.",
     "loadError": "Impossibile caricare la tua scelta.",
     "saving": "Salvataggio…",
     "saved": "Salvato",
@@ -2559,7 +2559,7 @@
   },
   "analytics-opt-in": {
     "title": "Statistiche facoltative",
-    "description": "Consenti le statistiche di utilizzo per aiutarci a migliorare WonderMoney. La registrazione delle sessioni è disattivata e la tua email non viene inviata a PostHog.",
+    "description": "Consenti le statistiche di utilizzo per aiutarci a migliorare WonderMoney. Mentre hai effettuato l'accesso, sono collegate al tuo account da un identificatore casuale, mai dalla tua email o dal tuo nome. La registrazione delle sessioni è disattivata.",
     "change-later": "Puoi cambiare questa scelta in Impostazioni → Privacy.",
     "decline": "Rifiuta le statistiche",
     "allow": "Consenti le statistiche",

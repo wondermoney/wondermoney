@@ -10,6 +10,8 @@ export interface EnqueueOptions {
   retryDelay?: number;
   retryLimit?: number;
   singletonKey?: string;
+  /** With `singletonKey`, pg-boss's throttle: one job per key in each slot of this many seconds. */
+  singletonSeconds?: number;
 }
 
 /** Caller-side deadline; never forwarded to pg-boss. */

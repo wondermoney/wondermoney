@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { useAnalyticsIdentity } from './use-analytics-identity'
@@ -56,6 +56,22 @@ describe('useAnalyticsIdentity', () => {
 
     await waitFor(() => { expect(mockRead).toHaveBeenCalled() })
     expect(mockSetIdentity.mock.calls.every(([id]) => id === null)).toBe(true)
+    await hook.unmount()
+  })
+
+  it('goes anonymous when the app comes back after the person objected on another device', async () => {
+    mockRead.mockResolvedValue({ available: true, distinctId: ACCOUNT_ID, enabled: true })
+    mockProduct = signedIn()
+    const hook = await renderHook(() => useAnalyticsIdentity(), { wrapper: wrap(client) })
+    await waitFor(() => { expect(lastIdentity()).toBe(ACCOUNT_ID) })
+
+    mockRead.mockResolvedValue({ available: true, distinctId: null, enabled: false })
+    // AppState leaving and coming back to `active` (`app-providers.tsx` wires it to the focus manager).
+    await act(async () => { focusManager.setFocused(false) })
+    await act(async () => { focusManager.setFocused(true) })
+
+    await waitFor(() => { expect(lastIdentity()).toBeNull() })
+    focusManager.setFocused(undefined)
     await hook.unmount()
   })
 

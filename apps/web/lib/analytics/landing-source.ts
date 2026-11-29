@@ -61,13 +61,36 @@ const LANDING_VISITOR_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 
 /**
+ * The website visitor's PostHog id on a signup page's address, whatever the consent, or undefined
+ * for a value not shaped like posthog-js's anonymous id. The signup page keeps it in its state and
+ * takes it out of the address (`withoutLandingVisitorId`), so it is not copied or bookmarked.
+ */
+export function readLandingVisitorId(searchParams: {
+  get(name: string): null | string;
+}): string | undefined {
+  const value = searchParams.get(LANDING_VISITOR_PARAM);
+  return value && LANDING_VISITOR_PATTERN.test(value) ? value : undefined;
+}
+
+/** A kept visitor id to send with a signup, only with the app's analytics consent at that moment. */
+export function consentedLandingVisitorId(value: string | undefined): string | undefined {
+  return getAnalyticsConsent() === "granted" ? value : undefined;
+}
+
+/**
  * The website visitor's PostHog id to send with a signup, or undefined: under the same consent as
  * the landing source, and only a value shaped like posthog-js's anonymous id.
  */
 export function getConsentedLandingVisitorId(searchParams: {
   get(name: string): null | string;
 }): string | undefined {
-  if (getAnalyticsConsent() !== "granted") return undefined;
-  const value = searchParams.get(LANDING_VISITOR_PARAM);
-  return value && LANDING_VISITOR_PATTERN.test(value) ? value : undefined;
+  return consentedLandingVisitorId(readLandingVisitorId(searchParams));
+}
+
+/** `href` without the visitor id, or null when it has none. */
+export function withoutLandingVisitorId(href: string): null | string {
+  const url = new URL(href);
+  if (!url.searchParams.has(LANDING_VISITOR_PARAM)) return null;
+  url.searchParams.delete(LANDING_VISITOR_PARAM);
+  return url.toString();
 }

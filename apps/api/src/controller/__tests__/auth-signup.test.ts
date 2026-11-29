@@ -134,7 +134,7 @@ describe('auth callback signup', () => {
     await authCallback(request(linked), makeResponse());
 
     expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingVisitorId: visitorAlias.alias }));
-    expect(linked).toHaveBeenCalledWith('analytics.visitor-alias', visitorAlias);
+    await vi.waitFor(() => { expect(linked).toHaveBeenCalledWith('analytics.visitor-alias', visitorAlias, expect.anything()); });
 
     mocked.recordSignup.mockResolvedValue({ appuser, created: true });
     const unlinked = vi.fn().mockResolvedValue('job');

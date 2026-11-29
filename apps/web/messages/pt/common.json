@@ -1993,7 +1993,7 @@
     "title": "Estatísticas do serviço",
     "description": "Contagens que nos mostram se o WonderMoney funciona e que partes as pessoas usam.",
     "toggleLabel": "Partilhar estatísticas do serviço",
-    "hint": "O servidor regista uma lista curta e fixa de eventos sobre a tua conta, como iniciar sessão, adicionar uma conta, um orçamento ou um objetivo, uma importação ou uma ligação bancária, associados a um identificador aleatório e nunca com montantes, nomes ou outro conteúdo. Se desligares, deixam de ser registados em todas as aplicações que usas e os que ainda não foram enviados são apagados. Não altera a escolha das estatísticas do navegador acima.",
+    "hint": "O servidor regista uma lista curta e fixa de eventos sobre a tua conta, como iniciar sessão, adicionar uma conta, um orçamento ou um objetivo, uma importação ou uma ligação bancária, associados a um identificador aleatório e nunca com montantes, nomes ou outro conteúdo. Se desligares, deixam de ser registados em todas as aplicações que usas e os que ainda não foram enviados são apagados. As tuas estatísticas de utilização, se as permitiste, deixam também de estar ligadas à tua conta. Não altera a escolha das estatísticas do navegador acima.",
     "loadError": "Não foi possível carregar a tua escolha.",
     "saving": "A guardar…",
     "saved": "Guardado",
@@ -2559,7 +2559,7 @@
   },
   "analytics-opt-in": {
     "title": "Estatísticas opcionais",
-    "description": "Permite estatísticas de utilização para ajudar a melhorar o WonderMoney. A gravação de sessões está desativada e o teu email não é enviado para o PostHog.",
+    "description": "Permite estatísticas de utilização para ajudar a melhorar o WonderMoney. Enquanto tiveres sessão iniciada, ficam ligadas à tua conta por um identificador aleatório, nunca pelo teu email nem pelo teu nome. A gravação de sessões está desativada.",
     "change-later": "Podes alterar esta escolha em Definições → Privacidade.",
     "decline": "Recusar estatísticas",
     "allow": "Permitir estatísticas",

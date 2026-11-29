@@ -15,15 +15,19 @@ import { putServiceAnalyticsSchema } from '@validators/service-analytics';
  *
  * `distinctId` is the id the web and mobile apps identify the person with in their own analytics,
  * so their usage events and the service events are one person: the account's external id, which
- * every service event carries. It is null once the person has objected, for the shared demo
- * account, and for an account with no canonical id; the apps then stay anonymous.
+ * every service event carries. It is null on a server that records no service analytics (a
+ * self-hosted one by default, whose apps keep behaving as before), once the person has objected,
+ * for the shared demo account, and for an account with no canonical id; the apps then stay
+ * anonymous.
  */
 function serviceAnalyticsView(appuser: Pick<Appuser, 'accountType' | 'analyticsObjectedAt' | 'externalUserId'>) {
-  const identifiable = !appuser.analyticsObjectedAt
+  const available = isAnalyticsOutboxEnabled();
+  const identifiable = available
+    && !appuser.analyticsObjectedAt
     && appuser.accountType !== AppuserAccountType.DEMO
     && isCanonicalExternalUserId(appuser.externalUserId);
   return {
-    available: isAnalyticsOutboxEnabled(),
+    available,
     distinctId: identifiable ? appuser.externalUserId : null,
     enabled: !appuser.analyticsObjectedAt,
   };

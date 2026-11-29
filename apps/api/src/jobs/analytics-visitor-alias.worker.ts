@@ -10,12 +10,13 @@ import logger from '@utils/logger';
 
 const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
 
-/** The part of posthog-node this job uses: queue the link, then send it and wait for the answer. */
 export type AnalyticsVisitorAliasOutcome = 'delivered' | 'disabled' | 'skipped';
 
+/** The part of posthog-node this job uses: queue the calls, then send them and wait for the answer. */
 export interface PostHogAliasClient {
   alias(input: { alias: string; distinctId: string }): void;
   flush(): Promise<void>;
+  identify(input: { distinctId: string }): void;
 }
 
 interface AnalyticsVisitorAliasDeps {
@@ -33,6 +34,12 @@ interface AnalyticsVisitorAliasDeps {
  * unless `ANALYTICS_OUTBOX_MODE=live`, and nothing for an account that is gone, is the shared demo,
  * or objected to service analytics before the job ran. A payload that is not a visitor id and an
  * account id is dropped, never retried; a PostHog failure is thrown, so pg-boss retries it.
+ *
+ * The account is identified first, with no properties, so it has an identified person of its own
+ * before the alias. A visitor id can come back on a second signup (a shared computer keeps it for
+ * up to a year, a copied link carries it), and its person is then the first account's: PostHog
+ * refuses to merge two identified persons, so the second account is never put into the first one.
+ * The queue also takes one job per visitor id (`analytics-visitor-alias.queue.ts`).
  */
 export async function handleAnalyticsVisitorAliasJob(
   job: { data?: unknown; id: string },
@@ -58,6 +65,7 @@ export async function handleAnalyticsVisitorAliasJob(
   }
 
   const client = deps.posthogClient ?? createPostHogAliasClient(env);
+  client.identify({ distinctId: payload.distinctId });
   client.alias({ alias: payload.alias, distinctId: payload.distinctId });
   await client.flush();
   return 'delivered';

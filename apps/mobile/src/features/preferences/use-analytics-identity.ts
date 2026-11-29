@@ -12,7 +12,8 @@ import { serviceAnalyticsQueryKey } from './use-service-analytics'
  * signed in, their account's distinct id as the server gives it (`GET /v1/user/me/service-analytics`),
  * so onboarding, the bank key setup and every screen view join their signup and activation events
  * as one person; anonymous when signed out, after an objection to service analytics, for the demo
- * account, and until the server has answered. Mounted once, above the route guards (`RootRouter`).
+ * account, and until the server has answered; asked again each time the app becomes active.
+ * Mounted once, above the route guards (`RootRouter`).
  */
 export function useAnalyticsIdentity(): void {
   const { routeState, runtime } = useProductRuntime()
@@ -27,7 +28,9 @@ export function useAnalyticsIdentity(): void {
     },
     retry: false,
     refetchOnReconnect: false,
-    refetchOnWindowFocus: false,
+    // Every time the app becomes active (React Query's focus manager follows AppState,
+    // `app-providers.tsx`), so an objection made on another device applies without a relaunch.
+    refetchOnWindowFocus: 'always',
   })
   const distinctId = signedIn ? data?.distinctId ?? null : null
 
