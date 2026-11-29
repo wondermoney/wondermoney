@@ -1,7 +1,9 @@
-import { type Href, useRouter } from 'expo-router'
+import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useState } from 'react'
 
+import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-bank-connect'
+import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { BANK_CONNECTION_RETURN_URL, bankConnectionsHref, isBankConsentAbandoned, readBankConnectionResult } from './bank-connection-return'
@@ -35,13 +37,36 @@ function resolveViewState(credential: BankLinkCredentialState, query: ReturnType
  * However the session ends (it saw the return link, or the user closed it),
  * this route hands off to the connections list with a `justStarted` marker,
  * plus the callback's outcome when the session saw it. Otherwise the list polls.
+ *
+ * Opened from onboarding (`?onboarding=<version>`), the journey is still required and waits
+ * underneath. A connection that was started completes it before the list opens: the bank
+ * confirmed it, or the session closed without saying, in which case consent may have been
+ * given and the list finds out by polling. A connection the bank reports failed, or a session
+ * that never opened, goes back to the journey's bank step instead.
  */
 export function ConnectBankRoute() {
   const router = useRouter()
+  const onboardingVersion = parseOnboardingVersionParam(useLocalSearchParams<{ onboarding?: string }>().onboarding)
+  const completion = useCompleteOnboarding()
   const credential = useBankLinkCredential()
   const institutions = useBankInstitutions({ enabled: credential.status === 'ready' })
   const start = useStartBankConnection()
   const [startFailure, setStartFailure] = useState<StartBankConnectionFailure | null>(null)
+
+  async function completeOnboarding(version: number): Promise<boolean> {
+    try {
+      await completion.mutateAsync({ version })
+      return true
+    } catch {
+      // Still required: the journey's bank step, where "Skip setup" remains.
+      return false
+    }
+  }
+
+  function backToOnboarding() {
+    if (router.canGoBack()) router.back()
+    else router.replace('/onboarding' as Href)
+  }
 
   return (
     <ConnectBankScreen
@@ -50,7 +75,7 @@ export function ConnectBankRoute() {
       startFailure={startFailure}
       onBack={() => {
         if (router.canGoBack()) router.back()
-        else router.replace('/more/banking' as Href)
+        else router.replace((onboardingVersion === null ? '/more/banking' : '/onboarding') as Href)
       }}
       onRetry={() => { void institutions.refetch() }}
       onSelectBank={(row) => {
@@ -62,15 +87,25 @@ export function ConnectBankRoute() {
             // is a credential-bearing URL.
             captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
             WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL).then(
-              (result) => {
+              async (result) => {
                 if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
-                router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
+                const connection = readBankConnectionResult(result)
+                if (onboardingVersion !== null) {
+                  if (connection !== 'error' && await completeOnboarding(onboardingVersion)) {
+                    router.replace(bankConnectionsHref(connection) as Href)
+                  } else {
+                    backToOnboarding()
+                  }
+                  return
+                }
+                router.replace(bankConnectionsHref(connection) as Href)
               },
               () => {
                 // The session never opened. Fall back to the connections
                 // screen's manual refresh rather than leaving the user stuck
-                // on the picker.
-                router.replace('/more/banking' as Href)
+                // on the picker (or, from onboarding, to the journey).
+                if (onboardingVersion !== null) backToOnboarding()
+                else router.replace('/more/banking' as Href)
               },
             )
           },
