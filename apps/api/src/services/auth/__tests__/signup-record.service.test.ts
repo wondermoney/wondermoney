@@ -26,7 +26,8 @@ const signupInput = {
   firstName: 'Person',
   language: SupportedLanguages.EN,
   method: 'email',
-};
+  platform: 'web',
+} as const;
 
 /**
  * An in-memory stand-in for the database: committed appusers keyed by external id, plus the
@@ -140,8 +141,16 @@ describe('recordSignup', () => {
       distinctId: signupInput.externalUserId,
       eventId: `signup.v1:${signupInput.externalUserId}`,
       eventName: 'signup',
-      properties: { locale: 'EN', method: 'email' },
+      properties: { locale: 'EN', method: 'email', platform: 'web' },
     });
+  });
+
+  it('records which app the person signed up in', async () => {
+    const db = fakeDatabase();
+
+    await recordSignup({ ...signupInput, platform: 'mobile' });
+
+    expect(db.outbox[0]?.properties).toMatchObject({ platform: 'mobile' });
   });
 
   it('records the landing page the signup came from on the signup event', async () => {
@@ -167,7 +176,7 @@ describe('recordSignup', () => {
     await recordSignup({ ...signupInput, landingSource: value as unknown as string, referrerClass: value as unknown as 'ai_assistant' });
 
     expect(db.outbox).toHaveLength(1);
-    expect(db.outbox[0]?.properties).toEqual({ $insert_id: `signup.v1:${signupInput.externalUserId}`, locale: 'EN', method: 'email' });
+    expect(db.outbox[0]?.properties).toEqual({ $insert_id: `signup.v1:${signupInput.externalUserId}`, locale: 'EN', method: 'email', platform: 'web' });
   });
 
   it('records the referrer class on the signup event, beside the landing source', async () => {

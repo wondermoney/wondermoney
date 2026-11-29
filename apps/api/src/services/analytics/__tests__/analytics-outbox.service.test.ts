@@ -14,7 +14,7 @@ describe('analytics outbox producer', () => {
       distinctId: EXTERNAL_USER_ID,
       eventId: 'login.v1:session-1',
       eventName: 'login',
-      properties: { $insert_id: 'untrusted', locale: 'EN', method: 'email' },
+      properties: { $insert_id: 'untrusted', locale: 'EN', method: 'email', platform: 'web' },
     };
 
     await recordAnalyticsOutboxEvent({ upsert }, input, LIVE);
@@ -27,7 +27,7 @@ describe('analytics outbox producer', () => {
         distinctId: EXTERNAL_USER_ID,
         eventId: 'login.v1:session-1',
         eventName: 'login',
-        properties: { $insert_id: 'login.v1:session-1', locale: 'EN', method: 'email' },
+        properties: { $insert_id: 'login.v1:session-1', locale: 'EN', method: 'email', platform: 'web' },
       });
       expect(data.createdAt).toBeInstanceOf(Date);
       expect(data.updatedAt).toBe(data.createdAt);
@@ -82,7 +82,7 @@ describe('analytics outbox producer', () => {
       distinctId: EXTERNAL_USER_ID,
       eventId: 'login.v1:session-1',
       eventName: 'login',
-      properties: { locale: 'EN', method: 'email' },
+      properties: { locale: 'EN', method: 'email', platform: 'web' },
     }, env);
 
     expect(upsert).not.toHaveBeenCalled();
@@ -126,8 +126,8 @@ describe('analytics outbox producer', () => {
   it.each([
     ['an event that is not catalogued', 'account_delete', {}, 'account_delete is not in the event catalogue'],
     ['a behavioural event of the apps', 'feature_screen_viewed', { screen: 'dashboard' }, 'feature_screen_viewed is not sent from server'],
-    ['a property the event does not have', 'login', { appuser_key: '42', locale: 'EN', method: 'email' }, 'login has no property appuser_key'],
-    ['a value outside its list', 'login', { locale: 'EN', method: 'facebook' }, 'login.method is not a valid enum'],
+    ['a property the event does not have', 'login', { appuser_key: '42', locale: 'EN', method: 'email', platform: 'web' }, 'login has no property appuser_key'],
+    ['a value outside its list', 'login', { locale: 'EN', method: 'facebook', platform: 'web' }, 'login.method is not a valid enum'],
   ])('refuses %s, whether or not delivery is on', async (_case, eventName, properties, problem) => {
     for (const env of [LIVE, {}]) {
       const upsert = vi.fn();

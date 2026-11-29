@@ -7,7 +7,7 @@ import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { LANDING_VISITOR_ID_PATTERN } from '@service/analytics/analytics-ids';
 import { analyticsOutboxRowProperties, isAnalyticsOutboxEnabled } from '@service/analytics/analytics-outbox.service';
-import { analyticsSignInMethod } from '@service/analytics/service-events.service';
+import { type AnalyticsPlatform, analyticsSignInMethod } from '@service/analytics/service-events.service';
 import { claimFirstAccount } from '@service/auth/instance-admin.service';
 import { ERROR } from '@utils/constants';
 import logger from '@utils/logger';
@@ -32,6 +32,8 @@ export type SignupRecordInput = Readonly<{
   language?: SupportedLanguages;
   lastName?: string;
   method: string;
+  /** Which app the person signed up in (`requestPlatform`). */
+  platform: AnalyticsPlatform;
   /** Where the visitor came to the website from (a coarse class), sent only with analytics consent. */
   referrerClass?: AnalyticsReferrerClass;
 }>;
@@ -87,6 +89,7 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
           landing_source: input.landingSource,
           locale: appuser.language,
           method: analyticsSignInMethod(input.method),
+          platform: input.platform,
           referrer_class: input.referrerClass,
         })
         : undefined;
