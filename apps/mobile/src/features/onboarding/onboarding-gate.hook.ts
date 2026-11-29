@@ -1,8 +1,9 @@
-import { type Href, useRouter } from 'expo-router'
+import { type Href, usePathname, useRouter } from 'expo-router'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
+import { isOnboardingBankConnectPath } from './onboarding-bank-connect'
 import { useOnboardingBootstrap } from './use-onboarding-bootstrap'
 
 export type OnboardingGateView = Readonly<{
@@ -18,6 +19,10 @@ export type OnboardingGateView = Readonly<{
  * side effect, navigates the router to `/onboarding` once when the bootstrap
  * resolves to required && !completed.
  *
+ * The bank picker lives under (app) but is a step of the journey: onboarding's "Connect a bank"
+ * opens it while the journey is still required, so the gate leaves it alone. Sending it to
+ * `/onboarding` there put a fresh journey, at its first step, on top of the one that opened it.
+ *
  * Returns a never-pushed gate when the runtime isn't authenticated (signed
  * out, activating, deactivating, mfa / sign-out-failed): the
  * gate is a no-op so the existing (app) tree stays interactive and the
@@ -26,6 +31,7 @@ export type OnboardingGateView = Readonly<{
 export function useOnboardingGate(): OnboardingGateView {
   const { runtime } = useProductRuntime()
   const router = useRouter()
+  const pathname = usePathname()
   const lastAction = useRef<'none' | 'pushed' | 'dismissed'>('none')
 
   // The bootstrap hook requires an authenticated runtime; gate the call so
@@ -40,6 +46,7 @@ export function useOnboardingGate(): OnboardingGateView {
     if (!bootstrap.data) return
     const onboarding = bootstrap.data.onboarding
     if (onboarding.required && !onboarding.completed) {
+      if (isOnboardingBankConnectPath(pathname)) return
       if (lastAction.current !== 'pushed') {
         lastAction.current = 'pushed'
         router.replace('/onboarding' as Href)
@@ -47,7 +54,7 @@ export function useOnboardingGate(): OnboardingGateView {
     } else {
       lastAction.current = 'dismissed'
     }
-  }, [bootstrap.data, bootstrap.isAccessTransition, bootstrap.isLoading, router, runtime])
+  }, [bootstrap.data, bootstrap.isAccessTransition, bootstrap.isLoading, pathname, router, runtime])
 
   const onboarding = bootstrap.data?.onboarding
   return {

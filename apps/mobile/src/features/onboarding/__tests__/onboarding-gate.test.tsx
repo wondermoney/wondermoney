@@ -10,7 +10,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
   useProductRuntime: () => ({ runtime: { epochId: 4, apiClient: { read: mockRead } }, blockAccess: jest.fn() }),
 }))
 
+let mockPathname = '/'
 jest.mock('expo-router', () => ({
+  usePathname: () => mockPathname,
   useRouter: () => ({ replace: mockReplace, canGoBack: () => true, back: jest.fn() }),
 }))
 
@@ -53,7 +55,19 @@ const legacyCompleted = {
 }
 
 describe('useOnboardingGate', () => {
-  beforeEach(() => { mockRead.mockReset(); mockReplace.mockReset() })
+  beforeEach(() => { mockRead.mockReset(); mockReplace.mockReset(); mockPathname = '/' })
+
+  // Onboarding's "Connect a bank" opens the picker under (app). Sending it to /onboarding put a
+  // new journey, at its first step, over the one that opened it.
+  it('leaves the bank picker alone while the journey is required', async () => {
+    const client = new QueryClient()
+    mockRead.mockResolvedValue(newUser)
+    mockPathname = '/more/banking/connect'
+    const hook = await renderHook(() => useOnboardingGate(), { wrapper: wrap(client) })
+    await waitFor(() => expect(hook.result.current.bootstrapReady).toBe(true))
+    expect(mockReplace).not.toHaveBeenCalled()
+    await hook.unmount(); client.clear()
+  })
 
   it('navigates to /onboarding when the bootstrap resolves required and not completed', async () => {
     const client = new QueryClient()

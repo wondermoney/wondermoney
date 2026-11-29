@@ -10,7 +10,9 @@ const mockAddListener = jest.fn(() => jest.fn())
 
 let mockSearchParams: { resume?: string } = {}
 let mockFileStorage = true
+let mockFocused = true
 jest.mock('expo-router', () => ({
+  useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
   useNavigation: () => ({ addListener: mockAddListener }),
@@ -62,11 +64,13 @@ jest.mock('./use-has-writable-account', () => ({
 
 let capturedOnCreateAccount: ((from: 'account' | 'no-bank') => void) | undefined
 let capturedOnImportStatement: (() => void | Promise<void>) | undefined
+let capturedOnConnectBank: (() => void | Promise<void>) | undefined
 let capturedScreen: { resumeAt?: string; importAvailable?: boolean } = {}
 jest.mock('./onboarding-screen', () => ({
-  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean }) => {
+  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean }) => {
     capturedOnCreateAccount = props.onCreateAccount
     capturedOnImportStatement = props.onImportStatement
+    capturedOnConnectBank = props.onConnectBank
     capturedScreen = { resumeAt: props.resumeAt, importAvailable: props.importAvailable }
     return null
   },
@@ -77,6 +81,21 @@ describe('OnboardingRoute — leaving a journey the user no longer needs', () =>
     jest.clearAllMocks()
     mockLoadedBootstrap = makeBootstrap({})
     capturedOnCreateAccount = undefined
+    mockFocused = true
+  })
+
+  // A second journey under the one on screen (the gate used to stack one over the bank picker)
+  // sees the same completion. When both went back at once the stack was left on this route's
+  // empty render: "Skip setup" ended on a blank screen.
+  it('does not navigate from a journey that is not on screen', async () => {
+    mockLoadedBootstrap = makeBootstrap({ completed: true, required: false })
+    mockCanGoBack.mockReturnValue(true)
+    mockFocused = false
+
+    await render(<OnboardingRoute />)
+
+    expect(mockBack).not.toHaveBeenCalled()
+    expect(mockReplace).not.toHaveBeenCalled()
   })
 
   it('replaces with the app root when there is nothing to go back to', async () => {
@@ -153,6 +172,13 @@ describe('OnboardingRoute — create-account navigation', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/onboarding/create-account?version=7&from=account')
     expect(mockPush).not.toHaveBeenCalledWith(expect.objectContaining({ params: expect.anything() }))
+  })
+
+  it('opens the bank picker with the journey version, without completing onboarding', async () => {
+    await render(<OnboardingRoute />)
+    await capturedOnConnectBank?.()
+    expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?onboarding=7')
+    expect(mockCompleteOnboarding).not.toHaveBeenCalled()
   })
 
   it('importing a statement takes the same screen first, then on to the import', async () => {

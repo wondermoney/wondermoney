@@ -1,4 +1,4 @@
-import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
+import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -6,6 +6,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
 import { parseAccountOrigin } from './onboarding-account-origin'
+import { onboardingBankConnectHref } from './onboarding-bank-connect'
 import { OnboardingScreen } from './onboarding-screen'
 import { classifyCompleteOnboardingFailure, useCompleteOnboarding } from './use-complete-onboarding'
 import { useHasWritableAccount } from './use-has-writable-account'
@@ -19,6 +20,7 @@ const IMPORT_PATH = '/accounts/transactions/import' as Href
 export function OnboardingRoute() {
   const { runtime } = useProductRuntime()
   const router = useRouter()
+  const focused = useIsFocused()
   // Back from the manual-account screen returns to the view it was opened from.
   const params = useLocalSearchParams<{ resume?: string }>()
   const resumeAt = parseAccountOrigin(params.resume)
@@ -51,13 +53,19 @@ export function OnboardingRoute() {
   // and React throws every time the route is entered by a user who does not
   // need it. The ref makes it fire once rather than on every render that still
   // satisfies the condition, matching `useOnboardingGate`'s `lastAction` guard.
+  //
+  // Only the journey on screen leaves. A second journey under it (or the manual-account screen
+  // on top) sees the same completed state in the same render; when every mounted copy called
+  // `router.back()` at once, the stack lost the screen it was going back to and the person was
+  // left on this route's empty render, a blank screen. A copy underneath leaves when it is
+  // uncovered, if ever.
   useEffect(() => {
-    if (!runtime || !shouldLeave || hasLeft.current) return
+    if (!runtime || !shouldLeave || !focused || hasLeft.current) return
     hasLeft.current = true
     if (leaveTo.current) router.replace(leaveTo.current)
     else if (router.canGoBack()) router.back()
     else router.replace('/')
-  }, [router, runtime, shouldLeave])
+  }, [focused, router, runtime, shouldLeave])
 
   if (!runtime) return null
 
@@ -77,10 +85,12 @@ export function OnboardingRoute() {
       importAvailable={importAvailable}
       onRetry={() => { void bootstrap.refetch() }}
       onConnectBank={async () => {
+        if (state.status !== 'loaded') return
         setOutcome('connect-bank')
         // Bank linking owns its HTTP handoff and read-only consent boundary.
-        // Do not mark onboarding complete before the user has connected it.
-        router.push('/more/banking/connect' as Href)
+        // Do not mark onboarding complete before the user has connected it: the picker
+        // completes it, with this version, once the bank reports the connection went through.
+        router.push(onboardingBankConnectHref(state.view.version))
         setOutcome('idle')
       }}
       onSkip={async () => {

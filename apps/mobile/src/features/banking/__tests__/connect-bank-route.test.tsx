@@ -24,8 +24,11 @@ let mockCredential: { status: string; sharedUnavailable?: boolean } = { status: 
 const mockInstitutionsOptions: unknown[] = []
 let mockStartPending = false
 let mockStartVariables: string | undefined
+let mockSearchParams: { onboarding?: string } = {}
+const mockCompleteOnboarding = jest.fn()
 
 jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockSearchParams,
   useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
 }))
 jest.mock('expo-web-browser', () => ({
@@ -41,6 +44,9 @@ jest.mock('../use-bank-link-credential', () => ({ useBankLinkCredential: () => m
 jest.mock('../use-start-bank-connection', () => ({
   useStartBankConnection: () => ({ isPending: mockStartPending, variables: mockStartVariables, mutate: mockMutate }),
   classifyStartBankConnectionFailure: (error: unknown) => (error as { code?: string } | null)?.code ?? 'general',
+}))
+jest.mock('@/features/onboarding/use-complete-onboarding', () => ({
+  useCompleteOnboarding: () => ({ mutateAsync: mockCompleteOnboarding }),
 }))
 jest.mock('../connect-bank-screen', () => ({
   ConnectBankScreen: (props: {
@@ -71,6 +77,7 @@ describe('ConnectBankRoute', () => {
     mockInstitutionsState = { data: [{ id: '1', name: 'Revolut', logo: 'https://logo' }], isAccessTransition: false, isInitialFailure: false, error: null }
     mockStartPending = false; mockStartVariables = undefined
     mockCredential = { status: 'ready' }; mockInstitutionsOptions.length = 0
+    mockSearchParams = {}; mockCompleteOnboarding.mockReset()
     captured.mockClear()
   })
 
@@ -206,5 +213,83 @@ describe('ConnectBankRoute', () => {
     const other = await render(<ConnectBankRoute />)
     await fireEvent.press(other.getByRole('button', { name: 'Back' }))
     expect(mockReplace).toHaveBeenCalledWith('/more/banking')
+  })
+})
+
+// Onboarding's "Connect a bank" opens this picker with the journey version, while the journey
+// is still required and waits underneath.
+describe('ConnectBankRoute — opened from onboarding', () => {
+  const startConnection = () => {
+    mockMutate.mockImplementation((_bankId, { onSuccess }: { onSuccess: (value: { redirectUrl: string }) => void }) => {
+      onSuccess({ redirectUrl: 'https://ob.enablebanking.com/session/abc' })
+    })
+  }
+  const returned = (outcome: 'success' | 'error') => ({ type: 'success', url: `wondermoney://more/banking?enableBankingConnection=${outcome}` })
+
+  beforeEach(() => {
+    mockReplace.mockClear(); mockBack.mockClear(); mockCanGoBack.mockReset().mockReturnValue(true)
+    mockMutate.mockReset(); mockOpenAuthSessionAsync.mockReset()
+    mockInstitutionsState = { data: [{ id: '1', name: 'Revolut', logo: 'https://logo' }], isAccessTransition: false, isInitialFailure: false, error: null }
+    mockCredential = { status: 'ready' }
+    mockSearchParams = { onboarding: '3' }
+    mockCompleteOnboarding.mockReset().mockResolvedValue(undefined)
+    startConnection()
+  })
+
+  it('completes the journey before opening the connections list when the bank confirms', async () => {
+    mockOpenAuthSessionAsync.mockResolvedValue(returned('success'))
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
+
+    expect(mockCompleteOnboarding).toHaveBeenCalledWith({ version: 3 })
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/more/banking', params: { justStarted: '1', connection: 'success' } })
+    expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  it.each(['dismiss', 'cancel'])('completes the journey and lets the list poll when the session ends with %s', async (type) => {
+    mockOpenAuthSessionAsync.mockResolvedValue({ type })
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
+
+    // Consent may have been given before the page was closed: the list finds out.
+    expect(mockCompleteOnboarding).toHaveBeenCalledWith({ version: 3 })
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/more/banking', params: { justStarted: '1' } })
+    expect(mockBack).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the journey, still required, when the bank reports an error', async () => {
+    mockOpenAuthSessionAsync.mockResolvedValue(returned('error'))
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
+
+    expect(mockCompleteOnboarding).not.toHaveBeenCalled()
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the journey when completing it fails', async () => {
+    mockOpenAuthSessionAsync.mockResolvedValue(returned('success'))
+    mockCompleteOnboarding.mockRejectedValue(new Error('offline'))
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
+
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the journey when the session cannot open', async () => {
+    mockOpenAuthSessionAsync.mockRejectedValue(new Error('no browser'))
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
+
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('opens the journey from Back when there is nothing to go back to', async () => {
+    mockCanGoBack.mockReturnValue(false)
+    const view = await render(<ConnectBankRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Back' }))
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding')
   })
 })
