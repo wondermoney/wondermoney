@@ -33,7 +33,7 @@ describe('the first account on an instance', () => {
   };
 
   const signUp = (name: string, admin?: boolean | null) =>
-    recordSignup({ admin, email: `${name}@example.com`, externalUserId: randomUUID(), method: 'email' });
+    recordSignup({ admin, email: `${name}@example.com`, externalUserId: randomUUID(), method: 'email', platform: 'web' });
 
   const accountTypes = async () =>
     (await db.em().find(Appuser, {}, { orderBy: { appuserKey: 'asc' } })).map((appuser) => appuser.accountType);
