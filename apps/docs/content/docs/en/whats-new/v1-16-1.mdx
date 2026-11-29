@@ -1,0 +1,19 @@
+---
+title: WonderMoney 1.16.1
+description: Successful bank syncs reach product analytics again, and the mobile app's splash screen shows the whole logo and follows dark mode.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.16.1)
+
+## Upgrading
+
+Nothing to do: no settings to change, no migration and no backup required.
+
+## Fixes
+
+- **Bank sync analytics.** Successful scheduled refreshes, and first syncs that report no account count, were dropped before they reached PostHog. They are sent again. This only matters on instances with analytics configured.
+- **Mobile splash screen.** On Android the logo was cut off at its edges; it now shows in full. The splash screen also follows dark mode, on iOS and Android. It comes with app version 1.0.9 from the stores.
+
+## Thanks to
+
+- @nip10
