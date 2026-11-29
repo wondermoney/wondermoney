@@ -6,7 +6,9 @@
  */
 export const mobileFeatureScreens = [
   // Unauthenticated
+  'welcome',
   'sign_in',
+  'connect_server',
   'sign_up',
   'forgot_password',
   'reset_password',

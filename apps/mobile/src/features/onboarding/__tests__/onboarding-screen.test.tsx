@@ -227,6 +227,25 @@ describe('OnboardingScreen for a user who is no longer required', () => {
     expect(view.getByLabelText('Connect bank account')).toBeTruthy()
   })
 
+  it('opens on the account step alone after the signed-out intro covered the rest', async () => {
+    const view = await renderScreen({
+      state: { status: 'loaded', view: newUserView },
+      pending: false,
+      outcome: 'idle',
+      onSkip: jest.fn(),
+      onConnectBank: jest.fn(),
+      onCreateAccount: jest.fn(),
+      onImportStatement: jest.fn(),
+      onRetry: jest.fn(),
+      afterIntro: true,
+    })
+
+    expect(view.getByText('Connect one account to see real balances.')).toBeTruthy()
+    expect(view.getByLabelText('Connect bank account')).toBeTruthy()
+    expect(view.queryByRole('progressbar')).toBeNull()
+    expect(view.queryByLabelText('Back')).toBeNull()
+  })
+
   it('says why setup could not be finished instead of failing silently', async () => {
     const view = await renderScreen({
       state: { status: 'loaded', view: newUserView },

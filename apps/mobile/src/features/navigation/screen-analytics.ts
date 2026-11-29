@@ -24,7 +24,9 @@ const WILDCARD = '*'
 
 const routePatterns: readonly RoutePattern[] = [
   [[], 'dashboard'],
+  [['welcome'], 'welcome'],
   [['sign-in'], 'sign_in'],
+  [['connect-server'], 'connect_server'],
   [['sign-up'], 'sign_up'],
   [['forgot-password'], 'forgot_password'],
   [['reset-password'], 'reset_password'],

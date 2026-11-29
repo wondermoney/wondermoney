@@ -15,12 +15,11 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 /**
- * True while the signed-in account is the server's shared demo (`profile.demo`). Reads the
- * same profile query the top bar does, so it costs no extra request; false while it loads,
- * when it fails, and on a server that predates the field. Call it only under a signed-in
- * runtime.
+ * The signed-in account's `profile.demo`: undefined while the profile loads, when it fails, and
+ * on a server that predates the field. Reads the same profile query the top bar does, so it
+ * costs no extra request. Call it only under a signed-in runtime.
  */
-export function useIsDemoAccount(): boolean {
+export function useProfileDemoFlag(): boolean | undefined {
   const runtime = useOptionalProductRuntime()?.runtime ?? null
   const { data } = useQuery({
     enabled: runtime !== null,
@@ -33,7 +32,12 @@ export function useIsDemoAccount(): boolean {
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
   })
-  return runtime !== null && data?.profile.demo === true
+  return runtime === null ? undefined : data?.profile.demo
+}
+
+/** True while the signed-in account is the server's shared demo; false while that is unknown. */
+export function useIsDemoAccount(): boolean {
+  return useProfileDemoFlag() === true
 }
 
 /**

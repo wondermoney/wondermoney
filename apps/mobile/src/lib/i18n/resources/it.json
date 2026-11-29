@@ -218,6 +218,65 @@
       "errors": {
         "unavailable": "L'accesso con questa passkey non è riuscito. Riprova o usa la password."
       }
+    },
+    "intro": {
+      "progress": "Passaggio {{current}} di {{total}}",
+      "skip": "Salta",
+      "back": "Indietro",
+      "continue": "Continua",
+      "welcome": {
+        "headline": "Tutti i tuoi soldi in un unico posto.",
+        "description": "Conti, budget e investimenti insieme. Gratuito e open source.",
+        "start": "Inizia",
+        "haveAccount": "Ho già un account",
+        "example": "Esempio",
+        "netWorth": "Patrimonio netto",
+        "thisMonth": "{{amount}} questo mese",
+        "accounts": {
+          "everyday": "Conto corrente",
+          "savings": "Risparmi",
+          "etf": "Portafoglio ETF"
+        }
+      },
+      "budget": {
+        "headline": "Scopri dove vanno i tuoi soldi.",
+        "description": "I budget si compilano dalle tue transazioni, così sai quanto ti resta prima della fine del mese.",
+        "title": "Budget di questo mese",
+        "of": "{{spent}} su {{planned}}",
+        "categories": {
+          "groceries": "Spesa",
+          "eatingOut": "Mangiare fuori",
+          "transport": "Trasporti",
+          "subscriptions": "Abbonamenti"
+        }
+      },
+      "privacy": {
+        "openSource": "Open source. Leggi il codice o eseguilo sul tuo server."
+      },
+      "save": {
+        "headline": "Salva la tua configurazione",
+        "description": "Crea un account gratuito per conservare i tuoi obiettivi e vedere i tuoi soldi su qualsiasi dispositivo.",
+        "email": "Continua con l'email",
+        "termsBefore": "Continuando accetti i",
+        "termsBetween": "e",
+        "termsAfter": ".",
+        "notReady": "Non ancora?",
+        "sampleData": "Esplora con dati di esempio"
+      }
+    },
+    "signInSteps": {
+      "continue": "Continua",
+      "passwordTitle": "Inserisci la password",
+      "changeEmail": "Usa un'altra email"
+    },
+    "connectServer": {
+      "lead": "Hai un server tuo?",
+      "link": "Collega il tuo server",
+      "title": "Collega il tuo server",
+      "description": "Per chi usa WonderMoney sul proprio server. Altrimenti torna indietro.",
+      "pairTitle": "Scansiona un codice di abbinamento",
+      "pairDescription": "Sul web, apri Impostazioni → Sicurezza. Scansionando il codice che trovi lì, questo telefono si collega al tuo server ed effettua l'accesso.",
+      "pairButton": "Scansiona il codice di abbinamento"
     }
   },
   "access": {

@@ -16,6 +16,11 @@ type Props = Readonly<{
   /** Injected for tests; defaults to the installed app's version. */
   appVersion?: string
   fetchImpl?: typeof fetch
+  /**
+   * The self-hosting screen (`app/connect-server.tsx`): the address form is open from the start,
+   * with no Cancel, and the current server sits under it.
+   */
+  open?: boolean
 }>
 
 /**
@@ -23,7 +28,7 @@ type Props = Readonly<{
  * against the server's `/v1/instance` before it is saved, so a typo or an incompatible server
  * never replaces a working one.
  */
-export function ServerSwitcher({ appVersion = Application.nativeApplicationVersion ?? '0.0.0', fetchImpl }: Props) {
+export function ServerSwitcher({ appVersion = Application.nativeApplicationVersion ?? '0.0.0', fetchImpl, open = false }: Props) {
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const serverSwitch = useServerSwitch()
@@ -60,6 +65,43 @@ export function ServerSwitcher({ appVersion = Application.nativeApplicationVersi
 
   // Mobile-only (web is served from the server it talks to): a quiet line under the
   // form, the host in mono, the actions as web-style links.
+  const current = (
+    <View style={localStyles.current}>
+      <Text tone="muted" variant="label">{t('auth.server.current', { host: hostOf(apiBaseUrl) })}</Text>
+      {!usesDefaultServer && (
+        <AuthLink label={t('auth.server.useDefault')} onPress={() => { void switchServer(null) }} />
+      )}
+    </View>
+  )
+
+  if (open) {
+    return (
+      <View style={localStyles.form}>
+        <AuthField error={error} label={t('auth.server.label')}>
+          <AuthTextInput
+            accessibilityLabel={t('auth.server.label')}
+            autoCapitalize="none"
+            autoCorrect={false}
+            invalid={Boolean(error)}
+            keyboardType="url"
+            onChangeText={setAddress}
+            onSubmitEditing={() => { void connect() }}
+            placeholder="money.example.com"
+            value={address}
+          />
+        </AuthField>
+        <Button
+          block
+          disabled={connecting}
+          label={connecting ? t('auth.server.connecting') : t('auth.server.connect')}
+          loading={connecting}
+          onPress={() => { void connect() }}
+        />
+        {current}
+      </View>
+    )
+  }
+
   if (!editing) {
     return (
       <View style={[localStyles.block, { borderTopColor: palette.border }]}>
@@ -107,4 +149,6 @@ const localStyles = StyleSheet.create({
   block: { gap: themeTokens.spacing[3], borderTopWidth: 1, paddingTop: themeTokens.spacing[4] },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: themeTokens.spacing[4], rowGap: themeTokens.spacing[2] },
   actions: { flexDirection: 'row', gap: themeTokens.spacing[2] },
+  form: { gap: themeTokens.spacing[4] },
+  current: { gap: themeTokens.spacing[2] },
 })

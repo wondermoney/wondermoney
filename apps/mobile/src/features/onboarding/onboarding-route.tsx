@@ -2,6 +2,7 @@ import { type Href, useIsFocused, useLocalSearchParams, useRouter } from 'expo-r
 import { useEffect, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { wasIntroCompleted } from '@/lib/auth/first-run-intro'
 
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 
@@ -31,6 +32,8 @@ export function OnboardingRoute() {
   const bootstrap = useOnboardingBootstrap()
   const completion = useCompleteOnboarding()
   const [outcome, setOutcome] = useState<Outcome>('idle')
+  // Welcome, goals and privacy were already shown before sign-up (app/welcome.tsx).
+  const [afterIntro] = useState(wasIntroCompleted)
   const hasLeft = useRef(false)
   // Where leaving goes when a choice here named it (the import); otherwise back, or Home.
   const leaveTo = useRef<Href | null>(null)
@@ -83,6 +86,7 @@ export function OnboardingRoute() {
       outcome={outcome}
       resumeAt={resumeAt}
       importAvailable={importAvailable}
+      afterIntro={afterIntro}
       onRetry={() => { void bootstrap.refetch() }}
       onConnectBank={async () => {
         if (state.status !== 'loaded') return
