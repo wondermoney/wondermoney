@@ -1,3 +1,6 @@
+/** A `Date`, or an ISO 8601 string the API passed through JSON; the template formats it. */
+export type EmailDate = Date | string;
+
 export interface BudgetThresholdItemBase {
   budgetName: string;
   categoryName: string;
@@ -55,14 +58,14 @@ export interface WeeklyInsightsProps {
   /** Copy language; defaults to `'pt'` for backward compatibility. */
   language?: TransactionalEmailLanguage;
   firstName?: string;
-  weekDateRange: string;
+  /** The week the summary covers: `end` is exclusive (the next Monday), days are read in `timeZone`. */
+  week: { start: EmailDate; end: EmailDate; timeZone: string };
   formattedTotalSpending: string;
-  previousWeekComparisonText?: string;
-  previousWeekComparisonValue?: string;
+  /** Spending against the week before, in percent (`-12.5` is 12.5% less); omitted without a previous week. */
+  previousWeekChangePercent?: number;
   topCategoryDisplay: string;
   formattedTopCategoryAmount: string;
   budgetSummary?: WeeklyBudgetSummary;
-  dataContext: string;
   ctaUrl: string;
   settingsUrl: string;
   privacyUrl: string;
@@ -92,7 +95,6 @@ export interface MonthlyStoryMetric {
   detail?: string;
   formattedBaseline?: string;
   formattedValue: string;
-  label: string;
   tone?: "positive" | "negative" | "neutral";
 }
 
@@ -105,8 +107,8 @@ export interface MonthlyStoryDataSufficientProps {
   appLocale?: AppLocale;
   /** Instance name (the API's `INSTANCE_NAME`) printed in the copy, header and footer; defaults to WonderMoney. */
   brandName?: string;
-  budgetPressureDetail?: string;
-  budgetPressureStatus?: string;
+  /** Budgets close to or over their limits this month; omitted when nothing needs flagging. */
+  budgetPressure?: "near" | "over";
   categoryDeltas: MonthlyStoryCategoryDelta[];
   ctaUrl: string;
   firstName?: string;
@@ -116,6 +118,7 @@ export interface MonthlyStoryDataSufficientProps {
   formattedSpendingSubject: string;
   language: TransactionalEmailLanguage;
   monthLabel: string;
+  /** The month's story in a few sentences: the one text the API writes (a model, or its fallback). */
   narrativeSentences: string[];
   netWorthMetric?: MonthlyStoryMetric;
   privacyUrl: string;
@@ -157,25 +160,13 @@ export type TransactionalEmailLanguage = "en" | "pt" | "es" | "it";
 /** The web app's locales: the first segment of every app path. */
 export type AppLocale = "en" | "es" | "it" | "pt";
 
-/** "New bank connected" confirmation sent after an account sync links a bank. Transactional. */
-export interface AccountConnectedEmailProps {
-  /** Instance name (the API's `INSTANCE_NAME`) printed in the copy, header and footer; defaults to WonderMoney. */
-  brandName?: string;
-  language: TransactionalEmailLanguage;
-  firstName?: string;
-  /** Display name of the bank that was connected. */
-  bankName: string;
-  /** Absolute https link to the accounts dashboard. */
-  dashboardUrl: string;
-}
-
 /** Which bank-connection problem a bank sync alert email is about. */
 export type BankSyncAlertKind = "consent_expiring_7d" | "consent_expiring_1d" | "consent_revoked" | "sync_failing";
 
 /** A credit-card statement is due in a few days and still has a balance. Optional email. */
 export interface CreditCardDueReminderEmailProps {
-  /** Display name of the card account, as the person named it. */
-  accountName: string;
+  /** Display name of the card account, as the person named it; without one the email says "card". */
+  accountName?: string;
   /** What is still to pay, formatted in `language` and the card's currency. */
   amountDue: string;
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
@@ -219,49 +210,68 @@ export interface InternalAlertDetail {
 }
 
 /**
- * Internal operational notifications sent to a team inbox (info@/alerts@/support@).
- * English-only by design — the recipient is the WonderMoney team, not a user.
+ * Internal notices sent to the server's team inbox (`SUPPORT_EMAIL`). English only by design: the
+ * recipient is the team, not an account holder. The template writes the subject, title and labels;
+ * the API passes the facts.
  */
-export interface InternalAlertEmailProps {
-  /** Email subject; echoed back by the renderer so the caller keeps a single source of truth. */
-  subject: string;
-  /** Accent + eyebrow: `info` (neutral notifications) or `warning` (errors needing attention). */
-  variant?: "info" | "warning";
-  title: string;
-  /** Optional lead sentence or free-form message body (e.g. a support message, an error string). */
-  intro?: string;
-  /** Structured key/value rows rendered as a details table. */
-  details?: InternalAlertDetail[];
+export type InternalAlertEmailProps = { brandName?: string } & (
+  | { kind: "account_deleted"; appuserKey: number; deletedAt: EmailDate; userEmail: string }
+  | { kind: "user_signup"; userEmail: string; /** The new account's language; a Portuguese one gets a Portuguese subject. */ accountLanguage?: TransactionalEmailLanguage }
+  | { kind: "support_request"; email: string; message: string; name: string }
+  | { kind: "feedback"; email: string; feedbackType: "bug" | "feature_request" | "other"; message: string; name?: string; page?: string }
+);
+
+/** Sent once when an account is created. Account mail with the account-wide unsubscribe footer. */
+export interface WelcomeEmailProps {
+  /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
+  brandName?: string;
+  /** Absolute link to where the first account is added. */
+  ctaUrl: string;
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** True when replies reach someone who reads them (the server has a support inbox); adds the paragraph inviting a reply. */
+  replyEnabled?: boolean;
+  /** Absolute link to the settings. */
+  settingsUrl: string;
+  /** Absolute account-wide one-click unsubscribe link (also sent as List-Unsubscribe). */
+  unsubscribeUrl: string;
 }
 
-/**
- * Reusable branded shell for opt-out-able lifecycle nudges, such as the bank-recovery
- * nudge. The per-step copy is supplied by the caller so this stays a single template.
- * Carries a one-click unsubscribe footer.
- */
-export interface LifecycleNudgeEmailProps {
-  /** Instance name (the API's `INSTANCE_NAME`) printed in the copy, header and footer; defaults to WonderMoney. */
+/** The data export the person asked for is ready to download. Account mail. */
+export interface DataExportReadyEmailProps {
   brandName?: string;
-  language: TransactionalEmailLanguage;
-  /** Email subject; echoed back by the renderer. */
-  subject: string;
-  /** Inbox preview text; defaults to the first body paragraph. */
-  preheader?: string;
+  /** Absolute link to Settings > Privacy, which makes a fresh download link. */
+  downloadUrl: string;
   firstName?: string;
-  heading: string;
-  /** One or more body paragraphs, already localized by the caller. */
-  body: string[];
-  /** Optional step-by-step visual rendered after the first body paragraph. */
-  steps?: { label: string; detail?: string }[];
-  ctaLabel?: string;
-  /** Absolute https action link (e.g. reopen app / retry connection). */
-  ctaUrl?: string;
-  /** Absolute https one-click unsubscribe link (also sent as List-Unsubscribe by the API). */
+  language: TransactionalEmailLanguage;
+  settingsUrl: string;
   unsubscribeUrl: string;
-  /** Optional absolute https link to notification settings. */
-  settingsUrl?: string;
-  /** Overrides the default "you're receiving this as part of your account" footer line (e.g. for a recipient without an account). */
-  footerNote?: string;
+}
+
+/** A bank connection the person started did not finish. Optional mail (account recovery category). */
+export interface BankRecoveryEmailProps {
+  /** Display name of the bank the interrupted attempt was with, if known. */
+  bankName?: string;
+  brandName?: string;
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** Absolute link that reopens the connection. */
+  recoveryUrl: string;
+  /** Category-scoped one-click unsubscribe link. */
+  unsubscribeUrl: string;
+}
+
+/** A personal API token expires in a week. Account mail: no unsubscribe. */
+export interface ApiTokenExpiryEmailProps {
+  brandName?: string;
+  /** When the token stops working; the email states the calendar day (UTC) in its language. */
+  expiresAt: EmailDate;
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** Absolute link to Settings > API tokens. */
+  settingsUrl: string;
+  /** The name the person gave the token. */
+  tokenName: string;
 }
 
 /** A password-reset link. Transactional: sent whatever the person's email preferences. */

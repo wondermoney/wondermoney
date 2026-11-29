@@ -14,27 +14,103 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
-import type { InternalAlertEmailProps } from "../types";
+import { resolveBrandName } from "../components/Brand";
+import type { InternalAlertDetail, InternalAlertEmailProps } from "../types";
 
 export type { InternalAlertEmailProps } from "../types";
 
 const ACCENT = { info: "#7c3aed", warning: "#b45309" } as const;
 
-export const getInternalAlertPreheader = (props: Pick<InternalAlertEmailProps, "intro" | "title">) =>
-  props.intro?.trim() ? props.intro.trim() : props.title;
+const FEEDBACK_TYPE = { bug: "Bug", feature_request: "Feature request", other: "Other" } as const;
 
-export default function InternalAlertEmail({
-  variant = "info",
-  title,
-  intro,
-  details = [],
-}: InternalAlertEmailProps) {
+/**
+ * The team's own notices, in English only: the recipient is whoever reads the server's
+ * `SUPPORT_EMAIL`, not an account holder. The signup notice keeps a Portuguese subject for a
+ * Portuguese account, as it always has.
+ */
+export const COPY = {
+  en: {
+    accountDeleted: { subject: (brand: string) => `${brand} - Account deleted`, title: "Account deleted", userEmail: "User email", appuserKey: "Appuser key", deletedAt: "Deleted at" },
+    userSignup: { subject: (brand: string) => `${brand} - INTERNAL User Signup`, subjectPt: (brand: string) => `${brand} - INTERNAL Registo de Utilizador`, title: "New user signup", email: "Email" },
+    supportRequest: { subject: (brand: string) => `${brand} - Support`, title: "Support request", name: "Name", email: "Email" },
+    feedback: { subject: (brand: string, type: string) => `${brand} - Feedback (${type})`, title: "Feedback", type: "Type", name: "Name", email: "Email", page: "Page" },
+  },
+} as const;
+
+interface ResolvedAlert {
+  details: InternalAlertDetail[];
+  intro?: string;
+  subject: string;
+  title: string;
+  variant: "info" | "warning";
+}
+
+function resolveAlert(props: InternalAlertEmailProps): ResolvedAlert {
+  const brand = resolveBrandName(props.brandName);
+  const t = COPY.en;
+  switch (props.kind) {
+    case "account_deleted":
+      return {
+        details: [
+          { label: t.accountDeleted.userEmail, value: props.userEmail },
+          { label: t.accountDeleted.appuserKey, value: String(props.appuserKey) },
+          { label: t.accountDeleted.deletedAt, value: (props.deletedAt instanceof Date ? props.deletedAt : new Date(props.deletedAt)).toISOString() },
+        ],
+        subject: t.accountDeleted.subject(brand),
+        title: t.accountDeleted.title,
+        variant: "info",
+      };
+    case "user_signup":
+      return {
+        details: [{ label: t.userSignup.email, value: props.userEmail }],
+        subject: props.accountLanguage === "pt" ? t.userSignup.subjectPt(brand) : t.userSignup.subject(brand),
+        title: t.userSignup.title,
+        variant: "info",
+      };
+    case "support_request":
+      return {
+        details: [
+          { label: t.supportRequest.name, value: props.name },
+          { label: t.supportRequest.email, value: props.email },
+        ],
+        intro: props.message,
+        subject: t.supportRequest.subject(brand),
+        title: t.supportRequest.title,
+        variant: "info",
+      };
+    case "feedback": {
+      const type = FEEDBACK_TYPE[props.feedbackType];
+      return {
+        details: [
+          { label: t.feedback.type, value: type },
+          ...(props.name ? [{ label: t.feedback.name, value: props.name }] : []),
+          { label: t.feedback.email, value: props.email },
+          ...(props.page ? [{ label: t.feedback.page, value: props.page }] : []),
+        ],
+        intro: props.message,
+        subject: t.feedback.subject(brand, type),
+        title: t.feedback.title,
+        variant: "info",
+      };
+    }
+  }
+}
+
+export const getInternalAlertSubject = (props: InternalAlertEmailProps) => resolveAlert(props).subject;
+
+export const getInternalAlertPreheader = (props: InternalAlertEmailProps) => {
+  const { intro, title } = resolveAlert(props);
+  return intro?.trim() ? intro.trim() : title;
+};
+
+export default function InternalAlertEmail(props: InternalAlertEmailProps) {
+  const { details, intro, title, variant } = resolveAlert(props);
   const accent = ACCENT[variant];
 
   return (
     <Html lang="en">
       <Head />
-      <Preview>{getInternalAlertPreheader({ intro, title })}</Preview>
+      <Preview>{getInternalAlertPreheader(props)}</Preview>
       <Tailwind
         config={{
           presets: [pixelBasedPreset],

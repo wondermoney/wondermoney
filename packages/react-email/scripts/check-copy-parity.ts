@@ -22,35 +22,45 @@
  *
  *   tsx scripts/check-copy-parity.ts
  */
+import { readdir } from "node:fs/promises";
+import { basename, resolve } from "node:path";
+
 import { SHELL_COPY as lifecycleShell } from "../emails/components/LifecycleEmail";
-import { COPY as accountConnected } from "../src/templates/account-connected";
-import { COPY as bankSyncAlert } from "../src/templates/bank-sync-alert";
-import { COPY as budgetThresholdAlert } from "../src/templates/budget-threshold-alert";
-import { COPY as creditCardDueReminder } from "../src/templates/credit-card-due-reminder";
-import { COPY as emailVerification } from "../src/templates/email-verification";
-import { COPY as householdInvite } from "../src/templates/household-invite";
-import { FOOTER as lifecycleNudge } from "../src/templates/lifecycle-nudge";
-import { COPY as monthlyStory } from "../src/templates/monthly-story";
-import { COPY as passwordReset } from "../src/templates/password-reset";
-import { COPY as weeklyInsights } from "../src/templates/weekly-insights";
+import { FOOTER as lifecycleNudgeFooter } from "../src/components/LifecycleNudgeLayout";
 import { COPY as weeklyInsightsPreheader } from "../src/weekly-insights-preheader";
 
 type CopyTable = Record<string, unknown>;
 
+/**
+ * Templates written in English only, by design. The internal alerts go to the server's team
+ * inbox, never to an account holder.
+ */
+const ENGLISH_ONLY = new Set(["internal-alert"]);
+
+const root = resolve(import.meta.dirname, "..");
+const templateFiles = (await readdir(resolve(root, "src/templates"))).filter((file) => file.endsWith(".tsx")).sort();
+
 const templates: Array<{ file: string; copy: CopyTable }> = [
-  { file: "src/templates/account-connected.tsx", copy: accountConnected },
-  { file: "src/templates/bank-sync-alert.tsx", copy: bankSyncAlert },
-  { file: "src/templates/budget-threshold-alert.tsx", copy: budgetThresholdAlert },
-  { file: "src/templates/credit-card-due-reminder.tsx", copy: creditCardDueReminder },
   { file: "emails/components/LifecycleEmail.tsx", copy: lifecycleShell },
-  { file: "src/templates/email-verification.tsx", copy: emailVerification },
-  { file: "src/templates/household-invite.tsx", copy: householdInvite },
-  { file: "src/templates/lifecycle-nudge.tsx", copy: lifecycleNudge },
-  { file: "src/templates/monthly-story.tsx", copy: monthlyStory },
-  { file: "src/templates/password-reset.tsx", copy: passwordReset },
-  { file: "src/templates/weekly-insights.tsx", copy: weeklyInsights },
+  { file: "src/components/LifecycleNudgeLayout.tsx", copy: lifecycleNudgeFooter },
   { file: "src/weekly-insights-preheader.ts", copy: weeklyInsightsPreheader },
 ];
+
+const failures: string[] = [];
+
+// Every template keeps its copy in an exported `COPY` table, so nothing it says comes from the API.
+for (const file of templateFiles) {
+  const module = (await import(resolve(root, "src/templates", file))) as { COPY?: CopyTable };
+  if (!module.COPY) {
+    failures.push(`src/templates/${file}: no exported COPY table; a template owns its copy, one entry per language.`);
+    continue;
+  }
+  if (ENGLISH_ONLY.has(basename(file, ".tsx"))) {
+    if (Object.keys(module.COPY).join() !== "en") failures.push(`src/templates/${file}: an English-only template keeps one "en" entry.`);
+    continue;
+  }
+  templates.push({ file: `src/templates/${file}`, copy: module.COPY });
+}
 
 const LOCALES = ["en", "pt", "es", "it"] as const;
 
@@ -65,8 +75,6 @@ const ITALIAN_FORMAL_ADDRESS = [
   /(?:^|[.!?:…]\s+|\n|`)(?:Scelga|Inserisca|Apra|Attenda|Faccia|Veda|Mantenga|Acceda|Scriva|Aggiunga|Si assicuri|Si registri|Legga|Prema)(?!\p{L})/u,
   /(?<=[\p{L}\d,;]\s+)(?:Lei|Suo|Sua|Suoi|Sue)(?!\p{L})/u,
 ];
-
-const failures: string[] = [];
 
 function describe(value: unknown): string {
   if (Array.isArray(value)) return "an array";
@@ -210,5 +218,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `Email copy parity check passed — ${templates.length} templates in en, pt, es and it with matching placeholders.`,
+  `Email copy parity check passed — ${templates.length} copy tables in en, pt, es and it with matching placeholders, ${ENGLISH_ONLY.size} English-only template.`,
 );

@@ -122,11 +122,10 @@ const budget: BudgetThresholdAlertProps = {
   ...urls,
 };
 const weekly: WeeklyInsightsProps = {
-  weekDateRange: "consumer week",
+  week: { start: new Date("2026-07-06T00:00:00Z"), end: "2026-07-13T00:00:00Z", timeZone: "Europe/Lisbon" },
   formattedTotalSpending: "€8",
   topCategoryDisplay: "C",
   formattedTopCategoryAmount: "€8",
-  dataContext: "consumer context",
   ...urls,
 };
 void renderBudgetThresholdAlert(budget);
@@ -144,7 +143,7 @@ import { renderBudgetThresholdAlert, renderWeeklyInsights } from "@wondermoney/r
 const unsafe = '<script>alert("artifact")</script><strong>unsafe</strong>';
 const urls = { ctaUrl: "https://app.wonder.money/pt/budgets", settingsUrl: "https://app.wonder.money/pt/settings", privacyUrl: "https://docs.wonder.money/pt/privacy", unsubscribeUrl: "https://app.wonder.money/unsubscribe/token" };
 const budget = await renderBudgetThresholdAlert({ firstName: unsafe, periodLabel: unsafe, items: [{ budgetName: unsafe, categoryName: unsafe, state: "near", threshold: 80, formattedPercentageUsed: "80%", formattedSpent: "€8", formattedBudgeted: "€10", formattedRemainingOrOver: "€2" }], ...urls });
-const weekly = await renderWeeklyInsights({ firstName: unsafe, weekDateRange: unsafe, formattedTotalSpending: "€8", topCategoryDisplay: unsafe, formattedTopCategoryAmount: "€8", dataContext: unsafe, ...urls });
+const weekly = await renderWeeklyInsights({ firstName: unsafe, week: { start: "2026-07-06T00:00:00Z", end: "2026-07-13T00:00:00Z", timeZone: "Europe/Lisbon" }, formattedTotalSpending: "€8", topCategoryDisplay: unsafe, formattedTopCategoryAmount: "€8", ...urls });
 for (const rendered of [budget, weekly]) {
   assert.ok(rendered.html);
   assert.ok(rendered.text);

@@ -9,24 +9,18 @@ function WeeklyInsightsPreview(props: WeeklyInsightsProps) {
 }
 
 WeeklyInsightsPreview.PreviewProps = {
+  language: "en",
   firstName: "Marta",
-  weekDateRange: "6 a 12 de julho de 2026",
-  formattedTotalSpending: "€436,80",
-  previousWeekComparisonText: "Comparação com a semana anterior",
-  previousWeekComparisonValue: "€38,20 abaixo",
-  topCategoryDisplay: "Alimentação · Supermercado",
-  formattedTopCategoryAmount: "€168,45",
-  budgetSummary: {
-    status: "near",
-    withinPlanCount: 5,
-    nearCount: 2,
-    overCount: 0,
-  },
-  dataContext: "Os valores usam as transações atualmente disponíveis na tua conta.",
-  ctaUrl: "https://app.wonder.money/pt",
-  settingsUrl: "https://app.wonder.money/pt/settings?tab=notifications",
-  privacyUrl: "https://docs.wonder.money/pt/about/privacy-policy",
-  unsubscribeUrl: "https://app.wonder.money/pt/email/unsubscribe/EXEMPLO",
+  week: { start: "2026-07-05T23:00:00.000Z", end: "2026-07-12T23:00:00.000Z", timeZone: "Europe/Lisbon" },
+  formattedTotalSpending: "€436.80",
+  previousWeekChangePercent: -8.04,
+  topCategoryDisplay: "Food · Groceries",
+  formattedTopCategoryAmount: "€168.45",
+  budgetSummary: { status: "near" },
+  ctaUrl: "https://app.wonder.money/en",
+  settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
+  privacyUrl: "https://docs.wonder.money/en/about/privacy-policy",
+  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
 } satisfies WeeklyInsightsProps;
 
 export default WeeklyInsightsPreview;

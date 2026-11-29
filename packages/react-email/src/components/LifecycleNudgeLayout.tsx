@@ -15,12 +15,9 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
-import { BrandFooterLine, BrandHeader, resolveBrandName } from "../components/Brand.js";
-
-import { StepFlow } from "../components/LifecycleVisuals.js";
-import type { LifecycleNudgeEmailProps, TransactionalEmailLanguage } from "../types";
-
-export type { LifecycleNudgeEmailProps } from "../types";
+import { BrandFooterLine, BrandHeader, resolveBrandName } from "./Brand.js";
+import { StepFlow, type StepItem } from "./LifecycleVisuals.js";
+import type { TransactionalEmailLanguage } from "../types";
 
 export const FOOTER = {
   en: { note: (brand: string) => `You're receiving this as part of your ${brand} account.`, unsubscribe: "Unsubscribe", settings: "Notification settings" },
@@ -37,11 +34,33 @@ function greetingFor(language: TransactionalEmailLanguage, firstName?: string): 
   return name ? `Hi ${name},` : "Hi there,";
 }
 
-export const getLifecycleNudgePreheader = (props: Pick<LifecycleNudgeEmailProps, "body" | "preheader">) =>
-  props.preheader?.trim() ? props.preheader.trim() : (props.body[0] ?? "");
+export interface LifecycleNudgeLayoutProps {
+  /** Instance name printed in the header and footer; defaults to WonderMoney. */
+  brandName?: string;
+  language: TransactionalEmailLanguage;
+  /** Inbox preview text. */
+  preview: string;
+  firstName?: string;
+  heading: string;
+  /** Body paragraphs, in the template's own copy. */
+  body: string[];
+  /** Optional step-by-step visual rendered after the first body paragraph. */
+  steps?: StepItem[];
+  ctaLabel?: string;
+  ctaUrl?: string;
+  /** One-click unsubscribe link (the API also sends it as List-Unsubscribe). */
+  unsubscribeUrl: string;
+  settingsUrl?: string;
+}
 
-export default function LifecycleNudgeEmail({
+/**
+ * The branded shell of the lifecycle and account notices (welcome, data export ready, bank
+ * recovery): greeting, heading, paragraphs, an optional step list, one button, and a footer with
+ * an unsubscribe and a settings link. Each template supplies its own copy; the API never does.
+ */
+export function LifecycleNudgeLayout({
   language,
+  preview,
   firstName,
   heading,
   body,
@@ -50,16 +69,15 @@ export default function LifecycleNudgeEmail({
   ctaUrl,
   unsubscribeUrl,
   settingsUrl,
-  footerNote,
   brandName,
-}: LifecycleNudgeEmailProps) {
+}: LifecycleNudgeLayoutProps) {
   const t = FOOTER[language];
   const brand = resolveBrandName(brandName);
 
   return (
     <Html lang={language}>
       <Head />
-      <Preview>{getLifecycleNudgePreheader({ body, preheader: undefined })}</Preview>
+      <Preview>{preview}</Preview>
       <Tailwind
         config={{
           presets: [pixelBasedPreset],
@@ -101,7 +119,7 @@ export default function LifecycleNudgeEmail({
             </Section>
 
             <Section className="px-[20px] pb-[8px] pt-[20px] text-center">
-              <Text className="m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]">{footerNote ?? t.note(brand)}</Text>
+              <Text className="m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]">{t.note(brand)}</Text>
               <Text className="m-0 mt-[5px] font-sans text-[11px] leading-[18px] text-[#6b7280]">
                 <Link href={unsubscribeUrl} className="text-[#6b7280] underline">{t.unsubscribe}</Link>
                 {settingsUrl ? (

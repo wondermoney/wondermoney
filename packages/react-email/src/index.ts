@@ -1,10 +1,14 @@
 import { render } from "@react-email/render";
 import { createElement, type ReactElement } from "react";
 
-import AccountConnectedEmail, {
-  getAccountConnectedPreheader,
-  getAccountConnectedSubject,
-} from "./templates/account-connected.js";
+import ApiTokenExpiryEmail, {
+  getApiTokenExpiryPreheader,
+  getApiTokenExpirySubject,
+} from "./templates/api-token-expiry.js";
+import BankRecoveryEmail, {
+  getBankRecoveryPreheader,
+  getBankRecoverySubject,
+} from "./templates/bank-recovery.js";
 import BankSyncAlertEmail, {
   getBankSyncAlertPreheader,
   getBankSyncAlertSubject,
@@ -13,6 +17,10 @@ import BudgetThresholdAlert, {
   getBudgetThresholdPreheader,
   getBudgetThresholdSubject,
 } from "./templates/budget-threshold-alert.js";
+import DataExportReadyEmail, {
+  getDataExportReadyPreheader,
+  getDataExportReadySubject,
+} from "./templates/data-export-ready.js";
 import EmailVerificationEmail, {
   getEmailVerificationPreheader,
   getEmailVerificationSubject,
@@ -31,10 +39,8 @@ import CreditCardDueReminderEmail, {
 } from "./templates/credit-card-due-reminder.js";
 import InternalAlertEmail, {
   getInternalAlertPreheader,
+  getInternalAlertSubject,
 } from "./templates/internal-alert.js";
-import LifecycleNudgeEmail, {
-  getLifecycleNudgePreheader,
-} from "./templates/lifecycle-nudge.js";
 import WeeklyInsights, {
   getWeeklyInsightsSubject,
 } from "./templates/weekly-insights.js";
@@ -42,22 +48,28 @@ import MonthlyStory, {
   getMonthlyStoryPreheader,
   getMonthlyStorySubject,
 } from "./templates/monthly-story.js";
+import WelcomeEmail, {
+  getWelcomePreheader,
+  getWelcomeSubject,
+} from "./templates/welcome.js";
 import type {
-  AccountConnectedEmailProps,
+  ApiTokenExpiryEmailProps,
+  BankRecoveryEmailProps,
   BankSyncAlertEmailProps,
   BudgetThresholdAlertProps,
   CreditCardDueReminderEmailProps,
+  DataExportReadyEmailProps,
   EmailVerificationEmailProps,
   HouseholdInviteEmailProps,
   InternalAlertEmailProps,
-  LifecycleNudgeEmailProps,
   MonthlyStoryProps,
   PasswordResetEmailProps,
   WeeklyInsightsProps,
+  WelcomeEmailProps,
 } from "./types.js";
 import { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 
-export type { AccountConnectedEmailProps, AppLocale, BankSyncAlertEmailProps, BankSyncAlertKind, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, LifecycleNudgeEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps } from "./types.js";
+export type { ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertEmailProps, BankSyncAlertKind, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 export { DEFAULT_BRAND_NAME, resolveBrandName } from "./components/Brand.js";
 
@@ -156,19 +168,6 @@ export async function renderMonthlyStory(
   };
 }
 
-export async function renderAccountConnectedEmail(
-  props: AccountConnectedEmailProps,
-): Promise<RenderedEmail> {
-  assertWebUrl("dashboardUrl", props.dashboardUrl);
-  const output = await renderElement(createElement(AccountConnectedEmail, props));
-
-  return {
-    subject: getAccountConnectedSubject(props.language, props.bankName, props.brandName),
-    preheader: getAccountConnectedPreheader(props.language, props.bankName),
-    ...output,
-  };
-}
-
 export async function renderBankSyncAlertEmail(
   props: BankSyncAlertEmailProps,
 ): Promise<RenderedEmail> {
@@ -201,26 +200,53 @@ export async function renderInternalAlertEmail(
   const output = await renderElement(createElement(InternalAlertEmail, props));
 
   return {
-    subject: props.subject,
+    subject: getInternalAlertSubject(props),
     preheader: getInternalAlertPreheader(props),
     ...output,
   };
 }
 
-export async function renderLifecycleNudgeEmail(
-  props: LifecycleNudgeEmailProps,
+export async function renderWelcomeEmail(
+  props: WelcomeEmailProps,
 ): Promise<RenderedEmail> {
+  assertWebUrl("ctaUrl", props.ctaUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
   assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
-  if (props.ctaUrl !== undefined) assertWebUrl("ctaUrl", props.ctaUrl);
-  if (props.settingsUrl !== undefined) assertWebUrl("settingsUrl", props.settingsUrl);
-  if (props.body.length === 0) throw new TypeError("body must contain at least one paragraph");
-  const output = await renderElement(createElement(LifecycleNudgeEmail, props));
+  const output = await renderElement(createElement(WelcomeEmail, props));
 
-  return {
-    subject: props.subject,
-    preheader: getLifecycleNudgePreheader(props),
-    ...output,
-  };
+  return { subject: getWelcomeSubject(props), preheader: getWelcomePreheader(props), ...output };
+}
+
+export async function renderDataExportReadyEmail(
+  props: DataExportReadyEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("downloadUrl", props.downloadUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
+  const output = await renderElement(createElement(DataExportReadyEmail, props));
+
+  return { subject: getDataExportReadySubject(props), preheader: getDataExportReadyPreheader(props), ...output };
+}
+
+export async function renderBankRecoveryEmail(
+  props: BankRecoveryEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("recoveryUrl", props.recoveryUrl);
+  assertWebUrl("unsubscribeUrl", props.unsubscribeUrl);
+  const output = await renderElement(createElement(BankRecoveryEmail, props));
+
+  return { subject: getBankRecoverySubject(props), preheader: getBankRecoveryPreheader(props), ...output };
+}
+
+export async function renderApiTokenExpiryEmail(
+  props: ApiTokenExpiryEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  // The preheader first: it throws when `expiresAt` is not a date.
+  const preheader = getApiTokenExpiryPreheader(props);
+  const output = await renderElement(createElement(ApiTokenExpiryEmail, props));
+
+  return { subject: getApiTokenExpirySubject(props), preheader, ...output };
 }
 
 export async function renderPasswordResetEmail(

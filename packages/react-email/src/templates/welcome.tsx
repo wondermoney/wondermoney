@@ -1,0 +1,110 @@
+import { resolveBrandName } from "../components/Brand";
+import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
+import type { TransactionalEmailLanguage, WelcomeEmailProps } from "../types";
+
+export type { WelcomeEmailProps } from "../types";
+
+interface LanguageCopy {
+  cta: string;
+  heading: (brand: string) => string;
+  inbox: string;
+  intro: string;
+  openSource: (brand: string) => string;
+  preheader: string;
+  reply: (brand: string) => string;
+  steps: { detail: string; label: string }[];
+  subject: (brand: string) => string;
+}
+
+export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
+  en: {
+    subject: (brand) => `Welcome to ${brand}`,
+    preheader: "Your account is ready. Here's how to start.",
+    heading: (brand) => `Welcome to ${brand}`,
+    intro: "Your account is ready. Start by adding your first account, whichever way suits you:",
+    steps: [
+      { label: "Connect your bank", detail: "Transactions arrive on their own, every day." },
+      { label: "Import a statement", detail: "A CSV or PDF from your bank's website." },
+      { label: "Add an account by hand", detail: "For cash, or a bank that isn't supported yet." },
+    ],
+    openSource: (brand) => `${brand} is free and open source: no ads, no paid plan, and your data is never sold.`,
+    inbox: "We won't fill your inbox. We only email you about your own money, such as budget alerts and your weekly summary, and you can turn any of them off in Settings.",
+    reply: (brand) => `${brand} is shaped by the people who use it. Reply to this email with anything: a bug, an idea, something that didn't make sense. We read every message, and it's how the app gets better.`,
+    cta: "Add your first account",
+  },
+  pt: {
+    subject: (brand) => `Bem-vindo à ${brand}`,
+    preheader: "A tua conta está pronta. Começa por aqui.",
+    heading: (brand) => `Bem-vindo à ${brand}`,
+    intro: "A tua conta está pronta. Começa por adicionar a tua primeira conta, da forma que te der mais jeito:",
+    steps: [
+      { label: "Liga o teu banco", detail: "Os movimentos chegam sozinhos, todos os dias." },
+      { label: "Importa um extrato", detail: "Um CSV ou PDF do site do teu banco." },
+      { label: "Cria uma conta à mão", detail: "Para dinheiro, ou um banco que ainda não é suportado." },
+    ],
+    openSource: (brand) => `A ${brand} é gratuita e de código aberto: sem anúncios, sem planos pagos, e os teus dados nunca são vendidos.`,
+    inbox: "Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.",
+    reply: (brand) => `A ${brand} é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.`,
+    cta: "Adicionar a primeira conta",
+  },
+  es: {
+    subject: (brand) => `Te damos la bienvenida a ${brand}`,
+    preheader: "Tu cuenta está lista. Así puedes empezar.",
+    heading: (brand) => `Te damos la bienvenida a ${brand}`,
+    intro: "Tu cuenta está lista. Empieza por añadir tu primera cuenta, de la forma que mejor te venga:",
+    steps: [
+      { label: "Conecta tu banco", detail: "Los movimientos llegan solos, cada día." },
+      { label: "Importa un extracto", detail: "Un CSV o PDF de la web de tu banco." },
+      { label: "Añade una cuenta a mano", detail: "Para el efectivo, o un banco que todavía no es compatible." },
+    ],
+    openSource: (brand) => `${brand} es gratuito y de código abierto: sin anuncios, sin planes de pago, y tus datos nunca se venden.`,
+    inbox: "No vamos a llenar tu bandeja de entrada. Solo te escribimos sobre tu propio dinero, como las alertas de presupuesto y tu resumen semanal, y puedes desactivar cualquiera de ellos en Configuración.",
+    reply: (brand) => `${brand} se hace con quienes lo usan. Responde a este correo con lo que quieras: un error, una idea, algo que no tenía sentido. Leemos todos los mensajes, y así es como mejora la app.`,
+    cta: "Añadir tu primera cuenta",
+  },
+  it: {
+    subject: (brand) => `Ti diamo il benvenuto in ${brand}`,
+    preheader: "Il tuo account è pronto. Ecco come iniziare.",
+    heading: (brand) => `Ti diamo il benvenuto in ${brand}`,
+    intro: "Il tuo account è pronto. Inizia aggiungendo il tuo primo conto, nel modo che preferisci:",
+    steps: [
+      { label: "Collega la tua banca", detail: "I movimenti arrivano da soli, ogni giorno." },
+      { label: "Importa un estratto conto", detail: "Un CSV o un PDF dal sito della tua banca." },
+      { label: "Aggiungi un conto a mano", detail: "Per i contanti, o una banca non ancora supportata." },
+    ],
+    openSource: (brand) => `${brand} è gratuito e open source: niente pubblicità, nessun piano a pagamento, e i tuoi dati non vengono mai venduti.`,
+    inbox: "Non ti riempiremo la casella di posta. Ti scriviamo solo sul tuo denaro, come gli avvisi sui budget e il riepilogo settimanale, e puoi disattivare ciascuno di essi nelle Impostazioni.",
+    reply: (brand) => `${brand} cresce con chi lo usa. Rispondi a questa email con qualsiasi cosa: un bug, un'idea, qualcosa che non aveva senso. Leggiamo ogni messaggio, ed è così che l'app migliora.`,
+    cta: "Aggiungi il tuo primo conto",
+  },
+};
+
+export const getWelcomeSubject = (props: Pick<WelcomeEmailProps, "brandName" | "language">) =>
+  COPY[props.language].subject(resolveBrandName(props.brandName));
+export const getWelcomePreheader = (props: Pick<WelcomeEmailProps, "language">) => COPY[props.language].preheader;
+
+/**
+ * Sent once when an account is created. The paragraph inviting a reply appears only when the
+ * server has an inbox that reads replies (`replyEnabled`).
+ */
+export default function WelcomeEmail(props: WelcomeEmailProps) {
+  const t = COPY[props.language];
+  const brand = resolveBrandName(props.brandName);
+  const body = [t.intro, t.openSource(brand), t.inbox, ...(props.replyEnabled ? [t.reply(brand)] : [])];
+
+  return (
+    <LifecycleNudgeLayout
+      language={props.language}
+      preview={t.preheader}
+      firstName={props.firstName}
+      heading={t.heading(brand)}
+      body={body}
+      steps={t.steps}
+      ctaLabel={t.cta}
+      ctaUrl={props.ctaUrl}
+      unsubscribeUrl={props.unsubscribeUrl}
+      settingsUrl={props.settingsUrl}
+      brandName={brand}
+    />
+  );
+}

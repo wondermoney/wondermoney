@@ -44,6 +44,13 @@ Run `pnpm run check` before calling a template change done.
   IT copy uses the informal **tu** ("Ricevi questa email perché…", "il tuo account"), never the
   formal "Lei"; `pnpm check:copy` fails on a formal imperative ("Scelga", "Inserisca") or a
   capitalised Lei/Suo/Sua mid-sentence.
+- A template owns every word of its email: subject, preheader, body and button, in a `COPY`
+  table beside it. Props are facts (names, formatted amounts, `Date`s or ISO strings the
+  template formats in its language, links, the instance name). The monthly story's narrative
+  sentences are the one text the API writes. `apps/api` has a lint rule that fails when it
+  builds an email body itself.
+- Every template has a preview in `emails/` (English, plus a `-pt` one for account emails);
+  `pnpm run check` fails on a template without one, and renders every preview in en, pt, es
+  and it.
 - `PreviewProps` use fictional names and values only.
-- Placeholders such as `[[UNSUB_LINK_PT]]` are resolved by the API before sending.
 - CTA, settings, privacy and unsubscribe URLs are absolute `https:` links.

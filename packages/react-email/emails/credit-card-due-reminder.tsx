@@ -1,23 +1,22 @@
-import CreditCardDueReminderEmail, {
-  type CreditCardDueReminderEmailProps,
-} from "../src/templates/credit-card-due-reminder";
+import CreditCardDueReminderEmail, { type CreditCardDueReminderEmailProps } from "../src/templates/credit-card-due-reminder";
 
 export * from "../src/templates/credit-card-due-reminder";
 
+/** A card statement is due in a few days and still has a balance. */
 function CreditCardDueReminderPreview(props: CreditCardDueReminderEmailProps) {
   return <CreditCardDueReminderEmail {...props} />;
 }
 
 CreditCardDueReminderPreview.PreviewProps = {
-  language: "pt",
+  language: "en",
   firstName: "Marta",
-  accountName: "Cartão Millennium",
-  amountDue: "€428,30",
-  periodLabel: "1 – 31 de outubro",
-  dueDate: "25 de novembro",
+  accountName: "Gold Card",
+  amountDue: "€428.30",
+  periodLabel: "1 October – 31 October",
+  dueDate: "25 November",
   daysUntilDue: 3,
-  statementUrl: "https://app.wonder.money/pt/accounts/12?tab=statements",
-  settingsUrl: "https://app.wonder.money/pt/settings?tab=notifications",
+  statementUrl: "https://app.wonder.money/en/accounts/12?tab=statements",
+  settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
 } satisfies CreditCardDueReminderEmailProps;
 
 export default CreditCardDueReminderPreview;

@@ -3,11 +3,17 @@ import { Column, Hr, Row, Section, Text } from "react-email";
 import { LifecycleEmailLayout } from "../../emails/components/LifecycleEmail";
 import { resolveBrandName } from "../components/Brand";
 import { buildCampaignUrl } from "../../emails/lib/urls";
+import { INTL_LOCALE, toDate } from "../format";
 import type { TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps } from "../types";
 import { getWeeklyInsightsPreheader } from "../weekly-insights-preheader";
 
 export type { WeeklyBudgetSummary, WeeklyInsightsProps } from "../types";
 export { getWeeklyInsightsPreheader } from "../weekly-insights-preheader";
+
+/** Italian elides the preposition before a day said with a vowel: "dall'1", "all'8", "dall'11". */
+const itElided = (day: string) => ["1", "8", "11"].includes(day);
+const itFrom = (day: string) => (itElided(day) ? `dall'${day}` : `dal ${day}`);
+const itTo = (day: string) => (itElided(day) ? `all'${day}` : `al ${day}`);
 
 export const COPY = {
   en: {
@@ -23,6 +29,16 @@ export const COPY = {
     ctaLabel: "View summary",
     marketingFooterText: (brand: string) => `You're receiving this summary because you turned on weekly insights in ${brand}.`,
     bodyParagraph: "In the full summary you can review the transactions included and see the detail of the categories and budgets shown.",
+    dataContext: "Based on the transactions currently available.",
+    comparison: "Compared to the previous week",
+    above: (percent: string) => `${percent} above`,
+    below: (percent: string) => `${percent} below`,
+    noChange: "no change",
+    weekRange: {
+      sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `${startDay} to ${endDay} ${endMonth} ${endYear}`,
+      sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `${startDay} ${startMonth} to ${endDay} ${endMonth} ${endYear}`,
+      otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `${startDay} ${startMonth} ${startYear} to ${endDay} ${endMonth} ${endYear}`,
+    },
   },
   pt: {
     subject: "O resumo da tua semana financeira",
@@ -37,6 +53,16 @@ export const COPY = {
     ctaLabel: "Ver resumo",
     marketingFooterText: (brand: string) => `Recebeste este resumo porque ativaste os insights semanais na ${brand}.`,
     bodyParagraph: "No resumo completo podes rever as transações incluídas e consultar o detalhe das categorias e dos orçamentos apresentados.",
+    dataContext: "Com base nas transações atualmente disponíveis.",
+    comparison: "Comparação com a semana anterior",
+    above: (percent: string) => `${percent} acima`,
+    below: (percent: string) => `${percent} abaixo`,
+    noChange: "sem alteração",
+    weekRange: {
+      sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `${startDay} a ${endDay} de ${endMonth} de ${endYear}`,
+      sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `${startDay} de ${startMonth} a ${endDay} de ${endMonth} de ${endYear}`,
+      otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `${startDay} de ${startMonth} de ${startYear} a ${endDay} de ${endMonth} de ${endYear}`,
+    },
   },
   es: {
     subject: "Tu resumen financiero semanal",
@@ -51,6 +77,17 @@ export const COPY = {
     ctaLabel: "Ver resumen",
     marketingFooterText: (brand: string) => `Recibes este resumen porque activaste el resumen semanal en ${brand}.`,
     bodyParagraph: "En el resumen completo puedes revisar las transacciones incluidas y ver el detalle de las categorías y los presupuestos que aparecen.",
+    dataContext: "Según las transacciones disponibles actualmente.",
+    comparison: "Comparado con la semana anterior",
+    above: (percent: string) => `${percent} por encima`,
+    below: (percent: string) => `${percent} por debajo`,
+    noChange: "sin cambios",
+    // The intro supplies "del": "Semana completa del 6 al 12 de julio de 2026".
+    weekRange: {
+      sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `${startDay} al ${endDay} de ${endMonth} de ${endYear}`,
+      sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `${startDay} de ${startMonth} al ${endDay} de ${endMonth} de ${endYear}`,
+      otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `${startDay} de ${startMonth} de ${startYear} al ${endDay} de ${endMonth} de ${endYear}`,
+    },
   },
   it: {
     subject: "Il riepilogo finanziario della tua settimana",
@@ -65,6 +102,17 @@ export const COPY = {
     ctaLabel: "Vedi il riepilogo",
     marketingFooterText: (brand: string) => `Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su ${brand}.`,
     bodyParagraph: "Nel riepilogo completo puoi controllare le transazioni incluse e vedere il dettaglio delle categorie e dei budget mostrati.",
+    dataContext: "In base alle transazioni attualmente disponibili.",
+    comparison: "Rispetto alla settimana precedente",
+    above: (percent: string) => `${percent} sopra`,
+    below: (percent: string) => `${percent} sotto`,
+    noChange: "nessuna variazione",
+    // "Settimana conclusa: dal 6 al 12 luglio 2026": the range carries its own prepositions.
+    weekRange: {
+      sameMonth: (startDay: string, endDay: string, endMonth: string, endYear: string) => `${itFrom(startDay)} ${itTo(endDay)} ${endMonth} ${endYear}`,
+      sameYear: (startDay: string, startMonth: string, endDay: string, endMonth: string, endYear: string) => `${itFrom(startDay)} ${startMonth} ${itTo(endDay)} ${endMonth} ${endYear}`,
+      otherYear: (startDay: string, startMonth: string, startYear: string, endDay: string, endMonth: string, endYear: string) => `${itFrom(startDay)} ${startMonth} ${startYear} ${itTo(endDay)} ${endMonth} ${endYear}`,
+    },
   },
 } as const satisfies Record<TransactionalEmailLanguage, unknown>;
 
@@ -113,18 +161,40 @@ function getBudgetCountDetail(summary: WeeklyBudgetSummary, language: Transactio
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
 
+/** The week's first and last day in the reader's language, read in `week.timeZone`; `week.end` is exclusive. */
+export function formatWeekRange(week: WeeklyInsightsProps["week"], language: TransactionalEmailLanguage): string {
+  const locale = INTL_LOCALE[language];
+  const start = toDate(week.start, "week.start");
+  const lastDay = new Date(toDate(week.end, "week.end").getTime() - 1);
+  const options = { day: { day: "numeric" }, month: { month: "long" }, year: { year: "numeric" } } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+  const part = (date: Date, option: keyof typeof options) => new Intl.DateTimeFormat(locale, { ...options[option], timeZone: week.timeZone }).format(date);
+  const range = COPY[language].weekRange;
+  const [startDay, startMonth, startYear] = [part(start, "day"), part(start, "month"), part(start, "year")];
+  const [endDay, endMonth, endYear] = [part(lastDay, "day"), part(lastDay, "month"), part(lastDay, "year")];
+  if (startMonth === endMonth && startYear === endYear) return range.sameMonth(startDay, endDay, endMonth, endYear);
+  if (startYear === endYear) return range.sameYear(startDay, startMonth, endDay, endMonth, endYear);
+  return range.otherYear(startDay, startMonth, startYear, endDay, endMonth, endYear);
+}
+
+/** "Compared to the previous week: 12.5% below", or nothing without a previous week. */
+function comparisonDetailFor(changePercent: number | undefined, language: TransactionalEmailLanguage): string | undefined {
+  if (changePercent === undefined || !Number.isFinite(changePercent)) return undefined;
+  const t = COPY[language];
+  const percent = new Intl.NumberFormat(INTL_LOCALE[language], { maximumFractionDigits: 2, minimumFractionDigits: 0, style: "percent" }).format(Math.abs(changePercent) / 100);
+  const value = changePercent === 0 ? t.noChange : changePercent > 0 ? t.above(percent) : t.below(percent);
+  return `${t.comparison}: ${value}`;
+}
+
 export default function WeeklyInsights({
   language = "pt",
   appLocale = language,
   firstName,
-  weekDateRange,
+  week,
   formattedTotalSpending,
-  previousWeekComparisonText,
-  previousWeekComparisonValue,
+  previousWeekChangePercent,
   topCategoryDisplay,
   formattedTopCategoryAmount,
   budgetSummary,
-  dataContext,
   ctaUrl,
   settingsUrl,
   privacyUrl,
@@ -138,10 +208,8 @@ export default function WeeklyInsights({
   const t = COPY[language];
   const brand = resolveBrandName(brandName);
   const preheader = getWeeklyInsightsPreheader(budgetSummary, language);
-  const comparisonDetail =
-    previousWeekComparisonText?.trim() && previousWeekComparisonValue?.trim()
-      ? `${previousWeekComparisonText}: ${previousWeekComparisonValue}`
-      : undefined;
+  const weekDateRange = formatWeekRange(week, language);
+  const comparisonDetail = comparisonDetailFor(previousWeekChangePercent, language);
   const trackedCtaUrl = buildCampaignUrl({
     destinationUrl: ctaUrl,
     nextPath: `/${appLocale}`,
@@ -191,7 +259,7 @@ export default function WeeklyInsights({
       privacyUrl={privacyUrl}
       unsubscribeUrl={unsubscribeUrl}
     >
-      <p className="m-0">{dataContext}</p>
+      <p className="m-0">{t.dataContext}</p>
       <p className="m-0 mt-[10px]">{t.bodyParagraph}</p>
     </LifecycleEmailLayout>
   );

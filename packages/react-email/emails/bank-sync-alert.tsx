@@ -1,21 +1,20 @@
-import BankSyncAlertEmail, {
-  type BankSyncAlertEmailProps,
-} from "../src/templates/bank-sync-alert";
+import BankSyncAlertEmail, { type BankSyncAlertEmailProps } from "../src/templates/bank-sync-alert";
 
 export * from "../src/templates/bank-sync-alert";
 
+/** A bank connection needs attention; this one is the consent ending in seven days. */
 function BankSyncAlertPreview(props: BankSyncAlertEmailProps) {
   return <BankSyncAlertEmail {...props} />;
 }
 
 BankSyncAlertPreview.PreviewProps = {
-  language: "pt",
+  language: "en",
   firstName: "Marta",
   kind: "consent_expiring_7d",
-  bankName: "Banco Exemplo",
-  expiryDate: "16 de novembro",
-  reconnectUrl: "https://app.wonder.money/pt/settings?tab=connections",
-  settingsUrl: "https://app.wonder.money/pt/settings?tab=notifications",
+  bankName: "Example Bank",
+  expiryDate: "16 November",
+  reconnectUrl: "https://app.wonder.money/en/settings?tab=connections",
+  settingsUrl: "https://app.wonder.money/en/settings?tab=notifications",
 } satisfies BankSyncAlertEmailProps;
 
 export default BankSyncAlertPreview;

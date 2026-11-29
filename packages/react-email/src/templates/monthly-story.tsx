@@ -23,6 +23,10 @@ export const COPY = {
     recurringChanges: "Recurring payments",
     recurringNew: "New",
     budgetPressure: "Budget pressure",
+    budgetPressureState: {
+      near: { detail: "You're close to your budget limits this month.", status: "Close to budget" },
+      over: { detail: "You went over budget in one or more categories this month.", status: "Over budget" },
+    },
     savingsRate: "Savings rate",
     netWorth: "Net worth",
     ctaLabel: "See your reports",
@@ -43,6 +47,10 @@ export const COPY = {
     recurringChanges: "Pagamentos recorrentes",
     recurringNew: "Novo",
     budgetPressure: "Pressão no orçamento",
+    budgetPressureState: {
+      near: { detail: "Estás perto dos limites do orçamento este mês.", status: "Perto do orçamento" },
+      over: { detail: "Ultrapassaste o orçamento numa ou mais categorias este mês.", status: "Acima do orçamento" },
+    },
     savingsRate: "Taxa de poupança",
     netWorth: "Património",
     ctaLabel: "Ver os teus relatórios",
@@ -63,6 +71,10 @@ export const COPY = {
     recurringChanges: "Pagos recurrentes",
     recurringNew: "Nuevo",
     budgetPressure: "Presión sobre el presupuesto",
+    budgetPressureState: {
+      near: { detail: "Estás cerca de los límites de tu presupuesto este mes.", status: "Cerca del presupuesto" },
+      over: { detail: "Superaste el presupuesto en una o más categorías este mes.", status: "Por encima del presupuesto" },
+    },
     savingsRate: "Tasa de ahorro",
     netWorth: "Patrimonio neto",
     ctaLabel: "Ver tus informes",
@@ -83,6 +95,10 @@ export const COPY = {
     recurringChanges: "Pagamenti ricorrenti",
     recurringNew: "Nuovo",
     budgetPressure: "Pressione sul budget",
+    budgetPressureState: {
+      near: { detail: "Questo mese il tuo budget è vicino ai limiti.", status: "Vicino al budget" },
+      over: { detail: "Questo mese hai superato il budget in una o più categorie.", status: "Oltre il budget" },
+    },
     savingsRate: "Tasso di risparmio",
     netWorth: "Patrimonio netto",
     ctaLabel: "Vedi i tuoi report",
@@ -171,9 +187,9 @@ function SufficientBody({ language, appLocale = language, ...props }: MonthlySto
               ))}
             </Section>
           ) : null}
-          {props.budgetPressureStatus ? (
+          {props.budgetPressure ? (
             <Section className="mt-[14px]">
-              <StatusPanel label={t.budgetPressure} status={props.budgetPressureStatus} detail={props.budgetPressureDetail ?? ""} />
+              <StatusPanel label={t.budgetPressure} status={t.budgetPressureState[props.budgetPressure].status} detail={t.budgetPressureState[props.budgetPressure].detail} />
             </Section>
           ) : null}
           {props.savingsRateMetric || props.netWorthMetric ? (
