@@ -70,7 +70,7 @@ export async function handleBankRecoveryJob(
           recoveryUrl: `${FRONTEND_URL.replace(/\/$/, '')}/${accountLocale(language)}/accounts`,
           signal,
           templateVersion: payload.templateVersion,
-          unsubscribeUrl: notificationUnsubscribe(appuser.appuserKey, EmailCategory.ACCOUNT_RECOVERY, optOutService).url,
+          unsubscribe: notificationUnsubscribe(appuser.appuserKey, EmailCategory.ACCOUNT_RECOVERY, language, optOutService),
         });
         return providerOutcome(emailOutcome);
       },

@@ -15,7 +15,7 @@ View statement https://app.wonder.money/en/accounts/12?tab=statements
 
 You're receiving this because you set a statement cycle on a card in WonderMoney.
 
-Unsubscribe from card payment reminders https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+Unsubscribe from card payment reminders https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -36,7 +36,7 @@ Ver extrato https://app.wonder.money/en/accounts/12?tab=statements
 
 Recebes este email porque definiste um ciclo de extrato num cartão na WonderMoney.
 
-Deixar de receber lembretes de pagamento do cartão https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+Deixar de receber lembretes de pagamento do cartão https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -57,7 +57,7 @@ Ver extracto https://app.wonder.money/en/accounts/12?tab=statements
 
 Recibes este correo porque configuraste un ciclo de extracto para una tarjeta en WonderMoney.
 
-Dejar de recibir recordatorios de pago de la tarjeta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+Dejar de recibir recordatorios de pago de la tarjeta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -78,7 +78,7 @@ Vedi l'estratto conto https://app.wonder.money/en/accounts/12?tab=statements
 
 Ricevi questa email perché hai impostato un ciclo di estratto conto per una carta su WonderMoney.
 
-Annulla l'iscrizione ai promemoria di pagamento della carta https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+Annulla l'iscrizione ai promemoria di pagamento della carta https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

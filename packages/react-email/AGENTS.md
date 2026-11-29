@@ -63,8 +63,9 @@ Run `pnpm run check` before calling a template change done.
   household invite) says why it was sent and links the settings; it has no unsubscribe, and the
   API sends no `List-Unsubscribe`. A **notification** (budget alerts, weekly insights, monthly
   story, bank connection alerts, bank recovery, card reminders) adds an unsubscribe for its own
-  kind only, named in the template's copy, beside the notification settings; the API sends the
-  same link as its one-click `List-Unsubscribe`. The team's internal alerts have their own footer
+  kind only, named in the template's copy, beside the notification settings. The link opens the
+  web app's confirmation page (`/{locale}/unsubscribe?token=…`); the API sends the same token in
+  its one-click `List-Unsubscribe`. The team's internal alerts have their own footer
   with the instance name.
 - `PreviewProps` use fictional names and values only.
 - CTA, settings, privacy and unsubscribe URLs are absolute `https:` links.

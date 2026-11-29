@@ -8,7 +8,7 @@ const findOne = vi.fn();
 vi.mock('@app/database/di', () => ({ DI: { em: { findOne } } }));
 
 const { handleBankRecoveryJob } = await import('@app/jobs/bank-recovery.worker');
-const { FRONTEND_URL } = await import('@utils/constants');
+const { BACKEND_URL, FRONTEND_URL } = await import('@utils/constants');
 
 type BankRecoveryJob = Parameters<typeof handleBankRecoveryJob>[0];
 const job = (data: unknown, id: string): BankRecoveryJob => pgBossJob(data, { id }) as unknown as BankRecoveryJob;
@@ -74,7 +74,11 @@ describe('bank recovery send worker', () => {
     expect(h.claim).toHaveBeenCalledWith(60, 'job-60', 300_000);
     expect(h.sendEmail).toHaveBeenCalledWith({
       incidentId, language: 'PT', recipient: 'private@example.com', recoveryUrl: `${FRONTEND_URL}/pt/accounts`,
-      signal: expect.any(AbortSignal), templateVersion: 'bank-recovery.v1', unsubscribeUrl: expect.stringContaining('token=stub-token'),
+      signal: expect.any(AbortSignal), templateVersion: 'bank-recovery.v1',
+      unsubscribe: {
+        headers: { 'List-Unsubscribe': `<${BACKEND_URL}/v1/marketing/email-opt-out?token=stub-token>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+        url: `${FRONTEND_URL}/pt/unsubscribe?token=stub-token`,
+      },
     });
     expect(h.optOutService.generateCategoryToken).toHaveBeenCalledWith(1, 'ACCOUNT_RECOVERY');
     await expect(h.sendClaim.mock.results[0]?.value).resolves.toMatchObject({ outcome: { messageId: 'message-1', type: 'accepted' } });

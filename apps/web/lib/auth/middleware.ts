@@ -66,6 +66,9 @@ export async function updateSession(
   // and the page sends them back to sign in once it has one.
   const isSetupRoute =
     pathAfterLocale === "/setup" || pathAfterLocale.startsWith("/setup/");
+  // A notification email's unsubscribe link: its token is the authority, so it works signed out
+  // and signed in alike, in any browser the email is opened in.
+  const isUnsubscribeRoute = pathAfterLocale === "/unsubscribe";
 
   // Preserve any cookies next-intl set on the routing response when we swap
   // in a redirect. No auth cookies are refreshed here — better-auth sessions
@@ -100,7 +103,8 @@ export async function updateSession(
     !isAuthRoute &&
     !isJoinRoute &&
     !isFaqRoute &&
-    !isSetupRoute
+    !isSetupRoute &&
+    !isUnsubscribeRoute
   ) {
     // Only `next` rides on the login URL: the page's own query string goes
     // inside it, so /en/accounts?tab=x comes back with its tab. Readers

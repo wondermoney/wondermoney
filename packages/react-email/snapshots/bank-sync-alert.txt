@@ -15,7 +15,7 @@ Reconnect your bank https://app.wonder.money/en/settings?tab=connections
 
 You're receiving this because a bank is connected to your WonderMoney account.
 
-Unsubscribe from bank connection alerts https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+Unsubscribe from bank connection alerts https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -36,7 +36,7 @@ Voltar a ligar o banco https://app.wonder.money/en/settings?tab=connections
 
 Recebes este email porque tens um banco ligado à tua conta WonderMoney.
 
-Deixar de receber alertas de ligações bancárias https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+Deixar de receber alertas de ligações bancárias https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -57,7 +57,7 @@ Volver a conectar el banco https://app.wonder.money/en/settings?tab=connections
 
 Recibes este correo porque tienes un banco conectado a tu cuenta de WonderMoney.
 
-Dejar de recibir alertas de conexiones bancarias https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+Dejar de recibir alertas de conexiones bancarias https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 
@@ -78,7 +78,7 @@ Ricollega la tua banca https://app.wonder.money/en/settings?tab=connections
 
 Ricevi questa email perché hai una banca collegata al tuo account WonderMoney.
 
-Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+Annulla l'iscrizione agli avvisi sulle connessioni bancarie https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
 
 ----------------------------------------
 

@@ -1,0 +1,44 @@
+{
+  "unsubscribe": {
+    "metaTitle": "Annulla l'iscrizione",
+    "kinds": {
+      "ACCOUNT_RECOVERY": "email per il ripristino dei conti",
+      "BANK_SYNC_ALERTS": "avvisi sulle connessioni bancarie",
+      "BUDGET_ALERTS": "avvisi sul budget",
+      "CREDIT_CARD_DUE_REMINDERS": "promemoria di pagamento della carta",
+      "GROWTH": "consigli e novità sul prodotto",
+      "MONTHLY_STORY": "la storia finanziaria mensile",
+      "WEEKLY_INSIGHTS": "il riepilogo settimanale"
+    },
+    "confirm": {
+      "title": "Non ricevere più {kinds}?",
+      "titleAll": "Non ricevere più nessuna email facoltativa?",
+      "titleGeneric": "Non ricevere più queste email?",
+      "body": "Non riceverai più {kinds}. Le altre email restano come sono.",
+      "bodyAll": "Non riceverai più le email che puoi disattivare, come avvisi, promemoria e riepiloghi. Le email sul tuo account, come il ripristino della password, continueranno ad arrivare.",
+      "bodyGeneric": "Non riceverai più il tipo di email da cui arriva questo link. Le altre email restano come sono.",
+      "button": "Annulla l'iscrizione"
+    },
+    "done": {
+      "title": "Iscrizione annullata",
+      "body": "Non riceverai più {kinds}.",
+      "bodyAll": "Non riceverai più email facoltative.",
+      "bodyGeneric": "Non riceverai più il tipo di email da cui arriva questo link."
+    },
+    "settingsHint": "Puoi cambiare questa scelta in qualsiasi momento nelle <link>impostazioni delle notifiche</link>.",
+    "error": {
+      "title": "Impossibile annullare l'iscrizione",
+      "body": "Non è cambiato nulla. Controlla la connessione e riprova."
+    },
+    "invalid": {
+      "title": "Questo link per annullare l'iscrizione non funziona più",
+      "body": "È scaduto o è incompleto. I link per annullare l'iscrizione funzionano per 30 giorni dall'invio dell'email. Puoi comunque disattivare qualsiasi email nelle impostazioni delle notifiche dopo aver effettuato l'accesso.",
+      "settingsLink": "Apri le impostazioni delle notifiche"
+    },
+    "unavailable": {
+      "title": "Impossibile verificare questo link ora",
+      "body": "Non è cambiato nulla. Riprova tra qualche minuto.",
+      "retry": "Riprova"
+    }
+  }
+}

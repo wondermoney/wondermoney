@@ -81,7 +81,7 @@ View budgets https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=e
 
 You're receiving this summary because you turned on budget alerts in WonderMoney.
 
-Unsubscribe from budget alerts https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Unsubscribe from budget alerts https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -168,7 +168,7 @@ Ver orçamentos https://app.wonder.money/en/budgets?utm_source=mailjet&utm_mediu
 
 Recebeste este resumo porque ativaste os alertas de orçamento na WonderMoney.
 
-Deixar de receber alertas de orçamento https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+Deixar de receber alertas de orçamento https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -255,7 +255,7 @@ Ver presupuestos https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medi
 
 Recibes este resumen porque activaste las alertas de presupuesto en WonderMoney.
 
-Dejar de recibir alertas de presupuesto https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+Dejar de recibir alertas de presupuesto https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -342,7 +342,7 @@ Vedi i budget https://app.wonder.money/en/budgets?utm_source=mailjet&utm_medium=
 
 Ricevi questo riepilogo perché hai attivato gli avvisi sui budget su WonderMoney.
 
-Annulla l'iscrizione agli avvisi sul budget https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Annulla l'iscrizione agli avvisi sul budget https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 

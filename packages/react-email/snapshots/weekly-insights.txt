@@ -39,7 +39,7 @@ View summary https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm
 
 You're receiving this summary because you turned on weekly insights in WonderMoney.
 
-Unsubscribe from weekly insights https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Unsubscribe from weekly insights https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -84,7 +84,7 @@ Ver resumo https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_c
 
 Recebeste este resumo porque ativaste os insights semanais na WonderMoney.
 
-Deixar de receber o resumo semanal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
+Deixar de receber o resumo semanal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications · Privacidade https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -129,7 +129,7 @@ Ver resumen https://app.wonder.money/en?utm_source=mailjet&utm_medium=email&utm_
 
 Recibes este resumen porque activaste el resumen semanal en WonderMoney.
 
-Dejar de recibir el resumen semanal https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
+Dejar de recibir el resumen semanal https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications · Privacidad https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 
@@ -174,7 +174,7 @@ Vedi il riepilogo https://app.wonder.money/en?utm_source=mailjet&utm_medium=emai
 
 Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su WonderMoney.
 
-Annulla l'iscrizione al riepilogo settimanale https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
+Annulla l'iscrizione al riepilogo settimanale https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications · Privacy https://docs.wonder.money/en/about/privacy-policy
 
 ----------------------------------------
 

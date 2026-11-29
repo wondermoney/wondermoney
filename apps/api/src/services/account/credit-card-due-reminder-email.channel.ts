@@ -41,7 +41,7 @@ export function createCreditCardDueReminderEmailChannel(dependencies: EmailChann
       const intlLocale = INTL_LOCALE[lang];
       const app = trimSlash(FRONTEND_URL);
       const formatDate = (value: string) => new Intl.DateTimeFormat(intlLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00.000Z`));
-      const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.CREDIT_CARD_DUE_REMINDERS, optOut);
+      const unsubscribe = notificationUnsubscribe(message.recipient.appuserKey, EmailCategory.CREDIT_CARD_DUE_REMINDERS, message.recipient.language, optOut);
       const rendered = await renderCreditCardDueReminderEmail({
         // Without a name, the template calls it "the card" in the email's language.
         ...(message.accountName?.trim() ? { accountName: message.accountName.trim() } : {}),

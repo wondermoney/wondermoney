@@ -115,6 +115,33 @@ describe('EmailGlobalOptOutService', () => {
     });
   });
 
+  describe('describeToken: what a link turns off, read without changing anything', () => {
+    it.each(Object.values(EmailCategory))('names the one kind a %s token turns off', (category) => {
+      expect(service.describeToken(service.generateCategoryToken(42, category))).toEqual({ categories: [category], scope: 'categories' });
+    });
+
+    it('names both kinds an old v1 token turns off', () => {
+      expect(service.describeToken(service.generateToken(42))).toEqual({ categories: [EmailCategory.BUDGET_ALERTS, EmailCategory.WEEKLY_INSIGHTS], scope: 'categories' });
+    });
+
+    it('says the account-wide token turns off every optional email', () => {
+      expect(service.describeToken(service.generateCategoryToken(42, GLOBAL_EMAIL_OPT_OUT_CATEGORY))).toEqual({ scope: 'all' });
+    });
+
+    it('carries nothing about the person, and writes nothing', () => {
+      const described = service.describeToken(service.generateCategoryToken(42, EmailCategory.BUDGET_ALERTS));
+      expect(JSON.stringify(described)).not.toContain('42');
+      expect(transactional).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
+    });
+
+    it('rejects an expired token like an invalid one', () => {
+      const expired = new EmailGlobalOptOutService({ now: () => new Date(now.getTime() - 120_000), secret }).generateCategoryToken(42, EmailCategory.BUDGET_ALERTS, 60);
+      expect(() => service.describeToken(expired)).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+      expect(() => service.describeToken('not.a-token')).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+    });
+  });
+
   it.each([
     ['an old v1 token', () => service.generateToken(42)],
     ['the account-wide token', () => service.generateCategoryToken(42, GLOBAL_EMAIL_OPT_OUT_CATEGORY)],

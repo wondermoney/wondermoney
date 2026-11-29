@@ -23,14 +23,19 @@ import { createCreditCardDueReminderEmailChannel } from '@service/account/credit
 import { createBankSyncAlertEmailChannel } from '@service/bank-sync-alerts/bank-sync-alert-email.channel';
 import type { BankRecoveryService, SendBankRecoveryClaimInput } from '@service/bank-sync/bank-recovery.service';
 import { type RenderedEmailInput, sendBankRecoveryEmail } from '@service/email/email';
-import { emailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
+import { EmailGlobalOptOutService, emailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailNotificationPreferenceService, type EmailNotificationPreferenceState } from '@service/email/email-notification-preference.service';
+import { EmailCategory } from '@service/email/email-preferences';
 import { FinancialEmailRenderingService } from '@service/email/financial-email-rendering.service';
+import { BACKEND_URL, FRONTEND_URL } from '@utils/constants';
 
 /**
- * Every notification email unsubscribes from its own kind only: the link in its footer and its
- * one-click `List-Unsubscribe` header are the same, and redeeming it turns off that one preference,
- * for that person, and nothing else. Each email is built through the API's own send path.
+ * Every notification email unsubscribes from its own kind only. Its footer opens the web app's
+ * confirmation page in the email's language and its one-click `List-Unsubscribe` header points at
+ * the API's POST; both carry the same token. Reading the link (what the page does when it opens)
+ * names that kind and changes nothing; redeeming it (the page's button, or the mail app's own
+ * unsubscribe) turns off that one preference, for that person, and nothing else. Each email is built
+ * through the API's own send path.
  */
 
 /** What a recipient's mail client sees: the headers and the HTML. */
@@ -69,37 +74,47 @@ const storyFacts = {
 };
 
 /** Each notification email, sent to `appuser` through the API path that sends it. */
-const KINDS: { name: string; send: (appuser: Appuser) => Promise<SentEmail>; toggle: Toggle }[] = [
+const KINDS: { category: EmailCategory; language: SupportedLanguages; name: string; send: (appuser: Appuser) => Promise<SentEmail>; toggle: Toggle }[] = [
   {
+    category: EmailCategory.BUDGET_ALERTS,
+    language: SupportedLanguages.EN,
     name: 'budget alert',
-    send: async (appuser) => fromRendered(await rendering.renderBudget({ appuserKey: appuser.appuserKey, facts: [budgetFact], language: SupportedLanguages.EN, recipient: appuser.emailAddress })),
+    send: async (appuser) => fromRendered(await rendering.renderBudget({ appuserKey: appuser.appuserKey, facts: [budgetFact], language: appuser.language, recipient: appuser.emailAddress })),
     toggle: 'budgetAlerts',
   },
   {
+    category: EmailCategory.WEEKLY_INSIGHTS,
+    language: SupportedLanguages.PT,
     name: 'weekly insights',
     send: async (appuser) => fromRendered(await rendering.renderWeekly({
-      appuserKey: appuser.appuserKey, currencyCode: 'EUR', facts: { activeBudgetStatus: null, comparisonPercentage: null, comparisonWeekTotal: null, isoWeek: 29, isoWeekYear: 2026, subjectWeekTotal: '80', topCategory: { amount: '50', categoryKey: 1, displayName: 'Groceries' } }, language: SupportedLanguages.EN,
+      appuserKey: appuser.appuserKey, currencyCode: 'EUR', facts: { activeBudgetStatus: null, comparisonPercentage: null, comparisonWeekTotal: null, isoWeek: 29, isoWeekYear: 2026, subjectWeekTotal: '80', topCategory: { amount: '50', categoryKey: 1, displayName: 'Groceries' } }, language: appuser.language,
       recipient: appuser.emailAddress,
       subjectWeek: { end: new Date('2026-07-12T23:00:00Z'), start: new Date('2026-07-05T23:00:00Z') },
     })),
     toggle: 'weeklyInsights',
   },
   {
+    category: EmailCategory.MONTHLY_STORY,
+    language: SupportedLanguages.ES,
     name: 'monthly story',
     send: async (appuser) => fromRendered(await rendering.renderMonthlyStory({
-      appuserKey: appuser.appuserKey, currencyCode: 'EUR', facts: storyFacts, language: SupportedLanguages.EN, monthLabel: 'July 2026',
+      appuserKey: appuser.appuserKey, currencyCode: 'EUR', facts: storyFacts, language: appuser.language, monthLabel: 'July 2026',
       narrativeSentences: ['You spent a little more than usual.'], netWorth: null, recipient: appuser.emailAddress,
     })),
     toggle: 'monthlyStory',
   },
   {
+    category: EmailCategory.MONTHLY_STORY,
+    language: SupportedLanguages.IT,
     name: 'monthly story (not enough history yet)',
     send: async (appuser) => fromRendered(await rendering.renderMonthlyStoryInsufficient({
-      appuserKey: appuser.appuserKey, language: SupportedLanguages.EN, monthLabel: 'July 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: appuser.emailAddress,
+      appuserKey: appuser.appuserKey, language: appuser.language, monthLabel: 'July 2026', monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history', recipient: appuser.emailAddress,
     })),
     toggle: 'monthlyStory',
   },
   {
+    category: EmailCategory.BANK_SYNC_ALERTS,
+    language: SupportedLanguages.PT,
     name: 'bank connection alert',
     send: async (appuser) => {
       const channel = capturedSend();
@@ -110,6 +125,8 @@ const KINDS: { name: string; send: (appuser: Appuser) => Promise<SentEmail>; tog
     toggle: 'bankSyncAlerts',
   },
   {
+    category: EmailCategory.CREDIT_CARD_DUE_REMINDERS,
+    language: SupportedLanguages.ES,
     name: 'card payment reminder',
     send: async (appuser) => {
       const channel = capturedSend();
@@ -120,6 +137,8 @@ const KINDS: { name: string; send: (appuser: Appuser) => Promise<SentEmail>; tog
     toggle: 'creditCardDueReminders',
   },
   {
+    category: EmailCategory.ACCOUNT_RECOVERY,
+    language: SupportedLanguages.IT,
     name: 'bank recovery nudge',
     send: async (appuser) => {
       let sent: CreateEmailOptions | undefined;
@@ -150,13 +169,27 @@ function optOutApp() {
   return app;
 }
 
-/** The link the email's footer shows, which must be the one its `List-Unsubscribe` header carries. */
-function unsubscribeLink(email: SentEmail): URL {
+const LOCALE: Record<SupportedLanguages, string> = { EN: 'en', ES: 'es', IT: 'it', PT: 'pt' };
+
+/**
+ * The two ways out of a notification email: the footer's link to the web app's confirmation page,
+ * in the email's language, and the `List-Unsubscribe` one-click POST. They carry the same token.
+ */
+function unsubscribeLinks(email: SentEmail, language: SupportedLanguages): { oneClick: string; page: URL } {
   const header = /^<(.+)>$/u.exec(email.headers['List-Unsubscribe'] ?? '')?.[1];
   if (!header) throw new Error('a notification email carries a List-Unsubscribe header');
   expect(email.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
-  expect(email.html).toContain(`href="${header}"`);
-  return new URL(header);
+  const oneClick = new URL(header);
+  expect(`${oneClick.origin}${oneClick.pathname}`).toBe(`${BACKEND_URL.replace(/\/$/u, '')}/v1/marketing/email-opt-out`);
+
+  const href = /href="([^"]*\/unsubscribe\?token=[^"]*)"/u.exec(email.html)?.[1];
+  if (!href) throw new Error('a notification email links its unsubscribe page in the footer');
+  const page = new URL(href.replaceAll('&amp;', '&'));
+  expect(`${page.origin}${page.pathname}`).toBe(`${FRONTEND_URL.replace(/\/$/u, '')}/${LOCALE[language]}/unsubscribe`);
+  expect(page.searchParams.get('token')).toBe(oneClick.searchParams.get('token'));
+  // Only the one-click header reaches the API directly: the footer never links the POST's address.
+  expect(email.html).not.toContain('/v1/marketing/email-opt-out');
+  return { oneClick: `${oneClick.pathname}${oneClick.search}`, page };
 }
 
 describe('each notification email unsubscribes from its own kind only', () => {
@@ -168,27 +201,57 @@ describe('each notification email unsubscribes from its own kind only', () => {
   };
   const allOn = { marketingOptOut: false, ...Object.fromEntries(TOGGLES.map((toggle) => [toggle, true])) };
 
-  it.each(KINDS)('the $name turns off $toggle and nothing else, for its recipient only', async ({ send, toggle }) => {
+  it.each(KINDS)('the $name ($language) opens a page that names it, and its button turns off $toggle and nothing else, for its recipient only', async ({ category, language, send, toggle }) => {
     const recipient = (await seedHousehold(db.em())).appuser;
     const neighbour = (await seedHousehold(db.em())).appuser;
+    recipient.language = language;
 
-    const link = unsubscribeLink(await send(recipient));
-    const response = await request(optOutApp()).post(`${link.pathname}${link.search}`).type('form').send({ 'List-Unsubscribe': 'One-Click' });
+    const { oneClick, page } = unsubscribeLinks(await send(recipient), language);
+    const token = page.searchParams.get('token') ?? '';
+
+    // Opening the footer link: the page reads the token, which names the kind and changes nothing.
+    const opened = await request(optOutApp()).get(`/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`);
+    expect(opened.status).toBe(200);
+    expect(opened.body).toEqual({ action: 'confirm_email_opt_out', categories: [category], scope: 'categories' });
+    expect(await stored(recipient.appuserKey)).toEqual(allOn);
+
+    // Pressing the page's button sends the one-click POST the header also carries.
+    const response = await request(optOutApp()).post(oneClick).type('form').send({ 'List-Unsubscribe': 'One-Click' });
 
     expect(response.status).toBe(204);
     expect(await stored(recipient.appuserKey)).toEqual({ ...allOn, [toggle]: false });
     expect(await stored(neighbour.appuserKey)).toEqual(allOn);
   });
 
-  it('still honours an old link from before each kind had its own: it turns off budget alerts and weekly insights', async () => {
+  it('still honours an old link from before each kind had its own: it names and turns off budget alerts and weekly insights', async () => {
     const recipient = (await seedHousehold(db.em())).appuser;
     const neighbour = (await seedHousehold(db.em())).appuser;
     const token = emailGlobalOptOutService.generateToken(recipient.appuserKey);
+
+    const opened = await request(optOutApp()).get(`/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`);
+    expect(opened.body).toEqual({ action: 'confirm_email_opt_out', categories: ['BUDGET_ALERTS', 'WEEKLY_INSIGHTS'], scope: 'categories' });
+    expect(await stored(recipient.appuserKey)).toEqual(allOn);
 
     const response = await request(optOutApp()).post(`/v1/marketing/email-opt-out?token=${encodeURIComponent(token)}`).type('form').send({ 'List-Unsubscribe': 'One-Click' });
 
     expect(response.status).toBe(204);
     expect(await stored(recipient.appuserKey)).toEqual({ ...allOn, budgetAlerts: false, weeklyInsights: false });
     expect(await stored(neighbour.appuserKey)).toEqual(allOn);
+  });
+
+  it.each([
+    ['an expired', () => new EmailGlobalOptOutService({ now: () => new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) }).generateCategoryToken(1, EmailCategory.BUDGET_ALERTS)],
+    ['a tampered', () => `${emailGlobalOptOutService.generateCategoryToken(1, EmailCategory.BUDGET_ALERTS)}x`],
+    ['a malformed', () => 'not-a-token'],
+  ])('answers %s link with the same 400 on open and on press, so the page explains it', async (_kind, token) => {
+    const path = `/v1/marketing/email-opt-out?token=${encodeURIComponent(token())}`;
+
+    const opened = await request(optOutApp()).get(path);
+    const pressed = await request(optOutApp()).post(path).type('form').send({ 'List-Unsubscribe': 'One-Click' });
+
+    for (const response of [opened, pressed]) {
+      expect(response.status).toBe(400);
+      expect(JSON.stringify(response.body)).toContain('INVALID_EMAIL_OPT_OUT_TOKEN');
+    }
   });
 });

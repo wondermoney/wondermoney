@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   applyGlobalOptOut: vi.fn(),
+  describeToken: vi.fn(),
   getForAppuser: vi.fn(),
   patchForAppuser: vi.fn(),
-  validateToken: vi.fn(),
 }));
 
 vi.mock('@service/email/email-global-opt-out.service', () => ({
-  emailGlobalOptOutService: { applyGlobalOptOut: mocks.applyGlobalOptOut, validateToken: mocks.validateToken },
+  emailGlobalOptOutService: { applyGlobalOptOut: mocks.applyGlobalOptOut, describeToken: mocks.describeToken },
 }));
 vi.mock('@service/email/email-notification-preference.service', () => ({
   emailNotificationPreferenceService: { getForAppuser: mocks.getForAppuser, patchForAppuser: mocks.patchForAppuser },
@@ -57,10 +57,11 @@ describe('email notification controllers', () => {
     const set = vi.fn();
     const sendStatus = vi.fn();
 
+    mocks.describeToken.mockReturnValue({ categories: ['BUDGET_ALERTS'], scope: 'categories' });
     await inspectGlobalEmailOptOut({ query: { token: 'signed-token' } } as unknown as Request, { json, set } as unknown as Response);
-    expect(mocks.validateToken).toHaveBeenCalledWith('signed-token');
+    expect(mocks.describeToken).toHaveBeenCalledWith('signed-token');
     expect(mocks.applyGlobalOptOut).not.toHaveBeenCalled();
-    expect(json).toHaveBeenCalledWith({ action: 'confirm_global_email_opt_out' });
+    expect(json).toHaveBeenCalledWith({ action: 'confirm_email_opt_out', categories: ['BUDGET_ALERTS'], scope: 'categories' });
 
     await applyGlobalEmailOptOut({ body: { 'List-Unsubscribe': 'One-Click' }, query: { token: 'signed-token' } } as unknown as Request, { sendStatus, set } as unknown as Response);
     expect(mocks.applyGlobalOptOut).toHaveBeenCalledWith('signed-token');

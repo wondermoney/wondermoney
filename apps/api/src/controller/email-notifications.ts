@@ -18,11 +18,15 @@ export async function getEmailNotificationPreferences(req: Request, res: Respons
   return res.json(await emailNotificationPreferenceService.getForAppuser(user.appuserKey));
 }
 
+/**
+ * Reads an unsubscribe link without redeeming it: the web page the email's footer opens asks this
+ * what the link turns off, names it, and redeems it with the POST only when the button is pressed.
+ * The answer names the kinds of email (`categories`, or `scope: 'all'`), never the person.
+ */
 export async function inspectGlobalEmailOptOut(req: Request, res: Response) {
   setOptOutPrivacyHeaders(res);
   const { query } = await zParse(emailGlobalOptOutQuerySchema, req);
-  emailGlobalOptOutService.validateToken(query.token);
-  return res.json({ action: 'confirm_global_email_opt_out' });
+  return res.json({ action: 'confirm_email_opt_out', ...emailGlobalOptOutService.describeToken(query.token) });
 }
 
 export async function patchEmailNotificationPreferences(req: Request, res: Response) {

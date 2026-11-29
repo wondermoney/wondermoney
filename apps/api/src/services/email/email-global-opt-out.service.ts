@@ -47,6 +47,17 @@ interface OptOutServiceOptions {
   secret?: string;
 }
 
+/**
+ * What redeeming a token turns off, for the page that asks before it does: one kind of email (two
+ * for a legacy token), or every optional email. It names the kinds only, never the person.
+ */
+export type EmailOptOutScope =
+  | { categories: EmailCategory[]; scope: 'categories' }
+  | { scope: 'all' };
+
+/** The two kinds a legacy (v1) token turns off. */
+const LEGACY_TOKEN_CATEGORIES: readonly EmailCategory[] = [EmailCategory.BUDGET_ALERTS, EmailCategory.WEEKLY_INSIGHTS];
+
 /** A v1 payload never carries `cat`; a v2 payload always does (validated in `validateToken`). */
 type TokenPayload =
   | { cat: EmailOptOutTokenCategory; exp: number; sub: number; v: typeof TOKEN_VERSION }
@@ -83,6 +94,14 @@ export class EmailGlobalOptOutService {
     if (payload.v === LEGACY_TOKEN_VERSION) return this.applyLegacyOptOut(payload.sub);
     if (payload.cat === GLOBAL_EMAIL_OPT_OUT_CATEGORY) return this.applyAccountWideOptOut(payload.sub);
     return this.applyCategoryOptOut(payload.sub, payload.cat);
+  }
+
+  /** What `applyOptOut` would turn off for this token, without changing anything. Throws on an invalid or expired one. */
+  describeToken(token: string): EmailOptOutScope {
+    const payload = this.validateToken(token);
+    if (payload.v === LEGACY_TOKEN_VERSION) return { categories: [...LEGACY_TOKEN_CATEGORIES], scope: 'categories' };
+    if (payload.cat === GLOBAL_EMAIL_OPT_OUT_CATEGORY) return { scope: 'all' };
+    return { categories: [payload.cat], scope: 'categories' };
   }
 
   /** New category-scoped (or account-wide, via `cat: 'all'`) unsubscribe token. */
