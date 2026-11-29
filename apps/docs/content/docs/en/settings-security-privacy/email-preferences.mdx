@@ -19,7 +19,7 @@ Each email category covers a set of related messages. You can enable or disable 
 
 - **Budget alerts** send one aggregated email when a budget category reaches 80% or 100% of its planned amount. At most one budget email is sent each day.
 - **Weekly insights** send a summary of the previous complete week on Mondays.
-- **Account recovery emails** are alerts when a bank connection needs reconnecting, with steps to fix it. They do not include security alerts about your sign-in, which are always sent.
+- **Account recovery emails** send one email when a bank connection you started did not finish, with a button to try again.
 - **Bank connection alerts** tell you when a bank connection needs you. You get one email about 7 days and another within the last day before a bank's access ends, one when the bank ends access early, and one when a bank has failed to sync for more than 2 days for a reason that needs you, such as a rejected consent or Enable Banking key. Temporary problems, like the bank being briefly unavailable or limiting requests, do not send an email. Each alert is sent once per connection, and only to the household member who connected the bank.
 - **Card payment reminders** send an email a few days before a closed credit card statement is due, if it still has a balance to pay. At most one email is sent per statement.
 
@@ -27,18 +27,23 @@ Every category is on by default, so its emails are sent unless you turn it off. 
 
 The bank connection alerts also appear as a banner on the home screen, on the web and in the mobile app, with a link to reconnect. Dismissing the banner hides that alert until the next one.
 
+Each of these emails ends with an unsubscribe link for its own category and a link to these settings. If your mail app shows an unsubscribe button for one of them, it turns off that category only, as switching it off here does. An older budget alert or weekly insights email may carry the earlier link, which turns off both of those categories together; it still works.
+
 ## Master switch
 
-The master switch, **Unsubscribe from all marketing emails**, turns off every category above at once. Your choice for each category is kept, and applies again when you turn the master switch off. It does not stop security-critical transactional email.
+The master switch (**Pause all optional emails** on the web, **Unsubscribe from all marketing emails** in the mobile app) turns off every category above at once. Your choice for each category is kept, and applies again when you turn the master switch off. It does not stop the emails that are always sent.
 
-## Marketing and transactional consent
+## Emails that are always sent
 
-Consent for email works in two parts:
+Some emails are about your account itself, so no category or master switch stops them, and they have no unsubscribe link:
 
-- **Marketing and informational email** is optional. You can turn it off per category or with the master switch.
-- **Transactional email** is required for the service to work. Messages such as the password reset email, the email that confirms your address and a household invitation cannot be unsubscribed from.
+- the email that confirms your address;
+- the password reset email;
+- the email saying the data export you asked for is ready;
+- the warning that one of your API tokens expires in a week;
+- a household invitation, sent to the address you invite.
 
-Transactional consent is handled separately from the email categories. Even with the master switch off, WonderMoney continues to send the messages needed to keep your account secure and to deliver the service.
+Each says at the bottom why you got it. If the server has a support inbox, replying to an account recovery email reaches the team that runs it.
 
 ## Where to find it
 

@@ -179,10 +179,12 @@ export interface CreditCardDueReminderEmailProps {
   language: TransactionalEmailLanguage;
   /** The statement's period, formatted in `language` (for example "1 – 31 October"). */
   periodLabel: string;
-  /** Absolute link to the notification settings, where reminders are turned off. */
+  /** Absolute link to the notification settings. */
   settingsUrl: string;
   /** Absolute link to the card's statements. */
   statementUrl: string;
+  /** Absolute one-click unsubscribe link for card payment reminders only (also sent as List-Unsubscribe). */
+  unsubscribeUrl: string;
 }
 
 /** A bank connection needs the user's attention (consent ending, ended by the bank, or failing syncs). */
@@ -200,8 +202,10 @@ export interface BankSyncAlertEmailProps {
   failingSinceDate?: string;
   /** Absolute link to where the user reconnects the bank. */
   reconnectUrl: string;
-  /** Absolute link to the notification settings, where these alerts are turned off. */
+  /** Absolute link to the notification settings. */
   settingsUrl: string;
+  /** Absolute one-click unsubscribe link for bank connection alerts only (also sent as List-Unsubscribe). */
+  unsubscribeUrl: string;
 }
 
 export interface InternalAlertDetail {
@@ -221,7 +225,7 @@ export type InternalAlertEmailProps = { brandName?: string } & (
   | { kind: "feedback"; email: string; feedbackType: "bug" | "feature_request" | "other"; message: string; name?: string; page?: string }
 );
 
-/** Sent once when an account is created. Account mail with the account-wide unsubscribe footer. */
+/** Sent once when an account is created. Account mail: no unsubscribe link. */
 export interface WelcomeEmailProps {
   /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
   brandName?: string;
@@ -229,15 +233,16 @@ export interface WelcomeEmailProps {
   ctaUrl: string;
   firstName?: string;
   language: TransactionalEmailLanguage;
-  /** True when replies reach someone who reads them (the server has a support inbox); adds the paragraph inviting a reply. */
+  /**
+   * True when replies reach someone who reads them (the server has a support inbox, which the API
+   * sets as the reply-to); adds the paragraph inviting a reply.
+   */
   replyEnabled?: boolean;
   /** Absolute link to the settings. */
   settingsUrl: string;
-  /** Absolute account-wide one-click unsubscribe link (also sent as List-Unsubscribe). */
-  unsubscribeUrl: string;
 }
 
-/** The data export the person asked for is ready to download. Account mail. */
+/** The data export the person asked for is ready to download. Account mail: no unsubscribe link. */
 export interface DataExportReadyEmailProps {
   brandName?: string;
   /** Absolute link to Settings > Privacy, which makes a fresh download link. */
@@ -245,10 +250,9 @@ export interface DataExportReadyEmailProps {
   firstName?: string;
   language: TransactionalEmailLanguage;
   settingsUrl: string;
-  unsubscribeUrl: string;
 }
 
-/** A bank connection the person started did not finish. Optional mail (account recovery category). */
+/** A bank connection the person started did not finish. Notification mail (account recovery emails). */
 export interface BankRecoveryEmailProps {
   /** Display name of the bank the interrupted attempt was with, if known. */
   bankName?: string;
@@ -257,7 +261,14 @@ export interface BankRecoveryEmailProps {
   language: TransactionalEmailLanguage;
   /** Absolute link that reopens the connection. */
   recoveryUrl: string;
-  /** Category-scoped one-click unsubscribe link. */
+  /**
+   * True when replies reach someone who reads them (the server has a support inbox, which the API
+   * sets as the reply-to); the copy then offers help by reply.
+   */
+  replyEnabled?: boolean;
+  /** Absolute link to the notification settings. */
+  settingsUrl: string;
+  /** Absolute one-click unsubscribe link for account recovery emails only (also sent as List-Unsubscribe). */
   unsubscribeUrl: string;
 }
 

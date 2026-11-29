@@ -26,7 +26,7 @@ import { readdir } from "node:fs/promises";
 import { basename, resolve } from "node:path";
 
 import { SHELL_COPY as lifecycleShell } from "../emails/components/LifecycleEmail";
-import { FOOTER as lifecycleNudgeFooter } from "../src/components/LifecycleNudgeLayout";
+import { FOOTER_COPY as emailFooter } from "../src/components/EmailFooter";
 import { COPY as weeklyInsightsPreheader } from "../src/weekly-insights-preheader";
 
 type CopyTable = Record<string, unknown>;
@@ -42,7 +42,7 @@ const templateFiles = (await readdir(resolve(root, "src/templates"))).filter((fi
 
 const templates: Array<{ file: string; copy: CopyTable }> = [
   { file: "emails/components/LifecycleEmail.tsx", copy: lifecycleShell },
-  { file: "src/components/LifecycleNudgeLayout.tsx", copy: lifecycleNudgeFooter },
+  { file: "src/components/EmailFooter.tsx", copy: emailFooter },
   { file: "src/weekly-insights-preheader.ts", copy: weeklyInsightsPreheader },
 ];
 

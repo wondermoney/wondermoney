@@ -168,6 +168,7 @@ export class EmailNotificationPreferenceService {
          where owner."appuser_key" = ? for update of owner`,
         [appuserKey],
         'get',
+        tx.getTransactionContext(),
       );
       const appuser = lockedResult as LockedAppuserRow | undefined;
       if (!appuser) throw new NotFoundError(EMAIL_NOTIFICATION_PREFERENCE_ERROR.USER_NOT_FOUND);
@@ -183,7 +184,7 @@ export class EmailNotificationPreferenceService {
       if (patch.marketingOptOut === true) marketingOptOut = appuser.marketingOptOut ?? new Date();
       else if (patch.marketingOptOut === false) marketingOptOut = null;
       if (patch.marketingOptOut !== undefined) {
-        await tx.getConnection().execute('update "appuser" set "marketing_opt_out" = ? where "appuser_key" = ?', [marketingOptOut, appuserKey]);
+        await tx.getConnection().execute('update "appuser" set "marketing_opt_out" = ? where "appuser_key" = ?', [marketingOptOut, appuserKey], 'run', tx.getTransactionContext());
       }
 
       const lockedAppuser = { ...appuser, marketingOptOut };
@@ -199,6 +200,7 @@ export class EmailNotificationPreferenceService {
            where "appuser_key" = ? and "deleted_at" is null`,
           [appuserKey],
           'get',
+          tx.getTransactionContext(),
         );
         // `execute(..., 'get')` resolves to undefined when the user has no preference row yet, but
         // MikroORM types it as the row. The widening assertion is what lets the `?? null` stand;
@@ -227,6 +229,7 @@ export class EmailNotificationPreferenceService {
           now,
         ],
         'get',
+        tx.getTransactionContext(),
       );
       return this.toState(lockedAppuser, {
         accountRecoveryEnabled: stored['account_recovery_enabled'],

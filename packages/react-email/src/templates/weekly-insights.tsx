@@ -27,7 +27,8 @@ export const COPY = {
     budgetStatus: { over: "Some categories are over plan", near: "Some categories are close to the set amount", within: "Within the planned amounts" },
     budgetCount: { within: (n: number) => `${n} within plan`, near: (n: number) => `${n} close to set`, over: (n: number) => `${n} over plan` },
     ctaLabel: "View summary",
-    marketingFooterText: (brand: string) => `You're receiving this summary because you turned on weekly insights in ${brand}.`,
+    footer: (brand: string) => `You're receiving this summary because you turned on weekly insights in ${brand}.`,
+    unsubscribe: "Unsubscribe from weekly insights",
     bodyParagraph: "In the full summary you can review the transactions included and see the detail of the categories and budgets shown.",
     dataContext: "Based on the transactions currently available.",
     comparison: "Compared to the previous week",
@@ -51,7 +52,8 @@ export const COPY = {
     budgetStatus: { over: "Há categorias acima do valor planeado", near: "Há categorias perto do valor definido", within: "Dentro dos valores planeados" },
     budgetCount: { within: (n: number) => `${n} dentro do planeado`, near: (n: number) => `${n} perto do definido`, over: (n: number) => `${n} acima do planeado` },
     ctaLabel: "Ver resumo",
-    marketingFooterText: (brand: string) => `Recebeste este resumo porque ativaste os insights semanais na ${brand}.`,
+    footer: (brand: string) => `Recebeste este resumo porque ativaste os insights semanais na ${brand}.`,
+    unsubscribe: "Deixar de receber o resumo semanal",
     bodyParagraph: "No resumo completo podes rever as transações incluídas e consultar o detalhe das categorias e dos orçamentos apresentados.",
     dataContext: "Com base nas transações atualmente disponíveis.",
     comparison: "Comparação com a semana anterior",
@@ -75,7 +77,8 @@ export const COPY = {
     budgetStatus: { over: "Hay categorías por encima de lo planificado", near: "Hay categorías cerca del importe fijado", within: "Dentro de los importes planificados" },
     budgetCount: { within: (n: number) => `${n} dentro de lo planificado`, near: (n: number) => `${n} cerca del límite`, over: (n: number) => `${n} por encima de lo planificado` },
     ctaLabel: "Ver resumen",
-    marketingFooterText: (brand: string) => `Recibes este resumen porque activaste el resumen semanal en ${brand}.`,
+    footer: (brand: string) => `Recibes este resumen porque activaste el resumen semanal en ${brand}.`,
+    unsubscribe: "Dejar de recibir el resumen semanal",
     bodyParagraph: "En el resumen completo puedes revisar las transacciones incluidas y ver el detalle de las categorías y los presupuestos que aparecen.",
     dataContext: "Según las transacciones disponibles actualmente.",
     comparison: "Comparado con la semana anterior",
@@ -100,7 +103,8 @@ export const COPY = {
     budgetStatus: { over: "Alcune categorie sono oltre il previsto", near: "Alcune categorie sono vicine all'importo impostato", within: "Entro gli importi previsti" },
     budgetCount: { within: (n: number) => `${n} entro il previsto`, near: (n: number) => `${n} vicine al limite`, over: (n: number) => `${n} oltre il previsto` },
     ctaLabel: "Vedi il riepilogo",
-    marketingFooterText: (brand: string) => `Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su ${brand}.`,
+    footer: (brand: string) => `Ricevi questo riepilogo perché hai attivato il riepilogo settimanale su ${brand}.`,
+    unsubscribe: "Annulla l'iscrizione al riepilogo settimanale",
     bodyParagraph: "Nel riepilogo completo puoi controllare le transazioni incluse e vedere il dettaglio delle categorie e dei budget mostrati.",
     dataContext: "In base alle transazioni attualmente disponibili.",
     comparison: "Rispetto alla settimana precedente",
@@ -253,11 +257,8 @@ export default function WeeklyInsights({
       }
       ctaLabel={t.ctaLabel}
       ctaUrl={trackedCtaUrl}
-      marketingFooterText={t.marketingFooterText(brand)}
+      footer={{ kind: "notification", privacyUrl, reason: t.footer(brand), settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl }}
       brandName={brand}
-      settingsUrl={settingsUrl}
-      privacyUrl={privacyUrl}
-      unsubscribeUrl={unsubscribeUrl}
     >
       <p className="m-0">{t.dataContext}</p>
       <p className="m-0 mt-[10px]">{t.bodyParagraph}</p>

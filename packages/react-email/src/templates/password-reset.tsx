@@ -77,7 +77,7 @@ export default function PasswordResetEmail(props: PasswordResetEmailProps) {
       intro={t.intro(brand)}
       ctaLabel={t.cta}
       ctaUrl={props.resetUrl}
-      footerNote={t.footer(brand)}
+      footer={{ kind: "account", reason: t.footer(brand) }}
       brandName={brand}
     >
       <LinkFallback label={t.linkNote} url={props.resetUrl} notes={[t.ignoreNote]} />

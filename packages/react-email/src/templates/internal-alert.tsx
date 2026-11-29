@@ -14,7 +14,7 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
-import { resolveBrandName } from "../components/Brand";
+import { brandFooterText, resolveBrandName } from "../components/Brand";
 import type { InternalAlertDetail, InternalAlertEmailProps } from "../types";
 
 export type { InternalAlertEmailProps } from "../types";
@@ -105,6 +105,7 @@ export const getInternalAlertPreheader = (props: InternalAlertEmailProps) => {
 
 export default function InternalAlertEmail(props: InternalAlertEmailProps) {
   const { details, intro, title, variant } = resolveAlert(props);
+  const brand = resolveBrandName(props.brandName);
   const accent = ACCENT[variant];
 
   return (
@@ -131,7 +132,7 @@ export default function InternalAlertEmail(props: InternalAlertEmailProps) {
               style={{ borderTopColor: accent }}
             >
               <Text className="m-0 font-sans text-[11px] font-semibold uppercase leading-[16px] tracking-[0.06em]" style={{ color: accent }}>
-                WonderMoney · Internal {variant === "warning" ? "alert" : "notice"}
+                {brand} · Internal {variant === "warning" ? "alert" : "notice"}
               </Text>
               <Heading as="h1" className="m-0 mt-[8px] font-sans text-[22px] font-semibold leading-[29px] text-[#111111]">
                 {title}
@@ -161,7 +162,7 @@ export default function InternalAlertEmail(props: InternalAlertEmailProps) {
             <Section className="px-[20px] pb-[8px] pt-[18px] text-center">
               <Hr className="my-[10px] border-[#e5e7eb]" />
               <Text className="m-0 font-sans text-[10px] leading-[16px] text-[#9ca3af]">
-                Automated internal notification · WonderMoney · Radix Catch, Lda.
+                Automated internal notification · {brandFooterText(brand)}
               </Text>
             </Section>
           </Container>

@@ -11,7 +11,7 @@ const now = new Date('2026-07-18T10:00:00.000Z');
 
 describe('EmailGlobalOptOutService', () => {
   const execute = vi.fn();
-  const tx = { getConnection: () => ({ execute }) };
+  const tx = { getConnection: () => ({ execute }), getTransactionContext: () => undefined };
   const transactional = vi.fn((callback: (em: typeof tx) => Promise<void>) => callback(tx));
   const service = new EmailGlobalOptOutService({ em: { transactional } as unknown as EntityManager, now: () => now, secret });
 

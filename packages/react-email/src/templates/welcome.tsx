@@ -6,6 +6,7 @@ export type { WelcomeEmailProps } from "../types";
 
 interface LanguageCopy {
   cta: string;
+  footer: (brand: string) => string;
   heading: (brand: string) => string;
   inbox: string;
   intro: string;
@@ -31,6 +32,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "We won't fill your inbox. We only email you about your own money, such as budget alerts and your weekly summary, and you can turn any of them off in Settings.",
     reply: (brand) => `${brand} is shaped by the people who use it. Reply to this email with anything: a bug, an idea, something that didn't make sense. We read every message, and it's how the app gets better.`,
     cta: "Add your first account",
+    footer: (brand) => `You're receiving this because you created a ${brand} account.`,
   },
   pt: {
     subject: (brand) => `Bem-vindo à ${brand}`,
@@ -46,6 +48,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "Não vamos encher a tua caixa de correio. Só te escrevemos sobre o teu dinheiro, como alertas de orçamento e o resumo semanal, e podes desligar qualquer um nas Definições.",
     reply: (brand) => `A ${brand} é feita com quem a usa. Responde a este email com o que quiseres: um erro, uma ideia, algo que não percebeste. Lemos todas as mensagens, e é assim que a app melhora.`,
     cta: "Adicionar a primeira conta",
+    footer: (brand) => `Recebes este email porque criaste uma conta ${brand}.`,
   },
   es: {
     subject: (brand) => `Te damos la bienvenida a ${brand}`,
@@ -61,6 +64,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "No vamos a llenar tu bandeja de entrada. Solo te escribimos sobre tu propio dinero, como las alertas de presupuesto y tu resumen semanal, y puedes desactivar cualquiera de ellos en Configuración.",
     reply: (brand) => `${brand} se hace con quienes lo usan. Responde a este correo con lo que quieras: un error, una idea, algo que no tenía sentido. Leemos todos los mensajes, y así es como mejora la app.`,
     cta: "Añadir tu primera cuenta",
+    footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand}.`,
   },
   it: {
     subject: (brand) => `Ti diamo il benvenuto in ${brand}`,
@@ -76,6 +80,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     inbox: "Non ti riempiremo la casella di posta. Ti scriviamo solo sul tuo denaro, come gli avvisi sui budget e il riepilogo settimanale, e puoi disattivare ciascuno di essi nelle Impostazioni.",
     reply: (brand) => `${brand} cresce con chi lo usa. Rispondi a questa email con qualsiasi cosa: un bug, un'idea, qualcosa che non aveva senso. Leggiamo ogni messaggio, ed è così che l'app migliora.`,
     cta: "Aggiungi il tuo primo conto",
+    footer: (brand) => `Ricevi questa email perché hai creato un account ${brand}.`,
   },
 };
 
@@ -84,8 +89,9 @@ export const getWelcomeSubject = (props: Pick<WelcomeEmailProps, "brandName" | "
 export const getWelcomePreheader = (props: Pick<WelcomeEmailProps, "language">) => COPY[props.language].preheader;
 
 /**
- * Sent once when an account is created. The paragraph inviting a reply appears only when the
- * server has an inbox that reads replies (`replyEnabled`).
+ * Sent once when an account is created. Account mail: no unsubscribe. The paragraph inviting a
+ * reply appears only when the server has an inbox that reads replies (`replyEnabled`); the API
+ * then sends the email with that inbox as its reply-to.
  */
 export default function WelcomeEmail(props: WelcomeEmailProps) {
   const t = COPY[props.language];
@@ -102,8 +108,7 @@ export default function WelcomeEmail(props: WelcomeEmailProps) {
       steps={t.steps}
       ctaLabel={t.cta}
       ctaUrl={props.ctaUrl}
-      unsubscribeUrl={props.unsubscribeUrl}
-      settingsUrl={props.settingsUrl}
+      footer={{ kind: "account", reason: t.footer(brand), settingsUrl: props.settingsUrl }}
       brandName={brand}
     />
   );

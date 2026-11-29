@@ -77,7 +77,7 @@ export default function EmailVerificationEmail(props: EmailVerificationEmailProp
       intro={t.intro(brand)}
       ctaLabel={t.cta}
       ctaUrl={props.verificationUrl}
-      footerNote={t.footer(brand)}
+      footer={{ kind: "account", reason: t.footer(brand) }}
       brandName={brand}
     >
       <LinkFallback label={t.linkNote} url={props.verificationUrl} notes={[t.ignoreNote(brand)]} />

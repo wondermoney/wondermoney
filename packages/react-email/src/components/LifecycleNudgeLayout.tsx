@@ -5,9 +5,7 @@ import {
   Container,
   Head,
   Heading,
-  Hr,
   Html,
-  Link,
   Preview,
   Section,
   Tailwind,
@@ -15,16 +13,10 @@ import {
   pixelBasedPreset,
 } from "react-email";
 
-import { BrandFooterLine, BrandHeader, resolveBrandName } from "./Brand.js";
+import { BrandHeader, resolveBrandName } from "./Brand.js";
+import { EmailFooter, type EmailFooterContent } from "./EmailFooter.js";
 import { StepFlow, type StepItem } from "./LifecycleVisuals.js";
 import type { TransactionalEmailLanguage } from "../types";
-
-export const FOOTER = {
-  en: { note: (brand: string) => `You're receiving this as part of your ${brand} account.`, unsubscribe: "Unsubscribe", settings: "Notification settings" },
-  pt: { note: (brand: string) => `Recebes este email por teres uma conta ${brand}.`, unsubscribe: "Cancelar subscrição", settings: "Definições de notificações" },
-  es: { note: (brand: string) => `Recibes este correo porque tienes una cuenta de ${brand}.`, unsubscribe: "Cancelar la suscripción", settings: "Ajustes de notificaciones" },
-  it: { note: (brand: string) => `Ricevi questa email perché hai un account ${brand}.`, unsubscribe: "Annulla l'iscrizione", settings: "Impostazioni delle notifiche" },
-} as const satisfies Record<TransactionalEmailLanguage, Record<string, unknown>>;
 
 function greetingFor(language: TransactionalEmailLanguage, firstName?: string): string {
   const name = firstName?.trim();
@@ -48,15 +40,14 @@ export interface LifecycleNudgeLayoutProps {
   steps?: StepItem[];
   ctaLabel?: string;
   ctaUrl?: string;
-  /** One-click unsubscribe link (the API also sends it as List-Unsubscribe). */
-  unsubscribeUrl: string;
-  settingsUrl?: string;
+  /** The footer: an account email's reason and settings link, or a notification's unsubscribe. */
+  footer: EmailFooterContent;
 }
 
 /**
  * The branded shell of the lifecycle and account notices (welcome, data export ready, bank
- * recovery): greeting, heading, paragraphs, an optional step list, one button, and a footer with
- * an unsubscribe and a settings link. Each template supplies its own copy; the API never does.
+ * recovery): greeting, heading, paragraphs, an optional step list, one button, and the footer the
+ * template asks for. Each template supplies its own copy; the API never does.
  */
 export function LifecycleNudgeLayout({
   language,
@@ -67,11 +58,9 @@ export function LifecycleNudgeLayout({
   steps,
   ctaLabel,
   ctaUrl,
-  unsubscribeUrl,
-  settingsUrl,
+  footer,
   brandName,
 }: LifecycleNudgeLayoutProps) {
-  const t = FOOTER[language];
   const brand = resolveBrandName(brandName);
 
   return (
@@ -118,20 +107,7 @@ export function LifecycleNudgeLayout({
               ) : null}
             </Section>
 
-            <Section className="px-[20px] pb-[8px] pt-[20px] text-center">
-              <Text className="m-0 font-sans text-[11px] leading-[18px] text-[#6b7280]">{t.note(brand)}</Text>
-              <Text className="m-0 mt-[5px] font-sans text-[11px] leading-[18px] text-[#6b7280]">
-                <Link href={unsubscribeUrl} className="text-[#6b7280] underline">{t.unsubscribe}</Link>
-                {settingsUrl ? (
-                  <>
-                    {" · "}
-                    <Link href={settingsUrl} className="text-[#6b7280] underline">{t.settings}</Link>
-                  </>
-                ) : null}
-              </Text>
-              <Hr className="my-[15px] border-[#e5e7eb]" />
-              <BrandFooterLine brandName={brand} />
-            </Section>
+            <EmailFooter brandName={brand} content={footer} language={language} />
           </Container>
         </Body>
       </Tailwind>

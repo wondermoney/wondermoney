@@ -84,7 +84,7 @@ export default function HouseholdInviteEmail(props: HouseholdInviteEmailProps) {
       intro={t.intro(props.inviterName, brand)}
       ctaLabel={t.cta}
       ctaUrl={props.acceptUrl}
-      footerNote={t.footer(brand)}
+      footer={{ kind: "account", reason: t.footer(brand) }}
       brandName={brand}
     >
       <LinkFallback label={t.linkNote} url={props.acceptUrl} notes={[t.expiry(props.expiresInDays), t.ignoreNote]} />

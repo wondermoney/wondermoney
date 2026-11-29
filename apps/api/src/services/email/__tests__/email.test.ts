@@ -163,6 +163,7 @@ describe('legacy sendEmail via Resend', () => {
     const payload = resendSendMock.mock.calls[0]?.[0];
     expect(payload).toMatchObject({
       from: 'Wonder.money <hello@wonder.money>',
+      replyTo: 'Ada <user@example.com>',
       subject: 'WonderMoney - Support',
       to: 'support@wonder.money',
     });
@@ -172,6 +173,12 @@ describe('legacy sendEmail via Resend', () => {
     expect(payload.html).toContain('user@example.com');
     expect(payload).not.toHaveProperty('attachments');
     expect(payload).not.toHaveProperty('template');
+  });
+
+  it('sends a support request without a name with replies going to the bare address', async () => {
+    const { sendSupportEmail } = await loadModule('production');
+    await sendSupportEmail({ email: 'user@example.com', message: 'Please help me', name: ' ' });
+    expect(resendSendMock.mock.calls[0]?.[0].replyTo).toBe('user@example.com');
   });
 
   it('emails in-app feedback to the support inbox with replies going to the user', async () => {
@@ -246,7 +253,26 @@ describe('bank recovery email provider seam', () => {
     const payload = resendSendMock.mock.calls[0]?.[0];
     expect(payload.html).toContain(heading);
     expect(payload.html).toContain('https://app.wonder.money/accounts');
-    expect(payload).not.toHaveProperty('replyTo');
+    // A notification: its footer links its own unsubscribe and the notification settings.
+    expect(payload.html).toContain('href="https://api.wonder.money/v1/marketing/email-opt-out?token=abc"');
+    expect(payload.html).toContain(`https://app.example.test/${language.toLowerCase()}/settings?tab=notifications`);
+    // The copy offers help by reply, and replies reach the team inbox.
+    expect(payload.replyTo).toBe('support@wonder.money');
+  });
+
+  it('neither offers help by reply nor sets a reply-to without a team inbox', async () => {
+    const { sendBankRecoveryEmail } = await loadModule('staging');
+    const withInbox = async () => {
+      await sendBankRecoveryEmail(input);
+      return resendSendMock.mock.calls.at(-1)?.[0] as { replyTo?: string; text: string };
+    };
+    const replying = await withInbox();
+    vi.stubEnv('SUPPORT_EMAIL', '');
+    const silent = await withInbox();
+
+    expect(replying.text).toMatch(/reply/iu);
+    expect(silent.text).not.toMatch(/reply/iu);
+    expect(silent).not.toHaveProperty('replyTo');
   });
 
   it('renders the real bank name in the step visual when known', async () => {
@@ -359,7 +385,7 @@ describe('bank recovery email provider seam', () => {
 });
 
 describe('transactional user emails (welcome)', () => {
-  const user = { appuserKey: 42, emailAddress: 'user@example.com', firstName: 'Ada', language: 'EN' as const };
+  const user = { emailAddress: 'user@example.com', firstName: 'Ada', language: 'EN' as const };
 
   beforeEach(() => {
     resendCtor.mockClear();
@@ -369,7 +395,7 @@ describe('transactional user emails (welcome)', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders the welcome email as branded HTML to the user with an add-an-account CTA and opt-out footer', async () => {
+  it('renders the welcome email as account mail: an add-an-account CTA, a settings link and no unsubscribe', async () => {
     const { sendWelcomeEmail } = await loadModule('production');
     await sendWelcomeEmail(user);
     const payload = resendSendMock.mock.calls[0]?.[0];
@@ -377,9 +403,23 @@ describe('transactional user emails (welcome)', () => {
     expect(payload.subject).toContain('Welcome to WonderMoney');
     expect(payload.html).toContain('Welcome to WonderMoney');
     expect(payload.html).toContain('href="https://app.example.test/en/accounts"');
-    // Transactional footer carries a real account-wide opt-out as a one-click List-Unsubscribe.
-    expect(payload.headers['List-Unsubscribe']).toMatch(/^<https:\/\/api\.example\.test\/v1\/marketing\/email-opt-out\?token=.+>$/u);
-    expect(payload.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    expect(payload.html).toContain('href="https://app.example.test/en/settings"');
+    expect(payload.html).not.toContain('email-opt-out');
+    expect(payload).not.toHaveProperty('headers');
+  });
+
+  it('invites a reply and sets the team inbox as reply-to only when the server has one', async () => {
+    const { sendWelcomeEmail } = await loadModule('production');
+    await sendWelcomeEmail(user);
+    const replying = resendSendMock.mock.calls.at(-1)?.[0] as { replyTo?: string; text: string };
+    vi.stubEnv('SUPPORT_EMAIL', '');
+    await sendWelcomeEmail(user);
+    const silent = resendSendMock.mock.calls.at(-1)?.[0] as { replyTo?: string; text: string };
+
+    expect(replying.replyTo).toBe('support@wonder.money');
+    expect(replying.text).toMatch(/reply to this email/iu);
+    expect(silent).not.toHaveProperty('replyTo');
+    expect(silent.text).not.toMatch(/reply/iu);
   });
 
   it('renders the welcome email in Portuguese when the user language is PT', async () => {
@@ -432,8 +472,11 @@ describe('account emails for a Spanish account', () => {
 
   it('says a data export is ready in Spanish, linking to the Spanish privacy settings', async () => {
     const { sendDataExportReadyEmail } = await loadModule('production');
-    await sendDataExportReadyEmail({ appuserKey: 42, emailAddress: 'lucia@example.com', language: 'ES' });
+    await sendDataExportReadyEmail({ emailAddress: 'lucia@example.com', language: 'ES' });
     expect(lastPayload().subject).toBe('La exportación de tus datos de WonderMoney está lista');
+    // Account mail: no unsubscribe link and no List-Unsubscribe header.
+    expect(lastPayload().html).not.toContain('email-opt-out');
+    expect(lastPayload()).not.toHaveProperty('headers');
     expect(lastPayload().text).toContain('Descárgala en Configuración > Privacidad en las próximas 24 horas.');
     expect(lastPayload().text).toContain('Descargar tus datos');
     expect(lastPayload().html).toContain('https://app.example.test/es/settings?tab=privacy');
@@ -462,7 +505,7 @@ describe('instance name in user emails', () => {
     await sendEmailVerificationEmail({ email: 'ada@example.com' }, 'https://money.example.com/verify?token=t', 'EN');
     expect(lastPayload().subject).toContain('Casa Finance');
 
-    await sendWelcomeEmail({ appuserKey: 42, emailAddress: 'ada@example.com', language: 'EN' });
+    await sendWelcomeEmail({ emailAddress: 'ada@example.com', language: 'EN' });
     expect(lastPayload().subject).toContain('Welcome to Casa Finance');
 
     await sendApiTokenExpiryEmail({ email: 'ada@example.com' }, { expiresAt: new Date('2026-11-20T10:00:00Z'), language: 'EN', tokenName: 'Sheet' });

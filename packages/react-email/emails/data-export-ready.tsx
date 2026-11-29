@@ -12,7 +12,6 @@ DataExportReadyPreview.PreviewProps = {
   firstName: "Marta",
   downloadUrl: "https://app.wonder.money/en/settings?tab=privacy",
   settingsUrl: "https://app.wonder.money/en/settings?tab=privacy",
-  unsubscribeUrl: "https://api.wonder.money/v1/marketing/email-opt-out?token=EXAMPLE",
 } satisfies DataExportReadyEmailProps;
 
 export default DataExportReadyPreview;

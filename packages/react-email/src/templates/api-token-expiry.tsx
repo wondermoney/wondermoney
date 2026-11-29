@@ -84,7 +84,7 @@ export default function ApiTokenExpiryEmail(props: ApiTokenExpiryEmailProps) {
       intro={t.intro(props.tokenName, brand, expiresOn)}
       ctaLabel={t.cta}
       ctaUrl={props.settingsUrl}
-      footerNote={t.footer(brand)}
+      footer={{ kind: "account", reason: t.footer(brand), settingsUrl: props.settingsUrl }}
       brandName={brand}
     >
       <Text className="m-0 font-sans text-[14px] leading-[22px] text-[#4b5563]">{t.replace}</Text>

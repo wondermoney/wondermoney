@@ -259,7 +259,7 @@ describe('bank sync alerts', () => {
     expect(date).toMatch(/^\d{1,2} de \p{Ll}+$/u);
     expect(sent[0]?.subject).toMatch(new RegExp(`^Tu conexión con .+ termina el ${date}$`, 'u'));
     expect(sent[0]?.text).toContain('Volver a conectar el banco');
-    expect(sent[0]?.text).toContain('ajustes de notificaciones');
+    expect(sent[0]?.text).toContain('Ajustes de notificaciones');
     expect(sent[0]?.html).toContain('/es/settings?tab=connections');
     expect(sent[0]?.html).not.toContain('/en/settings');
   });

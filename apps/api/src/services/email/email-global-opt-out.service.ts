@@ -19,10 +19,15 @@ const CATEGORY_COLUMN: Record<EmailCategory, string> = {
   [EmailCategory.BUDGET_ALERTS]: 'budget_alerts_enabled',
   [EmailCategory.CREDIT_CARD_DUE_REMINDERS]: 'credit_card_due_reminders_enabled',
   [EmailCategory.GROWTH]: 'growth_emails_enabled',
+  [EmailCategory.MONTHLY_STORY]: 'monthly_story_enabled',
   [EmailCategory.WEEKLY_INSIGHTS]: 'weekly_insights_enabled',
 };
 
-/** v1: the original, category-less token. Kept valid forever; still means "turn off budget+weekly". */
+/**
+ * v1: the original, category-less token, which budget alerts, weekly insights and the monthly story
+ * carried until each kind got its own. Kept valid forever, with its old meaning: "turn off budget
+ * alerts and weekly insights". No email issues one any more.
+ */
 const LEGACY_TOKEN_VERSION = 1;
 /** v2: carries an explicit category (or the sentinel 'all' for a full account opt-out). */
 const TOKEN_VERSION = 2;
@@ -86,7 +91,10 @@ export class EmailGlobalOptOutService {
     return this.sealToken(payload);
   }
 
-  /** Legacy v1 token generator. Unchanged: redemption still just turns off budget+weekly. */
+  /**
+   * Legacy v1 token generator, kept for the tests that prove an old link still works. Emails carry
+   * a category token (`generateCategoryToken`) for their own kind.
+   */
   generateToken(appuserKey: number, ttlSeconds = DEFAULT_TTL_SECONDS): string {
     const payload: TokenPayload = { ...this.claim(appuserKey, ttlSeconds), v: LEGACY_TOKEN_VERSION };
     return this.sealToken(payload);
@@ -123,6 +131,8 @@ export class EmailGlobalOptOutService {
       await tx.getConnection().execute(
         'update "appuser" set "marketing_opt_out" = coalesce("marketing_opt_out", ?) where "appuser_key" = ?',
         [this.now(), appuserKey],
+        'run',
+        tx.getTransactionContext(),
       );
     });
   }
@@ -137,6 +147,8 @@ export class EmailGlobalOptOutService {
          values (?, false, ?, ?)
          on conflict ("appuser_key") do update set "${column}" = false, "updated_at" = excluded."updated_at"`,
         [appuserKey, now, now],
+        'run',
+        tx.getTransactionContext(),
       );
     });
   }
@@ -150,6 +162,8 @@ export class EmailGlobalOptOutService {
          values (?, false, false, ?, ?)
          on conflict ("appuser_key") do update set "budget_alerts_enabled" = false, "weekly_insights_enabled" = false, "updated_at" = excluded."updated_at"`,
         [appuserKey, now, now],
+        'run',
+        tx.getTransactionContext(),
       );
     });
   }
@@ -159,12 +173,17 @@ export class EmailGlobalOptOutService {
     return { exp: Math.floor(this.now().getTime() / 1000) + ttlSeconds, sub: appuserKey };
   }
 
-  /** Locks the appuser row for update inside an in-flight transaction; returns whether it exists. */
+  /**
+   * Locks the appuser row for update inside an in-flight transaction; returns whether it exists.
+   * Every statement here passes the transaction's context: without it, `execute` takes another
+   * pooled connection, and the lock and the write would each run outside the transaction.
+   */
   private async lockAppuser(tx: EntityManager, appuserKey: number): Promise<boolean> {
     const lockedResult = await tx.getConnection().execute<{ appuserKey: number }>(
       'select "appuser_key" as "appuserKey" from "appuser" where "appuser_key" = ? for update',
       [appuserKey],
       'get',
+      tx.getTransactionContext(),
     );
     return Boolean(lockedResult as undefined | { appuserKey: number });
   }
