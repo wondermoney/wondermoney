@@ -158,9 +158,13 @@ export function purgeDeliveredAnalyticsEvents(em: EntityManager, now: Date, limi
  * sweep reads the current month only, so the key is the dedupe until that month is over: an alert
  * sent on the 1st would otherwise go again on the 31st. Kept until a day after the month ends (the
  * sweep runs in Lisbon time), then deleted with the rest.
+ *
+ * `regexp_match` rather than `substring` with the keyword `from`: tsc-alias reads that keyword
+ * followed by a quoted string as an import path and rewrote the pattern in the build (see the
+ * matching rule in `eslint.config.ts`).
  */
 const crossingMonthOver = (column: string) => `coalesce(
-  to_date(substring(t.${column} from '^ba:c:\\d+:\\d+:\\d+:(\\d{6}):\\d+$'), 'YYYYMM') + interval '1 month 1 day' <= ?,
+  to_date((regexp_match(t.${column}, '^ba:c:\\d+:\\d+:\\d+:(\\d{6}):\\d+$'))[1], 'YYYYMM') + interval '1 month 1 day' <= ?,
   true)`;
 
 /**

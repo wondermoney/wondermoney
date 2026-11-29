@@ -47,6 +47,7 @@ describe('vat utils', () => {
         'tsx',
         '--input-type=module',
         '-e',
+        // eslint-disable-next-line no-restricted-syntax -- a real import, run by node, never built
         "import { checkIfVATIsValid } from './src/utils/vat.ts'; console.log(JSON.stringify(checkIfVATIsValid('PT999999990', 'PT')));",
       ],
       { cwd: apiRoot, encoding: 'utf8' },

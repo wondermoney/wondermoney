@@ -122,6 +122,10 @@ export default defineConfig(
             'LogicalExpression[operator=/^(\\?\\?|\\|\\|)$/][right.value=1][left.type="ChainExpression"][left.expression.property.name=/[Rr]ate$/]',
           ].join(', '),
         },
+        {
+          message: 'tsc-alias rewrites any string where the word "from" is followed by a single quote, taking it for an import path: backslashes become slashes and a dollar sign before a quote is dropped. In SQL use regexp_match(x, pattern) rather than substring(x from pattern), or put the quoted text in a parameter.',
+          selector: "TemplateElement[value.raw=/(^|[^'\\w])from\\s*'/], Literal[value=/(^|[^'\\w])from\\s*'/]",
+        },
       ],
 
       // Stylistic concerns that don't interfere with Prettier
