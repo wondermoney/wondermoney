@@ -31,6 +31,7 @@ import { Button } from "../ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -254,7 +255,10 @@ export default function LoginForm({
               control={form.control}
               name="email"
               render={({ field }) => (
-                <FormItem className={onPasswordStep ? "sr-only" : undefined}>
+                <FormItem
+                  className={onPasswordStep ? "sr-only" : undefined}
+                  aria-hidden={onPasswordStep || undefined}
+                >
                   <FormLabel>{t("email")}</FormLabel>
                   <FormControl>
                     <Input
@@ -267,7 +271,6 @@ export default function LoginForm({
                       className="bg-card"
                       readOnly={onPasswordStep}
                       tabIndex={onPasswordStep ? -1 : undefined}
-                      aria-hidden={onPasswordStep || undefined}
                       {...field}
                     />
                   </FormControl>
@@ -277,23 +280,23 @@ export default function LoginForm({
             />
             {onPasswordStep ? (
               <>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-6">
-                  <span className="text-muted-foreground">
-                    {form.getValues("email")}
-                  </span>
-                  <button
-                    type="button"
-                    className="text-primary underline underline-offset-2 hover:decoration-2"
-                    onClick={changeEmail}
-                  >
-                    {t("sign-in-steps.change-email")}
-                  </button>
-                </div>
                 <FormField
                   control={form.control}
                   name="password"
                   render={({ field }) => (
                     <FormItem>
+                      {/* The password field's description, so a screen reader reads which account
+                        the password is for when focus lands on it. */}
+                      <FormDescription className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 leading-6">
+                        <span>{form.getValues("email")}</span>
+                        <button
+                          type="button"
+                          className="text-primary underline underline-offset-2 hover:decoration-2"
+                          onClick={changeEmail}
+                        >
+                          {t("sign-in-steps.change-email")}
+                        </button>
+                      </FormDescription>
                       <FormLabel>{t("password")}</FormLabel>
                       <FormControl>
                         <PasswordInput

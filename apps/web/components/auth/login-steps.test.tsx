@@ -7,7 +7,10 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
-import { instanceFeatures, queryClientWithInstance } from "@/lib/api/instance/instance-fixture";
+import {
+  instanceFeatures,
+  queryClientWithInstance,
+} from "@/lib/api/instance/instance-fixture";
 
 import enMessages from "../../messages/en/common.json";
 import LoginForm from "./LoginForm";
@@ -22,7 +25,9 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock("@/i18n/navigation", () => ({
-  Link: ({ children, href }: { children: ReactNode; href: string }) => <a href={href}>{children}</a>,
+  Link: ({ children, href }: { children: ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 vi.mock("@/lib/auth/client", () => ({ authClient }));
 vi.mock("@/lib/api/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
@@ -32,7 +37,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderLogin(features = instanceFeatures({ googleSignIn: true, demo: true })) {
+function renderLogin(
+  features = instanceFeatures({ googleSignIn: true, demo: true }),
+) {
   render(
     <QueryClientProvider client={queryClientWithInstance(features)}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
@@ -42,10 +49,13 @@ function renderLogin(features = instanceFeatures({ googleSignIn: true, demo: tru
   );
 }
 
-const continueButton = () => screen.queryByRole("button", { name: enMessages["sign-in-steps"].continue });
+const continueButton = () =>
+  screen.queryByRole("button", { name: enMessages["sign-in-steps"].continue });
 const passwordField = () => screen.queryByLabelText(enMessages.password);
-const googleButton = () => screen.queryByRole("button", { name: enMessages.google });
-const forgotLink = () => screen.queryByRole("link", { name: enMessages["forgot-pw"] });
+const googleButton = () =>
+  screen.queryByRole("button", { name: enMessages.google });
+const forgotLink = () =>
+  screen.queryByRole("link", { name: enMessages["forgot-pw"] });
 
 test("sign-in asks for the email first, with the other ways in beside it", () => {
   renderLogin();
@@ -61,11 +71,13 @@ test("sign-in asks for the email first, with the other ways in beside it", () =>
 test("an address that isn't one stays on the email step, without asking the server", async () => {
   renderLogin();
 
-  fireEvent.change(screen.getByLabelText(enMessages.email), { target: { value: "not-an-email" } });
+  // Passes the browser's own `type="email"` check, so it is the form's check that stops it.
+  fireEvent.change(screen.getByLabelText(enMessages.email), {
+    target: { value: "a@b" },
+  });
   fireEvent.click(continueButton()!);
 
-  // The browser's own check on `type="email"` stops it before the form's.
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(await screen.findByText("Invalid email"));
   assert.equal(passwordField() === null, true);
   assert.ok(continueButton());
   assert.equal(authClient.signIn.email.mock.calls.length, 0);
@@ -74,15 +86,29 @@ test("an address that isn't one stays on the email step, without asking the serv
 test("the password step shows the email, Forgot your password and nothing else", async () => {
   renderLogin();
 
-  fireEvent.change(screen.getByLabelText(enMessages.email), { target: { value: "a@example.com" } });
+  fireEvent.change(screen.getByLabelText(enMessages.email), {
+    target: { value: "a@example.com" },
+  });
   fireEvent.click(continueButton()!);
 
-  assert.ok(await screen.findByLabelText(enMessages.password));
-  assert.ok(screen.getByText("a@example.com"));
+  const password = await screen.findByLabelText(enMessages.password);
+  // Which account the password is for, read with the field.
+  const describedBy = password.getAttribute("aria-describedby") ?? "";
+  assert.equal(
+    describedBy
+      .split(" ")
+      .some((id) =>
+        document.getElementById(id)?.textContent?.includes("a@example.com"),
+      ),
+    true,
+  );
   assert.ok(forgotLink());
   assert.equal(googleButton() === null, true);
   // Hidden, not unmounted, so a `?demo=1` start already running keeps going.
-  assert.equal(screen.getByText(enMessages.demo["not-ready"]).closest("[hidden]") !== null, true);
+  assert.equal(
+    screen.getByText(enMessages.demo["not-ready"]).closest("[hidden]") !== null,
+    true,
+  );
   // The email stays in the form as the username a password manager saves with the password.
   const username = screen.getByLabelText(enMessages.email) as HTMLInputElement;
   assert.equal(username.value, "a@example.com");
@@ -94,11 +120,20 @@ test("the password step shows the email, Forgot your password and nothing else",
 test("Use a different email goes back to the email step", async () => {
   renderLogin();
 
-  fireEvent.change(screen.getByLabelText(enMessages.email), { target: { value: "a@example.com" } });
+  fireEvent.change(screen.getByLabelText(enMessages.email), {
+    target: { value: "a@example.com" },
+  });
   fireEvent.click(continueButton()!);
-  fireEvent.click(await screen.findByRole("button", { name: enMessages["sign-in-steps"]["change-email"] }));
+  fireEvent.click(
+    await screen.findByRole("button", {
+      name: enMessages["sign-in-steps"]["change-email"],
+    }),
+  );
 
   assert.ok(continueButton());
   assert.equal(passwordField() === null, true);
-  assert.equal((screen.getByLabelText(enMessages.email) as HTMLInputElement).readOnly, false);
+  assert.equal(
+    (screen.getByLabelText(enMessages.email) as HTMLInputElement).readOnly,
+    false,
+  );
 });
