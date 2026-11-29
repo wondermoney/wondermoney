@@ -1,0 +1,32 @@
+---
+title: WonderMoney 1.18.0
+description: Los correos se reescribieron en todos los idiomas, con una baja para cada tipo, y la app móvil se muestra antes de pedirte una cuenta.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.18.0)
+
+## Actualizar
+
+Nada que hacer: ningún ajuste que cambiar. Una migración añade una columna cuando arranca la API; no hace falta copia de seguridad. Con `SUPPORT_EMAIL` configurado, las respuestas a los correos de bienvenida y de recuperación del banco llegan ahí.
+
+## Nuevo
+
+- **Todos los correos en tu idioma.** Todos los correos que envía WonderMoney tienen su propio texto en español, inglés, portugués e italiano. El correo de caducidad del token de API tiene el mismo aspecto que los demás y un botón a **Configuración → Tokens de API**.
+- **Date de baja de un tipo de correo.** Cada correo de notificación (alertas de presupuesto, resumen semanal, historia del mes, alertas de sincronización del banco, recordatorios de la tarjeta) se puede desactivar desde su pie o desde el botón de baja de tu app de correo, sin tocar los demás. Los correos de la cuenta, como el restablecimiento de contraseña y las invitaciones, ya no ofrecen la baja.
+- **Las estadísticas de uso siguen a tu cuenta, solo con tu consentimiento.** Cuando permites las estadísticas, los eventos de uso de la app quedan ligados al identificador aleatorio de tu cuenta, nunca a tu correo ni a tu nombre, para ver qué pasos ayudan a empezar. Si te opones en Configuración, se detiene en la web y en la app. La página [Privacidad de los datos](/es/docs/settings-security-privacy/data-privacy) lo explica.
+
+## Correcciones
+
+- Los recordatorios de caducidad de los tokens de API se vuelven a enviar cuando falla el proveedor de correo, en lugar de quedar marcados como enviados.
+- Los cambios en tus preferencias de correo siempre se guardan.
+
+## App móvil
+
+Versión 1.0.10 de la app.
+
+- **Mira la app antes de registrarte.** Una breve introducción muestra un presupuesto, tus objetivos y cómo funciona WonderMoney, y luego te deja registrarte con Apple, Google o correo, o explorar con datos de ejemplo.
+- **El inicio de sesión pide primero tu correo**, y luego la contraseña. Conectar tu propio servidor tiene su propia pantalla: **Conecta tu servidor**, en **¿Tienes tu propio servidor?**.
+
+## Agradecimientos
+
+- @nip10

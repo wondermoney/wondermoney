@@ -1,0 +1,32 @@
+---
+title: WonderMoney 1.18.0
+description: Emails rewritten in every language with an unsubscribe for each kind, and the mobile app shows itself before asking for an account.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.18.0)
+
+## Upgrading
+
+Nothing to do: no settings to change. One migration adds a column when the API starts; no backup required. With `SUPPORT_EMAIL` set, replies to the welcome and bank recovery emails go there.
+
+## New
+
+- **Every email in your language.** All emails WonderMoney sends have their own copy in English, Portuguese, Spanish and Italian. The API token expiry email has the same look as the others and a button to **Settings → API tokens**.
+- **Unsubscribe from one kind of email.** Each notification email (budget alerts, weekly insights, monthly story, bank sync alerts, card reminders) can be turned off from its own footer or from your mail app's unsubscribe button, without touching the others. Account emails such as password resets and invites no longer offer an unsubscribe.
+- **Usage analytics follow your account, only with your consent.** When you allow analytics, the app's usage events are tied to your account's random id, never your email or name, so we can see which steps help people get started. Objecting in **Settings** stops it on the web and in the app. [Data Privacy](/en/docs/settings-security-privacy/data-privacy) explains it.
+
+## Fixes
+
+- API token expiry reminders are sent again when the email provider fails, instead of being marked as sent.
+- Changing your email preferences always takes effect.
+
+## Mobile app
+
+App version 1.0.10.
+
+- **See the app before you sign up.** A short intro shows a budget, your goals and how WonderMoney works, then lets you sign up with Apple, Google or email, or explore with sample data.
+- **Signing in asks for your email first**, then your password. Connecting your own server has its own screen: **Connect your server**, under **Self-hosting?**.
+
+## Thanks to
+
+- @nip10

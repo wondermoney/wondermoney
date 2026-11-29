@@ -1,0 +1,32 @@
+---
+title: WonderMoney 1.18.0
+description: Os emails foram reescritos em todas as línguas, com um cancelamento para cada tipo, e a app móvel mostra-se antes de te pedir uma conta.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.18.0)
+
+## Atualizar
+
+Nada a fazer: nenhuma definição a alterar. Uma migração acrescenta uma coluna quando a API arranca; não é preciso cópia de segurança. Com `SUPPORT_EMAIL` definido, as respostas aos emails de boas-vindas e de recuperação do banco vão para lá.
+
+## Novo
+
+- **Todos os emails na tua língua.** Todos os emails que o WonderMoney envia têm o seu próprio texto em português, inglês, espanhol e italiano. O email de expiração do token de API tem o mesmo aspeto dos outros e um botão para **Definições → Tokens de API**.
+- **Cancela um tipo de email de cada vez.** Cada email de notificação (alertas de orçamento, resumo semanal, história do mês, alertas de sincronização do banco, lembretes do cartão) pode ser desligado a partir do seu rodapé ou do botão de cancelar subscrição da tua app de email, sem mexer nos outros. Os emails da conta, como a reposição da palavra-passe e os convites, já não oferecem cancelamento.
+- **As estatísticas de utilização seguem a tua conta, só com o teu consentimento.** Quando permites as estatísticas, os eventos de utilização da app ficam ligados ao identificador aleatório da tua conta, nunca ao teu email ou nome, para percebermos que passos ajudam as pessoas a começar. Se te opuseres nas Definições, isso para na web e na app. A página [Privacidade dos dados](/pt/docs/settings-security-privacy/data-privacy) explica-o.
+
+## Correções
+
+- Os lembretes de expiração dos tokens de API voltam a ser enviados quando o fornecedor de email falha, em vez de ficarem marcados como enviados.
+- As alterações às tuas preferências de email ficam sempre guardadas.
+
+## App móvel
+
+Versão 1.0.10 da app.
+
+- **Vê a app antes de te registares.** Uma breve introdução mostra um orçamento, os teus objetivos e como o WonderMoney funciona, e depois deixa-te registar com a Apple, a Google ou o email, ou explorar com dados de exemplo.
+- **O início de sessão pede primeiro o teu email**, e depois a palavra-passe. Ligar ao teu próprio servidor tem um ecrã próprio: **Liga o teu servidor**, em **Tens o teu próprio servidor?**.
+
+## Agradecimentos
+
+- @nip10
