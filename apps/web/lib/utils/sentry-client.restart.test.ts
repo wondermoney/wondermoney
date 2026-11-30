@@ -7,7 +7,8 @@ import { afterEach, test, vi } from "vitest";
 /*
  * The real browser SDK that `@sentry/nextjs` ships to the browser (under vitest the package
  * resolves to its server build, which has no replay). A page may hold one replay integration only:
- * a second `replayIntegration()` throws in a browser, so a restart must reuse the first.
+ * a second `replayIntegration()` throws in a browser, and Sentry sets an integration up once per
+ * page, so a restart keeps the client it started.
  */
 const seen = vi.hoisted(() => ({
   failNextInit: false,
@@ -40,20 +41,9 @@ import { initClientSentry, stopClientSentry } from "./sentry-client";
 
 afterEach(async () => {
   await stopClientSentry();
-  seen.integrations = [];
 });
 
-test("crash reports turned off and on again in the same page start Sentry again, with the same replay", async () => {
-  initClientSentry();
-  await stopClientSentry();
-  initClientSentry();
-
-  assert.equal(Sentry.getClient()?.getOptions().enabled, true);
-  assert.equal(seen.integrations.length, 2);
-  assert.equal(seen.replays, 1);
-  assert.equal(seen.integrations[0]?.[0], seen.integrations[1]?.[0]);
-});
-
+// In this order: the client, once started, stays for the rest of the page (the module).
 test("a start that failed can be tried again", () => {
   seen.failNextInit = true;
   assert.throws(() => initClientSentry());
@@ -61,4 +51,16 @@ test("a start that failed can be tried again", () => {
   initClientSentry();
 
   assert.equal(seen.integrations.length, 1);
+});
+
+test("crash reports turned off and on again in the same page keep the one client and its replay", async () => {
+  const client = Sentry.getClient();
+  assert.ok(client);
+  await stopClientSentry();
+  initClientSentry();
+
+  assert.equal(Sentry.getClient(), client);
+  assert.equal(client.getOptions().enabled, true);
+  assert.equal(seen.integrations.length, 1);
+  assert.equal(seen.replays, 1);
 });

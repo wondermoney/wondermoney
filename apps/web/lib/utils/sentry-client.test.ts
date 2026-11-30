@@ -4,18 +4,19 @@ import type { Breadcrumb, ErrorEvent } from "@sentry/nextjs";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 const sentry = vi.hoisted(() => ({
-  close: vi.fn(async () => true),
+  flush: vi.fn(async () => true),
   init: vi.fn(),
+  send: vi.fn(async () => ({ statusCode: 200 })),
+  startBuffering: vi.fn(),
   stopReplay: vi.fn(async () => {}),
-  stopTokenPageReplay: vi.fn(async () => {}),
 }));
 const consent = vi.hoisted(() => ({ crashReports: "granted" as "denied" | "granted" }));
 vi.mock("@/lib/analytics/consent", () => ({ getCrashReportsConsent: () => consent.crashReports }));
 vi.mock("@sentry/nextjs", () => ({
   init: sentry.init,
-  getClient: () => ({ close: sentry.close }),
-  getReplay: () => ({ stop: sentry.stopReplay }),
-  replayIntegration: () => ({ stop: sentry.stopTokenPageReplay }),
+  flush: sentry.flush,
+  makeFetchTransport: () => ({ send: sentry.send, flush: async () => true }),
+  replayIntegration: () => ({ startBuffering: sentry.startBuffering, stop: sentry.stopReplay }),
   captureException: () => {},
   captureMessage: () => {},
   captureRouterTransitionStart: () => {},
@@ -23,6 +24,7 @@ vi.mock("@sentry/nextjs", () => ({
 
 import {
   captureRouterTransitionStart,
+  gatedTransport,
   initClientSentry,
   isTokenPage,
   scrubBreadcrumb,
@@ -33,19 +35,20 @@ import {
 let beforeSend: (event: ErrorEvent) => ErrorEvent | null;
 let beforeBreadcrumb: (breadcrumb: Breadcrumb) => Breadcrumb;
 let beforeSendSpan: unknown;
-let beforeSendTransaction: (event: { type: "transaction" }) => unknown;
+let transport: ReturnType<typeof gatedTransport>;
 
 beforeAll(() => {
   initClientSentry();
   beforeSend = sentry.init.mock.calls[0][0].beforeSend;
   beforeBreadcrumb = sentry.init.mock.calls[0][0].beforeBreadcrumb;
   beforeSendSpan = sentry.init.mock.calls[0][0].beforeSendSpan;
-  beforeSendTransaction = sentry.init.mock.calls[0][0].beforeSendTransaction;
+  assert.equal(sentry.init.mock.calls[0][0].transport, gatedTransport);
+  transport = gatedTransport({ url: "https://sentry.example.test/api/1/envelope/", recordDroppedEvent: () => {} });
 });
 
 afterEach(() => {
   consent.crashReports = "granted";
-  sentry.stopTokenPageReplay.mockClear();
+  sentry.stopReplay.mockClear();
 });
 
 const BRIDGE_NOISE =
@@ -143,10 +146,21 @@ test("the token pages are told apart from every other page", () => {
     "/en/join",
     "/en/auth/login?next=%2Fen%2Fjoin%3Ftoken%3Dabc",
     "/en/auth/signup?inviteToken=abc",
+    "/en/oauth/consent?client_id=abc&scope=mcp%3Aread&sig=def",
+    "/oauth/consent",
+    "/en/auth/login?next=%2Fen%2Foauth%2Fconsent%3Fclient_id%3Dabc%26sig%3Ddef",
   ]) {
     assert.equal(isTokenPage(url), true, url);
   }
-  for (const url of ["/en/settings?page=2", "/en/accounts?firstRun=1", "/en/joined", "/en/auth/login", "/"]) {
+  for (const url of [
+    "/en/settings?page=2",
+    "/en/accounts?firstRun=1",
+    "/en/joined",
+    "/en/auth/login",
+    "/en/auth/login?next=%2Fen%2Fsettings%3Fpage%3D2",
+    "/en/settings/connections/oauth",
+    "/",
+  ]) {
     assert.equal(isTokenPage(url), false, url);
   }
 });
@@ -154,11 +168,11 @@ test("the token pages are told apart from every other page", () => {
 test("the error replay stops when the address turns to a token page, from a navigation or a router transition", () => {
   beforeBreadcrumb({ category: "navigation", data: { from: "/en/settings", to: "/en/accounts?page=2" } });
   captureRouterTransitionStart("/en/settings", "push");
-  assert.equal(sentry.stopTokenPageReplay.mock.calls.length, 0);
+  assert.equal(sentry.stopReplay.mock.calls.length, 0);
 
   beforeBreadcrumb({ category: "navigation", data: { from: "/en/settings", to: "/en/join?token=abc" } });
   captureRouterTransitionStart("/en/auth/reset?token=abc", "push");
-  assert.deepEqual(sentry.stopTokenPageReplay.mock.calls, [[{ flush: false }], [{ flush: false }]]);
+  assert.deepEqual(sentry.stopReplay.mock.calls, [[{ flush: false }], [{ flush: false }]]);
 });
 
 test("spans lose a token in their name or in any URL attribute", () => {
@@ -192,24 +206,34 @@ test("spans lose a token in their name or in any URL attribute", () => {
   });
 });
 
-test("nothing is reported once crash reports are turned off, errors or traces", () => {
-  const error = errorEvent("TypeError", "undefined is not an object (evaluating 'account.balance')");
-  const trace = { type: "transaction" as const };
-  assert.equal(beforeSendTransaction(trace), trace);
+test("nothing leaves once crash reports are turned off, before Sentry is told and after", async () => {
+  const envelope = [{}, []] as unknown as Parameters<typeof transport.send>[0];
+  await transport.send(envelope);
+  assert.equal(sentry.send.mock.calls.length, 1);
 
+  // Turned off in storage (Settings, or another tab), before `stopClientSentry` has run.
   consent.crashReports = "denied";
+  assert.deepEqual(await transport.send(envelope), {});
+  assert.deepEqual(beforeBreadcrumb({ category: "console", message: "hello" }), null);
 
-  assert.equal(beforeSend(error), null);
-  assert.equal(beforeSendTransaction(trace), null);
+  consent.crashReports = "granted";
+  await stopClientSentry();
+  assert.deepEqual(await transport.send(envelope), {});
+  assert.equal(sentry.send.mock.calls.length, 1);
+
+  initClientSentry();
+  await transport.send(envelope);
+  assert.equal(sentry.send.mock.calls.length, 2);
 });
 
-test("turning crash reports off closes the client and its error replay, and turning them on starts it again", async () => {
+test("turning crash reports off stops the error replay; turning them on again restarts it on the same client", async () => {
   const inits = sentry.init.mock.calls.length;
   await stopClientSentry();
-  assert.equal(sentry.stopReplay.mock.calls.length, 1);
-  assert.equal(sentry.close.mock.calls.length, 1);
+  await stopClientSentry();
+  assert.deepEqual(sentry.stopReplay.mock.calls, [[{ flush: false }]]);
 
   initClientSentry();
   initClientSentry();
-  assert.equal(sentry.init.mock.calls.length, inits + 1);
+  assert.equal(sentry.init.mock.calls.length, inits);
+  assert.equal(sentry.startBuffering.mock.calls.length, 1);
 });
