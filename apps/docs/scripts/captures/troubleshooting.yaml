@@ -2,11 +2,11 @@
 # screenshot is taken immediately after the wait-text matches).
 # contact-support (static email page) is intentionally not captured.
 section: troubleshooting
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:3100/en/docs/troubleshooting
+    url: "{docs}/en/docs/troubleshooting"
     login: false
     anchor:
       text: "Troubleshooting"
@@ -14,14 +14,13 @@ pages:
       - type: eval
         script: "document.querySelectorAll('figure').forEach(f => { if (f.querySelector('img')) f.remove(); })"
     note: >-
-      Same as start-here/index — the docs shell on :3100 (docs-new must be
-      running on :3100). This crop is much taller (the troubleshooting content
+      Same as start-here/index: the docs site must be running ({docs}). This crop is much taller (the troubleshooting content
       is long). The eval removes the self-referential <DocsImage> (this page
       embeds its own screenshot) so the full-page height is stable.
 
   - slug: sign-in-problems
     step: error-state
-    url: http://localhost:64590/en/auth/login
+    url: "{web}/en/auth/login"
     login: false
     anchor:
       text: "Welcome back"
@@ -29,7 +28,7 @@ pages:
       Empty login form. The troubleshooting page documents what to do when
       you can't sign in; the form itself is the starting point. A wrong-
       password attempt was previously used to trigger the error toast, but
-      Supabase rate-limits repeated wrong-password attempts within a session
+      sign-in rate-limits repeated wrong-password attempts within a session
       (and across runs), making the capture unreliable. The error toast
       auto-dismisses in ~4s anyway, so the form is the more stable capture
       target. Fallback if a fresh approach is needed: capture the forgot-
@@ -38,7 +37,7 @@ pages:
 
   - slug: transaction-import-problems
     step: error-state
-    url: http://localhost:64590/en/accounts/transactions
+    url: "{web}/en/accounts/transactions"
     actions:
       - type: wait-text
         text: "Import Transactions"
@@ -84,12 +83,12 @@ pages:
 
   - slug: budget-setup-problems
     step: incomplete
-    url: http://localhost:64590/en/budgets
+    url: "{web}/en/budgets"
     note: "The seeded user has 2 incomplete budgets at 0% — that is the target state."
 
   - slug: portfolio-import-problems
     step: error-state
-    url: http://localhost:64590/en/portfolio/<portfolioId>/transactions?import=1
+    url: "{web}/en/portfolio/<portfolioId>/transactions?import=1"
     actions:
       - type: wait-text
         text: "Drag"

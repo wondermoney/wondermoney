@@ -1,18 +1,17 @@
 # Household — settings tab, members, invites, join (invalid token), privacy,
 # shared context, leave/remove dialogs.
 # what-is-a-household (conceptual) is intentionally not captured.
-# The seeded +sandbox user has no household, so the members/invite pages mostly
-# capture the no-household (empty) state.
+# The seeded demo account owns a household with one sample member (no sign-in
+# of their own), so the members page shows both.
 section: household
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:64590/en/settings?tab=household
-
+    url: "{web}/en/settings?tab=household"
   - slug: create-a-household
     step: members
-    url: http://localhost:64590/en/settings?tab=household
+    url: "{web}/en/settings?tab=household"
     actions:
       - type: eval
         script: "document.querySelector('main')?.scrollTo(0, 400)"
@@ -23,7 +22,7 @@ pages:
 
   - slug: invite-a-member
     step: invite-form
-    url: http://localhost:64590/en/settings?tab=household
+    url: "{web}/en/settings?tab=household"
     note: >-
       Corrected: there is no separate invite-trigger button in this build.
       Verified against components/settings/Household.tsx — when `canInvite`
@@ -37,7 +36,7 @@ pages:
 
   - slug: invite-a-member
     step: pending
-    url: http://localhost:64590/en/settings?tab=household
+    url: "{web}/en/settings?tab=household"
     note: >-
       After generating the invite, the pending state should be visible on the
       same page (run right after the invite-form capture or the invite is
@@ -45,13 +44,13 @@ pages:
 
   - slug: join-a-household
     step: invalid
-    url: http://localhost:64590/en/join
+    url: "{web}/en/join"
     login: false
     note: "Invalid-token state — just navigate to /en/join with no token."
 
   - slug: account-privacy
     step: privacy-toggle
-    url: http://localhost:64590/en/accounts
+    url: "{web}/en/accounts"
     actions:
       - type: click-text
         text: "Test Current Account"
@@ -65,14 +64,14 @@ pages:
 
   - slug: shared-context
     step: shared-accounts
-    url: http://localhost:64590/en/accounts
+    url: "{web}/en/accounts"
     note: >-
       Default accounts view; shared accounts are visible if the household has
       them. May render the same as accounts-transactions/index.
 
   - slug: leave-or-remove
     step: leave-dialog
-    url: http://localhost:64590/en/settings?tab=household
+    url: "{web}/en/settings?tab=household"
     actions:
       - type: click-role
         name: "Leave household"
@@ -97,7 +96,7 @@ pages:
 
   - slug: leave-or-remove
     step: remove-dialog
-    url: http://localhost:64590/en/settings?tab=household
+    url: "{web}/en/settings?tab=household"
     actions:
       - type: click-role
         name: "Remove partner"

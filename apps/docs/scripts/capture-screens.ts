@@ -1,29 +1,45 @@
 /**
  * Capture raw full-page product screenshots for the docs site.
  *
- * Companion to `scripts/crop-screens.ts`: this script drives the browser and
- * writes full-page PNGs into `dogfood-output/docs-screens/<section>/`, which the
- * crop script then slices into `docs-new/public/images/docs/<section>/`.
+ * Companion to `scripts/crop-screens.ts`: this script drives a browser through
+ * agent-browser and writes full-page PNGs into `dogfood-output/docs-screens/`
+ * at the repository root (gitignored); the crop script then cuts them into
+ * `public/images/docs/<section>/`.
  *
- * Usage:
- *   yarn tsx scripts/capture-screens.ts [--section <section-slug|all>] [--skip-existing]
+ * Run it against a local stack seeded with the demo data, never against a
+ * shared or production instance:
  *
- * Per-section capture configs live in `scripts/captures/<section>.yaml`.
- * The default `--section` is `all` (every YAML under `scripts/captures/`).
+ *   # apps/api: `pnpm bootstrap` once (local Postgres, migrations, seed), then
+ *   pnpm dev:api                                     # API on :3001
+ *   pnpm --filter @wondermoney/web build && pnpm --filter @wondermoney/web start
+ *                                                    # web app on :3000 (a production
+ *                                                    # build: no dev overlays or compile waits)
+ *   pnpm --filter @wondermoney/docs dev -p 3100      # only for pages on {docs}
+ *   pnpm --filter @wondermoney/docs screens:capture -- --section start-here
+ *   pnpm --filter @wondermoney/docs screens:crop -- --section start-here
  *
- * All agent-browser invocations go through `npx -y agent-browser@0.33.2`
- * (the Volta-installed binary is broken in this environment). Each section runs
- * in its own named session (`docs-screens-<section>`). Captures are idempotent:
- * existing PNGs are overwritten, or skipped entirely with `--skip-existing`.
- * A per-page failure is collected and reported at the end; the exit code is
- * non-zero when any page failed.
+ * Options: `--section <slug|all>`, `--locale <en|pt|es>`, `--skip-existing`,
+ * `--web-url` and `--docs-url` (or `DOCS_SCREENS_WEB_URL` / `DOCS_SCREENS_DOCS_URL`).
  *
- * Environment adaptations discovered while writing this (all best-effort):
+ * Per-section capture configs live in `scripts/captures/<section>.yaml`. Their
+ * URLs start with `{web}` (the web app) or `{docs}` (this docs site), which this
+ * script replaces with the options above. A page or section `user` names the
+ * account to sign in as: `demo` (the seeded demo household, the default),
+ * `empty` or `admin` use the development seed's accounts and passwords
+ * (`SEED_<NAME>_PASSWORD`, else the seed's default); any other name reads
+ * `DOCS_SCREENS_USER_<NAME>_EMAIL` and `..._PASSWORD`.
+ *
+ * Sign-in goes through the web app's two-step form (email, Continue, password,
+ * Sign in). Each section runs in its own agent-browser session, and a per-page
+ * failure is collected and reported at the end; the exit code is non-zero when
+ * any page failed. Captures are idempotent: existing PNGs are overwritten, or
+ * skipped with `--skip-existing`.
+ *
+ * Environment adaptations (all best-effort):
  * - `react-scan` / `react-grab` dev overlays are network-routed to abort so they
- *   cannot cover buttons (they intermittently broke `auth login` and clicks).
- * - The first-run onboarding flag is set in localStorage after login so
- *   authenticated pages do not redirect to `/en/onboarding/welcome` (the
- *   redirect gate races the accounts fetch on a fresh session).
+ *   cannot cover buttons.
+ * - The first-run onboarding flag is set in localStorage after sign-in so
+ *   authenticated pages do not redirect to the onboarding journey.
  */
 import { spawn } from 'node:child_process';
 import { copyFile, mkdir, open, readFile, readdir, writeFile } from 'node:fs/promises';
@@ -31,10 +47,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { load as loadYamlRaw } from 'js-yaml';
 
-const AGENT_BROWSER = 'agent-browser@0.33.2';
+const AGENT_BROWSER = 'agent-browser@0.44.0';
 
-/** Workspace root (the directory that owns `dogfood-output/`). */
-const ROOT = path.resolve(__dirname, '../..');
+/** Repository root (the directory that owns `dogfood-output/`). */
+const ROOT = path.resolve(__dirname, '../../..');
 /** Per-section capture configs. */
 const CAPTURES_DIR = path.resolve(__dirname, 'captures');
 /** Raw screenshot output root (mirrors the crop script's RAW_ROOT). */
@@ -45,6 +61,43 @@ const VIEWPORT = '1440 900 2';
 const DEFAULT_WAIT_TIMEOUT_MS = 15_000;
 const DEFAULT_SETTLE_MS = 1_200;
 const LOGIN_ATTEMPTS = 3;
+
+/** Where `{web}` and `{docs}` in the capture configs point; set by `--web-url` / `--docs-url`. */
+const targets = {
+  web: process.env.DOCS_SCREENS_WEB_URL ?? 'http://localhost:3000',
+  docs: process.env.DOCS_SCREENS_DOCS_URL ?? 'http://localhost:3100',
+};
+
+/** A config URL with `{web}` / `{docs}` replaced by the current targets. */
+function expandUrl(url: string): string {
+  return url
+    .replaceAll('{web}', targets.web.replace(/\/+$/, ''))
+    .replaceAll('{docs}', targets.docs.replace(/\/+$/, ''));
+}
+
+/** The development seed's default password (apps/api/src/database/utils/seed.ts). */
+const SEED_DEFAULT_PASSWORD = 'Seed-User-Password-1!';
+/** Accounts the development seed creates (apps/api/src/database/seeders). */
+const SEED_ACCOUNTS: Record<string, string> = {
+  admin: 'admin@wonder.money',
+  demo: 'demo@wonder.money',
+  empty: 'empty@wonder.money',
+};
+
+/** Email and password for a config `user`: a seeded account, or one given in the environment. */
+function credentialsFor(user: string): { email: string; password: string } {
+  const seeded = SEED_ACCOUNTS[user];
+  if (seeded) {
+    return { email: seeded, password: process.env[`SEED_${user.toUpperCase()}_PASSWORD`] ?? SEED_DEFAULT_PASSWORD };
+  }
+  const key = `DOCS_SCREENS_USER_${user.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
+  const email = process.env[`${key}_EMAIL`];
+  const password = process.env[`${key}_PASSWORD`];
+  if (!email || !password) {
+    throw new Error(`no credentials for user "${user}": set ${key}_EMAIL and ${key}_PASSWORD`);
+  }
+  return { email, password };
+}
 /** Pause between agent-browser invocations — the local daemon wedges under
  *  rapid sequential spawns, so commands are deliberately throttled. */
 const COMMAND_INTERVAL_MS = 200;
@@ -60,6 +113,14 @@ const ONBOARDING_COMPLETE_JS =
 /** Remove the react-scan floating widget if it somehow still loaded. */
 const REMOVE_REACT_SCAN_JS =
   'document.getElementById("react-scan-root")?.remove();';
+
+/**
+ * Remove development overlays before each screenshot: the Next.js dev indicator and issues
+ * badge (`<nextjs-portal>`), the web app's breakpoint chip (`[data-dev-overlay]`) and
+ * react-scan. A production build of the web app has none of them.
+ */
+const REMOVE_DEV_OVERLAYS_JS =
+  'document.querySelectorAll("nextjs-portal, [data-dev-overlay]").forEach((el) => el.remove()); document.getElementById("react-scan-root")?.remove();';
 
 /* ----------------------------------------------------------------------------
  * Types
@@ -90,9 +151,9 @@ interface PageSpec {
   step: string;
   url: string;
   note?: string;
-  /** Vault key override for this page (e.g. `docs-screens` for the MFA page). */
+  /** Account override for this page (see `credentialsFor`), e.g. one with two-factor on for the MFA page. */
   user?: string;
-  /** true/false force login on/off; default: off for /auth/* and :3100 pages. */
+  /** true/false force sign-in on/off; default: off for /auth/* and {docs} pages. */
   login?: boolean;
   /** Final state anchor before the screenshot. */
   anchor?: { text?: string; url?: string; load?: string };
@@ -103,7 +164,7 @@ interface PageSpec {
 
 interface SectionSpec {
   section: string;
-  /** Default auth vault key for the section. */
+  /** Default account for the section (see `credentialsFor`); `demo` when absent. */
   user?: string;
   pages: PageSpec[];
 }
@@ -133,7 +194,7 @@ function truncate(text: string, max: number): string {
   return flat.length > max ? `${flat.slice(0, max)}…` : flat;
 }
 
-/** Track which vault user the current session is logged in as. */
+/** Track which account the current session is logged in as. */
 const currentUser: { value?: string } = {};
 
 /** Read PNG width/height from the IHDR chunk (no deps). */
@@ -298,28 +359,42 @@ async function applyPostLoginFixes(session: string): Promise<void> {
   await runAgent(session, ['eval', '--stdin'], { input: REMOVE_REACT_SCAN_JS, timeoutMs: 30_000 }).catch(() => {});
 }
 
+/**
+ * Sign in through the web app's two-step form: the email and Continue, then the password and
+ * Sign in. Always on the English page, so the button names are known.
+ */
 async function login(session: string, user: string, section: string): Promise<void> {
+  const { email, password } = credentialsFor(user);
+  const wait = String(DEFAULT_WAIT_TIMEOUT_MS);
   let lastError = '';
   for (let attempt = 1; attempt <= LOGIN_ATTEMPTS; attempt++) {
-    const res = await runAgent(session, ['auth', 'login', user], { timeoutMs: 120_000 });
-    if (res.code === 0) {
+    try {
+      await runAgentChecked(session, ['open', `${expandUrl('{web}')}/en/auth/login`], { timeoutMs: 60_000 });
+      await runAgentChecked(session, ['wait', 'input[type="email"]', '--timeout', wait], { timeoutMs: 60_000 });
+      await runAgentChecked(session, ['fill', 'input[type="email"]', email], { timeoutMs: 45_000 });
+      await runAgentChecked(session, ['find', 'role', 'button', 'click', '--name', 'Continue', '--exact'], { timeoutMs: 45_000 });
+      await runAgentChecked(session, ['wait', 'input[type="password"]', '--timeout', wait], { timeoutMs: 60_000 });
+      await runAgentChecked(session, ['fill', 'input[type="password"]', password], { timeoutMs: 45_000 });
+      await runAgentChecked(session, ['find', 'role', 'button', 'click', '--name', 'Sign in', '--exact'], { timeoutMs: 45_000 });
+      await runAgentChecked(session, ['wait', '--fn', "!location.pathname.includes('/auth/')", '--timeout', wait], { timeoutMs: 60_000 });
       await applyPostLoginFixes(session);
       return;
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      // Clear cookies so the retry sees a clean sign-in form.
+      await runAgent(session, ['cookies', 'clear'], { timeoutMs: 30_000 }).catch(() => {});
+      await delay(1_200 * attempt);
     }
-    lastError = cleanAgentError(res.stderr, res.stdout) || `exit ${res.code}`;
-    // Clear cookies so the retry sees a clean login form.
-    await runAgent(session, ['cookies', 'clear'], { timeoutMs: 30_000 }).catch(() => {});
-    await delay(1_200 * attempt);
   }
-  throw new Error(`auth login failed for vault '${user}' (${section}): ${truncate(lastError, 320)}`);
+  throw new Error(`sign-in failed for user '${user}' (${section}): ${truncate(lastError, 320)}`);
 }
 
-function needsLogin(page: PageSpec, section: SectionSpec): boolean {
-  if (page.login === false || !section.user) return false;
+function needsLogin(page: PageSpec): boolean {
+  if (page.login === false) return false;
   if (page.login === true) return true;
+  if (page.url.startsWith('{docs}')) return false; // docs site, no app sign-in
   try {
-    const u = new URL(page.url);
-    if (u.port === '3100') return false; // docs shell, no app auth
+    const u = new URL(expandUrl(page.url));
     if (u.pathname.includes('/auth/')) return false; // public auth pages
   } catch {
     /* fall through to default */
@@ -369,7 +444,7 @@ async function substitutePlaceholders(session: string, url: string, origin: stri
 async function runAction(session: string, action: CaptureAction, ctx: { url: string; origin: string; locale: string }): Promise<void> {
   switch (action.type) {
     case 'open': {
-      const target = await substitutePlaceholders(session, String(action.url), ctx.origin);
+      const target = await substitutePlaceholders(session, rewriteLocale(expandUrl(String(action.url)), ctx.locale), ctx.origin);
       await runAgentChecked(session, ['open', target], { timeoutMs: 60_000, retries: 2 });
       await runAgentChecked(session, ['wait', '--load', 'networkidle', '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 });
       return;
@@ -448,7 +523,7 @@ async function runAction(session: string, action: CaptureAction, ctx: { url: str
  * ------------------------------------------------------------------------- */
 
 async function capturePage(session: string, section: SectionSpec, page: PageSpec, skipExisting: boolean, locale: string): Promise<PageOutcome> {
-  const user = page.user ?? section.user;
+  const user = page.user ?? section.user ?? 'demo';
   const rawRoot = RAW_ROOT(locale);
   const outputPath = path.join(rawRoot, section.section, `${page.slug}-${page.step}.png`);
   const reuse = page.actions?.find((a) => a.type === 'reuse');
@@ -470,15 +545,15 @@ async function capturePage(session: string, section: SectionSpec, page: PageSpec
 
   const origin = (() => {
     try {
-      return new URL(page.url).origin;
+      return new URL(expandUrl(page.url)).origin;
     } catch {
-      return 'http://localhost:60637';
+      return expandUrl('{web}');
     }
   })();
 
   try {
     // Ensure the right user is logged in (login if not already).
-    if (needsLogin(page, section) && user) {
+    if (needsLogin(page)) {
       if (currentUser.value && currentUser.value !== user) {
         // Switching users: clear cookies so `auth login` sees a clean form.
         await runAgent(session, ['cookies', 'clear'], { timeoutMs: 30_000 }).catch(() => {});
@@ -489,7 +564,7 @@ async function capturePage(session: string, section: SectionSpec, page: PageSpec
       }
     }
 
-    const url = await substitutePlaceholders(session, rewriteLocale(page.url, locale), origin);
+    const url = await substitutePlaceholders(session, rewriteLocale(expandUrl(page.url), locale), origin);
     await runAgentChecked(session, ['open', url], { timeoutMs: 60_000 });
     await runAgentChecked(session, ['wait', '--load', 'networkidle', '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 });
 
@@ -511,6 +586,7 @@ async function capturePage(session: string, section: SectionSpec, page: PageSpec
     await delay(page.settleMs ?? DEFAULT_SETTLE_MS);
     await runAgent(session, ['wait', '--load', 'networkidle', '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 });
 
+    await runAgent(session, ['eval', '--stdin'], { input: REMOVE_DEV_OVERLAYS_JS, timeoutMs: 30_000 }).catch(() => {});
     await runAgentChecked(session, ['screenshot', '--full', outputPath], { timeoutMs: 90_000 });
     return { status: 'captured', outputPath };
   } catch (err) {
@@ -553,16 +629,20 @@ async function loadYaml(file: string): Promise<SectionSpec> {
 }
 
 function printUsage(): void {
-  console.log(`Usage: yarn tsx scripts/capture-screens.ts [--section <slug|all>] [--skip-existing] [--locale <en|pt|es>]
+  console.log(`Usage: pnpm --filter @wondermoney/docs screens:capture -- [options]
 
 Captures full-page product screenshots for the docs site into
-dogfood-output/docs-screens/<locale>/<section>/ using agent-browser@0.33.2.
+dogfood-output/docs-screens/[<locale>/]<section>/ with ${AGENT_BROWSER}.
+Run it against a local stack seeded with the demo data (see the header of
+scripts/capture-screens.ts).
 
 Options:
   --section <slug|all>  Section to capture (default: all)
   --skip-existing       Skip pages whose output PNG already exists
   --locale <en|pt|es>   Locale to capture (default: en). Rewrites /en/ in URLs
                         and writes outputs to dogfood-output/docs-screens/<locale>/.
+  --web-url <url>       The web app, for {web} (default: ${targets.web})
+  --docs-url <url>      The docs site, for {docs} (default: ${targets.docs})
   --help                Show this help`);
 }
 
@@ -581,6 +661,10 @@ function parseArgs(argv: string[]): { section: string; skipExisting: boolean; lo
     else if (arg === '--section') section = args[i + 1] ?? 'all';
     else if (arg.startsWith('--locale=')) locale = arg.slice('--locale='.length) || 'en';
     else if (arg === '--locale') locale = args[i + 1] ?? 'en';
+    else if (arg.startsWith('--web-url=')) targets.web = arg.slice('--web-url='.length);
+    else if (arg === '--web-url') targets.web = args[i + 1] ?? targets.web;
+    else if (arg.startsWith('--docs-url=')) targets.docs = arg.slice('--docs-url='.length);
+    else if (arg === '--docs-url') targets.docs = args[i + 1] ?? targets.docs;
   }
   if (!['en', 'pt', 'es'].includes(locale)) {
     console.error(`Invalid locale "${locale}". Must be one of: en, pt, es.`);
@@ -604,13 +688,13 @@ async function main(): Promise<void> {
 
   for (const section of sections) {
     const session = await createSession(section.section);
-    console.log(`[${section.section}] ${section.pages.length} page(s), locale=${locale}, vault "${section.user ?? '(none)'}"`);
+    console.log(`[${section.section}] ${section.pages.length} page(s), locale=${locale}, user "${section.user ?? 'demo'}", web ${targets.web}`);
 
     const counts = { captured: 0, reused: 0, skipped: 0, failed: 0 };
     try {
       for (const page of section.pages) {
         const label = `${page.slug}/${page.step}`;
-        const localizedUrl = rewriteLocale(page.url, locale);
+        const localizedUrl = rewriteLocale(expandUrl(page.url), locale);
         console.log(`[${section.section}] ${label} → ${localizedUrl}`);
         const outcome = await capturePage(session, section, page, skipExisting, locale);
         counts[outcome.status] += 1;

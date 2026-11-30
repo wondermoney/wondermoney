@@ -1,14 +1,14 @@
 /**
  * Crop raw full-page screenshots into the docs public images directory.
  *
- * Raw captures live in `dogfood-output/docs-screens/<section>/` (gitignored)
+ * Raw captures live in `dogfood-output/docs-screens/<section>/` at the repository root (gitignored)
  * at 2x device scale on a 1440x900 viewport. This script crops each to the
  * relevant UI bounds and writes the result to
  * `public/images/docs/<section>/<page-slug>-<step>.png`, which is what the MDX
  * `src="/images/docs/..."` references must point at.
  *
  * Usage:
- *   yarn tsx scripts/crop-screens.ts [--section <section-slug>]
+ *   pnpm --filter @wondermoney/docs screens:crop -- [--section <section-slug>] [--locale pt|es]
  *
  * Defaults to every section. New screenshots add their entries to the CROPS map
  * below, keyed by `<section>/<page-slug>-<step>.png`. `--locale pt|es` reads
@@ -137,7 +137,8 @@ const CROPS: Record<string, CropBounds> = {
   'goals-loans/goal-priority-edit-form.png': VIEWPORT,
 };
 
-const RAW_ROOT = (locale: string) => path.resolve(__dirname, `../../dogfood-output/docs-screens${locale === 'en' ? '' : `/${locale}`}`);
+/** Raw captures from capture-screens.ts, under the repository root. */
+const RAW_ROOT = (locale: string) => path.resolve(__dirname, `../../../dogfood-output/docs-screens${locale === 'en' ? '' : `/${locale}`}`);
 const OUTPUT_ROOT = (locale: string) => path.resolve(__dirname, `../public/images/docs${locale === 'en' ? '' : `/${locale}`}`);
 
 function parseArgs(argv: string[]): { section: string; locale: string } {

@@ -10,7 +10,11 @@ export function TailwindIndicator() {
     // canvas: in dark mode a gray-800 chip sat almost flush against the
     // near-black background. The token pair inverts with the theme, so the
     // indicator stays legible in both halves.
-    <div className="bg-foreground text-background fixed bottom-1 left-1 z-50 flex size-6 items-center justify-center rounded-full font-mono text-xs">
+    // `data-dev-overlay`: the docs screenshot script removes it before each capture.
+    <div
+      data-dev-overlay
+      className="bg-foreground text-background fixed bottom-1 left-1 z-50 flex size-6 items-center justify-center rounded-full font-mono text-xs"
+    >
       <div className="block sm:hidden">xs</div>
       <div className="hidden sm:block md:hidden lg:hidden xl:hidden 2xl:hidden">
         sm

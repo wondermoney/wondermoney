@@ -1,45 +1,44 @@
 # Financial markets — explorer, ticker quote, watchlist (populated first),
 # screener.
 section: financial-markets
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:64590/en/financial-markets
+    url: "{web}/en/financial-markets"
     note: >-
       Redirects to /en/financial-markets/explorer; capture whatever lands.
 
   - slug: search-stocks-etfs
     step: ticker-quote
-    url: http://localhost:64590/en/financial-markets/explorer?ticker=AAPL
-
+    url: "{web}/en/financial-markets/explorer?ticker=AAPL"
   - slug: watchlist
     step: overview
-    url: http://localhost:64590/en/financial-markets/watchlist
+    url: "{web}/en/financial-markets/watchlist"
     actions:
       - type: open
-        url: http://localhost:64590/en/financial-markets/explorer?ticker=AAPL
+        url: "{web}/en/financial-markets/explorer?ticker=AAPL"
       - type: click-role
         name: "Add to watchlist"
         locales:
           pt: "Adicionar à watchlist"
           es: "Añadir a la watchlist"
       - type: open
-        url: http://localhost:64590/en/financial-markets/explorer?ticker=GOOGL
+        url: "{web}/en/financial-markets/explorer?ticker=GOOGL"
       - type: click-role
         name: "Add to watchlist"
         locales:
           pt: "Adicionar à watchlist"
           es: "Añadir a la watchlist"
       - type: open
-        url: http://localhost:64590/en/financial-markets/explorer?ticker=MSFT
+        url: "{web}/en/financial-markets/explorer?ticker=MSFT"
       - type: click-role
         name: "Add to watchlist"
         locales:
           pt: "Adicionar à watchlist"
           es: "Añadir a la watchlist"
       - type: open
-        url: http://localhost:64590/en/financial-markets/watchlist
+        url: "{web}/en/financial-markets/watchlist"
     note: >-
       The watchlist starts empty; this page populates it with three tickers via
       the explorer's star / "Add to watchlist" button before capturing the
@@ -48,7 +47,7 @@ pages:
 
   - slug: screener
     step: overview
-    url: http://localhost:64590/en/financial-markets/screener
+    url: "{web}/en/financial-markets/screener"
     note: >-
       First load may 500 once; reload if needed (run the section again or
       re-capture this page). The capture target is the populated FMP-backed

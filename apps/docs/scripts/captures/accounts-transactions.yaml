@@ -1,17 +1,17 @@
 # Accounts & transactions — overview, connect, manual, CSV import, categorize,
 # recurring, review inbox.
 section: accounts-transactions
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: accounts-overview
-    url: http://localhost:64590/en/accounts
+    url: "{web}/en/accounts"
     anchor:
       text: "Accounts overview"
 
   - slug: connect-bank-account
     step: bank-picker
-    url: http://localhost:64590/en/accounts
+    url: "{web}/en/accounts"
     anchor:
       text: "Add Account"
     actions:
@@ -38,7 +38,7 @@ pages:
 
   - slug: manual-offline-account
     step: add-form
-    url: http://localhost:64590/en/accounts
+    url: "{web}/en/accounts"
     anchor:
       text: "Add Account"
     actions:
@@ -66,17 +66,16 @@ pages:
 
   - slug: manage-bank-connections
     step: overview
-    url: http://localhost:64590/en/settings?tab=connections
-
+    url: "{web}/en/settings?tab=connections"
   - slug: understand-transactions
     step: list
-    url: http://localhost:64590/en/accounts/transactions
+    url: "{web}/en/accounts/transactions"
     anchor:
       text: "Transactions"
 
   - slug: import-transactions-csv
     step: import-modal
-    url: http://localhost:64590/en/accounts/transactions
+    url: "{web}/en/accounts/transactions"
     anchor:
       text: "Transactions"
     actions:
@@ -101,7 +100,7 @@ pages:
 
   - slug: categorize-transactions
     step: category-picker
-    url: http://localhost:64590/en/accounts/transactions
+    url: "{web}/en/accounts/transactions"
     anchor:
       text: "Transactions"
     actions:
@@ -117,7 +116,7 @@ pages:
 
   - slug: recurring-payments
     step: detected
-    url: http://localhost:64590/en/accounts/recurring
+    url: "{web}/en/accounts/recurring"
     anchor:
       text: "Needs review"
     note: >-
@@ -127,4 +126,4 @@ pages:
 
   - slug: missing-duplicate-transactions
     step: review
-    url: http://localhost:64590/en/accounts/transactions/review
+    url: "{web}/en/accounts/transactions/review"
