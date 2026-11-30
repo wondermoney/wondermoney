@@ -92,11 +92,49 @@ story, captioned and framed afterwards, never published as the gallery.
   | 06 | household | `settings/household` |
   | 07 | ai-client | `more/pending-changes` |
   | 08 | privacy | the intro's privacy step (signed out: Get started, then Continue) |
+  | 08b | welcome | the intro's first screen (signed out), for the free and open source frame |
 
 - **Deep links on iOS.** `simctl openurl` sometimes shows an "Open in WonderMoney?" prompt.
   Tap its Open button only when it is showing (check for its blue in a screenshot): a blind
   tap lands on the screen underneath.
 - Files go to `<scratch>/store-shots/<device>/<locale>/<nn>-<frame>.png`, never the repository.
+
+### Compose the store images
+
+`apps/mobile/store-screenshots/compose.mjs` turns the raw captures into the store images:
+the brand violet, the caption at the top, the capture in a plain device frame. Captions for every
+frame and language are in `apps/mobile/store-screenshots/captions.json` (short, no exclamation
+marks, pt-PT with tu; a second sentence is drawn in lavender). Edit captions there, not in the
+script.
+
+```bash
+pnpm --filter @wondermoney/mobile store:compose \
+  --in <scratch>/store-shots --out <scratch>/store-composed   # [--locale it] [--target …]
+```
+
+Give absolute paths: the script runs in `apps/mobile`. A run filtered with `--locale` or
+`--target` rewrites `index.html` with only what it composed.
+
+It writes `<out>/<target>/<locale>/<nn>.png` and an `index.html` contact sheet for the
+maintainer's review, and refuses an output path inside the repository. Targets and sizes:
+
+| Target | Raw device | Size | Frames |
+|---|---|---|---|
+| `app-store-iphone-6.9` | `iphone-6.9` | 1320×2868 | all 9 (01–08, 08b) |
+| `app-store-ipad-13` | `ipad-13` | 2064×2752 | all 9 |
+| `google-play-phone` | `android-phone` | 1440×2560 (9:16) | 8: Play allows at most 8, so 05 goals is left out |
+| `google-play-feature-graphic` | `android-phone` 01 | 1024×500 | caption 01, with 08b under it |
+
+All are RGB PNGs without alpha, which both stores require. Every caption of one target and
+language is drawn at one size, the largest at which all of them fit. A caption too long even at
+the smallest size stops the run: shorten it in `captions.json`. The script trims what the
+devices draw over the app: the window-resize grabber that iPadOS 26 puts in the bottom-right
+corner (the bottom 64 px are cropped) and the Android emulator's status bar, whose white icons
+vanish on the light app bar (painted over, with a camera hole drawn in). A new frame needs a row
+in `FRAMES` in the script and a caption in each language. The 01 dark capture is not used.
+
+The composed set is reviewed by the maintainer before it is uploaded to App Store Connect and the
+Play Console.
 
 ## Done
 
