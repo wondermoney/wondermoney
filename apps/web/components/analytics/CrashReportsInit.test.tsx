@@ -22,6 +22,8 @@ vi.mock("@/lib/utils/sentry-client", () => ({
 beforeEach(() => {
   window.localStorage.clear();
   hold.crashReports = false;
+  sentry.init.mockClear();
+  sentry.stop.mockClear();
 });
 afterEach(cleanup);
 
@@ -46,4 +48,18 @@ test("a signed-in person in a new browser gets no crash reports until the accoun
   hold.crashReports = false;
   view.rerender(<CrashReportsInit />);
   await vi.waitFor(() => assert.equal(sentry.init.mock.calls.length, 1));
+});
+
+test("crash reports stop while the account's choice is awaited, and start again once it answers", async () => {
+  const view = render(<CrashReportsInit />);
+  await vi.waitFor(() => assert.equal(sentry.init.mock.calls.length, 1));
+
+  // A visitor without a stored choice signs in: the account's choice is awaited again.
+  hold.crashReports = true;
+  view.rerender(<CrashReportsInit />);
+  await vi.waitFor(() => assert.equal(sentry.stop.mock.calls.length, 1));
+
+  hold.crashReports = false;
+  view.rerender(<CrashReportsInit />);
+  await vi.waitFor(() => assert.equal(sentry.init.mock.calls.length, 2));
 });
