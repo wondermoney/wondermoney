@@ -3,7 +3,8 @@ export const CERTIFICADO_AFORRO_RATE_SYNC_QUEUE = 'certificado-aforro.rate-sync'
 /**
  * Daily at 05:00 UTC. IGCP publishes the next month's rate near the end of the current month,
  * but the exact publish day drifts, so we poll daily rather than guessing a date: the upsert is
- * idempotent and a not-yet-published month is a cheap soft no-op (a single 404'd HTTP GET).
+ * idempotent and a not-yet-published month is a cheap soft no-op (a read of IGCP's news listing
+ * and one 404'd HTTP GET). Each run also fills in any of the last twelve months that never synced.
  */
 export const CERTIFICADO_AFORRO_RATE_SYNC_CRON = '0 5 * * *';
 
