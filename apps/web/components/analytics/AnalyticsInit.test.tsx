@@ -13,7 +13,11 @@ import {
 import { AnalyticsInit } from "./AnalyticsInit";
 
 const mocked = vi.hoisted(() => ({
-  env: {} as { NEXT_PUBLIC_GTM_ID?: string; NEXT_PUBLIC_POSTHOG_KEY?: string },
+  env: {} as {
+    NEXT_PUBLIC_GTM_ID?: string;
+    NEXT_PUBLIC_POSTHOG_KEY?: string;
+    NEXT_PUBLIC_VERCEL_ENV?: string;
+  },
   posthog: {
     __loaded: false,
     identify: vi.fn(),
@@ -69,6 +73,12 @@ test("a first session starts usage analytics with no prompt, without replay or p
   assert.equal(trackerScripts().length, 0);
   const event = { event: "account_added", properties: {} };
   assert.equal(options.before_send(event), event);
+  // Every event says which app, surface and deployment sent it.
+  assert.deepEqual(event.properties, {
+    app: "wondermoney",
+    environment: "production",
+    surface: "web",
+  });
   const leaky = {
     event: "account_delete",
     properties: {
@@ -82,6 +92,9 @@ test("a first session starts usage analytics with no prompt, without replay or p
   };
   assert.deepEqual(options.before_send(leaky).properties, {
     $session_id: "s1",
+    app: "wondermoney",
+    environment: "production",
+    surface: "web",
   });
   const identify = {
     event: "$identify",
@@ -99,6 +112,27 @@ test("a first session starts usage analytics with no prompt, without replay or p
   assert.equal(mocked.posthog.opt_out_capturing.mock.calls.length, 1);
   // The next events, if turned on again, start from a new random id.
   assert.equal(mocked.posthog.reset.mock.calls.length, 1);
+});
+
+test("events from a staging deployment say so, and still carry the app and surface", () => {
+  mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
+  mocked.env.NEXT_PUBLIC_VERCEL_ENV = "preview";
+  try {
+    render(<AnalyticsInit />);
+    const options = mocked.posthog.init.mock.calls[0]?.[1];
+    const event = {
+      event: "feature_screen_viewed",
+      properties: { screen: "home", app: "other", surface: "other" },
+    };
+    assert.deepEqual(options.before_send(event).properties, {
+      screen: "home",
+      app: "wondermoney",
+      environment: "staging",
+      surface: "web",
+    });
+  } finally {
+    delete mocked.env.NEXT_PUBLIC_VERCEL_ENV;
+  }
 });
 
 test("Google Tag Manager loads only once turned on, and goes with analytics", () => {

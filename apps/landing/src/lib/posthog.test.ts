@@ -165,3 +165,34 @@ describe("the visitor's PostHog id", () => {
     expect(posthog.getPostHogVisitorId()).toBeUndefined();
   });
 });
+
+describe("the tags on every event", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it("says which app, surface and environment sent it, and nothing once analytics is off", async () => {
+    allowAnalytics(true);
+    const { beforeSend, beforeSendOrDrop } = await loadPostHog();
+
+    expect(beforeSend({ properties: {} }).properties).toMatchObject({
+      app: "wondermoney",
+      surface: "landing",
+      environment: expect.stringMatching(/^(production|staging|development)$/),
+    });
+
+    allowAnalytics(false);
+    expect(beforeSendOrDrop({ properties: {} })).toBeNull();
+  });
+
+  it("reads the environment from Vercel's setting, never the host", async () => {
+    const { landingAnalyticsEnvironment } = await import("./posthog");
+
+    expect(landingAnalyticsEnvironment("production", true)).toBe("production");
+    expect(landingAnalyticsEnvironment("preview", true)).toBe("staging");
+    expect(landingAnalyticsEnvironment("development", false)).toBe("development");
+    expect(landingAnalyticsEnvironment(undefined, true)).toBe("production");
+    expect(landingAnalyticsEnvironment(undefined, false)).toBe("development");
+  });
+});

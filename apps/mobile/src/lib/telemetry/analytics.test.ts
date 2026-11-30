@@ -36,11 +36,13 @@ describe('analytics allowlist boundary', () => {
     analytics.capture('feedback_submitted', { category: 'bug' })
     analytics.capture('feature_screen_viewed', { screen: 'portfolio_detail' })
 
+    // Each with the app, surface and environment every event carries (a local build is development).
+    const tags = { app: 'wondermoney', environment: 'development', surface: 'mobile' }
     expect(capture.mock.calls).toEqual([
-      ['onboarding_completed', undefined],
-      ['bank_connection_started', { provider: 'simplefin' }],
-      ['feedback_submitted', { category: 'bug' }],
-      ['feature_screen_viewed', { screen: 'portfolio_detail' }],
+      ['onboarding_completed', tags],
+      ['bank_connection_started', { provider: 'simplefin', ...tags }],
+      ['feedback_submitted', { category: 'bug', ...tags }],
+      ['feature_screen_viewed', { screen: 'portfolio_detail', ...tags }],
     ])
   })
 
@@ -107,7 +109,15 @@ describe('createAnalytics', () => {
     const analytics = createAnalytics({ environment: 'production', client: port })
     analytics.capture('feedback_submitted', { category: 'bug' })
 
-    expect(capture).toHaveBeenCalledWith('feedback_submitted', { category: 'bug' })
+    expect(capture).toHaveBeenCalledWith('feedback_submitted', { category: 'bug', app: 'wondermoney', environment: 'production', surface: 'mobile' })
+  })
+
+  it("says a staging build's events are staging's", () => {
+    const { port, capture } = fakeClient()
+
+    createAnalytics({ environment: 'staging', client: port }).capture('onboarding_completed')
+
+    expect(capture).toHaveBeenCalledWith('onboarding_completed', { app: 'wondermoney', environment: 'staging', surface: 'mobile' })
   })
 
   it('never reaches the client outside an approved environment', () => {
@@ -138,7 +148,7 @@ describe('initAnalytics', () => {
     initAnalytics({ config: { environment: 'local', apiKey: 'phc_test' }, createClient: () => port })
     captureAnalyticsEvent('onboarding_completed')
 
-    expect(capture).toHaveBeenCalledWith('onboarding_completed', undefined)
+    expect(capture).toHaveBeenCalledWith('onboarding_completed', { app: 'wondermoney', environment: 'development', surface: 'mobile' })
   })
 
   it('passes the validated key straight to the client factory', () => {
@@ -241,7 +251,7 @@ describe('the usage analytics switch', () => {
     captureAnalyticsEvent('onboarding_completed')
 
     expect(createClient).toHaveBeenCalledTimes(1)
-    expect(capture).toHaveBeenCalledWith('onboarding_completed', undefined)
+    expect(capture).toHaveBeenCalledWith('onboarding_completed', { app: 'wondermoney', environment: 'production', surface: 'mobile' })
   })
 
   it('goes anonymous and stops every capture when turned off, and resumes when turned back on', () => {
@@ -265,7 +275,7 @@ describe('the usage analytics switch', () => {
 
     expect(optIn).toHaveBeenCalledTimes(1)
     expect(createClient).toHaveBeenCalledTimes(1)
-    expect(capture).toHaveBeenCalledWith('onboarding_completed', undefined)
+    expect(capture).toHaveBeenCalledWith('onboarding_completed', { app: 'wondermoney', environment: 'production', surface: 'mobile' })
     expect(identify).toHaveBeenCalledTimes(2)
   })
 

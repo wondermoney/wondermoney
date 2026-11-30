@@ -142,6 +142,24 @@ describe('analytics outbox worker', () => {
     ]);
   });
 
+  it('tags every delivered event with the app, the server and its environment, keeping the stored row as it was', async () => {
+    const harness = makeHarness();
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: { ...liveEnv(), APP_ENV: 'staging' },
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(harness.posthog.captureBatch).toHaveBeenCalledWith([
+      expect.objectContaining({
+        properties: { $insert_id: `signup.v1:${EXTERNAL_USER_ID}`, app: 'wondermoney', environment: 'staging', locale: 'EN', method: 'email', surface: 'server' },
+      }),
+    ]);
+    expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
+  });
+
   it('sets sentAt only after the PostHog buffer is acknowledged', async () => {
     const harness = makeHarness();
     harness.posthog.captureBatch.mockImplementationOnce(() => {

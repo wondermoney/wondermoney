@@ -32,8 +32,10 @@ import {
   type AnalyticsEventNameFor,
   type AnalyticsEventProperties,
   type AnalyticsPropertyValue,
+  analyticsSuperProperties,
   type MobileFeatureScreen as FeatureScreen,
   mobileFeatureScreens as featureScreens,
+  toAnalyticsEnvironment,
 } from '@wondermoney/shared/analytics'
 
 /** Fixed by decision, not configuration: this app's only approved ingest host. */
@@ -111,6 +113,16 @@ export type AnalyticsConfig = Readonly<{
 }>
 
 /**
+ * The three fixed properties every mobile event carries (ADR record of 2026-11-30): `app`
+ * (`wondermoney`), `surface` (`mobile`) and `environment`, the build's environment with `local`
+ * as `development`, so the shared PostHog project can tell this app's events, and staging's,
+ * from any other sender's.
+ */
+export function mobileAnalyticsSuperProperties(environment: string): Readonly<Record<string, AnalyticsPropertyValue>> {
+  return analyticsSuperProperties('mobile', toAnalyticsEnvironment(environment))
+}
+
+/**
  * Builds the capture boundary for an environment. Anything other than an
  * approved environment paired with a real client yields the disabled analytics,
  * which is inert: no queue, no storage, no network.
@@ -121,11 +133,12 @@ export function createAnalytics(
   const { client } = input
   if (!isAnalyticsCaptureApproved(input.environment) || !client) return disabledAnalytics
 
+  const superProperties = mobileAnalyticsSuperProperties(input.environment)
   let identifiedAs: string | null = null
   return Object.freeze({
     capture: (...args: AnalyticsCaptureArgs): void => {
       const [event, properties] = args
-      client.capture(event, properties)
+      client.capture(event, { ...properties, ...superProperties })
     },
     setIdentity: (distinctId: string | null): void => {
       if (distinctId === null) {

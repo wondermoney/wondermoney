@@ -12,6 +12,7 @@ import {
   useGoogleTagsConsent,
 } from "@/lib/analytics/consent";
 import { scrubEventProperties } from "@/lib/analytics/scrub-properties";
+import { webAnalyticsSuperProperties } from "@/lib/analytics/super-properties";
 import { useTelemetryHold } from "@/lib/analytics/telemetry-hold";
 import {
   getGtmId,
@@ -65,10 +66,15 @@ export function AnalyticsInit() {
         // The choice is re-read per event, and no event leaves with an identifier, an email
         // or a whole object in it (`lib/analytics/scrub-properties.ts`). No person
         // properties either: posthog-js would set the first page's address and referrer
-        // on the person, and the person is only ever the account's id.
+        // on the person, and the person is only ever the account's id. Every event carries
+        // `app`, `surface` and `environment` (`lib/analytics/super-properties.ts`), set here
+        // rather than registered, so a reset or an opt-out cannot lose them.
         before_send: (event) => {
           if (!event || getAnalyticsConsent() !== "granted") return null;
-          event.properties = scrubEventProperties(event.properties);
+          event.properties = {
+            ...scrubEventProperties(event.properties),
+            ...webAnalyticsSuperProperties(),
+          };
           delete event.$set;
           delete event.$set_once;
           return event;
