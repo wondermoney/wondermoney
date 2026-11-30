@@ -50,4 +50,16 @@ describe('rate sync store: synced months', () => {
 
     await expect(store.findSyncedMonths(serieF.financialAssetKey, '2025-11-01').then((months) => months.toSorted())).resolves.toEqual(['2026-09-01', '2026-10-01', '2026-11-01']);
   });
+
+  it("reads a series' own live row for a month, with its value and provenance", async () => {
+    const { serieE, serieF } = await seedSeries();
+    const store = createRateSyncStore(sqlQuery(db.em()));
+
+    await expect(store.findRatePeriod(serieF.financialAssetKey, '2026-09-01')).resolves.toEqual({ baseRateBps: 250, source: 'IGCP_PDF_SCRAPE' });
+    // Soft-deleted, another month, and Série E's October are not Série F's row.
+    await expect(store.findRatePeriod(serieF.financialAssetKey, '2026-10-01')).resolves.toBeUndefined();
+    await expect(store.findRatePeriod(serieF.financialAssetKey, '2026-08-01')).resolves.toBeUndefined();
+    await expect(store.findRatePeriod(serieE.financialAssetKey, '2026-11-01')).resolves.toBeUndefined();
+    await expect(store.findRatePeriod(serieE.financialAssetKey, '2026-10-01')).resolves.toEqual({ baseRateBps: 250, source: 'IGCP_PDF_SCRAPE' });
+  });
 });

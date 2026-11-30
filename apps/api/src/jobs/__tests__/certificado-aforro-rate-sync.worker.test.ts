@@ -24,11 +24,12 @@ import {
   BACKFILL_MONTHS,
   buildRateUpsertQuery,
   type CertificadoAforroRateSyncDeps,
-  crossCheckGrossRates,
-  extractPdfLink,
+  euriborFractionToTenthBps,
+  expectedBaseRateTenthBps,
   extractSerieFRateTenthBps,
   handleCertificadoAforroRateSyncAutoJob,
-  IGCP_RATES_PAGE_URL,
+  IGCP_EURIBOR_URL,
+  parseEuriborPage,
   type RateSyncStore,
   tenthBpsToBps,
 } from '@app/jobs/certificado-aforro-rate-sync.worker';
@@ -36,6 +37,7 @@ import { CERTIFICADO_AFORRO_SERIES_CONSTANTS } from '@service/portfolio/certific
 
 import { pgBossJob } from '../../__tests__/__helpers__/pgboss-job';
 
+import { EURIBOR_JSON_2026_11_30 } from './fixtures/igcp-euribor';
 import { NEWS_LISTING_PAGE_0, NEWS_LISTING_PAGE_1, NEWS_LISTING_PAGE_2, OCTOBER_2026_ANNOUNCEMENT_HTML } from './fixtures/igcp-news';
 
 /**
@@ -48,15 +50,11 @@ const AUGUST_2026_HTML = `
 <p class="text-align-justify">A taxa de juro bruta para novas subscrições de Certificados de Aforro, Série F, em agosto de 2026 foi fixada em 2,474%.</p>
 <p class="text-align-justify">&nbsp;</p>
 <p class="text-align-justify"><br>» <a href="/sites/default/files/2026-07/Taxa_Anual_F%2BPP_0.pdf" target="_blank">Informação de taxas de juro dos Certificados de Aforro - Série F</a></p>
-<p class="text-align-justify">» <a href="/sites/default/files/2026-07/Taxa_Anual_E%2BPP.pdf" target="_blank">Informação de taxas de juro dos Certificados de Aforro - Série E</a></p>
-<p class="text-align-justify">» <a href="/sites/default/files/2026-07/Taxa_Anual_D%2BPP.pdf" target="_blank">Informação de taxas de juro dos Certificados de Aforro - Série D</a></p>
-<p class="text-align-justify">» <a href="/sites/default/files/2026-07/Taxa_Anual_B%2BPP.pdf" target="_blank">Informação de taxas de juro dos Certificados de Aforro - Série B</a></p>
 </div>`;
 
 /**
  * Verbatim excerpt of the real ...-em-novembro-de-2026 announcement page (fetched live
- * 2026-11-30). Since September 2026 the announcement links no rate tables at all; the body's own
- * sentence even names the wrong year, so only the description field matches.
+ * 2026-11-30). The body's own sentence names the wrong year, so only the description field matches.
  */
 const NOVEMBER_2026_HTML = `
 <h1 class="page-title">
@@ -66,54 +64,57 @@ const NOVEMBER_2026_HTML = `
 <div class="field field--name-body field--type-text-with-summary field--label-hidden field__item"><p>A taxa de juro bruta para novas subscrições de Certificados de Aforro, Série F, em novembro de 2025 foi fixada em 2,500%.</p>
 <p>Para mais informações, consultar o <a href="/pt/aforristas/simuladores/simulador-certificados-de-aforro">Simulador de Certificados de Aforro</a>.</p></div>`;
 
-/**
- * Verbatim excerpt of the real Certificados de Aforro page (IGCP_RATES_PAGE_URL, fetched live
- * 2026-11-30): its "Taxas de Juro" section is a form that computes each cohort's rate in the
- * browser, with no table to download.
- */
-const RATES_PAGE_HTML_WITHOUT_TABLES = `
-<p>A taxa de juro bruta para novas subscrições de Certificados de Aforro, Série F, em novembro de 2026 foi fixada em 2,500%.</p>
-<p><a href="/pt/ficha-tecnica-certificados-de-aforro-serie-d">Ficha Técnica</a></p>
-<h3>Taxas de Juro</h3>
-<form class="webform-submission-form webform-submission-simulador-taxas-form" action="/pt/aforristas/produtos-de-aforro/certificados-de-aforro" method="post" id="webform-submission-simulador-taxas-node-60-add-form" accept-charset="UTF-8">`;
+/** An announcement in the live pages' shape, for a month and a published Série F rate. */
+function announcementHtml(monthName: string, year: number, published: string): string {
+  return `<h1 class="page-title">Taxas de Juro dos Certificados de Aforro das Séries A, B, D, E e F em ${monthName} de ${year}</h1>
+<p>A taxa de juro bruta para novas subscrições de Certificados de Aforro, Série F, em ${monthName} de ${year} foi fixada em ${published}.</p>`;
+}
 
-/** The rates page as it would read if IGCP linked the tables from it again. */
-const RATES_PAGE_HTML_WITH_TABLES = `
-<h3>Taxas de Juro</h3>
-<p>» <a href="/sites/default/files/2026-12/Taxa_Anual_E%2BPP_1.pdf">Série E</a></p>
-<p>» <a href="/sites/default/files/2026-12/Taxa_Anual_D%2BPP_1.pdf">Série D</a></p>`;
+/** The real Euribor figures with one month's `field_e3` replaced, e.g. a feed that moved. */
+function euriborJsonWith(effectiveMonth: string, fieldE3: string): string {
+  const document = JSON.parse(EURIBOR_JSON_2026_11_30) as { data: { attributes: { field_e3: string; field_month: string } }[] };
+  for (const item of document.data) {
+    if (item.attributes.field_month === effectiveMonth) item.attributes.field_e3 = fieldE3;
+  }
+  return JSON.stringify(document);
+}
+
+/** A page of IGCP's Euribor endpoint listing `[month, field_e3]` items, with a next link if given. */
+function euriborPage(items: [string, string][], next?: string): string {
+  return JSON.stringify({
+    data: items.map(([month, e3]) => ({ attributes: { field_e3: e3, field_month: month }, type: 'node--taxa_euribor' })),
+    links: { self: { href: IGCP_EURIBOR_URL }, ...(next ? { next: { href: next } } : {}) },
+  });
+}
 
 const NOW = () => new Date(Date.UTC(2026, 7, 6));
 const AUGUST_2026 = new Date(Date.UTC(2026, 7, 1));
 
-/**
- * The real August-2026 figures from IGCP's Série D / Série E tables. They are premium-inclusive,
- * and they are gaps over the C/D/E base of 3.474% (= F's published 2.474% + the 1.00pp formula
- * offset), NOT over F's raw 2.474%:
- *   D 4,474% - 3,474% = +1.00pp  (2016/2017 cohorts, at/near their 10y maturity)
- *   E 4,474% - 3,474% = +1.00pp  (2017 - Aug 2021 cohorts, E's year 6-10 bracket)
- *   E 3,974% - 3,474% = +0.50pp  (Sep 2021 - 2023 cohorts, E's year 2-5 bracket)
- * Against F's raw figure these would imply +2.00pp / +1.50pp, which do not exist in Série E's
- * schedule at all (it tops out at +1.0pp) — that mismatch is what exposed the missing offset.
- */
-const REAL_GROSS_RATES = { D: [4.474], E: [4.474, 3.974] };
-
-/** F's published figure and the C/D/E base derived from it, in whole bps, for August 2026. */
+/** August 2026 in whole bps: Série F's published 2.474%, and D/E's 2.474% + the 1.00pp formula offset. */
 const SERIE_F_BPS = 247;
-const SERIE_CDE_BPS = 347;
+const SERIE_DE_BPS = 347;
 
 const ASSET_KEYS: Record<string, number> = { 'CA-SERIE-C': 11, 'CA-SERIE-D': 12, 'CA-SERIE-E': 13, 'CA-SERIE-F': 14 };
+const WRITTEN_SERIES = ['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E'];
+const ALL_AGREED = { 'CA-SERIE-D': 'agreed', 'CA-SERIE-E': 'agreed', 'CA-SERIE-F': 'agreed' };
 
 interface Harness {
   deps: CertificadoAforroRateSyncDeps;
   fetch: ReturnType<typeof vi.fn>;
   findSyncedMonths: ReturnType<typeof vi.fn>;
-  ocr: ReturnType<typeof vi.fn>;
   upsert: ReturnType<typeof vi.fn>;
 }
 
 function htmlResponse(body: string) {
-  return { arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)), ok: true, status: 200, text: () => Promise.resolve(body) };
+  return { ok: true, status: 200, text: () => Promise.resolve(body) };
+}
+
+function notFoundResponse() {
+  return { ok: false, status: 404, text: () => Promise.resolve('') };
+}
+
+function serverErrorResponse() {
+  return { ok: false, status: 503, text: () => Promise.resolve('') };
 }
 
 /** `YYYY-MM-01` months from `fromMonth` on, for a store in which every month already synced. */
@@ -127,45 +128,50 @@ const LISTING_PAGES = [NEWS_LISTING_PAGE_0, NEWS_LISTING_PAGE_1, NEWS_LISTING_PA
 const OCTOBER_2026_URL = 'https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-outubro-2026';
 const NOVEMBER_2026_URL = 'https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-novembro-de-2026';
 
+function fetchedUrls(fetch: ReturnType<typeof vi.fn>): string[] {
+  return (fetch.mock.calls as [string][]).map(([url]) => url);
+}
+
 function makeHarness(
   options: {
+    /** Further pages of IGCP's Euribor endpoint, by address. */
+    euriborPages?: Record<string, string>;
+    /** IGCP's Euribor endpoint; by default the real figures of 2026-11-30. */
+    euriborResponse?: () => unknown;
     html?: string;
     /** The news listing's pages, by page number; past the last, an empty results block. */
     listingPages?: string[];
     listingResponse?: () => unknown;
     missingAssets?: string[];
-    ocrAnswer?: (series: string) => string;
     /** Announcement pages by address; an address not named here answers `pageResponse` or `html`. */
     pageResponse?: () => unknown;
     pages?: Record<string, string>;
-    pdfResponse?: () => unknown;
-    ratesPageResponse?: () => unknown;
+    /** Rows already stored, by `<symbol> <YYYY-MM-01>`. */
+    storedRows?: Record<string, { baseRateBps: number; source: string }>;
     /** Months whose Série F row exists; by default every month, so nothing is backfilled. */
     syncedMonths?: string[];
   } = {},
 ): Harness {
   const upsert = vi.fn().mockResolvedValue(undefined);
-  const ocr = vi.fn((input: { images: string[]; prompt: string }) =>
-    Promise.resolve({
-      answer: (options.ocrAnswer ?? ((series: string) => JSON.stringify({ grossRatesPercent: REAL_GROSS_RATES[series as 'D' | 'E'], uncertain: false })))(
-        /SÉRIE (\w)/.exec(input.prompt)?.[1] ?? 'D',
-      ),
-    }),
-  );
 
   const findSyncedMonths = vi.fn((_financialAssetKey: number, fromMonth: string) =>
     Promise.resolve(options.syncedMonths ?? monthsFrom(fromMonth)));
   const store: RateSyncStore = {
     findFinancialAssetKey: (symbol) =>
       Promise.resolve(options.missingAssets?.includes(symbol) ? undefined : ASSET_KEYS[symbol]),
+    findRatePeriod: (financialAssetKey, effectiveMonth) => {
+      const symbol = Object.entries(ASSET_KEYS).find(([, key]) => key === financialAssetKey)?.[0];
+      return Promise.resolve(options.storedRows?.[`${symbol} ${effectiveMonth}`] as Awaited<ReturnType<RateSyncStore['findRatePeriod']>>);
+    },
     findSyncedMonths,
     upsertRatePeriod: upsert,
   };
 
   const fetchImpl = vi.fn((url: string) => {
-    if (url.endsWith('.pdf')) return Promise.resolve(options.pdfResponse?.() ?? pdfResponse());
-    if (url === IGCP_RATES_PAGE_URL) {
-      return Promise.resolve(options.ratesPageResponse?.() ?? htmlResponse(RATES_PAGE_HTML_WITHOUT_TABLES));
+    const euriborPageBody = options.euriborPages?.[url];
+    if (euriborPageBody !== undefined) return Promise.resolve(htmlResponse(euriborPageBody));
+    if (url === IGCP_EURIBOR_URL) {
+      return Promise.resolve(options.euriborResponse ? options.euriborResponse() : htmlResponse(EURIBOR_JSON_2026_11_30));
     }
     if (url.startsWith('https://www.igcp.pt/pt/noticias?')) {
       const page = Number(new URL(url).searchParams.get('page'));
@@ -177,26 +183,11 @@ function makeHarness(
   });
 
   return {
-    deps: {
-      convertPdfToImage: () => Promise.resolve(['base64-png']),
-      fetch: fetchImpl as unknown as typeof fetch,
-      now: NOW,
-      ocr,
-      store,
-    },
+    deps: { fetch: fetchImpl as unknown as typeof fetch, now: NOW, store },
     fetch: fetchImpl,
     findSyncedMonths,
-    ocr,
     upsert,
   };
-}
-
-function notFoundResponse() {
-  return { arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)), ok: false, status: 404, text: () => Promise.resolve('') };
-}
-
-function pdfResponse() {
-  return { arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)), ok: true, status: 200, text: () => Promise.resolve('') };
 }
 
 /**
@@ -213,6 +204,18 @@ function writtenRates(upsert: ReturnType<typeof vi.fn>, effectiveMonth?: string)
   return bySymbol;
 }
 
+/** The Sentry messages raised this run, with their tags. */
+function sentryMessages() {
+  return (sentry.captureMessage.mock.calls as [string, { fingerprint?: string[]; level?: string; tags?: Record<string, string> }][]).map(
+    ([message, context]) => ({ message, ...context }),
+  );
+}
+
+/** The warnings logged this run that are about IGCP's Euribor figures. */
+function euriborWarnings(): unknown[] {
+  return (logger.warn.mock.calls as [unknown, string][]).filter(([, message]) => message.includes('Euribor')).map(([context]) => context);
+}
+
 const JOB = pgBossJob<Record<string, never>>({});
 
 beforeEach(() => {
@@ -220,11 +223,6 @@ beforeEach(() => {
   sentry.captureMessage.mockReset();
   logger.warn.mockReset();
 });
-
-/** The series named by the warnings logged this run, in order. */
-function warnedSeries(): unknown[] {
-  return (logger.warn.mock.calls as [{ symbol?: unknown }, string][]).map(([context]) => context.symbol);
-}
 
 describe('certificado-aforro-rate-sync queue', () => {
   it('creates an exclusive, no-retry queue and schedules it daily in UTC', async () => {
@@ -249,26 +247,12 @@ describe('certificado-aforro-rate-sync queue', () => {
   });
 });
 
-describe('IGCP page/link addressing', () => {
+describe('IGCP page addressing', () => {
   it('builds the live announcement URL for the target month', () => {
     expect(buildAnnouncementUrl(AUGUST_2026)).toBe(
       'https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-agosto-de-2026',
     );
     expect(buildAnnouncementUrl(new Date(Date.UTC(2026, 2, 1)))).toContain('em-março-de-2026');
-  });
-
-  it('scrapes each series PDF link from the page, tolerating the re-upload suffix', () => {
-    expect(extractPdfLink(AUGUST_2026_HTML, 'D')).toBe('https://www.igcp.pt/sites/default/files/2026-07/Taxa_Anual_D%2BPP.pdf');
-    expect(extractPdfLink(AUGUST_2026_HTML, 'E')).toBe('https://www.igcp.pt/sites/default/files/2026-07/Taxa_Anual_E%2BPP.pdf');
-    expect(extractPdfLink('<a href="/f/Taxa_Anual_D+PP_2.pdf">x</a>', 'D')).toBe('https://www.igcp.pt/f/Taxa_Anual_D+PP_2.pdf');
-    expect(extractPdfLink('<p>no links here</p>', 'D')).toBeNull();
-  });
-
-  it('finds no table link on the real November-2026 announcement or rates page', () => {
-    for (const html of [NOVEMBER_2026_HTML, RATES_PAGE_HTML_WITHOUT_TABLES]) {
-      expect(extractPdfLink(html, 'D')).toBeNull();
-      expect(extractPdfLink(html, 'E')).toBeNull();
-    }
   });
 });
 
@@ -333,7 +317,7 @@ describe('IGCP announcement lookup on the news listing', () => {
     const backfill = await findAnnouncementUrls(['2025-12-01', '2026-10-01', '2026-11-01'], fetch as unknown as typeof globalThis.fetch);
     expect(backfill.found.get('2025-12-01')).toMatch(/-em-dezembro-de-2025$/u);
     expect(backfill.found.get('2026-10-01')).toBe(OCTOBER_2026_URL);
-    expect((fetch.mock.calls as [string][]).map(([url]) => url)).toEqual([buildAnnouncementListingUrl(0), buildAnnouncementListingUrl(1)]);
+    expect(fetchedUrls(fetch)).toEqual([buildAnnouncementListingUrl(0), buildAnnouncementListingUrl(1)]);
   });
 
   it('never throws when the listing cannot be read, and says so', async () => {
@@ -371,40 +355,98 @@ describe('Série F HTML extraction', () => {
   });
 });
 
-describe('Séries C/D/E base-rate derivation', () => {
-  it("holds C/D/E's caps exactly 1.00pp above Série F's, which is what makes the offset exact when capped", () => {
+describe('Séries D/E base-rate derivation', () => {
+  it("holds D/E's caps exactly 1.00pp above Série F's, which is what makes the offset exact when capped", () => {
     // min(x, 250) + 100 === min(x + 100, 350) only because the cap gap equals the formula gap.
     expect(assertCapOffsetIdentity()).toEqual({ ok: true });
     expect(CERTIFICADO_AFORRO_SERIES_CONSTANTS['CA-SERIE-F']?.capBps).toBe(250);
-    for (const symbol of ['CA-SERIE-C', 'CA-SERIE-D', 'CA-SERIE-E']) {
+    for (const symbol of ['CA-SERIE-D', 'CA-SERIE-E']) {
       expect(CERTIFICADO_AFORRO_SERIES_CONSTANTS[symbol]?.capBps).toBe(350);
     }
   });
 });
 
-describe('D/E cross-check', () => {
-  it("accepts the real Série E table against the derived C/D/E base, landing on E's documented brackets", () => {
-    // E's schedule is +0.5pp (yr 2-5) and +1.0pp (yr 6-10). Against the 3.474% derived base the
-    // two published rates resolve to exactly those two brackets.
-    expect(4474 - 3474).toBe(1000); // +1.00pp -> year 6-10
-    expect(3974 - 3474).toBe(500); //  +0.50pp -> year 2-5
-    expect(crossCheckGrossRates([4474, 3974], 3474).ok).toBe(true);
+describe("IGCP's Euribor figures", () => {
+  it('reads E3 for every month of the real endpoint, rounded to the third decimal of the percentage', () => {
+    const figures = parseEuriborPage(EURIBOR_JSON_2026_11_30).figures;
+
+    expect(Object.fromEntries(figures)).toEqual({
+      '2026-03-01': 2012,
+      '2026-04-01': 2138,
+      '2026-05-01': 2195,
+      '2026-06-01': 2215,
+      '2026-07-01': 2356,
+      '2026-08-01': 2474, // 0.024741
+      '2026-09-01': 2518, // 0.025179
+      '2026-10-01': 2634, // 0.026335: a half rounds up
+      '2026-11-01': 2646, // 0.026464
+      '2026-12-01': 2804, // 0.028037
+    });
   });
 
-  it('accepts a zero premium (a first-year cohort)', () => {
-    expect(crossCheckGrossRates([3474], 3474).ok).toBe(true);
+  it('rounds exactly, half away from zero, and refuses anything but a plain decimal', () => {
+    expect(euriborFractionToTenthBps('0.0250049')).toBe(2500);
+    expect(euriborFractionToTenthBps('0.0250050')).toBe(2501);
+    expect(euriborFractionToTenthBps('0.03')).toBe(3000);
+    expect(euriborFractionToTenthBps('-0.005455')).toBe(-546);
+    expect(euriborFractionToTenthBps('-0.000004')).toBe(0);
+    for (const value of ['', 'abc', '2,474', '0.02e1', '.025']) expect(euriborFractionToTenthBps(value)).toBeNull();
   });
 
-  it('rejects a rate below the base rate, an implausible premium, or a non-0.25pp step', () => {
-    expect(crossCheckGrossRates([3000], 3474).ok).toBe(false);
-    expect(crossCheckGrossRates([9474], 3474).ok).toBe(false);
-    expect(crossCheckGrossRates([4574], 3474).ok).toBe(false);
+  it("gives the rates IGCP announced for every month it covers, from each series' legal formula", () => {
+    // Série F as published in each month's announcement, and D/E as recorded in the reference
+    // data (F + 1.00pp), in whole bps: March to August uncapped, September on at the caps.
+    const announced: Record<string, { de: number; f: number }> = {
+      '2026-03-01': { de: 301, f: 201 },
+      '2026-04-01': { de: 314, f: 214 },
+      '2026-05-01': { de: 320, f: 220 },
+      '2026-06-01': { de: 322, f: 222 },
+      '2026-07-01': { de: 336, f: 236 },
+      '2026-08-01': { de: 347, f: 247 },
+      '2026-09-01': { de: 350, f: 250 },
+      '2026-10-01': { de: 350, f: 250 },
+      '2026-11-01': { de: 350, f: 250 },
+      '2026-12-01': { de: 350, f: 250 },
+    };
+
+    for (const [month, e3] of parseEuriborPage(EURIBOR_JSON_2026_11_30).figures) {
+      expect({
+        de: [tenthBpsToBps(expectedBaseRateTenthBps('CA-SERIE-D', e3)), tenthBpsToBps(expectedBaseRateTenthBps('CA-SERIE-E', e3))],
+        f: tenthBpsToBps(expectedBaseRateTenthBps('CA-SERIE-F', e3)),
+        month,
+      }).toEqual({ de: [announced[month]?.de, announced[month]?.de], f: announced[month]?.f, month });
+    }
   });
 
-  it('cannot by itself catch a whole-percentage-point offset error — hence the explicit derivation', () => {
-    // Documented limitation: 100bps is 4 x 0.25pp, so omitting the formula offset still "passes".
-    // This test pins that blind spot so nobody mistakes the cross-check for a formula guard.
-    expect(crossCheckGrossRates([4474, 3974], 2474).ok).toBe(true);
+  it('floors every series at 0%, after the 1.00pp margin for D and E', () => {
+    expect(expectedBaseRateTenthBps('CA-SERIE-F', -500)).toBe(0);
+    expect(expectedBaseRateTenthBps('CA-SERIE-D', -500)).toBe(500);
+    expect(expectedBaseRateTenthBps('CA-SERIE-E', -1500)).toBe(0);
+  });
+
+  it('throws on a non-empty list without one readable figure, but not on an empty list', () => {
+    const renamed = JSON.stringify({ data: [{ attributes: { field_e3_media: '0.026464', field_month: '2026-11-01' } }] });
+
+    expect(() => parseEuriborPage(renamed)).toThrow(/no readable figure/);
+    expect(parseEuriborPage('{"data":[]}').figures.size).toBe(0);
+  });
+
+  it('reads the next page link in either JSON:API form', () => {
+    const next = 'https://www.igcp.pt/pt/jsonapi/node/taxa_euribor?page%5Boffset%5D=50';
+
+    expect(parseEuriborPage(EURIBOR_JSON_2026_11_30).next).toBeUndefined();
+    expect(parseEuriborPage(euriborPage([['2026-11-01', '0.026464']], next)).next).toBe(next);
+    expect(parseEuriborPage(JSON.stringify({ data: [], links: { next } })).next).toBe(next);
+  });
+
+  it('leaves out a month listed twice with different figures, and throws on a body that is not the document', () => {
+    const document = JSON.parse(EURIBOR_JSON_2026_11_30) as { data: unknown[] };
+    const twice = JSON.stringify({ data: [...document.data, { attributes: { field_e3: '0.030000', field_month: '2026-11-01' } }] });
+
+    expect(parseEuriborPage(twice).figures.has('2026-11-01')).toBe(false);
+    expect(parseEuriborPage(twice).figures.get('2026-10-01')).toBe(2634);
+    expect(() => parseEuriborPage('<!DOCTYPE html><html></html>')).toThrow();
+    expect(() => parseEuriborPage('{"errors":[]}')).toThrow();
   });
 });
 
@@ -427,70 +469,286 @@ describe('rate upsert SQL', () => {
     expect(query.parameters[Number(rateParameter) - 1]).toBe(247);
   });
 
-  it('defaults the provenance to a real scrape', () => {
+  it('stamps the row as read from IGCP on insert and update', () => {
     const query = buildRateUpsertQuery(
       db,
       { baseRateBps: 247, effectiveMonth: '2026-08-01', financialAssetKey: 42 },
       new Date(Date.UTC(2026, 7, 6)),
     ).compile();
 
-    expect(query.parameters).toContain('IGCP_PDF_SCRAPE');
-  });
-
-  it('carries a caller-supplied provenance onto both insert and update', () => {
-    // The merge matters as much as the insert: a Série C row written before the
-    // label existed keeps its old, false `IGCP_PDF_SCRAPE` for as long as the
-    // update does not touch the column.
-    const query = buildRateUpsertQuery(
-      db,
-      { baseRateBps: 347, effectiveMonth: '2026-08-01', financialAssetKey: 43, source: 'IGCP_DERIVED_NO_SERIES_CROSSCHECK' },
-      new Date(Date.UTC(2026, 7, 6)),
-    ).compile();
-
-    expect(query.parameters).not.toContain('IGCP_PDF_SCRAPE');
-    expect(query.parameters.filter((parameter) => parameter === 'IGCP_DERIVED_NO_SERIES_CROSSCHECK')).toHaveLength(2);
+    expect(query.parameters.filter((parameter) => parameter === 'IGCP_PDF_SCRAPE')).toHaveLength(2);
   });
 });
 
 describe('handleCertificadoAforroRateSyncAutoJob', () => {
-  it('writes F, D, E and C when the page and both PDF cross-checks agree', async () => {
-    const { deps, upsert } = makeHarness();
+  // --- AGREEMENT: the scraped rate matches the formula on IGCP's E3. Written as before. ---
+  it("writes F, D and E when the scraped rate agrees with IGCP's Euribor figure", async () => {
+    const { deps, fetch, upsert } = makeHarness();
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
     expect(result.outcome).toBe('completed');
-    expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
-
-    // Série C is the only series with no published table to check
-    // against, so its rows say so. F/D/E are cross-checked and stay unlabelled.
-    const calls = upsert.mock.calls.map((c) => c[0] as { financialAssetKey: number; source?: string });
-    const sourced = calls.filter((c) => c.source !== undefined);
-    expect(sourced).toHaveLength(1);
-    expect(sourced[0]?.source).toBe('IGCP_DERIVED_NO_SERIES_CROSSCHECK');
-    // F stores the published Euribor-3M figure; C/D/E store it + the 1.00pp formula offset.
-    expect(writtenRates(upsert)).toEqual({
-      'CA-SERIE-C': SERIE_CDE_BPS,
-      'CA-SERIE-D': SERIE_CDE_BPS,
-      'CA-SERIE-E': SERIE_CDE_BPS,
-      'CA-SERIE-F': SERIE_F_BPS,
-    });
+    expect(result.euriborChecks).toEqual(ALL_AGREED);
+    expect(result.written).toEqual(WRITTEN_SERIES);
+    // F stores the published figure; D/E store it + the 1.00pp formula offset.
+    expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': SERIE_DE_BPS, 'CA-SERIE-E': SERIE_DE_BPS, 'CA-SERIE-F': SERIE_F_BPS });
     for (const call of upsert.mock.calls) {
       expect(call[0]).toMatchObject({ effectiveMonth: '2026-08-01' });
     }
+    expect(fetchedUrls(fetch).filter((url) => url === IGCP_EURIBOR_URL)).toHaveLength(1);
     expect(sentry.captureException).not.toHaveBeenCalled();
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+    expect(euriborWarnings()).toEqual([]);
+  });
+
+  it('never writes Série C, whose rate IGCP does not publish', async () => {
+    const { deps, upsert } = makeHarness();
+
+    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+    expect(result.written).not.toContain('CA-SERIE-C');
+    expect(writtenRates(upsert)).not.toHaveProperty('CA-SERIE-C');
+  });
+
+  it("agrees at the caps: November 2026's 2,500% against an E3 of 2.6464%", async () => {
+    const { deps, upsert } = makeHarness({ html: NOVEMBER_2026_HTML });
+
+    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: () => new Date(Date.UTC(2026, 10, 17)) });
+
+    expect(result.euriborChecks).toEqual(ALL_AGREED);
+    expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
 
-  it('never writes Séries C/D/E at Série F\'s raw published figure (the +1.00pp offset bug)', async () => {
-    const { deps, upsert } = makeHarness();
+  // --- DISAGREEMENT: evidence the scrape is wrong, so nothing of it is written, and it alerts. ---
+  it.each([
+    ['a page that reads 1pp low', { html: announcementHtml('agosto', 2026, '1,474%') }],
+    ['an E3 1pp below the page', { euriborResponse: () => htmlResponse(euriborJsonWith('2026-08-01', '0.014741')) }],
+  ])('writes nothing and alerts once per series for %s', async (_label, options) => {
+    const { deps, upsert } = makeHarness(options);
+
+    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+    expect(result.outcome).toBe('completed');
+    expect(result.euriborChecks).toEqual({ 'CA-SERIE-D': 'disagreed', 'CA-SERIE-E': 'disagreed', 'CA-SERIE-F': 'disagreed' });
+    expect(result.written).toEqual([]);
+    expect(upsert).not.toHaveBeenCalled();
+    expect(sentryMessages().map(({ tags }) => tags)).toEqual(
+      WRITTEN_SERIES.map((series) => ({ job: 'certificado-aforro-rate-sync', series, stage: 'cross-check-mismatch' })),
+    );
+    // One issue per series and month, folding the daily runs that re-read the same figure.
+    expect(sentryMessages().map(({ fingerprint, level }) => ({ fingerprint, level }))).toEqual(
+      WRITTEN_SERIES.map((series) => ({ fingerprint: ['certificado-aforro-rate-sync', 'cross-check-mismatch', series, '2026-08-01'], level: 'warning' })),
+    );
+  });
+
+  it('names the row an earlier unchecked run stored for the month, and leaves it alone', async () => {
+    const { deps, upsert } = makeHarness({
+      html: announcementHtml('agosto', 2026, '1,474%'),
+      storedRows: {
+        'CA-SERIE-D 2026-08-01': { baseRateBps: 347, source: 'MANUAL_OVERRIDE' },
+        'CA-SERIE-F 2026-08-01': { baseRateBps: 250, source: 'IGCP_PDF_SCRAPE' },
+      },
+    });
 
     await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
-    for (const [symbol, rate] of Object.entries(writtenRates(upsert))) {
-      if (symbol === 'CA-SERIE-F') continue;
-      expect(rate).not.toBe(SERIE_F_BPS);
-      expect(rate - SERIE_F_BPS).toBe(100);
-    }
+    expect(upsert).not.toHaveBeenCalled();
+    const bySeries = new Map(
+      (sentry.captureMessage.mock.calls as [string, { extra: Record<string, unknown>; tags: Record<string, string> }][]).map(
+        ([message, { extra, tags }]) => [tags['series'], { extra, message }],
+      ),
+    );
+    expect(bySeries.get('CA-SERIE-F')?.message).toMatch(/250bps row already stored for 2026-08-01 was written without this check/u);
+    expect(bySeries.get('CA-SERIE-F')?.extra).toMatchObject({ storedRateBps: 250, storedSource: 'IGCP_PDF_SCRAPE' });
+    // A hand-entered row is not the sync's, so the alert does not call it unchecked.
+    expect(bySeries.get('CA-SERIE-D')?.message).not.toMatch(/already stored/u);
+    expect(bySeries.get('CA-SERIE-D')?.extra).toMatchObject({ storedRateBps: 347, storedSource: 'MANUAL_OVERRIDE' });
+    expect(bySeries.get('CA-SERIE-E')?.extra).toMatchObject({ storedRateBps: undefined });
+  });
+
+  it('withholds D and E alone when only their derivation is wrong: a negative E3 that F floors at 0%', async () => {
+    // F publishes max(E3, 0) = 0.000%, so F's figure + 1.00pp is 1.00%, while D/E's legal base is
+    // max(E3 + 1.00, 0) = 0.50%. Writing 100bps would overstate every D/E lot.
+    const { deps, upsert } = makeHarness({
+      euriborResponse: () => htmlResponse(euriborJsonWith('2026-08-01', '-0.005000')),
+      html: announcementHtml('agosto', 2026, '0,000%'),
+    });
+
+    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+    expect(result.euriborChecks).toEqual({ 'CA-SERIE-D': 'disagreed', 'CA-SERIE-E': 'disagreed', 'CA-SERIE-F': 'agreed' });
+    expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-F': 0 });
+    expect(sentryMessages().map(({ tags }) => tags?.['series'])).toEqual(['CA-SERIE-D', 'CA-SERIE-E']);
+  });
+
+  it('agrees within the last published digit, and not beyond it', async () => {
+    const within = makeHarness({ html: announcementHtml('agosto', 2026, '2,475%') });
+    const beyond = makeHarness({ html: announcementHtml('agosto', 2026, '2,476%') });
+
+    const agreed = await handleCertificadoAforroRateSyncAutoJob(JOB, within.deps);
+    const disagreed = await handleCertificadoAforroRateSyncAutoJob(JOB, beyond.deps);
+
+    expect(agreed.euriborChecks['CA-SERIE-F']).toBe('agreed');
+    expect(disagreed.euriborChecks['CA-SERIE-F']).toBe('disagreed');
+  });
+
+  // --- UNAVAILABLE: the check could not run. Not evidence about the rate: written as before the
+  // check existed, with one warning for the run. ---
+  describe.each([
+    ['answers an error', () => serverErrorResponse()],
+    ['cannot be reached', () => { throw new TypeError('fetch failed'); }],
+    ['answers something other than its JSON', () => htmlResponse('<!DOCTYPE html><html><body>Manutenção</body></html>')],
+    ['lists items without one readable figure', () => htmlResponse(JSON.stringify({ data: [{ attributes: { field_e3: '2,6464%', field_month: '2026-11-01' } }] }))],
+  ])('when the Euribor endpoint %s', (_label, euriborResponse) => {
+    it('writes every month unchecked and warns once for the run', async () => {
+      const { deps, fetch, upsert } = makeHarness({
+        euriborResponse,
+        pages: { [NOVEMBER_2026_URL]: NOVEMBER_2026_HTML, [OCTOBER_2026_URL]: OCTOBER_2026_ANNOUNCEMENT_HTML },
+        syncedMonths: monthsFrom('2025-11-01', BACKFILL_MONTHS).filter((month) => month !== '2026-10-01'),
+      });
+
+      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: () => new Date(Date.UTC(2026, 10, 30)) });
+
+      const unavailable = { 'CA-SERIE-D': 'unavailable', 'CA-SERIE-E': 'unavailable', 'CA-SERIE-F': 'unavailable' };
+      expect(result.euriborChecks).toEqual(unavailable);
+      expect(result.backfill.map(({ euriborChecks }) => euriborChecks)).toEqual([unavailable]);
+      expect(writtenRates(upsert, '2026-11-01')).toEqual({ 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
+      expect(writtenRates(upsert, '2026-10-01')).toEqual({ 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
+      expect(fetchedUrls(fetch).filter((url) => url === IGCP_EURIBOR_URL)).toHaveLength(1);
+      expect(euriborWarnings()).toHaveLength(1);
+      // One Sentry warning, fingerprinted so that daily runs fold into one issue.
+      expect(sentryMessages()).toEqual([
+        expect.objectContaining({ fingerprint: ['certificado-aforro-rate-sync', 'euribor-unavailable'], level: 'warning' }),
+      ]);
+      expect(sentry.captureException).not.toHaveBeenCalled();
+    });
+  });
+
+  // --- NO FIGURE: the endpoint starts at March 2026. Earlier months are written as before. ---
+  it('writes a month the endpoint has no figure for, with one warning', async () => {
+    const { deps, upsert } = makeHarness({ html: announcementHtml('fevereiro', 2026, '2,047%') });
+
+    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: () => new Date(Date.UTC(2026, 1, 6)) });
+
+    expect(result.euriborChecks).toEqual({ 'CA-SERIE-D': 'no-figure', 'CA-SERIE-E': 'no-figure', 'CA-SERIE-F': 'no-figure' });
+    expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': 305, 'CA-SERIE-E': 305, 'CA-SERIE-F': 205 });
+    expect(euriborWarnings()).toEqual([expect.objectContaining({ months: ['2026-02-01'] })]);
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
+  it('warns once for every month of a run the endpoint does not cover, and checks the ones it does', async () => {
+    const BEFORE_MARCH = ['2026-01-01', '2026-02-01'];
+    const { deps, upsert } = makeHarness({
+      pages: {
+        [buildAnnouncementUrl(new Date(Date.UTC(2026, 0, 1)))]: announcementHtml('janeiro', 2026, '2,027%'),
+        [buildAnnouncementUrl(new Date(Date.UTC(2026, 1, 1)))]: announcementHtml('fevereiro', 2026, '2,047%'),
+        [NOVEMBER_2026_URL]: NOVEMBER_2026_HTML,
+      },
+      syncedMonths: monthsFrom('2025-11-01', BACKFILL_MONTHS).filter((month) => !BEFORE_MARCH.includes(month)),
+    });
+
+    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: () => new Date(Date.UTC(2026, 10, 30)) });
+
+    expect(result.euriborChecks).toEqual(ALL_AGREED);
+    expect(result.backfill.map(({ effectiveMonth, euriborChecks }) => [effectiveMonth, euriborChecks['CA-SERIE-F']])).toEqual([
+      ['2026-01-01', 'no-figure'],
+      ['2026-02-01', 'no-figure'],
+    ]);
+    expect(writtenRates(upsert, '2026-01-01')).toEqual({ 'CA-SERIE-D': 303, 'CA-SERIE-E': 303, 'CA-SERIE-F': 203 });
+    expect(euriborWarnings()).toEqual([expect.objectContaining({ months: BEFORE_MARCH })]);
+    expect(sentry.captureMessage).not.toHaveBeenCalled();
+  });
+
+  describe('when a month from March 2026 on still has no Euribor figure', () => {
+    const january2027 = (day: number) => () => new Date(Date.UTC(2027, 0, day, 5));
+    const missingJanuary = () => makeHarness({ html: announcementHtml('janeiro', 2027, '2,500%') });
+
+    it('only logs before the overdue day: IGCP may not have posted it yet', async () => {
+      const { deps, upsert } = missingJanuary();
+
+      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: january2027(ANNOUNCEMENT_OVERDUE_DAY - 1) });
+
+      expect(result.euriborChecks['CA-SERIE-F']).toBe('no-figure');
+      expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
+      expect(euriborWarnings()).toEqual([expect.objectContaining({ months: ['2027-01-01'] })]);
+      expect(sentry.captureMessage).not.toHaveBeenCalled();
+    });
+
+    it('raises one Sentry warning for the month from the overdue day on, however many runs see it', async () => {
+      const { deps } = missingJanuary();
+
+      await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: january2027(ANNOUNCEMENT_OVERDUE_DAY) });
+      await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: january2027(ANNOUNCEMENT_OVERDUE_DAY + 5) });
+
+      expect(sentryMessages().map(({ fingerprint, level }) => ({ fingerprint, level }))).toEqual([
+        { fingerprint: ['certificado-aforro-rate-sync', 'euribor-no-figure', '2027-01-01'], level: 'warning' },
+        { fingerprint: ['certificado-aforro-rate-sync', 'euribor-no-figure', '2027-01-01'], level: 'warning' },
+      ]);
+    });
+  });
+
+  describe("across the Euribor endpoint's pages", () => {
+    const PAGE_2 = 'https://www.igcp.pt/pt/jsonapi/node/taxa_euribor?page%5Boffset%5D=50';
+    const PAGE_3 = 'https://www.igcp.pt/pt/jsonapi/node/taxa_euribor?page%5Boffset%5D=100';
+    const PAGE_4 = 'https://www.igcp.pt/pt/jsonapi/node/taxa_euribor?page%5Boffset%5D=150';
+
+    it("follows the next link to the month's figure", async () => {
+      const { deps, fetch } = makeHarness({
+        euriborPages: { [PAGE_2]: euriborPage([['2026-08-01', '0.024741']]) },
+        euriborResponse: () => htmlResponse(euriborPage([['2026-09-01', '0.025179']], PAGE_2)),
+      });
+
+      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+      expect(result.euriborChecks).toEqual(ALL_AGREED);
+      expect(fetchedUrls(fetch).filter((url) => url.includes('jsonapi'))).toEqual([IGCP_EURIBOR_URL, PAGE_2]);
+      expect(sentry.captureMessage).not.toHaveBeenCalled();
+    });
+
+    it('stops reading once the months it needs are found', async () => {
+      const { deps, fetch } = makeHarness({ euriborResponse: () => htmlResponse(euriborPage([['2026-08-01', '0.024741']], PAGE_2)) });
+
+      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+      expect(result.euriborChecks).toEqual(ALL_AGREED);
+      expect(fetchedUrls(fetch)).not.toContain(PAGE_2);
+    });
+
+    it('counts a month still beyond the pages it follows as unavailable, not as missing', async () => {
+      const { deps, fetch, upsert } = makeHarness({
+        euriborPages: {
+          [PAGE_2]: euriborPage([['2026-10-01', '0.026335']], PAGE_3),
+          [PAGE_3]: euriborPage([['2026-09-01', '0.025179']], PAGE_4),
+        },
+        euriborResponse: () => htmlResponse(euriborPage([['2026-11-01', '0.026464']], PAGE_2)),
+      });
+
+      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+      expect(result.euriborChecks).toEqual({ 'CA-SERIE-D': 'unavailable', 'CA-SERIE-E': 'unavailable', 'CA-SERIE-F': 'unavailable' });
+      expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': SERIE_DE_BPS, 'CA-SERIE-E': SERIE_DE_BPS, 'CA-SERIE-F': SERIE_F_BPS });
+      expect(fetchedUrls(fetch)).not.toContain(PAGE_4);
+      expect(sentryMessages()).toEqual([expect.objectContaining({ fingerprint: ['certificado-aforro-rate-sync', 'euribor-unavailable'] })]);
+    });
+
+    it('never follows a next link off IGCP', async () => {
+      const elsewhere = 'https://example.test/jsonapi/node/taxa_euribor?page%5Boffset%5D=50';
+      const { deps, fetch } = makeHarness({ euriborResponse: () => htmlResponse(euriborPage([['2026-11-01', '0.026464']], elsewhere)) });
+
+      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+      expect(result.euriborChecks['CA-SERIE-F']).toBe('unavailable');
+      expect(fetchedUrls(fetch)).not.toContain(elsewhere);
+    });
+  });
+
+  it('does not read the Euribor figures when no month reaches the check', async () => {
+    const { deps, fetch } = makeHarness({ pageResponse: notFoundResponse });
+
+    await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
+
+    expect(fetchedUrls(fetch)).not.toContain(IGCP_EURIBOR_URL);
   });
 
   it('treats a 404 before the overdue day as not-yet-published: no writes, no Sentry noise', async () => {
@@ -498,20 +756,18 @@ describe('handleCertificadoAforroRateSyncAutoJob', () => {
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
-    expect(result).toEqual({ backfill: [], crossChecks: {}, outcome: 'not-published', written: [] });
+    expect(result).toEqual({ backfill: [], euriborChecks: {}, outcome: 'not-published', written: [] });
     expect(upsert).not.toHaveBeenCalled();
     expect(sentry.captureException).not.toHaveBeenCalled();
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
 
   it('alerts and writes nothing when the page fetch fails for any other reason', async () => {
-    const { deps, upsert } = makeHarness({
-      pageResponse: () => ({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)), ok: false, status: 503, text: () => Promise.resolve('') }),
-    });
+    const { deps, upsert } = makeHarness({ pageResponse: serverErrorResponse });
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
-    expect(result).toEqual({ backfill: [], crossChecks: {}, outcome: 'fetch-failed', written: [] });
+    expect(result).toEqual({ backfill: [], euriborChecks: {}, outcome: 'fetch-failed', written: [] });
     expect(upsert).not.toHaveBeenCalled();
     expect(sentry.captureException).toHaveBeenCalledWith(
       expect.anything(),
@@ -535,8 +791,7 @@ describe('handleCertificadoAforroRateSyncAutoJob', () => {
   });
 
   // Série F's sanity ceiling is its own 2.50% legal cap, not a generic band — IGCP's published
-  // figure is already clamped to it, so anything above means we parsed the wrong number. This
-  // matters because F is the only series with no independent cross-check of its own.
+  // figure is already clamped to it, so anything above means we parsed the wrong number.
   it.each([
     ['a wildly misplaced decimal', '24,740%'],
     ['a figure just above Série F\'s 2.50% cap', '2,600%'],
@@ -555,189 +810,13 @@ describe('handleCertificadoAforroRateSyncAutoJob', () => {
     );
   });
 
-  it("still derives C/D/E correctly when Série F's figure is pinned at F's 2.50% cap", async () => {
-    // Euribor 3M >= 2.50% => F publishes its capped 2,500%. C/D/E's true capped base is
-    // min(Euribor + 100bps, 350bps) = 350bps, which is exactly 250 + 100 — the caps differ by the
-    // same 100bps as the formulas, so no special-casing is needed.
-    const { deps, upsert } = makeHarness({
-      html: 'Série F, em agosto de 2026 foi fixada em 2,500%',
-      ocrAnswer: (series) => JSON.stringify({ grossRatesPercent: series === 'D' ? [4.5] : [4.5, 4], uncertain: false }),
-    });
-
-    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-    expect(result.outcome).toBe('completed');
-    expect(writtenRates(upsert)).toEqual({
-      'CA-SERIE-C': 350,
-      'CA-SERIE-D': 350,
-      'CA-SERIE-E': 350,
-      'CA-SERIE-F': 250,
-    });
-    expect(sentry.captureMessage).not.toHaveBeenCalled();
-  });
-
-  // --- cross-check UNAVAILABLE: the safety net didn't run, which is not evidence against the
-  // arithmetically-derived rate. C/D/E are still written, with a distinct Sentry stage. ---
-  describe.each([
-    ['an UNCERTAIN OCR response', () => JSON.stringify({ grossRatesPercent: [], uncertain: true })],
-    ['a bare UNCERTAIN string (schema-less refusal)', () => 'UNCERTAIN'],
-    ['a non-numeric OCR answer', () => JSON.stringify({ grossRatesPercent: ['4,474%'], uncertain: false })],
-    ['no answer at all', () => ''],
-  ])('when the cross-check cannot run because of %s', (_label, ocrAnswer) => {
-    it('still writes the derived C/D/E rate, but alerts that it went unverified', async () => {
-      const { deps, upsert } = makeHarness({ ocrAnswer });
-
-      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-      expect(result.crossChecks).toEqual({ D: 'unavailable', E: 'unavailable' });
-      expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
-      expect(writtenRates(upsert)).toEqual({
-        'CA-SERIE-C': SERIE_CDE_BPS,
-        'CA-SERIE-D': SERIE_CDE_BPS,
-        'CA-SERIE-E': SERIE_CDE_BPS,
-        'CA-SERIE-F': SERIE_F_BPS,
-      });
-      // One alert per series whose safety net didn't run, tagged so alert routing can tell this
-      // apart from a genuine disagreement.
-      expect(sentry.captureException).toHaveBeenCalledTimes(2);
-      expect(sentry.captureException).toHaveBeenCalledWith(
-        expect.anything(),
-        { tags: { job: 'certificado-aforro-rate-sync', series: 'CA-SERIE-D', stage: 'cross-check-unavailable' } },
-      );
-      expect(sentry.captureMessage).not.toHaveBeenCalled();
-    });
-  });
-
-  it('still writes C/D/E, and alerts, when a linked PDF fails for a reason other than being gone', async () => {
-    const { deps } = makeHarness({
-      pdfResponse: () => ({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)), ok: false, status: 503, text: () => Promise.resolve('') }),
-    });
-
-    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-    expect(result.crossChecks).toEqual({ D: 'unavailable', E: 'unavailable' });
-    expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
-    expect(sentry.captureException).toHaveBeenCalledTimes(2);
-  });
-
-  // --- cross-check SOURCE MISSING: IGCP no longer publishes the table (true since September 2026).
-  // That is the publisher's choice, not a fault of ours, so it is a warning in the log and never a
-  // daily Sentry error; the rates themselves still come from the official page. ---
-  describe('when IGCP publishes no table to cross-check against', () => {
-    const NOVEMBER_NOW = () => new Date(Date.UTC(2026, 10, 17));
-
-    it('writes every series from the official page and only warns, once per series', async () => {
-      const { deps, upsert } = makeHarness({ html: NOVEMBER_2026_HTML });
-
-      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: NOVEMBER_NOW });
-
-      expect(result.outcome).toBe('completed');
-      expect(result.crossChecks).toEqual({ D: 'source-missing', E: 'source-missing' });
-      expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
-      expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-C': 350, 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
-      expect(warnedSeries()).toEqual(['CA-SERIE-D', 'CA-SERIE-E']);
-      expect(sentry.captureException).not.toHaveBeenCalled();
-      expect(sentry.captureMessage).not.toHaveBeenCalled();
-    });
-
-    it('treats a linked PDF that answers 404 as missing, not as an error', async () => {
-      const { deps, upsert } = makeHarness({ pdfResponse: notFoundResponse });
-
-      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-      expect(result.crossChecks).toEqual({ D: 'source-missing', E: 'source-missing' });
-      expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
-      expect(writtenRates(upsert)['CA-SERIE-D']).toBe(SERIE_CDE_BPS);
-      expect(warnedSeries()).toEqual(['CA-SERIE-D', 'CA-SERIE-E']);
-      expect(sentry.captureException).not.toHaveBeenCalled();
-      expect(sentry.captureMessage).not.toHaveBeenCalled();
-    });
-
-    it('still writes every series when the rates page itself cannot be read', async () => {
-      const { deps } = makeHarness({
-        html: NOVEMBER_2026_HTML,
-        ratesPageResponse: () => ({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)), ok: false, status: 503, text: () => Promise.resolve('') }),
-      });
-
-      const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: NOVEMBER_NOW });
-
-      expect(result.crossChecks).toEqual({ D: 'source-missing', E: 'source-missing' });
-      expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
-      expect(sentry.captureException).not.toHaveBeenCalled();
-      expect(sentry.captureMessage).not.toHaveBeenCalled();
-    });
-  });
-
-  it('cross-checks against the tables the official rates page links when the announcement links none', async () => {
-    const { deps, fetch } = makeHarness({
-      html: '<p>A taxa de juro bruta para novas subscrições de Certificados de Aforro, Série F, em agosto de 2026 foi fixada em 2,474%.</p>',
-      ratesPageResponse: () => htmlResponse(RATES_PAGE_HTML_WITH_TABLES),
-    });
-
-    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-    expect(result.crossChecks).toEqual({ D: 'passed', E: 'passed' });
-    const fetched = (fetch.mock.calls as [string][]).map(([url]) => url);
-    expect(fetched).toContain('https://www.igcp.pt/sites/default/files/2026-12/Taxa_Anual_D%2BPP_1.pdf');
-    expect(fetched).toContain('https://www.igcp.pt/sites/default/files/2026-12/Taxa_Anual_E%2BPP_1.pdf');
-    // One read of the rates page serves both series.
-    expect(fetched.filter((url) => url === IGCP_RATES_PAGE_URL)).toHaveLength(1);
-    expect(sentry.captureException).not.toHaveBeenCalled();
-  });
-
-  it('does not read the rates page when the announcement links both tables', async () => {
-    const { deps, fetch } = makeHarness();
-
-    await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-    expect((fetch.mock.calls as [string][]).map(([url]) => url)).not.toContain(IGCP_RATES_PAGE_URL);
-  });
-
-  // --- cross-check DISAGREED: real evidence the derivation may be wrong, so withhold. ---
-  it('does not write D or C when D\'s table genuinely disagrees with the derived base rate', async () => {
-    const { deps, upsert } = makeHarness({
-      ocrAnswer: (series) =>
-        JSON.stringify({ grossRatesPercent: series === 'D' ? [4.512] : REAL_GROSS_RATES.E, uncertain: false }),
-    });
-
-    const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
-
-    expect(result.crossChecks).toEqual({ D: 'disagreed', E: 'passed' });
-    expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-E']);
-    expect(upsert).toHaveBeenCalledTimes(2);
-    expect(sentry.captureMessage).toHaveBeenCalledWith(
-      expect.stringContaining('cross-check disagreed for CA-SERIE-D'),
-      expect.objectContaining({
-        tags: { job: 'certificado-aforro-rate-sync', series: 'CA-SERIE-D', stage: 'cross-check-mismatch' },
-      }),
-    );
-  });
-
-  it('withholds Série C only when Série D disagreed, never merely because D was unavailable', async () => {
-    const disagreed = makeHarness({
-      ocrAnswer: (series) =>
-        JSON.stringify({ grossRatesPercent: series === 'D' ? [4.512] : REAL_GROSS_RATES.E, uncertain: false }),
-    });
-    const unavailable = makeHarness({
-      ocrAnswer: (series) =>
-        series === 'D' ? 'UNCERTAIN' : JSON.stringify({ grossRatesPercent: REAL_GROSS_RATES.E, uncertain: false }),
-    });
-
-    const whenDisagreed = await handleCertificadoAforroRateSyncAutoJob(JOB, disagreed.deps);
-    const whenUnavailable = await handleCertificadoAforroRateSyncAutoJob(JOB, unavailable.deps);
-
-    expect(whenDisagreed.written).not.toContain('CA-SERIE-C');
-    expect(whenUnavailable.written).toContain('CA-SERIE-C');
-    expect(whenUnavailable.written).toContain('CA-SERIE-D');
-  });
-
   it('alerts instead of writing when a series has no FinancialAsset row', async () => {
     const { deps, upsert } = makeHarness({ missingAssets: ['CA-SERIE-E'] });
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
-    expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-C']);
-    expect(upsert).toHaveBeenCalledTimes(3);
+    expect(result.written).toEqual(['CA-SERIE-F', 'CA-SERIE-D']);
+    expect(upsert).toHaveBeenCalledTimes(2);
     expect(sentry.captureMessage).toHaveBeenCalledWith(
       expect.stringContaining('FinancialAsset row missing for CA-SERIE-E'),
       expect.objectContaining({
@@ -752,7 +831,7 @@ describe('handleCertificadoAforroRateSyncAutoJob', () => {
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
-    expect(result.written).toEqual(['CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C']);
+    expect(result.written).toEqual(['CA-SERIE-D', 'CA-SERIE-E']);
     expect(sentry.captureException).toHaveBeenCalledTimes(1);
   });
 });
@@ -771,27 +850,17 @@ describe('months that never synced, and announcements that cannot be found', () 
 
     expect(result.outcome).toBe('completed');
     expect(result.backfill).toEqual([
-      {
-        crossChecks: { D: 'source-missing', E: 'source-missing' },
-        effectiveMonth: '2026-10-01',
-        outcome: 'completed',
-        written: ['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-C'],
-      },
+      { effectiveMonth: '2026-10-01', euriborChecks: ALL_AGREED, outcome: 'completed', written: WRITTEN_SERIES },
     ]);
-    expect(writtenRates(upsert, '2026-10-01')).toEqual({
-      'CA-SERIE-C': 350,
-      'CA-SERIE-D': 350,
-      'CA-SERIE-E': 350,
-      'CA-SERIE-F': 250,
-    });
-    const fetched = (fetch.mock.calls as [string][]).map(([url]) => url);
+    expect(writtenRates(upsert, '2026-10-01')).toEqual({ 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
+    const fetched = fetchedUrls(fetch);
     expect(fetched).toContain(OCTOBER_2026_URL);
     expect(fetched).not.toContain(buildAnnouncementUrl(new Date(Date.UTC(2026, 9, 1))));
     // The current month goes first, so a long backfill can never cost it.
     expect(fetched.indexOf(NOVEMBER_2026_URL)).toBeLessThan(fetched.indexOf(OCTOBER_2026_URL));
     expect((upsert.mock.calls[0]?.[0] as { effectiveMonth: string }).effectiveMonth).toBe('2026-11-01');
-    // One read of the rates page serves every month of the run.
-    expect(fetched.filter((url) => url === IGCP_RATES_PAGE_URL)).toHaveLength(1);
+    // One read of the Euribor figures serves every month of the run.
+    expect(fetched.filter((url) => url === IGCP_EURIBOR_URL)).toHaveLength(1);
     expect(sentry.captureException).not.toHaveBeenCalled();
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
@@ -807,7 +876,7 @@ describe('months that never synced, and announcements that cannot be found', () 
     const synced = makeHarness({ pages: { [NOVEMBER_2026_URL]: NOVEMBER_2026_HTML } });
     const steady = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...synced.deps, now: NOVEMBER_30 });
     expect(steady.backfill).toEqual([]);
-    expect(writtenRates(synced.upsert)).toEqual({ 'CA-SERIE-C': 350, 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
+    expect(writtenRates(synced.upsert)).toEqual({ 'CA-SERIE-D': 350, 'CA-SERIE-E': 350, 'CA-SERIE-F': 250 });
   });
 
   it("never reads a page for another month as this month's, though its body names this month", async () => {
@@ -820,7 +889,7 @@ describe('months that never synced, and announcements that cannot be found', () 
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: NOVEMBER_30 });
 
-    expect(result.backfill).toEqual([{ crossChecks: {}, effectiveMonth: '2025-11-01', outcome: 'parse-failed', written: [] }]);
+    expect(result.backfill).toEqual([{ effectiveMonth: '2025-11-01', euriborChecks: {}, outcome: 'parse-failed', written: [] }]);
     expect(writtenRates(upsert, '2025-11-01')).toEqual({});
     expect(sentry.captureMessage).toHaveBeenCalledWith(
       expect.stringContaining('names another month'),
@@ -856,7 +925,7 @@ describe('months that never synced, and announcements that cannot be found', () 
   });
 
   it('falls back to the built address when the listing cannot be read', async () => {
-    const { deps, upsert } = makeHarness({ listingResponse: () => ({ ok: false, status: 503, text: () => Promise.resolve('') }) });
+    const { deps, upsert } = makeHarness({ listingResponse: serverErrorResponse });
 
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, deps);
 
@@ -867,7 +936,6 @@ describe('months that never synced, and announcements that cannot be found', () 
   describe(`when the month's announcement is still missing on day ${ANNOUNCEMENT_OVERDUE_DAY}`, () => {
     const december = (day: number) => () => new Date(Date.UTC(2026, 11, day, 5));
     const missingDecember = () => makeHarness({ pageResponse: notFoundResponse });
-    const reports = () => (sentry.captureMessage.mock.calls as [string, { fingerprint?: string[]; level?: string }][]).map(([, context]) => context);
 
     it('stays quiet before that day', async () => {
       const { deps } = missingDecember();
@@ -886,12 +954,12 @@ describe('months that never synced, and announcements that cannot be found', () 
 
       expect(first.outcome).toBe('announcement-missing');
       expect(upsert).not.toHaveBeenCalled();
-      expect(reports()).toHaveLength(2);
+      expect(sentryMessages()).toHaveLength(2);
       // Same fingerprint every day: Sentry folds the runs into one issue for the month.
-      expect(new Set(reports().map(({ fingerprint }) => JSON.stringify(fingerprint)))).toEqual(
+      expect(new Set(sentryMessages().map(({ fingerprint }) => JSON.stringify(fingerprint)))).toEqual(
         new Set([JSON.stringify(['certificado-aforro-rate-sync', 'announcement-missing', '2026-12-01'])]),
       );
-      expect(reports().every(({ level }) => level === 'warning')).toBe(true);
+      expect(sentryMessages().every(({ level }) => level === 'warning')).toBe(true);
     });
 
     it('reports an earlier month that never synced and cannot be found, under its own month', async () => {
@@ -904,8 +972,8 @@ describe('months that never synced, and announcements that cannot be found', () 
       const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: NOVEMBER_30 });
 
       expect(result.outcome).toBe('completed');
-      expect(result.backfill).toEqual([{ crossChecks: {}, effectiveMonth: '2026-09-01', outcome: 'announcement-missing', written: [] }]);
-      expect(reports().map(({ fingerprint }) => fingerprint?.at(-1))).toEqual(['2026-09-01']);
+      expect(result.backfill).toEqual([{ effectiveMonth: '2026-09-01', euriborChecks: {}, outcome: 'announcement-missing', written: [] }]);
+      expect(sentryMessages().map(({ fingerprint }) => fingerprint?.at(-1))).toEqual(['2026-09-01']);
     });
   });
 });

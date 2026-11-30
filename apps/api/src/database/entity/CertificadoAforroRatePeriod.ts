@@ -5,17 +5,18 @@ import { Base } from './BaseEntity';
 import { FinancialAsset } from './FinancialAsset';
 
 /**
- * Provenance of a rate-period row: scraped from IGCP's published monthly PDF,
+ * Provenance of a rate-period row: read from IGCP's monthly announcement
+ * (`IGCP_PDF_SCRAPE`, a name kept from when the series' PDF tables were read too),
  * derived without a series-specific cross-check, or hand-entered when the scrape
  * is unavailable/wrong.
  */
 export enum CertificadoAforroRateSource {
   /**
-   * Série C only. Every C/D/E rate is arithmetic on Série F's published
-   * figure, but D and E each have a published table that cross-checks the result
-   * and C has none — nothing IGCP publishes names Série C at all. So C rides D's
-   * gate, which validates D's table rather than C's, and the claim that C uses
-   * the C/D/E formula rests on the shared-formula inference alone.
+   * Série C only, on rows written before the sync stopped writing Série C (it now
+   * leaves C unprovisioned). Every C/D/E rate was arithmetic on Série F's published
+   * figure; D and E had published tables that cross-checked the result, and C had
+   * none — nothing IGCP publishes names Série C at all. So C rode D's gate, and the
+   * claim that C uses the C/D/E formula rested on the shared-formula inference alone.
    *
    * Labelling it keeps that limitation attached to the data. Stamping these rows
    * IGCP_PDF_SCRAPE would assert a C-specific scrape that never happened and make the
