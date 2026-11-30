@@ -136,6 +136,39 @@ in `FRAMES` in the script and a caption in each language. The 01 dark capture is
 The composed set is reviewed by the maintainer before it is uploaded to App Store Connect and the
 Play Console.
 
+### Upload the approved set
+
+Only after the maintainer approves the composed set, `apps/mobile/store-screenshots/upload.mjs`
+replaces the store images with it, in file-name order (01 … 08, 08b). Keys stay outside the
+repository; the script reads them from paths in the environment:
+
+```bash
+PLAY_SERVICE_ACCOUNT=<path to play-service-account.json> \
+  pnpm --filter @wondermoney/mobile store:upload play --in <scratch>/store-composed --dry-run
+
+ASC_KEY_PATH=<path to AuthKey_<id>.p8> ASC_KEY_ID=<id> ASC_ISSUER_ID=<issuer> \
+  pnpm --filter @wondermoney/mobile store:upload app-store --check
+# then, on a version in preparation:  … app-store --in <scratch>/store-composed --version 1.0.12
+```
+
+The key ID and issuer ID are the `ascApiKeyId` and `ascApiKeyIssuerId` of the release `eas.json`.
+`--locale <folder>` limits either store to some languages; `--dry-run` lists what would change.
+
+- **Google Play** opens an edit and, for each store listing whose language maps to a composed
+  folder (en → en-US, en-GB; pt-PT; es → es-ES, es-419; it → it-IT), deletes all phone
+  screenshots and the feature graphic and uploads the new ones. Tablet images, icons and texts
+  stay. Listings with no folder are reported and left alone, and the script never adds a
+  listing language: an Italian listing has to be added in the Play Console first. It then
+  validates and commits the edit. With managed publishing off, the change goes live after
+  Google's review.
+- **App Store** screenshots can change only on a version that is not in review or live
+  (PREPARE_FOR_SUBMISSION or a rejected state). `--check` lists the versions and their states.
+  The script never creates a version or cancels a review: upload once the next version exists
+  in App Store Connect. For each localization (en-US, en-GB, pt-PT, es-ES, es-MX, it) it
+  replaces the `APP_IPHONE_67` set (the 6.9" display, 1320×2868) and the
+  `APP_IPAD_PRO_3GEN_129` set (13" iPad) through the reserve, upload, commit flow, waits for
+  Apple to process each image and sets the order. Other display types stay.
+
 ## Done
 
 Every screen in `screens.md` is captured on each of the four platforms in both themes, or is
