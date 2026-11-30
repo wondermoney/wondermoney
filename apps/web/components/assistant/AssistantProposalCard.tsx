@@ -20,6 +20,7 @@ import {
   isDemoReadOnlyError,
 } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
+import { getCategoryDisplayName } from "@/lib/utils/categories";
 import { formatShortDateForLocale } from "@/lib/utils/formatDate";
 
 /** How many diff rows show before "Show all". A proposal can carry up to 100. */
@@ -67,6 +68,9 @@ export default function AssistantProposalCard({
   showSource = false,
 }: Props) {
   const t = useTranslations("assistant.proposals");
+  const tRoot = useTranslations();
+  // The API sends a system category as its key (`GYM_AND_SPORTS`): show it in the person's language.
+  const categoryName = (name: string) => getCategoryDisplayName(tRoot, name);
   const locale = useLocale();
   const apply = useApplyAssistantProposal();
   const reject = useRejectAssistantProposal();
@@ -104,7 +108,7 @@ export default function AssistantProposalCard({
 
   return (
     <section
-      aria-label={title(proposal, count, t)}
+      aria-label={title(proposal, count, t, categoryName)}
       className={cn(
         "border-border/70 bg-background rounded-lg border p-4",
         className,
@@ -113,7 +117,7 @@ export default function AssistantProposalCard({
     >
       <div className="space-y-1">
         <p className="text-foreground text-sm font-medium">
-          {title(proposal, count, t)}
+          {title(proposal, count, t, categoryName)}
         </p>
         <p className="text-muted-foreground text-xs leading-5">
           {showSource
@@ -144,7 +148,7 @@ export default function AssistantProposalCard({
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-muted-foreground line-through decoration-1">
-                  {valueLabel(change, "before", t)}
+                  {valueLabel(change, "before", t, categoryName)}
                 </span>
                 <ArrowRight
                   aria-label={t("changesTo")}
@@ -152,7 +156,7 @@ export default function AssistantProposalCard({
                   role="img"
                 />
                 <span className="text-foreground font-medium">
-                  {valueLabel(change, "after", t)}
+                  {valueLabel(change, "after", t, categoryName)}
                 </span>
               </div>
             </li>
@@ -230,14 +234,19 @@ export default function AssistantProposalCard({
 
 type Translate = ReturnType<typeof useTranslations>;
 
-function title(proposal: AssistantProposal, count: number, t: Translate) {
+function title(
+  proposal: AssistantProposal,
+  count: number,
+  t: Translate,
+  categoryName: (name: string) => string,
+) {
   switch (proposal.kind) {
     case "categorize_transactions": {
       const category = proposal.changes.find(
         (change) => typeof change.after === "string",
       )?.after;
       return typeof category === "string"
-        ? t("title.categorize", { category, count })
+        ? t("title.categorize", { category: categoryName(category), count })
         : t("title.categorizeGeneric", { count });
     }
     case "mark_transactions_reviewed":
@@ -251,11 +260,14 @@ function valueLabel(
   change: AssistantProposalChange,
   side: "before" | "after",
   t: Translate,
+  categoryName: (name: string) => string,
 ) {
   const value = change[side];
   switch (change.field) {
     case "category":
-      return typeof value === "string" && value ? value : t("uncategorized");
+      return typeof value === "string" && value
+        ? categoryName(value)
+        : t("uncategorized");
     case "reviewed":
       return value === true ? t("reviewed") : t("notReviewed");
     case "note":
