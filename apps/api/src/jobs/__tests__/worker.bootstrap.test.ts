@@ -437,8 +437,11 @@ describe('createWorker', () => {
     expect(scheduleMock).not.toHaveBeenCalledWith('email.monthly_story.coordinator', expect.anything(), expect.anything(), expect.anything());
   });
 
-  it('schedules the activation nudge where it is turned on, and removes it where it is off', async () => {
+  it('schedules the activation nudge wherever an email provider is configured, and removes it where none is', async () => {
     vi.stubEnv('PGBOSS_SCHEDULE', 'true');
+    vi.stubEnv('EMAIL_DRIVER', '');
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('SMTP_HOST', '');
     const start = async () => {
       vi.clearAllMocks();
       await createWorker({
@@ -452,7 +455,7 @@ describe('createWorker', () => {
     expect(callNames(scheduleMock.mock.calls)).not.toContain('activation-nudge.sweep');
     expect(callNames(unscheduleMock.mock.calls)).toContain('activation-nudge.sweep');
 
-    vi.stubEnv('ACTIVATION_EMAILS_ENABLED', 'true');
+    vi.stubEnv('SMTP_HOST', 'smtp.example.test');
     await start();
     expect(callNames(scheduleMock.mock.calls)).toContain('activation-nudge.sweep');
   });

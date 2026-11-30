@@ -223,8 +223,8 @@ import {
   WORKER_HEARTBEAT_QUEUE,
 } from '@app/jobs/worker-heartbeat.queue';
 import { handleWorkerHeartbeatJob } from '@app/jobs/worker-heartbeat.worker';
-import { isActivationEmailsEnabled } from '@config/activation-emails';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { isEmailConfigured } from '@service/email/email-transport';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import { purgeExpiredOperationSecrets } from '@service/operations/operation-secret.service';
@@ -440,9 +440,10 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       await scheduleBankSyncAlertSweep(boss);
       await scheduleTransactionImportSweep(boss);
       await scheduleCreditCardDueReminderJob(boss);
-      // Off unless ACTIVATION_EMAILS_ENABLED: unschedule-then-schedule, so turning it off removes it.
+      // On wherever an email provider is configured: unschedule-then-schedule, so a server whose
+      // provider is removed stops carrying the schedule.
       await unscheduleActivationNudgeJob(boss);
-      if (isActivationEmailsEnabled()) await scheduleActivationNudgeJob(boss);
+      if (isEmailConfigured()) await scheduleActivationNudgeJob(boss);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -815,8 +816,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         await runInRequestContext(() => handleCreditCardDueReminderJob({ enqueue, logger: log }));
       },
     ));
-    // Worked only where it is scheduled: a worker that does not own the schedule may lack
-    // ACTIVATION_EMAILS_ENABLED, and would take the day's job only to skip it.
+    // Worked only where it is scheduled, like the other scheduled emails.
     if (schedulerEnabled()) {
       await boss.work(ACTIVATION_NUDGE_QUEUE, workCronJobs<Job<unknown>>(
         ACTIVATION_NUDGE_QUEUE,

@@ -206,8 +206,6 @@ const sharedSchema = z.object({
   ENABLE_BANKING_PRIVATE_KEY_FILE: z.string().trim().optional(),
   // Lifts the single-household limit on the instance credential (`instance-credential-policy.ts`).
   ENABLE_BANKING_PRODUCTION_CONTRACT: boolFlag('Enable Banking production contract flag').optional(),
-  // The activation nudge email (`config/activation-emails.ts`). Off unless set.
-  ACTIVATION_EMAILS_ENABLED: boolFlag('Activation emails flag').optional(),
   // Mobile push through the Expo push service (`config/push.ts`). Off unless set.
   EXPO_ACCESS_TOKEN: z.string().trim().optional(),
   PUSH_ENABLED: boolFlag('Push notifications flag').optional(),
