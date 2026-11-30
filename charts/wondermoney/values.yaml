@@ -91,9 +91,6 @@ config:
   SMTP_HOST: ""
   SMTP_PORT: "587"
   SMTP_USER: ""
-  # "true": the worker emails one reminder to each account that has not added an account two days
-  # after signing up, once. Empty: off.
-  ACTIVATION_EMAILS_ENABLED: ""
 
   # ─── File storage (optional) ─────────────────────────────────────────────────
   # Any S3-compatible service. AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY go in `secrets`.

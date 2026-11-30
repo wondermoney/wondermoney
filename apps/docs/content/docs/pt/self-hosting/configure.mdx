@@ -50,7 +50,7 @@ A API escolhe o fornecedor a partir do que está definido: o Resend quando `RESE
 
 Sem um fornecedor configurado, a API escreve cada mensagem no seu registo e o worker não envia lembretes em segundo plano (lembretes de pagamento do cartão, expiração de tokens de API). Os lembretes de pagamento do cartão saem alguns dias antes do vencimento de um extrato: define `CREDIT_CARD_DUE_REMINDER_DAYS` no worker para mudar a antecedência (3 por omissão, um número inteiro de dias).
 
-Para lembrar quem cria conta e nunca adiciona nenhuma conta, define `ACTIVATION_EMAILS_ENABLED=true` no worker. Uma vez por dia, às 10:00 de Lisboa, o worker que corre o agendador envia um email a cada conta criada há cerca de dois dias, com o endereço de email verificado e cujo agregado ainda não tem nenhuma conta, com as três formas de adicionar a primeira. Cada conta recebe-o no máximo uma vez, e cada pessoa pode desligá-lo em **Dicas para começar** nas definições de notificações. Está desligado por omissão e precisa de um fornecedor de email.
+Um servidor auto-alojado com um fornecedor de email também lembra quem cria conta e nunca adiciona nenhuma conta. Uma vez por dia, às 10:00 de Lisboa, o worker que corre o agendador envia um email a cada conta criada há cerca de dois dias, com o endereço de email verificado e cujo agregado ainda não tem nenhuma conta, com as três formas de adicionar a primeira. Cada conta recebe-o no máximo uma vez, e cada pessoa desliga-o em **Dicas para começar** nas definições de notificações. Não há nenhuma definição para isto: sem fornecedor de email, nada é enviado.
 
 ## Armazenamento de ficheiros
 

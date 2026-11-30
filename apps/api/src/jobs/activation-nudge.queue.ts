@@ -19,6 +19,6 @@ export const scheduleActivationNudgeJob = (boss: Pick<PgBossLike, 'schedule'>) =
     tz: ACTIVATION_NUDGE_TIME_ZONE,
   });
 
-/** Off (`ACTIVATION_EMAILS_ENABLED` unset): a schedule an earlier deploy registered is removed. */
+/** No email provider configured: a schedule an earlier deploy registered is removed. */
 export const unscheduleActivationNudgeJob = (boss: Pick<PgBossLike, 'unschedule'>) =>
   boss.unschedule(ACTIVATION_NUDGE_QUEUE, ACTIVATION_NUDGE_QUEUE);

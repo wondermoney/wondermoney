@@ -289,20 +289,21 @@ describe('the activation nudge', () => {
   });
 
   describe('the daily job', () => {
-    it('sends nothing while ACTIVATION_EMAILS_ENABLED is off', async () => {
-      await newcomer(db.em());
+    it('sends with no setting to turn it on', async () => {
+      const { appuser } = await newcomer(db.em());
       const provider = acceptingProvider();
 
-      const result = await handleActivationNudgeJob({ em: db.em(), env: {}, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
+      const result = await handleActivationNudgeJob({ em: db.em(), env: { SMTP_HOST: 'smtp.example.test' }, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
 
-      expect(result).toBeNull();
-      expect(provider.sent).toEqual([]);
+      expect(result).not.toBeNull();
+      expect(provider.sent).toHaveLength(1);
+      expect(await nudgeRow(appuser)).not.toBeNull();
     });
 
     it('sends nothing, and keeps the accounts for later, when no email provider is configured', async () => {
       const { appuser } = await newcomer(db.em());
 
-      const result = await handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true', EMAIL_DRIVER: 'log' }, logger: { info: vi.fn() }, now: NOW });
+      const result = await handleActivationNudgeJob({ em: db.em(), env: { EMAIL_DRIVER: 'log' }, logger: { info: vi.fn() }, now: NOW });
 
       expect(result).toBeNull();
       expect(await nudgeRow(appuser)).toBeNull();
@@ -312,14 +313,14 @@ describe('the activation nudge', () => {
       await newcomer(db.em());
       const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockResolvedValue({ errorCode: 'econnection', retryable: true, type: 'rejected' });
 
-      await expect(handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true' }, logger: { info: vi.fn() }, now: NOW, send, spacingMs: 0 })).rejects.toThrow(/stopped/);
+      await expect(handleActivationNudgeJob({ em: db.em(), env: {}, logger: { info: vi.fn() }, now: NOW, send, spacingMs: 0 })).rejects.toThrow(/stopped/);
     });
 
     it('leaves out the import step on a server without file storage', async () => {
       await newcomer(db.em());
       const provider = acceptingProvider();
 
-      await handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true' }, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
+      await handleActivationNudgeJob({ em: db.em(), env: {}, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
 
       expect(provider.sent[0]?.importAvailable).toBe(false);
     });

@@ -50,7 +50,7 @@ The API picks the provider from what is set: Resend when `RESEND_API_KEY` is set
 
 With no provider configured, the API writes each message to its log, and the worker sends no background reminders (card payment reminders, API token expiry). Card payment reminders go out a few days before a statement is due: set `CREDIT_CARD_DUE_REMINDER_DAYS` on the worker to change the lead time (3 by default, a whole number of days).
 
-To remind people who sign up and never add an account, set `ACTIVATION_EMAILS_ENABLED=true` on the worker. Once a day, at 10:00 Lisbon time, the worker that runs the scheduler emails each account created about two days earlier that has a verified email address and whose household still has no account, with the three ways to add the first one. Each account gets it at most once, and people can turn it off under **Tips to get started** in their notification settings. It is off by default and needs an email provider.
+A self-hosted server with an email provider also reminds people who sign up and never add an account. Once a day, at 10:00 Lisbon time, the worker that runs the scheduler emails each account created about two days earlier that has a verified email address and whose household still has no account, with the three ways to add the first one. Each account gets it at most once, and people turn it off under **Tips to get started** in their notification settings. There is no setting for it: with no email provider, nothing is sent.
 
 ## File storage
 

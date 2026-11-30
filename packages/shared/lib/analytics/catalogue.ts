@@ -303,7 +303,7 @@ export const ANALYTICS_EVENTS = {
   },
   activation_email_sent: {
     description:
-      'The one activation nudge was sent: an email, two days after sign-up, to a person whose household had no account yet (`ACTIVATION_EMAILS_ENABLED`). Once per person, so activation can be compared for people who got it.',
+      'The one activation nudge was sent: an email, two days after sign-up, to a person whose household had no account yet. Once per person, so activation can be compared for people who got it.',
     surfaces: ['server'],
     tier: 'service',
     question: 'activation',
