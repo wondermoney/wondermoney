@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.22.0
+description: A monthly money story by email, a confirmation when you delete your account, and error reports that never record pages opened from an email.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.22.0)
+
+## Upgrading
+
+One database migration, applied when the API starts: an optional account column for the sign-up country. No backup is needed. `ACTIVATION_EMAILS_ENABLED` is removed: a server with an email provider now sends the "add your first account" email. The monthly money story is back on servers with an email provider, and a new optional `MONTHLY_STORY_AI_ENABLED` lets an AI provider word its opening sentences. The API image bundles DB-IP's free country database. [Configure](/en/docs/self-hosting/configure) has the details.
+
+## New
+
+- **Monthly money story.** On the 1st of each month, an email about last month: what you spent and earned compared with your usual month, your savings rate and net worth, and what changed most, in your account's currency. It's sent only if you had transactions on your own accounts that month. Turn it off with **Monthly money story** in the [email preferences](/en/docs/settings-security-privacy/email-preferences).
+- **A confirmation when you delete your account.** One last email says what was erased at once and what goes after 30 days. [Delete your account](/en/docs/settings-security-privacy/delete-account) explains it.
+
+## Security and privacy
+
+- Error reports never record pages you open from an email, such as an invite, an unsubscribe link or a password reset, and links in request traces lose their tokens. With crash reports off, nothing at all is sent.
+- On wonder.money and the docs site, one analytics switch covers both. Turning analytics off also erases the country your account was created from.
+
+## Thanks to
+
+- @nip10
