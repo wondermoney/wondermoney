@@ -79,15 +79,25 @@ describe('useOnboardingGate', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('on the bank picker, still opens the screen that asked for a fresh sign-in', async () => {
+  it('already on the bank picker, takes the return without stacking the picker on itself', async () => {
     const client = new QueryClient()
     mockRead.mockResolvedValue(newUser)
     mockPathname = '/more/banking/connect'
     returnRequest()
     const hook = await renderHook(() => useOnboardingGate(), { wrapper: wrap(client) })
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/more/banking/connect'))
+    await waitFor(() => expect(hasReturnAfterSignIn()).toBe(false))
+    expect(mockPush).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()
-    expect(hasReturnAfterSignIn()).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
+  it('returns to the picker inside first run, with the journey version, so it still completes', async () => {
+    const client = new QueryClient()
+    mockRead.mockResolvedValue(newUser)
+    returnRequest({ href: '/more/banking/connect?onboarding=2' })
+    const hook = await renderHook(() => useOnboardingGate(), { wrapper: wrap(client) })
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?onboarding=2'))
+    expect(mockReplace).toHaveBeenCalledWith('/onboarding')
     await hook.unmount(); client.clear()
   })
 

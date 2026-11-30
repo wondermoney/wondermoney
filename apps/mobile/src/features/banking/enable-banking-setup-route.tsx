@@ -5,8 +5,9 @@ import { useTranslation } from 'react-i18next'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { canAddBankKey } from '@/features/household/household-permissions'
+import { useHousehold } from '@/features/household/use-household'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
-import { requestReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
+import { requestReturnAfterSignIn, type ReturnAfterSignInHref } from '@/lib/auth/return-after-sign-in'
 import { useEnableBankingSetup } from '@/lib/server/use-instance'
 
 import { copyText, openControlPanel, readClipboardText, shareCertificate } from './enable-banking-setup-device'
@@ -30,6 +31,8 @@ import {
 
 export type EnableBankingSetupRouteProps = Readonly<{
   sharedUnavailable: boolean
+  /** The first-run journey's version when onboarding opened the bank picker; null otherwise. */
+  onboardingVersion: number | null
   onBack: () => void
   /** The key is active: the connect screen moves on to the bank list. */
   onActivated: () => void
@@ -42,12 +45,13 @@ export type EnableBankingSetupRouteProps = Readonly<{
  * credential, sends the authenticator code when the server asks for it, and on a stale session
  * signs out and comes back here afterwards.
  */
-export function EnableBankingSetupRoute({ sharedUnavailable, onBack, onActivated }: EnableBankingSetupRouteProps) {
+export function EnableBankingSetupRoute({ sharedUnavailable, onboardingVersion, onBack, onActivated }: EnableBankingSetupRouteProps) {
   const { t } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
   const server = useServerSwitch()?.apiBaseUrl ?? null
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
+  const householdQuery = useHousehold()
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
   const activate = useActivateEnableBankingCredential()
@@ -62,11 +66,12 @@ export function EnableBankingSetupRoute({ sharedUnavailable, onBack, onActivated
   })
 
   // The resume point and the gate are read once both are known; the screen keeps its own step after.
-  if (credential.isLoading || session.isLoading) return null
+  if (credential.isLoading || session.isLoading || householdQuery.isLoading) return null
 
   const certificatePem = createCertificate.data?.certificatePem ?? null
 
-  const gate: EnableBankingSetupGate = !canAddBankKey(household.viewerRole)
+  // A household that can't be read gets the read-only notice, not steps the API may refuse.
+  const gate: EnableBankingSetupGate = householdQuery.isError || !canAddBankKey(household.viewerRole)
     ? 'read-only'
     : sessionTooOldForSetup(session.data ?? null) ? 'sign-in-again' : 'steps'
 
@@ -110,8 +115,12 @@ export function EnableBankingSetupRoute({ sharedUnavailable, onBack, onActivated
       onShareCertificate={() => (certificatePem ? shareCertificate(certificatePem, t('banking.keySetup.create.shareTitle')) : Promise.resolve(false))}
       onReadClipboard={readClipboardText}
       onSignInAgain={() => {
-        // Back to the connect screen, which shows this setup again, for this person on this server.
-        if (runtime && server) requestReturnAfterSignIn({ href: '/more/banking/connect', principalId: runtime.principalId, server })
+        // Back to the connect screen, which shows this setup again, for this person on this server,
+        // and still inside first run when that is where it was opened.
+        const href: ReturnAfterSignInHref = onboardingVersion === null
+          ? '/more/banking/connect'
+          : `/more/banking/connect?onboarding=${onboardingVersion}`
+        if (runtime && server) requestReturnAfterSignIn({ href, principalId: runtime.principalId, server })
         void signOut()
       }}
     />

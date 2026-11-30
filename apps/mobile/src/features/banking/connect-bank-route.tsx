@@ -64,6 +64,7 @@ export function ConnectBankRoute() {
     return (
       <EnableBankingSetupRoute
         sharedUnavailable={credential.sharedUnavailable}
+        onboardingVersion={onboardingVersion}
         onBack={leave}
         onActivated={() => setActivated(true)}
       />

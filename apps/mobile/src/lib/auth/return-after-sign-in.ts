@@ -10,8 +10,12 @@
  * the app.
  */
 
-/** The screens that send a person to sign in again. */
-export type ReturnAfterSignInHref = '/more/banking/connect'
+/**
+ * The screens that send a person to sign in again: the bank picker, with the first-run journey's
+ * version when onboarding opened it (`features/onboarding/onboarding-bank-connect.ts`), so the
+ * picker still completes the journey afterwards.
+ */
+export type ReturnAfterSignInHref = '/more/banking/connect' | `/more/banking/connect?onboarding=${number}`
 
 export type ReturnAfterSignInRequest = Readonly<{
   href: ReturnAfterSignInHref

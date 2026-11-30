@@ -49,12 +49,13 @@ jest.mock('@/features/onboarding/use-complete-onboarding', () => ({
   useCompleteOnboarding: () => ({ mutateAsync: mockCompleteOnboarding }),
 }))
 jest.mock('../enable-banking-setup-route', () => ({
-  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; onActivated: () => void }) => {
+  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; onboardingVersion: number | null; onActivated: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
       <>
         <Native.Text testID="setup">setup</Native.Text>
         <Native.Text testID="sharedUnavailable">{String(props.sharedUnavailable)}</Native.Text>
+        <Native.Text testID="onboardingVersion">{String(props.onboardingVersion)}</Native.Text>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Activated" onPress={props.onActivated}><Native.Text>Activated</Native.Text></Native.Pressable>
       </>
     )
@@ -122,6 +123,16 @@ describe('ConnectBankRoute', () => {
 
     expect(view.getByTestId('state').props.children).toBe('loaded')
     expect(view.getByTestId('keyActivated').props.children).toBe('true')
+  })
+
+  it('hands the setup the journey version when onboarding opened the picker, and null otherwise', async () => {
+    mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+    const view = await render(<ConnectBankRoute />)
+    expect(view.getByTestId('onboardingVersion').props.children).toBe('null')
+
+    mockSearchParams = { onboarding: '3' }
+    await view.rerender(<ConnectBankRoute />)
+    expect(view.getByTestId('onboardingVersion').props.children).toBe('3')
   })
 
   it('passes on why the server\'s shared credential does not cover this household', async () => {

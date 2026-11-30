@@ -4300,7 +4300,7 @@
       "heading": "Bank connections",
       "helper": "The banks you've linked. Reconnect a bank here when its consent ends, or disconnect it.",
       "loading": "Loading bank connections",
-      "empty": "No active bank connections yet. Connect a bank on the web to see it here.",
+      "empty": "No active bank connections yet. Connect a bank to see it here.",
       "emptyTitle": "No bank connections yet",
       "emptyMessage": "Connect a bank to bring read-only account data into WonderMoney.",
       "readOnlyTrust": "Open Banking access is read-only. WonderMoney cannot move money or make payments.",

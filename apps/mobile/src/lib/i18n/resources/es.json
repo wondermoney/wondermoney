@@ -4300,7 +4300,7 @@
       "heading": "Conexiones bancarias",
       "helper": "Los bancos que has vinculado. Vuelve a conectar un banco aquí cuando termine su consentimiento, o desconéctalo.",
       "loading": "Cargando conexiones bancarias",
-      "empty": "Aún no hay conexiones bancarias activas. Vincula un banco en la web para verlo aquí.",
+      "empty": "Aún no hay conexiones bancarias activas. Vincula un banco para verlo aquí.",
       "emptyTitle": "Aún no hay conexiones bancarias",
       "emptyMessage": "Conecta un banco para traer datos de cuentas de solo lectura a WonderMoney.",
       "readOnlyTrust": "El acceso Open Banking es de solo lectura. WonderMoney no puede mover dinero ni realizar pagos.",

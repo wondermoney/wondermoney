@@ -21,6 +21,7 @@ const mockRetryValues = jest.fn()
 let mockCredential: { data: unknown; isLoading: boolean } = { data: null, isLoading: false }
 let mockCertificate: { certificatePem: string; expiresAt: string } | undefined
 let mockViewerRole: string | null = 'owner'
+let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false, isError: false }
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
@@ -30,6 +31,9 @@ jest.mock('@/components/providers/product-runtime-provider', () => ({
 }))
 jest.mock('@/components/providers/server-switch-provider', () => ({
   useServerSwitch: () => ({ apiBaseUrl: SERVER }),
+}))
+jest.mock('@/features/household/use-household', () => ({
+  useHousehold: () => mockHousehold,
 }))
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => ({ viewerRole: mockViewerRole }),
@@ -62,13 +66,13 @@ jest.mock('../enable-banking-setup-device', () => ({
 
 const PENDING = { applicationId: null, status: 'pending', pending: { expiresAt: '2026-12-03T10:00:00.000Z' } }
 
-async function renderRoute(onActivated = jest.fn(), { waitForScreen = true } = {}) {
+async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, onboardingVersion = null as number | null } = {}) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = await render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <EnableBankingSetupRoute sharedUnavailable={false} onBack={jest.fn()} onActivated={onActivated} />
+        <EnableBankingSetupRoute sharedUnavailable={false} onboardingVersion={onboardingVersion} onBack={jest.fn()} onActivated={onActivated} />
       </I18nextProvider>
     </QueryClientProvider>,
   )
@@ -89,6 +93,7 @@ describe('EnableBankingSetupRoute', () => {
     mockCredential = { data: null, isLoading: false }
     mockCertificate = undefined
     mockViewerRole = 'owner'
+    mockHousehold = { isLoading: false, isError: false }
     clearReturnAfterSignIn()
   })
 
@@ -115,6 +120,25 @@ describe('EnableBankingSetupRoute', () => {
     mockViewerRole = 'viewer'
     const { view } = await renderRoute()
     expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
+  })
+
+  it('waits for the household before showing any step', async () => {
+    mockHousehold = { isLoading: true, isError: false }
+    const { view } = await renderRoute(jest.fn(), { waitForScreen: false })
+    expect(view.queryByText('Set up bank sync')).not.toBeOnTheScreen()
+  })
+
+  it('shows the read-only notice when the household can\'t be read', async () => {
+    mockHousehold = { isLoading: false, isError: true }
+    const { view } = await renderRoute()
+    expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
+  })
+
+  it('comes back inside first run after signing in again, when onboarding opened the picker', async () => {
+    mockSessionStartedAt.mockResolvedValue(new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString())
+    const { view } = await renderRoute(jest.fn(), { onboardingVersion: 2 })
+    await press(view, 'Sign in again')
+    expect(takeReturnAfterSignIn('user-1', SERVER)).toBe('/more/banking/connect?onboarding=2')
   })
 
   it('offers to sign in again before step 1 when the session is too old to finish, and comes back after', async () => {

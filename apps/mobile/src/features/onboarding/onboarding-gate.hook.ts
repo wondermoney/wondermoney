@@ -66,7 +66,8 @@ export function useOnboardingGate(): OnboardingGateView {
     if (returnChecked.current) return
     returnChecked.current = true
     const returnTo = server === null ? null : takeReturnAfterSignIn(runtime.principalId, server)
-    if (returnTo) router.push(returnTo as Href)
+    // Already on the picker (opened before the sign-in finished): don't stack it on itself.
+    if (returnTo && !isOnboardingBankConnectPath(pathname)) router.push(returnTo as Href)
   }, [bootstrap.data, bootstrap.isAccessTransition, bootstrap.isLoading, pathname, router, runtime, server])
 
   const onboarding = bootstrap.data?.onboarding
