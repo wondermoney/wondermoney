@@ -93,7 +93,7 @@ La [importación de extractos en PDF](/es/docs/accounts-transactions/import-pdf-
 | Ajuste | Qué hace |
 |---|---|
 | `AI_MODEL_STATEMENT_IMPORT` | El modelo que lee los extractos en PDF. Obligatorio en un endpoint compatible con OpenAI |
-| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | Extractos en PDF que un hogar puede importar al día; cada extracto cuenta como uno, tenga las páginas que tenga. Vacío significa sin límite |
+| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | Extractos en PDF que un hogar puede importar al día; cada extracto cuenta como uno, tenga las páginas que tenga. Por defecto, `10`; `0` no permite ninguno. Para más, define un número mayor |
 | `STATEMENT_IMPORT_MAX_BYTES` | El PDF más grande que se acepta, en bytes. Por defecto `10485760` (10 MB) |
 | `STATEMENT_IMPORT_MAX_PAGES` | El máximo de páginas de un extracto. Cada página es una petición al modelo, así que también limita lo que cuesta un extracto. Por defecto `20` |
 

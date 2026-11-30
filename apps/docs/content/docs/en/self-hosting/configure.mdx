@@ -93,7 +93,7 @@ AI_MODEL=claude-sonnet-4-5
 | Setting | What it does |
 |---|---|
 | `AI_MODEL_STATEMENT_IMPORT` | The model that reads PDF statements. Required on an OpenAI-compatible endpoint |
-| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | PDF statements a household can import per day; each statement counts as one, however many pages it has. Empty means no limit |
+| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | PDF statements a household can import per day; each statement counts as one, however many pages it has. Defaults to `10`; `0` allows none. For more, set a higher number |
 | `STATEMENT_IMPORT_MAX_BYTES` | The largest PDF accepted, in bytes. Defaults to `10485760` (10 MB) |
 | `STATEMENT_IMPORT_MAX_PAGES` | The most pages a statement can have. Every page is one request to the model, so this also caps what one statement costs. Defaults to `20` |
 
