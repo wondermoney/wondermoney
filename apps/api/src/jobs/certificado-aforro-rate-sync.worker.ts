@@ -6,6 +6,7 @@ import type { Job } from 'pg-boss';
 import { DI } from '@app/database/di';
 import { type SqlDatabase, sqlQuery } from '@app/database/sql';
 import {
+  announcementPageMonth,
   buildAnnouncementUrl,
   findAnnouncementUrls,
   IGCP_NEWS_LISTING_URL,
@@ -731,13 +732,10 @@ function captureFailure(message: string, stage: string, extra: Record<string, un
   logger.warn({ ...extra, stage, symbol }, message);
 }
 
-/**
- * Reads a series' published table and checks it against the derived base rate. Never throws —
- * a failure to *run* the check is reported as `source-missing` or `unavailable`, which the caller
- * deliberately treats differently from `disagreed`. See {@link CrossCheckStatus}.
- */
+/** What reading and cross-checking a series' rate table needs. */
 type CrossCheckDeps = Required<Pick<CertificadoAforroRateSyncDeps, 'convertPdfToImage' | 'extractPdfText' | 'fetch' | 'ocr'>>;
 
+/** What one month's sync shares with the rest of the run. */
 interface MonthSyncContext {
   /** The announcement page the news listing names for the month, when it names one. */
   listedUrl: string | undefined;
@@ -747,6 +745,11 @@ interface MonthSyncContext {
   store: RateSyncStore;
 }
 
+/**
+ * Reads a series' published table and checks it against the derived base rate. Never throws —
+ * a failure to *run* the check is reported as `source-missing` or `unavailable`, which the caller
+ * deliberately treats differently from `disagreed`. See {@link CrossCheckStatus}.
+ */
 async function runCrossCheck(
   pdfUrl: string | undefined,
   series: CrossCheckedSeries,
@@ -813,9 +816,10 @@ async function writeRate(
 }
 
 /**
- * The months a run syncs, oldest first: the {@link BACKFILL_MONTHS} before the current one whose
- * Série F row is missing, then the current month, which is synced on every run (IGCP's figure is
- * re-read daily, so a corrected announcement is picked up). Série F is the one series written
+ * The months a run syncs: the current month first, which is synced on every run (IGCP's figure is
+ * re-read daily, so a corrected announcement is picked up), then, oldest first, the
+ * {@link BACKFILL_MONTHS} before it whose Série F row is missing. The current month goes first so a
+ * long backfill that runs into the queue's expiry never costs it. Série F is the one series written
  * straight from the announcement, so a month without it never synced; a month with it is left
  * alone even when a C/D/E row was withheld, as it would have been on the day.
  */
@@ -829,7 +833,7 @@ async function monthsToSync(store: RateSyncStore, currentMonth: Date): Promise<D
     // No Série F asset: the current month's run alerts on it; a backfill would only repeat that.
     if (serieFKey === undefined) return [currentMonth];
     const synced = new Set(await store.findSyncedMonths(serieFKey, toEffectiveMonth(earlier[0] ?? currentMonth)));
-    return [...earlier.filter((month) => !synced.has(toEffectiveMonth(month))), currentMonth];
+    return [currentMonth, ...earlier.filter((month) => !synced.has(toEffectiveMonth(month)))];
   } catch (error) {
     Sentry.captureException(error, { tags: { job: JOB_NAME, stage: 'backfill-lookup' } });
     logger.error({ error }, 'Certificado de Aforro synced months could not be read — syncing the current month only');
@@ -863,11 +867,18 @@ async function syncMonth(targetMonth: Date, context: MonthSyncContext, crossChec
   const { store } = context;
   const effectiveMonth = toEffectiveMonth(targetMonth);
   const written: string[] = [];
-  const announcementUrl = context.listedUrl ?? buildAnnouncementUrl(targetMonth);
+  const builtUrl = buildAnnouncementUrl(targetMonth);
+  // The listing's address first; when it is gone (404), the built one, once.
+  const candidateUrls = context.listedUrl && context.listedUrl !== builtUrl ? [context.listedUrl, builtUrl] : [builtUrl];
+  let announcementUrl = builtUrl;
 
-  let html: null | string;
+  let html: null | string = null;
   try {
-    html = await fetchAnnouncementPage(announcementUrl, crossCheckDeps.fetch);
+    for (const url of candidateUrls) {
+      announcementUrl = url;
+      html = await fetchAnnouncementPage(url, crossCheckDeps.fetch);
+      if (html !== null) break;
+    }
   } catch (error) {
     Sentry.captureException(error, { tags: { job: JOB_NAME, stage: 'fetch-page' } });
     logger.error({ announcementUrl, effectiveMonth, error }, 'Certificado de Aforro announcement page fetch failed');
@@ -875,13 +886,26 @@ async function syncMonth(targetMonth: Date, context: MonthSyncContext, crossChec
   }
 
   if (html === null) {
-    const searched = { listingRead: context.listingRead, listingUrl: IGCP_NEWS_LISTING_URL, triedUrl: announcementUrl };
+    const searched = { listingRead: context.listingRead, listingUrl: IGCP_NEWS_LISTING_URL, triedUrls: candidateUrls };
     if (isAnnouncementOverdue(targetMonth, context.now)) {
       reportMissingAnnouncement(effectiveMonth, searched);
       return { crossChecks: {}, outcome: 'announcement-missing', written };
     }
     logger.info({ effectiveMonth, ...searched }, 'Certificado de Aforro announcement page not published yet — skipping');
     return { crossChecks: {}, outcome: 'not-published', written };
+  }
+
+  // The page's own heading must name this month. Its body cannot be trusted for that: November
+  // 2026's says "em novembro de 2025 foi fixada em 2,500%", which would read as November 2025's rate.
+  const pageMonth = announcementPageMonth(html);
+  if (pageMonth !== null && pageMonth !== effectiveMonth) {
+    captureFailure(
+      'Certificado de Aforro announcement page names another month — nothing written',
+      'wrong-announcement',
+      { effectiveMonth, pageMonth, url: announcementUrl },
+      SERIE_F_SYMBOL,
+    );
+    return { crossChecks: {}, outcome: 'parse-failed', written };
   }
 
   const baseRateTenthBps = extractSerieFRateTenthBps(html, targetMonth);
