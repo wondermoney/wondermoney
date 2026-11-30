@@ -146,6 +146,27 @@ describe('rendered Resend boundary', () => {
     await sendApiTokenExpiryEmail({ email: 'u@example.com' }, { expiresAt: new Date('2026-11-20T10:00:00Z'), idempotencyKey: 'api-token-expiry:7:2026-11-20T10:00:00.000Z', language: 'EN', tokenName: 'Dashboard' });
     expect(resendSendMock.mock.calls[0]?.[1]).toMatchObject({ idempotencyKey: 'api-token-expiry:7:2026-11-20T10:00:00.000Z' });
   });
+
+  it('confirms an account deletion to the address it had, in its language, as account mail Resend sends once per deletion', async () => {
+    resendSendMock.mockResolvedValue({ data: { id: 'x' }, error: null });
+    const { sendAccountDeletedConfirmationEmail } = await loadModule('production');
+    const deletion = { appuserKey: 7, deletedAt: new Date('2026-11-20T10:00:00Z'), emailAddress: 'gone@example.com', firstName: 'Ana', language: 'PT' } as const;
+
+    await sendAccountDeletedConfirmationEmail(deletion);
+    await sendAccountDeletedConfirmationEmail(deletion);
+    await sendAccountDeletedConfirmationEmail({ ...deletion, appuserKey: 8 });
+
+    const [payload, options] = resendSendMock.mock.calls[0] ?? [];
+    expect(payload.to).toBe('"Ana" <gone@example.com>');
+    expect(payload.replyTo).toBe('support@wonder.money');
+    expect(payload.html).toContain('lang="pt"');
+    expect(payload).not.toHaveProperty('headers');
+    expect(payload.html).not.toMatch(/unsubscribe|email-opt-out/i);
+    const keys = resendSendMock.mock.calls.map((call) => (call[1] as { idempotencyKey?: string }).idempotencyKey);
+    expect(options.idempotencyKey).toEqual(expect.any(String));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
 });
 
 describe('legacy sendEmail via Resend', () => {

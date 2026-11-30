@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { DI } from '@app/database/di';
+import { AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
@@ -10,6 +11,7 @@ import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
 import { SentEmail } from '@entity/SentEmail';
 import { SignInDevice } from '@entity/SignInDevice';
+import type { AccountDeletedConfirmationInput, RenderedEmailOutcome } from '@service/email/email';
 import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
 import logger from '@utils/logger';
 
@@ -38,11 +40,24 @@ interface AccountDeletedEmailData {
 
 type AccountDeletedEmailSender = (data: AccountDeletedEmailData) => Promise<unknown> | void;
 
+/** The facts the person's confirmation is sent with, captured inside the deletion before it anonymises them. */
+export type AccountDeletedConfirmation = AccountDeletedConfirmationInput;
+
+/** The account row as the deletion locks it, before changing anything. */
 interface Deps {
   adminEmail?: AccountDeletedEmailSender;
   authAdmin?: { deleteUser: (userId: string) => Promise<void> };
+  confirmationEmail?: (data: AccountDeletedConfirmation) => Promise<RenderedEmailOutcome>;
   now?: Date;
   sentry?: { captureException: (error: unknown) => void };
+}
+
+interface LockedAccount {
+  accountType: AppuserAccountType;
+  deletedAt: Date | null;
+  emailAddress: string;
+  firstName: null | string;
+  language: AccountDeletedConfirmation['language'];
 }
 
 export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}) {
@@ -50,6 +65,10 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   const adminEmail = deps.adminEmail ?? (async (data: AccountDeletedEmailData) => {
     const { sendAccountDeletedEmail } = await import('../email/email');
     return sendAccountDeletedEmail(data);
+  });
+  const confirmationEmail = deps.confirmationEmail ?? (async (data: AccountDeletedConfirmation) => {
+    const { sendAccountDeletedConfirmationEmail } = await import('../email/email');
+    return sendAccountDeletedConfirmationEmail(data);
   });
   const sentry = deps.sentry ?? Sentry;
   const authAdmin = deps.authAdmin ?? {
@@ -65,10 +84,19 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
 
   const externalUserId = appuser.externalUserId;
   const originalEmailAddress = appuser.emailAddress;
-
-  await DI.em.transactional(async (txEm: EntityManager) => {
+  // The person's confirmation comes only from the deletion that finds the account live: a second
+  // request for the same deletion waits on the row lock, then finds it deleted and sends nothing.
+  const confirmation = await DI.em.transactional(async (txEm: EntityManager) => {
     // On the transaction's own connection: anywhere else the row lock ends before the deletion starts.
-    await txEm.getConnection().execute('select "appuser_key" from "appuser" where "appuser_key" = ? for update', [appuser.appuserKey], 'get', txEm.getTransactionContext());
+    const locked = await txEm.getConnection().execute<LockedAccount>(
+      `select "account_type" as "accountType", "deleted_at" as "deletedAt", "email_address" as "emailAddress",
+              "first_name" as "firstName", "language"
+         from "appuser" where "appuser_key" = ? for update`,
+      [appuser.appuserKey],
+      'get',
+      txEm.getTransactionContext(),
+    ) as LockedAccount | undefined;
+    const lockedConfirmation = confirmationFor(appuser.appuserKey, locked, now);
     const tenantMemberships = await txEm.find(AppuserTenant, { appuserKey: appuser });
     const foundRequisitions = await txEm.find(NordigenRequisition, { appuserKey: appuser });
     const foundAssistantConsents = await txEm.find(AssistantConsent, { appuserKey: appuser });
@@ -136,24 +164,44 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     }
 
     await txEm.flush();
+    return lockedConfirmation;
   });
 
   if (externalUserId) {
     await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);
   }
 
-  await bestEffort(
-    () =>
-      adminEmail({
-        appuserKey: appuser.appuserKey,
-        deletedAt: now,
-        userEmail: originalEmailAddress,
-      }),
-    'Failed to send account deleted admin email',
-    sentry,
-  );
+  await Promise.all([
+    bestEffort(
+      () =>
+        adminEmail({
+          appuserKey: appuser.appuserKey,
+          deletedAt: now,
+          userEmail: originalEmailAddress,
+        }),
+      'Failed to send account deleted admin email',
+      sentry,
+    ),
+    confirmation
+      ? bestEffort(() => sendConfirmation(confirmationEmail, confirmation), 'Failed to send the account deletion confirmation email', sentry)
+      : undefined,
+  ]);
 }
 
+/**
+ * The confirmation a deletion sends, from the account as it was locked: none for an account already
+ * deleted (this is a repeat of that deletion) or for the demo account, or without an address.
+ */
+function confirmationFor(appuserKey: number, locked: LockedAccount | undefined, deletedAt: Date): AccountDeletedConfirmation | undefined {
+  if (!locked || locked.deletedAt || locked.accountType === AppuserAccountType.DEMO || !locked.emailAddress) return undefined;
+  const firstName = locked.firstName?.trim();
+  return { appuserKey, deletedAt, emailAddress: locked.emailAddress, ...(firstName ? { firstName } : {}), language: locked.language };
+}
+
+/**
+ * Sends the confirmation once the deletion is saved. It is never retried: a refusal is thrown to be
+ * reported, and a send whose outcome is unknown is only logged, as it may have gone out.
+ */
 async function bestEffort(fn: () => Promise<unknown> | void, errorLabel: string, sentry: { captureException: (error: unknown) => void }) {
   try {
     await fn();
@@ -161,4 +209,10 @@ async function bestEffort(fn: () => Promise<unknown> | void, errorLabel: string,
     logger.error({ error }, errorLabel);
     sentry.captureException(error);
   }
+}
+
+async function sendConfirmation(send: NonNullable<Deps['confirmationEmail']>, confirmation: AccountDeletedConfirmation) {
+  const outcome = await send(confirmation);
+  if (outcome.type === 'rejected') throw new Error(`The email provider refused the account deletion confirmation (${outcome.errorCode ?? 'provider_rejected'})`);
+  if (outcome.type === 'unknown') logger.warn({ appuserKey: confirmation.appuserKey }, 'Account deletion confirmation: the email provider did not say whether it was sent');
 }

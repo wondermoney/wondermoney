@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import {
+  renderAccountDeletedEmail,
   getWeeklyInsightsPreheader,
   renderActivationNudgeEmail,
   renderApiTokenExpiryEmail,
@@ -691,6 +692,25 @@ assert.ok(lanWelcome.html.includes("http://192.168.1.10:3000/en/accounts"), "htt
     assert.ok(email.html.includes(`href="${settingsUrl.replaceAll("&", "&amp;")}"`) && email.text.includes("Notification settings"), `the ${kind} email must link the notification settings`);
     assert.ok(!/product updates|billing notice/i.test(email.text), `the ${kind} email must not carry the old footers`);
   }
+}
+
+// The account deletion confirmation: account mail with no account left, so no unsubscribe, no
+// settings link and no button; help by reply only when the server reads replies.
+{
+  const subjects = new Set<string>();
+  for (const [language, greeting] of [["en", "Hi Ada,"], ["pt", "Olá Ada,"], ["es", "Hola Ada,"], ["it", "Ciao Ada,"]] as const) {
+    const quiet = await renderAccountDeletedEmail({ language, firstName: "Ada" });
+    const replying = await renderAccountDeletedEmail({ language, firstName: "Ada", replyEnabled: true });
+    assert.ok(new RegExp(`<html[^>]*lang="${language}"`).test(quiet.html), `account-deleted must declare ${language}`);
+    assert.ok(quiet.text.includes(greeting), `account-deleted greeting missing for ${language}`);
+    assert.ok(quiet.text.includes("30"), `account-deleted must say what goes after 30 days in ${language}`);
+    assert.ok(!/href=/i.test(replying.html), `account-deleted links nothing: there is no account to open (${language})`);
+    assert.ok(!/utm_|unsubscribe|email-opt-out/i.test(replying.html), `account-deleted carries no tracking or unsubscribe in ${language}`);
+    assert.equal(quiet.text.split("\n\n").length + 1, replying.text.split("\n\n").length, `account-deleted adds exactly the reply paragraph when replies are read (${language})`);
+    assert.equal(quiet.preheader, replying.preheader, `account-deleted preheader does not depend on replies (${language})`);
+    subjects.add(quiet.subject);
+  }
+  assert.equal(subjects.size, 4, "account-deleted needs its own subject in each language");
 }
 
 console.log("Production library renderers verified.");
