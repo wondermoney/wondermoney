@@ -17,8 +17,9 @@ export const CERTIFICADO_AFORRO_RATE_SYNC_MONITOR_SLUG = 'certificado-aforro-rat
 export const ensureCertificadoAforroRateSyncQueue = (boss: {
   createQueue: (queue: string, options?: Record<string, unknown>) => Promise<unknown>;
 }) => boss.createQueue(CERTIFICADO_AFORRO_RATE_SYNC_QUEUE, {
-  // IGCP page fetch + PDF download + Azure vision OCR. Explicit because the vision SDK's
-  // own default is 600 s per attempt, which the 900 s pg-boss default does not survive.
+  // IGCP's news listing, up to thirteen months' announcements and the Euribor figures, each
+  // fetch bounded at 30 s: a run whose every fetch times out needs more than the 900 s
+  // pg-boss default.
   expireInSeconds: 1_800,
   policy: 'exclusive',
   retryLimit: 0,

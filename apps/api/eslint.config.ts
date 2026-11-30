@@ -20,8 +20,6 @@ const FS_IN_TESTS_ALLOWLIST = [
   // is unconditional now, so an undocumented required key means a new developer copies the
   // sample, boots, and the container refuses to start. The file *is* the fixture here.
   'src/config/__tests__/env.test.ts',
-  // Real PDF fixtures for the IGCP certificado-aforro rate-table parser.
-  'src/jobs/__tests__/certificado-aforro-rate-table.test.ts',
 ];
 
 /** Syntax the whole codebase avoids, tests included. */
