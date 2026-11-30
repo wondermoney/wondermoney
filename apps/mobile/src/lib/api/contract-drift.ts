@@ -1,5 +1,7 @@
 import type { z } from 'zod'
 
+import { API_ROUTE_TEMPLATES } from './route-templates'
+
 /**
  * What an `invalid-response` error says about the response that failed its schema, so a crash
  * report names the endpoint and the field: the route template (`GET /v1/loan/:param/repayments`)
@@ -20,27 +22,27 @@ export type ContractDrift = Readonly<{
 /** Issues named on one error; the rest are counted. */
 const MAX_ISSUES = 3
 
-/**
- * A literal path segment of this API: lowercase words joined by hyphens (`category-spending`), or
- * the version (`v1`). Anything else in a path (a number, a UUID, a token, a ticker, an encoded
- * value) is a parameter. Random identifiers are long, so a segment past this length is one too.
- */
-const LITERAL_SEGMENT = /^(?:v\d{1,3}|[a-z]+(?:-[a-z]+)*)$/
-const MAX_LITERAL_LENGTH = 32
+const METHODS = new Set(['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'])
+const ISSUE_CODES: ReadonlySet<string> = new Set<z.core.$ZodIssueCode>([
+  'invalid_type', 'too_big', 'too_small', 'invalid_format', 'not_multiple_of',
+  'unrecognized_keys', 'invalid_union', 'invalid_key', 'invalid_element', 'invalid_value', 'custom',
+])
+const TYPE_NAMES = new Set([
+  'string', 'number', 'int', 'boolean', 'bigint', 'symbol', 'undefined', 'null', 'never', 'void',
+  'date', 'array', 'object', 'tuple', 'record', 'map', 'set', 'file', 'nonoptional', 'nan', 'function',
+])
 
-const ISSUE_CODE = /^[a-z_]{1,40}$/
-const TYPE_NAME = /^[a-z_]{1,20}$/
+// Prefer static routes to parameter routes of the same length (`/account/cashflow` over
+// `/account/:param`). The returned string always comes from this catalogue, never the URL.
+const routes = API_ROUTE_TEMPLATES.map((template) => ({ template, segments: template.split('/') }))
+  .sort((a, b) => a.segments.filter((part) => part === ':param').length - b.segments.filter((part) => part === ':param').length)
 
 /** `GET /v1/loan/12/repayments?limit=5` → `GET /v1/loan/:param/repayments`. */
 export function routeTemplate(method: string, path: string): string {
-  const pathname = path.split('#')[0]?.split('?')[0] ?? ''
-  const template = pathname
-    .split('/')
-    .map((segment) => (
-      segment === '' || (segment.length <= MAX_LITERAL_LENGTH && LITERAL_SEGMENT.test(segment)) ? segment : ':param'
-    ))
-    .join('/')
-  return `${method} ${template}`
+  const segments = (path.split(/[?#]/)[0] ?? '').replace(/\/$/, '').split('/')
+  const route = routes.find((candidate) => candidate.segments.length === segments.length
+    && candidate.segments.every((part, index) => part === ':param' ? segments[index] !== '' : part === segments[index]))
+  return `${METHODS.has(method) ? method : 'UNKNOWN'} ${route?.template ?? '(unknown route)'}`
 }
 
 type SchemaNode = Readonly<{ _zod: Readonly<{ def: Readonly<Record<string, unknown>> }> }>
@@ -53,61 +55,69 @@ const isSchemaNode = (value: unknown): value is SchemaNode => (
   && (value as { _zod: { def?: unknown } })._zod.def !== undefined
 )
 
-/**
- * Every object key the schema declares, at any depth: through arrays, records, unions,
- * intersections, optionals, pipes, transforms and lazy schemas. Walks the schema's definition
- * generically, so a wrapper Zod adds later is still followed.
- */
-function declaredKeys(schema: unknown): ReadonlySet<string> {
-  const keys = new Set<string>()
+/** Unwrap only known schema wrappers. Unknown schema kinds reveal no field names. */
+function pathNodes(schemas: readonly unknown[]): readonly SchemaNode[] {
+  const nodes: SchemaNode[] = []
   const seen = new Set<unknown>()
   const visit = (node: unknown): void => {
-    if (Array.isArray(node)) {
-      node.forEach(visit)
-      return
-    }
     if (!isSchemaNode(node) || seen.has(node)) return
     seen.add(node)
     const def = node._zod.def
-    if (def.type === 'object' && typeof def.shape === 'object' && def.shape !== null) {
-      for (const [key, child] of Object.entries(def.shape)) {
-        keys.add(key)
-        visit(child)
-      }
-    }
-    if (def.type === 'lazy' && typeof def.getter === 'function') {
+    if (def.type === 'union' && Array.isArray(def.options)) def.options.forEach(visit)
+    else if (def.type === 'intersection') {
+      visit(def.left)
+      visit(def.right)
+    } else if (def.type === 'pipe') visit(def.in)
+    else if (def.type === 'lazy' && typeof def.getter === 'function') {
       try {
         visit((def.getter as () => unknown)())
       } catch {
         // A getter that throws declares nothing more.
       }
-    }
-    for (const value of Object.values(def)) visit(value)
+    } else if (['optional', 'nullable', 'default', 'prefault', 'catch', 'readonly', 'nonoptional'].includes(String(def.type))) visit(def.innerType)
+    else nodes.push(node)
   }
-  visit(schema)
-  return keys
+  schemas.forEach(visit)
+  return nodes
 }
 
 /**
- * `['portfolios', 0, 'balance']` → `portfolios[].balance`. An array index becomes `[]`, a key the
- * schema declares stays, and any other key (a record's, which is data) becomes `[*]`.
+ * Walk the schema at each path position. A record/catchall key is always data, even if a field
+ * elsewhere has that name. Union branches that disagree about a key redact it conservatively.
  */
-function schemaPath(path: readonly PropertyKey[], keys: ReadonlySet<string>): string {
+function schemaPath(path: readonly PropertyKey[], schema: unknown): string {
   let rendered = ''
+  let schemas: readonly unknown[] = [schema]
   for (const segment of path) {
-    if (typeof segment === 'number') rendered += '[]'
-    else if (typeof segment === 'string' && keys.has(segment)) rendered += rendered === '' ? segment : `.${segment}`
+    const steps = pathNodes(schemas).map((node) => {
+      const def = node._zod.def
+      if (def.type === 'object' && typeof def.shape === 'object' && def.shape !== null) {
+        if (typeof segment === 'string' && Object.hasOwn(def.shape, segment)) {
+          return { kind: 'field', child: (def.shape as Record<string, unknown>)[segment] }
+        }
+        // A strip-only union/intersection branch cannot validate this key. It neither
+        // declares the field nor makes a sibling branch's declared field dynamic.
+        return isSchemaNode(def.catchall) ? { kind: 'dynamic', child: def.catchall } : undefined
+      }
+      if (def.type === 'record') return { kind: 'dynamic', child: def.valueType }
+      if (typeof segment === 'number' && def.type === 'array') return { kind: 'index', child: def.element }
+      if (typeof segment === 'number' && def.type === 'tuple' && Array.isArray(def.items)) return { kind: 'index', child: def.items[segment] ?? def.rest }
+      return { kind: 'dynamic', child: undefined }
+    }).filter((step) => step !== undefined)
+    if (steps.length > 0 && steps.every((step) => step.kind === 'field')) rendered += rendered === '' ? String(segment) : `.${String(segment)}`
+    else if (steps.length > 0 && steps.every((step) => step.kind === 'index')) rendered += '[]'
     else rendered += '[*]'
+    schemas = steps.map((step) => step.child)
   }
   return rendered === '' ? '(root)' : rendered
 }
 
-function describeIssue(issue: z.core.$ZodIssue, keys: ReadonlySet<string>): string {
-  const code = ISSUE_CODE.test(issue.code) ? issue.code : 'unknown'
-  const expected = 'expected' in issue && typeof issue.expected === 'string' && TYPE_NAME.test(issue.expected)
+function describeIssue(issue: z.core.$ZodIssue, schema: unknown): string {
+  const code = ISSUE_CODES.has(issue.code) ? issue.code : 'unknown'
+  const expected = 'expected' in issue && typeof issue.expected === 'string' && TYPE_NAMES.has(issue.expected)
     ? `, expected ${issue.expected}`
     : ''
-  return `${schemaPath(issue.path, keys)} (${code}${expected})`
+  return `${schemaPath(issue.path, schema)} (${code}${expected})`
 }
 
 /**
@@ -120,8 +130,7 @@ export function describeContractDrift(
 ): ContractDrift {
   const route = routeTemplate(endpoint.method, endpoint.path)
   if (!error) return { route, schemaIssues: [] }
-  const keys = declaredKeys(endpoint.schema)
-  const described = [...new Set(error.issues.map((issue) => describeIssue(issue, keys)))]
+  const described = [...new Set(error.issues.map((issue) => describeIssue(issue, endpoint.schema)))]
   const schemaIssues = described.length > MAX_ISSUES
     ? [...described.slice(0, MAX_ISSUES), `+${described.length - MAX_ISSUES} more`]
     : described

@@ -56,10 +56,12 @@ fixed message alone could not say which response failed its schema, so contract 
 be found from a report. Its message now ends with the route template and the schema paths of up
 to three issues: `The server response was invalid. GET /v1/portfolio: portfolios[].balance
 (invalid_type, expected number)`. Decision 5 still holds, because nothing in that suffix comes
-from the response (`src/lib/api/contract-drift.ts`): the route keeps only the path's literal
-segments (an id, a token, a symbol or any query becomes `:param` or is dropped), the schema path
-keeps only the field names the endpoint's own schema declares (an array index becomes `[]`, a
-record key `[*]`), and the issue codes and expected types are Zod's fixed vocabulary. No
+from the response (`src/lib/api/contract-drift.ts`): the route is selected from the static API
+route catalogue (`route-templates.ts`), with parameter slots always `:param`, queries and fragments
+dropped, and unknown routes reported as `(unknown route)`. Lowercase parameters are still data;
+their spelling never makes them literals. The schema path follows the endpoint's schema at each
+position (an array index becomes `[]`, a record or catchall key `[*]`, even when that key matches a
+field declared elsewhere), and issue codes and expected types come from fixed allowlists. No
 received value is read. The error carries no new event field: no tag, context or extra.
 
 ## Why this exists
