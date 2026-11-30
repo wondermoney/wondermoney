@@ -59,7 +59,8 @@ function renderWith(form: ReactNode, client: QueryClient) {
 
 const ssoButton = () =>
   screen.queryByRole("button", { name: "Sign in with Home SSO" });
-const passwordField = () => screen.queryByPlaceholderText(enMessages.password);
+// The password form's first field: sign-in asks for the email before the password (#810).
+const passwordField = () => screen.queryByPlaceholderText(enMessages.email);
 const withSso = (overrides: Parameters<typeof instanceFeatures>[0] = {}) =>
   queryClientWithInstance(
     instanceFeatures({ oidc: { name: "Home SSO" }, ...overrides }),

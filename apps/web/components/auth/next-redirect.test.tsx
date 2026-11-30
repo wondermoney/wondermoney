@@ -77,7 +77,8 @@ function renderWithProviders(ui: ReactNode) {
 async function logInWithPassword(nextParam: string | null) {
   renderWithProviders(<LoginForm nextParam={nextParam} />);
   fireEvent.change(screen.getByLabelText(enMessages.email), { target: { value: "a@example.com" } });
-  fireEvent.change(screen.getByLabelText(enMessages.password), { target: { value: "password123" } });
+  fireEvent.click(screen.getByRole("button", { name: enMessages["sign-in-steps"].continue }));
+  fireEvent.change(await screen.findByLabelText(enMessages.password), { target: { value: "password123" } });
   fireEvent.click(screen.getByRole("button", { name: enMessages["log-in"] }));
   await waitFor(() => assert.equal(assign.mock.calls.length, 1));
 }

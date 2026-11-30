@@ -2649,7 +2649,6 @@
   "demo": {
     "badge": "Demo",
     "sign-in": "Prova la demo",
-    "sign-in-hint": "Esplora una famiglia di esempio senza creare un account.",
     "sign-in-unavailable": "La demo non è disponibile su questo server.",
     "sign-in-rate-limited": "Troppi accessi alla demo. Attendi qualche minuto e riprova.",
     "sign-in-failed": "Non è stato possibile avviare la demo. Riprova.",
@@ -2658,7 +2657,8 @@
     "banner-sign-up": "Crea il tuo account",
     "banner-self-host": "Ospita la tua istanza",
     "banner-compact": "Demo in sola lettura",
-    "banner-sign-up-compact": "Crea un account"
+    "banner-sign-up-compact": "Crea un account",
+    "not-ready": "Non ancora?"
   },
   "pivotBanner": {
     "message": "WonderMoney ora è gratuito e open source. Le connessioni bancarie usano la tua chiave Enable Banking.",
@@ -3341,5 +3341,9 @@
   "summary-less-details": "Meno dettagli",
   "activation-setup-hint": "Completa la configurazione",
   "financial-markets-example-companies": "Aziende da esplorare",
-  "price-history-1m": "Cronologia 1M"
+  "price-history-1m": "Cronologia 1M",
+  "sign-in-steps": {
+    "continue": "Continua",
+    "change-email": "Usa un'altra email"
+  }
 }

@@ -292,8 +292,9 @@ function renderLoginPage(
 const demoRequests = () =>
   requests.filter((request) => request.url === "/v1/auth/demo");
 
+// The sign-in form's first step: the email and Continue (#810).
 const logInButton = () =>
-  screen.queryByRole("button", { name: enMessages["log-in"] });
+  screen.queryByRole("button", { name: enMessages["sign-in-steps"].continue });
 
 const DEMO_REPLIES = {
   "/v1/auth/callback": { data: { outcome: "demo" }, status: 200 },

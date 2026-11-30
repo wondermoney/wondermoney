@@ -205,7 +205,10 @@ test("a password sign-in leaves the offer to add a passkey for the next page, MF
     fireEvent.change(screen.getByLabelText(enMessages.email), {
       target: { value: "a@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(enMessages.password), {
+    fireEvent.click(
+      screen.getByRole("button", { name: enMessages["sign-in-steps"].continue }),
+    );
+    fireEvent.change(await screen.findByLabelText(enMessages.password), {
       target: { value: "password123" },
     });
     fireEvent.click(screen.getByRole("button", { name: enMessages["log-in"] }));
@@ -224,7 +227,10 @@ test("a wrong password leaves no offer", async () => {
   fireEvent.change(screen.getByLabelText(enMessages.email), {
     target: { value: "a@example.com" },
   });
-  fireEvent.change(screen.getByLabelText(enMessages.password), {
+  fireEvent.click(
+    screen.getByRole("button", { name: enMessages["sign-in-steps"].continue }),
+  );
+  fireEvent.change(await screen.findByLabelText(enMessages.password), {
     target: { value: "password123" },
   });
   fireEvent.click(screen.getByRole("button", { name: enMessages["log-in"] }));

@@ -27,6 +27,11 @@ interface DemoSignInButtonProps {
   readonly autoStart?: boolean;
   /** Another sign-in on the page is running. */
   readonly disabled?: boolean;
+  /**
+   * Out of sight but mounted, so a `?demo=1` start keeps running: the sign-in's password step,
+   * which is about one account and shows no other way in.
+   */
+  readonly hidden?: boolean;
   readonly locale: string;
   /** The `?next=` destination, validated against this origin when the button is pressed. */
   readonly nextParam?: null | string;
@@ -40,6 +45,7 @@ interface DemoSignInButtonProps {
 export function DemoSignInButton({
   autoStart = false,
   disabled,
+  hidden = false,
   locale,
   nextParam = null,
 }: DemoSignInButtonProps) {
@@ -81,27 +87,36 @@ export function DemoSignInButton({
     startOnArrival();
   }, [autoStart]);
 
+  // A quiet line under the sign-in rather than a third button (#810): someone who isn't ready to
+  // sign in or sign up can still look around.
+  // The failure stays outside the hidden part: a `?demo=1` start that fails after Continue still
+  // says why.
   return (
-    <div className="border-border mt-10 border-t pt-6">
-      <p className="text-muted-foreground text-sm leading-6">
-        {t("demo.sign-in-hint")}
-      </p>
-      <Button
-        type="button"
-        variant="secondary"
-        className="mt-4 w-full font-semibold"
-        loading={pending}
-        // A server without a demo will not grow one on a second click.
-        disabled={disabled || pending || failure === "unavailable"}
-        onClick={() => void signIn()}
-      >
-        {t("demo.sign-in")}
-      </Button>
+    <>
+      <div className="mt-10 text-center" hidden={hidden}>
+        <p className="text-muted-foreground text-sm leading-6">
+          {t("demo.not-ready")}{" "}
+          <Button
+            type="button"
+            variant="link"
+            className="h-auto p-0 font-semibold underline underline-offset-2"
+            loading={pending}
+            // A server without a demo will not grow one on a second click.
+            disabled={disabled || pending || failure === "unavailable"}
+            onClick={() => void signIn()}
+          >
+            {t("demo.sign-in")}
+          </Button>
+        </p>
+      </div>
       {failure ? (
-        <p role="alert" className="text-destructive-text mt-2 text-sm">
+        <p
+          role="alert"
+          className="text-destructive-text mt-2 text-center text-sm"
+        >
           {t(FAILURE_MESSAGE[failure])}
         </p>
       ) : null}
-    </div>
+    </>
   );
 }
