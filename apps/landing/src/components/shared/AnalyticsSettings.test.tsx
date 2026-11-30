@@ -3,7 +3,14 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CONSENT_STORAGE_KEY, createConsentDecision, readConsentDecision, writeConsentDecision } from "@/lib/consent";
+import {
+  ANALYTICS_CHOICE_COOKIE,
+  CONSENT_STORAGE_KEY,
+  createConsentDecision,
+  readAnalyticsChoiceCookie,
+  readConsentDecision,
+  writeConsentDecision,
+} from "@/lib/consent";
 import { applyTrackingConsent } from "@/lib/gtm";
 import { applyPostHogConsent } from "@/lib/posthog";
 import { getTranslations } from "@/lib/translations";
@@ -26,6 +33,7 @@ const panel = () => screen.queryByRole("dialog", { name: t("global.analyticsSett
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  document.cookie = `${ANALYTICS_CHOICE_COOKIE}=; Max-Age=0; path=/`;
   window.history.replaceState(null, "", "/");
   vi.mocked(applyPostHogConsent).mockClear();
   vi.mocked(applyTrackingConsent).mockClear();
@@ -96,6 +104,8 @@ describe("analytics settings", () => {
     expect(screen.getByRole("status").textContent).toBe(t("global.analyticsSettings.saved"));
     expect(applyPostHogConsent).toHaveBeenLastCalledWith(expect.objectContaining({ analytics: false }));
     expect(readConsentDecision(window.localStorage).purposes).toMatchObject({ analytics: false, ads: false });
+    // Shared with the docs site, which reads it too.
+    expect(readAnalyticsChoiceCookie()).toBe("off");
     unmount();
     vi.mocked(applyPostHogConsent).mockClear();
     window.history.replaceState(null, "", "/en");
@@ -131,6 +141,14 @@ describe("analytics settings", () => {
     expect((ads() as HTMLInputElement).disabled).toBe(true);
     await user.click(screen.getByRole("button", { name: t("global.analyticsSettings.save") }));
     expect(readConsentDecision(window.localStorage).purposes).toMatchObject({ analytics: false, ads: false });
+  });
+
+  it("starts no analytics when it was turned off on the docs site, which shares the choice", () => {
+    document.cookie = `${ANALYTICS_CHOICE_COOKIE}=off; path=/`;
+
+    render(<AnalyticsSettings locale="en" />);
+
+    expect(applyPostHogConsent).toHaveBeenCalledWith(expect.objectContaining({ analytics: false }));
   });
 
   it("keeps a stored refusal from before the default changed", () => {

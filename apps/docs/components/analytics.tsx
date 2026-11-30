@@ -32,7 +32,7 @@ let loading = false;
  * on every client-side navigation. Turning it off stops capturing and storing, and deletes
  * PostHog's cookie and storage; `before_send` re-reads the choice per event as well.
  */
-function applyChoice(enabled: boolean): void {
+export function applyDocsAnalyticsChoice(enabled: boolean): void {
   if (!enabled) {
     if (client) {
       client.reset();
@@ -76,8 +76,8 @@ function applyChoice(enabled: boolean): void {
 /** Mounted once per root layout: starts analytics unless the visitor turned it off. */
 export function DocsAnalytics() {
   useEffect(() => {
-    applyChoice(readAnalyticsChoice(storage()));
-    const onChoice = () => applyChoice(readAnalyticsChoice(storage()));
+    applyDocsAnalyticsChoice(readAnalyticsChoice(storage()));
+    const onChoice = () => applyDocsAnalyticsChoice(readAnalyticsChoice(storage()));
     window.addEventListener(DOCS_ANALYTICS_CHOICE_EVENT, onChoice);
     window.addEventListener('storage', onChoice);
     return () => {

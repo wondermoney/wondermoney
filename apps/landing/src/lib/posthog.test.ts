@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createConsentDecision, writeConsentDecision } from "./consent";
+import { ANALYTICS_CHOICE_COOKIE, createConsentDecision, writeConsentDecision } from "./consent";
 import { REFERRER_CLASS_STORAGE_KEY } from "./referrerClass";
 
 type BeforeSend = (event: { properties: Record<string, unknown> }) => { properties: Record<string, unknown> };
@@ -28,6 +28,11 @@ vi.mock("posthog-js", () => ({
     ...mocked.client,
   },
 }));
+
+// The shared analytics choice lives in a cookie, which outlives a test in this file's DOM.
+afterEach(() => {
+  document.cookie = `${ANALYTICS_CHOICE_COOKIE}=; Max-Age=0; path=/`;
+});
 
 const allowAnalytics = (analytics: boolean) =>
   writeConsentDecision(window.localStorage, createConsentDecision({ analytics, ads: false }));
@@ -146,6 +151,41 @@ describe("analytics on by default", () => {
 
     expect(mocked.options).toBeUndefined();
     expect(mocked.client.capture).not.toHaveBeenCalled();
+  });
+});
+
+describe("a choice made on the docs site", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    Object.values(mocked.client).forEach((fn) => fn.mockClear());
+  });
+
+  it("keeps PostHog from loading here, with nothing stored on this site", async () => {
+    // As docs.wonder.money writes it on `.wonder.money` when the visitor turns analytics off there.
+    document.cookie = `${ANALYTICS_CHOICE_COOKIE}=off; path=/`;
+    vi.resetModules();
+    mocked.options = undefined;
+    const { readConsentDecision } = await import("./consent");
+    const posthog = await import("./posthog");
+
+    posthog.applyPostHogConsent(readConsentDecision(window.localStorage).purposes);
+    posthog.capturePostHogEvent("cta_click");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(readConsentDecision(window.localStorage).purposes.analytics).toBe(false);
+    expect(mocked.options).toBeUndefined();
+    expect(mocked.client.capture).not.toHaveBeenCalled();
+  });
+
+  it("wins over this site's stored choice, both ways", async () => {
+    const { readConsentDecision } = await import("./consent");
+    allowAnalytics(false);
+    document.cookie = `${ANALYTICS_CHOICE_COOKIE}=on; path=/`;
+    expect(readConsentDecision(window.localStorage).purposes.analytics).toBe(true);
+
+    allowAnalytics(true);
+    document.cookie = `${ANALYTICS_CHOICE_COOKIE}=off; path=/`;
+    expect(readConsentDecision(window.localStorage).purposes.analytics).toBe(false);
   });
 });
 

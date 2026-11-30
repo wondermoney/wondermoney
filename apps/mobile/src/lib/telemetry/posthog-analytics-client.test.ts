@@ -4,6 +4,7 @@ const mockIdentify = jest.fn()
 const mockReset = jest.fn()
 const mockOptOut = jest.fn(async () => undefined)
 const mockOptIn = jest.fn(async () => undefined)
+const mockRegister = jest.fn(async (_properties: Record<string, unknown>) => undefined)
 const mockPersisted = new Map<string, unknown>()
 
 jest.mock('posthog-react-native', () => ({
@@ -18,6 +19,7 @@ jest.mock('posthog-react-native', () => ({
     reset = mockReset
     optOut = mockOptOut
     optIn = mockOptIn
+    register = mockRegister
     constructor(apiKey: string, options: Record<string, unknown>) {
       mockConstructor(apiKey, options)
     }
@@ -33,6 +35,7 @@ describe('createPostHogAnalyticsClient', () => {
     mockConstructor.mockReset()
     mockIdentify.mockReset()
     mockReset.mockReset()
+    mockRegister.mockClear()
   })
 
   it('sends to the approved EU host with every unapproved capture surface switched off', () => {
@@ -71,6 +74,16 @@ describe('createPostHogAnalyticsClient', () => {
     expect(Object.keys(client)).toEqual(['capture', 'identify', 'reset', 'optOut', 'optIn'])
     expect(client).not.toHaveProperty('alias')
     expect(Object.isFrozen(client)).toBe(true)
+  })
+
+  it('registers the app, surface and environment, so the SDK\'s own $identify carries them, again after a reset', () => {
+    const superProperties = { app: 'wondermoney', environment: 'production', surface: 'mobile' }
+    const client = createPostHogAnalyticsClient({ apiKey: 'phc_key', superProperties })
+
+    expect(mockRegister).toHaveBeenCalledWith(superProperties)
+    client.reset()
+    expect(mockRegister).toHaveBeenCalledTimes(2)
+    expect(mockRegister).toHaveBeenLastCalledWith(superProperties)
   })
 
   it('opts the SDK out and back in when the person switches usage analytics off and on', () => {

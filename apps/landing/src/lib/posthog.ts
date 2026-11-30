@@ -8,7 +8,9 @@ import { consentedReferrerClass, forgetReferrerClass } from "./referrerClass";
  * PostHog is on by default, with no banner: a visitor turns it off in the
  * analytics settings (`AnalyticsSettings.tsx`, the footer's "Analytics
  * settings" or `#analytics-settings`), which stops capture, clears PostHog's
- * storage in this browser and is remembered (`consent.ts`). While it is on, a
+ * storage in this browser and is remembered (`consent.ts`), in this site's storage and in the
+ * `wm_analytics` cookie it shares with the docs site, whose PostHog cookie it shares too: off on
+ * either site is off on both. While it is on, a
  * signup link carries this browser's random PostHog id (`getPostHogVisitorId`,
  * `landingSource.ts`); when the app's analytics are on too, the API links it to
  * the new account, so the visit and the account are one person

@@ -5,8 +5,10 @@ import {
   createConsentDecision,
   defaultConsentDecision,
   parseConsentDecision,
+  readAnalyticsChoiceCookie,
   readConsentDecision,
   unavailableStorageDecision,
+  writeAnalyticsChoiceCookie,
   writeConsentDecision,
 } from "./consent";
 import { readConsentPreviewState } from "./consentPreview";
@@ -141,5 +143,43 @@ describe("readConsentPreviewState", () => {
     expect(development).toBe("failure");
     expect(production).toBeNull();
     expect(unknown).toBeNull();
+  });
+});
+
+describe("the analytics choice shared with the docs site", () => {
+  const fakeDocument = (hostname: string, protocol = "https:") => {
+    const written: string[] = [];
+    return {
+      doc: {
+        get cookie() {
+          return "";
+        },
+        set cookie(value: string) {
+          written.push(value);
+        },
+        location: { hostname, protocol },
+      },
+      written,
+    };
+  };
+
+  it("is written on .wonder.money from the website, for a year", () => {
+    const { doc, written } = fakeDocument("wonder.money");
+    writeAnalyticsChoiceCookie(false, doc);
+    expect(written).toEqual(["wm_analytics=off; Path=/; Max-Age=31536000; SameSite=Lax; Domain=.wonder.money; Secure"]);
+  });
+
+  it("is host-only anywhere else, such as a preview or a dev server", () => {
+    const { doc, written } = fakeDocument("localhost", "http:");
+    writeAnalyticsChoiceCookie(true, doc);
+    expect(written).toEqual(["wm_analytics=on; Path=/; Max-Age=31536000; SameSite=Lax"]);
+  });
+
+  it("reads on, off or nothing", () => {
+    expect(readAnalyticsChoiceCookie({ cookie: "a=1; wm_analytics=off" })).toBe("off");
+    expect(readAnalyticsChoiceCookie({ cookie: "wm_analytics=on" })).toBe("on");
+    expect(readAnalyticsChoiceCookie({ cookie: "wm_analytics=maybe" })).toBeNull();
+    expect(readAnalyticsChoiceCookie({ cookie: "" })).toBeNull();
+    expect(readAnalyticsChoiceCookie(undefined)).toBeNull();
   });
 });

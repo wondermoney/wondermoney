@@ -163,7 +163,7 @@ let active: Analytics = disabledAnalytics
  */
 let installed: {
   readonly config: AnalyticsConfig
-  readonly createClient: (input: Readonly<{ apiKey: string }>) => AnalyticsClientPort
+  readonly createClient: (input: Readonly<{ apiKey: string; superProperties: Readonly<Record<string, AnalyticsPropertyValue>> }>) => AnalyticsClientPort
   client: AnalyticsClientPort | null
   enabled: boolean
 } | null = null
@@ -179,7 +179,7 @@ let installed: {
 export function initAnalytics(
   input: Readonly<{
     config: AnalyticsConfig | undefined
-    createClient: (input: Readonly<{ apiKey: string }>) => AnalyticsClientPort
+    createClient: (input: Readonly<{ apiKey: string; superProperties: Readonly<Record<string, AnalyticsPropertyValue>> }>) => AnalyticsClientPort
     /** The device's analytics switch; on unless the person turned it off. */
     enabled?: boolean
   }>,
@@ -215,7 +215,7 @@ export function setAnalyticsEnabled(enabled: boolean): void {
     return
   }
   if (installed.client) installed.client.optIn()
-  else installed.client = installed.createClient({ apiKey: installed.config.apiKey })
+  else installed.client = installed.createClient({ apiKey: installed.config.apiKey, superProperties: mobileAnalyticsSuperProperties(installed.config.environment) })
   active = createAnalytics({ environment: installed.config.environment, client: installed.client })
 }
 

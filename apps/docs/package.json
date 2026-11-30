@@ -16,7 +16,8 @@
     "check:sub-processors": "node scripts/check-sub-processors.mjs",
     "check:locale-parity": "node scripts/check-locale-parity.mjs",
     "check:enable-banking-values": "node scripts/check-enable-banking-values.mjs",
-    "rule-presets": "node scripts/rule-presets.mjs"
+    "rule-presets": "node scripts/rule-presets.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@scalar/api-client-react": "^2.0.64",
@@ -40,9 +41,11 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.14.0",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^31.0.0",
     "postcss": "8.5.33",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "5.1.1"
   }
 }

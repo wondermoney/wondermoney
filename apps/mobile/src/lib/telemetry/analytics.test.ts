@@ -157,7 +157,7 @@ describe('initAnalytics', () => {
 
     initAnalytics({ config: { environment: 'staging', apiKey: 'phc_key' }, createClient })
 
-    expect(createClient).toHaveBeenCalledWith({ apiKey: 'phc_key' })
+    expect(createClient).toHaveBeenCalledWith({ apiKey: 'phc_key', superProperties: { app: 'wondermoney', environment: 'staging', surface: 'mobile' } })
   })
 
   it('never constructs a client for an unapproved environment', () => {

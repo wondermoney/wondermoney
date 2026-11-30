@@ -5,7 +5,8 @@
  * its random identifier lives in a cookie on `.wonder.money` and in the browser's storage, for up to
  * a year, so a visit that goes from the website to these docs and on to a signup is one visitor.
  * Turning analytics off deletes PostHog's cookie and storage (`clearPostHogStorage`); the visitor's
- * choice is kept in `localStorage` under `DOCS_ANALYTICS_CHOICE_KEY`.
+ * choice is kept in `localStorage` under `DOCS_ANALYTICS_CHOICE_KEY` and in the `wm_analytics`
+ * cookie shared with the website (`ANALYTICS_CHOICE_COOKIE`).
  *
  * This module is the pure part (no React, no PostHog): the choice, the environment, what each
  * event may carry and the storage to clear. The same project as the website and the app (EU
@@ -23,9 +24,56 @@ export const DOCS_ANALYTICS_CHOICE_KEY = 'wondermoney.docs.analytics.v1';
 export const DOCS_ANALYTICS_CHOICE_EVENT = 'wondermoney:docs-analytics-choice';
 
 type ChoiceStorage = Pick<Storage, 'getItem' | 'setItem'>;
+type CookieDocument = Pick<Document, 'cookie'> & { location?: Pick<Location, 'hostname' | 'protocol'> };
 
-/** Whether analytics is on: true unless the visitor turned it off, or storage cannot be read. */
-export function readAnalyticsChoice(storage: ChoiceStorage | undefined): boolean {
+/**
+ * The analytics choice this site shares with the wonder.money website, which shares PostHog's
+ * cookie and so one visitor: a first-party cookie on `.wonder.money` holding only `on` or `off`
+ * (host-only on any other host, such as a dev server or a preview). The rule, the same on both
+ * sites (`apps/landing/src/lib/consent.ts`): the cookie, when present, wins over this site's
+ * stored choice; when it is absent, the stored choice decides; saving a choice writes both. So
+ * turning analytics off on either site turns it off on both, and back on, on either, on both.
+ */
+export const ANALYTICS_CHOICE_COOKIE = 'wm_analytics';
+const ANALYTICS_CHOICE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
+const SHARED_DOMAIN = 'wonder.money';
+
+function defaultDocument(): CookieDocument | undefined {
+  return typeof document === 'undefined' ? undefined : document;
+}
+
+/** The shared choice: `on`, `off`, or null when no site has saved one (or cookies are blocked). */
+export function readAnalyticsChoiceCookie(doc: CookieDocument | undefined = defaultDocument()): 'off' | 'on' | null {
+  try {
+    for (const part of doc?.cookie.split(';') ?? []) {
+      const [name, value] = part.trim().split('=');
+      if (name === ANALYTICS_CHOICE_COOKIE && (value === 'on' || value === 'off')) return value;
+    }
+  } catch {
+    // Blocked cookies hold no choice.
+  }
+  return null;
+}
+
+export function writeAnalyticsChoiceCookie(enabled: boolean, doc: CookieDocument | undefined = defaultDocument()): void {
+  if (!doc) return;
+  try {
+    const host = doc.location?.hostname ?? '';
+    const shared = host === SHARED_DOMAIN || host.endsWith(`.${SHARED_DOMAIN}`);
+    const secure = doc.location?.protocol === 'https:';
+    doc.cookie = `${ANALYTICS_CHOICE_COOKIE}=${enabled ? 'on' : 'off'}; Path=/; Max-Age=${ANALYTICS_CHOICE_COOKIE_MAX_AGE}; SameSite=Lax${shared ? `; Domain=.${SHARED_DOMAIN}` : ''}${secure ? '; Secure' : ''}`;
+  } catch {
+    // Blocked cookies: the choice stays this site's.
+  }
+}
+
+/**
+ * Whether analytics is on: the shared cookie when it holds a choice, else this site's own (on
+ * unless the visitor turned it off, or when storage cannot be read).
+ */
+export function readAnalyticsChoice(storage: ChoiceStorage | undefined, doc: CookieDocument | undefined = defaultDocument()): boolean {
+  const shared = readAnalyticsChoiceCookie(doc);
+  if (shared !== null) return shared === 'on';
   try {
     return storage?.getItem(DOCS_ANALYTICS_CHOICE_KEY) !== 'off';
   } catch {
@@ -34,11 +82,13 @@ export function readAnalyticsChoice(storage: ChoiceStorage | undefined): boolean
   }
 }
 
-export function writeAnalyticsChoice(storage: ChoiceStorage | undefined, enabled: boolean): void {
+/** Saves the choice in this site's storage and in the cookie shared with the website. */
+export function writeAnalyticsChoice(storage: ChoiceStorage | undefined, enabled: boolean, doc: CookieDocument | undefined = defaultDocument()): void {
+  writeAnalyticsChoiceCookie(enabled, doc);
   try {
     storage?.setItem(DOCS_ANALYTICS_CHOICE_KEY, enabled ? 'on' : 'off');
   } catch {
-    // Blocked storage: the choice applies to this page only.
+    // Blocked storage: the cookie still carries it.
   }
 }
 

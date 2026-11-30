@@ -24,6 +24,8 @@ Turning **Analytics** off stops it at once, deletes PostHog's identifier and sto
 
 This documentation site at `docs.wonder.money` sends page views to PostHog, also on by default and with no banner. PostHog uses the same cookie and storage here as on `wonder.money` (listed below), so a visit that goes from the website to the documentation counts as one visitor. To turn it off, open **Analytics settings** at the foot of the sidebar or of the page, turn off **Analytics** and select **Save choice**. This stops it and deletes PostHog's cookie and storage from your browser.
 
+The website and this documentation site share your **Analytics** choice: turning it off, or back on, on either one does the same on both (the `wm_analytics` cookie, listed below).
+
 In the web app at `app.wonder.money`, usage analytics and crash reports are also on by default, and Google Tag Manager is off unless you turn it on, all in **Settings → Privacy**. The [Privacy Policy](/about/privacy-policy) (section 12, "Analytics and crash reports") describes them.
 
 ---
@@ -37,6 +39,7 @@ Required for the site to function. These cannot be disabled.
 | Name | Purpose | Duration |
 |---|---|---|
 | `wondermoney.consent.v1` (`localStorage`) | Remembers your choices in **Analytics settings**. Written only once you save them. | Until cleared by you |
+| `wm_analytics` (first-party cookie on `.wonder.money`) | Shares your **Analytics** choice between `wonder.money` and `docs.wonder.money`: holds only `on` or `off`. Written only once you save a choice on either site. | Up to 1 year |
 | `wondermoney.docs.analytics.v1` (`localStorage`, `docs.wonder.money`) | Remembers your choice in this documentation site's **Analytics settings**. Written only once you save it. | Until cleared by you |
 | `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Remember your analytics, crash report and Google Tag Manager choices in the web app, and your account's choices while you are signed in. | Until cleared by you |
 

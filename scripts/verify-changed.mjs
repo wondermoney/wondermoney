@@ -60,7 +60,7 @@ const LINTABLE = /\.(c|m)?(j|t)sx?$/;
  */
 const PACKAGES = {
   'apps/api': { tests: 'vitest', lint: 'files', lintEnv: { NODE_OPTIONS: '--max-old-space-size=4096' } },
-  'apps/docs': { lint: 'script', build: true },
+  'apps/docs': { tests: 'vitest', lint: 'script', build: true },
   'apps/landing': { tests: 'vitest', lint: 'files', lintPattern: /\.(c|m)?(j|t)sx?$|\.astro$/ },
   'apps/mobile': { tests: 'jest', lint: 'files', node: 'apps/mobile/.nvmrc' },
   'apps/web': { tests: 'vitest', lint: 'files', lintArgs: ['--max-warnings=0'] },
