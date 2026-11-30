@@ -207,7 +207,7 @@ const DEMO_PRICE_DAYS = 400;
 /** Where each demo stock's made-up history starts, near its real price when the fixtures were written. */
 const DEMO_BASE_PRICES: Record<string, number> = { AAPL: 120, CRM: 110, GOOGL: 80, INTC: 23, NVDA: 132, TXN: 170 };
 
-async function ensureDemoStockPrices(em: EntityManager, asOfDate: Date): Promise<void> {
+export async function ensureDemoStockPrices(em: EntityManager, asOfDate: Date): Promise<void> {
   const symbols = [...new Set(demoPortfolioTransactionFixtures.map((fixture) => fixture.symbol))].filter(
     (symbol) => !symbol.startsWith('CURRENCY_'),
   );

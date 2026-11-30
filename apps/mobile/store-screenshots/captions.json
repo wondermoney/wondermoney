@@ -1,0 +1,47 @@
+{
+  "//": "Store screenshot captions, one per frame and store language (issue #795). compose.mjs reads this file; the first sentence is drawn in white, a second one in lavender. Short, no exclamation marks; pt-PT uses tu. The Play feature graphic uses 01 as its tagline and 08b under it.",
+  "en": {
+    "01": "All your money in one place",
+    "02": "Connect your banks. Transactions arrive on their own",
+    "03": "Budgets that keep you on track",
+    "04": "See where your money goes",
+    "05": "Save for what matters",
+    "06": "Share your finances with your partner",
+    "07": "Bring your AI. Every change waits for your OK",
+    "08": "Read-only means read-only",
+    "08b": "Free and open source. Your data is never sold"
+  },
+  "pt-PT": {
+    "01": "Todo o teu dinheiro num só lugar",
+    "02": "Liga os teus bancos. As transações chegam sozinhas",
+    "03": "Orçamentos que te mantêm no rumo certo",
+    "04": "Vê para onde vai o teu dinheiro",
+    "05": "Poupa para o que importa",
+    "06": "Partilha as tuas finanças com a tua cara-metade",
+    "07": "Traz a tua IA. Cada alteração espera pelo teu OK",
+    "08": "Só de leitura é mesmo só de leitura",
+    "08b": "Gratuito e de código aberto. Os teus dados nunca são vendidos"
+  },
+  "es": {
+    "01": "Todo tu dinero en un solo lugar",
+    "02": "Conecta tus bancos. Las transacciones llegan solas",
+    "03": "Presupuestos que te mantienen en el buen camino",
+    "04": "Mira a dónde va tu dinero",
+    "05": "Ahorra para lo que importa",
+    "06": "Comparte tus finanzas con tu pareja",
+    "07": "Trae tu IA. Cada cambio espera tu OK",
+    "08": "Solo lectura significa solo lectura",
+    "08b": "Gratis y de código abierto. Tus datos nunca se venden"
+  },
+  "it": {
+    "01": "Tutti i tuoi soldi in un unico posto",
+    "02": "Collega le tue banche. Le transazioni arrivano da sole",
+    "03": "Budget che ti tengono in carreggiata",
+    "04": "Scopri dove vanno i tuoi soldi",
+    "05": "Risparmia per ciò che conta",
+    "06": "Condividi le tue finanze con il tuo partner",
+    "07": "Porta la tua IA. Ogni modifica aspetta il tuo OK",
+    "08": "Sola lettura vuol dire sola lettura",
+    "08b": "Gratuito e open source. I tuoi dati non vengono mai venduti"
+  }
+}
