@@ -1,0 +1,125 @@
+# security-alert-two-factor-on: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Two-factor authentication is on for your WonderMoney account
+Preheader: Signing in now also asks for a code.
+
+Hi Marta,
+
+
+TWO-FACTOR AUTHENTICATION IS ON
+
+Two-factor authentication was turned on for your WonderMoney account. Signing in with your password now also asks for a code from your authenticator app.
+
+Review security settings https://app.wonder.money/en/settings?tab=security
+
+When: 30 November 2026 at 14:05 UTC
+
+Device: The mobile app on iOS
+
+If this was you, there's nothing else to do.
+
+If it wasn't you, reset your password from the sign-in page straight away. Then open your security settings, sign out of the devices you don't recognise and check your two-factor authentication and passkeys.
+
+Need help? Reply to this email.
+
+You're receiving this because of a change to how your WonderMoney account is signed in to. Security emails are always sent.
+
+Settings https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A autenticação de dois fatores está ativada na tua conta WonderMoney
+Preheader: Iniciar sessão passa a pedir também um código.
+
+Olá Marta,
+
+
+A AUTENTICAÇÃO DE DOIS FATORES ESTÁ ATIVADA
+
+A autenticação de dois fatores foi ativada na tua conta WonderMoney. Iniciar sessão com a palavra-passe passa a pedir também um código da tua aplicação de autenticação.
+
+Rever definições de segurança https://app.wonder.money/en/settings?tab=security
+
+Quando: 30 de novembro de 2026 às 14:05 UTC
+
+Dispositivo: A app móvel no iOS
+
+Se foste tu, não tens de fazer mais nada.
+
+Se não foste tu, repõe já a tua palavra-passe na página de início de sessão. Depois abre as tuas definições de segurança, termina a sessão nos dispositivos que não reconheces e verifica a autenticação de dois fatores e as chaves de acesso.
+
+Precisas de ajuda? Responde a este email.
+
+Recebes este email por causa de uma alteração à forma de iniciar sessão na tua conta WonderMoney. Os emails de segurança são sempre enviados.
+
+Definições https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: La autenticación en dos pasos está activada en tu cuenta de WonderMoney
+Preheader: Ahora iniciar sesión también pide un código.
+
+Hola Marta,
+
+
+LA AUTENTICACIÓN EN DOS PASOS ESTÁ ACTIVADA
+
+Se activó la autenticación en dos pasos en tu cuenta de WonderMoney. Ahora, al iniciar sesión con tu contraseña, también se pide un código de tu app de autenticación.
+
+Revisar la configuración de seguridad https://app.wonder.money/en/settings?tab=security
+
+Cuándo: 30 de noviembre de 2026 a las 14:05 UTC
+
+Dispositivo: La app móvil en iOS
+
+Si fuiste tú, no tienes que hacer nada más.
+
+Si no fuiste tú, restablece tu contraseña desde la página de inicio de sesión cuanto antes. Después abre tu configuración de seguridad, cierra la sesión en los dispositivos que no reconozcas y revisa la autenticación en dos pasos y las llaves de acceso.
+
+¿Necesitas ayuda? Responde a este correo.
+
+Recibes este correo por un cambio en la forma de iniciar sesión en tu cuenta de WonderMoney. Los correos de seguridad se envían siempre.
+
+Configuración https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: L'autenticazione a due fattori è attiva sul tuo account WonderMoney
+Preheader: Per accedere ora serve anche un codice.
+
+Ciao Marta,
+
+
+L'AUTENTICAZIONE A DUE FATTORI È ATTIVA
+
+L'autenticazione a due fattori è stata attivata sul tuo account WonderMoney. Per accedere con la password ora serve anche un codice della tua app di autenticazione.
+
+Controlla le impostazioni di sicurezza https://app.wonder.money/en/settings?tab=security
+
+Quando: 30 novembre 2026 alle ore 14:05 UTC
+
+Dispositivo: L'app mobile su iOS
+
+Se l'hai fatto tu, non devi fare nient'altro.
+
+Se non l'hai fatto tu, reimposta subito la password dalla pagina di accesso. Poi apri le impostazioni di sicurezza, esci dai dispositivi che non riconosci e controlla l'autenticazione a due fattori e le passkey.
+
+Serve aiuto? Rispondi a questa email.
+
+Ricevi questa email per una modifica al modo in cui si accede al tuo account WonderMoney. Le email di sicurezza vengono sempre inviate.
+
+Impostazioni https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

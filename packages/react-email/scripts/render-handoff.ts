@@ -38,6 +38,7 @@ import {
   renderInternalAlertEmail,
   renderMonthlyStory,
   renderPasswordResetEmail,
+  renderSecurityAlertEmail,
   renderWeeklyInsights,
   renderWelcomeEmail,
   type RenderedEmail,
@@ -66,6 +67,7 @@ const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   "internal-alert": renderInternalAlertEmail,
   "monthly-story": renderMonthlyStory,
   "password-reset": renderPasswordResetEmail,
+  "security-alert": renderSecurityAlertEmail,
   "weekly-insights": renderWeeklyInsights,
   welcome: renderWelcomeEmail,
 };

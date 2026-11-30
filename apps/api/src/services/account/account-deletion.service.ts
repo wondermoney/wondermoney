@@ -9,6 +9,7 @@ import { NordigenRequisition } from '@entity/NordigenRequisition';
 import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
 import { SentEmail } from '@entity/SentEmail';
+import { SignInDevice } from '@entity/SignInDevice';
 import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
 import logger from '@utils/logger';
 
@@ -26,6 +27,7 @@ interface Account {
   mobileNumber?: null | string;
   mobileNumberPrefix?: null | string;
   recordActive: boolean;
+  signInDevicesBaselinedAt?: Date | null;
 }
 
 interface AccountDeletedEmailData {
@@ -74,6 +76,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     // A deleted account's phones get nothing more; its push dedupe has nothing left to dedupe.
     await txEm.nativeDelete(PushDevice, { appuserKey: appuser });
     await txEm.nativeDelete(PushNotificationClaim, { appuserKey: appuser });
+    // The devices it signed in from go with its sign-in record.
+    await txEm.nativeDelete(SignInDevice, { appuserKey: appuser });
     const foundSentEmails = await txEm.find(SentEmail, {
       $or: [
         { status: { $in: ['sending', 'failed', 'unknown'] } },
@@ -106,6 +110,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.marketingOptOut = now;
     appuser.recordActive = false;
     appuser.lastName = 'User';
+    appuser.signInDevicesBaselinedAt = null;
 
     for (const membership of tenantMemberships) {
       membership.deletedAt = now;

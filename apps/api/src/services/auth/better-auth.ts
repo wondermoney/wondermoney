@@ -28,6 +28,8 @@ import { syncInstanceAdmin } from '@service/auth/instance-admin.service';
 import { mcpOAuthPlugins, mcpOAuthRevocationPlugin } from '@service/auth/mcp-oauth';
 import { OIDC_PROVIDER_ID, oidcPlugins } from '@service/auth/oidc';
 import { androidCertFingerprints, passkeyPlugins } from '@service/auth/passkey';
+import { securityAlertHandlers } from '@service/auth/security-alert-handlers';
+import { securityAlerts } from '@service/auth/security-alerts';
 import { signUpLocale } from '@service/auth/sign-up-locale';
 import { signupPolicy, type SignupPolicyDeps } from '@service/auth/signup-policy';
 import { TWO_FACTOR_COOKIE_MAX_AGE_SECONDS, twoFactorOAuthGuard } from '@service/auth/two-factor-oauth-guard';
@@ -301,6 +303,9 @@ const auth = betterAuth({
       appName: instanceName(),
       appUrl: FRONTEND_URL,
     }),
+    // Security emails (new sign-in, password, two-factor, passkeys; services/auth/security-alerts.ts).
+    // After twoFactor and twoFactorOAuthGuard, so a sign-in still waiting for its code is not one.
+    securityAlerts(securityAlertHandlers),
     jwt(),
     bearer(),
     expo(),
