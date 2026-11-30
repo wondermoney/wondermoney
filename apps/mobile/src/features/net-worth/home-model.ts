@@ -1,7 +1,11 @@
+import type { TFunction } from 'i18next'
+
 import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
 import type { BudgetViewModel } from '@/features/budgets/budgets-view-model'
 import type { CashflowDto } from '@/features/account-insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
+
+import { translateCategoryName } from '@/lib/formatters/category-name'
 
 import type { NetWorthRowDto } from './net-worth-contract'
 
@@ -453,4 +457,16 @@ export function noAccountsCard(input: {
 }): NoAccountsCardModel | null {
   if (input.accounts === undefined || input.accounts.length > 0 || input.readOnly) return null
   return { importAvailable: input.fileStorage }
+}
+
+// ── Insights ───────────────────────────────────────────────────────────────
+
+/**
+ * The category an insight is about, in the person's language: the insights send a system category
+ * as its key (`FOOD`), and a budget line on a subcategory with its main category ("Food /
+ * Groceries"). A person's own category keeps its name.
+ */
+export function insightCategoryName(facts: Readonly<{ categoryName: string; parentCategoryName?: string | null }>, t: TFunction): string {
+  const name = translateCategoryName(facts.categoryName, t)
+  return facts.parentCategoryName ? `${translateCategoryName(facts.parentCategoryName, t)} / ${name}` : name
 }

@@ -1,3 +1,5 @@
+import { initMobileI18n } from '@/lib/i18n'
+
 import {
   balanceSheet,
   cashflowScale,
@@ -6,6 +8,7 @@ import {
   formatCompactMoney,
   formatPercentagePoints,
   formatSavingsRate,
+  insightCategoryName,
   monthComparisonRange,
   netWorthChanges,
   noAccountsCard,
@@ -194,5 +197,23 @@ describe('noAccountsCard', () => {
 
   it('leaves the import out where the server stores no files', () => {
     expect(noAccountsCard({ accounts: [], readOnly: false, fileStorage: false })).toEqual({ importAvailable: false })
+  })
+})
+
+describe('home insights', () => {
+  it.each([
+    ['pt-PT', 'Alimentação', 'Alimentação / Mercearia'],
+    ['es', 'Alimentación', 'Alimentación / Supermercado'],
+    ['it', 'Alimentari', 'Alimentari / Spesa alimentare'],
+  ])('names system categories in %s', async (locale, food, groceries) => {
+    const { t } = await initMobileI18n(locale)
+    expect(insightCategoryName({ categoryName: 'FOOD' }, t)).toBe(food)
+    expect(insightCategoryName({ categoryName: 'GROCERIES', parentCategoryName: 'FOOD' }, t)).toBe(groceries)
+  })
+
+  it('keeps a person\'s own category name', async () => {
+    const { t } = await initMobileI18n('pt-PT')
+    expect(insightCategoryName({ categoryName: 'Padaria do bairro', parentCategoryName: 'FOOD' }, t)).toBe('Alimentação / Padaria do bairro')
+    expect(insightCategoryName({ categoryName: 'Food', parentCategoryName: null }, t)).toBe('Food')
   })
 })

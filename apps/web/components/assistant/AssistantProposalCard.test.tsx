@@ -10,6 +10,8 @@ import { proposalFixture as proposal } from "@/lib/api/assistant/proposal-fixtur
 import type { AssistantProposal } from "@/lib/api/assistant/types";
 
 import enMessages from "../../messages/en/common.json";
+import ptCategories from "../../messages/pt/categories.json";
+import ptMessages from "../../messages/pt/common.json";
 import AssistantProposalCard from "./AssistantProposalCard";
 
 const state = vi.hoisted(() => ({ apply: vi.fn(), reject: vi.fn() }));
@@ -45,6 +47,27 @@ test("shows the translated title and the before and after category of each row",
   assert.ok(screen.getByText("Uncategorized"));
   assert.ok(screen.getByText("Dining"));
   assert.equal(screen.getAllByText("Groceries").length, 2);
+});
+
+test("names system categories in the person's language and keeps their own", () => {
+  render(
+    <NextIntlClientProvider locale="pt" messages={{ ...ptMessages, ...ptCategories }}>
+      <AssistantProposalCard
+        proposal={proposal({
+          changes: [
+            { after: "GYM_AND_SPORTS", before: "HOBBIES_AND_LEISURE", description: "Climbing", field: "category", transactionDate: null, transactionId: 1 },
+            { after: "GYM_AND_SPORTS", before: "Escalada", description: "Boulder bar", field: "category", transactionDate: null, transactionId: 2 },
+          ],
+        })}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  const gym = ptCategories.categories["gym-and-sports"];
+  assert.ok(screen.getByText(`Categorizar 2 transações como ${gym}`));
+  assert.ok(screen.getByText(ptCategories.categories["hobbies-and-leisure"]));
+  assert.ok(screen.getByText("Escalada"));
+  assert.equal(screen.getAllByText(gym).length, 2);
 });
 
 test("shows the note diff", () => {

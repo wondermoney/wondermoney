@@ -1,4 +1,15 @@
+import { createInstance } from 'i18next'
+
+import { foundationResources } from '@/lib/i18n'
+
 import type { BudgetDto, BudgetRecurrence, BudgetYearDto } from './budgets-contract'
+
+/** English copy for mapping a fixture outside a render. The resources are inline, so it is ready at once. */
+export const fixtureT = (() => {
+  const instance = createInstance()
+  void instance.init({ lng: 'en', fallbackLng: 'en', resources: foundationResources, initAsync: false, interpolation: { escapeValue: false } })
+  return instance.t
+})()
 
 export const parentRow = {
   category_amount: 120,

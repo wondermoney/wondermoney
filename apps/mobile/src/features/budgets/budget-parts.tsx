@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   periodBlock: { flexShrink: 1 },
-  period: { flexShrink: 1, textTransform: 'capitalize', paddingHorizontal: themeTokens.spacing[1] },
+  period: { flexShrink: 1, paddingHorizontal: themeTokens.spacing[1] },
   range: { paddingHorizontal: themeTokens.spacing[1] },
   disabled: { opacity: 0.5 },
   measure: { height: 6, minWidth: 64, justifyContent: 'center' },

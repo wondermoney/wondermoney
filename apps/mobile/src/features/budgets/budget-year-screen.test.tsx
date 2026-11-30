@@ -5,13 +5,13 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { BudgetYearScreen, type BudgetYearViewState } from './budget-year-screen'
 import { mapBudgetYear } from './budgets-view-model'
-import { budgetYearFixture } from './test-fixtures'
+import { budgetYearFixture, fixtureT } from './test-fixtures'
 
-const full = mapBudgetYear(budgetYearFixture)
+const full = mapBudgetYear(budgetYearFixture, fixtureT)
 const toDate = mapBudgetYear({ ...budgetYearFixture, categories: [
   { ...budgetYearFixture.categories[0], category_amount: 600 },
   { ...budgetYearFixture.categories[1], category_amount: 600, category_budgeted_amount: 600 },
-] })
+] }, fixtureT)
 
 const renderScreen = async (state: BudgetYearViewState) => {
   const i18n = await initMobileI18n('en')
@@ -77,7 +77,7 @@ describe('BudgetYearScreen', () => {
   })
 
   it('explains an empty category list without inventing categories', async () => {
-    const empty = mapBudgetYear({ ...budgetYearFixture, categories: [] })
+    const empty = mapBudgetYear({ ...budgetYearFixture, categories: [] }, fixtureT)
     const { view } = await renderScreen({ status: 'loaded', year: empty, toDate: empty })
     expect(view.getByText('No categories are available for this year')).toBeOnTheScreen()
   })

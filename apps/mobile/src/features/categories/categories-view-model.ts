@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next'
 
+import { systemCategoryKey } from '@/lib/formatters/category-name'
+
 import { countsAsSpending, type CategoriesResponse, type CategoryDto } from './categories-contract'
 
 export type CategoryViewModel = Readonly<{
@@ -32,10 +34,9 @@ export const resolveCategoryGlyph = (icon: string | null | undefined): string =>
   return glyphs[normalized] ?? '□'
 }
 
-const systemKey = (name: string) => name.trim().toLowerCase().replace(/[_\s&]+/g, '-').replace(/[^a-z0-9-]/g, '')
 export const displayCategoryName = (category: Pick<CategoryDto, 'name' | 'isSystemCategory'>, t: TFunction): string => {
   if (!category.isSystemCategory) return category.name
-  const key = systemKey(category.name)
+  const key = systemCategoryKey(category.name)
   return t(`categories.system.${key}`, { defaultValue: category.name })
 }
 

@@ -1,5 +1,7 @@
+import type { TFunction } from 'i18next'
+
 import { parseSafeCategoryColor } from '@/features/categories/categories-view-model'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import type { BudgetCategoryRowDto, BudgetDto, BudgetPeriodDto, BudgetRecurrence, BudgetVisibility, BudgetYearDto } from './budgets-contract'
 
 export type BudgetTotals = Readonly<{
@@ -139,18 +141,19 @@ const mapChildRow = (row: BudgetCategoryRowDto, name: string): BudgetCategoryChi
 
 /** Shared by month and year mapping — the year endpoints return pre-aggregated (summed-across-
  * months) category rows using the exact same field shape, so the same recurrence-normalized
- * planned/spent math applies unchanged. */
-function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[]): Readonly<{ categories: readonly BudgetCategoryGroupViewModel[]; totals: BudgetTotals }> {
+ * planned/spent math applies unchanged. A system category arrives as its key and shows in the
+ * person's language. */
+function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], t: TFunction): Readonly<{ categories: readonly BudgetCategoryGroupViewModel[]; totals: BudgetTotals }> {
   const parentRows = rows.filter((row) => row.child_category_name === null)
   const childRows = rows.filter((row) => row.child_category_name !== null)
   const categories = parentRows.map((parent): BudgetCategoryGroupViewModel => {
     const children = childRows
       .filter((child) => child.parent_category_name === parent.parent_category_name)
-      .map((child) => mapChildRow(child, formatCategoryName(child.child_category_name!)))
+      .map((child) => mapChildRow(child, translateCategoryName(child.child_category_name!, t)))
     const planned = children.reduce((sum, child) => sum + child.planned, 0)
     return {
       id: parent.category_key,
-      name: formatCategoryName(parent.parent_category_name),
+      name: translateCategoryName(parent.parent_category_name, t),
       recurrence: null,
       ...swatch(parent),
       children,
@@ -175,8 +178,8 @@ const mapBudgetAccounts = (accounts: readonly { accountKey: number; accountName:
   }])).values(),
 )
 
-export function mapBudget(dto: BudgetDto, authoritativePeriod?: { year: number; month: number }): BudgetViewModel {
-  const { categories, totals } = mapBudgetCategories(dto.categories)
+export function mapBudget(dto: BudgetDto, t: TFunction, authoritativePeriod?: { year: number; month: number }): BudgetViewModel {
+  const { categories, totals } = mapBudgetCategories(dto.categories, t)
   return {
     id: dto.budgetKey,
     name: dto.name,
@@ -195,8 +198,8 @@ export function mapBudget(dto: BudgetDto, authoritativePeriod?: { year: number; 
   }
 }
 
-export const mapBudgets = (response: { budgets: BudgetDto[] }): BudgetViewModel[] => (
-  response.budgets.map((budget) => mapBudget(budget))
+export const mapBudgets = (response: { budgets: BudgetDto[] }, t: TFunction): BudgetViewModel[] => (
+  response.budgets.map((budget) => mapBudget(budget, t))
 )
 
 /** Each stored income amount is already the monthly-equivalent value (submitted normalized by
@@ -205,8 +208,8 @@ const calculateAnnualIncome = (incomes: readonly { amount: number }[]): number =
   incomes.reduce((sum, income) => sum + income.amount * 12, 0)
 )
 
-export function mapBudgetYear(dto: BudgetYearDto, authoritativeYear?: number): BudgetYearViewModel {
-  const { categories, totals } = mapBudgetCategories(dto.categories)
+export function mapBudgetYear(dto: BudgetYearDto, t: TFunction, authoritativeYear?: number): BudgetYearViewModel {
+  const { categories, totals } = mapBudgetCategories(dto.categories, t)
   return {
     id: dto.budgetKey,
     name: dto.name,
@@ -333,4 +336,13 @@ export function budgetPeriodLabel(budget: Pick<BudgetViewModel, 'period' | 'peri
   // Each day on its own: Hermes's Intl has no formatRange.
   const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', ...(spansYears ? { year: 'numeric' } : {}), timeZone: 'UTC' })
   return `${format.format(first)} – ${format.format(last)}`
+}
+
+/**
+ * The month navigator's title in the person's language, as the locale writes it: "November 2026",
+ * "novembro de 2026", "noviembre de 2026". Left as `Intl` gives it, like every other month title
+ * in the app, so a preposition never comes out capitalised ("Novembro De 2026").
+ */
+export function budgetMonthTitle(year: number, month: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month - 1, 15)))
 }

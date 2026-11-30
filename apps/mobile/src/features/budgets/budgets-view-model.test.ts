@@ -1,6 +1,8 @@
+import { initMobileI18n } from '@/lib/i18n'
+
 import { budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
-import { adjacentBudgetPeriod, budgetPeriodLabel, budgetYearToDateMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
-import { budgetFixture, budgetYearFixture, childRow, parentRow, rolloverChildRow } from './test-fixtures'
+import { adjacentBudgetPeriod, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
+import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
 const child = (
   id: number,
@@ -32,6 +34,23 @@ describe('budget recurrence normalization', () => {
 })
 
 describe('budget view model', () => {
+  it.each([
+    ['pt-PT', 'Dependentes', 'Serviços de streaming'],
+    ['es', 'Dependientes', 'Servicios de streaming'],
+    ['it', 'Familiari a carico', 'Servizi di streaming'],
+    ['en', 'Dependents', 'Streaming Services'],
+  ])('shows system categories in %s and keeps a person\'s own', async (locale, parent, streaming) => {
+    const { t } = await initMobileI18n(locale)
+    const categories = [
+      { ...parentRow, parent_category_name: 'DEPENDENTS' },
+      { ...childRow, category_key: 11, parent_category_name: 'DEPENDENTS', child_category_name: 'STREAMING_SERVICES' },
+      { ...childRow, category_key: 12, category_is_system_category: false, parent_category_name: 'DEPENDENTS', child_category_name: 'Piano lessons' },
+    ]
+    const month = mapBudget({ ...budgetFixture, categories }, t)
+    expect(month.categories.map((category) => [category.name, category.children.map((child) => child.name)])).toEqual([[parent, [streaming, 'Piano lessons']]])
+    expect(mapBudgetYear({ ...budgetYearFixture, categories }, t).categories[0]?.name).toBe(parent)
+  })
+
   it('derives mixed group plans from normalized children and uses parent spent once', () => {
     const categories = [
       { ...parentRow, category_amount: 100, category_budgeted_amount: 1_000 },
@@ -39,7 +58,7 @@ describe('budget view model', () => {
       child(12, 'Home', 120, 'QUARTERLY', 30),
       child(13, 'Home', 120, 'ANNUALLY', 10),
     ]
-    const value = mapBudget({ ...budgetFixture, categories })
+    const value = mapBudget({ ...budgetFixture, categories }, fixtureT)
     expect(value.categories[0]).toMatchObject({ planned: 170, spent: 100, remaining: 70, progressPercentage: 100 / 1.7 })
     expect(value.categories[0].children.map(({ planned, remaining }) => ({ planned, remaining }))).toEqual([
       { planned: 120, remaining: 60 },
@@ -50,40 +69,40 @@ describe('budget view model', () => {
   })
 
   it('measures remaining, progress and over against the available amount when rollover carries', () => {
-    const surplus = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: 120 }, rolloverChildRow(40, { category_amount: 120 })] })
+    const surplus = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: 120 }, rolloverChildRow(40, { category_amount: 120 })] }, fixtureT)
     const [rent] = surplus.categories[0].children
     expect(rent).toMatchObject({ budgeted: 100, rolledOver: 40, planned: 140, remaining: 20, overspent: false, rolloverEnabled: true, rolloverIncomplete: false })
     expect(rent.progressPercentage).toBeCloseTo(120 / 1.4)
     expect(surplus.categories[0]).toMatchObject({ budgeted: 100, rolledOver: 40, planned: 140, remaining: 20, overspent: false, rolloverEnabled: true })
     expect(surplus.totals).toMatchObject({ planned: 140, spent: 120, remaining: 20, overspent: false })
 
-    const overspent = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: 80 }, { ...rolloverChildRow(-25, { category_amount: 80 }), category_rollover_incomplete: true }] })
+    const overspent = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_amount: 80 }, { ...rolloverChildRow(-25, { category_amount: 80 }), category_rollover_incomplete: true }] }, fixtureT)
     expect(overspent.categories[0].children[0]).toMatchObject({ budgeted: 100, rolledOver: -25, planned: 75, remaining: -5, overspent: true, rolloverIncomplete: true })
     expect(overspent.categories[0]).toMatchObject({ rolledOver: -25, planned: 75, overspent: true, rolloverIncomplete: true })
   })
 
   it('adds the rollover to the recurrence-normalized plan, not the raw amount', () => {
-    const value = mapBudget({ ...budgetFixture, categories: [parentRow, rolloverChildRow(15, { category_budgeted_amount: 120, category_recurrency: 'QUARTERLY', category_amount: 0 })] })
+    const value = mapBudget({ ...budgetFixture, categories: [parentRow, rolloverChildRow(15, { category_budgeted_amount: 120, category_recurrency: 'QUARTERLY', category_amount: 0 })] }, fixtureT)
     expect(value.categories[0].children[0]).toMatchObject({ rawAmount: 120, budgeted: 40, rolledOver: 15, planned: 55 })
   })
 
   it('reads a budget without rollover exactly as before', () => {
-    const value = mapBudget(budgetFixture)
+    const value = mapBudget(budgetFixture, fixtureT)
     expect(value.rolloverCarriesOverspend).toBe(true)
     expect(value.categories[0].children[0]).toMatchObject({ budgeted: 100, rolledOver: 0, planned: 100, remaining: -20, rolloverEnabled: false })
   })
 
   it('produces consistent list and detail plans despite different API parent values', () => {
     const children = [child(11, 'Home', 120, 'MONTHLY', 50), child(12, 'Home', 120, 'QUARTERLY', 20)]
-    const full = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_budgeted_amount: 240, category_amount: 70 }, ...children] })
-    const detail = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_budgeted_amount: 160, category_amount: 70 }, ...children] }, { year: 2026, month: 7 })
+    const full = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_budgeted_amount: 240, category_amount: 70 }, ...children] }, fixtureT)
+    const detail = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_budgeted_amount: 160, category_amount: 70 }, ...children] }, fixtureT, { year: 2026, month: 7 })
     expect(full.totals).toEqual(detail.totals)
     expect(full.categories[0].planned).toBe(160)
     expect(detail.categories[0].planned).toBe(160)
   })
 
   it('retains raw per-occurrence child amounts separately and never marks parent aggregates as editable children', () => {
-    const value = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_budgeted_amount: 999 }, child(11, 'Home', 120, 'QUARTERLY', 30), child(12, 'Home', 75, null, 10)] })
+    const value = mapBudget({ ...budgetFixture, categories: [{ ...parentRow, category_budgeted_amount: 999 }, child(11, 'Home', 120, 'QUARTERLY', 30), child(12, 'Home', 75, null, 10)] }, fixtureT)
     expect(value.categories[0].children.map(({ id, rawAmount, planned, recurrence }) => ({ id, rawAmount, planned, recurrence }))).toEqual([
       { id: 11, rawAmount: 120, planned: 40, recurrence: 'QUARTERLY' },
       { id: 12, rawAmount: 75, planned: 6.25, recurrence: null },
@@ -98,19 +117,19 @@ describe('budget view model', () => {
         { ...parentRow, category_amount: 4, category_budgeted_amount: 999 },
         child(11, 'Home', 0, 'MONTHLY_14', 4),
       ],
-    })
+    }, fixtureT)
     expect(value.totals).toMatchObject({ planned: 0, spent: 4, remaining: -4, progressPercentage: null, meterPercentage: 0, overspent: true })
     expect(value.categories[0].children[0]).toMatchObject({ planned: 0, spent: 4, remaining: -4, progressPercentage: null, meterPercentage: 0, overspent: true })
   })
 
   it('keeps positive overspend progress honest while clamping only the meter', () => {
-    const value = mapBudget(budgetFixture)
+    const value = mapBudget(budgetFixture, fixtureT)
     expect(value.totals).toMatchObject({ remaining: -20, overspent: true, progressPercentage: 120, meterPercentage: 100 })
     expect(value.categories[0].children[0]).toMatchObject({ remaining: -20, progressPercentage: 120, meterPercentage: 100 })
   })
 
   it('uses requested detail period over inconsistent response metadata and deduplicates account context', () => {
-    const value = mapBudget({ ...budgetFixture, year: 2022, month: 2, accounts: [...budgetFixture.accounts, ...budgetFixture.accounts] }, { year: 2027, month: 9 })
+    const value = mapBudget({ ...budgetFixture, year: 2022, month: 2, accounts: [...budgetFixture.accounts, ...budgetFixture.accounts] }, fixtureT, { year: 2027, month: 9 })
     expect(value).toMatchObject({ year: 2027, month: 9 })
     expect(value.accounts).toHaveLength(1)
   })
@@ -124,7 +143,7 @@ describe('budget view model', () => {
 
 describe('budget year view model', () => {
   it('reuses month recurrence normalization unchanged on pre-summed category rows', () => {
-    const value = mapBudgetYear(budgetYearFixture)
+    const value = mapBudgetYear(budgetYearFixture, fixtureT)
     // A category budgeted at 1200/year (already summed across 12 monthly rows of 100 each) with
     // MONTHLY recurrence normalizes back to 1200 for the year, matching the true annual total.
     expect(value.categories[0].children[0]).toMatchObject({ planned: 1200, spent: 1200, remaining: 0, overspent: false })
@@ -132,21 +151,21 @@ describe('budget year view model', () => {
   })
 
   it('annualizes each already-monthly-equivalent income without reapplying recurrence', () => {
-    const value = mapBudgetYear(budgetYearFixture)
+    const value = mapBudgetYear(budgetYearFixture, fixtureT)
     expect(value.totalIncome).toBe(24_000)
-    const value2 = mapBudgetYear({ ...budgetYearFixture, incomes: [{ amount: 2000, name: 'Salary', recurrency: 'MONTHLY' }, { amount: 500, name: 'Freelance', recurrency: 'MONTHLY' }] })
+    const value2 = mapBudgetYear({ ...budgetYearFixture, incomes: [{ amount: 2000, name: 'Salary', recurrency: 'MONTHLY' }, { amount: 500, name: 'Freelance', recurrency: 'MONTHLY' }] }, fixtureT)
     expect(value2.totalIncome).toBe(30_000)
   })
 
   it('has no month field, uses the requested year over inconsistent response metadata, and deduplicates accounts', () => {
-    const value = mapBudgetYear({ ...budgetYearFixture, year: 2020, accounts: [...budgetYearFixture.accounts, ...budgetYearFixture.accounts] }, 2027)
+    const value = mapBudgetYear({ ...budgetYearFixture, year: 2020, accounts: [...budgetYearFixture.accounts, ...budgetYearFixture.accounts] }, fixtureT, 2027)
     expect(value).not.toHaveProperty('month')
     expect(value.year).toBe(2027)
     expect(value.accounts).toHaveLength(1)
   })
 
   it('falls back to response year when no authoritative year is given', () => {
-    expect(mapBudgetYear(budgetYearFixture).year).toBe(2026)
+    expect(mapBudgetYear(budgetYearFixture, fixtureT).year).toBe(2026)
   })
 })
 
@@ -186,21 +205,21 @@ describe('budget period label', () => {
   })
 
   it('maps the start day and days from the API, the calendar month when a server sends neither', () => {
-    expect(mapBudget({ ...budgetFixture, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 })).toMatchObject({ period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 })
+    expect(mapBudget({ ...budgetFixture, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 }, fixtureT)).toMatchObject({ period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 })
     const { period: _period, ...older } = budgetFixture
-    expect(mapBudget(budgetsResponseSchema.parse({ budgets: [{ ...older, periodStartDay: undefined }] }).budgets[0]!)).toMatchObject({ period: null, periodStartDay: 1 })
+    expect(mapBudget(budgetsResponseSchema.parse({ budgets: [{ ...older, periodStartDay: undefined }] }).budgets[0]!, fixtureT)).toMatchObject({ period: null, periodStartDay: 1 })
   })
 })
 
 describe('personal budgets', () => {
-  const household = (id: number) => mapBudget({ ...budgetFixture, budgetKey: id, name: `Household ${id}` })
-  const personal = (id: number) => mapBudget({ ...budgetFixture, budgetKey: id, name: `Personal ${id}`, visibility: 'personal' })
+  const household = (id: number) => mapBudget({ ...budgetFixture, budgetKey: id, name: `Household ${id}` }, fixtureT)
+  const personal = (id: number) => mapBudget({ ...budgetFixture, budgetKey: id, name: `Personal ${id}`, visibility: 'personal' }, fixtureT)
 
   it('carries the visibility onto the month and year view models', () => {
     expect(household(1).visibility).toBe('household')
     expect(personal(2).visibility).toBe('personal')
-    expect(mapBudgetYear(budgetYearFixture).visibility).toBe('household')
-    expect(mapBudgetYear({ ...budgetYearFixture, visibility: 'personal' }).visibility).toBe('personal')
+    expect(mapBudgetYear(budgetYearFixture, fixtureT).visibility).toBe('household')
+    expect(mapBudgetYear({ ...budgetYearFixture, visibility: 'personal' }, fixtureT).visibility).toBe('personal')
   })
 
   it('splits the list into household then personal groups only when both kinds exist, keeping the API order within each', () => {
@@ -220,5 +239,16 @@ describe('personal budgets', () => {
     const accounts = [{ id: 1, isPrivate: false }, { id: 2, isPrivate: true }, { id: 3, isPrivate: false }]
     expect(linkableBudgetAccounts(accounts, 'household').map((account) => account.id)).toEqual([1, 3])
     expect(linkableBudgetAccounts(accounts, 'personal').map((account) => account.id)).toEqual([1, 2, 3])
+  })
+})
+
+describe('budget month title', () => {
+  it.each([
+    ['en', 'November 2026'],
+    ['pt-PT', 'novembro de 2026'],
+    ['es', 'noviembre de 2026'],
+    ['it', 'novembre 2026'],
+  ])('reads as %s writes it, the preposition in lower case', (locale, title) => {
+    expect(budgetMonthTitle(2026, 11, locale)).toBe(title)
   })
 })
