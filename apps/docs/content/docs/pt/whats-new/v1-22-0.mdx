@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.22.0
+description: Uma história financeira mensal por email, uma confirmação quando apagas a tua conta, e relatórios de erros que nunca gravam páginas abertas a partir de um email.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.22.0)
+
+## Atualizar
+
+Uma migração da base de dados, aplicada quando a API arranca: uma coluna opcional na conta para o país de registo. Não precisas de cópia de segurança. `ACTIVATION_EMAILS_ENABLED` foi removida: um servidor com fornecedor de email passa a enviar o email "adiciona a tua primeira conta". A história financeira mensal volta nos servidores com fornecedor de email, e a nova definição opcional `MONTHLY_STORY_AI_ENABLED` deixa um fornecedor de IA redigir as frases de abertura. A imagem da API inclui a base de dados gratuita de países da DB-IP. Os detalhes estão em [Configurar](/pt/docs/self-hosting/configure).
+
+## Novo
+
+- **História financeira mensal.** No dia 1 de cada mês, um email sobre o mês anterior: quanto gastaste e recebeste comparado com um mês habitual, a tua taxa de poupança e o teu património, e o que mais mudou, na moeda da tua conta. Só é enviado se tiveste transações nas tuas próprias contas nesse mês. Desliga-o em **História financeira mensal** nas [preferências de email](/pt/docs/settings-security-privacy/email-preferences).
+- **Uma confirmação quando apagas a tua conta.** Um último email diz o que foi apagado de imediato e o que desaparece ao fim de 30 dias. [Apagar a conta](/pt/docs/settings-security-privacy/delete-account) explica.
+
+## Segurança e privacidade
+
+- Os relatórios de erros nunca gravam páginas que abres a partir de um email, como um convite, um link de cancelamento ou uma reposição de palavra-passe, e os links nos registos de pedidos perdem os seus tokens. Com os relatórios de falhas desligados, não é enviado nada.
+- Em wonder.money e no site de documentação, um único interruptor de análise cobre os dois. Desligar a análise também apaga o país a partir do qual a tua conta foi criada.
+
+## Agradecimentos
+
+- @nip10

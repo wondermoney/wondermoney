@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.22.0
+description: Un resumen mensual de tus finanzas por correo, una confirmación cuando eliminas tu cuenta, e informes de errores que nunca graban páginas abiertas desde un correo.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.22.0)
+
+## Actualizar
+
+Una migración de la base de datos, aplicada cuando arranca la API: una columna opcional en la cuenta para el país de registro. No necesitas copia de seguridad. `ACTIVATION_EMAILS_ENABLED` se ha eliminado: un servidor con proveedor de correo ahora envía el correo "añade tu primera cuenta". El resumen mensual vuelve en los servidores con proveedor de correo, y el nuevo ajuste opcional `MONTHLY_STORY_AI_ENABLED` permite que un proveedor de IA redacte las frases de apertura. La imagen de la API incluye la base de datos gratuita de países de DB-IP. Los detalles están en [Configurar](/es/docs/self-hosting/configure).
+
+## Nuevo
+
+- **Resumen mensual.** El día 1 de cada mes, un correo sobre el mes anterior: cuánto gastaste e ingresaste comparado con un mes habitual, tu tasa de ahorro y tu patrimonio, y lo que más cambió, en la moneda de tu cuenta. Solo se envía si tuviste transacciones en tus propias cuentas ese mes. Desactívalo con **Resumen mensual** en las [preferencias de correo](/es/docs/settings-security-privacy/email-preferences).
+- **Una confirmación cuando eliminas tu cuenta.** Un último correo dice qué se borró al momento y qué desaparece a los 30 días. [Eliminar tu cuenta](/es/docs/settings-security-privacy/delete-account) lo explica.
+
+## Seguridad y privacidad
+
+- Los informes de errores nunca graban páginas que abres desde un correo, como una invitación, un enlace de baja o un restablecimiento de contraseña, y los enlaces en los registros de solicitudes pierden sus tokens. Con los informes de errores desactivados, no se envía nada.
+- En wonder.money y en el sitio de documentación, un único interruptor de analítica cubre los dos. Desactivar la analítica también borra el país desde el que se creó tu cuenta.
+
+## Agradecimientos
+
+- @nip10
