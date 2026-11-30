@@ -22,7 +22,7 @@ Las cookies son pequeños archivos de texto que un sitio web coloca en su dispos
 
 Desactivar la **Analítica** la detiene de inmediato, elimina del navegador el identificador y el almacenamiento de PostHog, e impide que PostHog se cargue en visitas posteriores. Si rechazó la analítica en el aviso anterior, esa elección sigue vigente.
 
-Este sitio de documentación en `docs.wonder.money` envía a PostHog visitas anónimas a las páginas, también activadas por defecto y sin banner, y no coloca ninguna cookie: aquí PostHog no guarda nada en su navegador, por lo que cada carga de página cuenta como un nuevo visitante. Para desactivarlas, abra **Ajustes de analítica** al pie de la barra lateral o de la página, desactive **Analítica** y seleccione **Guardar elección**.
+Este sitio de documentación en `docs.wonder.money` envía a PostHog visitas a las páginas, también activadas por defecto y sin banner. Aquí PostHog usa la misma cookie y el mismo almacenamiento que en `wonder.money` (indicados más abajo), por lo que una visita que pasa del sitio web a la documentación cuenta como un solo visitante. Para desactivarlas, abra **Ajustes de analítica** al pie de la barra lateral o de la página, desactive **Analítica** y seleccione **Guardar elección**. Esto las detiene y elimina de su navegador la cookie y el almacenamiento de PostHog.
 
 En la aplicación web de `app.wonder.money`, la analítica de uso y los informes de errores también están activados por defecto, y Google Tag Manager sigue desactivado salvo que usted lo active, todo ello en **Configuración → Privacidad**. La [Política de Privacidad](/es/about/privacy-policy) (sección 12, "Analítica e informes de errores") los describe.
 
@@ -46,12 +46,12 @@ Activa salvo que usted la desactive en **Ajustes de analítica**. Nos ayuda a en
 
 | Proveedor | Finalidad | Duración |
 |---|---|---|
-| PostHog (cookie `ph_<project key>_posthog` y `localStorage`) | Un identificador aleatorio para su navegador, y el estado de la visita en PostHog, para que las páginas vistas y las herramientas que usa cuenten como un solo visitante. Se elimina cuando usted desactiva la **Analítica**. | Hasta 1 año |
+| PostHog (cookie `ph_<project key>_posthog` y `localStorage`) | Un identificador aleatorio para su navegador, y el estado de la visita en PostHog, para que las páginas vistas y las herramientas que usa cuenten como un solo visitante. La cookie se coloca en `.wonder.money`, por lo que el sitio web y este sitio de documentación la comparten. Se elimina cuando usted desactiva la **Analítica** en cualquiera de los dos. | Hasta 1 año |
 | `wondermoney.referrer-class` (`sessionStorage`) | Cuál de cinco tipos generales de sitio le trajo (un asistente de IA, un buscador, una red social, ninguno u otro), para las páginas siguientes de la visita. | Hasta que se cierra la pestaña, o se desactiva la analítica |
 
 En la aplicación web en `app.wonder.money`, PostHog no guarda ningún identificador en su navegador: solo `__ph_opt_in_out_<project key>` (`localStorage`), si puede recopilar datos, hasta que borre los datos del sitio.
 
-En este sitio de documentación en `docs.wonder.money`, PostHog no coloca ninguna cookie ni guarda nada en su navegador: su identificador dura solo hasta que la página se recarga o se cierra.
+En este sitio de documentación en `docs.wonder.money`, PostHog usa la misma cookie y el mismo almacenamiento que el sitio web, indicados más arriba.
 
 ### 3.3 Publicidad (desactivada por defecto)
 

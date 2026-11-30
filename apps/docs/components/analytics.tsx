@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import type { PostHog } from 'posthog-js';
 import type { Locale } from '@/lib/i18n';
 import {
+  clearPostHogStorage,
   DOCS_ANALYTICS_CHOICE_EVENT,
   isDocsAnalyticsBuild,
   POSTHOG_HOST,
@@ -26,16 +27,27 @@ let loading = false;
 
 /**
  * Loads PostHog once analytics is on (the default), never while it is off: `posthog-js` is imported
- * only then, so a visitor who turned it off never downloads it. Page views are captured on every
- * client-side navigation. Turning it off drops every later event (`before_send` re-reads the
- * choice) and forgets the in-memory identifier; PostHog stores nothing in the browser either way.
+ * only then, so a visitor who turned it off never downloads it. Set up as on the website, so the
+ * two share PostHog's cookie on `.wonder.money` and with it one visitor. Page views are captured
+ * on every client-side navigation. Turning it off stops capturing and storing, and deletes
+ * PostHog's cookie and storage; `before_send` re-reads the choice per event as well.
  */
 function applyChoice(enabled: boolean): void {
   if (!enabled) {
-    client?.reset();
+    if (client) {
+      client.reset();
+      client.opt_out_capturing();
+      client.set_config({ disable_persistence: true });
+    }
+    clearPostHogStorage();
     return;
   }
-  if (client || loading || !isDocsAnalyticsBuild()) return;
+  if (client) {
+    client.set_config({ disable_persistence: false });
+    client.opt_in_capturing();
+    return;
+  }
+  if (loading || !isDocsAnalyticsBuild()) return;
   loading = true;
   import('posthog-js')
     .then(({ default: posthog }) => {
@@ -43,9 +55,7 @@ function applyChoice(enabled: boolean): void {
       if (!readAnalyticsChoice(storage())) return;
       posthog.init(POSTHOG_KEY, {
         api_host: POSTHOG_HOST,
-        // Cookieless: the identifier lives in memory for this page load only.
-        persistence: 'memory',
-        person_profiles: 'identified_only',
+        // Next.js routes client-side, so a page view per history change.
         capture_pageview: 'history_change',
         capture_pageleave: false,
         autocapture: false,
@@ -81,21 +91,21 @@ export function DocsAnalytics() {
 const copy: Record<Locale, { title: string; description: string; analytics: string; save: string; saved: string }> = {
   en: {
     title: 'Analytics settings',
-    description: 'Anonymous page views help us see which pages people read. Nothing is kept in your browser but this choice.',
+    description: 'Page views help us see which pages people read. Turning this off deletes the analytics identifier from your browser.',
     analytics: 'Analytics',
     save: 'Save choice',
     saved: 'Saved',
   },
   pt: {
     title: 'Definições de análise',
-    description: 'As visualizações de página anónimas ajudam-nos a ver que páginas são lidas. O teu browser guarda apenas esta escolha.',
+    description: 'As visualizações de página ajudam-nos a ver que páginas são lidas. Desligar apaga do teu browser o identificador de análise.',
     analytics: 'Análise',
     save: 'Guardar escolha',
     saved: 'Guardado',
   },
   es: {
     title: 'Ajustes de analítica',
-    description: 'Las visitas anónimas a las páginas nos ayudan a ver qué páginas se leen. Tu navegador solo guarda esta elección.',
+    description: 'Las visitas a las páginas nos ayudan a ver qué páginas se leen. Desactivarlo elimina de tu navegador el identificador de analítica.',
     analytics: 'Analítica',
     save: 'Guardar elección',
     saved: 'Guardado',

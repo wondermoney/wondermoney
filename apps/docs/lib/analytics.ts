@@ -1,14 +1,15 @@
 /**
  * Usage analytics on the docs site: PostHog page views, on by default with no banner, as on the
  * wonder.money website, and turned off in the site's own **Analytics settings**
- * (`components/analytics.tsx`). Unlike the website it is cookieless, like the web app: PostHog
- * keeps its identifier in memory only (`persistence: 'memory'`), so every page load is a new
- * anonymous visitor and nothing of PostHog's is stored in the browser. The only thing kept is the
- * visitor's own choice, in `localStorage` under `DOCS_ANALYTICS_CHOICE_KEY`.
+ * (`components/analytics.tsx`). PostHog is set up as on the website (`apps/landing/src/lib/posthog.ts`):
+ * its random identifier lives in a cookie on `.wonder.money` and in the browser's storage, for up to
+ * a year, so a visit that goes from the website to these docs and on to a signup is one visitor.
+ * Turning analytics off deletes PostHog's cookie and storage (`clearPostHogStorage`); the visitor's
+ * choice is kept in `localStorage` under `DOCS_ANALYTICS_CHOICE_KEY`.
  *
- * This module is the pure part (no React, no PostHog): the choice, the environment and what each
- * event may carry. The same project as the website and the app (EU region), whose key is public:
- * it ships in the page bundle either way.
+ * This module is the pure part (no React, no PostHog): the choice, the environment, what each
+ * event may carry and the storage to clear. The same project as the website and the app (EU
+ * region), whose key is public: it ships in the page bundle either way.
  */
 
 export const POSTHOG_KEY =
@@ -93,4 +94,49 @@ export function prepareDocsEvent<E extends { properties: Record<string, unknown>
 /** Whether this build sends analytics at all: a production build (not `next dev`) with a key. */
 export function isDocsAnalyticsBuild(): boolean {
   return process.env.NODE_ENV === 'production' && POSTHOG_KEY.length > 0;
+}
+
+/**
+ * Whether a storage key or cookie name is PostHog's: `ph_<key>_posthog` and its session and
+ * window keys, and the `__ph_opt_in_out_<key>` flag (as on the website).
+ */
+function isPostHogStorageName(name: string): boolean {
+  return name.startsWith('ph_') || name.startsWith('__ph_') || name.includes(POSTHOG_KEY);
+}
+
+function clearStorage(storage: Storage): void {
+  const names: string[] = [];
+  for (let index = 0; index < storage.length; index += 1) {
+    const name = storage.key(index);
+    if (name && isPostHogStorageName(name)) names.push(name);
+  }
+  for (const name of names) storage.removeItem(name);
+}
+
+/**
+ * Removes everything PostHog keeps in this browser, as the website does when analytics is turned
+ * off: its local and session storage, and its cookies on this host and on the parent domain it
+ * sets them on (`.wonder.money`), which the website shares.
+ */
+export function clearPostHogStorage(win: Window = window): void {
+  for (const storage of [() => win.localStorage, () => win.sessionStorage]) {
+    try {
+      clearStorage(storage());
+    } catch {
+      // Blocked storage holds nothing of PostHog's.
+    }
+  }
+  try {
+    const host = win.location.hostname;
+    const domains = ['', host, `.${host}`, `.${host.split('.').slice(-2).join('.')}`];
+    for (const cookie of win.document.cookie.split(';')) {
+      const name = cookie.split('=')[0]?.trim();
+      if (!name || !isPostHogStorageName(name)) continue;
+      for (const domain of domains) {
+        win.document.cookie = `${name}=; Max-Age=0; path=/${domain ? `; domain=${domain}` : ''}`;
+      }
+    }
+  } catch {
+    // No cookies to clear.
+  }
 }

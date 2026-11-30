@@ -22,7 +22,7 @@ Cookies are small text files placed on your device by a website. Similar technol
 
 Turning **Analytics** off stops it at once, deletes PostHog's identifier and storage from your browser, and keeps PostHog from loading on later visits. If you declined analytics in the earlier banner, that choice still holds.
 
-This documentation site at `docs.wonder.money` sends anonymous page views to PostHog, also on by default and with no banner, and sets no cookie: PostHog keeps nothing in your browser here, so every page load counts as a new visitor. To turn it off, open **Analytics settings** at the foot of the sidebar or of the page, turn off **Analytics** and select **Save choice**.
+This documentation site at `docs.wonder.money` sends page views to PostHog, also on by default and with no banner. PostHog uses the same cookie and storage here as on `wonder.money` (listed below), so a visit that goes from the website to the documentation counts as one visitor. To turn it off, open **Analytics settings** at the foot of the sidebar or of the page, turn off **Analytics** and select **Save choice**. This stops it and deletes PostHog's cookie and storage from your browser.
 
 In the web app at `app.wonder.money`, usage analytics and crash reports are also on by default, and Google Tag Manager is off unless you turn it on, all in **Settings → Privacy**. The [Privacy Policy](/about/privacy-policy) (section 12, "Analytics and crash reports") describes them.
 
@@ -46,12 +46,12 @@ Active unless you turn it off in **Analytics settings**. Helps us understand how
 
 | Provider | Purpose | Duration |
 |---|---|---|
-| PostHog (`ph_<project key>_posthog` cookie and `localStorage`) | A random identifier for your browser, and PostHog's state for the visit, so page views and the tools you use count as one visitor. Deleted when you turn **Analytics** off. | Up to 1 year |
+| PostHog (`ph_<project key>_posthog` cookie and `localStorage`) | A random identifier for your browser, and PostHog's state for the visit, so page views and the tools you use count as one visitor. The cookie is set on `.wonder.money`, so the website and this documentation site share it. Deleted when you turn **Analytics** off on either. | Up to 1 year |
 | `wondermoney.referrer-class` (`sessionStorage`) | Which of five broad kinds of site sent you (an AI assistant, a search engine, a social network, none, or another), for the visit's later pages. | Until the tab is closed, or analytics is turned off |
 
 In the web app at `app.wonder.money`, PostHog keeps no identifier in your browser: only `__ph_opt_in_out_<project key>` (`localStorage`), whether it may capture, until you clear the site's data.
 
-On this documentation site at `docs.wonder.money`, PostHog sets no cookie and keeps nothing in your browser: its identifier lasts only until the page is reloaded or closed.
+On this documentation site at `docs.wonder.money`, PostHog uses the same cookie and storage as the website, listed above.
 
 ### 3.3 Advertising (off by default)
 
