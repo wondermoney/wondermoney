@@ -6,6 +6,7 @@ import { getI18nProvider, isLocale, locales } from '@/lib/i18n';
 import { absoluteUrl, siteDescription, siteName, siteUrl } from '@/lib/metadata';
 import { siteJsonLd } from '@/lib/schema';
 import { JsonLd } from '@/components/json-ld';
+import { DocsAnalytics } from '@/components/analytics';
 import '../global.css';
 
 const inter = Inter({
@@ -47,6 +48,7 @@ export default async function Layout({ children, params }: LayoutProps<'/[lang]'
       <body className="flex min-h-screen flex-col">
         <JsonLd data={siteJsonLd(lang)} />
         <RootProvider i18n={getI18nProvider(lang)}>{children}</RootProvider>
+        <DocsAnalytics />
       </body>
     </html>
   );

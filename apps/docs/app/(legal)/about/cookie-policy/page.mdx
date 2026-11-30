@@ -6,7 +6,7 @@ export const metadata = {
 
 # Cookie Policy
 
-This Cookie Policy explains how **Radix Catch, Lda** ("WonderMoney", "we", "us") uses cookies and similar storage technologies (such as `localStorage`) on `wonder.money` and `app.wonder.money`, and the choices available to you.
+This Cookie Policy explains how **Radix Catch, Lda** ("WonderMoney", "we", "us") uses cookies and similar storage technologies (such as `localStorage`) on `wonder.money`, `app.wonder.money` and `docs.wonder.money`, and the choices available to you.
 
 ---
 
@@ -22,6 +22,8 @@ Cookies are small text files placed on your device by a website. Similar technol
 
 Turning **Analytics** off stops it at once, deletes PostHog's identifier and storage from your browser, and keeps PostHog from loading on later visits. If you declined analytics in the earlier banner, that choice still holds.
 
+This documentation site at `docs.wonder.money` sends anonymous page views to PostHog, also on by default and with no banner, and sets no cookie: PostHog keeps nothing in your browser here, so every page load counts as a new visitor. To turn it off, open **Analytics settings** at the foot of the sidebar or of the page, turn off **Analytics** and select **Save choice**.
+
 In the web app at `app.wonder.money`, usage analytics and crash reports are also on by default, and Google Tag Manager is off unless you turn it on, all in **Settings → Privacy**. The [Privacy Policy](/about/privacy-policy) (section 12, "Analytics and crash reports") describes them.
 
 ---
@@ -35,6 +37,7 @@ Required for the site to function. These cannot be disabled.
 | Name | Purpose | Duration |
 |---|---|---|
 | `wondermoney.consent.v1` (`localStorage`) | Remembers your choices in **Analytics settings**. Written only once you save them. | Until cleared by you |
+| `wondermoney.docs.analytics.v1` (`localStorage`, `docs.wonder.money`) | Remembers your choice in this documentation site's **Analytics settings**. Written only once you save it. | Until cleared by you |
 | `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Remember your analytics, crash report and Google Tag Manager choices in the web app, and your account's choices while you are signed in. | Until cleared by you |
 
 ### 3.2 Analytics (on by default)
@@ -47,6 +50,8 @@ Active unless you turn it off in **Analytics settings**. Helps us understand how
 | `wondermoney.referrer-class` (`sessionStorage`) | Which of five broad kinds of site sent you (an AI assistant, a search engine, a social network, none, or another), for the visit's later pages. | Until the tab is closed, or analytics is turned off |
 
 In the web app at `app.wonder.money`, PostHog keeps no identifier in your browser: only `__ph_opt_in_out_<project key>` (`localStorage`), whether it may capture, until you clear the site's data.
+
+On this documentation site at `docs.wonder.money`, PostHog sets no cookie and keeps nothing in your browser: its identifier lasts only until the page is reloaded or closed.
 
 ### 3.3 Advertising (off by default)
 

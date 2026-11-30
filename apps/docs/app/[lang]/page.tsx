@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { isLocale, type Locale } from '@/lib/i18n';
+import { AnalyticsSettings } from '@/components/analytics';
 import { absoluteUrl, homeLanguageAlternates, homePath } from '@/lib/metadata';
 
 type LandingLink = {
@@ -383,6 +384,10 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
             </div>
           </div>
         </section>
+
+        <footer>
+          <AnalyticsSettings locale={lang} />
+        </footer>
       </div>
     </main>
   );
