@@ -22,6 +22,14 @@ import {
 import { handleAccountInitialSyncJob } from '@app/jobs/account-initial-sync.worker';
 import { ACCOUNT_RECALCULATE_QUEUE, type AccountRecalculatePayload, ensureAccountRecalculateQueue } from '@app/jobs/account-recalculate.queue';
 import {
+  ACTIVATION_NUDGE_CRON,
+  ACTIVATION_NUDGE_QUEUE,
+  ACTIVATION_NUDGE_TIME_ZONE,
+  ensureActivationNudgeQueue,
+  scheduleActivationNudgeJob,
+  unscheduleActivationNudgeJob,
+} from '@app/jobs/activation-nudge.queue';
+import {
   ANALYTICS_OUTBOX_CRON,
   ANALYTICS_OUTBOX_QUEUE,
   ensureAnalyticsOutboxQueue,
@@ -215,6 +223,7 @@ import {
   WORKER_HEARTBEAT_QUEUE,
 } from '@app/jobs/worker-heartbeat.queue';
 import { handleWorkerHeartbeatJob } from '@app/jobs/worker-heartbeat.worker';
+import { isActivationEmailsEnabled } from '@config/activation-emails';
 import { BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
@@ -382,6 +391,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureBankSyncAlertSweepQueue(boss);
     await ensureBankSyncAlertSendQueue(boss);
     await ensureCreditCardDueReminderQueue(boss);
+    await ensureActivationNudgeQueue(boss);
     await ensurePushSendQueue(boss);
     await ensureTransactionEnrichmentGptQueue(boss);
     await ensureQueueDepthMonitorQueue(boss);
@@ -430,6 +440,9 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       await scheduleBankSyncAlertSweep(boss);
       await scheduleTransactionImportSweep(boss);
       await scheduleCreditCardDueReminderJob(boss);
+      // Off unless ACTIVATION_EMAILS_ENABLED: unschedule-then-schedule, so turning it off removes it.
+      await unscheduleActivationNudgeJob(boss);
+      if (isActivationEmailsEnabled()) await scheduleActivationNudgeJob(boss);
       await unscheduleBudgetEmails(boss);
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
@@ -800,6 +813,14 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       async () => {
         const { handleCreditCardDueReminderJob } = await import('@app/jobs/credit-card-due-reminder.worker');
         await runInRequestContext(() => handleCreditCardDueReminderJob({ enqueue, logger: log }));
+      },
+    ));
+    await boss.work(ACTIVATION_NUDGE_QUEUE, workCronJobs<Job<unknown>>(
+      ACTIVATION_NUDGE_QUEUE,
+      { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: ACTIVATION_NUDGE_QUEUE, schedule: ACTIVATION_NUDGE_CRON, timezone: ACTIVATION_NUDGE_TIME_ZONE },
+      async () => {
+        const { handleActivationNudgeJob } = await import('@app/jobs/activation-nudge.worker');
+        await runInRequestContext(() => handleActivationNudgeJob({ logger: log }));
       },
     ));
 

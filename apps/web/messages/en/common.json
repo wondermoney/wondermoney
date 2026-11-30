@@ -2418,6 +2418,11 @@
       "description": "An email a few days before a closed credit card statement is due, if it still has a balance to pay.",
       "detail": "At most one email per statement."
     },
+    "tipsToGetStarted": {
+      "title": "Tips to get started",
+      "description": "One email a couple of days after you sign up, if you haven't added an account yet, with the ways to add your first one.",
+      "detail": "Sent once, never again."
+    },
     "marketingOptOut": {
       "title": "Pause all optional emails",
       "description": "Pause the optional emails listed below, including budget, summary and bank-connection notifications. Login and security messages are still sent. You can resume optional emails at any time.",

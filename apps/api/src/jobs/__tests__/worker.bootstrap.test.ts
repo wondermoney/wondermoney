@@ -437,6 +437,31 @@ describe('createWorker', () => {
     expect(scheduleMock).not.toHaveBeenCalledWith('email.monthly_story.coordinator', expect.anything(), expect.anything(), expect.anything());
   });
 
+  it('schedules the activation nudge only on a server that turned it on, and removes it otherwise', async () => {
+    vi.stubEnv('PGBOSS_SCHEDULE', 'true');
+    const start = async () => {
+      vi.clearAllMocks();
+      await createWorker({
+        backgroundOperationService: backgroundOperationServiceMock(),
+        createBoss: vi.fn(() => createBossMock()),
+        logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+      }).start();
+    };
+
+    await start();
+    expect(callNames(scheduleMock.mock.calls)).not.toContain('activation-nudge.sweep');
+    expect(unscheduleMock).toHaveBeenCalledWith('activation-nudge.sweep', 'activation-nudge.sweep');
+    expect(workMock).toHaveBeenCalledWith('activation-nudge.sweep', expect.any(Function));
+
+    vi.stubEnv('ACTIVATION_EMAILS_ENABLED', 'true');
+    await start();
+    expect(scheduleMock).toHaveBeenCalledWith('activation-nudge.sweep', '0 10 * * *', {}, {
+      key: 'activation-nudge.sweep',
+      singletonKey: 'activation-nudge.sweep',
+      tz: 'Europe/Lisbon',
+    });
+  });
+
   it('does not schedule demo data refresh when scheduler is enabled and demo refresh is disabled', async () => {
     vi.stubEnv('PGBOSS_SCHEDULE', 'true');
     const boss = createBossMock();

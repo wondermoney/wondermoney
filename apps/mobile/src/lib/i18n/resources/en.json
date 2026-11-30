@@ -4113,6 +4113,11 @@
       "description": "Get an email a few days before a closed credit card statement is due, if it still has a balance to pay.",
       "detail": "At most one email per statement."
     },
+    "growth": {
+      "title": "Tips to get started",
+      "description": "Get one email a couple of days after you sign up, if you haven't added an account yet, with the ways to add your first one.",
+      "detail": "Sent once, never again."
+    },
     "marketingOptOut": {
       "title": "Unsubscribe from all marketing emails",
       "description": "Turn off every optional email above at once. You can turn it back on at any time.",

@@ -1,0 +1,320 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
+import { describe, expect, it, vi } from 'vitest';
+
+import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { handleActivationNudgeJob } from '@app/jobs/activation-nudge.worker';
+import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
+import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
+import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
+import { SentEmail } from '@entity/SentEmail';
+import {
+  ACTIVATION_NUDGE_EMAIL_TYPE,
+  type ActivationNudgeEmailInput,
+  sendActivationNudgeEmail,
+  sendActivationNudges,
+} from '@service/email/activation-nudge.service';
+import { type RenderedEmailInput, type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import { EmailCategory } from '@service/email/email-preferences';
+
+vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), info: vi.fn(), warn: vi.fn() } }));
+vi.mock('@service/email/email', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@service/email/email')>(),
+  sendRenderedEmail: vi.fn(),
+}));
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = new Date('2026-11-30T10:00:00.000Z');
+const LIVE_ANALYTICS = { ANALYTICS_OUTBOX_MODE: 'live' } as NodeJS.ProcessEnv;
+
+/** A provider that accepts every message and keeps what it was asked to send. */
+function acceptingProvider() {
+  const sent: ActivationNudgeEmailInput[] = [];
+  return {
+    send: (input: ActivationNudgeEmailInput): Promise<RenderedEmailOutcome> => {
+      sent.push(input);
+      return Promise.resolve({ providerMessageIds: [`message-${sent.length}`], type: 'accepted' });
+    },
+    sent,
+  };
+}
+
+/** Signed up `daysAgo` days before {@link NOW}, with the email address verified unless told otherwise. */
+async function signedUp(em: EntityManager, appuser: Appuser, daysAgo: number, verified = true): Promise<void> {
+  await em.getConnection().execute('update "appuser" set "created_at" = ? where "appuser_key" = ?', [new Date(NOW.getTime() - daysAgo * DAY_MS), appuser.appuserKey]);
+  await em.getConnection().execute(
+    'insert into "better_auth"."user" ("id", "name", "email", "emailVerified") values (?, ?, ?, ?)',
+    [appuser.externalUserId, appuser.firstName ?? '', appuser.emailAddress, verified],
+  );
+}
+
+/** A household whose owner signed up `daysAgo` days ago and has added no account yet. */
+async function newcomer(em: EntityManager, daysAgo = 2.5, verified = true): Promise<Household> {
+  const household = await seedHousehold(em);
+  await em.getConnection().execute('delete from "account" where "tenant_key" = ?', [household.tenant.tenantKey]);
+  await signedUp(em, household.appuser, daysAgo, verified);
+  return household;
+}
+
+describe('the activation nudge', () => {
+  // From the migrations: whether an address is verified lives in better-auth's own table, which has no entity.
+  const db = useTestDatabase({ schema: 'migrations' });
+
+  const run = (send: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>, now = NOW) =>
+    sendActivationNudges({ em: db.em(), env: LIVE_ANALYTICS, importAvailable: true, now, send, spacingMs: 0 });
+  const nudgeRow = (appuser: Appuser) => db.em().fork().findOne(SentEmail, { appuser: { appuserKey: appuser.appuserKey }, emailType: ACTIVATION_NUDGE_EMAIL_TYPE });
+
+  it('goes once to an account with no financial account two days after it signed up', async () => {
+    const { appuser } = await newcomer(db.em());
+    const provider = acceptingProvider();
+
+    const first = await run(provider.send);
+    const later = await run(provider.send, new Date(NOW.getTime() + DAY_MS));
+
+    expect(first).toMatchObject({ due: 1, sent: 1 });
+    expect(later).toMatchObject({ due: 0, sent: 0 });
+    expect(provider.sent).toEqual([{ appuserKey: appuser.appuserKey, emailAddress: appuser.emailAddress, firstName: 'Owner', importAvailable: true, language: SupportedLanguages.EN }]);
+    expect(await nudgeRow(appuser)).toMatchObject({ providerMessageIds: ['message-1'], providerOutcome: 'accepted', status: 'sent' });
+  });
+
+  it("is written in the account's language", async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em);
+    appuser.language = SupportedLanguages.ES;
+    await em.flush();
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent[0]?.language).toBe(SupportedLanguages.ES);
+  });
+
+  it('waits two days after sign-up, and lets an account that has been here longer go', async () => {
+    const em = db.em();
+    await newcomer(em, 1.5);
+    await newcomer(em, 4.5);
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent).toEqual([]);
+  });
+
+  it('catches up the next day with an account a missed run left out', async () => {
+    const { appuser } = await newcomer(db.em(), 3.5);
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([appuser.appuserKey]);
+  });
+
+  it('skips an account whose household has an account, whoever added it and however private it is', async () => {
+    const em = db.em();
+    const own = await seedHousehold(em);
+    await signedUp(em, own.appuser, 2.5);
+    const joined = await newcomer(em, 10);
+    const partner = await addPartner(em, joined);
+    await signedUp(em, partner, 2.5);
+    await addAccount(em, joined, { isPrivate: true });
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent).toEqual([]);
+  });
+
+  it("nudges an account whatever another household holds, and never for another household's lack of accounts", async () => {
+    const em = db.em();
+    const empty = await newcomer(em);
+    const full = await seedHousehold(em);
+    await signedUp(em, full.appuser, 2.5);
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([empty.appuser.appuserKey]);
+  });
+
+  it('counts an account that was deleted as none', async () => {
+    const em = db.em();
+    const household = await newcomer(em);
+    const account = await addAccount(em, household);
+    account.deletedAt = new Date();
+    await em.flush();
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([household.appuser.appuserKey]);
+  });
+
+  it('skips an unverified address, a deleted or deactivated account, the demo account and a household viewer', async () => {
+    const em = db.em();
+    await newcomer(em, 2.5, false);
+    const deleted = await newcomer(em);
+    deleted.appuser.deletedAt = new Date();
+    const inactive = await newcomer(em);
+    inactive.appuser.recordActive = false;
+    const demo = await newcomer(em);
+    demo.appuser.accountType = AppuserAccountType.DEMO;
+    const viewed = await newcomer(em, 10);
+    const viewer = await addPartner(em, viewed, { role: HouseholdRole.VIEWER });
+    await signedUp(em, viewer, 2.5);
+    await em.flush();
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent).toEqual([]);
+  });
+
+  it('skips an account that turned off tips to get started, or every optional email', async () => {
+    const em = db.em();
+    const tipsOff = await newcomer(em);
+    em.create(EmailNotificationPreference, { appuserKey: tipsOff.appuser, growthEmailsEnabled: false }, { partial: true });
+    const allOff = await newcomer(em);
+    allOff.appuser.marketingOptOut = new Date();
+    const otherOff = await newcomer(em);
+    em.create(EmailNotificationPreference, { appuserKey: otherOff.appuser, budgetAlertsEnabled: false }, { partial: true });
+    await em.flush();
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([otherOff.appuser.appuserKey]);
+  });
+
+  it('records the send for analytics once, with no personal data, and not for someone who objected', async () => {
+    const em = db.em();
+    const { appuser } = await newcomer(em);
+    const objected = await newcomer(em);
+    objected.appuser.analyticsObjectedAt = new Date();
+    await em.flush();
+    const provider = acceptingProvider();
+
+    await run(provider.send);
+
+    const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'activation_email_sent' });
+    expect(provider.sent).toHaveLength(2);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ distinctId: appuser.externalUserId });
+    expect(Object.keys(events[0]?.properties ?? {}).toSorted()).toEqual(['$insert_id', 'locale']);
+    expect(events[0]?.properties['locale']).toBe('EN');
+  });
+
+  it('records a refusal of the address and does not try again', async () => {
+    const { appuser } = await newcomer(db.em());
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockResolvedValue({ errorCode: 'smtp_550', recipient: true, retryable: false, type: 'rejected' });
+
+    const first = await run(send);
+    const again = await run(send);
+
+    expect(first).toMatchObject({ failed: 1, sent: 0 });
+    expect(again.due).toBe(0);
+    expect(send).toHaveBeenCalledOnce();
+    expect(await nudgeRow(appuser)).toMatchObject({ providerOutcome: 'rejected', status: 'failed', terminalReason: 'smtp_550' });
+    expect(await db.em().fork().count(AnalyticsOutbox, { eventName: 'activation_email_sent' })).toBe(0);
+  });
+
+  it('stops at a refusal that may clear, and sends to the same accounts on the next run', async () => {
+    const em = db.em();
+    const first = await newcomer(em, 3);
+    const second = await newcomer(em, 2.5);
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockResolvedValueOnce({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' });
+    const provider = acceptingProvider();
+    send.mockImplementation(provider.send);
+
+    const stopped = await run(send);
+    const retried = await run(send);
+
+    expect(stopped).toMatchObject({ due: 2, postponed: 1, sent: 0 });
+    expect(retried).toMatchObject({ due: 2, sent: 2 });
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([first.appuser.appuserKey, second.appuser.appuserKey]);
+  });
+
+  it('never sends again when the answer to a send never came', async () => {
+    const { appuser } = await newcomer(db.em());
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockResolvedValue({ type: 'unknown' });
+
+    await run(send);
+    await run(send);
+
+    expect(send).toHaveBeenCalledOnce();
+    expect(await nudgeRow(appuser)).toMatchObject({ providerOutcome: 'unknown', status: 'unknown' });
+  });
+
+  describe('the daily job', () => {
+    it('sends nothing while ACTIVATION_EMAILS_ENABLED is off', async () => {
+      await newcomer(db.em());
+      const provider = acceptingProvider();
+
+      const result = await handleActivationNudgeJob({ em: db.em(), env: {}, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
+
+      expect(result).toBeNull();
+      expect(provider.sent).toEqual([]);
+    });
+
+    it('sends nothing, and keeps the accounts for later, when no email provider is configured', async () => {
+      const { appuser } = await newcomer(db.em());
+
+      const result = await handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true', EMAIL_DRIVER: 'log' }, logger: { info: vi.fn() }, now: NOW });
+
+      expect(result).toBeNull();
+      expect(await nudgeRow(appuser)).toBeNull();
+    });
+
+    it('fails, for pg-boss to retry, when a run had to stop', async () => {
+      await newcomer(db.em());
+      const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockRejectedValue(new Error('SMTP connection refused'));
+
+      await expect(handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true' }, logger: { info: vi.fn() }, now: NOW, send, spacingMs: 0 })).rejects.toThrow(/stopped/);
+    });
+
+    it('leaves out the import step on a server without file storage', async () => {
+      await newcomer(db.em());
+      const provider = acceptingProvider();
+
+      await handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true' }, logger: { info: vi.fn() }, now: NOW, send: provider.send, spacingMs: 0 });
+
+      expect(provider.sent[0]?.importAvailable).toBe(false);
+    });
+  });
+});
+
+/** The message the last `sendRenderedEmail` call was given. */
+function lastMessage(): RenderedEmailInput {
+  const message = vi.mocked(sendRenderedEmail).mock.lastCall?.[0];
+  if (!message) throw new Error('No email was sent');
+  return message;
+}
+
+describe('the activation nudge email', () => {
+  const unsubscribe = { headers: { 'List-Unsubscribe': '<https://api.example.test/v1/marketing/email-opt-out?token=T>' }, url: 'https://app.example.test/pt/unsubscribe?token=T' };
+
+  it("links each way to add an account in the account's locale, with the unsubscribe for tips to get started", async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+    const unsubscribeFor = vi.fn(() => unsubscribe);
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT }, unsubscribeFor);
+
+    const message = lastMessage();
+    expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
+    expect(message.to).toEqual({ email: 'ana@example.test', name: 'Ana' });
+    expect(message.headers).toEqual(unsubscribe.headers);
+    for (const start of ['connect', 'import', 'manual']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt\\?start=${start}"`));
+    expect(message.html).toContain(unsubscribe.url);
+    expect(message.text).toContain('Olá Ana');
+  });
+
+  it('leaves out the import step when the server cannot import files', async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', importAvailable: false, language: SupportedLanguages.EN }, () => unsubscribe);
+
+    const message = lastMessage();
+    expect(message.html).not.toContain('start=import');
+    expect(message.html).toContain('start=manual');
+  });
+});

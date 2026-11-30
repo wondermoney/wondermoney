@@ -47,6 +47,11 @@ const streamConfig = {
     descriptionKey: "creditCardDueReminders.description",
     detailKey: "creditCardDueReminders.detail",
   },
+  growth: {
+    titleKey: "tipsToGetStarted.title",
+    descriptionKey: "tipsToGetStarted.description",
+    detailKey: "tipsToGetStarted.detail",
+  },
 } as const;
 
 const NOTIFICATION_STREAMS = [
@@ -55,6 +60,7 @@ const NOTIFICATION_STREAMS = [
   "accountRecovery",
   "bankSyncAlerts",
   "creditCardDueReminders",
+  "growth",
 ] as const satisfies readonly NotificationStream[];
 
 type MutationTarget = NotificationStream | "marketingOptOut" | null;
@@ -69,6 +75,7 @@ function getMutationTarget(
   if (input.bankSyncAlertsEnabled !== undefined) return "bankSyncAlerts";
   if (input.creditCardDueRemindersEnabled !== undefined)
     return "creditCardDueReminders";
+  if (input.growthEmailsEnabled !== undefined) return "growth";
   if (input.marketingOptOut !== undefined) return "marketingOptOut";
   return null;
 }

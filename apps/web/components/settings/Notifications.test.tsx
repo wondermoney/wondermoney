@@ -98,6 +98,14 @@ test("card reminders show their saved value and a toggle sends only that field",
   assert.deepEqual(state.mutate.mock.calls, [[{ creditCardDueRemindersEnabled: false }]]);
 });
 
+test("tips to get started show their saved value and a toggle sends only that field", async () => {
+  renderPanel({ data: preferences });
+  const tips = screen.getByRole("switch", { name: t("toggleOffLabel", { name: t("tipsToGetStarted.title") }) });
+  assert.equal(tips.getAttribute("aria-checked"), "true");
+  await userEvent.click(tips);
+  assert.deepEqual(state.mutate.mock.calls, [[{ growthEmailsEnabled: false }]]);
+});
+
 test("card reminders read as paused while the global unsubscribe is on", () => {
   renderPanel({ data: preferences });
   const section = screen.getByRole("region", { name: t("creditCardDueReminders.title") });
@@ -111,7 +119,7 @@ test("shows no card reminder switch when an older API does not return the prefer
     screen.queryByRole("switch", { name: t("toggleOffLabel", { name: t("creditCardDueReminders.title") }) }),
     null,
   );
-  assert.equal(screen.getAllByRole("switch").length, 5);
+  assert.equal(screen.getAllByRole("switch").length, 6);
 });
 
 test("keeps the persisted value and exposes retry after a reminder save fails", () => {
@@ -140,7 +148,7 @@ test("a failed refresh keeps the saved controls on screen with a warning", () =>
   renderPanel({ data: preferences, isError: true });
 
   screen.getByText(t("refreshWarning.title"));
-  assert.equal(screen.getAllByRole("switch").length, 6);
+  assert.equal(screen.getAllByRole("switch").length, 7);
 });
 
 test("a first load that fails offers a retry instead of the controls", () => {

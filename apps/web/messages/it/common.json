@@ -2418,6 +2418,11 @@
       "description": "Un'email qualche giorno prima della scadenza di un estratto conto chiuso della carta di credito, se c'è ancora un saldo da pagare.",
       "detail": "Al massimo un'email per estratto conto."
     },
+    "tipsToGetStarted": {
+      "title": "Consigli per iniziare",
+      "description": "Un'email un paio di giorni dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
+      "detail": "Inviata una sola volta."
+    },
     "marketingOptOut": {
       "title": "Sospendi tutte le email facoltative",
       "description": "Sospendi le email facoltative elencate qui sotto, incluse le notifiche su budget, riepiloghi e connessioni bancarie. I messaggi di accesso e sicurezza vengono comunque inviati. Puoi riattivare le email facoltative in qualsiasi momento.",

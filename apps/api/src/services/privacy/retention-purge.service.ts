@@ -174,7 +174,8 @@ const crossingMonthOver = (column: string) => `coalesce(
  * budget, weekly and monthly emails, each keyed to its day, week or month, which is over by then,
  * except a budget crossing still in its month (see {@link crossingMonthOver}). That row keeps only
  * the user key, its key, its status and its times. The welcome email's row (`welcome:v1`) goes too:
- * it guards the sign-up that created the account, and no later sign-in sends a welcome.
+ * it guards the sign-up that created the account, and no later sign-in sends a welcome. So does the
+ * activation nudge's (`activation-nudge:v1`): the nudge goes only in an account's first four days.
  */
 export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);

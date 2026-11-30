@@ -63,8 +63,9 @@ Run `pnpm run check` before calling a template change done.
   kinds. An **account** email (verification, reset, welcome, data export, API token expiry,
   household invite, security alert) says why it was sent and links the settings; it has no
   unsubscribe, and the API sends no `List-Unsubscribe`. A **notification** (budget alerts, weekly insights, monthly
-  story, bank connection alerts, bank recovery, card reminders) adds an unsubscribe for its own
-  kind only, named in the template's copy, beside the notification settings. The link opens the
+  story, bank connection alerts, bank recovery, card reminders, the activation nudge) adds an
+  unsubscribe for its own kind only, named in the template's copy, beside the notification
+  settings. The link opens the
   web app's confirmation page (`/{locale}/unsubscribe?token=…`); the API sends the same token in
   its one-click `List-Unsubscribe`. The team's internal alerts have their own footer
   with the instance name.

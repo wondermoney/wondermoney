@@ -301,6 +301,20 @@ export const ANALYTICS_EVENTS = {
       platform,
     },
   },
+  activation_email_sent: {
+    description:
+      'The one activation nudge was sent: an email, two days after sign-up, to a person whose household had no account yet (`ACTIVATION_EMAILS_ENABLED`). Once per person, so activation can be compared for people who got it.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {
+      locale: {
+        type: 'enum',
+        values: LOCALES,
+        description: 'The language of the account, which the email was written in.',
+      },
+    },
+  },
   budget_created: {
     description: 'A budget was created.',
     surfaces: ['server'],

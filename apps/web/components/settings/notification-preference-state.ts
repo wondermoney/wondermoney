@@ -17,7 +17,9 @@ export type NotificationStream =
   | "weeklyInsights"
   | "accountRecovery"
   | "bankSyncAlerts"
-  | "creditCardDueReminders";
+  | "creditCardDueReminders"
+  /** Tips to get started: the one activation nudge a couple of days after sign-up. */
+  | "growth";
 
 /** `budgetAlerts`/`weeklyInsights` carry `deliverySupported`; the other categories don't gate on deliverability. */
 export type NotificationPreference =
@@ -40,6 +42,7 @@ const STREAM_PATCH_FIELD: Record<
   accountRecovery: "accountRecoveryEnabled",
   bankSyncAlerts: "bankSyncAlertsEnabled",
   creditCardDueReminders: "creditCardDueRemindersEnabled",
+  growth: "growthEmailsEnabled",
 };
 
 export function getNotificationPreferenceViewState(

@@ -1,8 +1,10 @@
-import { Column, Hr, Row, Section, Text } from "react-email";
+import { Column, Hr, Link, Row, Section, Text } from "react-email";
 
 export interface StepItem {
   label: string;
   detail?: string;
+  /** Absolute link the label opens, when the step is something to do in the app. */
+  href?: string;
 }
 
 export function StepFlow({ steps }: { steps: StepItem[] }) {
@@ -17,7 +19,13 @@ export function StepFlow({ steps }: { steps: StepItem[] }) {
           </Column>
           <Column style={{ verticalAlign: "top" }}>
             <Text className="m-0 font-sans text-[13px] font-medium leading-[20px] text-[#111111]">
-              {step.label}
+              {step.href ? (
+                <Link href={step.href} className="text-[#6d28d9] underline">
+                  {step.label}
+                </Link>
+              ) : (
+                step.label
+              )}
             </Text>
             {step.detail ? (
               <Text className="m-0 mt-[1px] font-sans text-[11px] leading-[17px] text-[#6b7280]">

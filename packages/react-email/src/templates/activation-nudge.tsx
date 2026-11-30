@@ -1,0 +1,148 @@
+import { resolveBrandName } from "../components/Brand";
+import { LifecycleNudgeLayout } from "../components/LifecycleNudgeLayout";
+import type { TransactionalEmailLanguage } from "../types";
+
+/** The one reminder, two days after sign-up, to an account that has not added a financial account yet. */
+export interface ActivationNudgeEmailProps {
+  /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
+  brandName?: string;
+  /** Absolute link that starts connecting a bank in the web app. */
+  connectUrl: string;
+  /** Absolute link for the button: the app's home, which offers the three ways in. */
+  ctaUrl: string;
+  firstName?: string;
+  /** Absolute link that starts a statement import; omitted when the server cannot import files, which drops that step. */
+  importUrl?: string;
+  language: TransactionalEmailLanguage;
+  /** Absolute link that starts adding an account by hand. */
+  manualUrl: string;
+  /**
+   * True when replies reach someone who reads them (the server has a support inbox, which the API
+   * sets as the reply-to); adds the sentence inviting a reply.
+   */
+  replyEnabled?: boolean;
+  /** Absolute link to the notification settings. */
+  settingsUrl: string;
+  /** Absolute link to the unsubscribe page for tips to get started only (its token is also sent as List-Unsubscribe). */
+  unsubscribeUrl: string;
+}
+
+interface Step {
+  detail: string;
+  label: string;
+}
+
+interface LanguageCopy {
+  connect: Step;
+  cta: string;
+  footer: (brand: string) => string;
+  free: (brand: string) => string;
+  heading: string;
+  import: Step;
+  intro: (brand: string) => string;
+  manual: Step;
+  once: string;
+  preheader: string;
+  reply: string;
+  subject: (brand: string) => string;
+  unsubscribe: string;
+}
+
+export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
+  en: {
+    subject: (brand) => `Add your first account to ${brand}`,
+    preheader: "Three ways to start. Pick whichever suits you.",
+    heading: "Just your first account to go",
+    intro: (brand) => `You created your ${brand} account a couple of days ago. Everything starts with your first account: once it's in, you'll see your balances, spending and budgets. Pick whichever way suits you:`,
+    connect: { label: "Connect your bank", detail: "Transactions arrive on their own, every day." },
+    import: { label: "Import a statement", detail: "A CSV or PDF from your bank's website." },
+    manual: { label: "Add an account by hand", detail: "For cash, or a bank that isn't supported yet." },
+    free: (brand) => `${brand} is free, with no ads and no paid plan, and it's built with the feedback of the people who use it.`,
+    once: "This is the only reminder we'll send about it.",
+    reply: "Stuck, or missing something? Reply to this email: we read every message.",
+    cta: "Add your first account",
+    footer: (brand) => `You're receiving this because you created a ${brand} account and haven't added an account to it yet.`,
+    unsubscribe: "Unsubscribe from tips to get started",
+  },
+  pt: {
+    subject: (brand) => `Adiciona a tua primeira conta à ${brand}`,
+    preheader: "Três formas de começar. Escolhe a que te der mais jeito.",
+    heading: "Falta só a tua primeira conta",
+    intro: (brand) => `Criaste a tua conta na ${brand} há uns dias. Tudo começa pela primeira conta: assim que a adicionares, vês os teus saldos, gastos e orçamentos. Escolhe a forma que te der mais jeito:`,
+    connect: { label: "Liga o teu banco", detail: "Os movimentos chegam sozinhos, todos os dias." },
+    import: { label: "Importa um extrato", detail: "Um CSV ou PDF do site do teu banco." },
+    manual: { label: "Cria uma conta à mão", detail: "Para dinheiro, ou um banco que ainda não é suportado." },
+    free: (brand) => `A ${brand} é gratuita, sem anúncios nem planos pagos, e é feita com as sugestões de quem a usa.`,
+    once: "É o único lembrete que te enviamos sobre isto.",
+    reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
+    cta: "Adicionar a primeira conta",
+    footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe adicionaste nenhuma conta.`,
+    unsubscribe: "Deixar de receber dicas para começar",
+  },
+  es: {
+    subject: (brand) => `Añade tu primera cuenta a ${brand}`,
+    preheader: "Tres formas de empezar. Elige la que mejor te venga.",
+    heading: "Solo falta tu primera cuenta",
+    intro: (brand) => `Creaste tu cuenta de ${brand} hace un par de días. Todo empieza por la primera cuenta: en cuanto la añadas, verás tus saldos, tus gastos y tus presupuestos. Elige la forma que mejor te venga:`,
+    connect: { label: "Conecta tu banco", detail: "Los movimientos llegan solos, cada día." },
+    import: { label: "Importa un extracto", detail: "Un CSV o PDF de la web de tu banco." },
+    manual: { label: "Añade una cuenta a mano", detail: "Para el efectivo, o un banco que todavía no es compatible." },
+    free: (brand) => `${brand} es gratuito, sin anuncios ni planes de pago, y se hace con las sugerencias de quienes lo usan.`,
+    once: "Es el único recordatorio que te enviaremos sobre esto.",
+    reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
+    cta: "Añadir tu primera cuenta",
+    footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has añadido ninguna cuenta.`,
+    unsubscribe: "Dejar de recibir consejos para empezar",
+  },
+  it: {
+    subject: (brand) => `Aggiungi il tuo primo conto a ${brand}`,
+    preheader: "Tre modi per iniziare. Scegli quello che preferisci.",
+    heading: "Manca solo il tuo primo conto",
+    intro: (brand) => `Hai creato il tuo account ${brand} un paio di giorni fa. Tutto parte dal primo conto: appena lo aggiungi, vedrai saldi, spese e budget. Scegli il modo che preferisci:`,
+    connect: { label: "Collega la tua banca", detail: "I movimenti arrivano da soli, ogni giorno." },
+    import: { label: "Importa un estratto conto", detail: "Un CSV o un PDF dal sito della tua banca." },
+    manual: { label: "Aggiungi un conto a mano", detail: "Per i contanti, o una banca non ancora supportata." },
+    free: (brand) => `${brand} è gratuito, senza pubblicità né piani a pagamento, e cresce con i suggerimenti di chi lo usa.`,
+    once: "È l'unico promemoria che ti invieremo su questo.",
+    reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
+    cta: "Aggiungi il tuo primo conto",
+    footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora aggiunto nessun conto.`,
+    unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
+  },
+};
+
+export const getActivationNudgeSubject = (props: Pick<ActivationNudgeEmailProps, "brandName" | "language">) =>
+  COPY[props.language].subject(resolveBrandName(props.brandName));
+export const getActivationNudgePreheader = (props: Pick<ActivationNudgeEmailProps, "language">) => COPY[props.language].preheader;
+
+/**
+ * Sent once, about two days after sign-up, to an account whose household has no financial account
+ * yet: the three ways to add one, each linking to where it starts in the web app. Notification mail
+ * (tips to get started): its unsubscribe turns off that kind only. The sentence inviting a reply
+ * appears only when the server has an inbox that reads replies (`replyEnabled`).
+ */
+export default function ActivationNudgeEmail(props: ActivationNudgeEmailProps) {
+  const t = COPY[props.language];
+  const brand = resolveBrandName(props.brandName);
+  const steps = [
+    { ...t.connect, href: props.connectUrl },
+    ...(props.importUrl ? [{ ...t.import, href: props.importUrl }] : []),
+    { ...t.manual, href: props.manualUrl },
+  ];
+  const body = [t.intro(brand), t.free(brand), props.replyEnabled ? `${t.once} ${t.reply}` : t.once];
+
+  return (
+    <LifecycleNudgeLayout
+      language={props.language}
+      preview={t.preheader}
+      firstName={props.firstName}
+      heading={t.heading}
+      body={body}
+      steps={steps}
+      ctaLabel={t.cta}
+      ctaUrl={props.ctaUrl}
+      footer={{ kind: "notification", reason: t.footer(brand), settingsUrl: props.settingsUrl, unsubscribeLabel: t.unsubscribe, unsubscribeUrl: props.unsubscribeUrl }}
+      brandName={brand}
+    />
+  );
+}

@@ -8,8 +8,7 @@ import type {
 /**
  * The optional email categories rendered as toggles. Ported from the web
  * settings surface so mobile and web classify preference state identically.
- * The API still returns `growth`, but nothing is sent in it any more, so it has
- * no toggle.
+ * `growth` is tips to get started: the one activation nudge after sign-up.
  */
 export type NotificationStream =
   | 'budgetAlerts'
@@ -17,6 +16,7 @@ export type NotificationStream =
   | 'accountRecovery'
   | 'bankSyncAlerts'
   | 'creditCardDueReminders'
+  | 'growth'
 
 /** Fixed display order, matching the web Notifications screen. */
 export const NOTIFICATION_STREAMS: readonly NotificationStream[] = [
@@ -25,6 +25,7 @@ export const NOTIFICATION_STREAMS: readonly NotificationStream[] = [
   'accountRecovery',
   'bankSyncAlerts',
   'creditCardDueReminders',
+  'growth',
 ]
 
 export type NotificationPreferenceStatus = 'active' | 'paused' | 'off'
@@ -43,6 +44,7 @@ const STREAM_PATCH_FIELD: Record<NotificationStream, keyof NotificationPreferenc
   bankSyncAlerts: 'bankSyncAlertsEnabled',
   accountRecovery: 'accountRecoveryEnabled',
   creditCardDueReminders: 'creditCardDueRemindersEnabled',
+  growth: 'growthEmailsEnabled',
 }
 
 const STREAM_PREFERENCE: Record<NotificationStream, keyof Omit<NotificationPreferencesDto, 'marketingOptOut'>> = {
@@ -51,6 +53,7 @@ const STREAM_PREFERENCE: Record<NotificationStream, keyof Omit<NotificationPrefe
   bankSyncAlerts: 'bankSyncAlerts',
   accountRecovery: 'accountRecovery',
   creditCardDueReminders: 'creditCardDueReminders',
+  growth: 'growth',
 }
 
 type Preference = CategoryStateDto | StreamStateDto

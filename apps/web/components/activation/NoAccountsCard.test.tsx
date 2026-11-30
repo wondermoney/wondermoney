@@ -26,7 +26,10 @@ const h = vi.hoisted(() => ({
   simplefin: false,
   instanceKnown: true,
   wizard: null as null | { entry?: string; onChooseBank: () => void },
+  search: "",
 }));
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
 
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => h.accounts }));
 vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
@@ -72,6 +75,7 @@ afterEach(() => {
   h.simplefin = false;
   h.instanceKnown = true;
   h.wizard = null;
+  h.search = "";
 });
 
 function renderCard() {
@@ -198,4 +202,30 @@ test("a household viewer, who cannot add an account, is not offered one", () => 
   const view = renderCard();
 
   assert.equal(view.container.innerHTML, "");
+});
+
+test("a link opens the way in it names, once the card shows, and leaves the address", () => {
+  for (const [start, flow] of [["connect", "add-account"], ["import", "statement-import"], ["manual", "manual-account"]] as const) {
+    h.search = `start=${start}`;
+    window.history.replaceState(null, "", `/en?start=${start}`);
+    const view = renderCard();
+    screen.getByTestId(flow);
+    assert.equal(window.location.search, "");
+    view.unmount();
+  }
+});
+
+test("a link opens nothing for a household that already has an account, or an import this server cannot do", () => {
+  h.search = "start=manual";
+  h.accounts = { data: { accounts: [{ accountKey: 1 }] }, isSuccess: true };
+  const withAccount = renderCard();
+  assert.equal(withAccount.container.innerHTML, "");
+  withAccount.unmount();
+
+  h.search = "start=import";
+  h.accounts = { data: { accounts: [] }, isSuccess: true };
+  h.importAvailable = false;
+  renderCard();
+  assert.equal(screen.queryByTestId("statement-import"), null);
+  screen.getByRole("heading", { name: copy.title });
 });

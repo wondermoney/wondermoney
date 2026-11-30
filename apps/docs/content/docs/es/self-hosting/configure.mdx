@@ -50,6 +50,8 @@ La API elige el proveedor a partir de lo que está definido: Resend cuando `RESE
 
 Sin un proveedor configurado, la API escribe cada mensaje en su registro y el worker no envía recordatorios en segundo plano (recordatorios de pago de la tarjeta, caducidad de tokens de API). Los recordatorios de pago de la tarjeta salen unos días antes del vencimiento de un extracto: define `CREDIT_CARD_DUE_REMINDER_DAYS` en el worker para cambiar la antelación (3 de forma predeterminada, un número entero de días).
 
+Para recordar a quienes se registran y nunca añaden ninguna cuenta, define `ACTIVATION_EMAILS_ENABLED=true` en el worker. Una vez al día, a las 10:00 de Lisboa, el worker que ejecuta el programador envía un correo a cada cuenta creada hace unos dos días, con la dirección de correo verificada y cuyo hogar todavía no tiene ninguna cuenta, con las tres formas de añadir la primera. Cada cuenta lo recibe como máximo una vez, y cada persona puede desactivarlo en **Consejos para empezar** en los ajustes de notificaciones. Está desactivado de forma predeterminada y necesita un proveedor de correo.
+
 ## Almacenamiento de archivos
 
 Las importaciones CSV y las copias de recibos necesitan almacenamiento compatible con S3. Para usar el almacenamiento incluido ([SeaweedFS](https://github.com/seaweedfs/seaweedfs)), define estos valores en `.env` y ejecuta `docker compose up -d`:

@@ -1,8 +1,9 @@
 "use client";
 
 import { FileText, Landmark, Pencil } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
@@ -25,6 +26,10 @@ import { NoAccountOptionList } from "./NoAccountOptions";
  * key is still needed and Enable Banking is the only bank provider, and the wizard goes on to
  * the bank list; otherwise it opens the add-account dialog, which knows which bank providers
  * this server has. The other two are the ones first run offers after skipping the bank.
+ *
+ * A link can open one of the three straight away with `?start=connect`, `import` or `manual` (the
+ * activation email links each), once the card shows; the parameter then leaves the address, so a
+ * reload does not open it again.
  *
  * It shows only while the account list is loaded and empty, so the first account takes it
  * away, and never to a household viewer, who cannot add one. A dialog already open stays mounted after that, until it is closed: importing a
@@ -59,6 +64,20 @@ export function NoAccountsCard() {
         ? "wizard"
         : "add";
   const [connectRequested, setConnectRequested] = useState(false);
+  const start = useSearchParams().get("start");
+  const [startHandled, setStartHandled] = useState(false);
+  if (start && !startHandled && visible && instanceKnown) {
+    setStartHandled(true);
+    if (start === "connect") setConnectRequested(true);
+    else if (start === "import" && importAvailable) setImportOpen(true);
+    else if (start === "manual") setManualOpen(true);
+  }
+  useEffect(() => {
+    if (!startHandled) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("start");
+    window.history.replaceState(window.history.state, "", url);
+  }, [startHandled]);
   if (connectRequested && connectPath) {
     setConnectRequested(false);
     if (connectPath === "wizard") setWizardOpen(true);

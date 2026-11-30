@@ -1,0 +1,226 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
+import { renderActivationNudgeEmail } from '@wondermoney/react-email';
+
+import { instanceName } from '@config/instance-name';
+import { AppuserAccountType } from '@entity/Appuser';
+import { recordServiceEvent } from '@service/analytics/service-events.service';
+import { type RenderedEmailOutcome, sendRenderedEmail } from '@service/email/email';
+import { EmailCategory } from '@service/email/email-preferences';
+import { supportInbox } from '@service/email/email-transport';
+import { type NotificationUnsubscribe, notificationUnsubscribe } from '@service/email/notification-unsubscribe';
+import { type AccountLanguage, accountLocale, copyLocale } from '@utils/account-language';
+import { FRONTEND_URL } from '@utils/constants';
+import logger from '@utils/logger';
+
+/** The nudge's `sent_email` key: one row per account, so it goes once. */
+export const ACTIVATION_NUDGE_EMAIL_TYPE = 'activation-nudge:v1';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** An account is nudged once it is this old... */
+export const ACTIVATION_NUDGE_AFTER_MS = 2 * DAY_MS;
+/**
+ * ...and only until it is this old. The day of margin lets the next run catch a day whose run
+ * failed. It is also what keeps the nudge to one per account ever: the retention purge deletes the
+ * `sent_email` row 30 days after the send, long after the account has left this window.
+ */
+export const ACTIVATION_NUDGE_UNTIL_MS = 4 * DAY_MS;
+/** At most this many a run; a day's sign-ups are far fewer. Any left over go the next day, inside the window. */
+export const ACTIVATION_NUDGE_BATCH_SIZE = 300;
+/** The pause between two sends, which keeps a run inside the email provider's rate limit (Resend's is 2 a second). */
+const SEND_SPACING_MS = 600;
+/** The languages the template is written in; any other account language reads English. */
+const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
+
+export interface ActivationNudgeDeps {
+  em: EntityManager;
+  env?: NodeJS.ProcessEnv;
+  importAvailable: boolean;
+  limit?: number;
+  now: Date;
+  send?: (input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>;
+  /** The pause between sends; tests pass 0. */
+  spacingMs?: number;
+}
+
+export interface ActivationNudgeEmailInput {
+  appuserKey: number;
+  emailAddress: string;
+  firstName?: string;
+  /** Whether the server can import files (file storage is configured); without it the import step is left out. */
+  importAvailable: boolean;
+  language: AccountLanguage;
+}
+
+export interface ActivationNudgeRecipient {
+  analyticsObjectedAt: Date | null;
+  appuserKey: number;
+  emailAddress: string;
+  externalUserId: string;
+  firstName: null | string;
+  language: AccountLanguage;
+}
+
+export interface ActivationNudgeRun {
+  /** Sends the provider refused for the address itself; recorded failed, never retried. */
+  failed: number;
+  /** Sends that did not go out for a reason that may clear (the provider's limit or setup); retried the next run. */
+  postponed: number;
+  /** Accounts found due a nudge this run. */
+  due: number;
+  sent: number;
+  /** Sends whose outcome never came back; recorded unknown and never retried, since one may have arrived. */
+  unknown: number;
+}
+
+/**
+ * The accounts due their activation nudge at `now`: created between two and four days earlier,
+ * active and not deleted, with a verified email address, not the demo account, not opted out of
+ * tips to get started (nor of every optional email), never nudged before, and a member who can add
+ * an account (not a household viewer) of a household that has none. A household with an account
+ * of any member, private ones included, is not nudged: the email only says how to add a first one.
+ *
+ * The worker has no tenant context, so this reads every household; each person's own memberships
+ * decide whether they are nudged, never another household's accounts.
+ */
+export async function findActivationNudgeRecipients(em: EntityManager, now: Date, limit = ACTIVATION_NUDGE_BATCH_SIZE): Promise<ActivationNudgeRecipient[]> {
+  return em.getConnection().execute<ActivationNudgeRecipient[]>(
+    `select "a"."appuser_key" as "appuserKey", "a"."email_address" as "emailAddress", "a"."external_user_id" as "externalUserId",
+            "a"."first_name" as "firstName", "a"."language", "a"."analytics_objected_at" as "analyticsObjectedAt"
+       from "appuser" "a"
+       join "better_auth"."user" "u" on "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true
+       left join "email_notification_preference" "p" on "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null
+      where "a"."created_at" <= ? and "a"."created_at" > ?
+        and "a"."deleted_at" is null and "a"."record_active" = true
+        and "a"."account_type" <> ?
+        and "a"."marketing_opt_out" is null
+        and coalesce("p"."growth_emails_enabled", true)
+        and exists (
+          select 1 from "appuser_tenant" "m"
+           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer')
+        and not exists (
+          select 1 from "appuser_tenant" "m"
+            join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
+           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null)
+        and not exists (
+          select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
+      order by "a"."created_at", "a"."appuser_key"
+      limit ?`,
+    [new Date(now.getTime() - ACTIVATION_NUDGE_AFTER_MS), new Date(now.getTime() - ACTIVATION_NUDGE_UNTIL_MS), AppuserAccountType.DEMO, ACTIVATION_NUDGE_EMAIL_TYPE, limit],
+  );
+}
+
+/**
+ * Renders and sends one activation nudge. Its three steps and its button open the web app's home
+ * in the account's locale, where `?start=` opens that way of adding the first account. A
+ * notification (tips to get started): it carries that category's unsubscribe, in the footer and
+ * as the one-click `List-Unsubscribe`. With a support inbox the email invites a reply and replies
+ * go there.
+ */
+export async function sendActivationNudgeEmail(
+  input: ActivationNudgeEmailInput,
+  unsubscribeFor: (appuserKey: number, category: EmailCategory, language: AccountLanguage) => NotificationUnsubscribe = notificationUnsubscribe,
+): Promise<RenderedEmailOutcome> {
+  const home = `${FRONTEND_URL.replace(/\/$/u, '')}/${accountLocale(input.language)}`;
+  const unsubscribe = unsubscribeFor(input.appuserKey, EmailCategory.GROWTH, input.language);
+  const inbox = supportInbox();
+  const rendered = await renderActivationNudgeEmail({
+    brandName: instanceName(),
+    connectUrl: `${home}?start=connect`,
+    ctaUrl: home,
+    ...(input.firstName ? { firstName: input.firstName } : {}),
+    ...(input.importAvailable ? { importUrl: `${home}?start=import` } : {}),
+    language: copyLocale(input.language, COPY_LOCALES),
+    manualUrl: `${home}?start=manual`,
+    replyEnabled: Boolean(inbox),
+    settingsUrl: `${home}/settings?tab=notifications`,
+    unsubscribeUrl: unsubscribe.url,
+  });
+  return sendRenderedEmail({
+    headers: unsubscribe.headers,
+    html: rendered.html,
+    ...(inbox ? { replyTo: { email: inbox } } : {}),
+    subject: rendered.subject,
+    text: rendered.text,
+    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+  });
+}
+
+/**
+ * One run of the activation nudge: every account due one gets it, once. Each send first claims the
+ * account's `sent_email` row, so two runs at once never send twice, and the row records the outcome
+ * afterwards. An accepted send records the `activation_email_sent` service event, once per account.
+ *
+ * A refusal of the address itself is final. Any other refusal, or a send that throws, gives the claim
+ * back and ends the run, since the next send would most likely meet the same limit or setup problem:
+ * the job fails, pg-boss retries it, and the next day's run picks those accounts up again while they
+ * are inside the window. An answer that never came is recorded unknown and not retried.
+ */
+export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<ActivationNudgeRun> {
+  const { em } = deps;
+  const send = deps.send ?? sendActivationNudgeEmail;
+  const spacingMs = deps.spacingMs ?? SEND_SPACING_MS;
+  const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
+  const run: ActivationNudgeRun = { due: recipients.length, failed: 0, postponed: 0, sent: 0, unknown: 0 };
+  const connection = em.getConnection();
+
+  for (const [index, recipient] of recipients.entries()) {
+    if (index > 0 && spacingMs > 0) await new Promise((resolve) => setTimeout(resolve, spacingMs));
+    const claimed = await connection.execute<{ sentEmailKey: number }>(
+      `insert into "sent_email" ("appuser_appuser_key", "email_type", "sent_at", "status", "attempt_count", "created_at", "updated_at")
+       values (?, ?, now(), 'sending', 1, now(), now())
+       on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
+      [recipient.appuserKey, ACTIVATION_NUDGE_EMAIL_TYPE],
+      'get',
+    ) as undefined | { sentEmailKey: number };
+    if (!claimed) continue;
+
+    const record = (status: 'failed' | 'sent' | 'unknown', providerOutcome: 'accepted' | 'rejected' | 'unknown' | null, messageIds: null | string[], terminalReason: null | string) =>
+      connection.execute(
+        `update "sent_email" set "status" = ?, "provider_outcome" = ?, "provider_message_ids" = ?::jsonb, "terminal_reason" = ?, "retryable" = false, "updated_at" = now()
+         where "sent_email_key" = ?`,
+        [status, providerOutcome, messageIds ? JSON.stringify(messageIds) : null, terminalReason, claimed.sentEmailKey],
+      );
+    const release = () => connection.execute('delete from "sent_email" where "sent_email_key" = ?', [claimed.sentEmailKey]);
+
+    let outcome: RenderedEmailOutcome;
+    try {
+      outcome = await send({
+        appuserKey: recipient.appuserKey,
+        emailAddress: recipient.emailAddress,
+        ...(recipient.firstName?.trim() ? { firstName: recipient.firstName.trim() } : {}),
+        importAvailable: deps.importAvailable,
+        language: recipient.language,
+      });
+    } catch (error) { // no-excuse-ok: catch -- one failed send gives its claim back and ends the run, which the job reports
+      logger.error({ appuserKey: recipient.appuserKey, error }, 'Activation nudge failed to send');
+      await release();
+      run.postponed += 1;
+      break;
+    }
+
+    if (outcome.type === 'accepted') {
+      await record('sent', 'accepted', outcome.providerMessageIds, null);
+      run.sent += 1;
+      await recordServiceEvent(em, { accountType: AppuserAccountType.REGULAR, analyticsObjectedAt: recipient.analyticsObjectedAt, externalUserId: recipient.externalUserId }, 'activation_email_sent', { locale: recipient.language }, {
+        env: deps.env,
+        eventId: `activation_email_sent.v1:${recipient.externalUserId}`,
+      });
+    } else if (outcome.type === 'intercepted') {
+      await record('sent', null, null, 'intercepted');
+      run.sent += 1;
+    } else if (outcome.type === 'unknown') {
+      await record('unknown', 'unknown', null, 'provider_outcome_unknown');
+      run.unknown += 1;
+    } else if (outcome.recipient) {
+      logger.warn({ appuserKey: recipient.appuserKey, errorCode: outcome.errorCode }, 'Activation nudge refused for its recipient; it will not be retried');
+      await record('failed', 'rejected', null, outcome.errorCode ?? 'provider_rejected');
+      run.failed += 1;
+    } else {
+      logger.warn({ appuserKey: recipient.appuserKey, errorCode: outcome.errorCode, retryable: outcome.retryable }, 'Activation nudge not accepted; the run stops and is retried');
+      await release();
+      run.postponed += 1;
+      break;
+    }
+  }
+  return run;
+}

@@ -2418,6 +2418,11 @@
       "description": "Um email alguns dias antes do vencimento de um extrato de cartão de crédito fechado, se ainda tiver saldo por pagar.",
       "detail": "No máximo um email por extrato."
     },
+    "tipsToGetStarted": {
+      "title": "Dicas para começar",
+      "description": "Um email uns dias depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
+      "detail": "Enviado uma única vez."
+    },
     "marketingOptOut": {
       "title": "Pausar todos os emails opcionais",
       "description": "Pausa os emails opcionais abaixo, incluindo notificações de orçamento, resumos e ligações bancárias. As mensagens de início de sessão e segurança continuam a ser enviadas. Podes retomar os emails opcionais a qualquer momento.",
