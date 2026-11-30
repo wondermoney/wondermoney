@@ -136,6 +136,23 @@ describe('certificado de aforro reference data', () => {
     expect((await premiumsBySymbol())['CA-SERIE-D']).toEqual([{ premiumBps: 40, yearFrom: 3, yearTo: 10 }]);
   });
 
+  it.each([
+    ['2024-10-01', '2024-11-01'],
+    ['2024-11-01', '2024-10-01'],
+  ])('adds the recovered Série E month %s while preserving an override for %s', async (missingMonth, overrideMonth) => {
+    const { E } = await seedSeriesAssets();
+    const em = db.em();
+    em.create(CertificadoAforroRatePeriod, { baseRateBps: 325, effectiveMonth: new Date(`${overrideMonth}T00:00:00Z`), financialAssetKey: E, source: CertificadoAforroRateSource.MANUAL_OVERRIDE }, { partial: true });
+    await em.flush();
+    const before = (await ratesBySymbol())['CA-SERIE-E']!.find((row) => row.effective_month === overrideMonth);
+
+    await ensureCertificadoAforroReferenceData(db.em());
+
+    const after = (await ratesBySymbol())['CA-SERIE-E']!;
+    expect(after.find((row) => row.effective_month === missingMonth)).toMatchObject({ base_rate_bps: 350, source: 'IGCP_PDF_SCRAPE' });
+    expect(after.find((row) => row.effective_month === overrideMonth)).toEqual(before);
+  });
+
   describe('valuing a Série D holding', () => {
     const batch = (asset: FinancialAsset, subscribed: string, principal: number): HoldingBatch => ({
       financial_asset_currency_code: 'EUR',
