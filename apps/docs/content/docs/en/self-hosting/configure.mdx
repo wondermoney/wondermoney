@@ -105,9 +105,9 @@ To cap what each household can spend on the model per day, set `AI_DAILY_LIMIT_A
 
 ### Monthly story
 
-The monthly story email goes out on the 1st of each month at 09:00 Lisbon time, from the worker that runs the scheduler, whenever an email provider is configured, to everyone who has not turned it off and had a transaction, other than a transfer, on an open account of their own in the month. It covers the month that just ended, and each person gets it at most once a month. Its opening sentences are plain text built from the month's figures.
+The monthly story email goes out on the 1st of each month at 09:00 Lisbon time, from the worker that runs the scheduler, whenever an email provider is configured, to everyone who has not turned it off and had a transaction, other than a transfer, on an open account of their own in the month. It covers the month that just ended, and each person gets it at most once a month. Its opening sentences are built from the month's figures.
 
-To have the AI provider rephrase them, set `MONTHLY_STORY_AI_ENABLED=true` on the worker. Each person's monthly figures and category names are then sent to the model once a month; a guardrail keeps the plain sentences when the model changes a number or a name. It is off by default, even with a provider set up for the other features. For each call the worker logs a `Monthly story narrative` line with the tokens used and no figures, so the sum of those lines is what a run cost. People who turn on **Hide AI features** keep the plain sentences.
+When the worker has an AI provider set up, as above, the model rephrases them: each person's monthly figures and category names are sent to it once a month, and a guardrail keeps the plain sentences when the model changes a number or a name. There is no separate setting; `AI_MODEL_MONTHLY_STORY` picks a different model for it. Without a provider, the email keeps the plain sentences. For each call the worker logs a `Monthly story narrative` line with the tokens used and no figures, so the sum of those lines is what a run cost. People who turn on **Hide AI features** keep the plain sentences, and nothing about their month is sent to the model.
 
 ### Azure
 
@@ -335,7 +335,7 @@ Nothing is sent to the WonderMoney project. Each outside service your instance c
 |---|---|---|
 | European Central Bank | The worker, once a day, to download euro exchange rates. It sends no data about you or your users | Always on |
 | Email (your SMTP server or Resend) | The API and the worker, to send password resets, invites and notifications | `SMTP_HOST` or `RESEND_API_KEY` |
-| AI (your OpenAI-compatible endpoint or Anthropic) | The API and the worker, with the receipt, CSV columns, statement pages, transactions or chat messages the feature needs | `AI_BASE_URL` and `AI_MODEL`, or `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `AI_MODEL` |
+| AI (your OpenAI-compatible endpoint or Anthropic) | The API and the worker, with the receipt, CSV columns, statement pages, transactions, chat messages or monthly story sentences the feature needs | `AI_BASE_URL` and `AI_MODEL`, or `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` and `AI_MODEL` |
 | AI (your Azure OpenAI or Azure AI Foundry resource) | The API and the worker, with the same data as the row above | The `AZURE_OPENAI_*` or `AZURE_AI_FOUNDRY_*` settings ([Azure](#azure)) |
 | Market data (EODHD) | The API and the worker, with ticker symbols, not user data | `EODHD_API_KEY` |
 | Market data (Stooq) | The API and the worker, with ticker symbols, not user data | `stooq` in `MARKET_DATA_PROVIDERS` |

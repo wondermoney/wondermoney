@@ -128,7 +128,6 @@ describe('completeJson over the real SDK', () => {
     vi.stubEnv('AI_BASE_URL', 'http://localhost:11434/v1/');
     vi.stubEnv('AI_MODEL', 'llama3.1');
     vi.stubEnv('AI_API_KEY', 'local-key');
-    vi.stubEnv('MONTHLY_STORY_AI_ENABLED', 'true');
     const { completeJson } = await import('../complete-json');
 
     await expect(completeJson({ azureDeployment: 'ignored-off-azure', feature: 'monthlyStory', schema, user: 'polish this' })).resolves.toEqual({

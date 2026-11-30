@@ -34,7 +34,7 @@ describe('resolveAiRoute', () => {
   });
 
   it('routes every feature to an OpenAI-compatible endpoint with one default model', () => {
-    const env = { AI_BASE_URL: 'http://localhost:11434/v1/', AI_MODEL: 'llama3.1', MONTHLY_STORY_AI_ENABLED: 'true' };
+    const env = { AI_BASE_URL: 'http://localhost:11434/v1/', AI_MODEL: 'llama3.1' };
     expect(resolveAiRoute('enrichment', env)).toEqual({ apiKey: null, baseURL: 'http://localhost:11434/v1', kind: 'openai-compatible', model: 'llama3.1' });
     // Statement import sends page images: the default model is not trusted to read them.
     expect(aiCapabilities(env)).toEqual({ assistant: true, csvMapping: true, enrichment: true, monthlyStory: true, ocr: true, statementImport: false });
@@ -52,7 +52,7 @@ describe('resolveAiRoute', () => {
   });
 
   it('routes every feature to Anthropic when AI_PROVIDER names it and a key is set', () => {
-    const env = { AI_MODEL: 'claude-sonnet-4-5', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test', MONTHLY_STORY_AI_ENABLED: 'true' };
+    const env = { AI_MODEL: 'claude-sonnet-4-5', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' };
     expect(resolveAiRoute('assistant', env)).toEqual({ apiKey: 'sk-ant-test', kind: 'anthropic', model: 'claude-sonnet-4-5' });
     expect(aiCapabilities(env)).toEqual({ assistant: true, csvMapping: true, enrichment: true, monthlyStory: true, ocr: true, statementImport: true });
   });
@@ -78,24 +78,23 @@ describe('resolveAiRoute', () => {
 });
 
 describe('monthly story routing', () => {
-  // The operator opts in: a self-hosted server with a model for everything else does not send
-  // every person's monthly figures to it once a month unless asked to.
-  it('keeps the monthly story off the model until MONTHLY_STORY_AI_ENABLED is on, whatever the provider', () => {
+  // No setting of its own: the story takes the route every other text feature takes.
+  it('routes the monthly story wherever the instance has an AI provider', () => {
     const providers = [
       { ...AZURE_OPENAI },
       { AI_MODEL: 'claude-sonnet-4-5', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' },
       { AI_BASE_URL: 'http://localhost:11434/v1', AI_MODEL: 'llama3.1' },
     ];
     for (const env of providers) {
-      expect(resolveAiRoute('monthlyStory', env)).toEqual({ kind: 'disabled' });
-      expect(resolveAiRoute('monthlyStory', { ...env, MONTHLY_STORY_AI_ENABLED: 'false' })).toEqual({ kind: 'disabled' });
-      expect(aiCapabilities(env)).toMatchObject({ csvMapping: true, monthlyStory: false });
-      expect(resolveAiRoute('monthlyStory', { ...env, MONTHLY_STORY_AI_ENABLED: 'true' }).kind).not.toBe('disabled');
+      expect(resolveAiRoute('monthlyStory', env).kind).toBe(resolveAiRoute('csvMapping', env).kind);
+      expect(resolveAiRoute('monthlyStory', env).kind).not.toBe('disabled');
+      expect(aiCapabilities(env)).toMatchObject({ csvMapping: true, monthlyStory: true });
     }
   });
 
-  it('stays off with the setting on but no provider', () => {
-    expect(resolveAiRoute('monthlyStory', { MONTHLY_STORY_AI_ENABLED: 'true' })).toEqual({ kind: 'disabled' });
+  it('stays off without a provider', () => {
+    expect(resolveAiRoute('monthlyStory', {})).toEqual({ kind: 'disabled' });
+    expect(aiCapabilities({})).toMatchObject({ monthlyStory: false });
   });
 });
 

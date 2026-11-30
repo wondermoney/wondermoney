@@ -32,7 +32,7 @@ const NARRATIVE_SCHEMA = jsonSchema({
 
 /**
  * The monthly story's opening sentences. The deterministic skeleton is the template's own text;
- * when the instance turns the model on for the story (`MONTHLY_STORY_AI_ENABLED`, see
+ * when the instance has an AI provider for the story (the route the other AI features take, see
  * `services/ai/ai-provider.ts`) and the person has not hidden AI, the model rephrases it, and a
  * guardrail keeps every number and name it was given.
  *
@@ -54,7 +54,7 @@ export class MonthlyStoryNarrativeService {
   async generate(facts: MonthlyStoryFacts, netWorth: NetWorthDriverInput | null, monthLabel: string, language: NarrativeLanguage, currencyCode: string, options: { allowModel?: boolean } = {}): Promise<MonthlyStoryNarrative> {
     const skeleton = buildNarrativeSkeleton(facts, netWorth, monthLabel, language, currencyCode);
     if (skeleton.sentences.length === 0) return { sentences: skeleton.sentences, source: 'skeleton' };
-    // The instance has not turned the model on for the story: the template's plain sentences.
+    // The instance has no AI provider: the template's plain sentences.
     if (!this.aiEnabled()) return { sentences: skeleton.sentences, source: 'skeleton' };
     // The person hid AI: the email still goes out, with the deterministic sentences only.
     if (options.allowModel === false) return { sentences: skeleton.sentences, source: 'skeleton' };
