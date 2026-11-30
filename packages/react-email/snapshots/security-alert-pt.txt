@@ -1,0 +1,125 @@
+# security-alert-pt: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## pt
+Subject: Novo início de sessão na tua conta WonderMoney
+Preheader: Num dispositivo ou navegador onde a tua conta não era usada recentemente.
+
+Olá Tomás,
+
+
+NOVO INÍCIO DE SESSÃO NA TUA CONTA
+
+Acabou de ser iniciada sessão na tua conta WonderMoney num dispositivo ou navegador onde não era usada recentemente.
+
+Rever definições de segurança https://app.wonder.money/pt/settings?tab=security
+
+Quando: 30 de novembro de 2026 às 14:05 UTC
+
+Dispositivo: A app móvel no Android
+
+Se foste tu, não tens de fazer mais nada.
+
+Se não foste tu, repõe já a tua palavra-passe na página de início de sessão. Depois abre as tuas definições de segurança, termina a sessão nos dispositivos que não reconheces e verifica a autenticação de dois fatores e as chaves de acesso.
+
+Precisas de ajuda? Responde a este email.
+
+Recebes este email por causa de uma alteração à forma de iniciar sessão na tua conta WonderMoney. Os emails de segurança são sempre enviados.
+
+Definições https://app.wonder.money/pt/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## en
+Subject: New sign-in to your WonderMoney account
+Preheader: From a device or browser your account hasn't been used on recently.
+
+Hi Tomás,
+
+
+NEW SIGN-IN TO YOUR ACCOUNT
+
+Your WonderMoney account was just signed in to from a device or browser it hasn't been used on recently.
+
+Review security settings https://app.wonder.money/pt/settings?tab=security
+
+When: 30 November 2026 at 14:05 UTC
+
+Device: The mobile app on Android
+
+If this was you, there's nothing else to do.
+
+If it wasn't you, reset your password from the sign-in page straight away. Then open your security settings, sign out of the devices you don't recognise and check your two-factor authentication and passkeys.
+
+Need help? Reply to this email.
+
+You're receiving this because of a change to how your WonderMoney account is signed in to. Security emails are always sent.
+
+Settings https://app.wonder.money/pt/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Nuevo inicio de sesión en tu cuenta de WonderMoney
+Preheader: Desde un dispositivo o navegador en el que tu cuenta no se usaba recientemente.
+
+Hola Tomás,
+
+
+NUEVO INICIO DE SESIÓN EN TU CUENTA
+
+Se acaba de iniciar sesión en tu cuenta de WonderMoney desde un dispositivo o navegador en el que no se usaba recientemente.
+
+Revisar la configuración de seguridad https://app.wonder.money/pt/settings?tab=security
+
+Cuándo: 30 de noviembre de 2026 a las 14:05 UTC
+
+Dispositivo: La app móvil en Android
+
+Si fuiste tú, no tienes que hacer nada más.
+
+Si no fuiste tú, restablece tu contraseña desde la página de inicio de sesión cuanto antes. Después abre tu configuración de seguridad, cierra la sesión en los dispositivos que no reconozcas y revisa la autenticación en dos pasos y las llaves de acceso.
+
+¿Necesitas ayuda? Responde a este correo.
+
+Recibes este correo por un cambio en la forma de iniciar sesión en tu cuenta de WonderMoney. Los correos de seguridad se envían siempre.
+
+Configuración https://app.wonder.money/pt/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Nuovo accesso al tuo account WonderMoney
+Preheader: Da un dispositivo o browser su cui il tuo account non veniva usato di recente.
+
+Ciao Tomás,
+
+
+NUOVO ACCESSO AL TUO ACCOUNT
+
+È appena stato effettuato l'accesso al tuo account WonderMoney da un dispositivo o browser su cui non veniva usato di recente.
+
+Controlla le impostazioni di sicurezza https://app.wonder.money/pt/settings?tab=security
+
+Quando: 30 novembre 2026 alle ore 14:05 UTC
+
+Dispositivo: L'app mobile su Android
+
+Se l'hai fatto tu, non devi fare nient'altro.
+
+Se non l'hai fatto tu, reimposta subito la password dalla pagina di accesso. Poi apri le impostazioni di sicurezza, esci dai dispositivi che non riconosci e controlla l'autenticazione a due fattori e le passkey.
+
+Serve aiuto? Rispondi a questa email.
+
+Ricevi questa email per una modifica al modo in cui si accede al tuo account WonderMoney. Le email di sicurezza vengono sempre inviate.
+
+Impostazioni https://app.wonder.money/pt/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

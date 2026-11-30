@@ -1,0 +1,117 @@
+# security-alert-passkey-removed: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: A passkey was removed from your WonderMoney account
+Preheader: It can no longer be used to sign in.
+
+Hi Marta,
+
+
+A PASSKEY WAS REMOVED FROM YOUR ACCOUNT
+
+A passkey was removed from your WonderMoney account. It can no longer be used to sign in.
+
+Review security settings https://app.wonder.money/en/settings?tab=security
+
+When: 30 November 2026 at 14:05 UTC
+
+If this was you, there's nothing else to do.
+
+If it wasn't you, reset your password from the sign-in page straight away. Then open your security settings, sign out of the devices you don't recognise and check your two-factor authentication and passkeys.
+
+Need help? Reply to this email.
+
+You're receiving this because of a change to how your WonderMoney account is signed in to. Security emails are always sent.
+
+Settings https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: Foi removida uma chave de acesso da tua conta WonderMoney
+Preheader: Deixa de poder ser usada para iniciar sessão.
+
+Olá Marta,
+
+
+FOI REMOVIDA UMA CHAVE DE ACESSO DA TUA CONTA
+
+Foi removida uma chave de acesso da tua conta WonderMoney. Deixa de poder ser usada para iniciar sessão.
+
+Rever definições de segurança https://app.wonder.money/en/settings?tab=security
+
+Quando: 30 de novembro de 2026 às 14:05 UTC
+
+Se foste tu, não tens de fazer mais nada.
+
+Se não foste tu, repõe já a tua palavra-passe na página de início de sessão. Depois abre as tuas definições de segurança, termina a sessão nos dispositivos que não reconheces e verifica a autenticação de dois fatores e as chaves de acesso.
+
+Precisas de ajuda? Responde a este email.
+
+Recebes este email por causa de uma alteração à forma de iniciar sessão na tua conta WonderMoney. Os emails de segurança são sempre enviados.
+
+Definições https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Se eliminó una llave de acceso de tu cuenta de WonderMoney
+Preheader: Ya no se puede usar para iniciar sesión.
+
+Hola Marta,
+
+
+SE ELIMINÓ UNA LLAVE DE ACCESO DE TU CUENTA
+
+Se eliminó una llave de acceso de tu cuenta de WonderMoney. Ya no se puede usar para iniciar sesión.
+
+Revisar la configuración de seguridad https://app.wonder.money/en/settings?tab=security
+
+Cuándo: 30 de noviembre de 2026 a las 14:05 UTC
+
+Si fuiste tú, no tienes que hacer nada más.
+
+Si no fuiste tú, restablece tu contraseña desde la página de inicio de sesión cuanto antes. Después abre tu configuración de seguridad, cierra la sesión en los dispositivos que no reconozcas y revisa la autenticación en dos pasos y las llaves de acceso.
+
+¿Necesitas ayuda? Responde a este correo.
+
+Recibes este correo por un cambio en la forma de iniciar sesión en tu cuenta de WonderMoney. Los correos de seguridad se envían siempre.
+
+Configuración https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: È stata rimossa una passkey dal tuo account WonderMoney
+Preheader: Non si può più usare per accedere.
+
+Ciao Marta,
+
+
+È STATA RIMOSSA UNA PASSKEY DAL TUO ACCOUNT
+
+Una passkey è stata rimossa dal tuo account WonderMoney. Non si può più usare per accedere.
+
+Controlla le impostazioni di sicurezza https://app.wonder.money/en/settings?tab=security
+
+Quando: 30 novembre 2026 alle ore 14:05 UTC
+
+Se l'hai fatto tu, non devi fare nient'altro.
+
+Se non l'hai fatto tu, reimposta subito la password dalla pagina di accesso. Poi apri le impostazioni di sicurezza, esci dai dispositivi che non riconosci e controlla l'autenticazione a due fattori e le passkey.
+
+Serve aiuto? Rispondi a questa email.
+
+Ricevi questa email per una modifica al modo in cui si accede al tuo account WonderMoney. Le email di sicurezza vengono sempre inviate.
+
+Impostazioni https://app.wonder.money/en/settings?tab=security
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

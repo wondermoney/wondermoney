@@ -52,6 +52,10 @@ import WelcomeEmail, {
   getWelcomePreheader,
   getWelcomeSubject,
 } from "./templates/welcome.js";
+import SecurityAlertEmail, {
+  getSecurityAlertPreheader,
+  getSecurityAlertSubject,
+} from "./templates/security-alert.js";
 import type {
   ApiTokenExpiryEmailProps,
   BankRecoveryEmailProps,
@@ -64,12 +68,14 @@ import type {
   InternalAlertEmailProps,
   MonthlyStoryProps,
   PasswordResetEmailProps,
+  SecurityAlertEmailProps,
   WeeklyInsightsProps,
   WelcomeEmailProps,
 } from "./types.js";
 import { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 
 export type { ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertEmailProps, BankSyncAlertKind, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
+export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 export { DEFAULT_BRAND_NAME, resolveBrandName } from "./components/Brand.js";
 
@@ -275,4 +281,13 @@ export async function renderHouseholdInviteEmail(
   const output = await renderElement(createElement(HouseholdInviteEmail, props));
 
   return { subject: getHouseholdInviteSubject(props), preheader: getHouseholdInvitePreheader(props), ...output };
+}
+
+export async function renderSecurityAlertEmail(
+  props: SecurityAlertEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("securityUrl", props.securityUrl);
+  const output = await renderElement(createElement(SecurityAlertEmail, props));
+
+  return { subject: getSecurityAlertSubject(props), preheader: getSecurityAlertPreheader(props), ...output };
 }

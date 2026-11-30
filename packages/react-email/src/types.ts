@@ -327,3 +327,44 @@ export interface HouseholdInviteEmailProps {
   /** The inviter's language: the recipient has no account, so none of their own. */
   language: TransactionalEmailLanguage;
 }
+
+/** The security change a security alert reports (`security-alert` template). */
+export type SecurityAlertEvent =
+  | "new_sign_in"
+  | "passkey_added"
+  | "passkey_removed"
+  | "password_changed"
+  | "password_set"
+  | "two_factor_disabled"
+  | "two_factor_enabled";
+
+/**
+ * The device a security change came from, as coarse as a user agent tells: a browser family and an
+ * operating system, or the mobile app. Never a version, a model or an address.
+ */
+export type SecurityAlertDevice =
+  | { kind: "app"; os?: SecurityAlertOs }
+  | { kind: "browser"; browser?: SecurityAlertBrowser; os?: SecurityAlertOs };
+export type SecurityAlertBrowser = "Chrome" | "Edge" | "Firefox" | "Opera" | "Safari" | "Samsung Internet";
+export type SecurityAlertOs = "Android" | "ChromeOS" | "iOS" | "Linux" | "macOS" | "Windows";
+
+/**
+ * A change to how the account is signed in to: a new sign-in from a device the account has not
+ * used recently, a password changed or added, two-factor authentication turned on or off, a passkey
+ * added or removed. Account mail: always sent, no unsubscribe. It carries no secret, code or address.
+ */
+export interface SecurityAlertEmailProps {
+  /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
+  brandName?: string;
+  /** Where the change came from; omitted when the user agent says nothing usable. */
+  device?: SecurityAlertDevice;
+  event: SecurityAlertEvent;
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** When it happened; shown to the minute, in UTC. */
+  occurredAt: EmailDate;
+  /** Whether replies reach a support inbox, so the email may offer help by reply. */
+  replyEnabled?: boolean;
+  /** Absolute link to the security settings in the account's locale. */
+  securityUrl: string;
+}
