@@ -81,10 +81,16 @@ import logger from '@utils/logger';
  *
  * - `agreed` — within `EURIBOR_CHECK_TOLERANCE_TENTH_BPS`: the rate is written.
  * - `disagreed` — the figures differ (a parse that read the wrong number, a wrong month, a broken
- *   formula assumption). That series is not written for the month, and the run alerts.
- * - `unavailable` / `no-figure` — the endpoint could not be read, or has no figure for the month (it
- *   starts at March 2026). That says nothing about the rate, which is written unchecked, as before
- *   the check existed; the run logs one warning.
+ *   formula assumption). That series is not written for the month, and the run alerts, one Sentry
+ *   issue per series and month, naming any row an earlier unchecked run already stored.
+ * - `unavailable` — the endpoint could not be read, lists items without one readable figure, or
+ *   leaves a needed month beyond the pages followed. One fingerprinted Sentry warning.
+ * - `no-figure` — the endpoint has no figure for the month. Before March 2026 that is by nature (the
+ *   series starts there); from March 2026 on, a month still without one from the
+ *   `ANNOUNCEMENT_OVERDUE_DAY` on is a Sentry warning for that month.
+ *
+ *   Neither says anything about the rate, which is written unchecked, as before the check existed,
+ *   with one log warning for the run.
  *
  * === Precision ===
  *
@@ -103,6 +109,14 @@ const JOB_NAME = 'certificado-aforro-rate-sync';
  * first page. The address without `/pt` answers a redirect to this one.
  */
 export const IGCP_EURIBOR_URL = `${IGCP_ORIGIN}/pt/jsonapi/node/taxa_euribor?sort=-field_month&fields%5Bnode--taxa_euribor%5D=field_month%2Cfield_e3`;
+
+/**
+ * The first month IGCP's Euribor figures cover. An earlier month has no figure by nature; a later
+ * one without a figure is a gap in IGCP's feed, reported once it is overdue.
+ */
+export const EURIBOR_FIRST_MONTH = '2026-03-01';
+/** How many pages of `IGCP_EURIBOR_URL` a run follows through `links.next`. */
+const EURIBOR_MAX_PAGES = 3;
 
 /**
  * `fetch` with no signal waits forever, and this job runs at `batchSize: 1` with `retryLimit: 0`:
@@ -214,6 +228,8 @@ export interface CertificadoAforroRateSyncResult extends MonthSyncResult {
 export interface RateSyncStore {
   findFinancialAssetKey: (symbol: string) => Promise<number | undefined>;
   /** The months, as `YYYY-MM-01`, from `fromMonth` on that hold a live rate row for the asset. */
+  /** The live rate row a series holds for a month, if any. */
+  findRatePeriod: (financialAssetKey: number, effectiveMonth: string) => Promise<undefined | { baseRateBps: number; source: CertificadoAforroRateSource }>;
   findSyncedMonths: (financialAssetKey: number, fromMonth: string) => Promise<string[]>;
   upsertRatePeriod: (input: { baseRateBps: number; effectiveMonth: string; financialAssetKey: number }) => Promise<void>;
 }
@@ -339,15 +355,23 @@ export function euriborFractionToTenthBps(value: string): null | number {
   return sign === '-' && magnitude !== 0 ? -magnitude : magnitude;
 }
 
+/** One page of `IGCP_EURIBOR_URL`: the figures it lists, and the address of the next page if any. */
+export interface EuriborPage {
+  /** E3 in tenths of a basis point, by effective month (`YYYY-MM-01`). */
+  figures: Map<string, number>;
+  next: string | undefined;
+}
+
 /**
- * The month's E3, in tenths of a basis point, by effective month (`YYYY-MM-01`), from the body of
- * `IGCP_EURIBOR_URL`. Throws when the body is not the JSON:API document the endpoint answers, so the
- * caller treats it as unavailable. A month listed twice with different figures is left out: which
- * one IGCP used cannot be told, and checking against the wrong one would withhold a right rate.
+ * Reads one page of `IGCP_EURIBOR_URL`. Throws, so the caller treats the endpoint as unavailable,
+ * when the body is not the JSON:API document the endpoint answers, or when it lists items but not
+ * one readable figure (a changed field name or format, not a month IGCP has yet to publish). A month
+ * listed twice with different figures is left out: which one IGCP used cannot be told, and checking
+ * against the wrong one would withhold a right rate.
  */
-export function parseEuriborFigures(body: string): Map<string, number> {
+export function parseEuriborPage(body: string): EuriborPage {
   const document: unknown = JSON.parse(body);
-  const data = (document as null | { data?: unknown })?.data;
+  const { data, links } = (document ?? {}) as { data?: unknown; links?: { next?: unknown } };
   if (!Array.isArray(data)) throw new TypeError('IGCP Euribor response has no data list');
 
   const figures = new Map<string, number>();
@@ -362,11 +386,16 @@ export function parseEuriborFigures(body: string): Map<string, number> {
     if (known !== undefined && known !== e3TenthBps) conflicting.add(month);
     figures.set(month, e3TenthBps);
   }
+  if (data.length > 0 && figures.size === 0) throw new TypeError(`IGCP Euribor response lists ${data.length} items but no readable figure`);
   for (const month of conflicting) {
     logger.warn({ effectiveMonth: month }, 'IGCP Euribor figures list a month twice with different values; not checking it');
     figures.delete(month);
   }
-  return figures;
+
+  // JSON:API writes a link as a string or as `{ href }`.
+  const nextLink = links?.next;
+  const next = typeof nextLink === 'string' ? nextLink : (nextLink as undefined | { href?: unknown })?.href;
+  return { figures, next: typeof next === 'string' && next.length > 0 ? next : undefined };
 }
 
 /** The base rate a series' formula gives for the month's E3, in tenths of a basis point. */
@@ -375,34 +404,76 @@ export function expectedBaseRateTenthBps(symbol: CheckedSymbol, e3TenthBps: numb
   return Math.min(capTenthBps, Math.max(floorTenthBps, e3TenthBps + marginTenthBps));
 }
 
+/** What a run learnt from IGCP's Euribor figures. */
+interface EuriborLookup {
+  figures: Map<string, number>;
+  /**
+   * Wanted months left unread: missing from the pages read while a further page remained. They
+   * count as `unavailable`, not `no-figure`, since the figure may well be published.
+   */
+  unread: Set<string>;
+}
+
+function reportEuriborUnavailable(reason: string, extra: Record<string, unknown> = {}) {
+  const message = "IGCP's Euribor figures could not be read — writing the scraped rates without the Euribor check";
+  // One Sentry issue however many runs it lasts: a check that silently stopped running is worth
+  // knowing about, but not as a new alert every day.
+  Sentry.captureMessage(message, {
+    extra: { reason, url: IGCP_EURIBOR_URL, ...extra },
+    fingerprint: [JOB_NAME, 'euribor-unavailable'],
+    level: 'warning',
+    tags: { job: JOB_NAME, stage: 'euribor-unavailable' },
+  });
+  logger.warn({ reason, url: IGCP_EURIBOR_URL, ...extra }, message);
+}
+
 /**
  * Reads IGCP's Euribor figures at most once a run, however many months need them, and only when a
- * month gets as far as the check. `null` when they cannot be read: warned about once, here, and the
- * months are written unchecked.
+ * month gets as far as the check. Pages are followed through `links.next`, up to
+ * {@link EURIBOR_MAX_PAGES}, until every wanted month from {@link EURIBOR_FIRST_MONTH} on is found.
+ * `null` when the figures cannot be read at all. Either failure is warned about once, here, and
+ * the months it leaves without a figure are written unchecked.
  */
-function createEuriborReader(fetchImpl: typeof fetch): () => Promise<Map<string, number> | null> {
-  let figures: Promise<Map<string, number> | null> | undefined;
+function createEuriborReader(fetchImpl: typeof fetch, wantedMonths: readonly string[]): () => Promise<EuriborLookup | null> {
+  const wanted = wantedMonths.filter((month) => month >= EURIBOR_FIRST_MONTH);
+  let lookup: Promise<EuriborLookup | null> | undefined;
   return () => {
-    figures ??= (async () => {
+    lookup ??= (async () => {
+      const figures = new Map<string, number>();
+      const conflicting = new Set<string>();
+      let url: string | undefined = IGCP_EURIBOR_URL;
       try {
-        const response = await fetchImpl(IGCP_EURIBOR_URL, { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
-        if (!response.ok) throw new Error(`IGCP Euribor figures returned ${response.status}`);
-        return parseEuriborFigures(await response.text());
+        for (let page = 0; url !== undefined && page < EURIBOR_MAX_PAGES; page += 1) {
+          // Only IGCP's own pages: a `next` link elsewhere is not followed.
+          if (new URL(url).origin !== IGCP_ORIGIN) throw new Error(`IGCP Euribor next page is on another site: ${url}`);
+          const response = await fetchImpl(url, { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
+          if (!response.ok) throw new Error(`IGCP Euribor figures returned ${response.status}`);
+          const { figures: pageFigures, next } = parseEuriborPage(await response.text());
+          for (const [month, e3] of pageFigures) {
+            if (conflicting.has(month)) continue;
+            const known = figures.get(month);
+            if (known === undefined) figures.set(month, e3);
+            else if (known !== e3) {
+              logger.warn({ effectiveMonth: month }, 'IGCP Euribor figures list a month twice with different values; not checking it');
+              conflicting.add(month);
+              figures.delete(month);
+            }
+          }
+          url = next;
+          if (wanted.every((month) => figures.has(month))) break;
+        }
       } catch (error) {
-        const message = "IGCP's Euribor figures could not be read — writing the scraped rates without the Euribor check";
-        // One Sentry issue however many runs it lasts: a check that silently stopped running is worth
-        // knowing about, but not as a new alert every day.
-        Sentry.captureMessage(message, {
-          extra: { error: error instanceof Error ? error.message : String(error), url: IGCP_EURIBOR_URL },
-          fingerprint: [JOB_NAME, 'euribor-unavailable'],
-          level: 'warning',
-          tags: { job: JOB_NAME, stage: 'euribor-unavailable' },
-        });
-        logger.warn({ error, url: IGCP_EURIBOR_URL }, message);
+        reportEuriborUnavailable(error instanceof Error ? error.message : String(error));
         return null;
       }
+
+      const unread = new Set(url === undefined ? [] : wanted.filter((month) => !figures.has(month)));
+      if (unread.size > 0) {
+        reportEuriborUnavailable(`needed months are not on the first ${EURIBOR_MAX_PAGES} pages`, { months: [...unread] });
+      }
+      return { figures, unread };
     })();
-    return figures;
+    return lookup;
   };
 }
 
@@ -448,6 +519,18 @@ export function createRateSyncStore(db: Kysely<SqlDatabase>, now: () => Date = (
         .limit(1)
         .executeTakeFirst();
       return row?.financial_asset_key as number | undefined;
+    },
+    findRatePeriod: async (financialAssetKey, effectiveMonth) => {
+      // Rate periods are reference data shared by every household: no tenant to scope by.
+      const row = await db
+        .selectFrom('certificado_aforro_rate_period')
+        .select(['base_rate_bps', 'source'])
+        .where('financial_asset_key', '=', financialAssetKey)
+        .where('effective_month', '=', effectiveMonth)
+        .where('deleted_at', 'is', null)
+        .limit(1)
+        .executeTakeFirst();
+      return row === undefined ? undefined : { baseRateBps: Number(row.base_rate_bps), source: row.source as CertificadoAforroRateSource };
     },
     findSyncedMonths: async (financialAssetKey, fromMonth) => {
       // Rate periods are reference data shared by every household: no tenant to scope by.
@@ -507,40 +590,61 @@ interface MonthSyncContext {
   /** Months the Euribor figures did not cover, collected for the run's one warning. */
   monthsWithoutFigure: Set<string>;
   now: Date;
-  readEuribor: () => Promise<Map<string, number> | null>;
+  readEuribor: () => Promise<EuriborLookup | null>;
   store: RateSyncStore;
 }
 
-/**
- * Compares the rate about to be written for a series with the series' formula applied to the
- * month's E3. Never throws. A disagreement is alerted on here, through the same `cross-check-mismatch`
- * stage the retired PDF check used, so existing alert routing still applies.
- */
+/** The month's E3 in tenths of a basis point, or why there is none to check against. */
+function euriborFigureFor(lookup: EuriborLookup | null, effectiveMonth: string): 'no-figure' | 'unavailable' | number {
+  if (lookup === null || lookup.unread.has(effectiveMonth)) return 'unavailable';
+  return lookup.figures.get(effectiveMonth) ?? 'no-figure';
+}
+
+/** Compares the rate about to be written for a series with the series' formula on the month's E3. */
 function checkAgainstEuribor(
   symbol: CheckedSymbol,
   rateTenthBps: number,
-  e3TenthBps: null | number | undefined,
-  context: { announcementUrl: string; effectiveMonth: string },
-): EuriborCheckStatus {
-  if (e3TenthBps === null) return 'unavailable';
-  if (e3TenthBps === undefined) return 'no-figure';
+  e3: 'no-figure' | 'unavailable' | number,
+): { expectedTenthBps?: number; status: EuriborCheckStatus } {
+  if (typeof e3 !== 'number') return { status: e3 };
+  const expectedTenthBps = expectedBaseRateTenthBps(symbol, e3);
+  const agrees = Math.abs(rateTenthBps - expectedTenthBps) <= EURIBOR_CHECK_TOLERANCE_TENTH_BPS;
+  return { expectedTenthBps, status: agrees ? 'agreed' : 'disagreed' };
+}
 
-  const expectedTenthBps = expectedBaseRateTenthBps(symbol, e3TenthBps);
-  if (Math.abs(rateTenthBps - expectedTenthBps) <= EURIBOR_CHECK_TOLERANCE_TENTH_BPS) return 'agreed';
+/**
+ * Alerts on a rate the Euribor check withheld, through the `cross-check-mismatch` stage the retired
+ * PDF check used, so existing alert routing still applies. Fingerprinted on the series and month,
+ * like a missing announcement: the daily runs that re-read the same wrong figure fold into one
+ * issue. When the month already holds a row the sync wrote earlier without the check, the alert
+ * says so and gives its value; that row is left as it is, for a person to judge.
+ */
+async function reportDisagreement(
+  store: RateSyncStore,
+  symbol: CheckedSymbol,
+  effectiveMonth: string,
+  extra: Record<string, unknown>,
+): Promise<void> {
+  let stored: Awaited<ReturnType<RateSyncStore['findRatePeriod']>>;
+  try {
+    const financialAssetKey = await store.findFinancialAssetKey(symbol);
+    if (financialAssetKey !== undefined) stored = await store.findRatePeriod(financialAssetKey, effectiveMonth);
+  } catch (error) {
+    logger.warn({ effectiveMonth, error, symbol }, 'Certificado de Aforro stored rate could not be read for the disagreement alert');
+  }
 
-  captureFailure(
-    `Certificado de Aforro rate disagrees with IGCP's Euribor figure for ${symbol} — not written`,
-    'cross-check-mismatch',
-    {
-      ...context,
-      e3Percent: e3TenthBps / PERCENT_TO_TENTH_BPS,
-      euriborUrl: IGCP_EURIBOR_URL,
-      expectedPercent: expectedTenthBps / PERCENT_TO_TENTH_BPS,
-      scrapedPercent: rateTenthBps / PERCENT_TO_TENTH_BPS,
-    },
-    symbol,
-  );
-  return 'disagreed';
+  const unchecked = stored !== undefined && stored.source !== CertificadoAforroRateSource.MANUAL_OVERRIDE;
+  const message = `Certificado de Aforro rate disagrees with IGCP's Euribor figure for ${symbol} — not written${
+    unchecked ? `; the ${stored?.baseRateBps}bps row already stored for ${effectiveMonth} was written without this check and is left as it is` : ''
+  }`;
+  const context = { ...extra, effectiveMonth, storedRateBps: stored?.baseRateBps, storedSource: stored?.source };
+  Sentry.captureMessage(message, {
+    extra: context,
+    fingerprint: [JOB_NAME, 'cross-check-mismatch', symbol, effectiveMonth],
+    level: 'warning',
+    tags: { job: JOB_NAME, series: symbol, stage: 'cross-check-mismatch' },
+  });
+  logger.warn({ ...context, stage: 'cross-check-mismatch', symbol }, message);
 }
 
 async function writeRate(store: RateSyncStore, symbol: string, effectiveMonth: string, baseRateBps: number): Promise<boolean> {
@@ -600,6 +704,22 @@ function reportMissingAnnouncement(effectiveMonth: string, extra: Record<string,
     tags: { job: JOB_NAME, stage: 'announcement-missing' },
   });
   logger.warn({ effectiveMonth, ...extra }, message);
+}
+
+/**
+ * A month from {@link EURIBOR_FIRST_MONTH} on whose Euribor figure is still missing from the
+ * {@link ANNOUNCEMENT_OVERDUE_DAY} of the month on: IGCP publishes it with the announcement, so its
+ * absence means the feed has a gap or stopped, and the month's rates go unchecked. One Sentry
+ * warning per month, however many daily runs see it.
+ */
+function reportMissingEuriborFigure(effectiveMonth: string) {
+  const message = `IGCP's Euribor figures have no figure for ${effectiveMonth} — its rates were written without the Euribor check`;
+  Sentry.captureMessage(message, {
+    extra: { effectiveMonth, url: IGCP_EURIBOR_URL },
+    fingerprint: [JOB_NAME, 'euribor-no-figure', effectiveMonth],
+    level: 'warning',
+    tags: { job: JOB_NAME, stage: 'euribor-no-figure' },
+  });
 }
 
 /** Syncs one month's rates from that month's official announcement. */
@@ -671,16 +791,24 @@ async function syncMonth(targetMonth: Date, context: MonthSyncContext): Promise<
     return { euriborChecks, outcome: 'sanity-failed', written };
   }
 
-  const figures = await context.readEuribor();
-  const e3TenthBps = figures === null ? null : figures.get(effectiveMonth);
-  if (e3TenthBps === undefined) context.monthsWithoutFigure.add(effectiveMonth);
+  const e3 = euriborFigureFor(await context.readEuribor(), effectiveMonth);
+  if (e3 === 'no-figure') context.monthsWithoutFigure.add(effectiveMonth);
   const checkContext = { announcementUrl, effectiveMonth };
 
   /** Checks a series' rate against the Euribor figure and writes it unless they disagree. */
   const checkAndWrite = async (symbol: CheckedSymbol, rateTenthBps: number) => {
-    const status = checkAgainstEuribor(symbol, rateTenthBps, e3TenthBps, checkContext);
+    const { expectedTenthBps, status } = checkAgainstEuribor(symbol, rateTenthBps, e3);
     euriborChecks[symbol] = status;
-    if (status === 'disagreed') return;
+    if (status === 'disagreed') {
+      await reportDisagreement(store, symbol, effectiveMonth, {
+        announcementUrl,
+        e3Percent: typeof e3 === 'number' ? e3 / PERCENT_TO_TENTH_BPS : undefined,
+        euriborUrl: IGCP_EURIBOR_URL,
+        expectedPercent: expectedTenthBps === undefined ? undefined : expectedTenthBps / PERCENT_TO_TENTH_BPS,
+        scrapedPercent: rateTenthBps / PERCENT_TO_TENTH_BPS,
+      });
+      return;
+    }
     try {
       if (await writeRate(store, symbol, effectiveMonth, tenthBpsToBps(rateTenthBps))) written.push(symbol);
     } catch (error) {
@@ -737,7 +865,7 @@ export const handleCertificadoAforroRateSyncAutoJob = async (
     listingRead,
     monthsWithoutFigure: new Set<string>(),
     now,
-    readEuribor: createEuriborReader(fetchImpl),
+    readEuribor: createEuriborReader(fetchImpl, months.map(toEffectiveMonth)),
     store,
   };
 
@@ -759,6 +887,9 @@ export const handleCertificadoAforroRateSyncAutoJob = async (
       { months: [...context.monthsWithoutFigure].toSorted(), url: IGCP_EURIBOR_URL },
       "IGCP's Euribor figures have no figure for these months — their rates were written without the Euribor check",
     );
+    for (const month of context.monthsWithoutFigure) {
+      if (month >= EURIBOR_FIRST_MONTH && isAnnouncementOverdue(new Date(`${month}T00:00:00Z`), now)) reportMissingEuriborFigure(month);
+    }
   }
 
   return { ...current, backfill };
