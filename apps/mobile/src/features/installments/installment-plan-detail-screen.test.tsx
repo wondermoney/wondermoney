@@ -94,11 +94,13 @@ describe('InstallmentPlanDetailScreen', () => {
       target: null,
       candidates: { status: 'loading' },
       showAllAmounts: false,
+      includePositivePayments: false,
       pending: false,
       failure: null,
       open: jest.fn(),
       close: jest.fn(),
       toggleShowAllAmounts: jest.fn(),
+      toggleIncludePositivePayments: jest.fn(),
       link: jest.fn(async () => undefined),
       unlink: jest.fn(async () => undefined),
       ...overrides,
@@ -133,8 +135,8 @@ describe('InstallmentPlanDetailScreen', () => {
       const linking = linkingFor({
         target: 3,
         candidates: { status: 'loaded', rows: [
-          { transactionKey: 904, title: 'LAPTOP 3/4', day: '2026-11-06', amount: 25, amountDifference: 0, dayDistance: 1 },
-          { transactionKey: 905, title: 'Laptop shop', day: '2026-11-09', amount: 26, amountDifference: 1, dayDistance: 4 },
+          { transactionKey: 904, title: 'LAPTOP 3/4', day: '2026-11-06', amount: 25, isPositive: false, amountDifference: 0, dayDistance: 1 },
+          { transactionKey: 905, title: 'Laptop shop', day: '2026-11-09', amount: 26, isPositive: false, amountDifference: 1, dayDistance: 4 },
         ] },
       })
       const { view } = await renderScreen({ linking })
@@ -151,6 +153,22 @@ describe('InstallmentPlanDetailScreen', () => {
 
       await fireEvent.press(sheet.getByRole('button', { name: 'Show other amounts' }))
       expect(linking.toggleShowAllAmounts).toHaveBeenCalled()
+    })
+
+    it('labels positive payments and explains their manual use before linking', async () => {
+      const linking = linkingFor({ target: 3, includePositivePayments: true, candidates: { status: 'loaded', rows: [
+        { transactionKey: 906, title: 'Statement payment', day: '2026-11-06', amount: 25, isPositive: true, amountDifference: 0, dayDistance: 1 },
+      ] } })
+      const { view } = await renderScreen({ linking })
+      const sheet = within(view.getByTestId('installment-link-sheet'))
+      expect(sheet.getByText(/refund or unrelated inflow/)).toBeOnTheScreen()
+      expect(sheet.getByLabelText(/Statement payment.*Positive payment/)).toBeOnTheScreen()
+      expect(sheet.getByRole('button', { name: 'Link' })).toBeDisabled()
+      await fireEvent.press(sheet.getByTestId('installment-candidate-906'))
+      await fireEvent.press(sheet.getByRole('button', { name: 'Link' }))
+      expect(linking.link).toHaveBeenCalledWith(906)
+      await fireEvent.press(sheet.getByRole('button', { name: 'Hide positive payments' }))
+      expect(linking.toggleIncludePositivePayments).toHaveBeenCalled()
     })
 
     it('says when nothing fits, and why a link was refused', async () => {

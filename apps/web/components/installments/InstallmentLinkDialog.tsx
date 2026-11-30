@@ -93,6 +93,7 @@ function LinkDialogBody({
   const formatShortDate = useFormatShortDate();
   const formatCurrency = useFormatCurrency();
   const [showAllAmounts, setShowAllAmounts] = useState(false);
+  const [includePositivePayments, setIncludePositivePayments] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [failure, setFailure] = useState<InstallmentLinkError | null>(null);
   const link = useLinkInstallment();
@@ -106,7 +107,7 @@ function LinkDialogBody({
     fromDate: range.fromDate,
     toDate: range.toDate,
     statuses: ["BOOKED"],
-    direction: "out",
+    direction: includePositivePayments ? undefined : "out",
     limit: SEARCH_LIMIT,
   });
 
@@ -114,8 +115,9 @@ function LinkDialogBody({
     () =>
       linkCandidates(search.data?.transactions ?? [], installment, {
         showAllAmounts,
+        includePositivePayments,
       }),
-    [search.data, installment, showAllAmounts],
+    [search.data, installment, showAllAmounts, includePositivePayments],
   );
   const chosenKey = candidates.some(
     (candidate) => String(candidate.row.transactionKey) === chosen,
@@ -165,9 +167,13 @@ function LinkDialogBody({
     count: plan.installmentCount,
   };
   const description = t(
-    showAllAmounts
-      ? "installments.link-description-all"
-      : "installments.link-description",
+    includePositivePayments
+      ? showAllAmounts
+        ? "installments.link-description-payments-all"
+        : "installments.link-description-payments"
+      : showAllAmounts
+        ? "installments.link-description-all"
+        : "installments.link-description",
     {
       account: plan.accountName,
       date: formatPlanDay(installment.scheduledDate, { alwaysShowYear: true }),
@@ -197,7 +203,13 @@ function LinkDialogBody({
           </p>
         ) : candidates.length === 0 ? (
           <div className="flex flex-col gap-1 text-sm">
-            <p className="text-foreground">{t("installments.link-empty")}</p>
+            <p className="text-foreground">
+              {t(
+                includePositivePayments
+                  ? "installments.link-empty-payments"
+                  : "installments.link-empty",
+              )}
+            </p>
             {showAllAmounts ? null : (
               <p className="text-muted-foreground">
                 {t("installments.link-empty-hint")}
@@ -222,12 +234,33 @@ function LinkDialogBody({
                 { alwaysShowYear: true },
               ),
               amount: candidate.amount,
-              note: differenceNote(candidate.amountDifference),
+              signed: candidate.row.settlementAmount > 0,
+              note: [
+                candidate.row.settlementAmount > 0
+                  ? t("installments.link-positive-payment")
+                  : null,
+                differenceNote(candidate.amountDifference),
+              ]
+                .filter(Boolean)
+                .join(" · "),
             }))}
           />
         )}
 
         <div>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={includePositivePayments}
+            className="min-h-11"
+            onClick={() => setIncludePositivePayments((value) => !value)}
+          >
+            {t(
+              includePositivePayments
+                ? "installments.link-hide-positive-payments"
+                : "installments.link-show-positive-payments",
+            )}
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -241,6 +274,9 @@ function LinkDialogBody({
             )}
           </Button>
         </div>
+        <p className="text-muted-foreground text-sm">
+          {t("installments.link-positive-help")}
+        </p>
 
         {failure ? (
           <p className="text-destructive-text text-sm" role="alert">

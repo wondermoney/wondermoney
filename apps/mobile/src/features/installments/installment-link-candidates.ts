@@ -7,7 +7,8 @@ import type { InstallmentDto } from './installments-contract'
  * `lib/installments/installment-link-candidates.ts`, same rules). The API links a row by itself only
  * when its marker, amount, card and date fit exactly one plan; the rest is linked here. The picker
  * offers posted charges on the plan's card within about a month of the scheduled day, of about the
- * installment's amount; "Show other amounts" drops the amount rule.
+ * installment's amount; "Show other amounts" drops the amount rule. Positive statement payments
+ * are included only on request; automatic matching stays charge-only.
  */
 
 /** How far either side of the scheduled day a posted row is still offered. */
@@ -25,12 +26,12 @@ const cents = (amount: number): number => Math.round(Math.abs(amount) * 100)
 const isoDay = (dayIndex: number): string => new Date(dayIndex * DAY_MS).toISOString().slice(0, 10)
 
 /** The transaction-list filters that search for an installment's charge. */
-export function linkSearchFilters(scheduledDate: string): TransactionFilters {
+export function linkSearchFilters(scheduledDate: string, { includePositivePayments = false }: { includePositivePayments?: boolean } = {}): TransactionFilters {
   const day = dayNumber(scheduledDate)
   return {
     fromDate: `${isoDay(day - LINK_WINDOW_DAYS)}T00:00:00.000Z`,
     toDate: `${isoDay(day + LINK_WINDOW_DAYS)}T23:59:59.999Z`,
-    direction: 'out',
+    direction: includePositivePayments ? undefined : 'out',
     statuses: ['BOOKED'],
     limit: LINK_SEARCH_LIMIT,
   }
@@ -47,9 +48,9 @@ export type LinkableRow = Readonly<{
   transactionMerchantKey?: { name?: string | null } | null
 }>
 
-/** A real (not synthetic opening-balance) charge, not hidden, that pays no installment yet. */
+/** A real, visible nonzero transaction that pays no installment yet. */
 export const isLinkableRow = (row: LinkableRow): boolean => (
-  row.transactionKey > 0 && (row.settlementAmount ?? 0) < 0 && row.hidden !== true && !row.installment
+  row.transactionKey > 0 && Number.isFinite(row.settlementAmount) && (row.settlementAmount ?? 0) !== 0 && row.hidden !== true && !row.installment
 )
 
 export type LinkCandidate = Readonly<{
@@ -57,8 +58,10 @@ export type LinkCandidate = Readonly<{
   title: string
   /** `YYYY-MM-DD`. */
   day: string
-  /** What the row charged, as a positive amount. */
+  /** The transaction's magnitude, for comparison with the scheduled amount. */
   amount: number
+  /** Positive card inflows need an explicit statement-payment choice. */
+  isPositive: boolean
   /** Row amount minus installment amount; 0 when they agree to the cent. */
   amountDifference: number
   dayDistance: number
@@ -71,12 +74,13 @@ export type LinkCandidate = Readonly<{
 export function linkCandidates(
   rows: readonly LinkableRow[],
   installment: Pick<InstallmentDto, 'amount' | 'scheduledDate'>,
-  { showAllAmounts = false }: { showAllAmounts?: boolean } = {},
+  { showAllAmounts = false, includePositivePayments = false }: { showAllAmounts?: boolean; includePositivePayments?: boolean } = {},
 ): LinkCandidate[] {
   const scheduled = dayNumber(installment.scheduledDate)
   const tolerance = amountTolerance(installment.amount)
   return rows
     .filter(isLinkableRow)
+    .filter((row) => includePositivePayments || (row.settlementAmount ?? 0) < 0)
     .map((row) => {
       const amountDifference = (cents(row.settlementAmount ?? 0) - cents(installment.amount)) / 100
       return {
@@ -84,6 +88,7 @@ export function linkCandidates(
         title: row.transactionMerchantKey?.name?.trim() || row.description?.trim() || '—',
         day: row.transactionDate.slice(0, 10),
         amount: cents(row.settlementAmount ?? 0) / 100,
+        isPositive: (row.settlementAmount ?? 0) > 0,
         amountDifference,
         dayDistance: Math.abs(dayNumber(row.transactionDate) - scheduled),
       }

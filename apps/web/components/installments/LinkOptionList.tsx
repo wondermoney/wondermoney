@@ -10,6 +10,8 @@ export interface LinkOption {
   /** The day it posted or is scheduled, already formatted. */
   date: string;
   amount: number;
+  /** Keep a positive card payment distinct from a charge displayed as a magnitude. */
+  signed?: boolean;
   /** How its amount differs from the one it should match, in words; null when they agree. */
   note?: string | null;
 }
@@ -68,6 +70,7 @@ export function LinkOptionList({
                 </span>
                 <Amount
                   value={option.amount}
+                  signed={option.signed}
                   currency={currency}
                   className="text-foreground shrink-0 text-sm"
                 />

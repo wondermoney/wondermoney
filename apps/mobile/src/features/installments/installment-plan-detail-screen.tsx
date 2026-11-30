@@ -212,7 +212,9 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
   const money = (value: number) => formatMoney(value, { locale, currency })
   const rows = linking.candidates.status === 'loaded' ? linking.candidates.rows : []
   const chosenKey = rows.some((row) => row.transactionKey === chosen) ? chosen : null
-  const helper = t(linking.showAllAmounts ? 'installments.link.helperAll' : 'installments.link.helper', {
+  const helper = t(linking.includePositivePayments
+    ? linking.showAllAmounts ? 'installments.link.helperPaymentsAll' : 'installments.link.helperPayments'
+    : linking.showAllAmounts ? 'installments.link.helperAll' : 'installments.link.helper', {
     date: formatPlanDay(installment.scheduledDate, locale),
     amount: money(installment.amount),
   })
@@ -245,7 +247,7 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
           <Notice message={t('installments.link.loadFailed')} tone="destructive" />
         ) : rows.length === 0 ? (
           <View style={styles.empty} testID="installment-link-empty">
-            <Text variant="meta">{t('installments.link.empty')}</Text>
+            <Text variant="meta">{t(linking.includePositivePayments ? 'installments.link.emptyPayments' : 'installments.link.empty')}</Text>
             {linking.showAllAmounts ? null : <Text tone="muted" variant="meta">{t('installments.link.emptyHint')}</Text>}
           </View>
         ) : (
@@ -255,12 +257,13 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
               const difference = row.amountDifference === 0
                 ? null
                 : t(row.amountDifference > 0 ? 'installments.link.more' : 'installments.link.less', { amount: money(Math.abs(row.amountDifference)) })
+              const payment = row.isPositive ? t('installments.link.positivePayment') : null
               return (
                 <ListRow
-                  accessibilityLabel={[row.title, money(row.amount), date, difference].filter(Boolean).join(', ')}
+                  accessibilityLabel={[row.title, money(row.amount), date, payment, difference].filter(Boolean).join(', ')}
                   figure={<Amount currency={currency} locale={locale} value={row.amount} />}
                   key={row.transactionKey}
-                  meta={[date, difference]}
+                  meta={[date, payment, difference]}
                   onPress={() => setChosen(row.transactionKey)}
                   selected={row.transactionKey === chosenKey}
                   testID={`installment-candidate-${row.transactionKey}`}
@@ -272,12 +275,19 @@ function InstallmentLinkSheet({ installment, installmentCount, currency, locale,
         )}
         <View style={styles.toggle}>
           <Button
+            label={t(linking.includePositivePayments ? 'installments.link.hidePositivePayments' : 'installments.link.showPositivePayments')}
+            onPress={linking.toggleIncludePositivePayments}
+            size="sm"
+            variant="ghost"
+          />
+          <Button
             label={t(linking.showAllAmounts ? 'installments.link.showClose' : 'installments.link.showOther')}
             onPress={linking.toggleShowAllAmounts}
             size="sm"
             variant="ghost"
           />
         </View>
+        <Text tone="muted" variant="meta">{t('installments.link.positiveHelp')}</Text>
         {linking.failure ? <Notice message={t(linking.failure)} testID="installment-link-failure" tone="destructive" /> : null}
       </View>
     </Sheet>

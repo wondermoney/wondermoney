@@ -227,6 +227,48 @@ const refusal = (status: number, code: string) =>
   Object.assign(new Error(code), { response: { status, data: { code } } });
 
 describe("InstallmentPlanDetail manual links", () => {
+  test("explicitly includes and links a positive statement payment, including a different amount", async () => {
+    const user = userEvent.setup();
+    state.transactions = [
+      charge(501, "2026-10-04", -935, "Original purchase"),
+      charge(502, "2026-10-05", 100, "Card payment"),
+      charge(503, "2026-10-06", 300, "Statement payment"),
+    ];
+    state.link.mockResolvedValue(plan);
+    renderDetail();
+    await user.click(
+      screen.getByRole("button", {
+        name: "Link transaction to installment 2 of 4",
+      }),
+    );
+    const dialog = screen.getByRole("dialog");
+    assert.equal(within(dialog).queryByRole("radio"), null);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Show positive payments" }),
+    );
+    assert.equal(
+      (state.transactionsRequest as { direction?: string }).direction,
+      undefined,
+    );
+    assert.match(dialog.textContent ?? "", /refund|unrelated/i);
+    assert.ok(
+      within(dialog).getByRole("radio", {
+        name: /Card payment.*Positive payment.*\+/,
+      }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Show other amounts" }),
+    );
+    await user.click(
+      within(dialog).getByRole("radio", {
+        name: /Statement payment.*Positive payment.*\+/,
+      }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Link" }));
+    assert.deepEqual(state.link.mock.calls, [
+      [{ installmentPlanKey: 9, installmentNumber: 2, transactionKey: 503 }],
+    ]);
+  });
   test("offers Link on unmatched and upcoming installments and Unlink on paid ones", () => {
     renderDetail();
     const rows = within(

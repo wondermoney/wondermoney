@@ -41,6 +41,42 @@ const installment = (fields: Partial<Installment> = {}): Installment => ({
 });
 
 describe("linkCandidates", () => {
+  test("offers positive statement payments only when explicitly requested, using their magnitude", () => {
+    const rows = [
+      row(1, "2026-10-05", -935),
+      row(2, "2026-10-06", 103.88),
+      row(3, "2026-10-06", -103.88),
+      row(4, "2026-10-06", 300),
+      row(5, "2026-10-06", 103.88, { hidden: true }),
+      row(6, "2026-10-06", 103.88, { installment: {} }),
+      row(7, "2026-10-06", 0),
+    ];
+    const scheduled = installment({ amount: 103.88 });
+    assert.deepEqual(
+      linkCandidates(rows, scheduled).map(({ row }) => row.transactionKey),
+      [3],
+    );
+    const payments = linkCandidates(rows, scheduled, {
+      includePositivePayments: true,
+    });
+    assert.deepEqual(
+      payments.map(({ row, amountDifference }) => [
+        row.transactionKey,
+        amountDifference,
+      ]),
+      [
+        [2, 0],
+        [3, 0],
+      ],
+    );
+    assert.deepEqual(
+      linkCandidates(rows, scheduled, {
+        includePositivePayments: true,
+        showAllAmounts: true,
+      }).map(({ row }) => row.transactionKey),
+      [2, 3, 4, 1],
+    );
+  });
   test("keeps charges of about the installment's amount near its day, closest first", () => {
     const rows = [
       row(1, "2026-10-20", -104),
@@ -104,9 +140,10 @@ test("the search window is a month either side of the scheduled day, on the loca
   );
 });
 
-test("only a real, visible charge that pays no installment can be linked", () => {
+test("only a real, visible nonzero transaction that pays no installment can be linked", () => {
   assert.equal(isLinkableRow(row(1, "2026-10-05", -10)), true);
-  assert.equal(isLinkableRow(row(1, "2026-10-05", 10)), false);
+  assert.equal(isLinkableRow(row(1, "2026-10-05", 10)), true);
+  assert.equal(isLinkableRow(row(1, "2026-10-05", 0)), false);
   assert.equal(isLinkableRow(row(0, "2026-10-05", -10)), false);
   assert.equal(
     isLinkableRow(row(1, "2026-10-05", -10, { installment: {} })),

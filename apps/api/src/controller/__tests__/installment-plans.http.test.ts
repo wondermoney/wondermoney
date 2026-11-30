@@ -119,12 +119,42 @@ describe('installment plans over HTTP', () => {
     expect(list.body.transactions[0].installment).toEqual({ installmentCount: 3, installmentNumber: 2, installmentPlanKey: planKey });
   });
 
-  it('refuses to link a row twice, or a row from another card', async () => {
+  it.each([103.88, 300])('manually links a positive statement payment of %s without changing the purchase or accounting', async (amount) => {
+    const { em, owner } = await household();
+    const original = await charge(em, owner, owner.account, 'Original purchase', -935, daysFromToday(-1));
+    const payment = await charge(em, owner, owner.account, 'Statement payment', amount, daysFromToday(0));
+    const created = await create(owner.appuser, owner.account, { installmentCount: 9, totalAmount: 935 });
+    expect(created.status).toBe(201);
+    const planKey = created.body.installmentPlan.installmentPlanKey;
+    const read = async () => {
+      const [account, worth, list] = await Promise.all([
+        accounts.as(owner.appuser).get(`/v1/account/${owner.account.accountKey}`),
+        netWorth.as(owner.appuser).get('/v1/net-worth'),
+        accounts.as(owner.appuser).get(`/v1/account/${owner.account.accountKey}/transaction`),
+      ]);
+      expect([account.status, worth.status, list.status]).toEqual([200, 200, 200]);
+      return { balance: account.body.account.balance, list: list.body, worth: worth.body };
+    };
+    const before = await read();
+    const linked = await plans.as(owner.appuser).post(`/v1/installment-plans/${planKey}/installments/1/link`).send({ transactionKey: payment.transactionKey });
+    expect(linked.status).toBe(200);
+    expect(linked.body.installmentPlan).toMatchObject({ paidAmount: 103.88, paidCount: 1 });
+    expect(linked.body.installmentPlan.installments[0]).toMatchObject({ amount: 103.88, postedAmount: amount, status: 'paid', transactionKey: payment.transactionKey });
+    const after = await read();
+    expect(after.balance).toEqual(before.balance);
+    expect(after.worth).toEqual(before.worth);
+    expect(after.list.transactions).toHaveLength(2);
+    expect(after.list.totalAmount).toEqual(before.list.totalAmount);
+    expect(after.list.transactions.find((row: { transactionKey: number }) => row.transactionKey === payment.transactionKey)).toMatchObject({ installment: { installmentNumber: 1, installmentPlanKey: planKey }, settlementAmount: amount });
+    expect(after.list.transactions.find((row: { transactionKey: number }) => row.transactionKey === original.transactionKey)).toMatchObject({ installment: null, settlementAmount: -935 });
+  });
+
+  it.each([-33.33, 33.33])('refuses to link a row of %s twice, or a row from another card', async (amount) => {
     const { em, owner } = await household();
     const other = await addAccount(em, owner, { name: 'Current account' });
     const planKey = (await create(owner.appuser, owner.account)).body.installmentPlan.installmentPlanKey;
-    const posted = await charge(em, owner, owner.account, 'LAPTOP STORE', -33.33, daysFromToday(0));
-    const elsewhere = await charge(em, owner, other, 'LAPTOP STORE', -33.33, daysFromToday(0));
+    const posted = await charge(em, owner, owner.account, 'LAPTOP STORE', amount, daysFromToday(0));
+    const elsewhere = await charge(em, owner, other, 'LAPTOP STORE', amount, daysFromToday(0));
     const link = (number: number, transactionKey: number) => plans.as(owner.appuser).post(`/v1/installment-plans/${planKey}/installments/${number}/link`).send({ transactionKey });
 
     expect((await link(1, posted.transactionKey)).status).toBe(200);
@@ -132,11 +162,11 @@ describe('installment plans over HTTP', () => {
     expect((await link(1, elsewhere.transactionKey)).status).toBe(400);
   });
 
-  it('names each link conflict: the row already pays an installment, or the installment is already paid', async () => {
+  it.each([-33.33, 33.33])('names each link conflict for %s: the row already pays an installment, or the installment is already paid', async (amount) => {
     const { em, owner } = await household();
     const planKey = (await create(owner.appuser, owner.account)).body.installmentPlan.installmentPlanKey;
-    const first = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', -33.33, daysFromToday(0));
-    const second = await charge(em, owner, owner.account, 'LAPTOP STORE 2/3', -33.33, daysFromToday(0));
+    const first = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', amount, daysFromToday(0));
+    const second = await charge(em, owner, owner.account, 'LAPTOP STORE 2/3', amount, daysFromToday(0));
     const link = (number: number, transactionKey: number) => plans.as(owner.appuser).post(`/v1/installment-plans/${planKey}/installments/${number}/link`).send({ transactionKey });
     expect((await link(1, first.transactionKey)).status).toBe(200);
 
@@ -151,12 +181,12 @@ describe('installment plans over HTTP', () => {
     expect(again.body.installmentPlan.installments.map((row: { transactionKey: null | number }) => row.transactionKey)).toEqual([first.transactionKey, null, null]);
   });
 
-  it('refuses a pending charge, and one the bank dropped, but links a posted one', async () => {
+  it.each([-33.33, 33.33])('refuses a pending or dropped transaction of %s, but links a posted one', async (amount) => {
     const { em, owner } = await household();
     const planKey = (await create(owner.appuser, owner.account)).body.installmentPlan.installmentPlanKey;
-    const pending = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', -33.33, daysFromToday(0), 'PENDING');
-    const dropped = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', -33.33, daysFromToday(0), 'EXPIRED');
-    const booked = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', -33.33, daysFromToday(0), 'BOOKED');
+    const pending = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', amount, daysFromToday(0), 'PENDING');
+    const dropped = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', amount, daysFromToday(0), 'EXPIRED');
+    const booked = await charge(em, owner, owner.account, 'LAPTOP STORE 1/3', amount, daysFromToday(0), 'BOOKED');
     // Manual and older rows carry no status; they are posted.
     const unstated = await charge(em, owner, owner.account, 'LAPTOP STORE 2/3', -33.33, daysFromToday(0), null);
     const link = (number: number, transactionKey: number) => plans.as(owner.appuser).post(`/v1/installment-plans/${planKey}/installments/${number}/link`).send({ transactionKey });
