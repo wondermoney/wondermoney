@@ -104,6 +104,7 @@ describe('user controller', () => {
   it('reports the instance capabilities when AI is not hidden', async () => {
     vi.stubEnv('AI_BASE_URL', 'http://localhost:11434/v1');
     vi.stubEnv('AI_MODEL', 'llama3.1');
+    vi.stubEnv('MONTHLY_STORY_AI_ENABLED', 'true');
     const { getCurrentUserProfile } = await import('../user');
     const json = vi.fn();
     const user = { appuserKey: 1, emailAddress: 'person@example.com', firstName: 'Ada', lastName: 'Lovelace', preferences: {} };

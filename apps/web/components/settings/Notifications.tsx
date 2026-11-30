@@ -32,6 +32,11 @@ const streamConfig = {
     descriptionKey: "weeklyInsights.description",
     detailKey: "weeklyInsights.detail",
   },
+  monthlyStory: {
+    titleKey: "monthlyStory.title",
+    descriptionKey: "monthlyStory.description",
+    detailKey: "monthlyStory.detail",
+  },
   accountRecovery: {
     titleKey: "accountRecovery.title",
     descriptionKey: "accountRecovery.description",
@@ -57,6 +62,7 @@ const streamConfig = {
 const NOTIFICATION_STREAMS = [
   "budgetAlerts",
   "weeklyInsights",
+  "monthlyStory",
   "accountRecovery",
   "bankSyncAlerts",
   "creditCardDueReminders",
@@ -71,6 +77,7 @@ function getMutationTarget(
   if (!input) return null;
   if (input.budgetAlertsEnabled !== undefined) return "budgetAlerts";
   if (input.weeklyInsightsEnabled !== undefined) return "weeklyInsights";
+  if (input.monthlyStoryEnabled !== undefined) return "monthlyStory";
   if (input.accountRecoveryEnabled !== undefined) return "accountRecovery";
   if (input.bankSyncAlertsEnabled !== undefined) return "bankSyncAlerts";
   if (input.creditCardDueRemindersEnabled !== undefined)

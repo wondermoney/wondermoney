@@ -45,6 +45,7 @@ const preferences: NotificationPreferencesDto = {
   creditCardDueReminders: { effectiveEnabled: true, storedEnabled: true },
   growth: { effectiveEnabled: false, storedEnabled: false },
   marketingOptOut: false,
+  monthlyStory: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
   weeklyInsights: { deliverySupported: true, effectiveEnabled: true, storedEnabled: true },
 }
 
@@ -74,6 +75,13 @@ describe('NotificationsRoute', () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('switch', { name: 'Turn off Budget alerts' }))
     await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith({ budgetAlertsEnabled: false }))
+  })
+
+  it('turns off the monthly money story alone', async () => {
+    mockMutateAsync.mockResolvedValue(preferences)
+    const view = await renderRoute()
+    await fireEvent.press(view.getByRole('switch', { name: 'Turn off Monthly money story' }))
+    await waitFor(() => expect(mockMutateAsync).toHaveBeenCalledWith({ monthlyStoryEnabled: false }))
   })
 
   it('persists card reminder opt-out and preserves the saved value after failure', async () => {

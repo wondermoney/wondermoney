@@ -14,4 +14,14 @@ describe('financial email user job outcomes', () => {
     const service = { process: vi.fn().mockResolvedValue({ result }) };
     await expect(handleFinancialEmailUser(job as unknown as Parameters<typeof handleFinancialEmailUser>[0], 'weekly', service as unknown as Parameters<typeof handleFinancialEmailUser>[2])).resolves.toEqual({ result });
   });
+
+  // Left over from before the provider was removed: building the story would spend model tokens,
+  // and the log driver would write it, figures and all, to the API log.
+  it('builds no monthly story when no email provider is configured', async () => {
+    const service = { process: vi.fn().mockResolvedValue({ result: 'accepted' }) };
+    await expect(handleFinancialEmailUser(job as unknown as Parameters<typeof handleFinancialEmailUser>[0], 'monthlyStory', service as unknown as Parameters<typeof handleFinancialEmailUser>[2], {})).resolves.toMatchObject({ reason: 'email_not_configured', result: 'suppressed' });
+    expect(service.process).not.toHaveBeenCalled();
+
+    await expect(handleFinancialEmailUser(job as unknown as Parameters<typeof handleFinancialEmailUser>[0], 'monthlyStory', service as unknown as Parameters<typeof handleFinancialEmailUser>[2], { SMTP_HOST: 'smtp.example.test' })).resolves.toEqual({ result: 'accepted' });
+  });
 });

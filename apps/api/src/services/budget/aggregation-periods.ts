@@ -57,6 +57,16 @@ export function getLisbonBudgetPeriod(scheduledFor: string): LisbonBudgetPeriod 
   };
 }
 
+/** The Lisbon calendar month `monthsBack` months before `fromPeriod`'s. */
+export function priorLisbonMonth(fromPeriod: LisbonBudgetPeriod, monthsBack: number): LisbonBudgetPeriod {
+  const [year, month] = fromPeriod.localDate.split('-').map(Number) as [number, number];
+  return getLisbonBudgetPeriod(new Date(Date.UTC(year, month - 1 - monthsBack, 15, 12)).toISOString());
+}
+
+/**
+ * The month a monthly story tells: its run fires on the 1st, so the month that just ended, one
+ * before the run's own.
+ */
 export function getLisbonWeeklyPeriod(scheduledFor: string): LisbonWeeklyPeriod {
   const instant = parseScheduledFor(scheduledFor);
   const localInstant = toZonedTime(instant, LISBON_TIME_ZONE);
@@ -75,6 +85,10 @@ export function getLisbonWeeklyPeriod(scheduledFor: string): LisbonWeeklyPeriod 
     subjectWeek: localRange(subjectStart, currentWeekStart),
     year: budgetPeriod.year,
   };
+}
+
+export function monthlyStorySubjectPeriod(scheduledFor: string): LisbonBudgetPeriod {
+  return priorLisbonMonth(getLisbonBudgetPeriod(scheduledFor), 1);
 }
 
 export function parseScheduledFor(value: string): Date {

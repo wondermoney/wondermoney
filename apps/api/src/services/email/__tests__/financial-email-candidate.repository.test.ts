@@ -9,7 +9,7 @@ describe('financial email candidate repository', () => {
     const repository = new FinancialEmailCandidateRepository({ getConnection: () => ({ execute }) } as unknown as EntityManager);
     await expect(repository.page('budget', 7, 250)).resolves.toEqual([8, 9]);
     const [sql, parameters] = execute.mock.calls[0] as [string, unknown[]];
-    expect(parameters).toEqual([7, 250]);
+    expect(parameters).toEqual([7, 'demo', 250]);
     // Opted-in by default: a missing/soft-deleted preference row still qualifies.
     expect(sql).toContain('coalesce(preference."budget_alerts_enabled", true) = true');
     expect(sql).toContain('owner."appuser_key" > ?');
@@ -27,7 +27,7 @@ describe('financial email candidate repository', () => {
     // No language gate: the renderer ships EN and PT, so a PT-only clause would exclude most
     // eligible users.
     expect(execute.mock.calls[0]?.[0]).not.toContain('language');
-    expect(execute.mock.calls[0]?.[1]).toEqual([0, 500]);
+    expect(execute.mock.calls[0]?.[1]).toEqual([0, 'demo', 500]);
   });
 
   it('pages monthlyStory candidates using the monthly_story_enabled column', async () => {
@@ -35,7 +35,7 @@ describe('financial email candidate repository', () => {
     const repository = new FinancialEmailCandidateRepository({ getConnection: () => ({ execute }) } as unknown as EntityManager);
     await expect(repository.page('monthlyStory', 0, 250)).resolves.toEqual([11, 12]);
     const [sql, parameters] = execute.mock.calls[0] as [string, unknown[]];
-    expect(parameters).toEqual([0, 250]);
+    expect(parameters).toEqual([0, 'demo', 250]);
     // Opted-in by default: a missing/soft-deleted preference row still qualifies.
     expect(sql).toContain('coalesce(preference."monthly_story_enabled", true) = true');
     expect(sql).toContain('owner."appuser_key" > ?');

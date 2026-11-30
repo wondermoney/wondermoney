@@ -15,13 +15,14 @@ export type NotificationPreferencePauseReason =
 export type NotificationStream =
   | "budgetAlerts"
   | "weeklyInsights"
+  | "monthlyStory"
   | "accountRecovery"
   | "bankSyncAlerts"
   | "creditCardDueReminders"
   /** Tips to get started: the one activation nudge a couple of days after sign-up. */
   | "growth";
 
-/** `budgetAlerts`/`weeklyInsights` carry `deliverySupported`; the other categories don't gate on deliverability. */
+/** `budgetAlerts`/`weeklyInsights`/`monthlyStory` carry `deliverySupported`; the other categories don't gate on deliverability. */
 export type NotificationPreference =
   | EmailNotificationStreamState
   | EmailCategoryPreferenceState;
@@ -39,6 +40,7 @@ const STREAM_PATCH_FIELD: Record<
 > = {
   budgetAlerts: "budgetAlertsEnabled",
   weeklyInsights: "weeklyInsightsEnabled",
+  monthlyStory: "monthlyStoryEnabled",
   accountRecovery: "accountRecoveryEnabled",
   bankSyncAlerts: "bankSyncAlertsEnabled",
   creditCardDueReminders: "creditCardDueRemindersEnabled",

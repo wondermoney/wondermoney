@@ -5,8 +5,9 @@ import { DI } from '@app/database/di';
 import { BUDGET_EMAIL_MAX_AGE_SECONDS, MONTHLY_STORY_EMAIL_MAX_AGE_SECONDS, WEEKLY_EMAIL_MAX_AGE_SECONDS } from '@app/jobs/financial-emails.queue';
 import { Appuser, type SupportedLanguages } from '@entity/Appuser';
 import { isAiHidden } from '@service/ai/ai-availability';
-import type { LisbonWeeklyPeriod } from '@service/budget/aggregation-periods';
+import { type InstantRange, type LisbonWeeklyPeriod, monthlyStorySubjectPeriod } from '@service/budget/aggregation-periods';
 import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts } from '@service/budget/aggregation-types';
+import { householdsWithStoryActivity } from '@service/budget/monthly-story-activity';
 import { NARRATIVE_LANGUAGES, type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
 import { MonthlyStoryNarrativeService } from '@service/budget/monthly-story-narrative.service';
 import { computeMonthlyRecurringChanges } from '@service/budget/monthly-story-recurring-changes';
@@ -31,6 +32,8 @@ export class FinancialEmailUserWorkerService {
   /** Budget alerts as push (`services/push/budget-push.ts`); absent, the budget stream is email only. */
   private readonly budgetPush: BudgetPushNotifier | undefined;
   private readonly em: EntityManager;
+  /** The households where the person had activity in the story's month (`services/budget/monthly-story-activity.ts`). */
+  private readonly householdsWithActivity: (appuserKey: number, tenantKeys: readonly number[], range: InstantRange) => Promise<number[]>;
   private readonly narrative: MonthlyStoryNarrativeService;
   private readonly now: () => Date;
   private readonly orchestration: FinancialEmailOrchestrationService;
@@ -38,10 +41,11 @@ export class FinancialEmailUserWorkerService {
   private readonly rendering: FinancialEmailRenderingService;
   private readonly reservations: FinancialEmailReservationService;
 
-  constructor(deps: { aggregation?: TenantFinancialAggregationService; budgetPush?: BudgetPushNotifier; em?: EntityManager; narrative?: MonthlyStoryNarrativeService; now?: () => Date; orchestration?: FinancialEmailOrchestrationService; preferences?: EmailNotificationPreferenceService; rendering?: FinancialEmailRenderingService; reservations?: FinancialEmailReservationService } = {}) {
+  constructor(deps: { aggregation?: TenantFinancialAggregationService; budgetPush?: BudgetPushNotifier; em?: EntityManager; householdsWithActivity?: (appuserKey: number, tenantKeys: readonly number[], range: InstantRange) => Promise<number[]>; narrative?: MonthlyStoryNarrativeService; now?: () => Date; orchestration?: FinancialEmailOrchestrationService; preferences?: EmailNotificationPreferenceService; rendering?: FinancialEmailRenderingService; reservations?: FinancialEmailReservationService } = {}) {
     this.em = deps.em ?? DI.em;
     this.aggregation = deps.aggregation ?? new TenantFinancialAggregationService();
     this.budgetPush = deps.budgetPush;
+    this.householdsWithActivity = deps.householdsWithActivity ?? ((appuserKey, tenantKeys, range) => householdsWithStoryActivity(this.em, appuserKey, tenantKeys, range));
     this.narrative = deps.narrative ?? new MonthlyStoryNarrativeService();
     this.preferences = deps.preferences ?? new EmailNotificationPreferenceService(this.em);
     this.rendering = deps.rendering ?? new FinancialEmailRenderingService();
@@ -97,7 +101,13 @@ export class FinancialEmailUserWorkerService {
     }
 
     if (input.stream === 'monthlyStory') {
-      const tenantResults = await Promise.all(tenantKeys.map((tenantKey) => this.aggregation.aggregateMonthlyStory({ appuserKey: input.appuserKey, scheduledFor: input.scheduledFor, tenantKey })));
+      // Only someone with something of their own in the story's month gets a story: checked first,
+      // because it is one cheap query and most of the aggregation's are not.
+      const subjectMonth = monthlyStorySubjectPeriod(input.scheduledFor);
+      const active = new Set(await this.householdsWithActivity(input.appuserKey, tenantKeys, subjectMonth.monthRange));
+      const activeTenantKeys = tenantKeys.filter((tenantKey) => active.has(tenantKey));
+      if (!activeTenantKeys.length) return result('suppressed', 'no_activity_this_month', { memberships: tenantKeys.length });
+      const tenantResults = await Promise.all(activeTenantKeys.map((tenantKey) => this.aggregation.aggregateMonthlyStory({ appuserKey: input.appuserKey, scheduledFor: input.scheduledFor, tenantKey })));
       const combined = combineMonthlyStoryResults(tenantResults);
       const fresh = await this.revalidate(input.appuserKey, 'monthlyStory', tenantKeys);
       if (!fresh) return result('suppressed', 'eligibility_changed');
@@ -111,24 +121,27 @@ export class FinancialEmailUserWorkerService {
           language: fresh.language,
           month: combined.period.month,
           recipient: fresh.emailAddress,
-          render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: combined.monthsNeeded, reason: combined.reason, recipient: fresh.emailAddress }),
+          render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: monthsStillNeeded(combined), reason: combined.reason, recipient: fresh.emailAddress }),
           year: combined.period.year,
         });
         return { ...delivered, counts: { memberships: tenantKeys.length } };
       }
 
-      const netWorthService = new NetWorthService();
-      const appuser = await this.em.findOneOrFail(Appuser, { appuserKey: input.appuserKey });
-      const [netWorth, netWorthHistory] = await Promise.all([netWorthService.getNetWorth(appuser), netWorthService.getNetWorthHistory(appuser, { months: 2 })]);
-      const completePoints = netWorthHistory.points.filter((point) => point.isComplete && point.totalNetWorth != null);
-      const previousPoint = completePoints.at(-2);
-      const netWorthInput: NetWorthDriverInput | null = previousPoint?.totalNetWorth != null ? { baseline: String(previousPoint.totalNetWorth), subject: String(netWorth.totalNetWorth) } : null;
-
-      const recurringChanges = (await Promise.all(tenantKeys.map((tenantKey) => computeMonthlyRecurringChanges(this.em, tenantKey, combined.period.monthRange)))).flat();
-      const factsWithRecurring: MonthlyStoryFacts = { ...combined.facts, recurringChanges };
-      const monthLabel = monthLabelFor(combined.period, fresh.language);
-      const narrativeLanguage: NarrativeLanguage = copyLocale(fresh.language, NARRATIVE_LANGUAGES);
-      const narrative = await this.narrative.generate(factsWithRecurring, netWorthInput, monthLabel, narrativeLanguage, { allowModel: !isAiHidden(appuser) });
+      // Everything below runs inside `render`, which the orchestration calls only once it holds this
+      // month's `ms:m:` reservation and has no rendered email saved from an earlier attempt: a retry
+      // or a re-queued job never calls the model again.
+      const render = async () => {
+        const appuser = await this.em.findOneOrFail(Appuser, { appuserKey: input.appuserKey });
+        // Every figure comes from the household the story is about. Net worth is read from the
+        // person's membership, so it is shown only when that is the story's household too.
+        const netWorthInput = tenantKeys.length === 1 && tenantKeys[0] === combined.tenantKey ? await monthlyNetWorth(appuser) : null;
+        const recurringChanges = await computeMonthlyRecurringChanges(this.em, combined.tenantKey, combined.period.monthRange);
+        const factsWithRecurring: MonthlyStoryFacts = { ...combined.facts, recurringChanges };
+        const monthLabel = monthLabelFor(combined.period, fresh.language);
+        const narrativeLanguage: NarrativeLanguage = copyLocale(fresh.language, NARRATIVE_LANGUAGES);
+        const narrative = await this.narrative.generate(factsWithRecurring, netWorthInput, monthLabel, narrativeLanguage, fresh.currencyCode, { allowModel: !isAiHidden(appuser) });
+        return this.rendering.renderMonthlyStory({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, facts: factsWithRecurring, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel, narrativeSentences: narrative.sentences, netWorth: netWorthInput ? { subject: netWorthInput.subject, tone: Number(netWorthInput.subject) >= Number(netWorthInput.baseline) ? 'positive' : 'negative' } : null, recipient: fresh.emailAddress });
+      };
 
       const delivered = await this.orchestration.deliverMonthlyStory({
         appuserKey: input.appuserKey,
@@ -138,7 +151,7 @@ export class FinancialEmailUserWorkerService {
         language: fresh.language,
         month: combined.period.month,
         recipient: fresh.emailAddress,
-        render: () => this.rendering.renderMonthlyStory({ appuserKey: input.appuserKey, currencyCode: fresh.currencyCode, facts: factsWithRecurring, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel, narrativeSentences: narrative.sentences, netWorth: netWorthInput ? { subject: netWorthInput.subject, tone: Number(netWorthInput.subject) >= Number(netWorthInput.baseline) ? 'positive' : 'negative' } : null, recipient: fresh.emailAddress }),
+        render,
         year: combined.period.year,
       });
       return { ...delivered, counts: { memberships: tenantKeys.length } };
@@ -236,6 +249,23 @@ function budgetPeriodsAgree(results: BudgetAggregationResult[]) {
   const first = results[0];
   if (!first) return true;
   return results.every((result) => result.period.localDate === first.period.localDate && result.period.month === first.period.month && result.period.year === first.period.year && result.period.day.start.getTime() === first.period.day.start.getTime() && result.period.day.end.getTime() === first.period.day.end.getTime() && result.period.monthRange.start.getTime() === first.period.monthRange.start.getTime() && result.period.monthRange.end.getTime() === first.period.monthRange.end.getTime());
+}
+
+/** Net worth now and at the end of the month before, for the story's net-worth line. */
+async function monthlyNetWorth(appuser: Appuser): Promise<NetWorthDriverInput | null> {
+  const netWorthService = new NetWorthService();
+  const [netWorth, netWorthHistory] = await Promise.all([netWorthService.getNetWorth(appuser), netWorthService.getNetWorthHistory(appuser, { months: 2 })]);
+  const previousPoint = netWorthHistory.points.filter((point) => point.isComplete && point.totalNetWorth != null).at(-2);
+  return previousPoint?.totalNetWorth != null ? { baseline: String(previousPoint.totalNetWorth), subject: String(netWorth.totalNetWorth) } : null;
+}
+
+/**
+ * How many more months of history the low-data story asks for: the aggregation reports the
+ * months it needs in all (3) and those it has, and the email says "N more months". At least one,
+ * for a month with no activity after enough history.
+ */
+function monthsStillNeeded(result: MonthlyStoryInsufficientResult): number {
+  return Math.max(result.monthsNeeded - result.monthsAvailable, 1);
 }
 
 /** In the monthly story's copy language (EN, PT, ES or IT), like the rest of the email; any other account language reads an English month. */

@@ -1,7 +1,7 @@
 import type { AxiosError } from "axios";
 
 /**
- * `budgetAlerts`/`weeklyInsights` are gated on account-level email
+ * `budgetAlerts`/`weeklyInsights`/`monthlyStory` are gated on account-level email
  * deliverability (language + a valid email address) in addition to the
  * stored toggle and the global marketing opt-out, so the API exposes
  * `deliverySupported` for them.
@@ -24,6 +24,8 @@ export interface EmailCategoryPreferenceState {
 export interface EmailNotificationPreferencesResponse {
   budgetAlerts: EmailNotificationStreamState;
   weeklyInsights: EmailNotificationStreamState;
+  /** The monthly money story, on the 1st of each month. On by default; optional for servers that predate the toggle. */
+  monthlyStory?: EmailNotificationStreamState;
   /** Tips to get started: the one activation nudge, a couple of days after sign-up, to someone who has added no account yet. On by default. */
   growth: EmailCategoryPreferenceState;
   accountRecovery: EmailCategoryPreferenceState;
@@ -38,6 +40,7 @@ export interface EmailNotificationPreferencesResponse {
 export interface UpdateEmailNotificationPreferencesInput {
   budgetAlertsEnabled?: boolean;
   weeklyInsightsEnabled?: boolean;
+  monthlyStoryEnabled?: boolean;
   growthEmailsEnabled?: boolean;
   accountRecoveryEnabled?: boolean;
   bankSyncAlertsEnabled?: boolean;

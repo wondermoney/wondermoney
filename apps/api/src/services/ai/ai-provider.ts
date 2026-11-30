@@ -20,7 +20,14 @@
  * text-only `claude-2` and `claude-instant` families are refused); on an OpenAI-compatible endpoint,
  * only an explicit `AI_MODEL_STATEMENT_IMPORT`, because the default `AI_MODEL` there is often a
  * text-only local model. An operator who names a model for it says it reads images.
+ *
+ * **The monthly story** (`monthlyStory`) is also off until the operator sets
+ * `MONTHLY_STORY_AI_ENABLED` (`config/monthly-story-ai.ts`): it sends every person's monthly
+ * figures to the model once a month, so a provider set up for the other features is not enough.
+ * Without it the email keeps the template's plain sentences.
  */
+
+import { isMonthlyStoryAiEnabled } from '@config/monthly-story-ai';
 
 export type AiFeature = 'assistant' | 'csvMapping' | 'enrichment' | 'monthlyStory' | 'ocr' | 'statementImport';
 
@@ -60,6 +67,7 @@ export function aiCapabilities(env: Env = process.env): Record<AiFeature, boolea
 }
 
 export function resolveAiRoute(feature: AiFeature, env: Env = process.env): AiRoute {
+  if (feature === 'monthlyStory' && !isMonthlyStoryAiEnabled(env)) return { kind: 'disabled' };
   return resolveAzure(feature, env) ?? resolveAnthropic(feature, env) ?? resolveOpenAiCompatible(feature, env) ?? { kind: 'disabled' };
 }
 

@@ -9,6 +9,7 @@ export const patchEmailNotificationPreferencesSchema = z.object({
       creditCardDueRemindersEnabled: z.boolean().optional(),
       growthEmailsEnabled: z.boolean().optional(),
       marketingOptOut: z.boolean().optional(),
+      monthlyStoryEnabled: z.boolean().optional(),
       weeklyInsightsEnabled: z.boolean().optional(),
     })
     .refine(

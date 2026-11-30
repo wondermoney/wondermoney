@@ -103,6 +103,12 @@ If sign-up is open and you pay for the model, set `AI_REQUIRES_VERIFIED_EMAIL=tr
 
 To cap what each household can spend on the model per day, set `AI_DAILY_LIMIT_ASSISTANT` (assistant messages), `AI_DAILY_LIMIT_OCR` (receipt scans) and `AI_DAILY_LIMIT_CSV_MAPPING` (CSV imports the model maps). Members of a household share the limit, and it resets at midnight UTC. Leave them empty for no limit. Once a household reaches a limit, the app says so until the next day; CSV imports still work, with the columns mapped by hand.
 
+### Monthly story
+
+The monthly story email goes out on the 1st of each month at 09:00 Lisbon time, from the worker that runs the scheduler, whenever an email provider is configured, to everyone who has not turned it off and had a transaction, other than a transfer, on an open account of their own in the month. It covers the month that just ended, and each person gets it at most once a month. Its opening sentences are plain text built from the month's figures.
+
+To have the AI provider rephrase them, set `MONTHLY_STORY_AI_ENABLED=true` on the worker. Each person's monthly figures and category names are then sent to the model once a month; a guardrail keeps the plain sentences when the model changes a number or a name. It is off by default, even with a provider set up for the other features. For each call the worker logs a `Monthly story narrative` line with the tokens used and no figures, so the sum of those lines is what a run cost. People who turn on **Hide AI features** keep the plain sentences.
+
 ### Azure
 
 Azure OpenAI and Azure AI Foundry are decided feature by feature. A feature whose Azure settings are all present uses Azure, whatever `AI_PROVIDER` and `AI_BASE_URL` say; a feature with one of them missing falls back to Anthropic or the OpenAI-compatible endpoint, or stays off.

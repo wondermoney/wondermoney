@@ -115,6 +115,9 @@ config:
   AI_DAILY_LIMIT_OCR: ""
   AI_DAILY_LIMIT_CSV_MAPPING: ""
   AI_DAILY_LIMIT_STATEMENT_IMPORT: ""
+  # "true": the monthly story email sends its sentences (each person's monthly figures) to the AI
+  # provider to be rephrased. Empty: off, and the email keeps its plain sentences.
+  MONTHLY_STORY_AI_ENABLED: ""
   # The largest PDF statement read, in bytes and pages (10485760 and 20 when empty).
   STATEMENT_IMPORT_MAX_BYTES: ""
   STATEMENT_IMPORT_MAX_PAGES: ""

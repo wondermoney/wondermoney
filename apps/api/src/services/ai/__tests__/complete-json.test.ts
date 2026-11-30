@@ -128,6 +128,7 @@ describe('completeJson over the real SDK', () => {
     vi.stubEnv('AI_BASE_URL', 'http://localhost:11434/v1/');
     vi.stubEnv('AI_MODEL', 'llama3.1');
     vi.stubEnv('AI_API_KEY', 'local-key');
+    vi.stubEnv('MONTHLY_STORY_AI_ENABLED', 'true');
     const { completeJson } = await import('../complete-json');
 
     await expect(completeJson({ azureDeployment: 'ignored-off-azure', feature: 'monthlyStory', schema, user: 'polish this' })).resolves.toEqual({
@@ -220,5 +221,16 @@ describe('completeJson over the real SDK', () => {
     const malformed = await completeJson({ feature: 'csvMapping', schema, user: 'map' }).catch((caught: unknown) => caught);
     expect(malformed).toBeInstanceOf(AiCompletionError);
     expect((malformed as InstanceType<typeof AiCompletionError>).empty).toBe(false);
+  });
+
+  // The provider bills an answer it could not parse too, so its tokens reach the caller's log.
+  it('keeps the tokens of an answer that was not a usable object', async () => {
+    vi.stubEnv('AI_BASE_URL', 'http://localhost:11434/v1');
+    vi.stubEnv('AI_MODEL', 'llama3.1');
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ ...completion, choices: [{ finish_reason: 'stop', index: 0, message: { content: 'not json', role: 'assistant' } }] })));
+    const { completeJson } = await import('../complete-json');
+
+    const malformed = await completeJson({ feature: 'csvMapping', schema, user: 'map' }).catch((caught: unknown) => caught);
+    expect((malformed as { tokens?: unknown }).tokens).toEqual({ completionTokens: 5, promptTokens: 20, totalTokens: 25 });
   });
 });

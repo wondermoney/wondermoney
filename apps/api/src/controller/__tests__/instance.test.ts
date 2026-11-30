@@ -173,6 +173,7 @@ describe('GET /v1/instance', () => {
     vi.stubEnv('AI_PROVIDER', 'anthropic');
     vi.stubEnv('ANTHROPIC_API_KEY', 'sk-ant-test');
     vi.stubEnv('AI_MODEL', 'claude-sonnet-4-5');
+    vi.stubEnv('MONTHLY_STORY_AI_ENABLED', 'true');
 
     expect((await describeInstance())).toMatchObject({
       features: { ai: { assistant: true, csvMapping: true, enrichment: true, monthlyStory: true, ocr: true, statementImport: true } },

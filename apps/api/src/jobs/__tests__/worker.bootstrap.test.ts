@@ -421,8 +421,6 @@ describe('createWorker', () => {
       'transaction-import.sweep',
       'mcp-oauth.client-prune',
       'privacy.retention-purge',
-      // Monthly Money Story is paused as part of the free/BYOK pivot too — the scheduler owner
-      // tears that schedule down (see the unschedule assertions below) instead of registering it.
     ]));
     const dispatchQueueCall = createQueueMock.mock.invocationCallOrder[
       createQueueMock.mock.calls.findIndex(([name]) => name === 'bank-recovery.dispatch')
@@ -433,8 +431,29 @@ describe('createWorker', () => {
     expect(dispatchQueueCall).toBeLessThan(dispatchUnscheduleCall ?? 0);
     expect(scheduleMock).not.toHaveBeenCalledWith('demo-data.refresh', expect.anything(), expect.anything(), expect.anything());
     expect(unscheduleMock).toHaveBeenNthCalledWith(1, 'demo-data.refresh', DEMO_DATA_REFRESH_SINGLETON_KEY);
+  });
+
+  it('schedules the monthly story for 09:00 Lisbon on the 1st wherever an email provider is configured, and removes it where none is', async () => {
+    vi.stubEnv('PGBOSS_SCHEDULE', 'true');
+    vi.stubEnv('EMAIL_DRIVER', '');
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('SMTP_HOST', '');
+    const start = async () => {
+      vi.clearAllMocks();
+      await createWorker({
+        backgroundOperationService: backgroundOperationServiceMock(),
+        createBoss: vi.fn(() => createBossMock()),
+        logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+      }).start();
+    };
+
+    await start();
+    expect(callNames(scheduleMock.mock.calls)).not.toContain('email.monthly_story.coordinator');
     expect(unscheduleMock).toHaveBeenCalledWith('email.monthly_story.coordinator', 'email.monthly_story.first_of_month.lisbon');
-    expect(scheduleMock).not.toHaveBeenCalledWith('email.monthly_story.coordinator', expect.anything(), expect.anything(), expect.anything());
+
+    vi.stubEnv('SMTP_HOST', 'smtp.example.test');
+    await start();
+    expect(scheduleMock).toHaveBeenCalledWith('email.monthly_story.coordinator', '0 9 1 * *', {}, expect.objectContaining({ key: 'email.monthly_story.first_of_month.lisbon', tz: 'Europe/Lisbon' }));
   });
 
   it('schedules the activation nudge wherever an email provider is configured, and removes it where none is', async () => {
