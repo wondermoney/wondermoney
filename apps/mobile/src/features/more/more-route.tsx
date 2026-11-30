@@ -14,14 +14,9 @@ import {
   buildSupportMailDestination,
   externalDestinations,
   type FeedbackCategory,
-  isApprovedExternalDestination,
 } from './link-policy'
 import { MoreScreen } from './more-screen'
-
-const openApprovedExternal = async (destination: string) => {
-  if (!isApprovedExternalDestination(destination)) throw new Error('Unapproved destination')
-  await Linking.openURL(destination)
-}
+import { openApprovedExternal } from './open-external'
 
 export function MoreRoute() {
   const appInfo = getRuntimeAppDisplayInfo()

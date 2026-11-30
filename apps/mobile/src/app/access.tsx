@@ -4,12 +4,8 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { AccessBlockedScreen } from '@/features/auth/access-blocked-screen'
 import { useMfaChallenge } from '@/features/auth/use-mfa-challenge'
 import { getRuntimeAppDisplayInfo } from '@/features/more/app-display-info'
-import { buildSupportMailDestination, externalDestinations, isApprovedExternalDestination } from '@/features/more/link-policy'
-
-const openApprovedExternal = async (destination: string) => {
-  if (!isApprovedExternalDestination(destination)) throw new Error('Unapproved destination')
-  await Linking.openURL(destination)
-}
+import { buildSupportMailDestination, externalDestinations } from '@/features/more/link-policy'
+import { openApprovedExternal } from '@/features/more/open-external'
 
 export default function AccessRoute() {
   const { routeState, signOut, retrySignOut } = useProductRuntime()

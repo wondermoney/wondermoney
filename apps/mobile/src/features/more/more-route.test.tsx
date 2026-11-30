@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -13,6 +13,8 @@ const mockSignOut = jest.fn()
 jest.mock('@/lib/telemetry/analytics', () => ({ captureAnalyticsEvent: jest.fn() }))
 const captured = jest.mocked(captureAnalyticsEvent)
 jest.mock('expo-linking', () => ({ openURL: (destination: string) => mockOpenURL(destination) }))
+const mockOpenBrowser = jest.fn()
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: (destination: string) => mockOpenBrowser(destination) }))
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('./app-display-info', () => ({
   getRuntimeAppDisplayInfo: () => ({ version: '1.0.0', environment: 'local' }),
@@ -34,6 +36,7 @@ jest.mock('@/lib/server/use-instance', () => ({
 describe('MoreRoute', () => {
   beforeEach(() => {
     mockOpenURL.mockReset().mockResolvedValue(undefined)
+    mockOpenBrowser.mockReset().mockResolvedValue({ type: 'dismiss' })
     mockSignOut.mockReset()
     captured.mockClear()
   })
@@ -74,6 +77,29 @@ describe('MoreRoute', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/goals')
     await fireEvent.press(view.getByRole('button', { name: 'Reports, opens in the app' }))
     expect(mockPush).toHaveBeenLastCalledWith('/reports')
+  })
+
+  it.each([
+    ['Privacy policy', externalDestinations.privacy],
+    ['Terms of service', externalDestinations.terms],
+    ['Help', externalDestinations.help],
+    ["What's new", externalDestinations.whatsNew],
+  ])('opens %s in the in-app browser when iOS refuses the link (#830)', async (name, url) => {
+    mockOpenURL.mockRejectedValue(new Error(`Unable to open URL: ${url}`))
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: `${name}, opens outside the app` }))
+    await waitFor(() => expect(mockOpenBrowser).toHaveBeenCalledWith(url))
+    expect(view.queryByText(/^Could not open/)).toBeNull()
+  })
+
+  it('says so when the privacy policy opens neither way', async () => {
+    mockOpenURL.mockRejectedValue(new Error('Unable to open URL'))
+    mockOpenBrowser.mockRejectedValue(new Error('No browser'))
+    const i18n = await initMobileI18n('en')
+    const view = await render(<I18nextProvider i18n={i18n}><MoreRoute /></I18nextProvider>)
+    await fireEvent.press(view.getByRole('button', { name: 'Privacy policy, opens outside the app' }))
+    expect(await view.findByText('Could not open Privacy policy. Try again')).toBeOnTheScreen()
   })
 
   it('submits feedback through the enriched, approved mailto destination', async () => {

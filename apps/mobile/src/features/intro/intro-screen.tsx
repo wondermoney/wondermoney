@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Icon, type IconName } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { AuthLink, AuthLogo } from '@/features/auth/auth-form-styles'
 import { externalDestinations } from '@/features/more/link-policy'
+import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { GOAL_OPTIONS, GoalOptions, IconTile } from '@/features/onboarding/goal-options'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -175,9 +176,9 @@ export function IntroScreen({ goals, onToggleGoal, onSignIn, onReachSave, saveAc
             <View style={styles.actions}>{saveActions}</View>
             <View style={styles.terms}>
               <Text tone="muted" variant="meta">{t('auth.intro.save.termsBefore')}</Text>
-              <AuthLink label={t('auth.signup.termsLink')} onPress={() => void Linking.openURL(externalDestinations.terms)} />
+              <AuthLink label={t('auth.signup.termsLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.terms, t)} />
               <Text tone="muted" variant="meta">{t('auth.intro.save.termsBetween')}</Text>
-              <AuthLink label={t('auth.signup.privacyLink')} onPress={() => void Linking.openURL(externalDestinations.privacy)} />
+              <AuthLink label={t('auth.signup.privacyLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.privacy, t)} />
               <Text tone="muted" variant="meta">{t('auth.intro.save.termsAfter')}</Text>
             </View>
             {demoAction}

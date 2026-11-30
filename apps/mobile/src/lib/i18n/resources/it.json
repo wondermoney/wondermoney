@@ -1648,6 +1648,10 @@
       "projected": "Previsto"
     }
   },
+  "externalLink": {
+    "failedTitle": "Impossibile aprire la pagina",
+    "failedMessage": "Apri {{address}} nel tuo browser."
+  },
   "more": {
     "title": "Altro",
     "helper": "Documenti legali, assistenza e informazioni sull'app",

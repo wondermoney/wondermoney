@@ -1,8 +1,9 @@
-import * as Linking from 'expo-linking'
 import { type Href, useRouter } from 'expo-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
-import { externalDestinations, isApprovedExternalDestination } from '@/features/more/link-policy'
+import { externalDestinations } from '@/features/more/link-policy'
+import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { bankConnectionsHref } from './bank-connection-return'
@@ -19,6 +20,7 @@ import { classifySimplefinConnectFailure, type SimplefinConnectFailure, useConne
  */
 export function SimplefinConnectRoute() {
   const router = useRouter()
+  const { t } = useTranslation()
   const connect = useConnectSimplefin()
   const [failure, setFailure] = useState<SimplefinConnectFailure | null>(null)
 
@@ -31,8 +33,7 @@ export function SimplefinConnectRoute() {
         else router.replace('/more/banking' as Href)
       }}
       onOpenBridge={() => {
-        const destination = externalDestinations.simplefinBridge
-        if (isApprovedExternalDestination(destination)) void Linking.openURL(destination).catch(() => undefined)
+        void openApprovedExternalOrAlert(externalDestinations.simplefinBridge, t)
       }}
       onSubmit={(setupToken) => {
         setFailure(null)

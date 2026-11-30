@@ -1,11 +1,21 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import * as Linking from 'expo-linking'
+import * as WebBrowser from 'expo-web-browser'
 import { I18nextProvider } from 'react-i18next'
-import { Text } from 'react-native'
+import { Alert, Text } from 'react-native'
 
+import { externalDestinations } from '@/features/more/link-policy'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { touchHeight } from '@/test/touch-target'
 import { SignUpScreen } from './sign-up-screen'
+
+jest.mock('expo-linking', () => ({ openURL: jest.fn() }))
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
+const openURL = jest.mocked(Linking.openURL)
+const openBrowserAsync = jest.mocked(WebBrowser.openBrowserAsync)
+// The mock leaves out the module's enums; 'dismiss' is WebBrowserResultType.DISMISS.
+const dismissed = { type: 'dismiss' } as WebBrowser.WebBrowserResult
 
 async function renderScreen(onSubmit = jest.fn()) {
   const i18n = await initMobileI18n('en')
@@ -165,5 +175,37 @@ describe('SignUpScreen', () => {
     await fireEvent.press(view.getByLabelText('I agree to the Terms and Privacy Policy'))
     await fireEvent.press(view.getByRole('button', { name: 'Join now' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('partner@example.com', 'pw12345678'))
+  })
+
+  describe('Terms and Privacy Policy links (#830)', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+    beforeEach(() => {
+      openURL.mockReset().mockResolvedValue(true)
+      openBrowserAsync.mockReset().mockResolvedValue(dismissed)
+      alert.mockClear()
+    })
+
+    it.each([
+      ['Terms', externalDestinations.terms],
+      ['Privacy Policy', externalDestinations.privacy],
+    ])('opens %s in the in-app browser when iOS refuses the link', async (name, url) => {
+      openURL.mockRejectedValue(new Error(`Unable to open URL: ${url}`))
+      const { view } = await renderScreen()
+      await fireEvent.press(view.getByRole('link', { name }))
+      await waitFor(() => expect(openBrowserAsync).toHaveBeenCalledWith(url))
+      expect(openURL).toHaveBeenCalledWith(url)
+      expect(alert).not.toHaveBeenCalled()
+    })
+
+    it('shows the address when the page opens neither way', async () => {
+      openURL.mockRejectedValue(new Error('Unable to open URL'))
+      openBrowserAsync.mockRejectedValue(new Error('No browser'))
+      const { view } = await renderScreen()
+      await fireEvent.press(view.getByRole('link', { name: 'Privacy Policy' }))
+      await waitFor(() => expect(alert).toHaveBeenCalledWith(
+        'Could not open the page',
+        `Open ${externalDestinations.privacy} in your browser.`,
+      ))
+    })
   })
 })

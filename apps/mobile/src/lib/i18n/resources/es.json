@@ -1648,6 +1648,10 @@
       "projected": "Previsto"
     }
   },
+  "externalLink": {
+    "failedTitle": "No se pudo abrir la página",
+    "failedMessage": "Abre {{address}} en tu navegador."
+  },
   "more": {
     "title": "Más",
     "helper": "Documentos legales, apoyo e información de la aplicación",

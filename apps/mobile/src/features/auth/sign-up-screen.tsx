@@ -1,11 +1,12 @@
 import { ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Linking, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
 import { externalDestinations } from '@/features/more/link-policy'
+import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -178,9 +179,9 @@ export function SignUpScreen({
               </Pressable>
               <View accessible={false} style={termsStyles.copy}>
                 <Text tone="muted" variant="meta">{t('auth.signup.consentPrefix')} </Text>
-                <AuthLink label={t('auth.signup.termsLink')} onPress={() => void Linking.openURL(externalDestinations.terms)} />
+                <AuthLink label={t('auth.signup.termsLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.terms, t)} />
                 <Text tone="muted" variant="meta"> {t('auth.signup.consentAnd')} </Text>
-                <AuthLink label={t('auth.signup.privacyLink')} onPress={() => void Linking.openURL(externalDestinations.privacy)} />
+                <AuthLink label={t('auth.signup.privacyLink')} onPress={() => void openApprovedExternalOrAlert(externalDestinations.privacy, t)} />
               </View>
             </View>
             {errors.terms ? <FieldError>{errors.terms}</FieldError> : null}
