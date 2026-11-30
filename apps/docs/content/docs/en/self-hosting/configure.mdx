@@ -88,7 +88,7 @@ AI_MODEL=claude-sonnet-4-5
 
 `AI_MODEL`, or `AI_MODEL_<FEATURE>` for one feature, is required: there is no built-in default model. Receipt scanning needs a model that reads images, so set `AI_MODEL_OCR` if your default does not. Anthropic wins over `AI_BASE_URL`, but a complete Azure setup still takes precedence. See [Azure](#azure).
 
-[PDF statement import](/en/docs/accounts-transactions/import-pdf-statements) sends each page of a statement to the model as an image, so it needs a model that reads images. On an OpenAI-compatible endpoint it stays off until you name one with `AI_MODEL_STATEMENT_IMPORT`; `AI_MODEL` is not used for it, since a default local model often reads text only. On Anthropic it uses `AI_MODEL_STATEMENT_IMPORT`, or `AI_MODEL` when that is empty. The app names the provider to the person before any page is sent: Anthropic or Azure OpenAI by name, an OpenAI-compatible endpoint as the AI provider the server is set up with. The endpoint's address is never shown, and `GET /v1/instance` reports only the provider's family.
+[PDF statement import](/en/docs/accounts-transactions/import-pdf-statements) sends each page of a statement to the model as an image, so it needs a model that reads images. On an OpenAI-compatible endpoint it stays off until you name one with `AI_MODEL_STATEMENT_IMPORT`; `AI_MODEL` is not used for it, since a default local model often reads text only. On Anthropic it uses `AI_MODEL_STATEMENT_IMPORT`, or `AI_MODEL` when that is empty. On Azure it uses `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT`, or the receipt-scanning deployment, `AZURE_OPENAI_OCR_DEPLOYMENT`, when that is empty; never the assistant's. The app names the provider to the person before any page is sent: Anthropic or Azure OpenAI by name, an OpenAI-compatible endpoint as the AI provider the server is set up with. The endpoint's address is never shown, and `GET /v1/instance` reports only the provider's family.
 
 | Setting | What it does |
 |---|---|
@@ -118,7 +118,7 @@ Azure OpenAI and Azure AI Foundry are decided feature by feature. A feature whos
 | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION` | Your Azure OpenAI resource, its key and the API version to call. All three are needed for the assistant, receipt scanning, CSV column mapping, the monthly story and PDF statement import |
 | `AZURE_OPENAI_DEPLOYMENT` | The deployment the assistant uses. Without it, the assistant does not use Azure |
 | `AZURE_OPENAI_OCR_DEPLOYMENT` | The deployment that reads receipts; it must read images. Without it, receipt scanning does not use Azure |
-| `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT` | The deployment that reads PDF statements; it must read images. Without it, PDF statement import does not use Azure |
+| `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT` | The deployment that reads PDF statements; it must read images. When it is empty, PDF statement import uses `AZURE_OPENAI_OCR_DEPLOYMENT`; without either, it does not use Azure |
 | `AZURE_AI_FOUNDRY_ENDPOINT`, `AZURE_AI_FOUNDRY_API_KEY`, `AZURE_AI_FOUNDRY_API_VERSION` | Your Azure AI Foundry resource, for transaction categorisation only. All three are needed |
 
 Two names are fixed in the code. On Azure OpenAI, CSV column mapping and the monthly story call a deployment named `gpt-5.4-nano`, so the resource needs a deployment with that name. On Azure AI Foundry, transaction categorisation calls the model `DeepSeek-V4-Flash`; set `TRANSACTION_ENRICHMENT_GPT_MODEL_VERSION` on the worker to name another one. Set the Azure settings on the API and the worker.

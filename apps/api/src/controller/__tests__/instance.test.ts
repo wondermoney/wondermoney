@@ -193,10 +193,24 @@ describe('GET /v1/instance', () => {
     });
   });
 
+  it('offers PDF statement import on Azure with only the receipt-scanning deployment set', async () => {
+    for (const key of INTEGRATION_KEYS) vi.stubEnv(key, '');
+    vi.stubEnv('AZURE_OPENAI_API_KEY', 'azure-key');
+    vi.stubEnv('AZURE_OPENAI_API_VERSION', '2024-08-01-preview');
+    vi.stubEnv('AZURE_OPENAI_ENDPOINT', 'https://example.openai.azure.com');
+    vi.stubEnv('AZURE_OPENAI_DEPLOYMENT', 'assistant-deployment');
+    expect((await describeInstance())).toMatchObject({ features: { ai: { ocr: false, statementImport: false }, statementImport: null } });
+
+    vi.stubEnv('AZURE_OPENAI_OCR_DEPLOYMENT', 'ocr-deployment');
+    expect((await describeInstance())).toMatchObject({
+      features: { ai: { ocr: true, statementImport: true }, statementImport: { maxBytes: 10 * 1024 * 1024, maxPages: 20, providerKind: 'azure-openai' } },
+    });
+  });
+
   it.each([
     ['an OpenAI-compatible endpoint on an internal host', { AI_API_KEY: 'sk-internal-secret', AI_BASE_URL: 'http://ollama.lan.internal:11434/v1', AI_MODEL: 'llama3.1', AI_MODEL_STATEMENT_IMPORT: 'qwen2.5vl' }, ['ollama.lan.internal', '11434', 'sk-internal-secret', 'qwen2.5vl', 'llama3.1']],
     ['Anthropic', { AI_MODEL: 'claude-sonnet-4-5', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-secret' }, ['anthropic.com', 'sk-ant-secret', 'claude-sonnet-4-5']],
-    ['Azure', { AZURE_AI_FOUNDRY_API_KEY: 'foundry-secret', AZURE_AI_FOUNDRY_API_VERSION: '2024-05-01-preview', AZURE_AI_FOUNDRY_ENDPOINT: 'https://foundry-host.services.ai.azure.com', AZURE_OPENAI_API_KEY: 'azure-secret', AZURE_OPENAI_API_VERSION: '2024-08-01-preview', AZURE_OPENAI_DEPLOYMENT: 'assistant-deployment', AZURE_OPENAI_ENDPOINT: 'https://private-resource.openai.azure.com', AZURE_OPENAI_OCR_DEPLOYMENT: 'ocr-deployment', AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT: 'statements-deployment' }, ['private-resource', 'foundry-host', 'azure.com', 'azure-secret', 'foundry-secret', 'statements-deployment']],
+    ['Azure', { AZURE_AI_FOUNDRY_API_KEY: 'foundry-secret', AZURE_AI_FOUNDRY_API_VERSION: '2024-05-01-preview', AZURE_AI_FOUNDRY_ENDPOINT: 'https://foundry-host.services.ai.azure.com', AZURE_OPENAI_API_KEY: 'azure-secret', AZURE_OPENAI_API_VERSION: '2024-08-01-preview', AZURE_OPENAI_DEPLOYMENT: 'assistant-deployment', AZURE_OPENAI_ENDPOINT: 'https://private-resource.openai.azure.com', AZURE_OPENAI_OCR_DEPLOYMENT: 'ocr-deployment', AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT: 'statements-deployment' }, ['private-resource', 'foundry-host', 'azure.com', 'azure-secret', 'foundry-secret', 'statements-deployment', 'ocr-deployment']],
   ])('never names the address, key or model of the AI provider (%s)', async (_name, env, secrets) => {
     for (const key of INTEGRATION_KEYS) vi.stubEnv(key, '');
     for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);

@@ -260,7 +260,7 @@ Every integration is optional and fails closed: unconfigured, its feature report
   OpenAI-compatible endpoint via `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` and
   `AI_MODEL_<FEATURE>`, else disabled. A half-configured provider counts as absent. PDF statement import sends page
   images, so it needs a model named for it (`AI_MODEL_STATEMENT_IMPORT`) on an OpenAI-compatible
-  endpoint. The assistant
+  endpoint; on Azure it falls back to the OCR deployment, never the assistant's. The assistant
   streams through `services/ai/ai-model.ts`; every other feature calls `completeJson` in
   `services/ai/complete-json.ts` (`generateObject`).
 - **Email** (`services/email/email-transport.ts`): Resend when `RESEND_API_KEY` is set, SMTP
