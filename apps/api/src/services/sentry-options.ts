@@ -134,10 +134,12 @@ export function buildSentryOptions(): Sentry.NodeOptions {
       // `errorHandler` (middleware/error-handler.ts) decides what is reported. Sentry's own capture
       // would also send ZodErrors (no status, so "500") and 501 feature_disabled.
       Sentry.expressIntegration({ shouldHandleError: false }),
-      // Deliberately excludes 'log': console.log() is not an error. Capturing it turned MikroORM
-      // query/discovery debug output and lambda console.log() calls (e.g. "Exchanges inserted",
-      // "Found symbols…") into ~50 phantom Sentry issues. Real problems use warn/error and above.
-      Sentry.captureConsoleIntegration({ levels: ['warn', 'warning', 'error', 'emerg', 'alert', 'crit'] }),
+      // Console output becomes an issue only at error level and above. console.log() is not an
+      // error: capturing it turned MikroORM debug output and job progress lines into ~50 phantom
+      // issues. Nor is console.warn(): libraries warn about expected outcomes, such as Better
+      // Auth's "User not found" for every sign-in with an unknown email. Warnings still reach
+      // Sentry Logs through `consoleLoggingIntegration` below.
+      Sentry.captureConsoleIntegration({ levels: ['error', 'emerg', 'alert', 'crit'] }),
       Sentry.rewriteFramesIntegration({
         root: path.resolve(__dirname, '..'),
       }),
