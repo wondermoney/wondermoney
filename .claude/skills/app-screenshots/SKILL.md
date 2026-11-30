@@ -54,6 +54,50 @@ screen. The screens are listed in [`screens.md`](screens.md).
    findings by severity at the top. Look for the existing gallery first (the Artifact tool's
    list action) and update it, so its link stays the same.
 
+## Store screenshots
+
+The App Store and Google Play set (issue #795) is a different run: raw mobile screens for a
+story, captioned and framed afterwards, never published as the gallery.
+
+- **Data.** On the local database, after the development seed, `pnpm screenshots:seed:dev --
+  --locale <en|pt-PT|es|it>` in `apps/api` builds the household (Ana and Rui, Portuguese
+  merchants, budgets just under their limits, a goal about half way, bank connections, pending
+  changes from an MCP client). Sign in as `ana@example.com`. Rerun it with each language before
+  that language's captures: it names the household's own accounts, goals and budget in it.
+  Late in the month gives the fullest budgets.
+- **Builds.** Release builds, so no developer overlays: `apps/mobile/.env.local` with
+  `EXPO_PUBLIC_APP_ENV=local`, `EXPO_PUBLIC_API_BASE_URL=http://localhost:3001` and a
+  placeholder `phc_` key (keeps the session out of analytics); `expo run:ios --configuration
+  Release`, and on Android `gradlew :app:assembleRelease` after `expo prebuild` with
+  `android:usesCleartextTraffic="true"` added to the generated manifest, then
+  `adb reverse tcp:3001 tcp:3001`. Gradle does not notice a changed `.env.local`: rerun
+  `createBundleReleaseJsAndAssets` with `--rerun`.
+- **Devices.** iPhone 6.9" (iPhone 17 Pro Max), iPad 13" (iPad Pro 13-inch), an Android
+  phone of 1080×2400 or more, and a 10" Android tablet if an AVD exists. Status bar:
+  `xcrun simctl status_bar <udid> override --time 9:41 --batteryState discharging
+  --batteryLevel 100`; Android demo mode (`settings put global sysui_demo_allowed 1`, then the
+  `com.android.systemui.demo` broadcasts).
+- **Language.** Settings → Appearance → Language in the app; its entries are endonyms
+  (`Português (Portugal)`, `Español`, `Italiano`, `English`), so they can be tapped by label
+  in every language.
+- **Frames**, in order, light mode, per device and language, plus frame 1 in dark in English:
+
+  | No | Frame | Mobile route |
+  |---|---|---|
+  | 01 | home | `(tabs)` |
+  | 02 | bank-sync | `more/banking` |
+  | 03 | budgets | `budgets/<budgetId>/<year>/<month>` |
+  | 04 | spending | `reports/spending-by-category`, date range "Last month" |
+  | 05 | goals | `goals` |
+  | 06 | household | `settings/household` |
+  | 07 | ai-client | `more/pending-changes` |
+  | 08 | privacy | the intro's privacy step (signed out: Get started, then Continue) |
+
+- **Deep links on iOS.** `simctl openurl` sometimes shows an "Open in WonderMoney?" prompt.
+  Tap its Open button only when it is showing (check for its blue in a screenshot): a blind
+  tap lands on the screen underneath.
+- Files go to `<scratch>/store-shots/<device>/<locale>/<nn>-<frame>.png`, never the repository.
+
 ## Done
 
 Every screen in `screens.md` is captured on each of the four platforms in both themes, or is

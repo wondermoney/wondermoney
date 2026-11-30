@@ -70,8 +70,8 @@ const DEFAULT_SEED_PASSWORD = 'Seed-User-Password-1!';
 
 /** Dev password for the better-auth credential user created for a seeded Appuser, so the
  *  seeded account can actually sign in via better-auth email/password. Override per-name via
- *  `SEED_ADMIN_PASSWORD` / `SEED_DEMO_PASSWORD` / `SEED_EMPTY_PASSWORD` if needed. */
-export function seedPassword(name: 'ADMIN' | 'DEMO' | 'EMPTY'): string {
+ *  `SEED_ADMIN_PASSWORD` / `SEED_DEMO_PASSWORD` / `SEED_EMPTY_PASSWORD` / `SEED_SCREENSHOTS_PASSWORD` if needed. */
+export function seedPassword(name: 'ADMIN' | 'DEMO' | 'EMPTY' | 'SCREENSHOTS'): string {
   return seedEnv(`SEED_${name}_PASSWORD`) ?? DEFAULT_SEED_PASSWORD;
 }
 
