@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.20.0
+description: Configura a tua chave da Enable Banking no telemóvel, análise de utilização e relatórios de falhas ligados por omissão com um interruptor para cada, e as taxas de outubro dos Certificados de Aforro.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.20.0)
+
+## Atualizar
+
+Uma migração da base de dados, aplicada quando a API arranca: uma coluna opcional para o interruptor dos relatórios de falhas. Não precisas de cópia de segurança e não há definições novas. Se o teu servidor define as suas próprias chaves do PostHog ou do Sentry, as apps passam a enviar análise de utilização e relatórios de falhas por omissão, até cada pessoa os desligar; pede consentimento primeiro onde a tua lei o exigir ([Configurar](/pt/docs/self-hosting/configure)).
+
+## Novo
+
+- **Configura a tua chave da Enable Banking na app móvel.** Ligar um banco no telemóvel já não te manda para a web: a app guia-te em cada passo, com um botão para copiar cada valor, e abre o Control Panel da Enable Banking num navegador que mantém o formulário enquanto mudas de app. [Liga a tua primeira conta bancária](/pt/docs/start-here/connect-first-bank-account) tem os passos. Chega com a app móvel 1.0.11.
+- **A análise de utilização e os relatórios de falhas estão ligados por omissão**, na web, na app móvel e em wonder.money, com um interruptor para cada nas definições. Desligar um para-o de imediato. [Dados e privacidade](/pt/docs/settings-security-privacy/data-privacy) explica o que cada um envia.
+
+## Correções
+
+- **Certificados de Aforro:** faltavam as taxas de outubro de 2026 porque o IGCP deu outro nome ao anúncio desse mês. São preenchidas na próxima sincronização diária, e qualquer mês em falta do último ano passa a ser preenchido da mesma forma.
+- No iOS, a política de privacidade, os termos, a ajuda e as novidades abrem no navegador da app quando o sistema recusa o link (app móvel 1.0.11).
+
+## Agradecimentos
+
+- @nip10

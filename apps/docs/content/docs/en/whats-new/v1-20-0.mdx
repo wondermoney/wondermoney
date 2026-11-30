@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.20.0
+description: Set up your Enable Banking key on your phone, analytics and crash reports on by default with a switch for each, and October's Certificados de Aforro rates.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.20.0)
+
+## Upgrading
+
+One database migration, applied when the API starts: an optional column for the crash report switch. No backup is needed and there are no new settings. If your server sets its own PostHog or Sentry keys, the apps now send analytics and crash reports by default until each person turns them off; ask for consent first where your law requires it ([Configure](/en/docs/self-hosting/configure)).
+
+## New
+
+- **Set up your Enable Banking key in the mobile app.** Connecting a bank on your phone no longer sends you to the web: the app walks you through each step, with a copy button for every value, and opens the Enable Banking Control Panel in a browser that keeps your form while you switch apps. [Connect your first bank account](/en/docs/start-here/connect-first-bank-account) has the steps. Arrives with mobile 1.0.11.
+- **Analytics and crash reports are on by default**, on the web, in the mobile app and on wonder.money, with a switch for each in settings. Turning one off stops it straight away. [Data and privacy](/en/docs/settings-security-privacy/data-privacy) explains what each sends.
+
+## Fixes
+
+- **Certificados de Aforro:** October 2026's rates were missing because IGCP named that month's announcement differently. They are filled in on the next daily sync, and any month missing from the last year is now filled in the same way.
+- On iOS, the privacy policy, terms, help and what's new open in the in-app browser when the system refuses the link (mobile 1.0.11).
+
+## Thanks to
+
+- @nip10
