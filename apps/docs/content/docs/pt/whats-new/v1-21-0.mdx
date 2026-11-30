@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.21.0
+description: Emails de segurança para inícios de sessão e alterações à conta, um lembrete para adicionares a primeira conta, e links de cancelamento cifrados.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.21.0)
+
+## Atualizar
+
+Uma migração da base de dados, aplicada quando a API arranca: uma tabela para os dispositivos de início de sessão e uma coluna opcional na conta, ambas para os emails de segurança. Não precisas de cópia de segurança. Uma definição nova e opcional, `ACTIVATION_EMAILS_ENABLED`, liga o email "adiciona a tua primeira conta" ([Configurar](/pt/docs/self-hosting/configure)). Atualiza a API antes do worker, ou ao mesmo tempo: os links de cancelamento passam a ser cifrados e uma API mais antiga recusa os novos. O Docker Compose e o chart do Helm atualizam os dois juntos.
+
+## Novo
+
+- **Emails de segurança.** O WonderMoney envia-te um email quando alguém inicia sessão na tua conta a partir de um dispositivo ou navegador que não usaste recentemente, quando a tua palavra-passe é alterada ou adicionada, quando a autenticação de dois fatores é ligada ou desligada, e quando uma chave de acesso é adicionada ou removida. Cada um mostra quando aconteceu e em que dispositivo, nunca um código nem um endereço IP, e diz o que fazer se não foste tu. As [Preferências de email](/pt/docs/settings-security-privacy/email-preferences) listam-nos.
+- **Um lembrete para adicionares a primeira conta.** Dois dias depois de te registares, se ainda não adicionaste nenhuma conta, um email mostra as três formas de começar: ligar um banco, importar um extrato ou adicionar uma conta à mão. Desliga-o em **Dicas para começar**, nas preferências de email.
+
+## Segurança e privacidade
+
+- Os links de cancelamento são cifrados, por isso descodificar um não revela nada sobre a tua conta. Os links já enviados continuam a funcionar até expirarem.
+- A página de convite para o agregado verifica o convite a partir do teu navegador, por isso muitas aberturas a partir do mesmo sítio não bloqueiam os outros convidados.
+
+## Agradecimentos
+
+- @nip10

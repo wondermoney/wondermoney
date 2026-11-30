@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.21.0
+description: Correos de seguridad para inicios de sesión y cambios en la cuenta, un recordatorio para añadir tu primera cuenta, y enlaces de baja cifrados.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.21.0)
+
+## Actualizar
+
+Una migración de la base de datos, aplicada cuando arranca la API: una tabla para los dispositivos de inicio de sesión y una columna opcional en la cuenta, ambas para los correos de seguridad. No necesitas copia de seguridad. Un ajuste nuevo y opcional, `ACTIVATION_EMAILS_ENABLED`, activa el correo "añade tu primera cuenta" ([Configurar](/es/docs/self-hosting/configure)). Actualiza la API antes que el worker, o a la vez: los enlaces de baja ahora están cifrados y una API más antigua rechaza los nuevos. Docker Compose y el chart de Helm actualizan ambos juntos.
+
+## Nuevo
+
+- **Correos de seguridad.** WonderMoney te envía un correo cuando alguien inicia sesión en tu cuenta desde un dispositivo o navegador que no has usado recientemente, cuando se cambia o se añade tu contraseña, cuando se activa o desactiva la autenticación en dos pasos, y cuando se añade o se elimina una llave de acceso. Cada uno muestra cuándo ocurrió y en qué dispositivo, nunca un código ni una dirección IP, y dice qué hacer si no fuiste tú. Las [Preferencias de correo](/es/docs/settings-security-privacy/email-preferences) los enumeran.
+- **Un recordatorio para añadir tu primera cuenta.** Dos días después de registrarte, si todavía no has añadido ninguna cuenta, un correo muestra las tres formas de empezar: conectar un banco, importar un extracto o añadir una cuenta a mano. Desactívalo con **Consejos para empezar** en las preferencias de correo.
+
+## Seguridad y privacidad
+
+- Los enlaces de baja están cifrados, así que descodificar uno no revela nada de tu cuenta. Los enlaces ya enviados siguen funcionando hasta que caducan.
+- La página de invitación al hogar comprueba la invitación desde tu propio navegador, así que muchas aperturas desde un mismo sitio no bloquean a los demás invitados.
+
+## Agradecimientos
+
+- @nip10
