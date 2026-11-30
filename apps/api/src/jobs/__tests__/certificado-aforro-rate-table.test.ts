@@ -7,10 +7,12 @@ import { describe, expect, it, vi } from 'vitest';
 const sentry = vi.hoisted(() => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 vi.mock('@sentry/node', () => sentry);
 
+import { CERTIFICADO_AFORRO_RATE_HISTORY } from '@app/database/constants/certificado-aforro-reference-data';
 import {
   handleCertificadoAforroRateSyncAutoJob,
   parseGrossRatesFromTableText,
   readSeriesGrossRatesTenthBps,
+  tenthBpsToBps,
 } from '@app/jobs/certificado-aforro-rate-sync.worker';
 import { extractPDFTextLayer } from '@utils/documents';
 
@@ -107,6 +109,30 @@ describe('parseGrossRatesFromTableText', () => {
   it('returns no rows for text that is not a rate table', () => {
     expect(parseGrossRatesFromTableText('', AUGUST_2026)).toEqual({ matched: [], totalRows: 0 });
     expect(parseGrossRatesFromTableText('Taxa de Juro Anual', AUGUST_2026)).toEqual({ matched: [], totalRows: 0 });
+  });
+});
+
+/**
+ * The Série D rate history every instance is seeded with must agree with IGCP's own Série D tables.
+ * Every cohort still in those tables was subscribed in 2015-2017, so it is past year 5 and earns
+ * the 1,0% premium: the gross rate less 100 bps is the base rate seeded for that month. The
+ * November 2024 file (`sites/default/files/2024-11/Taxa_Anual_Serie%20D_PP.pdf`, downloaded
+ * 2026-11-30) is the source of the two months Série E's history lacks.
+ */
+describe('the seeded Série D rate history', () => {
+  const seeded = new Map(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-D']!.map((period) => [period.effectiveMonth, period.baseRateBps]));
+
+  it.each([
+    ['igcp-taxa-anual-D-novembro-2024.pdf', ['2024-09-01', '2024-10-01', '2024-11-01']],
+    ['igcp-taxa-anual-D-agosto-2026.pdf', ['2026-06-01', '2026-07-01', '2026-08-01']],
+  ])('agrees with IGCP\'s Série D table %s', async (file, months) => {
+    const text = await extractPDFTextLayer(await readFile(path.join(FIXTURES, file)));
+
+    for (const month of months) {
+      const { matched } = parseGrossRatesFromTableText(text, new Date(`${month}T00:00:00Z`));
+      expect(matched.length).toBeGreaterThan(0);
+      for (const grossTenthBps of matched) expect(tenthBpsToBps(grossTenthBps - 1000)).toBe(seeded.get(month));
+    }
   });
 });
 

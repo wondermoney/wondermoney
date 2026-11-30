@@ -263,11 +263,11 @@ export async function enrichSavingsCertificateHoldings(
     // user told us they own is not an acceptable steady state, so alert. A single failed lot among
     // several is already covered by the per-lot warn above; this is the total-loss case only.
     //
-    // The symbol is in both the message and the `series` tag on purpose. Séries C and D are a
-    // KNOWN, deliberate provisioning gap (their premium schedules await exact IGCP figures), so
-    // `CA-SERIE-C`/`CA-SERIE-D` events here are expected background noise a triager can filter out
-    // by tag; `CA-SERIE-E`/`CA-SERIE-F` events are NOT — those series are provisioned, so a failure
-    // there is a real bug or a data regression. Same code path, visibly different severity, no
+    // The symbol is in both the message and the `series` tag on purpose. Série C is a KNOWN,
+    // deliberate provisioning gap (nothing IGCP still publishes gives its rates or premiums; see
+    // `certificado-aforro-reference-data.ts`), so `CA-SERIE-C` events here are expected background
+    // noise a triager can filter out by tag; `CA-SERIE-D`/`E`/`F` events are NOT — those series are
+    // provisioned, so a failure there is a real bug or a data regression. Same code path, visibly different severity, no
     // branch that could drift out of sync with which series are actually seeded.
     if (lotDetails.length === 0) {
       const symbol = first.financial_asset_symbol;
