@@ -1,3 +1,5 @@
+import { formatContractDrift, type ContractDrift } from './contract-drift'
+
 export type ApiErrorCode =
   | 'demo-forbidden'
   | 'household-read-only'
@@ -25,6 +27,8 @@ export type ApiErrorOptions = Readonly<{
   serverCode?: string
   /** `http` only: `details.addressIndex`, which address of a crypto wallet write the error is about. */
   addressIndex?: number
+  /** `invalid-response` only: the route template and schema paths of the response that failed (`contract-drift.ts`). */
+  contractDrift?: ContractDrift
 }>
 
 const diagnosticMessages: Record<ApiErrorCode, string> = {
@@ -69,9 +73,16 @@ export class ApiError extends Error {
   readonly serverCode?: string
   /** `http` only: the index of the crypto wallet address a 400 is about (`details.addressIndex`). */
   readonly addressIndex?: number
+  /**
+   * `invalid-response` only: which endpoint's response failed its schema, and where. Built from the
+   * route template and the schema's own field names, never from the response (`contract-drift.ts`),
+   * so it is also in `message`, where a crash report reads it.
+   */
+  readonly contractDrift?: ContractDrift
 
   constructor(code: ApiErrorCode, status?: number, options?: ApiErrorOptions) {
-    super(diagnosticMessages[code])
+    const drift = code === 'invalid-response' ? options?.contractDrift : undefined
+    super(drift ? `${diagnosticMessages[code]} ${formatContractDrift(drift)}` : diagnosticMessages[code])
     this.name = 'ApiError'
     this.code = code
     if (status !== undefined) this.status = status
@@ -80,6 +91,7 @@ export class ApiError extends Error {
     if (options?.serverMessage !== undefined) Object.defineProperty(this, 'serverMessage', { value: options.serverMessage, enumerable: false, configurable: true })
     if (options?.serverCode !== undefined) Object.defineProperty(this, 'serverCode', { value: options.serverCode, enumerable: false, configurable: true })
     if (options?.addressIndex !== undefined) Object.defineProperty(this, 'addressIndex', { value: options.addressIndex, enumerable: false, configurable: true })
+    if (drift !== undefined) Object.defineProperty(this, 'contractDrift', { value: drift, enumerable: false, configurable: true })
   }
 }
 

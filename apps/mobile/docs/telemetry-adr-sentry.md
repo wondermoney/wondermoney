@@ -51,6 +51,17 @@ off while the app runs calls `Sentry.close()` and makes `captureError` a no-op; 
 calls `Sentry.init` again (`setErrorReportingEnabled` in `error-reporting.ts`). What an event may
 carry is unchanged.
 
+**Record (2026-11-30, #831): an `invalid-response` error names the endpoint and the field.** The
+fixed message alone could not say which response failed its schema, so contract drift could not
+be found from a report. Its message now ends with the route template and the schema paths of up
+to three issues: `The server response was invalid. GET /v1/portfolio: portfolios[].balance
+(invalid_type, expected number)`. Decision 5 still holds, because nothing in that suffix comes
+from the response (`src/lib/api/contract-drift.ts`): the route keeps only the path's literal
+segments (an id, a token, a symbol or any query becomes `:param` or is dropped), the schema path
+keeps only the field names the endpoint's own schema declares (an array index becomes `[]`, a
+record key `[*]`), and the issue codes and expected types are Zod's fixed vocabulary. No
+received value is read. The error carries no new event field: no tag, context or extra.
+
 ## Why this exists
 
 Same standing blocker as PostHog: no mobile telemetry ADR has ever existed, and the Sentry work's own

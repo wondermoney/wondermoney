@@ -219,16 +219,15 @@ describe('scrubSentryEvent', () => {
   })
 
   it('keeps the exception and event identity a report is useless without', () => {
+    // An invalid response names its route template and schema path in the message (`contract-drift.ts`).
+    const value = 'The server response was invalid. GET /v1/portfolio: portfolios[].balance (invalid_type, expected number)'
     const scrubbed = scrubSentryEvent({
       event_id: 'event_1',
-      exception: { values: [{ type: 'ApiError', value: 'The server response was invalid.' }] },
+      exception: { values: [{ type: 'ApiError', value }] },
     })
 
     expect(scrubbed.event_id).toBe('event_1')
-    expect(scrubbed.exception?.values?.[0]).toEqual({
-      type: 'ApiError',
-      value: 'The server response was invalid.',
-    })
+    expect(scrubbed.exception?.values?.[0]).toEqual({ type: 'ApiError', value })
   })
 
   it('does not mutate the event it was given', () => {
