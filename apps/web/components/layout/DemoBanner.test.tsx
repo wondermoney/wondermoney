@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, beforeEach, test, vi } from "vitest";
 
 import {
   instanceFeatures,
@@ -23,15 +23,11 @@ import { instanceConfig } from "@/lib/instance";
 import enMessages from "../../messages/en/common.json";
 import DemoBanner from "./DemoBanner";
 
-const { calls, router, signOut } = vi.hoisted(() => {
+const { assign, calls, signOut } = vi.hoisted(() => {
   const calls: string[] = [];
   return {
+    assign: vi.fn((url: string) => calls.push(`open ${url}`)),
     calls,
-    router: {
-      push: vi.fn((path: string) => calls.push(`push ${path}`)),
-      refresh: () => {},
-      replace: () => {},
-    },
     signOut: vi.fn(async () => {
       calls.push("sign-out");
       return {};
@@ -39,13 +35,25 @@ const { calls, router, signOut } = vi.hoisted(() => {
   };
 });
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut } }));
 vi.mock("posthog-js/react", () => ({
   usePostHog: () => ({ reset: () => {} }),
 }));
 
+const originalLocation = window.location;
+
+beforeEach(() => {
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { assign, origin: "http://localhost", pathname: "/en" },
+  });
+});
+
 afterEach(() => {
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: originalLocation,
+  });
   cleanup();
   vi.clearAllMocks();
   calls.length = 0;
@@ -130,6 +138,6 @@ test("sign-up from the demo ends the demo session before opening the sign-up pag
 
   fireEvent.click(signUp()!);
 
-  await waitFor(() => assert.equal(router.push.mock.calls.length, 1));
-  assert.deepEqual(calls, ["sign-out", "push /auth/signup"]);
+  await waitFor(() => assert.equal(assign.mock.calls.length, 1));
+  assert.deepEqual(calls, ["sign-out", "open http://localhost/en/auth/signup"]);
 });
