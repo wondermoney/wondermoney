@@ -1,10 +1,19 @@
 import * as Sentry from '@sentry/node';
 import { jsonSchema } from 'ai';
-import type { Kysely } from 'kysely';
+import { type Kysely, sql } from 'kysely';
 import type { Job } from 'pg-boss';
 
 import { DI } from '@app/database/di';
 import { type SqlDatabase, sqlQuery } from '@app/database/sql';
+import {
+  announcementPageMonth,
+  buildAnnouncementUrl,
+  findAnnouncementUrls,
+  IGCP_NEWS_LISTING_URL,
+  IGCP_ORIGIN,
+  PT_MONTHS,
+  toEffectiveMonth,
+} from '@app/jobs/certificado-aforro-announcement';
 import { CertificadoAforroRateSource } from '@entity/CertificadoAforroRatePeriod';
 import { completeJson } from '@service/ai/complete-json';
 import { CERTIFICADO_AFORRO_SERIES_CONSTANTS } from '@service/portfolio/certificado-aforro-calculation.service';
@@ -16,8 +25,10 @@ import logger from '@utils/logger';
  *
  * === What IGCP actually publishes (verified live against igcp.pt on 2026-08-06) ===
  *
- * One news page per month at a predictable URL, e.g.
+ * One news page per month, e.g.
  *   https://www.igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-agosto-de-2026
+ * Its address is not predictable (October 2026's is `…-em-outubro-2026`, without the "de"), so the
+ * page is looked up on IGCP's news listing; see `certificado-aforro-announcement.ts`.
  *
  * 1. The page's HTML body contains exactly ONE machine-readable rate, in a fixed sentence:
  *      "A taxa de juro bruta para novas subscrições de Certificados de Aforro, Série F,
@@ -131,7 +142,6 @@ import logger from '@utils/logger';
 
 const JOB_NAME = 'certificado-aforro-rate-sync';
 
-const IGCP_ORIGIN = 'https://www.igcp.pt';
 /**
  * IGCP's Certificados de Aforro page, which carries the series' "Taxas de Juro" section. Searched
  * for the rate-table links when the month's announcement has none.
@@ -145,21 +155,6 @@ export const IGCP_RATES_PAGE_URL = `${IGCP_ORIGIN}/pt/aforristas/produtos-de-afo
  */
 const IGCP_FETCH_TIMEOUT_MS = 30_000;
 const IGCP_PDF_FETCH_TIMEOUT_MS = 60_000;
-
-const PT_MONTHS = [
-  'janeiro',
-  'fevereiro',
-  'março',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-] as const;
 
 /** Séries whose PDF table is used to cross-check the scraped base rate. */
 const CROSS_CHECKED_SERIES = ['D', 'E'] as const;
@@ -241,6 +236,21 @@ const PREMIUM_TOLERANCE_TENTH_BPS = 1;
 
 const OCR_UNCERTAIN_TOKEN = 'UNCERTAIN';
 
+/**
+ * How far back a run fills in months that never synced. A month whose Série F row is missing is
+ * fetched again from its own announcement on every run until it lands, so a month the lookup once
+ * missed (October 2026) is filled by the next run after a fix, with no manual step.
+ * Bounded so a fresh database, or a long outage, costs at most a year of announcements a run.
+ */
+export const BACKFILL_MONTHS = 12;
+
+/**
+ * IGCP posts the month's announcement in the last days of the month before. From this day of the
+ * month on, an announcement that still cannot be found is reported rather than treated as "not
+ * published yet": that is how October 2026 went missing for a whole month without an alert.
+ */
+export const ANNOUNCEMENT_OVERDUE_DAY = 10;
+
 export interface CertificadoAforroRateSyncDeps {
   convertPdfToImage?: typeof convertPDFToImage;
   extractPdfText?: typeof extractPDFTextLayer;
@@ -266,60 +276,87 @@ export interface CertificadoAforroRateSyncDeps {
  *   table, a broken formula assumption), so we withhold the write.
  * - `passed` — the check ran and agreed.
  */
-export interface CertificadoAforroRateSyncResult {
+export interface MonthSyncResult {
   /** Per-series cross-check outcome, for observability. */
   crossChecks: Partial<Record<CrossCheckedSeries, CrossCheckStatus>>;
-  /** Symbols whose rate row was written/refreshed this run. */
+  /** Symbols whose rate row was written/refreshed for the month. */
   written: string[];
-  /** Why the run stopped early, when it did. */
-  outcome: 'cap-offset-broken' | 'completed' | 'fetch-failed' | 'not-published' | 'parse-failed' | 'sanity-failed';
+  /**
+   * Why the month stopped early, when it did. `not-published` is a month whose announcement is not
+   * found yet before {@link ANNOUNCEMENT_OVERDUE_DAY}; `announcement-missing` one that is overdue
+   * and was reported.
+   */
+  outcome:
+    | 'announcement-missing'
+    | 'cap-offset-broken'
+    | 'completed'
+    | 'fetch-failed'
+    | 'not-published'
+    | 'parse-failed'
+    | 'sanity-failed';
+}
+
+/** The current month's result, and the earlier months the run filled in. */
+export interface CertificadoAforroRateSyncResult extends MonthSyncResult {
+  /** Earlier months whose Série F row was missing and were synced this run, oldest first. */
+  backfill: (MonthSyncResult & { effectiveMonth: string })[];
 }
 
 export type CrossCheckStatus = 'disagreed' | 'passed' | 'source-missing' | 'unavailable';
 
 export interface RateSyncStore {
   findFinancialAssetKey: (symbol: string) => Promise<number | undefined>;
+  /** The months, as `YYYY-MM-01`, from `fromMonth` on that hold a live rate row for the asset. */
+  findSyncedMonths: (financialAssetKey: number, fromMonth: string) => Promise<string[]>;
   upsertRatePeriod: (input: { baseRateBps: number; effectiveMonth: string; financialAssetKey: number; source?: string }) => Promise<void>;
 }
 
 interface OpenAIVisionResponse { answer: null | string | undefined }
 
 // ---------------------------------------------------------------------------
-// URL + date helpers
+// Page fetches
 // ---------------------------------------------------------------------------
 
-/** The month's news page. Slug confirmed live for maio/junho/julho/agosto 2026. */
-export function buildAnnouncementUrl(targetMonth: Date): string {
-  const monthName = PT_MONTHS[targetMonth.getUTCMonth()];
-  return `${IGCP_ORIGIN}/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-das-series-b-d-e-e-f-em-${monthName}-de-${targetMonth.getUTCFullYear()}`;
-}
-
-/** `Date` -> `YYYY-MM-01`, in UTC, for the `date`-typed `effective_month` column. */
-function toEffectiveMonth(month: Date): string {
-  return `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, '0')}-01`;
-}
-
 /**
- * `null` means "IGCP hasn't published this month yet" (404) — a soft no-op, since the job polls
- * daily. Anything else that isn't a 2xx is a genuine failure worth alerting on.
+ * `null` means the page is not there (404): not published yet, or published elsewhere. Anything
+ * else that isn't a 2xx is a genuine failure worth alerting on.
  */
-async function fetchAnnouncementPage(targetMonth: Date, fetchImpl: typeof fetch): Promise<null | string> {
-  const response = await fetchImpl(buildAnnouncementUrl(targetMonth), { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
+async function fetchAnnouncementPage(url: string, fetchImpl: typeof fetch): Promise<null | string> {
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`IGCP announcement page returned ${response.status}`);
   return response.text();
 }
 
 /**
+ * Reads the Certificados de Aforro page at most once a run, however many months need it. `null`
+ * when it cannot be read: the tables only feed the cross-check, so that is a warning, not a stop.
+ */
+function createRatesPageReader(fetchImpl: typeof fetch): () => Promise<null | string> {
+  let ratesPage: Promise<null | string> | undefined;
+  return () => {
+    ratesPage ??= (async () => {
+      try {
+        const response = await fetchImpl(IGCP_RATES_PAGE_URL, { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
+        if (!response.ok) throw new Error(`IGCP rates page returned ${response.status}`);
+        return await response.text();
+      } catch (error) {
+        logger.warn({ error, url: IGCP_RATES_PAGE_URL }, 'Certificado de Aforro rates page could not be read');
+        return null;
+      }
+    })();
+    return ratesPage;
+  };
+}
+
+/**
  * The official pages' links to each series' rate table: the announcement's own first, then the
- * Certificados de Aforro page's, which is fetched only when the announcement lacks one. A series
- * missing from the result has no published table. Never throws: the tables only feed the
- * cross-check, so an unreadable rates page leaves them missing rather than stopping the sync.
+ * Certificados de Aforro page's, which is read only when the announcement lacks one. A series
+ * missing from the result has no published table. Never throws.
  */
 async function findRateTableLinks(
   announcementHtml: string,
-  fetchImpl: typeof fetch,
-  context: { effectiveMonth: string },
+  readRatesPage: () => Promise<null | string>,
 ): Promise<Partial<Record<CrossCheckedSeries, string>>> {
   const links: Partial<Record<CrossCheckedSeries, string>> = {};
   for (const series of CROSS_CHECKED_SERIES) {
@@ -328,15 +365,8 @@ async function findRateTableLinks(
   }
   if (CROSS_CHECKED_SERIES.every((series) => links[series])) return links;
 
-  let ratesPageHtml: string;
-  try {
-    const response = await fetchImpl(IGCP_RATES_PAGE_URL, { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
-    if (!response.ok) throw new Error(`IGCP rates page returned ${response.status}`);
-    ratesPageHtml = await response.text();
-  } catch (error) {
-    logger.warn({ ...context, error, url: IGCP_RATES_PAGE_URL }, 'Certificado de Aforro rates page could not be read');
-    return links;
-  }
+  const ratesPageHtml = await readRatesPage();
+  if (ratesPageHtml === null) return links;
 
   for (const series of CROSS_CHECKED_SERIES) {
     const link = links[series] ?? extractPdfLink(ratesPageHtml, series);
@@ -641,7 +671,7 @@ export function buildRateUpsertQuery(
         .where('certificado_aforro_rate_period.source', '!=', 'MANUAL_OVERRIDE'));
 }
 
-function createRateSyncStore(db: Kysely<SqlDatabase>, now: () => Date = () => new Date()): RateSyncStore {
+export function createRateSyncStore(db: Kysely<SqlDatabase>, now: () => Date = () => new Date()): RateSyncStore {
   return {
     findFinancialAssetKey: async (symbol) => {
       const row = await db
@@ -652,6 +682,17 @@ function createRateSyncStore(db: Kysely<SqlDatabase>, now: () => Date = () => ne
         .limit(1)
         .executeTakeFirst();
       return row?.financial_asset_key as number | undefined;
+    },
+    findSyncedMonths: async (financialAssetKey, fromMonth) => {
+      // Rate periods are reference data shared by every household: no tenant to scope by.
+      const rows = await db
+        .selectFrom('certificado_aforro_rate_period')
+        .select(sql<string>`to_char(effective_month, 'YYYY-MM-DD')`.as('effective_month'))
+        .where('financial_asset_key', '=', financialAssetKey)
+        .where('effective_month', '>=', fromMonth)
+        .where('deleted_at', 'is', null)
+        .execute();
+      return rows.map((row) => row.effective_month);
     },
     upsertRatePeriod: async (input) => {
       await buildRateUpsertQuery(db, input, now()).execute();
@@ -691,6 +732,19 @@ function captureFailure(message: string, stage: string, extra: Record<string, un
   logger.warn({ ...extra, stage, symbol }, message);
 }
 
+/** What reading and cross-checking a series' rate table needs. */
+type CrossCheckDeps = Required<Pick<CertificadoAforroRateSyncDeps, 'convertPdfToImage' | 'extractPdfText' | 'fetch' | 'ocr'>>;
+
+/** What one month's sync shares with the rest of the run. */
+interface MonthSyncContext {
+  /** The announcement page the news listing names for the month, when it names one. */
+  listedUrl: string | undefined;
+  listingRead: boolean;
+  now: Date;
+  readRatesPage: () => Promise<null | string>;
+  store: RateSyncStore;
+}
+
 /**
  * Reads a series' published table and checks it against the derived base rate. Never throws —
  * a failure to *run* the check is reported as `source-missing` or `unavailable`, which the caller
@@ -701,13 +755,13 @@ async function runCrossCheck(
   series: CrossCheckedSeries,
   targetMonth: Date,
   cdeBaseRateTenthBps: number,
-  context: { cdeBaseRateBps: number; effectiveMonth: string },
+  context: { announcementUrl: string; cdeBaseRateBps: number; effectiveMonth: string },
   deps: Required<Pick<CertificadoAforroRateSyncDeps, 'convertPdfToImage' | 'extractPdfText' | 'fetch' | 'ocr'>>,
 ): Promise<CrossCheckStatus> {
   const symbol = `CA-SERIE-${series}`;
   const sourceMissingMessage = 'Certificado de Aforro rate table not published by IGCP — writing the derived rate without its cross-check';
   if (!pdfUrl) {
-    logger.warn({ ...context, searched: [buildAnnouncementUrl(targetMonth), IGCP_RATES_PAGE_URL], symbol }, sourceMissingMessage);
+    logger.warn({ ...context, searched: [context.announcementUrl, IGCP_RATES_PAGE_URL], symbol }, sourceMissingMessage);
     return 'source-missing';
   }
 
@@ -761,54 +815,97 @@ async function writeRate(
   return true;
 }
 
-export const handleCertificadoAforroRateSyncAutoJob = async (
-  _job: Job<Record<string, never>>,
-  deps: CertificadoAforroRateSyncDeps = {},
-): Promise<CertificadoAforroRateSyncResult> => {
-  const now = deps.now?.() ?? new Date();
-  const targetMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const effectiveMonth = toEffectiveMonth(targetMonth);
-  const fetchImpl = deps.fetch ?? fetch;
-  const convertPdfToImage = deps.convertPdfToImage ?? convertPDFToImage;
-  const extractPdfText = deps.extractPdfText ?? extractPDFTextLayer;
-  const ocr =
-    deps.ocr ??
-    (async (input: { images: string[]; prompt: string }) => {
-      // Verified against production Azure: the vision deployment (AZURE_OPENAI_OCR_DEPLOYMENT,
-      // `gpt-5.4-nano`) accepts `json_schema` at `strict: true` and returns schema-conforming
-      // bodies. `completeJson` keeps that strictness: a non-strict schema would be a weaker
-      // guarantee on money-critical output.
-      //
-      // What is unreliable is the model's *reading*: it does not honour the prompt's
-      // "only rows matching desde <month>" filter and mixes in other quarters' rows. That is why
-      // this call is only a fall-back for an image-only PDF — see the docblock. It stays
-      // untested by CI (every test injects `deps.ocr`), which is acceptable only because the
-      // deterministic path above is the one that actually runs, and that one is covered against the
-      // real PDFs in `certificado-aforro-rate-table.test.ts`.
-      const { object } = await completeJson({
-        feature: 'ocr',
-        images: input.images.map((data) => ({ data, mediaType: 'image/png' })),
-        schema: RATE_TABLE_SCHEMA,
-        schemaName: 'certificado_aforro_rate_table',
-        user: input.prompt,
-      });
-      return { answer: JSON.stringify(object) };
-    });
-  const store = deps.store ?? createRateSyncStore(sqlQuery(DI.em), () => now);
-  const written: string[] = [];
-
-  let html: null | string;
+/**
+ * The months a run syncs: the current month first, which is synced on every run (IGCP's figure is
+ * re-read daily, so a corrected announcement is picked up), then, oldest first, the
+ * {@link BACKFILL_MONTHS} before it whose Série F row is missing. The current month goes first so a
+ * long backfill that runs into the queue's expiry never costs it. Série F is the one series written
+ * straight from the announcement, so a month without it never synced; a month with it is left
+ * alone even when a C/D/E row was withheld, as it would have been on the day.
+ */
+async function monthsToSync(store: RateSyncStore, currentMonth: Date): Promise<Date[]> {
+  const earlier = Array.from(
+    { length: BACKFILL_MONTHS },
+    (_, index) => new Date(Date.UTC(currentMonth.getUTCFullYear(), currentMonth.getUTCMonth() - BACKFILL_MONTHS + index, 1)),
+  );
   try {
-    html = await fetchAnnouncementPage(targetMonth, fetchImpl);
+    const serieFKey = await store.findFinancialAssetKey(SERIE_F_SYMBOL);
+    // No Série F asset: the current month's run alerts on it; a backfill would only repeat that.
+    if (serieFKey === undefined) return [currentMonth];
+    const synced = new Set(await store.findSyncedMonths(serieFKey, toEffectiveMonth(earlier[0] ?? currentMonth)));
+    return [currentMonth, ...earlier.filter((month) => !synced.has(toEffectiveMonth(month)))];
+  } catch (error) {
+    Sentry.captureException(error, { tags: { job: JOB_NAME, stage: 'backfill-lookup' } });
+    logger.error({ error }, 'Certificado de Aforro synced months could not be read — syncing the current month only');
+    return [currentMonth];
+  }
+}
+
+/**
+ * An announcement that cannot be found from the {@link ANNOUNCEMENT_OVERDUE_DAY} of its month on
+ * is reported as a Sentry warning fingerprinted on the month: the daily runs that keep missing it
+ * fold into one issue per month, which alerts once, instead of nothing (what happened to October
+ * 2026) or a new alert every day. Earlier months are overdue by definition.
+ */
+function isAnnouncementOverdue(targetMonth: Date, now: Date): boolean {
+  return now.getTime() >= Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth(), ANNOUNCEMENT_OVERDUE_DAY);
+}
+
+function reportMissingAnnouncement(effectiveMonth: string, extra: Record<string, unknown>) {
+  const message = `Certificado de Aforro rate announcement for ${effectiveMonth} not found on IGCP`;
+  Sentry.captureMessage(message, {
+    extra: { effectiveMonth, ...extra },
+    fingerprint: [JOB_NAME, 'announcement-missing', effectiveMonth],
+    level: 'warning',
+    tags: { job: JOB_NAME, stage: 'announcement-missing' },
+  });
+  logger.warn({ effectiveMonth, ...extra }, message);
+}
+
+/** Syncs one month's rates from that month's official announcement. */
+async function syncMonth(targetMonth: Date, context: MonthSyncContext, crossCheckDeps: CrossCheckDeps): Promise<MonthSyncResult> {
+  const { store } = context;
+  const effectiveMonth = toEffectiveMonth(targetMonth);
+  const written: string[] = [];
+  const builtUrl = buildAnnouncementUrl(targetMonth);
+  // The listing's address first; when it is gone (404), the built one, once.
+  const candidateUrls = context.listedUrl && context.listedUrl !== builtUrl ? [context.listedUrl, builtUrl] : [builtUrl];
+  let announcementUrl = builtUrl;
+
+  let html: null | string = null;
+  try {
+    for (const url of candidateUrls) {
+      announcementUrl = url;
+      html = await fetchAnnouncementPage(url, crossCheckDeps.fetch);
+      if (html !== null) break;
+    }
   } catch (error) {
     Sentry.captureException(error, { tags: { job: JOB_NAME, stage: 'fetch-page' } });
-    logger.error({ effectiveMonth, error }, 'Certificado de Aforro announcement page fetch failed');
+    logger.error({ announcementUrl, effectiveMonth, error }, 'Certificado de Aforro announcement page fetch failed');
     return { crossChecks: {}, outcome: 'fetch-failed', written };
   }
 
   if (html === null) {
-    logger.info({ effectiveMonth }, 'Certificado de Aforro announcement page not published yet — skipping');
+    const searched = { listingRead: context.listingRead, listingUrl: IGCP_NEWS_LISTING_URL, triedUrls: candidateUrls };
+    if (isAnnouncementOverdue(targetMonth, context.now)) {
+      reportMissingAnnouncement(effectiveMonth, searched);
+      return { crossChecks: {}, outcome: 'announcement-missing', written };
+    }
+    logger.info({ effectiveMonth, ...searched }, 'Certificado de Aforro announcement page not published yet — skipping');
     return { crossChecks: {}, outcome: 'not-published', written };
+  }
+
+  // The page's own heading must name this month. Its body cannot be trusted for that: November
+  // 2026's says "em novembro de 2025 foi fixada em 2,500%", which would read as November 2025's rate.
+  const pageMonth = announcementPageMonth(html);
+  if (pageMonth !== null && pageMonth !== effectiveMonth) {
+    captureFailure(
+      'Certificado de Aforro announcement page names another month — nothing written',
+      'wrong-announcement',
+      { effectiveMonth, pageMonth, url: announcementUrl },
+      SERIE_F_SYMBOL,
+    );
+    return { crossChecks: {}, outcome: 'parse-failed', written };
   }
 
   const baseRateTenthBps = extractSerieFRateTenthBps(html, targetMonth);
@@ -816,7 +913,7 @@ export const handleCertificadoAforroRateSyncAutoJob = async (
     captureFailure(
       'Certificado de Aforro Série F rate sentence not found on a published announcement page',
       'parse-serie-f',
-      { effectiveMonth, url: buildAnnouncementUrl(targetMonth) },
+      { effectiveMonth, url: announcementUrl },
       SERIE_F_SYMBOL,
     );
     return { crossChecks: {}, outcome: 'parse-failed', written };
@@ -864,28 +961,23 @@ export const handleCertificadoAforroRateSyncAutoJob = async (
     return { crossChecks: {}, outcome: 'sanity-failed', written };
   }
 
-  const context = { cdeBaseRateBps, effectiveMonth };
+  const logContext = { announcementUrl, cdeBaseRateBps, effectiveMonth };
   const writeDerived = async (symbol: string, stage: string, source?: string) => {
     try {
       if (await writeRate(store, symbol, effectiveMonth, cdeBaseRateBps, source)) written.push(symbol);
     } catch (error) {
       Sentry.captureException(error, { tags: { job: JOB_NAME, series: symbol, stage } });
-      logger.warn({ ...context, error, symbol }, 'Certificado de Aforro rate upsert failed');
+      logger.warn({ ...logContext, error, symbol }, 'Certificado de Aforro rate upsert failed');
     }
   };
 
   // The rate written here is pure arithmetic on Série F's confirmed figure, so the PDF cross-check
   // gates the write only when it actively DISAGREES. A check that merely could not run withholds
   // nothing — see CrossCheckStatus.
-  const rateTableLinks = await findRateTableLinks(html, fetchImpl, { effectiveMonth });
+  const rateTableLinks = await findRateTableLinks(html, context.readRatesPage);
   const crossChecks: Partial<Record<CrossCheckedSeries, CrossCheckStatus>> = {};
   for (const series of CROSS_CHECKED_SERIES) {
-    const status = await runCrossCheck(rateTableLinks[series], series, targetMonth, cdeBaseRateTenthBps, context, {
-      convertPdfToImage,
-      extractPdfText,
-      fetch: fetchImpl,
-      ocr,
-    });
+    const status = await runCrossCheck(rateTableLinks[series], series, targetMonth, cdeBaseRateTenthBps, logContext, crossCheckDeps);
     crossChecks[series] = status;
     if (status === 'disagreed') continue;
 
@@ -898,4 +990,61 @@ export const handleCertificadoAforroRateSyncAutoJob = async (
   if (crossChecks.D !== 'disagreed') await writeDerived(SERIE_C_SYMBOL, 'upsert-derived-from-d', RATE_SOURCE_C_NO_OWN_CROSSCHECK);
 
   return { crossChecks, outcome: 'completed', written };
+}
+
+export const handleCertificadoAforroRateSyncAutoJob = async (
+  _job: Job<Record<string, never>>,
+  deps: CertificadoAforroRateSyncDeps = {},
+): Promise<CertificadoAforroRateSyncResult> => {
+  const now = deps.now?.() ?? new Date();
+  const currentMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const fetchImpl = deps.fetch ?? fetch;
+  const ocr =
+    deps.ocr ??
+    (async (input: { images: string[]; prompt: string }) => {
+      // Verified against production Azure: the vision deployment (AZURE_OPENAI_OCR_DEPLOYMENT,
+      // `gpt-5.4-nano`) accepts `json_schema` at `strict: true` and returns schema-conforming
+      // bodies. `completeJson` keeps that strictness: a non-strict schema would be a weaker
+      // guarantee on money-critical output.
+      //
+      // What is unreliable is the model's *reading*: it does not honour the prompt's
+      // "only rows matching desde <month>" filter and mixes in other quarters' rows. That is why
+      // this call is only a fall-back for an image-only PDF — see the docblock. It stays
+      // untested by CI (every test injects `deps.ocr`), which is acceptable only because the
+      // deterministic path above is the one that actually runs, and that one is covered against the
+      // real PDFs in `certificado-aforro-rate-table.test.ts`.
+      const { object } = await completeJson({
+        feature: 'ocr',
+        images: input.images.map((data) => ({ data, mediaType: 'image/png' })),
+        schema: RATE_TABLE_SCHEMA,
+        schemaName: 'certificado_aforro_rate_table',
+        user: input.prompt,
+      });
+      return { answer: JSON.stringify(object) };
+    });
+  const crossCheckDeps: CrossCheckDeps = {
+    convertPdfToImage: deps.convertPdfToImage ?? convertPDFToImage,
+    extractPdfText: deps.extractPdfText ?? extractPDFTextLayer,
+    fetch: fetchImpl,
+    ocr,
+  };
+  const store = deps.store ?? createRateSyncStore(sqlQuery(DI.em), () => now);
+
+  const months = await monthsToSync(store, currentMonth);
+  const { found, listingRead } = await findAnnouncementUrls(months.map(toEffectiveMonth), fetchImpl);
+  const readRatesPage = createRatesPageReader(fetchImpl);
+
+  const backfill: CertificadoAforroRateSyncResult['backfill'] = [];
+  let current: MonthSyncResult = { crossChecks: {}, outcome: 'not-published', written: [] };
+  for (const month of months) {
+    const effectiveMonth = toEffectiveMonth(month);
+    const result = await syncMonth(month, { listedUrl: found.get(effectiveMonth), listingRead, now, readRatesPage, store }, crossCheckDeps);
+    if (month === currentMonth) current = result;
+    else backfill.push({ effectiveMonth, ...result });
+  }
+  if (backfill.length > 0) {
+    logger.info({ backfill: backfill.map(({ effectiveMonth, outcome }) => ({ effectiveMonth, outcome })) }, 'Certificado de Aforro missing months synced');
+  }
+
+  return { ...current, backfill };
 };

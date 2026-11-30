@@ -211,6 +211,8 @@ describe('handleCertificadoAforroRateSyncAutoJob against the real August-2026 IG
       ocr: () => Promise.reject(new Error('vision path must not be reached')),
       store: {
         findFinancialAssetKey: (symbol) => Promise.resolve(ASSET_KEYS[symbol]),
+        // Every earlier month already synced: this test is about August alone.
+        findSyncedMonths: () => Promise.resolve(['2025-08-01', '2025-09-01', '2025-10-01', '2025-11-01', '2025-12-01', '2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01', '2026-07-01']),
         upsertRatePeriod: upsert,
       },
     });
