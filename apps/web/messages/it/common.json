@@ -3264,7 +3264,7 @@
     "link-searching": "Ricerca delle transazioni…",
     "link-load-failed": "Impossibile caricare le transazioni.",
     "link-empty": "Nessun addebito contabilizzato su questa carta corrisponde a questa rata.",
-    "link-empty-hint": "Mostrare altri importi per vedere tutte le transazioni di questo periodo.",
+    "link-empty-hint": "Mostrare altri importi per rimuovere il filtro dell’importo.",
     "link-amount-more": "{amount} in più rispetto alla rata",
     "link-amount-less": "{amount} in meno rispetto alla rata",
     "link-candidates": "Transazioni possibili",

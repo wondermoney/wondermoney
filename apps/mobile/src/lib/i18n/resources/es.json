@@ -5532,7 +5532,7 @@
       "searching": "Buscando transacciones…",
       "loadFailed": "No se pudieron cargar las transacciones.",
       "empty": "Ningún cargo registrado en esta tarjeta coincide con esta cuota.",
-      "emptyHint": "Mostrar otros importes para ver todas las transacciones de este período.",
+      "emptyHint": "Mostrar otros importes para quitar el filtro de importe.",
       "more": "{{amount}} más que la cuota",
       "less": "{{amount}} menos que la cuota",
       "confirm": "Vincular",

@@ -3264,7 +3264,7 @@
     "link-searching": "Buscando transacciones…",
     "link-load-failed": "No se pudieron cargar las transacciones.",
     "link-empty": "Ningún cargo registrado en esta tarjeta coincide con esta cuota.",
-    "link-empty-hint": "Mostrar otros importes para ver todas las transacciones de este período.",
+    "link-empty-hint": "Mostrar otros importes para quitar el filtro de importe.",
     "link-amount-more": "{amount} más que la cuota",
     "link-amount-less": "{amount} menos que la cuota",
     "link-candidates": "Transacciones posibles",

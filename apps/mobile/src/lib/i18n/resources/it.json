@@ -5532,7 +5532,7 @@
       "searching": "Ricerca delle transazioni…",
       "loadFailed": "Impossibile caricare le transazioni.",
       "empty": "Nessun addebito contabilizzato su questa carta corrisponde a questa rata.",
-      "emptyHint": "Mostrare altri importi per vedere tutte le transazioni di questo periodo.",
+      "emptyHint": "Mostrare altri importi per rimuovere il filtro dell’importo.",
       "more": "{{amount}} in più della rata",
       "less": "{{amount}} in meno della rata",
       "confirm": "Collega",

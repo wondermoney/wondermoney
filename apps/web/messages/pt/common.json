@@ -3264,7 +3264,7 @@
     "link-searching": "A procurar transações…",
     "link-load-failed": "Não foi possível carregar as transações.",
     "link-empty": "Nenhuma despesa lançada neste cartão corresponde a esta prestação.",
-    "link-empty-hint": "Mostrar outros montantes para ver todas as transações deste período.",
+    "link-empty-hint": "Mostrar outros montantes para remover o filtro de montante.",
     "link-amount-more": "Mais {amount} do que a prestação",
     "link-amount-less": "Menos {amount} do que a prestação",
     "link-candidates": "Transações possíveis",

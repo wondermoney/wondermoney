@@ -5532,7 +5532,7 @@
       "searching": "Looking for transactions…",
       "loadFailed": "Could not load the transactions.",
       "empty": "No posted charge on this card fits this installment.",
-      "emptyHint": "Show other amounts to see every transaction in this period.",
+      "emptyHint": "Show other amounts to remove the amount filter.",
       "more": "{{amount}} more than the installment",
       "less": "{{amount}} less than the installment",
       "confirm": "Link",

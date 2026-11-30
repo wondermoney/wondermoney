@@ -3264,7 +3264,7 @@
     "link-searching": "Looking for transactions…",
     "link-load-failed": "The transactions could not be loaded.",
     "link-empty": "No posted charge on this card fits this installment.",
-    "link-empty-hint": "Show other amounts to see every transaction in this period.",
+    "link-empty-hint": "Show other amounts to remove the amount filter.",
     "link-amount-more": "{amount} more than the installment",
     "link-amount-less": "{amount} less than the installment",
     "link-candidates": "Candidate transactions",
