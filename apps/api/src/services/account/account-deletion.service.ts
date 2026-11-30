@@ -12,6 +12,7 @@ import { PushNotificationClaim } from '@entity/PushNotificationClaim';
 import { SentEmail } from '@entity/SentEmail';
 import { SignInDevice } from '@entity/SignInDevice';
 import type { AccountDeletedConfirmationInput, RenderedEmailOutcome } from '@service/email/email';
+import { isEmailConfigured } from '@service/email/email-transport';
 import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
 import logger from '@utils/logger';
 
@@ -43,7 +44,6 @@ type AccountDeletedEmailSender = (data: AccountDeletedEmailData) => Promise<unkn
 /** The facts the person's confirmation is sent with, captured inside the deletion before it anonymises them. */
 export type AccountDeletedConfirmation = AccountDeletedConfirmationInput;
 
-/** The account row as the deletion locks it, before changing anything. */
 interface Deps {
   adminEmail?: AccountDeletedEmailSender;
   authAdmin?: { deleteUser: (userId: string) => Promise<void> };
@@ -52,6 +52,7 @@ interface Deps {
   sentry?: { captureException: (error: unknown) => void };
 }
 
+/** The account row as the deletion locks it, before changing anything. */
 interface LockedAccount {
   accountType: AppuserAccountType;
   deletedAt: Date | null;
@@ -84,9 +85,10 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
 
   const externalUserId = appuser.externalUserId;
   const originalEmailAddress = appuser.emailAddress;
-  // The person's confirmation comes only from the deletion that finds the account live: a second
-  // request for the same deletion waits on the row lock, then finds it deleted and sends nothing.
-  const confirmation = await DI.em.transactional(async (txEm: EntityManager) => {
+  // Only the deletion that finds the account live deletes it: a second request for the same deletion
+  // waits on the row lock, then finds it deleted and changes and sends nothing, so the deletion time
+  // (and the 30-day erasure that counts from it) stays the first one's.
+  const outcome = await DI.em.transactional(async (txEm: EntityManager): Promise<{ alreadyDeleted: false; confirmation?: AccountDeletedConfirmation } | { alreadyDeleted: true }> => {
     // On the transaction's own connection: anywhere else the row lock ends before the deletion starts.
     const locked = await txEm.getConnection().execute<LockedAccount>(
       `select "account_type" as "accountType", "deleted_at" as "deletedAt", "email_address" as "emailAddress",
@@ -96,7 +98,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
       'get',
       txEm.getTransactionContext(),
     ) as LockedAccount | undefined;
-    const lockedConfirmation = confirmationFor(appuser.appuserKey, locked, now);
+    if (locked?.deletedAt) return { alreadyDeleted: true };
+    const toConfirm = confirmationFor(appuser.appuserKey, locked, now);
     const tenantMemberships = await txEm.find(AppuserTenant, { appuserKey: appuser });
     const foundRequisitions = await txEm.find(NordigenRequisition, { appuserKey: appuser });
     const foundAssistantConsents = await txEm.find(AssistantConsent, { appuserKey: appuser });
@@ -164,8 +167,10 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     }
 
     await txEm.flush();
-    return lockedConfirmation;
+    return { alreadyDeleted: false, ...(toConfirm ? { confirmation: toConfirm } : {}) };
   });
+  if (outcome.alreadyDeleted) return;
+  const { confirmation } = outcome;
 
   if (externalUserId) {
     await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);
@@ -182,26 +187,12 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
       'Failed to send account deleted admin email',
       sentry,
     ),
-    confirmation
+    confirmation && confirmationDeliverable(confirmation)
       ? bestEffort(() => sendConfirmation(confirmationEmail, confirmation), 'Failed to send the account deletion confirmation email', sentry)
       : undefined,
   ]);
 }
 
-/**
- * The confirmation a deletion sends, from the account as it was locked: none for an account already
- * deleted (this is a repeat of that deletion) or for the demo account, or without an address.
- */
-function confirmationFor(appuserKey: number, locked: LockedAccount | undefined, deletedAt: Date): AccountDeletedConfirmation | undefined {
-  if (!locked || locked.deletedAt || locked.accountType === AppuserAccountType.DEMO || !locked.emailAddress) return undefined;
-  const firstName = locked.firstName?.trim();
-  return { appuserKey, deletedAt, emailAddress: locked.emailAddress, ...(firstName ? { firstName } : {}), language: locked.language };
-}
-
-/**
- * Sends the confirmation once the deletion is saved. It is never retried: a refusal is thrown to be
- * reported, and a send whose outcome is unknown is only logged, as it may have gone out.
- */
 async function bestEffort(fn: () => Promise<unknown> | void, errorLabel: string, sentry: { captureException: (error: unknown) => void }) {
   try {
     await fn();
@@ -211,6 +202,31 @@ async function bestEffort(fn: () => Promise<unknown> | void, errorLabel: string,
   }
 }
 
+/**
+ * Whether the confirmation goes out at all: only through a real email provider. The `log` driver
+ * would write the deleted address into the API log, so without a provider it is neither rendered
+ * nor sent.
+ */
+function confirmationDeliverable(confirmation: AccountDeletedConfirmation): boolean {
+  if (isEmailConfigured()) return true;
+  logger.info({ appuserKey: confirmation.appuserKey }, 'Account deletion confirmation not sent: no email provider is configured');
+  return false;
+}
+
+/**
+ * The confirmation a deletion sends, from the account as it was locked: none for the demo account,
+ * or without an address.
+ */
+function confirmationFor(appuserKey: number, locked: LockedAccount | undefined, deletedAt: Date): AccountDeletedConfirmation | undefined {
+  if (!locked || locked.accountType === AppuserAccountType.DEMO || !locked.emailAddress) return undefined;
+  const firstName = locked.firstName?.trim();
+  return { appuserKey, deletedAt, emailAddress: locked.emailAddress, ...(firstName ? { firstName } : {}), language: locked.language };
+}
+
+/**
+ * Sends the confirmation once the deletion is saved. It is never retried: a refusal is thrown to be
+ * reported, and a send whose outcome is unknown is only logged, as it may have gone out.
+ */
 async function sendConfirmation(send: NonNullable<Deps['confirmationEmail']>, confirmation: AccountDeletedConfirmation) {
   const outcome = await send(confirmation);
   if (outcome.type === 'rejected') throw new Error(`The email provider refused the account deletion confirmation (${outcome.errorCode ?? 'provider_rejected'})`);

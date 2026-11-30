@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
@@ -12,8 +12,8 @@ import { type AccountDeletedConfirmation, deleteWonderMoneyAccount } from '../ac
 
 /*
  * The person whose account is deleted gets one email confirming it, at the address and in the
- * language the account had: sent after the deletion is saved, never for the demo account, and never
- * at the cost of the deletion itself.
+ * language the account had: sent after the deletion is saved, through a real email provider only,
+ * never for the demo account, and never at the cost of the deletion itself.
  */
 
 interface StoredAccount {
@@ -36,12 +36,14 @@ async function storedAccount(db: TestDatabase, appuserKey: number): Promise<Stor
 async function deleteAccount(
   appuser: Appuser,
   confirmation: (data: AccountDeletedConfirmation) => Promise<RenderedEmailOutcome> | RenderedEmailOutcome,
-  sentry = { captureException: vi.fn() },
+  options: { adminEmail?: () => void; now?: Date } = {},
 ) {
+  const sentry = { captureException: vi.fn() };
   await deleteWonderMoneyAccount(appuser, {
-    adminEmail: vi.fn(),
+    adminEmail: options.adminEmail ?? vi.fn(),
     authAdmin: { deleteUser: vi.fn() },
     confirmationEmail: async (data) => confirmation(data),
+    ...(options.now ? { now: options.now } : {}),
     sentry,
   });
   return sentry;
@@ -54,6 +56,9 @@ async function loadAppuser(appuserKey: number, em = DI.em) {
 
 describe('the email confirming an account deletion', () => {
   const db = useTestDatabase();
+  // A real provider; the default `log` driver sends nothing (see the test below).
+  beforeEach(() => vi.stubEnv('EMAIL_DRIVER', 'resend'));
+  afterEach(() => vi.unstubAllEnvs());
 
   it('goes once to the address and in the language the account had, after the deletion is saved', async () => {
     const em = db.em();
@@ -89,21 +94,52 @@ describe('the email confirming an account deletion', () => {
     expect((await storedAccount(db, household.appuser.appuserKey)).deletedAt).toBeNull();
   });
 
-  it('is sent once when the same deletion arrives twice', async () => {
+  it('is sent once when the same deletion arrives twice, and the repeat changes nothing', async () => {
     const household = await seedHousehold(db.em());
+    const { appuserKey } = household.appuser;
     // Two requests, each with its own entity manager, that both loaded the account before either
     // deleted it, as a double submit does.
     const [firstRequest, secondRequest] = [DI.em.fork(), DI.em.fork()];
-    const first = await loadAppuser(household.appuser.appuserKey, firstRequest);
-    const second = await loadAppuser(household.appuser.appuserKey, secondRequest);
+    const first = await loadAppuser(appuserKey, firstRequest);
+    const second = await loadAppuser(appuserKey, secondRequest);
     const send = vi.fn(() => accepted);
+    const teamAlert = vi.fn();
 
     DI.em = firstRequest;
-    await deleteAccount(first, send);
+    await deleteAccount(first, send, { adminEmail: teamAlert, now: new Date('2026-11-01T10:00:00.000Z') });
+    const deletedAt = (await storedAccount(db, appuserKey)).deletedAt;
     DI.em = secondRequest;
-    await deleteAccount(second, send);
+    await deleteAccount(second, send, { adminEmail: teamAlert, now: new Date('2026-11-02T10:00:00.000Z') });
 
     expect(send).toHaveBeenCalledTimes(1);
+    expect(teamAlert).toHaveBeenCalledTimes(1);
+    // The 30-day erasure counts from the first deletion, not from the repeat.
+    expect((await storedAccount(db, appuserKey)).deletedAt).toEqual(deletedAt);
+  });
+
+  it('is neither rendered nor sent without an email provider, so the log never gets the address', async () => {
+    vi.stubEnv('EMAIL_DRIVER', 'log');
+    const household = await seedHousehold(db.em());
+    const { appuserKey, emailAddress } = household.appuser;
+    const send = vi.fn(() => accepted);
+
+    await deleteAccount(await loadAppuser(appuserKey), send);
+
+    expect(send).not.toHaveBeenCalled();
+    expect((await storedAccount(db, appuserKey)).emailAddress).not.toBe(emailAddress);
+  });
+
+  it('goes to the owner alone when a household owner with a partner is deleted', async () => {
+    const household = await seedHousehold(db.em());
+    await addPartner(db.em(), household);
+    const recipients: string[] = [];
+
+    await deleteAccount(await loadAppuser(household.appuser.appuserKey), (data) => {
+      recipients.push(data.emailAddress);
+      return accepted;
+    });
+
+    expect(recipients).toEqual([household.appuser.emailAddress]);
   });
 
   it('is not sent for the demo account', async () => {

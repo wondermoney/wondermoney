@@ -13,9 +13,9 @@ Eliminámos a tua conta da WonderMoney, como pediste. Não é possível desfazer
 
 De imediato, apagámos os teus dados de início de sessão (email, palavra-passe, chaves de acesso e autenticação de dois fatores), retirámos o teu nome, email e número de telefone do perfil, desligámos os teus bancos e desativámos as tuas notificações.
 
-Se eras o dono de um agregado, ele foi fechado com a tua conta e os outros membros deixaram de ter acesso. Se fazias parte do agregado de outra pessoa, as contas e os movimentos que adicionaste ficam lá, sem nome nem email associados.
+Se eras o titular de um agregado, ele foi fechado com a tua conta e os outros membros deixaram de ter acesso. Se fazias parte do agregado de outra pessoa, as contas e as transações que adicionaste ficam lá, sem nome nem email associados.
 
-Daqui a 30 dias apagamos o resto de vez: tudo o que estava num agregado fechado (as contas, os movimentos, os orçamentos, os objetivos e as carteiras, e os ficheiros anexados) e o registo anonimizado da tua conta, exceto se um agregado de que fazias parte o mantiver junto dos movimentos que adicionaste.
+Daqui a 30 dias apagamos o resto de vez: tudo o que estava num agregado fechado (as contas, as transações, os orçamentos, os objetivos e as carteiras, e os ficheiros anexados) e o registo anonimizado da tua conta, exceto se um agregado de que fazias parte o mantiver junto das transações que adicionaste.
 
 Tens dúvidas sobre os teus dados? Responde a este email e ajudamos-te.
 
@@ -67,9 +67,9 @@ Hemos eliminado tu cuenta de WonderMoney, como pediste. No se puede deshacer.
 
 De inmediato, borramos tus datos de inicio de sesión (correo electrónico, contraseña, llaves de acceso y autenticación en dos pasos), quitamos tu nombre, correo y número de teléfono del perfil, desconectamos tus bancos y desactivamos tus notificaciones.
 
-Si eras el propietario de un hogar, se cerró con tu cuenta y sus otros miembros ya no tienen acceso. Si formabas parte del hogar de otra persona, las cuentas y los movimientos que añadiste se quedan en él, sin nombre ni correo asociados.
+Si eras el titular de un hogar, se cerró con tu cuenta y sus otros miembros ya no tienen acceso. Si formabas parte del hogar de otra persona, las cuentas y las transacciones que añadiste se quedan en él, sin nombre ni correo asociados.
 
-Dentro de 30 días borramos el resto para siempre: todo lo que había en un hogar cerrado (sus cuentas, movimientos, presupuestos, objetivos y carteras, y los archivos adjuntos) y el registro anonimizado de tu cuenta, salvo que un hogar del que formabas parte lo conserve junto a los movimientos que añadiste.
+Dentro de 30 días borramos el resto para siempre: todo lo que había en un hogar cerrado (sus cuentas, transacciones, presupuestos, objetivos y carteras, y los archivos adjuntos) y el registro anonimizado de tu cuenta, salvo que un hogar del que formabas parte lo conserve junto a las transacciones que añadiste.
 
 ¿Tienes dudas sobre tus datos? Responde a este correo y te ayudamos.
 
