@@ -22,6 +22,7 @@ import { storageKeyFromUrl } from './row-erasure';
  * | `enableBankingKeys` | a retired Enable Banking key | it was removed, or its account deleted, and its last connection ended |
  * | `assistantAuditLog` | assistant and MCP audit log rows | they were written |
  * | `sentEmails` | sent email records | the last send attempt |
+ * | `signInDevices` | the kinds of device an account signed in from | the device was last seen |
  * | `pushClaims` | push notification dedupe rows | they were written |
  * | `bankSyncAlerts` | bank sync alert deliveries | the delivery last changed |
  * | `creditCardReminders` | payment-due reminder deliveries | the delivery last changed |
@@ -98,6 +99,7 @@ export async function runRetentionPurge(input: RetentionPurgeInput): Promise<Ret
     ['enableBankingKeys', () => purgeRetiredEnableBankingKeys(em, now, limits)],
     ['assistantAuditLog', () => purgeAssistantAuditLog(em, now, limits)],
     ['sentEmails', () => purgeSentEmails(em, now, limits)],
+    ['signInDevices', () => purgeSignInDevices(em, now, limits)],
     ['pushClaims', () => purgePushNotificationClaims(em, now, limits)],
     ['bankSyncAlerts', () => purgeBankSyncAlertDeliveries(em, now)],
     ['creditCardReminders', () => purgeCreditCardReminderDeliveries(em, now, limits)],
@@ -176,6 +178,15 @@ const crossingMonthOver = (column: string) => `coalesce(
  */
 export function purgeSentEmails(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
   return deleteInBatches(em, 'sent_email', 'sent_email_key', `t.updated_at < ? and ${crossingMonthOver('email_type')}`, [retentionCutoff(now), now], limits);
+}
+
+/**
+ * The kinds of device an account signed in from (`sign_in_device`), 30 days after one was last
+ * seen (a sign-in or a session refresh). A device that comes back after that counts as new, and
+ * its sign-in is emailed about again.
+ */
+export function purgeSignInDevices(em: EntityManager, now: Date, limits: Limits = defaultLimits()): Promise<BatchedDelete> {
+  return deleteInBatches(em, 'sign_in_device', 'sign_in_device_key', 't.last_seen_at < ?', [retentionCutoff(now)], limits);
 }
 
 /** The push side of the same dedupe (`push_notification_claim`): the same rule as {@link purgeSentEmails}. */

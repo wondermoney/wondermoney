@@ -50,9 +50,22 @@ Alguns emails são sobre a tua própria conta, por isso nenhuma categoria nem o 
 - o email de reposição da palavra-passe;
 - o email que avisa que a exportação de dados que pediste está pronta;
 - o aviso de que um dos teus tokens de API expira dentro de uma semana;
-- um convite para um agregado, enviado para o endereço que convidas.
+- um convite para um agregado, enviado para o endereço que convidas;
+- os emails de segurança abaixo.
 
 Cada um diz no fim porque o recebeste.
+
+### Emails de segurança
+
+Recebes um email quando algo muda na forma de iniciar sessão na tua conta:
+
+- **Novo início de sessão**: foi iniciada sessão na tua conta num dispositivo onde não era usada há mais de 30 dias. Um dispositivo é aqui um tipo de navegador num sistema, como o Firefox no Windows, ou a aplicação móvel no iOS ou no Android, por isso uma atualização do navegador não é um dispositivo novo. O início de sessão que cria a tua conta não envia nenhum. Quando este email foi introduzido, os dispositivos onde tinhas iniciado sessão nos 30 dias anteriores passaram a contar como conhecidos; se não havia nenhum, contou o primeiro onde iniciaste sessão a seguir. Cada dispositivo envia no máximo um, e só volta a enviar depois de 30 dias sem ser usado. Um início de sessão num navegador ou aplicação que não diz o que é envia sempre um;
+- **Palavra-passe alterada**: a tua palavra-passe foi alterada nas definições ou reposta na página de início de sessão;
+- **Palavra-passe adicionada**: uma conta que só iniciava sessão com Google, Apple ou início de sessão único passou a ter uma palavra-passe através de uma reposição;
+- **Autenticação de dois fatores ativada** ou **desativada**;
+- **Chave de acesso adicionada** ou **removida**.
+
+Cada um diz quando aconteceu, ao minuto em UTC, e o tipo de dispositivo, tanto quanto o navegador o indica. Nunca contém a tua palavra-passe, um código, uma ligação para iniciar sessão nem o teu endereço IP. Se não foste tu, repõe já a tua palavra-passe na página de início de sessão e depois abre **Definições** e escolhe **Segurança** (na aplicação móvel, **Mais > Definições > Segurança**) para terminar a sessão nos dispositivos que não reconheces e verificar a autenticação de dois fatores e as chaves de acesso. O botão do email abre essa página. Se o servidor tiver uma caixa de suporte, podes responder ao email para pedir ajuda. A conta de demonstração não recebe emails de segurança.
 
 ## Onde encontrar
 

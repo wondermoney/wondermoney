@@ -17,6 +17,7 @@ import { PortfolioImportRow } from '@entity/PortfolioImportRow';
 import { PortfolioImportSession, PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
 import { SentEmail } from '@entity/SentEmail';
+import { SignInDevice } from '@entity/SignInDevice';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 
@@ -30,6 +31,7 @@ import {
   purgeReceiptScans,
   purgeRetiredEnableBankingKeys,
   purgeSentEmails,
+  purgeSignInDevices,
   runRetentionPurge,
 } from '../retention-purge.service';
 import type { RetentionStorage } from '../retention-storage';
@@ -344,6 +346,26 @@ describe('the daily retention purge', () => {
       expect(await remaining('portfolio_import_session', 'portfolio_import_session_key')).toEqual(new Set([sharedYoung]));
       expect(await query('select 1 from portfolio_import_row where portfolio_import_session_key in (?, ?)', [old, sharedOld])).toHaveLength(0);
       expect(files.deleted).toEqual(['portfolios/old.csv']);
+    });
+  });
+
+  describe('sign-in devices', () => {
+    async function seen(household: Household, device: string, at: Date) {
+      const em = db.em();
+      const row = em.create(SignInDevice, { appuserKey: household.appuser, device, lastSeenAt: at }, { partial: true });
+      await em.flush();
+      return row.signInDeviceKey;
+    }
+
+    it('forgets a device 30 days after it was last seen, in every household', async () => {
+      const ours = await seedHousehold(db.em());
+      const theirs = await seedHousehold(db.em());
+      await seen(ours, 'browser:firefox:windows', daysAgo(31));
+      await seen(theirs, 'app:ios', daysAgo(45));
+      const young = await seen(ours, 'app:android', daysAgo(29));
+
+      expect(await purgeSignInDevices(db.em(), now)).toEqual({ deleted: 2, more: false });
+      expect(await remaining('sign_in_device', 'sign_in_device_key')).toEqual(new Set([young]));
     });
   });
 

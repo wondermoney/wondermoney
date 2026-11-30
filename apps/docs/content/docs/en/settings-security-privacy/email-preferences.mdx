@@ -50,9 +50,22 @@ Some emails are about your account itself, so no category or master switch stops
 - the password reset email;
 - the email saying the data export you asked for is ready;
 - the warning that one of your API tokens expires in a week;
-- a household invitation, sent to the address you invite.
+- a household invitation, sent to the address you invite;
+- the security emails below.
 
 Each says at the bottom why you got it.
+
+### Security emails
+
+You get an email when something changes how your account is signed in to:
+
+- **New sign-in**: your account was signed in to from a device it hasn't been used on in the last 30 days. A device here is a kind of browser on a system, such as Firefox on Windows, or the mobile app on iOS or Android, so a browser update is not a new device. The sign-in that creates your account sends none. When this email was introduced, the devices you had signed in on in the previous 30 days counted as known; if there were none, the first device you then signed in on did. Each device sends at most one, and only another one after 30 days without using it. A sign-in from a browser or app that doesn't say what it is always sends one;
+- **Password changed**: your password was changed in the settings or reset from the sign-in page;
+- **Password added**: an account that signed in only with Google, Apple or single sign-on got a password through a reset;
+- **Two-factor authentication turned on** or **turned off**;
+- **Passkey added** or **removed**.
+
+Each says when it happened, to the minute in UTC, and the kind of device, as far as the browser tells. It never contains your password, a code, a sign-in link or your IP address. If it wasn't you, reset your password from the sign-in page straight away, then open **Settings** and choose **Security** (in the mobile app, **More > Settings > Security**) to sign out of the devices you don't recognise and check your two-factor authentication and passkeys. The email's button opens that page. If the server has a support inbox, you can reply to the email for help. The demo account gets no security emails.
 
 ## Where to find it
 

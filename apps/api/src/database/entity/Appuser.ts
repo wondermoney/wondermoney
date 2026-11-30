@@ -120,4 +120,13 @@ export class Appuser extends Base {
 
   @Property()
   recordActive = true;
+
+  /**
+   * When the account's sign-in devices (`SignInDevice`) were first recorded: from then on a sign-in
+   * from a device it has no record of is emailed about, even after the retention purge has removed
+   * every device of an account left unused (`services/auth/sign-in-device.service.ts`). Null until
+   * its first sign-in after the security emails were released.
+   */
+  @Property({ columnType: 'timestamptz', nullable: true })
+  signInDevicesBaselinedAt?: Date | null;
 }
