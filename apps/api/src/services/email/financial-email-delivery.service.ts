@@ -21,6 +21,7 @@ export type FinancialDeliveryResult =
 
 class ReservationConflict extends Error {}
 
+/** Raw SQL in a transaction must use its connection, so row locks protect the state changes. */
 export class FinancialEmailReservationService {
   constructor(private readonly em: EntityManager) {}
 
@@ -109,12 +110,15 @@ export class FinancialEmailReservationService {
          and "status" = 'sending' and "provider_request_started_at" is null for update`,
         [appuserKey, deliveryKey],
         'get',
+        tx.getTransactionContext(),
       );
       if (!(envelopeResult as undefined | { status: string })) return false;
       const claims = await tx.getConnection().execute<{ providerRequestStartedAt: Date | null; status: string }[]>(
         `select "status", "provider_request_started_at" as "providerRequestStartedAt"
          from "sent_email" where "appuser_appuser_key" = ? and "metadata"->>'ownerDeliveryKey' = ? for update`,
         [appuserKey, deliveryKey],
+        'all',
+        tx.getTransactionContext(),
       );
       if (claims.some((claim) => claim.status !== 'sending' || claim.providerRequestStartedAt != null)) return false;
       await tx.getConnection().execute(
@@ -122,6 +126,8 @@ export class FinancialEmailReservationService {
          where "appuser_appuser_key" = ? and ("email_type" = ? or "metadata"->>'ownerDeliveryKey' = ?)
            and "status" = 'sending'`,
         [startedAt, startedAt, appuserKey, deliveryKey, deliveryKey],
+        'all',
+        tx.getTransactionContext(),
       );
       return true;
     });
@@ -145,6 +151,8 @@ export class FinancialEmailReservationService {
           await tx.getConnection().execute(
             'delete from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? and "status" = ? and "provider_request_started_at" is null',
             [input.appuserKey, deliveryKey, 'sending'],
+            'all',
+            tx.getTransactionContext(),
           );
           return { reason: 'no_new_claims', result: 'suppressed' } as const;
         }
@@ -177,6 +185,7 @@ export class FinancialEmailReservationService {
           'select "attempt_count" as "attemptCount" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? for update',
           [appuserKey, deliveryKey],
           'get',
+          tx.getTransactionContext(),
         );
         retryLimitExhausted = ((attemptResult as undefined | { attemptCount: number })?.attemptCount ?? 3) >= 3;
       }
@@ -192,12 +201,16 @@ export class FinancialEmailReservationService {
                 "metadata" = case when ?::text = 'sent' then jsonb_build_object('deliveryKey', "email_type") else "metadata" end, "updated_at" = now()
          where "appuser_appuser_key" = ? and "email_type" = ?`,
         [transition.status, transition.providerOutcome, outcome.type === 'accepted' ? JSON.stringify(outcome.providerMessageIds) : null, transition.retryable, transition.terminalReason, transition.status, appuserKey, deliveryKey],
+        'all',
+        tx.getTransactionContext(),
       );
       await tx.getConnection().execute(
         `update "sent_email" set "status" = ?, "provider_outcome" = ?, "provider_message_ids" = null, "retryable" = ?, "terminal_reason" = ?,
                 "metadata" = case when ?::text = 'sent' then jsonb_build_object('ownerDeliveryKey', ?::text) else "metadata" end, "updated_at" = now()
          where "appuser_appuser_key" = ? and "metadata"->>'ownerDeliveryKey' = ?`,
         [transition.status, transition.providerOutcome, transition.retryable, transition.terminalReason, transition.status, deliveryKey, appuserKey, deliveryKey],
+        'all',
+        tx.getTransactionContext(),
       );
       return { result: transition.result };
     });
@@ -233,6 +246,7 @@ async function acquireSentEmail(
     'select "status", "retryable", "metadata", "attempt_count" as "attemptCount", "provider_request_started_at" as "providerRequestStartedAt", "updated_at" as "updatedAt" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? for update',
     [appuserKey, emailType],
     'get',
+    em.getTransactionContext(),
   );
   const existing = existingResult as undefined | { attemptCount: number; metadata: null | Record<string, unknown>; providerRequestStartedAt: Date | null; retryable: boolean | null; status: string; updatedAt: Date };
   if (!existing) return { acquired: false };
@@ -245,12 +259,16 @@ async function acquireSentEmail(
     await em.getConnection().execute(
       'update "sent_email" set "retryable" = false, "terminal_reason" = ?, "updated_at" = now() where "appuser_appuser_key" = ? and "email_type" = ?',
       ['crossing_claim_taken_over', appuserKey, formerOwner],
+      'all',
+      em.getTransactionContext(),
     );
   }
   const nextMetadata = newOwnerDeliveryKey ? metadata : (existing.metadata ?? metadata);
   await em.getConnection().execute(
     'update "sent_email" set "status" = ?, "retryable" = null, "terminal_reason" = null, "attempt_count" = "attempt_count" + 1, "metadata" = ?::jsonb, "provider_request_started_at" = null, "provider_outcome" = null, "updated_at" = now() where "appuser_appuser_key" = ? and "email_type" = ?',
     ['sending', JSON.stringify(nextMetadata), appuserKey, emailType],
+    'all',
+    em.getTransactionContext(),
   );
   return { acquired: true, snapshot: nextMetadata };
 }
@@ -262,6 +280,7 @@ async function insertSentEmail(em: EntityManager, appuserKey: number, emailType:
      on conflict ("appuser_appuser_key", "email_type") do nothing returning "sent_email_key" as "sentEmailKey"`,
     [appuserKey, emailType, JSON.stringify(metadata)],
     'get',
+    em.getTransactionContext(),
   );
   return result as undefined | { sentEmailKey: number };
 }
