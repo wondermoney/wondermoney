@@ -1,3 +1,5 @@
+import type { ZodError } from 'zod'
+
 import { captureError } from '@/lib/telemetry/error-reporting'
 
 import type {
@@ -11,6 +13,7 @@ import {
   type SessionOperationLease,
   type SessionOperationScope,
 } from '../auth/session-operation-scope'
+import { describeContractDrift, type ContractDrift } from './contract-drift'
 import { ApiError } from './errors'
 import type { WriteDispatchState } from './errors'
 import {
@@ -122,20 +125,32 @@ const responseBodyForSchema = (
  * account names and balances into Sentry. Per the ADR that is a source-level
  * problem, not something `beforeSend` should be asked to rescue — so the unsafe
  * error simply never becomes the captured one.
+ *
+ * What it does carry is where the drift is: the route template and the schema paths of the
+ * failing fields (`contract-drift.ts`), built from the endpoint's path literals and its schema's
+ * field names, never from the response, so the report names the endpoint without a value.
  */
 const parseSuccess = <Value>(
   endpoint: ReadEndpoint<Value> | WriteEndpoint<Value>,
   response: HttpResponse,
 ): Value => {
+  let schemaError: ZodError | undefined
   try {
     const parsed = endpoint.schema.safeParse(responseBodyForSchema(endpoint.method, response))
-    if (!parsed.success) throw new ApiError('invalid-response')
-    return parsed.data
+    if (parsed.success) return parsed.data
+    schemaError = parsed.error
   } catch {
-    const contractDrift = new ApiError('invalid-response')
-    captureError(contractDrift)
-    throw contractDrift
+    // The schema threw (a transform): only the route is known.
   }
+  let contractDrift: ContractDrift | undefined
+  try {
+    contractDrift = describeContractDrift(endpoint, schemaError)
+  } catch {
+    contractDrift = undefined
+  }
+  const error = new ApiError('invalid-response', undefined, contractDrift ? { contractDrift } : undefined)
+  captureError(error)
+  throw error
 }
 
 /** Longest 400 message kept for a `keepsBadRequestMessage` endpoint; anything longer is dropped. */
