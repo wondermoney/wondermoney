@@ -39,6 +39,18 @@ mismatch remains accepted on the same terms as the original approval.
 together: they point at the same project for a reason, and a mismatch uploads source maps to one
 project while events land in another, costing symbolication silently.
 
+**Record (2026-11-29, #808), maintainer decision on 2026-11-29: crash reports stay on by default,
+and the person can turn them off.** Settings › Privacy › **Crash reports** is saved on the account
+(`crashReportsEnabled` on `/v1/user/me/service-analytics`, the column
+`appuser.crash_reports_objected_at`), so it follows the person to the web app, and copied to the
+device (SecureStore key `wondermoney.crash-reports`, `on` or `off`, unset meaning on;
+`src/lib/telemetry/telemetry-preference.ts`). The root layout reads the device's copy before
+anything else: off means `Sentry.init` is never called that launch, with the same consequences
+as an unapproved environment (no native SDK, no global handlers, no envelope cache). Turning it
+off while the app runs calls `Sentry.close()` and makes `captureError` a no-op; turning it back on
+calls `Sentry.init` again (`setErrorReportingEnabled` in `error-reporting.ts`). What an event may
+carry is unchanged.
+
 ## Why this exists
 
 Same standing blocker as PostHog: no mobile telemetry ADR has ever existed, and the Sentry work's own

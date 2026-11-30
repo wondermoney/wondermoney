@@ -7,6 +7,7 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 import {
   ANALYTICS_CONSENT_KEY,
   setAnalyticsConsent,
+  setGoogleTagsConsent,
 } from "@/lib/analytics/consent";
 
 import { AnalyticsInit } from "./AnalyticsInit";
@@ -21,12 +22,17 @@ const mocked = vi.hoisted(() => ({
     stopSessionRecording: vi.fn(),
     opt_in_capturing: vi.fn(),
     opt_out_capturing: vi.fn(),
+    reset: vi.fn(),
   },
 }));
 
 vi.mock("@/lib/utils/env", () => ({ env: mocked.env }));
 vi.mock("posthog-js", () => ({ default: mocked.posthog }));
 vi.mock("@/lib/auth/user-context", () => ({ useUser: () => null }));
+const hold = vi.hoisted(() => ({ analytics: false }));
+vi.mock("@/lib/analytics/telemetry-hold", () => ({
+  useTelemetryHold: () => ({ analytics: hold.analytics, crashReports: false, demo: false }),
+}));
 
 const trackerScripts = () =>
   [...document.querySelectorAll("script")].filter((script) =>
@@ -39,18 +45,19 @@ beforeEach(() => {
   mocked.posthog.startSessionRecording.mockReset();
   mocked.posthog.identify.mockClear();
   mocked.posthog.opt_out_capturing.mockClear();
+  mocked.posthog.reset.mockClear();
   mocked.posthog.__loaded = false;
+  hold.analytics = false;
   window.localStorage.clear();
 });
 
-test("explicit opt-in starts usage analytics without replay or person properties, and withdrawal blocks events", () => {
+test("a first session starts usage analytics with no prompt, without replay or person properties, and turning them off blocks events", () => {
   mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
   mocked.env.NEXT_PUBLIC_GTM_ID = "GTM-TEST123";
   mocked.posthog.init.mockImplementation(() => {
     mocked.posthog.__loaded = true;
   });
   render(<AnalyticsInit />);
-  act(() => setAnalyticsConsent("granted"));
 
   const options = mocked.posthog.init.mock.calls[0]?.[1];
   assert.equal(options.disable_session_recording, true);
@@ -58,7 +65,8 @@ test("explicit opt-in starts usage analytics without replay or person properties
   assert.equal(options.person_profiles, "identified_only");
   assert.equal(mocked.posthog.startSessionRecording.mock.calls.length, 0);
   assert.equal(mocked.posthog.identify.mock.calls.length, 0);
-  assert.equal(trackerScripts().length, 1);
+  // Google Tag Manager is not part of the default: it waits for its own switch.
+  assert.equal(trackerScripts().length, 0);
   const event = { event: "account_added", properties: {} };
   assert.equal(options.before_send(event), event);
   const leaky = {
@@ -89,10 +97,41 @@ test("explicit opt-in starts usage analytics without replay or person properties
   act(() => setAnalyticsConsent("denied"));
   assert.equal(options.before_send(event), null);
   assert.equal(mocked.posthog.opt_out_capturing.mock.calls.length, 1);
+  // The next events, if turned on again, start from a new random id.
+  assert.equal(mocked.posthog.reset.mock.calls.length, 1);
+});
+
+test("Google Tag Manager loads only once turned on, and goes with analytics", () => {
+  mocked.env.NEXT_PUBLIC_GTM_ID = "GTM-TEST123";
+  render(<AnalyticsInit />);
+  assert.equal(trackerScripts().length, 0);
+
+  act(() => setGoogleTagsConsent("granted"));
+  assert.equal(trackerScripts().length, 1);
+
+  act(() => setAnalyticsConsent("denied"));
   assert.equal(trackerScripts().length, 0);
 });
 
+test("waits, while it is held for a signed-in person's account, and starts once the account answers", () => {
+  mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
+  hold.analytics = true;
+  const view = render(<AnalyticsInit />);
+  assert.equal(mocked.posthog.init.mock.calls.length, 0);
+
+  hold.analytics = false;
+  view.rerender(<AnalyticsInit />);
+  assert.equal(mocked.posthog.init.mock.calls.length, 1);
+});
+
 test("a saved refusal survives a reload", () => {
+  mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
+  setAnalyticsConsent("denied");
+  render(<AnalyticsInit />);
+  assert.equal(mocked.posthog.init.mock.calls.length, 0);
+});
+
+test("a refusal given to the earlier opt-in prompt still holds", () => {
   mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
   window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "denied");
   render(<AnalyticsInit />);
@@ -125,7 +164,7 @@ test("a self-hosted instance with the default env loads no tracker", () => {
   assert.equal(mocked.posthog.init.mock.calls.length, 0);
 });
 
-test("a configured Google Tag Manager waits for consent", () => {
+test("a configured Google Tag Manager waits for its switch", () => {
   mocked.env.NEXT_PUBLIC_GTM_ID = "GTM-TEST123";
 
   render(<AnalyticsInit />);
@@ -135,11 +174,11 @@ test("a configured Google Tag Manager waits for consent", () => {
   assert.equal(mocked.posthog.init.mock.calls.length, 0);
 });
 
-test("a configured PostHog waits for consent", () => {
+test("a development build stays quiet with a key in .env.local", () => {
+  vi.stubEnv("NODE_ENV", "development");
   mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
 
   render(<AnalyticsInit />);
 
-  assert.deepEqual(trackerScripts(), []);
   assert.equal(mocked.posthog.init.mock.calls.length, 0);
 });

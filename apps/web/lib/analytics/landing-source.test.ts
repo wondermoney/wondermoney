@@ -21,7 +21,8 @@ describe("landing source on a signup", () => {
     assert.equal(getConsentedLandingSource(fromLandingTool), "toolMortgage");
   });
 
-  it("is never sent on the website's consent alone", () => {
+  it("is never sent with the app's analytics turned off, whatever the website's choice", () => {
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
     assert.equal(getConsentedLandingSource(fromLandingTool), undefined);
 
     window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "denied");
@@ -49,7 +50,8 @@ describe("referrer class on a signup", () => {
     assert.equal(getConsentedReferrerClass(fromChatGpt), "ai_assistant");
   });
 
-  it("is never sent on the website's consent alone", () => {
+  it("is never sent with the app's analytics turned off, whatever the website's choice", () => {
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
     assert.equal(getConsentedReferrerClass(fromChatGpt), undefined);
 
     window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "denied");
@@ -78,7 +80,8 @@ describe("website visitor id on a signup", () => {
     assert.equal(getConsentedLandingVisitorId(fromWebsite), visitorId);
   });
 
-  it("is never sent on the website's consent alone", () => {
+  it("is never sent with the app's analytics turned off, whatever the website's choice", () => {
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
     assert.equal(getConsentedLandingVisitorId(fromWebsite), undefined);
 
     window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "denied");

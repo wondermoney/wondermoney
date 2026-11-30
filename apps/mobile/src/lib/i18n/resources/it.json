@@ -5031,6 +5031,7 @@
     "sections": {
       "profile": "Profilo",
       "security": "Sicurezza",
+      "privacy": "Privacy",
       "household": "Famiglia",
       "connections": "Connessioni",
       "categories": "Categorie",
@@ -5051,13 +5052,17 @@
       "saveError": "Impossibile salvare. Riprova.",
       "loadError": "Impossibile caricare le tue preferenze."
     },
-    "serviceAnalytics": {
-      "heading": "Statistiche del servizio",
-      "description": "Conteggi che ci dicono se WonderMoney funziona e quali parti vengono usate.",
-      "label": "Condividi le statistiche del servizio",
-      "hint": "Il server registra un elenco breve e fisso di eventi sul tuo account, come l'accesso, l'aggiunta di un conto, un budget o un obiettivo, un'importazione o una connessione bancaria, associati a un identificativo casuale e mai con importi, nomi o altri contenuti. Disattivandole si fermano per tutte le app che usi e vengono rimossi gli eventi non ancora inviati. Anche gli eventi di utilizzo dell'app non sono più collegati al tuo account.",
+    "privacy": {
+      "heading": "Statistiche e segnalazioni di errori",
+      "description": "Sono entrambe attive per impostazione predefinita. La tua scelta viene salvata nel tuo account, quindi vale su tutti i dispositivi e nell'app web.",
+      "analyticsLabel": "Statistiche di utilizzo",
+      "analyticsHint": "Le schermate che apri e un breve elenco fisso di passaggi, come completare la configurazione iniziale o un'importazione, e gli eventi del server sul tuo account, come l'accesso o l'aggiunta di un budget. Quando hai effettuato l'accesso, sono collegati al tuo account tramite un identificatore casuale, mai la tua email o il tuo nome, e mai con importi, nomi o altri contenuti. Se le disattivi, smettono di essere inviate in tutte le app che usi e quelle non ancora inviate vengono eliminate.",
+      "crashReportsLabel": "Segnalazioni di errori",
+      "crashReportsHint": "Quando l'app si chiude in modo imprevisto o incontra un errore, invia a Sentry un rapporto tecnico: l'errore, il punto del codice in cui si è verificato e le versioni dell'app, del dispositivo e del sistema. Mai la tua email, importi o altri contenuti, e mai collegato al tuo account.",
+      "none": "L'app non invia statistiche né segnalazioni di errori mentre è connessa a questo server.",
       "saving": "Salvataggio…",
-      "saveError": "Impossibile salvare. Riprova."
+      "saveError": "Impossibile salvare. Riprova.",
+      "loadError": "Impossibile caricare le tue scelte. Potrai modificarle quando saranno caricate."
     },
     "appearance": {
       "heading": "Aspetto",

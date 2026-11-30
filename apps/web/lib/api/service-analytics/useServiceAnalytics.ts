@@ -3,12 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../api";
 
 /**
- * The person's choice about service analytics: the pseudonymous events the API records for every
- * user of a server that sends them (the privacy policy's "Service events"). `available` is false
- * on a server that records none, where there is nothing to switch.
+ * The person's analytics and crash report switches, kept on their account so they follow them to
+ * every browser and the mobile app. `enabled` is analytics: the pseudonymous service events the API
+ * records (the privacy policy's "Service events") and the apps' usage events. `available` is false
+ * on a server that records no service events.
  */
 export interface ServiceAnalytics {
   available: boolean;
+  /** The apps' crash reports (Sentry). Absent on an older server. */
+  crashReportsEnabled?: boolean;
   /**
    * The id the app identifies the person with in its own analytics (`lib/analytics/identity.ts`):
    * the account's, or null after an objection and for the demo account. Absent on an older server.
@@ -33,11 +36,15 @@ export function useServiceAnalytics(options: { enabled?: boolean } = {}) {
   });
 }
 
+export type ServiceAnalyticsUpdate =
+  | { crashReportsEnabled: boolean }
+  | { enabled: boolean };
+
 export function useUpdateServiceAnalytics() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (enabled: boolean) =>
-      (await api.put<ServiceAnalytics>(PATH, { enabled })).data,
+    mutationFn: async (update: ServiceAnalyticsUpdate) =>
+      (await api.put<ServiceAnalytics>(PATH, update)).data,
     scope: { id: "service-analytics" },
     onSuccess: (data) => {
       queryClient.setQueryData(serviceAnalyticsQueryKey, data);

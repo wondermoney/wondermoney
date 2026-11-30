@@ -2,11 +2,12 @@
  * Where a visitor came to the website from, as one coarse class: an AI assistant, a search
  * engine, a social network, no referrer at all (`direct`), or anything else (`other`).
  *
- * With the visitor's analytics consent, PostHog's own events carry the referring page and the
- * campaign (`utm_*`) parameters as they always have (`posthog.ts`). What this module adds is the
+ * While analytics is on (the default, until the visitor turns it off in the analytics settings),
+ * PostHog's own events carry the referring page and the campaign (`utm_*`) parameters as they
+ * always have (`posthog.ts`). What this module adds is the
  * class: the only thing the site's own code keeps in the browser (`sessionStorage`), and the only
  * thing put on the signup links (`landingSource.ts`) and so passed to the app, which sends it
- * with the signup only with its own opt-in too (`docs/landing-attribution.md`). The list is the analytics catalogue's
+ * with the signup only while its own analytics is on too (`docs/landing-attribution.md`). The list is the analytics catalogue's
  * `ANALYTICS_REFERRER_CLASSES` (`packages/shared/lib/analytics/catalogue.ts`); keep the two in step.
  */
 export const REFERRER_CLASSES = ["ai_assistant", "search", "social", "direct", "other"] as const;
@@ -17,7 +18,7 @@ export const REFERRER_CLASS_PARAM = "referrer_class";
 
 /**
  * The class of the visit's first page, for the pages after it, whose referrer is this site.
- * Written only with analytics consent, removed when it is withdrawn, gone with the tab.
+ * Written only while analytics is on, removed when it is turned off, gone with the tab.
  */
 export const REFERRER_CLASS_STORAGE_KEY = "wondermoney.referrer-class";
 
@@ -163,9 +164,9 @@ function sessionStore(win: Window | undefined): StorageLike | undefined {
 }
 
 /**
- * The visit's class, for a caller that already checked the visitor's analytics consent: this
- * page's own class, kept for the pages after it, or on a page reached from this site the one
- * kept from the visit's first page. Undefined when consent came after the first page.
+ * The visit's class, for a caller that already checked that analytics is on: this page's own
+ * class, kept for the pages after it, or on a page reached from this site the one kept from the
+ * visit's first page. Undefined when analytics was off on the first page.
  */
 export function consentedReferrerClass(
   doc: Document = document,
@@ -186,7 +187,7 @@ export function consentedReferrerClass(
   }
 }
 
-/** Removes the kept class: analytics consent was withdrawn or never given. */
+/** Removes the kept class: the visitor turned analytics off. */
 export function forgetReferrerClass(
   win: Window | undefined = typeof window === "undefined" ? undefined : window,
 ): void {

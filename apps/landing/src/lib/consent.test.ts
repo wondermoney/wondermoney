@@ -6,6 +6,7 @@ import {
   defaultConsentDecision,
   parseConsentDecision,
   readConsentDecision,
+  unavailableStorageDecision,
   writeConsentDecision,
 } from "./consent";
 import { readConsentPreviewState } from "./consentPreview";
@@ -26,7 +27,19 @@ function createMemoryStorage(): Storage {
 }
 
 describe("parseConsentDecision", () => {
-  it("treats malformed, unknown, and mismatched versions as denied", () => {
+  it("starts with analytics on and advertising off, before any choice", () => {
+    expect(parseConsentDecision(null).purposes).toEqual({ necessary: true, analytics: true, ads: false });
+    expect(readConsentDecision(createMemoryStorage()).purposes.analytics).toBe(true);
+  });
+
+  it("honours a stored refusal", () => {
+    const storage = createMemoryStorage();
+    writeConsentDecision(storage, createConsentDecision({ analytics: false, ads: false }));
+
+    expect(readConsentDecision(storage).purposes.analytics).toBe(false);
+  });
+
+  it("treats malformed, unknown, and mismatched versions as no choice made", () => {
     // Given
     const malformedStates = [
       "not-json",
@@ -84,7 +97,7 @@ describe("consent storage", () => {
     expect(storage.getItem(CONSENT_STORAGE_KEY)).toBe(JSON.stringify(restored));
   });
 
-  it("fails denied when durable storage cannot be read or written", () => {
+  it("turns everything off when durable storage cannot be read, and reports a failed write", () => {
     // Given
     const storage: Storage = {
       length: 0,
@@ -108,7 +121,8 @@ describe("consent storage", () => {
     const stored = writeConsentDecision(storage, permissive);
 
     // Then
-    expect(restored).toEqual(defaultConsentDecision());
+    expect(restored).toEqual(unavailableStorageDecision());
+    expect(restored.purposes.analytics).toBe(false);
     expect(stored).toBe(false);
   });
 });

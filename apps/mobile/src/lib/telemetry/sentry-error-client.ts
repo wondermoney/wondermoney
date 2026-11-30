@@ -71,6 +71,10 @@ export function createSentryErrorClient(
       // No second argument, ever — see the ADR's rule 4 and `error-reporting.ts`.
       Sentry.captureException(error)
     },
+    close: (): void => {
+      // The person turned crash reports off: the SDK stops and sends nothing more this launch.
+      void Sentry.close()
+    },
   })
 }
 

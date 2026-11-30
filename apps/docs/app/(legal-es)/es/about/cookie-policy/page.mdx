@@ -18,9 +18,11 @@ Las cookies son pequeños archivos de texto que un sitio web coloca en su dispos
 
 ## 2. Sus Opciones
 
-La primera vez que visita `wonder.money`, un aviso de consentimiento le pide que elija qué categorías de cookies desea permitir. Su elección se guarda en el navegador y se respeta en todas las visitas posteriores hasta que la modifique. Puede cambiarla en cualquier momento mediante el enlace «Opciones de privacidad» del pie de página.
+`wonder.money` no muestra ningún aviso de cookies. El almacenamiento Necesario y la **Analítica** (PostHog) están activos desde su primera visita; la **Publicidad** sigue desactivada salvo que usted la active. Para cambiar cualquiera de ellas, abra **Ajustes de analítica** desde el enlace del pie de cualquier página (o vaya a [wonder.money/es#analytics-settings](https://wonder.money/es#analytics-settings)), elija los interruptores y seleccione **Guardar elecciones**. Su elección se guarda en el navegador y se respeta en todas las visitas posteriores hasta que la modifique o borre los datos del sitio.
 
-Funcionamos con un criterio de **denegación por defecto**: solo el almacenamiento Necesario está activo hasta que usted acepte expresamente las categorías de Analítica o Publicidad.
+Desactivar la **Analítica** la detiene de inmediato, elimina del navegador el identificador y el almacenamiento de PostHog, e impide que PostHog se cargue en visitas posteriores. Si rechazó la analítica en el aviso anterior, esa elección sigue vigente.
+
+En la aplicación web de `app.wonder.money`, la analítica de uso y los informes de errores también están activados por defecto, y Google Tag Manager sigue desactivado salvo que usted lo active, todo ello en **Configuración → Privacidad**. La [Política de Privacidad](/es/about/privacy-policy) (sección 12, "Analítica e informes de errores") los describe.
 
 ---
 
@@ -32,24 +34,28 @@ Imprescindibles para el funcionamiento del sitio. No pueden desactivarse.
 
 | Nombre | Finalidad | Duración |
 |---|---|---|
-| `wm_first_touch` | Recuerda la campaña o el origen que le trajo por primera vez al sitio, para poder atribuir correctamente un registro. No contiene datos personales, únicamente parámetros de marketing (por ejemplo, valores UTM). | 30 minutos |
-| Elección de consentimiento (`localStorage`) | Recuerda sus preferencias de cookies. | Hasta que usted la elimine |
+| `wondermoney.consent.v1` (`localStorage`) | Recuerda sus elecciones en **Ajustes de analítica**. Solo se escribe cuando usted las guarda. | Hasta que usted la elimine |
+| `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Recuerdan sus elecciones de analítica, de informes de errores y de Google Tag Manager en la aplicación web, y las elecciones de su cuenta mientras tiene la sesión iniciada. | Hasta que usted las elimine |
 
-### 3.2 Analítica (opcional)
+### 3.2 Analítica (activada por defecto)
 
-Solo se activan si usted lo acepta. Nos ayudan a entender cómo se utiliza el sitio para poder mejorarlo.
+Activa salvo que usted la desactive en **Ajustes de analítica**. Nos ayuda a entender cómo se utiliza el sitio para poder mejorarlo.
+
+| Proveedor | Finalidad | Duración |
+|---|---|---|
+| PostHog (cookie `ph_<project key>_posthog` y `localStorage`) | Un identificador aleatorio para su navegador, y el estado de la visita en PostHog, para que las páginas vistas y las herramientas que usa cuenten como un solo visitante. Se elimina cuando usted desactiva la **Analítica**. | Hasta 1 año |
+| `wondermoney.referrer-class` (`sessionStorage`) | Cuál de cinco tipos generales de sitio le trajo (un asistente de IA, un buscador, una red social, ninguno u otro), para las páginas siguientes de la visita. | Hasta que se cierra la pestaña, o se desactiva la analítica |
+
+En la aplicación web en `app.wonder.money`, PostHog no guarda ningún identificador en su navegador: solo `__ph_opt_in_out_<project key>` (`localStorage`), si puede recopilar datos, hasta que borre los datos del sitio.
+
+### 3.3 Publicidad (desactivada por defecto)
+
+Solo se activa si usted la activa en **Ajustes de analítica**. Nos permite medir el rendimiento de las campañas publicitarias (por ejemplo, anuncios de Meta/Facebook).
 
 | Proveedor | Finalidad |
 |---|---|
-| Google Tag Manager (contenedor `GTM-MGJJLRNH`) | Carga las etiquetas de analítica. GTM en sí no instala cookies directamente; las etiquetas que carga (por ejemplo, Google Analytics) pueden instalar las suyas propias una vez que usted haya dado su consentimiento. |
-
-### 3.3 Publicidad (opcional)
-
-Solo se activan si usted lo acepta. Nos permiten medir el rendimiento de las campañas publicitarias (por ejemplo, anuncios de Meta/Facebook).
-
-| Proveedor | Finalidad |
-|---|---|
-| Píxel de Meta | Lee e instala los identificadores de navegador `_fbc` y `_fbp` para medir el rendimiento de las campañas publicitarias y atribuir conversiones. Solo se carga después de que usted acepte la categoría de Publicidad. |
+| Google Tag Manager (contenedor `GTM-MGJJLRNH`) | Carga las etiquetas de analítica y de publicidad indicadas a continuación. GTM en sí no instala cookies directamente; las etiquetas que carga (por ejemplo, Google Analytics) pueden instalar las suyas propias. |
+| Píxel de Meta | Lee e instala los identificadores de navegador `_fbc` y `_fbp` para medir el rendimiento de las campañas publicitarias y atribuir conversiones. |
 
 ---
 
@@ -61,7 +67,7 @@ Algunas cookies las instalan terceros cuyos servicios están integrados en nuest
 
 ## 5. Gestión de Cookies desde su Navegador
 
-Además del aviso de consentimiento, la mayoría de los navegadores permiten bloquear o eliminar cookies desde sus ajustes. Bloquear las cookies Necesarias puede afectar al funcionamiento del sitio.
+Además de los **Ajustes de analítica**, la mayoría de los navegadores permiten bloquear o eliminar cookies desde sus ajustes. Bloquear las cookies Necesarias puede afectar al funcionamiento del sitio.
 
 ---
 

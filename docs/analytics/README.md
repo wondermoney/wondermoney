@@ -44,12 +44,13 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   server for every account on the hosted instance that has not objected, keyed by the account's
   random external id. Behavioural events (`*_started`, `import_mapped`, `import_reviewed`,
   `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`) come from the apps
-  only with the person's
-  analytics opt-in, and carry no identity.
-- **So only activation, retention and the key setup's server steps follow people.** The bank
-  connection and import insights, and the key setup wizard's openings and steps, count each step
-  per week; a behavioural step undercounts against a service step by roughly the
-  share of people who decline the opt-in, and the two can't be joined into one person's funnel.
+  unless the person turned **Usage analytics** off (on by default since 2026-11-29, opt-in on the
+  web before), identified with the same external id while they are signed in
+  (`docs/landing-attribution.md`).
+- **Counting steps.** The bank connection and import insights, and the key setup wizard's openings
+  and steps, count each step per week; a behavioural step undercounts against a service step by
+  roughly the share of people who turned analytics off in the browser while their account allows
+  it, which is small now that both default on. Weeks before 2026-11-29 undercount far more on web.
 - **Platform at signup** is the client of the person's first `user_active`, since `signup`
   itself carries none.
 - **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day.

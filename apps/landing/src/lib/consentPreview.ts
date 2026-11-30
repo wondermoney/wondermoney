@@ -1,8 +1,10 @@
+/**
+ * Dev-only states of the analytics settings panel (`AnalyticsSettings.tsx`), forced with
+ * `?consentPreview=<state>`, so each can be looked at without clicking through.
+ */
 export const CONSENT_PREVIEW_STATES = [
-  "default",
-  "customize",
+  "open",
   "saved",
-  "collapsed",
   "failure",
 ] as const;
 

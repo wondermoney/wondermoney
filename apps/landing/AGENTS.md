@@ -45,7 +45,7 @@ public/                # Static assets
 | Links to the app | `src/lib/appLinks.ts` | Sign-up, demo and FAQ on the hosted app in the page's language (`APP_LANGS`; English for `fr` and `de`, which the app lacks), the web app and the store listings; never write an `app.wonder.money` URL in a component |
 | Visual rules | `DESIGN.md` | Tokens shared with `apps/web/DESIGN.md` |
 | Redirects | `vercel.json` | Host-scoped 301s for retired pages |
-| Analytics and attribution | `src/lib/gtm.ts`, `posthog.ts`, `landingSource.ts`, `referrerClass.ts`, `curatedListTracking.ts` | Every event is consent-gated; how tool and list pages are tied to signups and activations, and how a visit's referrer becomes a coarse class (`ai_assistant`, `search`, `social`, `direct`, `other`), is in `docs/landing-attribution.md` at the repository root |
+| Analytics and attribution | `src/lib/gtm.ts`, `posthog.ts`, `landingSource.ts`, `referrerClass.ts`, `curatedListTracking.ts` | PostHog is on by default with no banner, Google Tag Manager only with Advertising on; the visitor's switches are in `AnalyticsSettings.tsx` (footer link, `#analytics-settings`). How tool and list pages are tied to signups and activations, and how a visit's referrer becomes a coarse class (`ai_assistant`, `search`, `social`, `direct`, `other`), is in `docs/landing-attribution.md` at the repository root |
 
 ## CONVENTIONS
 

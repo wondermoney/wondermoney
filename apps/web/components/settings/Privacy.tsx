@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { AnalyticsConsent } from "@/components/analytics/AnalyticsConsent";
 import { useInstanceName } from "@/components/instance/InstanceNameProvider";
 import { useRouter } from "@/i18n/navigation";
 import { useDataRestoreOverview } from "@/lib/api/user/useDataRestore";
@@ -12,9 +11,9 @@ import { Button } from "../ui/button";
 import { Heading, Text } from "../ui/Typography";
 import UserAccountDelete from "../user/UserAccountDelete";
 import AiFeatures from "./AiFeatures";
+import AnalyticsSettings from "./AnalyticsSettings";
 import DataExport from "./DataExport";
 import DataRestore, { shouldOfferRestore } from "./DataRestore";
-import ServiceAnalytics from "./ServiceAnalytics";
 
 export default function Privacy() {
   const t = useTranslations();
@@ -27,8 +26,7 @@ export default function Privacy() {
 
   return (
     <div className="divide-border divide-y">
-      <AnalyticsConsent settings />
-      <ServiceAnalytics />
+      <AnalyticsSettings />
       <AiFeatures />
 
       <div className="grid max-w-7xl grid-cols-1 gap-x-8 gap-y-10 py-10 md:grid-cols-3">

@@ -1,4 +1,4 @@
-import PostHog from 'posthog-react-native'
+import PostHog, { PostHogPersistedProperty } from 'posthog-react-native'
 
 import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
 
@@ -55,6 +55,15 @@ export function createPostHogAnalyticsClient(
     },
     reset: () => {
       posthog.reset()
+    },
+    // The SDK's own opt-out keeps its queue, and a flush still sends it, so the events captured
+    // before the switch was turned off are dropped first.
+    optOut: () => {
+      posthog.setPersistedProperty(PostHogPersistedProperty.Queue, null)
+      void posthog.optOut()
+    },
+    optIn: () => {
+      void posthog.optIn()
     },
   })
 }

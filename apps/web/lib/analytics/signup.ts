@@ -1,10 +1,11 @@
-import { getAnalyticsConsent } from "./consent";
+import { getAnalyticsConsent, getGoogleTagsConsent } from "./consent";
 import { track } from "./track";
 
 /**
  * The signup funnel's steps, under the names Google Tag Manager's tags read from the
  * `dataLayer`. PostHog receives only the steps the server can't see, as catalogue events:
- * `signup_started` and `signup_failed`. A signup that succeeds is the server's `signup`.
+ * `signup_started` and `signup_failed`, unless analytics are off. A signup that succeeds is the
+ * server's `signup`. The `dataLayer` gets them only where Google Tag Manager was turned on.
  */
 export const SIGNUP_FUNNEL_EVENTS = {
   started: "signup_started",
@@ -52,6 +53,7 @@ export function captureSignupFunnelEvent(
       });
     }
 
+    if (getGoogleTagsConsent() !== "granted") return;
     window.dataLayer = window.dataLayer ?? [];
     window.dataLayer.push({ ...withoutUndefined(properties), event: eventName });
   } catch {

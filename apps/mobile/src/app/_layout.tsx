@@ -24,6 +24,7 @@ import { initAnalytics, resetAnalytics } from '@/lib/telemetry/analytics'
 import { initErrorReporting, resetErrorReporting } from '@/lib/telemetry/error-reporting'
 import { createPostHogAnalyticsClient } from '@/lib/telemetry/posthog-analytics-client'
 import { createSentryErrorClient } from '@/lib/telemetry/sentry-error-client'
+import { readTelemetryPreferences } from '@/lib/telemetry/telemetry-preference'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
@@ -52,10 +53,17 @@ const liveDependencies = createDependencies()
 // the telemetry ADR has not approved for capture (see analytics.ts).
 // Telemetry belongs to the build's default server: it stays off on anyone else's.
 const telemetryAllowed = liveDependencies.status === 'available' && liveDependencies.dependencies.usesDefaultServer
+// The person's switches as this device last knew them (Settings › Privacy): on unless turned off.
+// Off here means no PostHog client is constructed and `Sentry.init` never runs this launch;
+// `useTelemetryPreferences` applies the account's choice once the server answers. A switch with
+// no choice stored on this device waits for that hook too: it starts at once for someone signed
+// out, and after the account answers for someone signed in.
+const telemetryPreferences = readTelemetryPreferences()
 
 initAnalytics({
   config: telemetryAllowed && liveDependencies.status === 'available' ? liveDependencies.dependencies.analytics : undefined,
   createClient: createPostHogAnalyticsClient,
+  enabled: telemetryPreferences.stored.analytics && telemetryPreferences.analytics,
 })
 
 // Same shape, same gate, same point in startup as analytics above:
@@ -71,6 +79,7 @@ initAnalytics({
 initErrorReporting({
   config: telemetryAllowed && liveDependencies.status === 'available' ? liveDependencies.dependencies.errorReporting : undefined,
   createClient: createSentryErrorClient,
+  enabled: telemetryPreferences.stored.crashReports && telemetryPreferences.crashReports,
 })
 
 const hideNativeSplash = () => {

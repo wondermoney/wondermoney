@@ -116,6 +116,7 @@ const routePatterns: readonly RoutePattern[] = [
   [['settings', 'household', 'join'], 'settings_household_join'],
   [['settings', 'notifications'], 'settings_notifications'],
   [['settings', 'preferences'], 'settings_preferences'],
+  [['settings', 'privacy'], 'settings_privacy'],
   [['settings', 'profile'], 'settings_profile'],
   [['settings', 'profile', 'edit'], 'settings_profile_edit'],
   [['settings', 'rules'], 'settings_rules'],

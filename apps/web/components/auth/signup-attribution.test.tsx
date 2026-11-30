@@ -65,7 +65,8 @@ test("a Google signup carries the landing source and referrer class with the app
   assert.equal(callbackURL.searchParams.get("landing_visitor"), "019d5d0b-d629-73b4-a00a-901f7c2392e9");
 });
 
-test("a Google signup carries neither without the app's analytics consent", async () => {
+test("a Google signup carries neither with the app's analytics turned off", async () => {
+  window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
   const callbackURL = await signUpWithGoogle();
 
   assert.equal(callbackURL.searchParams.has("landing_source"), false);

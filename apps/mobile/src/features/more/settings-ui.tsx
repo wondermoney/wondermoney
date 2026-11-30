@@ -32,6 +32,7 @@ import { usePalette } from '@/theme/use-palette'
 export type SettingsSectionId =
   | 'profile'
   | 'security'
+  | 'privacy'
   | 'household'
   | 'connections'
   | 'categories'
@@ -42,6 +43,7 @@ export type SettingsSectionId =
 export const SETTINGS_HREF: Record<SettingsSectionId, string> = {
   profile: '/settings/profile',
   security: '/settings/security',
+  privacy: '/settings/privacy',
   household: '/settings/household',
   connections: '/more/banking',
   categories: '/settings/categories',
@@ -50,9 +52,9 @@ export const SETTINGS_HREF: Record<SettingsSectionId, string> = {
   notifications: '/settings/notifications',
 }
 
-/** Web's `TAB_GROUPS`, minus the sections this app has no screen for (Privacy, Bank Provider, Assistant). */
+/** Web's `TAB_GROUPS`, minus the sections this app has no screen for (API tokens, Calendar feed, Bank Provider, Tags, Assistant). */
 const SETTINGS_GROUPS: readonly { key: 'account' | 'money' | 'preferences'; sections: readonly SettingsSectionId[] }[] = [
-  { key: 'account', sections: ['profile', 'security', 'household'] },
+  { key: 'account', sections: ['profile', 'security', 'privacy', 'household'] },
   { key: 'money', sections: ['connections', 'categories', 'rules'] },
   { key: 'preferences', sections: ['appearance', 'notifications'] },
 ]

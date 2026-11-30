@@ -40,8 +40,8 @@ export function toolsHubClickEvent(link: { dataset: LinkData }) {
 type ClickEvent = { target: unknown; button?: number }
 
 /**
- * Counts clicks on the hub's marked links, through the consent-gated GTM and PostHog push: a
- * primary click, and a middle-click (`auxclick` with button 1), which opens the link in a new tab
+ * Counts clicks on the hub's marked links, through the GTM and PostHog push (each under its own
+ * choice): a primary click, and a middle-click (`auxclick` with button 1), which opens the link in a new tab
  * without firing `click`.
  */
 export function trackToolsHubClicks(root: {

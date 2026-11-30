@@ -9,11 +9,18 @@ import { FEATURE_MENU, FEATURE_MENU_GROUPS } from "@/lib/featureMenu";
 import { FEATURE_ROUTE_IDS, SUPPORTED_LANGS, toLocalizedPath, toToolsHubPath } from "@/lib/routes";
 import { TOOLS_CATALOG, buildHeaderToolMenus, type ToolCatalogEntry } from "@/lib/toolsCatalog";
 import { getTranslations } from "@/lib/translations";
-import { ConsentBanner } from "./ConsentBanner";
+import { AnalyticsSettings } from "./AnalyticsSettings";
 import Header from "./Header";
 import PivotAnnouncementBanner from "./PivotAnnouncementBanner";
 import StickyMobileCta from "./StickyMobileCta";
 import { HOVER_CLOSE_DELAY_MS, HOVER_OPEN_DELAY_MS } from "./useNavMenus";
+
+// PostHog is on by default: keep the real client (and its network) out of these tests.
+vi.mock("@/lib/posthog", () => ({
+  applyPostHogConsent: vi.fn(),
+  capturePostHogEvent: vi.fn(),
+  getPostHogVisitorId: () => undefined,
+}));
 
 // Entries a test adds to the catalog, as a new tool would be added to TOOLS_CATALOG.
 const added = vi.hoisted(() => ({ entries: [] as ToolCatalogEntry[] }));
@@ -59,6 +66,8 @@ afterEach(() => {
   added.entries = [];
   vi.useRealTimers();
   document.removeEventListener("click", preventNavigation, true);
+  window.history.replaceState(null, "", "/");
+  window.localStorage.clear();
 });
 
 function preventNavigation(event: Event) {
@@ -537,8 +546,9 @@ describe("Header menus from the keyboard", () => {
 });
 
 describe("Header tools menu analytics", () => {
+  // With Advertising too: the dataLayer, which these read, receives events only with it (`pushGtmEvent`).
   function grantAnalytics(analytics: boolean) {
-    writeConsentDecision(window.localStorage, createConsentDecision({ analytics, ads: false }));
+    writeConsentDecision(window.localStorage, createConsentDecision({ analytics, ads: analytics }));
   }
 
   function navClicks() {
@@ -625,7 +635,7 @@ describe("Header tools menu analytics", () => {
     ]);
   });
 
-  it("sends nothing without analytics consent, and nothing for the hub link", async () => {
+  it("sends nothing while tracking is off, and nothing for the hub link", async () => {
     grantAnalytics(false);
     const user = userEvent.setup();
     render(<Header locale="en" />);
@@ -657,20 +667,21 @@ describe("Header drawer stacking", () => {
     return level;
   }
 
-  it.each(SUPPORTED_LANGS)("keeps the drawer and banner controls usable in %s", async (locale) => {
+  it.each(SUPPORTED_LANGS)("keeps the drawer, banner and analytics settings controls usable in %s", async (locale) => {
     const user = userEvent.setup();
     const t = getTranslations(locale);
+    window.history.replaceState(null, "", "/#analytics-settings");
     render(
       <>
         <PivotAnnouncementBanner locale={locale} />
         <Header locale={locale} />
-        <ConsentBanner locale={locale} />
+        <AnalyticsSettings locale={locale} />
         <StickyMobileCta locale={locale} />
       </>,
     );
     const dismissLabel = t("global.pivotBanner.dismissLabel");
     const dismiss = await screen.findByRole("button", { name: dismissLabel });
-    const consent = screen.getByRole("complementary", { name: t("global.consent.title") });
+    const consent = screen.getByRole("dialog", { name: t("global.analyticsSettings.title") });
     const stickyCta = screen.getByText(t("global.mainCtaMicrocopy"));
 
     await user.click(screen.getByRole("button", { name: t("header.openMainMenu") }));
@@ -690,7 +701,7 @@ describe("Header drawer stacking", () => {
     await user.click(firstRow);
     expect(firstRow.getAttribute("aria-expanded")).toBe("true");
     await user.click(close);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getAllByRole("dialog")).toEqual([consent]);
     await user.click(dismiss);
     expect(screen.queryByRole("button", { name: dismissLabel })).toBeNull();
   });

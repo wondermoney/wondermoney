@@ -49,7 +49,8 @@ test("a new account is identified before the signup page navigates away, with th
   assert.equal(assign.mock.calls.length, 1);
 });
 
-test("nobody is identified without the opt-in, or when the API signed in an existing account", async () => {
+test("nobody is identified with analytics turned off, or when the API signed in an existing account", async () => {
+  window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "off");
   await completeAuthAndRedirect("en", { locale: "en" }, "signup_form", null, { accountId: ACCOUNT_ID });
 
   window.localStorage.setItem(ANALYTICS_CONSENT_KEY, "granted");

@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, test, vi } from "vitest";
 
-import { setAnalyticsConsent } from "@/lib/analytics/consent";
+import {
+  getAnalyticsConsent,
+  getCrashReportsConsent,
+  getUnsaved,
+  markUnsaved,
+  setAnalyticsConsent,
+} from "@/lib/analytics/consent";
 
 import { AnalyticsIdentity } from "./AnalyticsIdentity";
 
@@ -31,8 +37,13 @@ const mocked = vi.hoisted(() => ({
       this.identified = false;
     },
   },
-  serviceAnalytics: { enabled: false as boolean | undefined, data: undefined as undefined | { distinctId: null | string } },
+  serviceAnalytics: {
+    enabled: false as boolean | undefined,
+    data: undefined as undefined | { crashReportsEnabled?: boolean; distinctId: null | string; enabled: boolean },
+  },
   user: null as null | { id: string },
+  demo: false,
+  mutate: vi.fn(),
 }));
 
 vi.mock("@/lib/utils/env", () => ({ env: mocked.env }));
@@ -43,6 +54,10 @@ vi.mock("@/lib/api/service-analytics/useServiceAnalytics", () => ({
     mocked.serviceAnalytics.enabled = options.enabled;
     return { data: options.enabled ? mocked.serviceAnalytics.data : undefined };
   },
+  useUpdateServiceAnalytics: () => ({ mutate: mocked.mutate }),
+}));
+vi.mock("@/lib/analytics/telemetry-hold", () => ({
+  useTelemetryHold: () => ({ analytics: false, crashReports: false, demo: mocked.demo }),
 }));
 
 beforeEach(() => {
@@ -50,8 +65,10 @@ beforeEach(() => {
   window.localStorage.clear();
   mocked.posthog.distinctId = "019d5d0b-d629-73b4-a00a-901f7c2392e9";
   mocked.posthog.identified = false;
-  mocked.serviceAnalytics.data = { distinctId: ACCOUNT_ID };
+  mocked.serviceAnalytics.data = { crashReportsEnabled: true, distinctId: ACCOUNT_ID, enabled: true };
   mocked.user = { id: ACCOUNT_ID };
+  mocked.demo = false;
+  mocked.mutate.mockReset();
 });
 
 afterEach(() => {
@@ -59,17 +76,34 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-test("a signed-in person's events carry their account's id once they opt in, and go anonymous when they withdraw", () => {
+test("a signed-in person's events carry their account's id from the start, and go anonymous when they turn analytics off", () => {
   const view = render(<AnalyticsIdentity />);
-  assert.equal(mocked.posthog.identified, false);
-  assert.equal(mocked.serviceAnalytics.enabled, false);
-
-  act(() => setAnalyticsConsent("granted"));
+  assert.equal(mocked.serviceAnalytics.enabled, true);
   assert.equal(mocked.posthog.get_distinct_id(), ACCOUNT_ID);
 
   act(() => setAnalyticsConsent("denied"));
   assert.equal(mocked.posthog.identified, false);
   view.unmount();
+});
+
+test("switches turned off on the account, on another device or in the mobile app, apply in this browser", () => {
+  mocked.serviceAnalytics.data = { crashReportsEnabled: false, distinctId: null, enabled: false };
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(getAnalyticsConsent(), "denied");
+  assert.equal(getCrashReportsConsent(), "denied");
+  assert.equal(mocked.posthog.identified, false);
+});
+
+test("signed out, the browser keeps its own choices and asks the server nothing", () => {
+  mocked.user = null;
+  setAnalyticsConsent("denied");
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(mocked.serviceAnalytics.enabled, false);
+  assert.equal(getAnalyticsConsent(), "denied");
 });
 
 test("signing out makes the next events anonymous", () => {
@@ -85,10 +119,30 @@ test("signing out makes the next events anonymous", () => {
 });
 
 test("a person who objected to service analytics is never identified", () => {
-  setAnalyticsConsent("granted");
-  mocked.serviceAnalytics.data = { distinctId: null };
+  mocked.serviceAnalytics.data = { crashReportsEnabled: true, distinctId: null, enabled: false };
 
   render(<AnalyticsIdentity />);
 
   assert.equal(mocked.posthog.identified, false);
+});
+
+test("the shared demo account's choices are never copied into the browser", () => {
+  mocked.demo = true;
+  setAnalyticsConsent("denied");
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(getAnalyticsConsent(), "denied");
+});
+
+test("an off whose save failed stays off, and is saved again once the account answers", () => {
+  setAnalyticsConsent("denied");
+  markUnsaved("analytics");
+  mocked.mutate.mockImplementation((_body, options: { onSuccess?: () => void }) => options.onSuccess?.());
+
+  render(<AnalyticsIdentity />);
+
+  assert.equal(getAnalyticsConsent(), "denied");
+  assert.deepEqual(mocked.mutate.mock.calls[0]?.[0], { enabled: false });
+  assert.deepEqual(getUnsaved(), []);
 });

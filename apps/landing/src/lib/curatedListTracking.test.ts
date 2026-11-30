@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createConsentDecision, publishConsentDecision, defaultConsentDecision, writeConsentDecision } from "./consent";
+import { createConsentDecision, publishConsentDecision, writeConsentDecision } from "./consent";
 import { trackCuratedListPage } from "./curatedListTracking";
 
 vi.mock("./posthog", () => ({ capturePostHogEvent: vi.fn() }));
@@ -27,7 +27,8 @@ describe("curated list tracking", () => {
 
   it("sends a view and an entry click with the list, the format and the address only", () => {
     window.dataLayer = [];
-    writeConsentDecision(window.localStorage, createConsentDecision({ analytics: true, ads: false }));
+    // The dataLayer receives events only with Advertising on (`pushGtmEvent`), which is what this observes.
+    writeConsentDecision(window.localStorage, createConsentDecision({ analytics: true, ads: true }));
     const root = listPage();
     trackCuratedListPage(root);
 
@@ -46,16 +47,18 @@ describe("curated list tracking", () => {
     ]);
   });
 
-  it("sends nothing without consent, and counts the view once consent is given", () => {
+  it("sends nothing while tracking is off, and counts the view once it is turned on", () => {
     window.dataLayer = [];
+    const declined = createConsentDecision({ analytics: false, ads: false });
+    writeConsentDecision(window.localStorage, declined);
     const root = listPage();
     trackCuratedListPage(root);
     root.querySelector("span")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(events()).toEqual([]);
 
-    const granted = createConsentDecision({ analytics: true, ads: false });
+    const granted = createConsentDecision({ analytics: true, ads: true });
     writeConsentDecision(window.localStorage, granted);
-    publishConsentDecision(window, defaultConsentDecision(), granted);
+    publishConsentDecision(window, declined, granted);
     publishConsentDecision(window, granted, granted);
 
     expect(events()).toEqual(["curated_list_viewed"]);

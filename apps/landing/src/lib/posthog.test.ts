@@ -6,17 +6,26 @@ import { REFERRER_CLASS_STORAGE_KEY } from "./referrerClass";
 
 type BeforeSend = (event: { properties: Record<string, unknown> }) => { properties: Record<string, unknown> };
 
-const mocked = vi.hoisted(() => ({ options: undefined as undefined | { before_send: BeforeSend } }));
+type BeforeSendOrDrop = (event: { properties: Record<string, unknown> }) => { properties: Record<string, unknown> } | null;
+
+const mocked = vi.hoisted(() => ({
+  options: undefined as undefined | { before_send: BeforeSendOrDrop },
+  client: {
+    capture: vi.fn(),
+    opt_in_capturing: vi.fn(),
+    opt_out_capturing: vi.fn(),
+    reset: vi.fn(),
+    set_config: vi.fn(),
+  },
+}));
 
 vi.mock("posthog-js", () => ({
   default: {
-    init: (_key: string, options: { before_send: BeforeSend }) => {
+    init: (_key: string, options: { before_send: BeforeSendOrDrop }) => {
       mocked.options = options;
     },
-    capture: vi.fn(),
     get_distinct_id: () => "019d5d0b-d629-73b4-a00a-901f7c2392e9",
-    opt_in_capturing: vi.fn(),
-    opt_out_capturing: vi.fn(),
+    ...mocked.client,
   },
 }));
 
@@ -35,7 +44,8 @@ async function loadPostHog() {
   const posthog = await import("./posthog");
   posthog.applyPostHogConsent({ analytics: true });
   await vi.waitFor(() => expect(mocked.options).toBeDefined());
-  return { posthog, beforeSend: mocked.options!.before_send };
+  const beforeSend = mocked.options!.before_send as BeforeSend;
+  return { posthog, beforeSend, beforeSendOrDrop: mocked.options!.before_send };
 }
 
 describe("PostHog and the referrer class", () => {
@@ -45,14 +55,14 @@ describe("PostHog and the referrer class", () => {
     window.sessionStorage.clear();
   });
 
-  it("adds referrer_class to an event only with analytics consent", async () => {
+  it("adds referrer_class to every event while analytics is on, and sends nothing once it is off", async () => {
     allowAnalytics(true);
-    const { beforeSend } = await loadPostHog();
+    const { beforeSend, beforeSendOrDrop } = await loadPostHog();
 
     expect(beforeSend({ properties: {} }).properties.referrer_class).toBe("ai_assistant");
 
     allowAnalytics(false);
-    expect(beforeSend({ properties: {} }).properties).not.toHaveProperty("referrer_class");
+    expect(beforeSendOrDrop({ properties: {} })).toBeNull();
   });
 
   it("leaves PostHog's own referrer and campaign properties as they were", async () => {
@@ -63,7 +73,7 @@ describe("PostHog and the referrer class", () => {
     expect(beforeSend({ properties: { ...properties } }).properties).toMatchObject(properties);
   });
 
-  it("forgets the kept class when consent is withdrawn", async () => {
+  it("forgets the kept class when analytics is turned off", async () => {
     allowAnalytics(true);
     const { posthog, beforeSend } = await loadPostHog();
     beforeSend({ properties: {} });
@@ -76,10 +86,73 @@ describe("PostHog and the referrer class", () => {
   });
 });
 
+describe("analytics on by default", () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    for (const cookie of document.cookie.split(";")) {
+      const name = cookie.split("=")[0]?.trim();
+      if (name) document.cookie = `${name}=; Max-Age=0; path=/`;
+    }
+    Object.values(mocked.client).forEach((fn) => fn.mockClear());
+  });
+
+  it("loads PostHog and captures on a first visit, with nothing stored and nothing asked", async () => {
+    vi.resetModules();
+    mocked.options = undefined;
+    const { readConsentDecision } = await import("./consent");
+    const posthog = await import("./posthog");
+
+    posthog.applyPostHogConsent(readConsentDecision(window.localStorage).purposes);
+    posthog.capturePostHogEvent("cta_click", { cta_position: "hero" });
+
+    await vi.waitFor(() => expect(mocked.options).toBeDefined());
+    expect(mocked.client.capture).toHaveBeenCalledWith("cta_click", { cta_position: "hero" });
+    expect(mocked.options!.before_send({ properties: {} })).not.toBeNull();
+  });
+
+  it("stops capturing when turned off, and leaves none of PostHog's storage behind", async () => {
+    const { posthog } = await loadPostHog();
+    window.localStorage.setItem("ph_phc_test_posthog", "{\"distinct_id\":\"x\"}");
+    window.localStorage.setItem("__ph_opt_in_out_phc_test", "1");
+    window.localStorage.setItem("wondermoney.unrelated", "kept");
+    window.sessionStorage.setItem("ph_phc_test_window_id", "w");
+    document.cookie = "ph_phc_test_posthog=x; path=/";
+
+    allowAnalytics(false);
+    posthog.applyPostHogConsent({ analytics: false });
+    posthog.capturePostHogEvent("cta_click");
+
+    expect(mocked.client.reset).toHaveBeenCalled();
+    expect(mocked.client.opt_out_capturing).toHaveBeenCalled();
+    expect(mocked.client.capture).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("ph_phc_test_posthog")).toBeNull();
+    expect(window.localStorage.getItem("__ph_opt_in_out_phc_test")).toBeNull();
+    expect(window.sessionStorage.getItem("ph_phc_test_window_id")).toBeNull();
+    expect(document.cookie).not.toContain("ph_phc_test_posthog");
+    expect(window.localStorage.getItem("wondermoney.unrelated")).toBe("kept");
+  });
+
+  it("does not load PostHog at all on a later page once it was turned off", async () => {
+    allowAnalytics(false);
+    vi.resetModules();
+    mocked.options = undefined;
+    const { readConsentDecision } = await import("./consent");
+    const posthog = await import("./posthog");
+
+    posthog.applyPostHogConsent(readConsentDecision(window.localStorage).purposes);
+    posthog.capturePostHogEvent("cta_click");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(mocked.options).toBeUndefined();
+    expect(mocked.client.capture).not.toHaveBeenCalled();
+  });
+});
+
 describe("the visitor's PostHog id", () => {
   afterEach(() => window.localStorage.clear());
 
-  it("is given out only with analytics consent, once PostHog has loaded", async () => {
+  it("is given out only while analytics is on, once PostHog has loaded", async () => {
     vi.resetModules();
     const fresh = await import("./posthog");
     allowAnalytics(true);

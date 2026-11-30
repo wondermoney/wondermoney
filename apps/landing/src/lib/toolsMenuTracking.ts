@@ -9,7 +9,7 @@ export type ToolsNavMenu = "tools" | "comparators"
  * mobile drawer) sends: `nav_click` with the tool's analytics name, the one the hub's
  * `tool_hub_click` and the tool's own `tool_used` carry, its task group, where the menu was
  * (`header` for the desktop panel, `drawer` for the mobile drawer) and which menu it was
- * (`nav_menu`). Send it through `pushGtmEvent`, which drops it without analytics consent.
+ * (`nav_menu`). Send it through `pushGtmEvent`, which drops it while analytics is off.
  */
 export function toolsMenuClickEvent(
 	tool: Pick<ToolCatalogEntry, "key" | "group">,

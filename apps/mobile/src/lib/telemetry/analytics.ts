@@ -9,13 +9,18 @@
  *
  * Identity is one call, `setIdentity`: the signed-in person's account id, the
  * distinct id the API's service events carry, which the server hands out only
- * while the person has not objected to service analytics
- * (`features/preferences/use-analytics-identity.ts`), or `null` to go
+ * while the person has not turned analytics off
+ * (`features/preferences/use-telemetry-preferences.ts`), or `null` to go
  * anonymous. It takes nothing but a canonical UUID and sets no person
  * properties (ADR record of 2026-11-29). Deliberately absent: `alias`, `group`,
  * `register`, traits, and any free-form `properties` escape hatch, so there is
  * no surface here that could carry an email, a name, a resource ID, an amount,
  * or user-authored text.
+ *
+ * Usage analytics is on by default and the person can turn it off (Settings ›
+ * Privacy, ADR record of 2026-11-29, #808): `setAnalyticsEnabled`, and the
+ * device's switch read before `initAnalytics`, so a launch with it off never
+ * builds a client.
  *
  * This module never imports the PostHog SDK; the vendor client is injected as an
  * `AnalyticsClientPort` (see `posthog-analytics-client.ts`), the same
@@ -67,6 +72,10 @@ export type AnalyticsClientPort = Readonly<{
   identify: (distinctId: string) => void
   /** A new anonymous id for the events that follow. */
   reset: () => void
+  /** Stop sending anything: the person turned usage analytics off (Settings › Privacy). */
+  optOut: () => void
+  /** Send again after `optOut`: the person turned usage analytics back on. */
+  optIn: () => void
 }>
 
 export type Analytics = Readonly<{
@@ -135,31 +144,76 @@ export function createAnalytics(
 let active: Analytics = disabledAnalytics
 
 /**
+ * What `initAnalytics` installed for an approved environment: enough to build the client later
+ * when the person turns analytics on after a launch that started with it off. Null when the
+ * environment is not approved, so nothing can ever be built.
+ */
+let installed: {
+  readonly config: AnalyticsConfig
+  readonly createClient: (input: Readonly<{ apiKey: string }>) => AnalyticsClientPort
+  client: AnalyticsClientPort | null
+  enabled: boolean
+} | null = null
+
+/**
  * Installs the process-wide analytics boundary. Called once, from the root
- * layout, with the validated public environment. `createClient` is invoked only
- * for an approved environment, so an unapproved build never constructs a PostHog
- * instance at all — the gate is not "construct it and hope nothing captures".
+ * layout, with the validated public environment and the device's analytics switch
+ * (`telemetry-preference.ts`). `createClient` is invoked only for an approved
+ * environment with the switch on, so an unapproved build, or a person who turned
+ * analytics off, never constructs a PostHog instance at all — the gate is not
+ * "construct it and hope nothing captures".
  */
 export function initAnalytics(
   input: Readonly<{
     config: AnalyticsConfig | undefined
     createClient: (input: Readonly<{ apiKey: string }>) => AnalyticsClientPort
+    /** The device's analytics switch; on unless the person turned it off. */
+    enabled?: boolean
   }>,
 ): Analytics {
   const { config } = input
   if (!config || !isAnalyticsCaptureApproved(config.environment)) {
+    installed = null
     active = disabledAnalytics
     return active
   }
-  active = createAnalytics({
-    environment: config.environment,
-    client: input.createClient({ apiKey: config.apiKey }),
-  })
+  installed = { config, createClient: input.createClient, client: null, enabled: false }
+  setAnalyticsEnabled(input.enabled ?? true)
   return active
+}
+
+/**
+ * The person's usage analytics switch, applied at once. Off: the events go anonymous (a new
+ * random id), the client is opted out, and every capture is a no-op. On: capture resumes, building
+ * the client first if this launch started with analytics off. A no-op where analytics is not
+ * installed (an unapproved environment, or a server other than the build's default).
+ */
+export function setAnalyticsEnabled(enabled: boolean): void {
+  if (!installed || installed.enabled === enabled) return
+  installed.enabled = enabled
+  if (!enabled) {
+    active = disabledAnalytics
+    const { client } = installed
+    if (client) {
+      // PostHog's reset clears an opt-out too, so it comes first.
+      client.reset()
+      client.optOut()
+    }
+    return
+  }
+  if (installed.client) installed.client.optIn()
+  else installed.client = installed.createClient({ apiKey: installed.config.apiKey })
+  active = createAnalytics({ environment: installed.config.environment, client: installed.client })
+}
+
+/** Whether this launch can send usage analytics at all: an approved environment on the build's default server. */
+export function isAnalyticsInstalled(): boolean {
+  return installed !== null
 }
 
 /** Test seam: restores the pre-init, inert boundary. */
 export function resetAnalytics(): void {
+  installed = null
   active = disabledAnalytics
 }
 
@@ -174,7 +228,7 @@ export function captureAnalyticsEvent(...args: AnalyticsCaptureArgs): void {
 /**
  * Who the events that follow belong to: the signed-in person's account id, or `null` for
  * anonymous (signed out, or objected). A no-op until `initAnalytics` runs in an approved
- * environment, and for the id already set.
+ * environment, while analytics is off, and for the id already set.
  */
 export function setAnalyticsIdentity(distinctId: string | null): void {
   active.setIdentity(distinctId)

@@ -2,13 +2,22 @@ const mockCapture = jest.fn()
 const mockConstructor = jest.fn()
 const mockIdentify = jest.fn()
 const mockReset = jest.fn()
+const mockOptOut = jest.fn(async () => undefined)
+const mockOptIn = jest.fn(async () => undefined)
+const mockPersisted = new Map<string, unknown>()
 
 jest.mock('posthog-react-native', () => ({
   __esModule: true,
+  PostHogPersistedProperty: { Queue: 'queue' },
   default: class {
+    setPersistedProperty = (key: string, value: unknown) => {
+      mockPersisted.set(key, value)
+    }
     capture = mockCapture
     identify = mockIdentify
     reset = mockReset
+    optOut = mockOptOut
+    optIn = mockOptIn
     constructor(apiKey: string, options: Record<string, unknown>) {
       mockConstructor(apiKey, options)
     }
@@ -59,8 +68,28 @@ describe('createPostHogAnalyticsClient', () => {
 
     expect(mockIdentify.mock.calls).toEqual([['d429ca40-d20c-4c37-bfbd-f1dbaeced27a']])
     expect(mockReset).toHaveBeenCalledTimes(1)
-    expect(Object.keys(client)).toEqual(['capture', 'identify', 'reset'])
+    expect(Object.keys(client)).toEqual(['capture', 'identify', 'reset', 'optOut', 'optIn'])
     expect(client).not.toHaveProperty('alias')
     expect(Object.isFrozen(client)).toBe(true)
+  })
+
+  it('opts the SDK out and back in when the person switches usage analytics off and on', () => {
+    const client = createPostHogAnalyticsClient({ apiKey: 'phc_key' })
+
+    client.optOut()
+    client.optIn()
+
+    expect(mockOptOut).toHaveBeenCalledTimes(1)
+    expect(mockOptIn).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the events waiting to be sent when analytics are turned off', () => {
+    const client = createPostHogAnalyticsClient({ apiKey: 'phc_key' })
+    mockPersisted.set('queue', [{ message: { event: 'feature_screen_viewed' } }])
+
+    client.optOut()
+
+    expect(mockPersisted.get('queue')).toBeNull()
+    expect(mockOptOut).toHaveBeenCalled()
   })
 })

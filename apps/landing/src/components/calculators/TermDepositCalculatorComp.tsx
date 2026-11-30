@@ -46,7 +46,7 @@ function TermDepositCalculatorContent() {
   );
 
   // The shared landing tool event: one `tool_used` per page view, on the visitor's first edit,
-  // without amounts. pushGtmEvent drops it unless analytics consent was given.
+  // without amounts. pushGtmEvent drops it while analytics is off.
   const usageSent = useRef(false);
   const edit =
     <T,>(setter: (value: T) => void) =>

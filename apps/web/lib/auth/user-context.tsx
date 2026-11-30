@@ -30,3 +30,10 @@ export function useUser() {
       : null,
   };
 }
+
+/** Whether better-auth has a session yet: `pending` until its first answer. */
+export function useSessionStatus(): "pending" | "signed-in" | "signed-out" {
+  const { data, isPending } = authClient.useSession();
+  if (data?.user) return "signed-in";
+  return isPending ? "pending" : "signed-out";
+}

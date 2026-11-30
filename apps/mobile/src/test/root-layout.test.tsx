@@ -37,6 +37,18 @@ jest.mock('@sentry/react-native', () => ({
   captureException: jest.fn(),
 }))
 
+// A device that already holds the person's choices (both on), so both vendors start at launch;
+// without stored choices they wait for `useTelemetryPreferences` (its own tests cover that).
+jest.mock('@/lib/telemetry/telemetry-preference', () => ({
+  ...jest.requireActual('@/lib/telemetry/telemetry-preference'),
+  readTelemetryPreferences: () => ({
+    analytics: true,
+    crashReports: true,
+    stored: { analytics: true, crashReports: true },
+    unsaved: [],
+  }),
+}))
+
 jest.mock('@/lib/runtime/live-app-dependencies', () => ({
   createLiveAppDependencies: (input: Record<string, unknown>) => {
     mockDependencyInput = input

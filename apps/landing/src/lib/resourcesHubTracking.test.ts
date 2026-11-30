@@ -9,8 +9,10 @@ vi.mock("./posthog", () => ({ capturePostHogEvent: vi.fn() }));
 describe("resources hub click tracking", () => {
   afterEach(() => window.localStorage.clear());
 
-  it("counts normal and middle clicks on marked links only with analytics consent", () => {
+  // The dataLayer receives events only with Advertising on (`pushGtmEvent`), which is what this observes.
+  it("counts normal and middle clicks on marked links only while tracking is on", () => {
     window.dataLayer = [];
+    writeConsentDecision(window.localStorage, createConsentDecision({ analytics: false, ads: false }));
     const root = document.createElement("ul");
     trackResourcesHubClicks(root);
 
@@ -25,7 +27,7 @@ describe("resources hub click tracking", () => {
     dispatch("click", 0, "guides");
     expect(window.dataLayer).toEqual([]);
 
-    writeConsentDecision(window.localStorage, createConsentDecision({ analytics: true, ads: false }));
+    writeConsentDecision(window.localStorage, createConsentDecision({ analytics: true, ads: true }));
     dispatch("click", 0);
     dispatch("auxclick", 2, "guides");
     dispatch("click", 0, "guides");

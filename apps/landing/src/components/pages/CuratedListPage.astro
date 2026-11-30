@@ -179,7 +179,7 @@ const index = "mb-2 block font-mono text-sm font-medium tracking-normal text-pri
 <script>
   import { trackCuratedListPage } from "@/lib/curatedListTracking";
 
-  // One view event, and one per entry followed, both only with analytics consent.
+  // One view event, and one per entry followed, both only while analytics is on.
   const article = document.querySelector<HTMLElement>("[data-curated-list]");
   if (article) trackCuratedListPage(article);
 

@@ -5031,6 +5031,7 @@
     "sections": {
       "profile": "Profile",
       "security": "Security",
+      "privacy": "Privacy",
       "household": "Household",
       "connections": "Connections",
       "categories": "Categories",
@@ -5051,13 +5052,17 @@
       "saveError": "Could not save. Try again.",
       "loadError": "Could not load your preferences."
     },
-    "serviceAnalytics": {
-      "heading": "Service analytics",
-      "description": "Counts that tell us whether WonderMoney works and which parts people use.",
-      "label": "Share service analytics",
-      "hint": "The server records a short, fixed list of events about your account, such as signing in, adding an account, a budget or a goal, an import, or a bank connection, keyed by a random identifier and never with amounts, names or other content. Turning this off stops them for every app you use, and removes any not yet sent. The app's usage events are then no longer linked to your account either.",
+    "privacy": {
+      "heading": "Analytics and crash reports",
+      "description": "Both are on by default. Your choice is saved on your account, so it applies on every device and in the web app.",
+      "analyticsLabel": "Usage analytics",
+      "analyticsHint": "The screens you open and a short, fixed list of steps, such as finishing onboarding or an import, and the server's own events about your account, such as signing in or adding a budget. While you are signed in they are linked to your account by a random identifier, never your email or name, and never with amounts, names or other content. Turning this off stops them in every app you use, and removes any not yet sent.",
+      "crashReportsLabel": "Crash reports",
+      "crashReportsHint": "When the app crashes or hits an error, it sends Sentry a technical report: the error, where in the code it happened, and the app, device and system versions. Never your email, amounts or other content, and never linked to your account.",
+      "none": "The app sends no analytics or crash reports while it is connected to this server.",
       "saving": "Saving…",
-      "saveError": "Could not save. Try again."
+      "saveError": "Could not save. Try again.",
+      "loadError": "Could not load your choices. You can change them once they load."
     },
     "appearance": {
       "heading": "Appearance",

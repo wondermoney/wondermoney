@@ -32,7 +32,8 @@ describe("landing source on signup links", () => {
     }
   });
 
-  it("rides a followed signup link from a tool page only with analytics consent", () => {
+  it("rides a followed signup link from a tool page only while analytics is on", () => {
+    allowAnalytics(false);
     // A document of its own, with no browsing context: following a link navigates nowhere.
     const page = document.implementation.createHTMLDocument();
     page.body.dataset.landingSource = "toolMortgage";
@@ -109,7 +110,16 @@ describe("referrer class on signup links", () => {
     expect(signup.href).toBe(`${CTA_URL}?landing_source=toolMortgage&referrer_class=ai_assistant`);
   });
 
-  it("is never added without consent, and comes back off when it is withdrawn", () => {
+  it("rides a first visit's signup link, with nothing stored and nothing asked", () => {
+    const { follow, signup } = fromChatGpt("toolMortgage");
+
+    follow();
+
+    expect(signup.href).toBe(`${CTA_URL}?landing_source=toolMortgage&referrer_class=ai_assistant`);
+  });
+
+  it("is never added while analytics is off, and comes back off when it is turned off", () => {
+    allowAnalytics(false);
     const { follow, signup } = fromChatGpt("toolMortgage");
 
     follow();

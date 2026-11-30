@@ -46,7 +46,7 @@ const categories: {
 /**
  * The "Share Feedback" panel. Feedback goes to `POST /v1/feedback`, which emails the
  * instance's support inbox; without it the form is not offered, as it would thank the user
- * for a message that nobody receives. With analytics consent, `feedback_submitted` records
+ * for a message that nobody receives. Unless analytics are off, `feedback_submitted` records
  * its category, never the message.
  */
 const Feedback = () => {

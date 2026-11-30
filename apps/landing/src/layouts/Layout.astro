@@ -2,7 +2,7 @@
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import faviconSrc from "@/assets/favicon.png";
-import { ConsentBanner } from "@/components/shared/ConsentBanner";
+import { AnalyticsSettings } from "@/components/shared/AnalyticsSettings";
 import PivotAnnouncementBanner from "@/components/shared/PivotAnnouncementBanner";
 import StickyMobileCta from "@/components/shared/StickyMobileCta";
 import SEO from "@/components/shared/SEO.astro";
@@ -90,11 +90,11 @@ const enableReactDevTools =
     <div class="pb-16 md:pb-0">
       <slot />
     </div>
-    <ConsentBanner locale={locale} client:load />
+    <AnalyticsSettings locale={locale} client:load />
     <StickyMobileCta locale={locale} client:idle />
     <StructuredData data={ORGANIZATION_SCHEMA} />
     <script>
-      // Signup links carry the page's attribution, and the visitor's PostHog id, with consent.
+      // Signup links carry the page's attribution, and the visitor's PostHog id, while analytics is on.
       import { installLandingSourceLinks } from "@/lib/landingSource";
       import { getPostHogVisitorId } from "@/lib/posthog";
       installLandingSourceLinks(document, { visitorId: getPostHogVisitorId });

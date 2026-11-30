@@ -1,26 +1,40 @@
 import assert from "node:assert/strict";
 
 import type { ErrorEvent } from "@sentry/nextjs";
-import { beforeAll, test, vi } from "vitest";
+import { afterEach, beforeAll, test, vi } from "vitest";
 
-const sentry = vi.hoisted(() => ({ init: vi.fn() }));
+const sentry = vi.hoisted(() => ({
+  close: vi.fn(async () => true),
+  init: vi.fn(),
+  stopReplay: vi.fn(async () => {}),
+}));
+const consent = vi.hoisted(() => ({ crashReports: "granted" as "denied" | "granted" }));
+vi.mock("@/lib/analytics/consent", () => ({ getCrashReportsConsent: () => consent.crashReports }));
 vi.mock("@sentry/nextjs", () => ({
   init: sentry.init,
+  getClient: () => ({ close: sentry.close }),
+  getReplay: () => ({ stop: sentry.stopReplay }),
   replayIntegration: () => ({}),
   captureException: () => {},
   captureMessage: () => {},
   captureRouterTransitionStart: () => {},
 }));
 
-import { initClientSentry, scrubBreadcrumb } from "./sentry-client";
+import { initClientSentry, scrubBreadcrumb, stopClientSentry } from "./sentry-client";
 
 let beforeSend: (event: ErrorEvent) => ErrorEvent | null;
 let beforeBreadcrumb: unknown;
+let beforeSendTransaction: (event: { type: "transaction" }) => unknown;
 
 beforeAll(() => {
   initClientSentry();
   beforeSend = sentry.init.mock.calls[0][0].beforeSend;
   beforeBreadcrumb = sentry.init.mock.calls[0][0].beforeBreadcrumb;
+  beforeSendTransaction = sentry.init.mock.calls[0][0].beforeSendTransaction;
+});
+
+afterEach(() => {
+  consent.crashReports = "granted";
 });
 
 const BRIDGE_NOISE =
@@ -67,4 +81,26 @@ test("breadcrumbs keep no query string but paging, and no fragment", () => {
 
   const console = { category: "console", message: "hello" };
   assert.equal(scrubBreadcrumb(console), console);
+});
+
+test("nothing is reported once crash reports are turned off, errors or traces", () => {
+  const error = errorEvent("TypeError", "undefined is not an object (evaluating 'account.balance')");
+  const trace = { type: "transaction" as const };
+  assert.equal(beforeSendTransaction(trace), trace);
+
+  consent.crashReports = "denied";
+
+  assert.equal(beforeSend(error), null);
+  assert.equal(beforeSendTransaction(trace), null);
+});
+
+test("turning crash reports off closes the client and its error replay, and turning them on starts it again", async () => {
+  const inits = sentry.init.mock.calls.length;
+  await stopClientSentry();
+  assert.equal(sentry.stopReplay.mock.calls.length, 1);
+  assert.equal(sentry.close.mock.calls.length, 1);
+
+  initClientSentry();
+  initClientSentry();
+  assert.equal(sentry.init.mock.calls.length, inits + 1);
 });
