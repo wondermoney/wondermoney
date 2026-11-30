@@ -30,6 +30,16 @@ import logger from '@utils/logger';
  *    Prémio de Permanência ("As taxas refletem as atuais condições de remuneração incluindo o
  *    Prémio de Permanência").
  *
+ * === Since September 2026 IGCP publishes no rate tables (re-checked live on 2026-11-30) ===
+ *
+ * The announcement pages from September 2026 on link no PDFs, and neither does the Certificados
+ * de Aforro page (`IGCP_RATES_PAGE_URL`): its "Taxas de Juro" section became a form that computes
+ * each cohort's rate in the browser from the monthly Euribor figures. The last tables are the
+ * `sites/default/files/2026-07/` copies, frozen at August 2026 (Last-Modified 2026-07-31), and no
+ * later folder holds any. So the worker no longer guesses a file name: it uses a link only when
+ * one of the two official pages carries it, and a table that is not published is a warning in the
+ * log (`source-missing`), never an alert. The base rate itself is still read from the announcement.
+ *
  * === Séries C/D/E's base rate is F's base rate PLUS 1.00pp ===
  *
  * The two formulas are NOT the same quantity (design doc, "Domain facts"):
@@ -122,6 +132,11 @@ import logger from '@utils/logger';
 const JOB_NAME = 'certificado-aforro-rate-sync';
 
 const IGCP_ORIGIN = 'https://www.igcp.pt';
+/**
+ * IGCP's Certificados de Aforro page, which carries the series' "Taxas de Juro" section. Searched
+ * for the rate-table links when the month's announcement has none.
+ */
+export const IGCP_RATES_PAGE_URL = `${IGCP_ORIGIN}/pt/aforristas/produtos-de-aforro/certificados-de-aforro`;
 /**
  * Both IGCP fetches ran with no timeout. `fetch` with no signal waits forever, and this
  * job runs at `batchSize: 1` with `retryLimit: 0` — one stalled socket on a government
@@ -236,12 +251,15 @@ export interface CertificadoAforroRateSyncDeps {
 }
 
 /**
- * The three materially different outcomes of a series' PDF cross-check. `unavailable` and
- * `disagreed` are NOT interchangeable and must not be collapsed:
+ * The materially different outcomes of a series' PDF cross-check. `unavailable` and `disagreed`
+ * are NOT interchangeable and must not be collapsed:
  *
- * - `unavailable` — the check could not run (PDF 404, network error, no Azure credentials, model
- *   refused). This is evidence about our *infrastructure*, not about the rate. The derived value
- *   is pure arithmetic on an already-confirmed figure, so withholding it here would mean
+ * - `source-missing` — IGCP publishes no table to check against: neither official page links one,
+ *   or the linked file is gone (404/410). That is the publisher's choice rather than a fault, so it
+ *   is logged as a warning and never alerted on; the derived rate is written as for `unavailable`.
+ * - `unavailable` — the check could not run (network error, a server error, no Azure credentials,
+ *   model refused). This is evidence about our *infrastructure*, not about the rate. The derived
+ *   value is pure arithmetic on an already-confirmed figure, so withholding it here would mean
  *   discarding a number we are fully confident in because an unrelated dependency was down.
  * - `disagreed` — the check ran and the published table does not decompose into our derived base
  *   plus a plausible premium. This IS evidence the derived value may be wrong (wrong month's
@@ -257,7 +275,7 @@ export interface CertificadoAforroRateSyncResult {
   outcome: 'cap-offset-broken' | 'completed' | 'fetch-failed' | 'not-published' | 'parse-failed' | 'sanity-failed';
 }
 
-export type CrossCheckStatus = 'disagreed' | 'passed' | 'unavailable';
+export type CrossCheckStatus = 'disagreed' | 'passed' | 'source-missing' | 'unavailable';
 
 export interface RateSyncStore {
   findFinancialAssetKey: (symbol: string) => Promise<number | undefined>;
@@ -282,19 +300,6 @@ function toEffectiveMonth(month: Date): string {
 }
 
 /**
- * Fallback PDF URL, used only when the announcement page's own `<a href>` can't be found.
- * Verified pattern: the folder is a `YYYY-MM` stamp of when IGCP last replaced the file, which in
- * practice has been the month before the announcement month. The files are living documents
- * (every 2026 announcement page links the same `2026-07/` copies), so this is a weak guess —
- * scraping the real href is always preferred.
- */
-export function buildFallbackPdfUrl(series: CrossCheckedSeries, targetMonth: Date): string {
-  const priorMonth = new Date(Date.UTC(targetMonth.getUTCFullYear(), targetMonth.getUTCMonth() - 1, 1));
-  const folder = `${priorMonth.getUTCFullYear()}-${String(priorMonth.getUTCMonth() + 1).padStart(2, '0')}`;
-  return `${IGCP_ORIGIN}/sites/default/files/${folder}/Taxa_Anual_${series}%2BPP.pdf`;
-}
-
-/**
  * `null` means "IGCP hasn't published this month yet" (404) — a soft no-op, since the job polls
  * daily. Anything else that isn't a 2xx is a genuine failure worth alerting on.
  */
@@ -303,6 +308,41 @@ async function fetchAnnouncementPage(targetMonth: Date, fetchImpl: typeof fetch)
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`IGCP announcement page returned ${response.status}`);
   return response.text();
+}
+
+/**
+ * The official pages' links to each series' rate table: the announcement's own first, then the
+ * Certificados de Aforro page's, which is fetched only when the announcement lacks one. A series
+ * missing from the result has no published table. Never throws: the tables only feed the
+ * cross-check, so an unreadable rates page leaves them missing rather than stopping the sync.
+ */
+async function findRateTableLinks(
+  announcementHtml: string,
+  fetchImpl: typeof fetch,
+  context: { effectiveMonth: string },
+): Promise<Partial<Record<CrossCheckedSeries, string>>> {
+  const links: Partial<Record<CrossCheckedSeries, string>> = {};
+  for (const series of CROSS_CHECKED_SERIES) {
+    const link = extractPdfLink(announcementHtml, series);
+    if (link) links[series] = link;
+  }
+  if (CROSS_CHECKED_SERIES.every((series) => links[series])) return links;
+
+  let ratesPageHtml: string;
+  try {
+    const response = await fetchImpl(IGCP_RATES_PAGE_URL, { signal: AbortSignal.timeout(IGCP_FETCH_TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`IGCP rates page returned ${response.status}`);
+    ratesPageHtml = await response.text();
+  } catch (error) {
+    logger.warn({ ...context, error, url: IGCP_RATES_PAGE_URL }, 'Certificado de Aforro rates page could not be read');
+    return links;
+  }
+
+  for (const series of CROSS_CHECKED_SERIES) {
+    const link = links[series] ?? extractPdfLink(ratesPageHtml, series);
+    if (link) links[series] = link;
+  }
+  return links;
 }
 
 // ---------------------------------------------------------------------------
@@ -475,11 +515,17 @@ export function parseGrossRatesFromTableText(
   return { matched, totalRows };
 }
 
+/** The linked rate table is gone from IGCP's server (404 or 410): nothing to check against. */
+export class RateTableNotPublishedError extends Error {
+  override name = 'RateTableNotPublishedError';
+}
+
 /**
  * Fetches a series' PDF table and reads the target month's gross (premium-inclusive) rates out of
  * it — from the embedded text layer where there is one, falling back to the vision model only for a
  * genuinely image-only file. Throws on every failure mode — including a low-confidence model
- * response — so the caller alerts and writes nothing.
+ * response — so the caller alerts and writes nothing; a file that is gone throws
+ * {@link RateTableNotPublishedError}, which the caller only warns about.
  */
 export async function readSeriesGrossRatesTenthBps(
   pdfUrl: string,
@@ -488,6 +534,9 @@ export async function readSeriesGrossRatesTenthBps(
   deps: Required<Pick<CertificadoAforroRateSyncDeps, 'convertPdfToImage' | 'extractPdfText' | 'fetch' | 'ocr'>>,
 ): Promise<number[]> {
   const response = await deps.fetch(pdfUrl, { signal: AbortSignal.timeout(IGCP_PDF_FETCH_TIMEOUT_MS) });
+  if (response.status === 404 || response.status === 410) {
+    throw new RateTableNotPublishedError(`IGCP Série ${series} PDF returned ${response.status}`);
+  }
   if (!response.ok) throw new Error(`IGCP Série ${series} PDF returned ${response.status}`);
 
   const pdfBuffer = Buffer.from(await response.arrayBuffer());
@@ -644,11 +693,11 @@ function captureFailure(message: string, stage: string, extra: Record<string, un
 
 /**
  * Reads a series' published table and checks it against the derived base rate. Never throws —
- * a failure to *run* the check is reported as `unavailable`, which the caller deliberately treats
- * differently from `disagreed`. See {@link CrossCheckStatus}.
+ * a failure to *run* the check is reported as `source-missing` or `unavailable`, which the caller
+ * deliberately treats differently from `disagreed`. See {@link CrossCheckStatus}.
  */
 async function runCrossCheck(
-  html: string,
+  pdfUrl: string | undefined,
   series: CrossCheckedSeries,
   targetMonth: Date,
   cdeBaseRateTenthBps: number,
@@ -656,12 +705,20 @@ async function runCrossCheck(
   deps: Required<Pick<CertificadoAforroRateSyncDeps, 'convertPdfToImage' | 'extractPdfText' | 'fetch' | 'ocr'>>,
 ): Promise<CrossCheckStatus> {
   const symbol = `CA-SERIE-${series}`;
-  const pdfUrl = extractPdfLink(html, series) ?? buildFallbackPdfUrl(series, targetMonth);
+  const sourceMissingMessage = 'Certificado de Aforro rate table not published by IGCP — writing the derived rate without its cross-check';
+  if (!pdfUrl) {
+    logger.warn({ ...context, searched: [buildAnnouncementUrl(targetMonth), IGCP_RATES_PAGE_URL], symbol }, sourceMissingMessage);
+    return 'source-missing';
+  }
 
   let grossRates: number[];
   try {
     grossRates = await readSeriesGrossRatesTenthBps(pdfUrl, series, targetMonth, deps);
   } catch (error) {
+    if (error instanceof RateTableNotPublishedError) {
+      logger.warn({ ...context, error, pdfUrl, symbol }, sourceMissingMessage);
+      return 'source-missing';
+    }
     // Infrastructure, not evidence. Alert so the missing safety net is visible, but let the caller
     // write the arithmetically-derived rate anyway.
     Sentry.captureException(error, { tags: { job: JOB_NAME, series: symbol, stage: 'cross-check-unavailable' } });
@@ -820,9 +877,10 @@ export const handleCertificadoAforroRateSyncAutoJob = async (
   // The rate written here is pure arithmetic on Série F's confirmed figure, so the PDF cross-check
   // gates the write only when it actively DISAGREES. A check that merely could not run withholds
   // nothing — see CrossCheckStatus.
+  const rateTableLinks = await findRateTableLinks(html, fetchImpl, { effectiveMonth });
   const crossChecks: Partial<Record<CrossCheckedSeries, CrossCheckStatus>> = {};
   for (const series of CROSS_CHECKED_SERIES) {
-    const status = await runCrossCheck(html, series, targetMonth, cdeBaseRateTenthBps, context, {
+    const status = await runCrossCheck(rateTableLinks[series], series, targetMonth, cdeBaseRateTenthBps, context, {
       convertPdfToImage,
       extractPdfText,
       fetch: fetchImpl,
