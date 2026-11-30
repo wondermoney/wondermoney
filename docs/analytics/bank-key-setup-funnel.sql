@@ -8,9 +8,9 @@
 -- as abandoned if a key lapsed and they never activated one. The failure columns count attempts,
 -- in the week they were made.
 -- The `_mobile` columns are the part from the mobile app (the server events' `platform`; a person
--- counts on the platform of their first certificate); web is the rest. The apps' own openings and
--- steps carry no platform, so they are not split. Events from before #737 carry no platform and
--- count as web.
+-- counts on the platform of their first certificate, an abandoned setup with them); the rest is web,
+-- plus the rare personal API token. The apps' own openings and steps carry no platform in the
+-- catalogue, so they are not split. Events from before #737 carry no platform and count as web.
 WITH
   weeks AS (
     SELECT DISTINCT toStartOfWeek(timestamp, 1) AS week
@@ -36,7 +36,7 @@ WITH
     SELECT
       distinct_id,
       min(timestamp) AS first_certificate_at,
-      argMin(properties.platform, timestamp) AS platform
+      argMin(coalesce(properties.platform, 'web'), timestamp) AS platform
     FROM events
     WHERE event = 'bank_key_certificate_created'
       AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
@@ -62,7 +62,8 @@ WITH
       countIf(outcomes.activated) AS activated,
       countIf(outcomes.activated AND certificates.platform = 'mobile') AS activated_mobile,
       countIf(outcomes.failed) AS failed_at_least_once,
-      countIf(outcomes.abandoned AND NOT outcomes.activated) AS abandoned
+      countIf(outcomes.abandoned AND NOT outcomes.activated) AS abandoned,
+      countIf(outcomes.abandoned AND NOT outcomes.activated AND certificates.platform = 'mobile') AS abandoned_mobile
     FROM certificates
     LEFT JOIN outcomes ON outcomes.distinct_id = certificates.distinct_id
     GROUP BY week
@@ -97,6 +98,7 @@ SELECT
   coalesce(people.activated_mobile, 0) AS activated_mobile,
   coalesce(people.failed_at_least_once, 0) AS failed_at_least_once,
   coalesce(people.abandoned, 0) AS abandoned,
+  coalesce(people.abandoned_mobile, 0) AS abandoned_mobile,
   coalesce(failures.activation_failures, 0) AS activation_failures,
   coalesce(failures.activation_failures_mobile, 0) AS activation_failures_mobile,
   coalesce(failures.application_not_found, 0) AS application_not_found,
