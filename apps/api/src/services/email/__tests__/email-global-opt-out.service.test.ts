@@ -8,6 +8,7 @@ import { EmailCategory } from '../email-preferences';
 
 const secret = 'a-secure-test-secret-that-is-longer-than-32-characters';
 const now = new Date('2026-07-18T10:00:00.000Z');
+const ALL_TOKEN_CATEGORIES: readonly EmailOptOutTokenCategory[] = [...Object.values(EmailCategory), GLOBAL_EMAIL_OPT_OUT_CATEGORY];
 
 /** A category link as emails carried it before tokens were sealed: a readable payload and its signature. */
 function signedCategoryToken(payload: Record<string, unknown>, signingSecret = secret): string {
@@ -125,7 +126,7 @@ describe('EmailGlobalOptOutService', () => {
     const appuserKey = 987_654_321;
 
     it('decodes to neither the account, the kind of email nor the expiry', () => {
-      for (const category of [...Object.values(EmailCategory), GLOBAL_EMAIL_OPT_OUT_CATEGORY] as EmailOptOutTokenCategory[]) {
+      for (const category of ALL_TOKEN_CATEGORIES) {
         const token = service.generateCategoryToken(appuserKey, category);
         const decoded = Buffer.from(token, 'base64url').toString('latin1');
         for (const revealing of [String(appuserKey), String(Math.floor(now.getTime() / 1000) + 2_592_000), `"${category}"`, '"sub"', '"cat"', '"exp"']) {
@@ -136,10 +137,12 @@ describe('EmailGlobalOptOutService', () => {
     });
 
     it('has one length whatever the account and the kind, and differs every time it is minted', () => {
+      // The largest claims an email can carry: every kind, the largest account key, the 30-day
+      // default (the longest any email uses). A kind whose name outgrows the fixed plaintext fails
+      // here rather than at send time.
       const tokens = [
-        service.generateCategoryToken(1, EmailCategory.GROWTH),
-        service.generateCategoryToken(appuserKey, EmailCategory.CREDIT_CARD_DUE_REMINDERS),
-        service.generateCategoryToken(Number.MAX_SAFE_INTEGER, GLOBAL_EMAIL_OPT_OUT_CATEGORY),
+        service.generateCategoryToken(1, EmailCategory.GROWTH, 60),
+        ...ALL_TOKEN_CATEGORIES.map((category) => service.generateCategoryToken(Number.MAX_SAFE_INTEGER, category)),
       ];
       expect(new Set(tokens.map((token) => token.length)).size).toBe(1);
       expect(service.generateCategoryToken(42, EmailCategory.GROWTH)).not.toBe(service.generateCategoryToken(42, EmailCategory.GROWTH));

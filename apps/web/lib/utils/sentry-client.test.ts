@@ -95,6 +95,11 @@ test("an invite token in an API path is replaced; the public lookup's fixed path
     data: { method: "GET", url: "/v1/household/invites/validate?token=abc123" },
   });
   assert.equal(lookup.data?.url, "/v1/household/invites/validate");
+
+  // The routes that name an invite by its id keep it: there is no secret in them.
+  for (const url of ["/v1/household/invites/123", "/v1/household/invites/123/resend", "/v1/household/invites"]) {
+    assert.equal(scrubBreadcrumb({ category: "xhr", data: { method: "POST", url } }).data?.url, url);
+  }
 });
 
 test("a URL written into a console message or a logged string loses its token too", () => {

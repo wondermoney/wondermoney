@@ -19,7 +19,7 @@ O `generate-env.sh`, que o script de instalação executa, escreve estes valores
 | `POSTGRES_PASSWORD` | A palavra-passe da base de dados Postgres incluída, definida quando a base de dados é criada pela primeira vez |
 | `BETTER_AUTH_SECRET` | O segredo de início de sessão, que protege as sessões |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Cifra as credenciais bancárias guardadas de cada utilizador. Nunca a alteres depois de estar em uso, e guarda uma cópia separada das cópias de segurança da base de dados: sem ela, uma base de dados restaurada é ilegível |
-| `EMAIL_OPT_OUT_SIGNING_SECRET` | Assina as ligações para cancelar a subscrição nos emails. O worker cria-as e a API verifica-as, por isso ambos precisam do mesmo valor |
+| `EMAIL_OPT_OUT_SIGNING_SECRET` | Assina e cifra as ligações para cancelar a subscrição nos emails. O worker cria-as e a API verifica-as, por isso ambos precisam do mesmo valor. Se o alterares, as ligações já enviadas deixam de funcionar |
 | `ADMIN_API_KEY` | A chave dos endpoints de administração, enviada no cabeçalho `x-api-key` (vê [Estado da sincronização bancária](/pt/docs/self-hosting/bank-sync-health)) |
 | `INTERNAL_SERVICE_API_KEY` | Uma chave de serviço interna que a API exige no arranque. Mantém o valor gerado |
 

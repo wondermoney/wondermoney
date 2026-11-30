@@ -26,11 +26,12 @@ const PLACEHOLDER_ORIGIN = "http://breadcrumb.invalid";
 
 /**
  * API paths that carry a secret in the path rather than the query: accepting a household invite
- * (`POST /v1/household/invites/:token/accept`). The public lookup, `/invites/validate`, is a
- * fixed path whose token rides in the query.
+ * (`POST /v1/household/invites/:token/accept`). Only that route: the other invite routes name the
+ * invite by its numeric id (`/invites/:id`, `/invites/:id/resend`), and the public lookup,
+ * `/invites/validate`, takes its token in the query.
  */
 const TOKEN_PATH_SEGMENTS: readonly RegExp[] = [
-  /(\/household\/invites\/)(?!validate(?:\/|$))[^/]+/u,
+  /(\/household\/invites\/)[^/]+(?=\/accept(?:$|[/?#]))/u,
 ];
 
 /** URLs and absolute paths inside free text, such as a console message, up to the next space or quote. */
