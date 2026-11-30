@@ -4,7 +4,7 @@ import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
 import { authedUser } from '@middleware/authed-context';
 import { bankKeyActivationFailureReason, bankKeyEventId } from '@service/analytics/bank-key-setup-events';
-import { recordServiceEvent } from '@service/analytics/service-events.service';
+import { recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
 import { checkEnableBankingCredential } from '@service/enable-banking/enable-banking-application-check';
 import { type DecryptedEnableBankingCredential, enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
 import { ConflictError, ERROR_CODE } from '@utils/errors';
@@ -23,12 +23,14 @@ export async function activateEnableBankingCredential(req: Request, res: Respons
     body: { applicationId },
   } = await zParse(activateEnableBankingCredentialRequestSchema, req);
 
-  // Every attempt ends in one service event: activated, or failed with its classified reason.
+  // Every attempt ends in one service event: activated, or failed with its classified reason. Each
+  // names the client that sent it, so the setup's funnel splits web from mobile.
+  const platform = requestPlatform(req);
   const activated = await activatePendingCredential(user.appuserKey, applicationId).catch(async (error: unknown) => {
-    await recordServiceEvent(DI.em, user, 'bank_key_activation_failed', { reason: bankKeyActivationFailureReason(error) });
+    await recordServiceEvent(DI.em, user, 'bank_key_activation_failed', { platform, reason: bankKeyActivationFailureReason(error) });
     throw error;
   });
-  await recordServiceEvent(DI.em, user, 'bank_key_activated', {}, { eventId: bankKeyEventId('bank_key_activated', activated.credentialKey) });
+  await recordServiceEvent(DI.em, user, 'bank_key_activated', { platform }, { eventId: bankKeyEventId('bank_key_activated', activated.credentialKey) });
   return res.json(activated.status);
 }
 
@@ -41,7 +43,7 @@ export async function activateEnableBankingCredential(req: Request, res: Respons
 export async function createEnableBankingCertificate(req: Request, res: Response) {
   const user = authedUser(req);
   const certificate = await enableBankingCredentialService.createPendingCredential({ appuser: user, tenant: req.tenant });
-  await recordServiceEvent(DI.em, user, 'bank_key_certificate_created', {});
+  await recordServiceEvent(DI.em, user, 'bank_key_certificate_created', { platform: requestPlatform(req) });
   return res.status(201).json(certificate);
 }
 

@@ -458,7 +458,7 @@ export const ANALYTICS_EVENTS = {
     surfaces: ['server'],
     tier: 'service',
     question: 'bank_connections',
-    properties: {},
+    properties: { platform },
   },
   bank_key_activation_failed: {
     description:
@@ -482,6 +482,7 @@ export const ANALYTICS_EVENTS = {
         description:
           "Why, as the API's error code without its `enable_banking_` prefix: an ID Enable Banking does not know with this certificate, a Sandbox application, an application not activated by linking an account, another refusal, no pending key (lapsed or replaced), or Enable Banking rate-limited, unreachable or answering something else. Never the provider's message.",
       },
+      platform,
     },
   },
   bank_key_activated: {
@@ -490,7 +491,7 @@ export const ANALYTICS_EVENTS = {
     surfaces: ['server'],
     tier: 'service',
     question: 'bank_connections',
-    properties: {},
+    properties: { platform },
   },
   bank_key_setup_abandoned: {
     description:
@@ -590,8 +591,8 @@ export const ANALYTICS_EVENTS = {
   },
   bank_key_setup_started: {
     description:
-      'The Enable Banking key setup wizard opened, once per opening. The certificate and the activation are the service events `bank_key_certificate_created` and `bank_key_activated`.',
-    surfaces: ['web'],
+      'The Enable Banking key setup opened, once per opening: the web wizard, or the mobile bank picker showing the setup. A household viewer, who can only read, sends nothing on mobile. The certificate and the activation are the service events `bank_key_certificate_created` and `bank_key_activated`.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'bank_connections',
     properties: {
@@ -599,14 +600,14 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ANALYTICS_BANK_KEY_SETUP_ENTRIES,
         description:
-          "Where it was opened from: first-run onboarding's account step, the add account dialog, the home page's no-accounts card, the bank picker, or Settings.",
+          "Where it was opened from: first-run onboarding's account step, the add account dialog (the Accounts screen on mobile), the home page's no-accounts card, the bank picker, or Settings (Bank connections on mobile).",
       },
     },
   },
   bank_key_setup_step_viewed: {
     description:
-      'A step of the Enable Banking key setup wizard was shown, once per step and opening. A step behind the "sign in again" notice is not shown.',
-    surfaces: ['web'],
+      'A step of the Enable Banking key setup was shown, once per step and opening, on web or mobile. A step behind the "sign in again" notice is not shown. On mobile, `done` is the bank list taking over once the key is active.',
+    surfaces: ['web', 'mobile'],
     tier: 'behavioural',
     question: 'bank_connections',
     properties: {

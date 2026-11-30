@@ -1,18 +1,21 @@
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { parseOnboardingVersionParam } from '@/features/onboarding/onboarding-bank-connect'
 import { useCompleteOnboarding } from '@/features/onboarding/use-complete-onboarding'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
 import { BANK_CONNECTION_RETURN_URL, bankConnectionsHref, isBankConsentAbandoned, readBankConnectionResult } from './bank-connection-return'
+import { parseConnectBankEntry } from './connect-bank-entry'
 import type { ConnectBankScreenState } from './connect-bank-screen'
 import { ConnectBankScreen } from './connect-bank-screen'
 import { EnableBankingSetupRoute } from './enable-banking-setup-route'
+import { ENABLE_BANKING_SETUP_STEP } from './enable-banking-setup-view-model'
 import type { BankLinkCredentialState } from './bank-link-credential-policy'
 import { mapBankInstitutions } from './institutions-view-model'
 import { useBankInstitutions } from './use-bank-institutions'
+import { useBankKeySetupAnalytics } from './use-bank-key-setup-analytics'
 import { useBankLinkCredential } from './use-bank-link-credential'
 import { classifyStartBankConnectionFailure, type StartBankConnectionFailure, useStartBankConnection } from './use-start-bank-connection'
 
@@ -47,13 +50,22 @@ function resolveViewState(credential: BankLinkCredentialState, query: ReturnType
  */
 export function ConnectBankRoute() {
   const router = useRouter()
-  const onboardingVersion = parseOnboardingVersionParam(useLocalSearchParams<{ onboarding?: string }>().onboarding)
+  const params = useLocalSearchParams<{ onboarding?: string; entry?: string }>()
+  const onboardingVersion = parseOnboardingVersionParam(params.onboarding)
+  const entry = parseConnectBankEntry(params.entry, onboardingVersion)
+  const reportSetupStep = useBankKeySetupAnalytics(entry)
   const completion = useCompleteOnboarding()
   const credential = useBankLinkCredential()
   const institutions = useBankInstitutions({ enabled: credential.status === 'ready' })
   const start = useStartBankConnection()
   const [startFailure, setStartFailure] = useState<StartBankConnectionFailure | null>(null)
   const [activated, setActivated] = useState(false)
+
+  // The setup's last step is the bank list itself, once the key it just activated is in place.
+  const bankListShown = activated && credential.status === 'ready'
+  useEffect(() => {
+    if (bankListShown) reportSetupStep(ENABLE_BANKING_SETUP_STEP.chooseBank)
+  }, [bankListShown, reportSetupStep])
 
   const leave = () => {
     if (router.canGoBack()) router.back()
@@ -64,8 +76,11 @@ export function ConnectBankRoute() {
     return (
       <EnableBankingSetupRoute
         sharedUnavailable={credential.sharedUnavailable}
-        onboardingVersion={onboardingVersion}
+        returnHref={onboardingVersion === null
+          ? `/more/banking/connect?entry=${entry}`
+          : `/more/banking/connect?onboarding=${onboardingVersion}`}
         onBack={leave}
+        onStepShown={reportSetupStep}
         onActivated={() => setActivated(true)}
       />
     )

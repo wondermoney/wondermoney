@@ -1,4 +1,5 @@
 import { ApiError } from '@/lib/api/errors'
+import { ANALYTICS_BANK_KEY_SETUP_STEPS } from '@wondermoney/shared/analytics'
 import enMessages from '@/lib/i18n/resources/en.json'
 import esMessages from '@/lib/i18n/resources/es.json'
 import itMessages from '@/lib/i18n/resources/it.json'
@@ -30,14 +31,14 @@ const lookup = (messages: unknown, key: string): unknown => key.split('.').reduc
 )
 
 describe('Enable Banking setup steps', () => {
-  it('keeps the web wizard\'s five steps, in order, under stable ids', () => {
-    expect(ENABLE_BANKING_SETUP_STEPS).toEqual(['sign_in', 'create_application', 'activate', 'application_id', 'choose_bank'])
+  it('keeps the web wizard\'s five steps, in order, under the analytics catalogue\'s ids', () => {
+    expect(ENABLE_BANKING_SETUP_STEPS).toEqual([...ANALYTICS_BANK_KEY_SETUP_STEPS])
     expect(ENABLE_BANKING_SETUP_STEP).toEqual({
       signIn: 'sign_in',
       createApplication: 'create_application',
       activate: 'activate',
       applicationId: 'application_id',
-      chooseBank: 'choose_bank',
+      chooseBank: 'done',
     })
   })
 

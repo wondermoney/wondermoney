@@ -219,6 +219,8 @@ describe('createCatalogueCapture', () => {
     expectTypeOf<AnalyticsCaptureArgs<'mobile'>[0]>().toEqualTypeOf<
       | 'bank_connection_abandoned'
       | 'bank_connection_started'
+      | 'bank_key_setup_started'
+      | 'bank_key_setup_step_viewed'
       | 'feature_screen_viewed'
       | 'feedback_submitted'
       | 'import_failed'

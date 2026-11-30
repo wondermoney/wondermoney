@@ -190,7 +190,7 @@ describe('ConnectionsRoute', () => {
   it('navigates to the institution picker when connecting a bank', async () => {
     const view = await render(<ConnectionsRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'ConnectBank' }))
-    expect(mockPush).toHaveBeenCalledWith('/more/banking/connect')
+    expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=settings')
   })
 
   it('surfaces the justStarted marker from the route params', async () => {

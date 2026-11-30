@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { Text } from '@/components/ui/text'
 import { THEN_IMPORT } from '@/features/accounts/after-account-created'
 import { NoAccountOptionList } from '@/features/accounts/no-account-options'
+import { connectBankHref } from '@/features/banking/connect-bank-entry'
 import { themeTokens } from '@/theme/tokens'
 
 /**
@@ -19,7 +20,7 @@ export function NoAccountsCard({ importAvailable, onNavigate }: { importAvailabl
       <Text accessibilityRole="header" variant="metaStrong">{t('home.noAccounts.title')}</Text>
       <NoAccountOptionList
         options={[
-          { key: 'connect', icon: 'landmark', label: t('home.noAccounts.connect'), onPress: () => onNavigate('/more/banking/connect') },
+          { key: 'connect', icon: 'landmark', label: t('home.noAccounts.connect'), onPress: () => onNavigate(connectBankHref('home_card')) },
           ...(importAvailable ? [{ key: 'import', icon: 'file-text' as const, label: t('home.noAccounts.import'), hint: t('home.noAccounts.importHint'), onPress: () => onNavigate(`/accounts/create?then=${THEN_IMPORT}`) }] : []),
           { key: 'manual', icon: 'pencil', label: t('home.noAccounts.manual'), hint: t('home.noAccounts.manualHint'), onPress: () => onNavigate('/accounts/create') },
         ]}

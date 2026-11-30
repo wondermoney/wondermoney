@@ -65,6 +65,21 @@ describe('EnableBankingSetupScreen', () => {
     expect(view.queryByRole('button', { name: 'Open Enable Banking' })).not.toBeOnTheScreen()
   })
 
+  it('reports each step it shows, null behind the sign-in notice, and nothing for a viewer', async () => {
+    const onStepShown = jest.fn()
+    const { view } = await setup({ onStepShown })
+    await press(view, 'Continue')
+    expect(onStepShown.mock.calls).toEqual([['sign_in'], ['create_application']])
+
+    const behindSignIn = jest.fn()
+    await setup({ gate: 'sign-in-again', onStepShown: behindSignIn })
+    expect(behindSignIn.mock.calls).toEqual([[null]])
+
+    const viewer = jest.fn()
+    await setup({ gate: 'read-only', onStepShown: viewer })
+    expect(viewer).not.toHaveBeenCalled()
+  })
+
   it('offers to sign in again before step 1 when the session is too old to finish', async () => {
     const { view, props } = await setup({ gate: 'sign-in-again' })
     expect(view.getByText('Sign in again first')).toBeOnTheScreen()

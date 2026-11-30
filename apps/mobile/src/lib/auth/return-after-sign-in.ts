@@ -11,11 +11,12 @@
  */
 
 /**
- * The screens that send a person to sign in again: the bank picker, with the first-run journey's
- * version when onboarding opened it (`features/onboarding/onboarding-bank-connect.ts`), so the
- * picker still completes the journey afterwards.
+ * The screens that send a person to sign in again: the bank picker, with the query it was opened
+ * with (the first-run journey's version, `features/onboarding/onboarding-bank-connect.ts`, or where
+ * it was opened from, `features/banking/connect-bank-entry.ts`), so the picker still completes the
+ * journey and counts the same entry afterwards.
  */
-export type ReturnAfterSignInHref = '/more/banking/connect' | `/more/banking/connect?onboarding=${number}`
+export type ReturnAfterSignInHref = '/more/banking/connect' | `/more/banking/connect?${string}`
 
 export type ReturnAfterSignInRequest = Readonly<{
   href: ReturnAfterSignInHref

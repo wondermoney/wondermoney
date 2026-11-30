@@ -24,7 +24,7 @@ let mockCredential: { status: string; sharedUnavailable?: boolean } = { status: 
 const mockInstitutionsOptions: unknown[] = []
 let mockStartPending = false
 let mockStartVariables: string | undefined
-let mockSearchParams: { onboarding?: string } = {}
+let mockSearchParams: { onboarding?: string; entry?: string } = {}
 const mockCompleteOnboarding = jest.fn()
 
 jest.mock('expo-router', () => ({
@@ -49,13 +49,16 @@ jest.mock('@/features/onboarding/use-complete-onboarding', () => ({
   useCompleteOnboarding: () => ({ mutateAsync: mockCompleteOnboarding }),
 }))
 jest.mock('../enable-banking-setup-route', () => ({
-  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; onboardingVersion: number | null; onActivated: () => void }) => {
+  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; returnHref: string; onStepShown: (step: string | null) => void; onActivated: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
       <>
         <Native.Text testID="setup">setup</Native.Text>
         <Native.Text testID="sharedUnavailable">{String(props.sharedUnavailable)}</Native.Text>
-        <Native.Text testID="onboardingVersion">{String(props.onboardingVersion)}</Native.Text>
+        <Native.Text testID="returnHref">{props.returnHref}</Native.Text>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Sign in again shown" onPress={() => props.onStepShown(null)}><Native.Text>-</Native.Text></Native.Pressable>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Step sign_in shown" onPress={() => props.onStepShown('sign_in')}><Native.Text>-</Native.Text></Native.Pressable>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Step activate shown" onPress={() => props.onStepShown('activate')}><Native.Text>-</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Activated" onPress={props.onActivated}><Native.Text>Activated</Native.Text></Native.Pressable>
       </>
     )
@@ -125,14 +128,77 @@ describe('ConnectBankRoute', () => {
     expect(view.getByTestId('keyActivated').props.children).toBe('true')
   })
 
-  it('hands the setup the journey version when onboarding opened the picker, and null otherwise', async () => {
+  it('hands the setup the picker as it was opened, to come back to after signing in again', async () => {
     mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+    mockSearchParams = { entry: 'home_card' }
     const view = await render(<ConnectBankRoute />)
-    expect(view.getByTestId('onboardingVersion').props.children).toBe('null')
+    expect(view.getByTestId('returnHref').props.children).toBe('/more/banking/connect?entry=home_card')
 
     mockSearchParams = { onboarding: '3' }
     await view.rerender(<ConnectBankRoute />)
-    expect(view.getByTestId('onboardingVersion').props.children).toBe('3')
+    expect(view.getByTestId('returnHref').props.children).toBe('/more/banking/connect?onboarding=3')
+  })
+
+  describe('measuring the key setup', () => {
+    const setupEvents = () => captured.mock.calls.filter(([event]) => event.startsWith('bank_key_setup_'))
+    const show = async (view: Awaited<ReturnType<typeof render>>, label: string) => {
+      await fireEvent.press(view.getByRole('button', { name: label }))
+    }
+
+    it('sends the opening with where it came from, then each step once, however often it shows', async () => {
+      mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+      mockSearchParams = { entry: 'add_account' }
+      const view = await render(<ConnectBankRoute />)
+      await show(view, 'Step sign_in shown')
+      await show(view, 'Step activate shown')
+      await show(view, 'Step sign_in shown')
+
+      expect(setupEvents()).toEqual([
+        ['bank_key_setup_started', { entry: 'add_account' }],
+        ['bank_key_setup_step_viewed', { step: 'sign_in' }],
+        ['bank_key_setup_step_viewed', { step: 'activate' }],
+      ])
+    })
+
+    it('counts first run as the entry when onboarding opened the picker, and a missing entry as settings', async () => {
+      mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+      mockSearchParams = { onboarding: '2', entry: 'home_card' }
+      const firstRun = await render(<ConnectBankRoute />)
+      await show(firstRun, 'Step sign_in shown')
+      await firstRun.unmount()
+      mockSearchParams = {}
+      const settings = await render(<ConnectBankRoute />)
+      await show(settings, 'Step sign_in shown')
+
+      expect(setupEvents().filter(([event]) => event === 'bank_key_setup_started')).toEqual([
+        ['bank_key_setup_started', { entry: 'first_run' }],
+        ['bank_key_setup_started', { entry: 'settings' }],
+      ])
+    })
+
+    it('counts the opening behind the sign-in notice, but no step until one shows', async () => {
+      mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+      const view = await render(<ConnectBankRoute />)
+      await show(view, 'Sign in again shown')
+
+      expect(setupEvents()).toEqual([['bank_key_setup_started', { entry: 'settings' }]])
+    })
+
+    it('sends the last step, done, when the bank list takes over after activating the key', async () => {
+      mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+      const view = await render(<ConnectBankRoute />)
+      await show(view, 'Step sign_in shown')
+      await fireEvent.press(view.getByRole('button', { name: 'Activated' }))
+      mockCredential = { status: 'ready' }
+      await view.rerender(<ConnectBankRoute />)
+
+      expect(setupEvents().at(-1)).toEqual(['bank_key_setup_step_viewed', { step: 'done' }])
+    })
+
+    it('sends nothing when the person can already link banks', async () => {
+      await render(<ConnectBankRoute />)
+      expect(setupEvents()).toEqual([])
+    })
   })
 
   it('passes on why the server\'s shared credential does not cover this household', async () => {
