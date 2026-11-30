@@ -1,12 +1,13 @@
 import Constants from 'expo-constants'
-import * as Linking from 'expo-linking'
 import { type Href, usePathname, useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
 import { useOptionalSessionPreferences } from '@/components/providers/session-preferences-provider'
 import { isWithin, showsTopBar, type ShellSection, type ShellSectionPage } from '@/components/shell/navigation'
 import { TopBar, type PersonMenuProps } from '@/components/shell/top-bar'
-import { externalDestinations, isApprovedExternalDestination } from '@/features/more/link-policy'
+import { externalDestinations } from '@/features/more/link-policy'
+import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { useProfile } from '@/features/self/use-self-resource'
 
 const APPROVED_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
@@ -46,6 +47,7 @@ function ShellTopBarView({
   person: Pick<PersonMenuProps, 'name' | 'email' | 'onSignOut'> | null
 }) {
   const router = useRouter()
+  const { t } = useTranslation()
   const preferences = useOptionalSessionPreferences()
   const version = Constants.expoConfig?.version
   const go = (href: string) => router.push(href as Href)
@@ -82,7 +84,7 @@ function ShellTopBarView({
         onOpenSettings: () => go('/settings/profile'),
         onOpenAppearance: () => go('/settings/preferences'),
         onOpenHelp: () => {
-          if (isApprovedExternalDestination(externalDestinations.help)) void Linking.openURL(externalDestinations.help)
+          void openApprovedExternalOrAlert(externalDestinations.help, t)
         },
         onSignOut: person?.onSignOut ?? (() => undefined),
       }}

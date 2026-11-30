@@ -1648,6 +1648,10 @@
       "projected": "Projected"
     }
   },
+  "externalLink": {
+    "failedTitle": "Could not open the page",
+    "failedMessage": "Open {{address}} in your browser."
+  },
   "more": {
     "title": "More",
     "helper": "Legal documents, support, and app information",

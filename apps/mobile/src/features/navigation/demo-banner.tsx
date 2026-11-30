@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import * as Linking from 'expo-linking'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useOptionalProductRuntime } from '@/components/providers/product-runtime-provider'
 import { Text } from '@/components/ui/text'
-import { isApprovedExternalDestination, selfHostingDocsUrl } from '@/features/more/link-policy'
+import { selfHostingDocsUrl } from '@/features/more/link-policy'
+import { openApprovedExternalOrAlert } from '@/features/more/open-external'
 import { profileKey } from '@/features/self/query-keys'
 import { profileEndpoint } from '@/features/self/self-contracts'
 import { requestSignUpAfterSignOut } from '@/lib/auth/sign-up-after-sign-out'
@@ -62,7 +62,7 @@ export function DemoBanner({ ownsTopInset }: { ownsTopInset: boolean }) {
 
   const openSelfHostingDocs = () => {
     const url = selfHostingDocsUrl(i18n.language)
-    if (isApprovedExternalDestination(url)) void Linking.openURL(url)
+    void openApprovedExternalOrAlert(url, t)
   }
 
   return (
