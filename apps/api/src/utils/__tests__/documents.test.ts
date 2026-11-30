@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { convertPDFToImage, extractPDFTextLayer } from '@utils/documents';
+import { convertPDFToImage } from '@utils/documents';
 
 /** A well-formed PDF, `width`×`height` points, one line of Helvetica text per page. */
 function buildPdf(pageTexts: string[], width = 200, height = 100): Buffer {
@@ -35,25 +35,6 @@ function pngSize(base64: string) {
   const png = Buffer.from(base64, 'base64');
   return { height: png.readUInt32BE(20), signature: png.subarray(0, 8).toString('hex'), width: png.readUInt32BE(16) };
 }
-
-describe('extractPDFTextLayer', () => {
-  it('reads the text layer of every page, one line per page', async () => {
-    await expect(extractPDFTextLayer(buildPdf(['Taxa base 2,474%', 'Serie F']))).resolves.toBe('Taxa base 2,474%\nSerie F');
-  });
-
-  it('leaves the caller\'s buffer usable for the OCR fall-back', async () => {
-    const pdf = buildPdf(['Receipt']);
-    const before = Buffer.from(pdf);
-
-    await extractPDFTextLayer(pdf);
-
-    expect(pdf.equals(before)).toBe(true);
-  });
-
-  it('returns an empty string for bytes pdf.js cannot open', async () => {
-    await expect(extractPDFTextLayer(Buffer.from('not a pdf'))).resolves.toBe('');
-  });
-});
 
 describe('convertPDFToImage', () => {
   it('renders each page to a PNG at the page size, for the OCR vision call', async () => {

@@ -125,7 +125,6 @@
     "multer": "^2.5.0",
     "nodemailer": "10.6.0",
     "pdf-to-img": "^7.0.1",
-    "pdfjs-dist": "~6.4.299",
     "pg": "8.23.1",
     "pg-boss": "12.18.2",
     "pg-connection-string": "2.14.1",
