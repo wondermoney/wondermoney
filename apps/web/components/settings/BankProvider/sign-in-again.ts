@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useEffectEvent } from "react";
 
 import { authClient } from "@/lib/auth/client";
+import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
 import {
   claimReopenAfterSignIn,
@@ -22,7 +23,7 @@ export function useSignInAgain(): (reopen: ReopenAfterSignIn) => Promise<void> {
   return async (reopen) => {
     const next = `${window.location.pathname}${window.location.search}`;
     markReopenAfterSignIn(window.location.pathname, reopen);
-    await authClient.signOut().catch(() => undefined);
+    await signOutOnPurpose().catch(() => undefined);
     const login = new URL(`/${locale}/auth/login`, window.location.origin);
     login.searchParams.set("next", next);
     window.location.assign(login.toString());

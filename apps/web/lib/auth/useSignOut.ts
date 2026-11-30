@@ -1,28 +1,32 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 
-import { useRouter } from "@/i18n/navigation";
-import { authClient } from "@/lib/auth/client";
+import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
 /**
  * Signs out and then opens `destination` (the sign-in page, or sign-up from the demo).
- * The cache is dropped first so no query refetches against the closing session. A failed
- * sign-out is logged and the navigation still happens.
+ * The cache is dropped first so no query refetches against the closing session; a query that
+ * still does answers 401, which is not reported (`signOutOnPurpose`). A failed sign-out is
+ * logged and the navigation still happens. The navigation is a full page load, so Back cannot
+ * restore the signed-in page from the router cache.
  */
 export function useSignOut() {
   const queryClient = useQueryClient();
   const posthog = usePostHog();
-  const router = useRouter();
+  const locale = useLocale();
 
   return async (destination: "/auth/login" | "/auth/signup") => {
     await queryClient.cancelQueries();
     queryClient.removeQueries();
-    await authClient.signOut().catch((signOutError: unknown) => {
+    await signOutOnPurpose().catch((signOutError: unknown) => {
       console.error("Error logging out", signOutError);
     });
     posthog.reset();
-    router.push(destination);
+    window.location.assign(
+      new URL(`/${locale}${destination}`, window.location.origin).toString(),
+    );
   };
 }

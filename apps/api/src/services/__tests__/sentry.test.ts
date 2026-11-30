@@ -95,6 +95,18 @@ describe('sentry request sanitization', () => {
     expect(captureConsoleCall?.levels).toContain('error');
   });
 
+  it('does not capture console warnings as issues, so expected Better Auth warnings stay out', async () => {
+    // Better Auth logs `WARN [Better Auth]: User not found` through console.warn for every
+    // sign-in with an unknown email: a wrong email, not a fault.
+    const Sentry = await import('@sentry/node');
+    await import('@service/sentry');
+
+    const captureConsoleCall = (Sentry.captureConsoleIntegration as unknown as { mock: { calls: [{ levels: string[] }][] } }).mock.calls[0]?.[0];
+    expect(captureConsoleCall?.levels).not.toContain('warn');
+    expect(captureConsoleCall?.levels).not.toContain('warning');
+    expect(captureConsoleCall?.levels).toEqual(expect.arrayContaining(['error', 'emerg', 'alert', 'crit']));
+  });
+
   it('drops admin auth and rate-limit noise only on admin paths', async () => {
     await import('@service/sentry');
 

@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth/auth-error-redirect";
 import { clearBetterAuthCookies } from "@/lib/auth/clear-client-auth";
 import { authClient } from "@/lib/auth/client";
+import { hasSignedOut } from "@/lib/auth/sign-out-state";
 import {
   getQueryRetryDelayMs,
   shouldRetryQuery,
@@ -21,11 +22,18 @@ let consecutive401Count = 0;
 let forcedLogoutInProgress = false;
 const CONSECUTIVE_401_THRESHOLD = 2;
 
+const AUTH_PAGE = /^\/[^/]+\/auth(?:\/|$)/u;
+
 function handleForcedLogout(error: AxiosError, queryClient: QueryClient) {
   if (forcedLogoutInProgress) return;
   forcedLogoutInProgress = true;
 
-  if (SENTRY_CLIENT_ENABLED) {
+  // After the person signs out, queries still mounted (or restored by Back) refetch and answer
+  // 401. The cache is cleared and the page leaves as for a lost session, but that is the
+  // sign-out working, so it is not reported.
+  const signedOutOnPurpose = hasSignedOut();
+
+  if (SENTRY_CLIENT_ENABLED && !signedOutOnPurpose) {
     void import("@/lib/utils/sentry-client")
       .then(({ captureClientException }) => {
         captureClientException(error, {
@@ -65,7 +73,13 @@ function handleForcedLogout(error: AxiosError, queryClient: QueryClient) {
     if (!(logoutError instanceof Error)) throw logoutError;
     console.error("Error during forced logout cleanup", logoutError);
   } finally {
-    window.location.assign(loginPath);
+    // A sign-out that already reached a sign-in or sign-up page stays there, with no page load
+    // to reset this, so the next lost session is handled again.
+    if (signedOutOnPurpose && AUTH_PAGE.test(window.location.pathname)) {
+      forcedLogoutInProgress = false;
+    } else {
+      window.location.assign(loginPath);
+    }
   }
 }
 
