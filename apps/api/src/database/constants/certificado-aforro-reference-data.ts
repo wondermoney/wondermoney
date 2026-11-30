@@ -73,9 +73,11 @@
  * formulas differ by exactly 1.00pp (E = Euribor 3M + 1%, F = Euribor 3M), and their caps differ by
  * exactly the same 1.00pp (3.50% vs 2.50%), so `min(x, 250) + 100 === min(x + 100, 350)` makes
  * `F + 100bps` E's exact capped base even while F is pinned at its own cap. This is the same
- * derivation the live sync worker applies (`certificado-aforro-rate-sync.worker.ts`), which
- * documents the arithmetic that confirms it against IGCP's published per-cohort tables. Each
- * derived row is marked in its trailing comment.
+ * derivation the live sync worker applies (`certificado-aforro-rate-sync.worker.ts`). Each derived
+ * row is marked in its trailing comment. `jobs/__tests__/certificado-aforro-rate-table.test.ts`
+ * checks the derivation against IGCP's own figures: Série D's rows against IGCP's Série D tables,
+ * and every D, E and F row from March 2026 on (where IGCP's Euribor figures start) against each
+ * series' formula applied to IGCP's monthly Euribor 3M.
  *
  * KNOWN GAPS — four months are missing for Séries E and F: 2024-06, 2024-08, 2024-10 and 2024-11
  * (Série D has 2024-10 and 2024-11 from its own tables; see below, and issue #862 for E).
