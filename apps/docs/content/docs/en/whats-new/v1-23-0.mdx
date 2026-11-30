@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.23.0
+description: Import PDF bank statements, an AI-written monthly story, and Série D savings certificates valued.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.23.0)
+
+## Upgrading
+
+No database migrations. `MONTHLY_STORY_AI_ENABLED` is removed: the monthly story uses your AI provider whenever one is set up. On Azure, PDF statement import uses `AZURE_OPENAI_OCR_DEPLOYMENT` when it has no deployment of its own, and `AI_DAILY_LIMIT_STATEMENT_IMPORT` now defaults to 10 statements a household a day (blank used to mean unlimited). [Configure](/en/docs/self-hosting/configure) has the details.
+
+## New
+
+- **Import PDF bank statements.** Upload a statement from your bank and WonderMoney reads its transactions for you, up to 10 statements a day per household. [Import PDF statements](/en/docs/accounts-transactions/import-pdf-statements) explains how.
+- **Série D savings certificates are valued**, using IGCP's rates since February 2015. [Add portfolio transactions](/en/docs/portfolio-investments/add-portfolio-transactions) covers savings certificates.
+
+## Improved
+
+- **The monthly money story is written with AI**, unless you turned on **Hide AI features**.
+- Savings certificate rates are checked every month against IGCP's own Euribor figures before they're saved.
+
+## Thanks to
+
+- @nip10
