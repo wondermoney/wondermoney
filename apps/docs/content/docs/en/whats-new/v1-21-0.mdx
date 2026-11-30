@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.21.0
+description: Security emails for sign-ins and account changes, a nudge to add your first account, and encrypted unsubscribe links.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.21.0)
+
+## Upgrading
+
+One database migration, applied when the API starts: a table for sign-in devices and an optional account column, both for the security emails. No backup is needed. A new optional setting, `ACTIVATION_EMAILS_ENABLED`, turns on the "add your first account" email ([Configure](/en/docs/self-hosting/configure)). Update the API no later than the worker: unsubscribe links are now encrypted, and an older API refuses the new ones. Docker Compose and the Helm chart update both together.
+
+## New
+
+- **Security emails.** WonderMoney emails you when your account is signed in to from a device or browser it hasn't seen recently, when your password is changed or added, when two-factor authentication is turned on or off, and when a passkey is added or removed. Each shows when it happened and on which device, never a code or an IP address, and says what to do if it wasn't you. [Email preferences](/en/docs/settings-security-privacy/email-preferences) lists them.
+- **A nudge to add your first account.** Two days after you sign up, if you haven't added an account yet, one email shows the three ways to start: connect a bank, import a statement or add an account by hand. Turn it off with **Tips to get started** in the email preferences.
+
+## Security and privacy
+
+- Unsubscribe links are encrypted, so decoding one shows nothing about your account. Links already sent keep working until they expire.
+- The household invite page checks the invite from your own browser, so a burst of opens from one place can't block other invitees.
+
+## Thanks to
+
+- @nip10
