@@ -46,6 +46,7 @@ describe('mapNotificationPreferences', () => {
     creditCardDueReminders: { effectiveEnabled: true, storedEnabled: true },
     growth: { effectiveEnabled: false, storedEnabled: false },
     marketingOptOut: true,
+    monthlyStory: { deliverySupported: true, effectiveEnabled: false, storedEnabled: true },
     weeklyInsights: { deliverySupported: false, effectiveEnabled: false, storedEnabled: false },
   }
 
@@ -64,12 +65,24 @@ describe('mapNotificationPreferences', () => {
   it('omits the bank connection alerts row when an older server does not return it', () => {
     const { bankSyncAlerts: _omitted, ...older } = preferences
     const mapped = mapNotificationPreferences(older)
-    expect(mapped.rows.map((row) => row.stream)).toEqual(['budgetAlerts', 'weeklyInsights', 'accountRecovery', 'creditCardDueReminders', 'growth'])
+    expect(mapped.rows.map((row) => row.stream)).toEqual(['budgetAlerts', 'weeklyInsights', 'monthlyStory', 'accountRecovery', 'creditCardDueReminders', 'growth'])
   })
 
   it('shows no card reminder row when the server predates the preference', () => {
     const { creditCardDueReminders: _omitted, ...older } = preferences
     expect(mapNotificationPreferences(older).rows.map((row) => row.stream)).not.toContain('creditCardDueReminders')
+  })
+
+  it('shows the monthly story with its saved value, and no row when the server predates it', () => {
+    const story = mapNotificationPreferences(preferences).rows.find((row) => row.stream === 'monthlyStory')!
+    expect(story.storedEnabled).toBe(true)
+    expect(story.view).toEqual({ status: 'paused', pauseReason: 'marketingOptOut', canEnable: true, canChange: true })
+    const { monthlyStory: _omitted, ...older } = preferences
+    expect(mapNotificationPreferences(older).rows.map((row) => row.stream)).not.toContain('monthlyStory')
+  })
+
+  it('builds the monthly story patch', () => {
+    expect(buildNotificationPreferencePatch('monthlyStory', false)).toEqual({ monthlyStoryEnabled: false })
   })
 
   it('builds the card reminder patch', () => {

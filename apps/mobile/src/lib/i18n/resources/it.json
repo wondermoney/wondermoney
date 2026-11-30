@@ -4098,6 +4098,11 @@
       "description": "Ricevi ogni lunedì un riepilogo oggettivo dell'ultima settimana completa.",
       "detail": "Quando è disponibile, include un contesto utile su spese, categorie e budget."
     },
+    "monthlyStory": {
+      "title": "Storia finanziaria mensile",
+      "description": "Ricevi il giorno 1 un riepilogo del mese precedente: entrate e spese rispetto al solito e cosa è cambiato di più.",
+      "detail": "Al massimo un'email al mese."
+    },
     "accountRecovery": {
       "title": "Email di ripristino dei conti",
       "description": "Avvisi quando una connessione bancaria va ricollegata, con i passaggi per risolvere.",

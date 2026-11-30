@@ -174,7 +174,8 @@ describe('financial email per-user fan-in', () => {
       const outcome = await service.process({ appuserKey: 7, scheduledFor: '2026-08-01T09:00:00Z', stream: 'monthlyStory' });
 
       expect(outcome).toMatchObject({ result: 'accepted' });
-      expect(rendering.renderMonthlyStoryInsufficient).toHaveBeenCalledWith(expect.objectContaining({ monthsAvailable: 1, monthsNeeded: 3, reason: 'insufficient_history' }));
+      // The email says how many MORE months it needs: one of three is there, so two to go.
+      expect(rendering.renderMonthlyStoryInsufficient).toHaveBeenCalledWith(expect.objectContaining({ monthsAvailable: 1, monthsNeeded: 2, reason: 'insufficient_history' }));
       expect(rendering.renderMonthlyStory).not.toHaveBeenCalled();
       expect(narrative.generate).not.toHaveBeenCalled();
       expect(em.findOneOrFail).not.toHaveBeenCalled();

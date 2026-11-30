@@ -10,6 +10,11 @@ describe('patchEmailNotificationPreferencesSchema', () => {
     },
   );
 
+  it('keeps the monthly story switch, so turning it off in the settings reaches the server', () => {
+    const parsed = patchEmailNotificationPreferencesSchema.safeParse({ body: { monthlyStoryEnabled: false } });
+    expect(parsed.success && parsed.data.body).toEqual({ monthlyStoryEnabled: false });
+  });
+
   it('accepts a patch combining category flags and the global opt-out', () => {
     expect(
       patchEmailNotificationPreferencesSchema.safeParse({

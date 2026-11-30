@@ -4098,6 +4098,11 @@
       "description": "Recebe à segunda-feira um resumo factual da semana completa anterior.",
       "detail": "Inclui informação útil sobre despesas, categorias e orçamentos, quando disponível."
     },
+    "monthlyStory": {
+      "title": "História financeira mensal",
+      "description": "Recebe no dia 1 um resumo do mês anterior: rendimentos e gastos comparados com o habitual, e o que mais mudou.",
+      "detail": "No máximo um email por mês."
+    },
     "accountRecovery": {
       "title": "Emails de recuperação de conta",
       "description": "Alertas quando uma ligação bancária precisa de ser restabelecida, com os passos para resolver.",

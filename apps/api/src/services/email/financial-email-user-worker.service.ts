@@ -111,7 +111,7 @@ export class FinancialEmailUserWorkerService {
           language: fresh.language,
           month: combined.period.month,
           recipient: fresh.emailAddress,
-          render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: combined.monthsNeeded, reason: combined.reason, recipient: fresh.emailAddress }),
+          render: () => this.rendering.renderMonthlyStoryInsufficient({ appuserKey: input.appuserKey, firstName: fresh.firstName ?? undefined, language: fresh.language, monthLabel: monthLabelFor(combined.period, fresh.language), monthsAvailable: combined.monthsAvailable, monthsNeeded: monthsStillNeeded(combined), reason: combined.reason, recipient: fresh.emailAddress }),
           year: combined.period.year,
         });
         return { ...delivered, counts: { memberships: tenantKeys.length } };
@@ -236,6 +236,15 @@ function budgetPeriodsAgree(results: BudgetAggregationResult[]) {
   const first = results[0];
   if (!first) return true;
   return results.every((result) => result.period.localDate === first.period.localDate && result.period.month === first.period.month && result.period.year === first.period.year && result.period.day.start.getTime() === first.period.day.start.getTime() && result.period.day.end.getTime() === first.period.day.end.getTime() && result.period.monthRange.start.getTime() === first.period.monthRange.start.getTime() && result.period.monthRange.end.getTime() === first.period.monthRange.end.getTime());
+}
+
+/**
+ * How many more months of history the low-data story asks for: the aggregation reports the
+ * months it needs in all (3) and those it has, and the email says "N more months". At least one,
+ * for a month with no activity after enough history.
+ */
+function monthsStillNeeded(result: MonthlyStoryInsufficientResult): number {
+  return Math.max(result.monthsNeeded - result.monthsAvailable, 1);
 }
 
 /** In the monthly story's copy language (EN, PT, ES or IT), like the rest of the email; any other account language reads an English month. */

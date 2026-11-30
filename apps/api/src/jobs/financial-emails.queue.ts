@@ -60,7 +60,7 @@ for (const queue of FINANCIAL_EMAIL_QUEUES) {
 
 export const scheduleBudgetEmails = (boss: BossSchedule) => boss.schedule(BUDGET_EMAIL_COORDINATOR_QUEUE, BUDGET_EMAIL_CRON, {}, { key: BUDGET_EMAIL_SCHEDULE_KEY, singletonKey: BUDGET_EMAIL_SCHEDULE_KEY, tz: FINANCIAL_EMAIL_TIME_ZONE });
 export const scheduleWeeklyEmails = (boss: BossSchedule) => boss.schedule(WEEKLY_EMAIL_COORDINATOR_QUEUE, WEEKLY_EMAIL_CRON, {}, { key: WEEKLY_EMAIL_SCHEDULE_KEY, singletonKey: WEEKLY_EMAIL_SCHEDULE_KEY, tz: FINANCIAL_EMAIL_TIME_ZONE });
-/** @public Paused with the lifecycle emails: `worker.ts` unschedules it and nothing schedules it. */
+/** The 1st of the month at 09:00 Lisbon; `worker.ts` registers it only where an email provider is configured. */
 export const scheduleMonthlyStoryEmails = (boss: BossSchedule) => boss.schedule(MONTHLY_STORY_EMAIL_COORDINATOR_QUEUE, MONTHLY_STORY_EMAIL_CRON, {}, { key: MONTHLY_STORY_EMAIL_SCHEDULE_KEY, singletonKey: MONTHLY_STORY_EMAIL_SCHEDULE_KEY, tz: FINANCIAL_EMAIL_TIME_ZONE });
 export const unscheduleBudgetEmails = (boss: BossSchedule) => boss.unschedule(BUDGET_EMAIL_COORDINATOR_QUEUE, BUDGET_EMAIL_SCHEDULE_KEY);
 export const unscheduleWeeklyEmails = (boss: BossSchedule) => boss.unschedule(WEEKLY_EMAIL_COORDINATOR_QUEUE, WEEKLY_EMAIL_SCHEDULE_KEY);

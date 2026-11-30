@@ -103,6 +103,12 @@ Se o registo estiver aberto e pagares pelo modelo, define `AI_REQUIRES_VERIFIED_
 
 Para limitar o que cada agregado pode gastar no modelo por dia, define `AI_DAILY_LIMIT_ASSISTANT` (mensagens ao assistente), `AI_DAILY_LIMIT_OCR` (leituras de recibos) e `AI_DAILY_LIMIT_CSV_MAPPING` (importações CSV mapeadas pelo modelo). Os membros de um agregado partilham o limite, que é reposto à meia-noite UTC. Deixa-os vazios para não haver limite. Quando um agregado chega a um limite, a aplicação avisa até ao dia seguinte; as importações CSV continuam a funcionar, com as colunas mapeadas à mão.
 
+### História financeira mensal
+
+O email da história financeira mensal sai no dia 1 de cada mês, às 09:00 de Lisboa, do worker que corre o agendador, para todas as pessoas que não o desligaram, sempre que há um fornecedor de email configurado. Fala do mês que acabou de terminar, e cada pessoa recebe-o no máximo uma vez por mês. As frases de abertura são texto simples construído a partir dos números do mês.
+
+Para que o fornecedor de IA as reescreva, define `MONTHLY_STORY_AI_ENABLED=true` no worker. Os números do mês e os nomes das categorias de cada pessoa passam então a ser enviados ao modelo uma vez por mês; uma salvaguarda mantém as frases simples quando o modelo altera um número ou um nome. Está desligado por omissão, mesmo com um fornecedor configurado para as outras funcionalidades. Por cada pedido, o worker escreve no registo uma linha `Monthly story narrative` com os tokens usados e sem números, por isso a soma dessas linhas é o custo de cada envio. Quem ativar **Ocultar funcionalidades de IA** continua a receber as frases simples.
+
 ### Azure
 
 O Azure OpenAI e o Azure AI Foundry são decididos funcionalidade a funcionalidade. Uma funcionalidade com todas as suas definições de Azure presentes usa o Azure, independentemente de `AI_PROVIDER` e `AI_BASE_URL`; uma funcionalidade a que falte alguma recorre à Anthropic ou ao endpoint compatível com OpenAI, ou fica desligada.

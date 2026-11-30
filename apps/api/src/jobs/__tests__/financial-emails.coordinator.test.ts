@@ -7,6 +7,7 @@ import { MONTHLY_STORY_EMAIL_DELIVERY_QUEUE } from '../financial-emails.queue';
 type CoordinatorJob = Parameters<typeof handleFinancialEmailCoordinator>[0];
 const coordinatorJob = (input: { createdOn?: Date; data?: Record<string, unknown>; id: string }): CoordinatorJob =>
   ({ ...pgBossJob(input.data ?? {}, { id: input.id }), createdOn: input.createdOn }) as unknown as CoordinatorJob;
+const WITH_EMAIL_PROVIDER = { SMTP_HOST: 'smtp.example.test' };
 
 describe('financial email coordinator', () => {
   it('pages, deduplicates appusers and preserves immutable created timestamp', async () => {
@@ -70,8 +71,20 @@ describe('financial email coordinator', () => {
     // matching the subject-period offset in aggregateMonthlyStory.
     const page = vi.fn().mockResolvedValue([1]);
     const send = vi.fn().mockResolvedValueOnce('user-1');
-    const result = await handleFinancialEmailCoordinator(coordinatorJob({ createdOn: new Date('2026-08-01T08:00:00.000Z'), data: {}, id: 'job-3' }), 'monthlyStory', { boss: { send }, candidates: { page }, pageSize: 10 });
+    const result = await handleFinancialEmailCoordinator(coordinatorJob({ createdOn: new Date('2026-08-01T08:00:00.000Z'), data: {}, id: 'job-3' }), 'monthlyStory', { boss: { send }, candidates: { page }, env: WITH_EMAIL_PROVIDER, pageSize: 10 });
     expect(result).toMatchObject({ candidates: 1, queued: 1, reason: 'queued' });
     expect(send).toHaveBeenCalledWith(MONTHLY_STORY_EMAIL_DELIVERY_QUEUE, expect.objectContaining({ correlationId: 'monthlyStory:202607:job-3' }), expect.objectContaining({ singletonKey: 'monthlyStory:202607:1' }));
+  });
+
+  // A server with no email provider would write each story, figures and all, to the API log.
+  it.each([
+    ['no provider', {}],
+    ['the log driver chosen', { EMAIL_DRIVER: 'log', SMTP_HOST: 'smtp.example.test' }],
+  ])('queues no monthly story with %s', async (_name, env) => {
+    const page = vi.fn().mockResolvedValue([1, 2]);
+    const send = vi.fn().mockResolvedValue('queued');
+    const result = await handleFinancialEmailCoordinator(coordinatorJob({ createdOn: new Date('2026-08-01T08:00:00.000Z'), data: {}, id: 'job-4' }), 'monthlyStory', { boss: { send }, candidates: { page }, env, pageSize: 10 });
+    expect(result).toMatchObject({ candidates: 0, queued: 0, reason: 'email_not_configured' });
+    expect(send).not.toHaveBeenCalled();
   });
 });

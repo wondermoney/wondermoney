@@ -103,6 +103,12 @@ Si el registro está abierto y pagas por el modelo, define `AI_REQUIRES_VERIFIED
 
 Para limitar lo que cada hogar puede gastar en el modelo al día, define `AI_DAILY_LIMIT_ASSISTANT` (mensajes al asistente), `AI_DAILY_LIMIT_OCR` (lecturas de recibos) y `AI_DAILY_LIMIT_CSV_MAPPING` (importaciones CSV que mapea el modelo). Los miembros de un hogar comparten el límite, que se reinicia a medianoche UTC. Déjalos vacíos para no tener límite. Cuando un hogar llega a un límite, la aplicación lo indica hasta el día siguiente; las importaciones CSV siguen funcionando, con las columnas mapeadas a mano.
 
+### Resumen mensual
+
+El correo del resumen mensual sale el día 1 de cada mes a las 09:00 de Lisboa, desde el worker que ejecuta el programador, para todas las personas que no lo han desactivado, siempre que haya un proveedor de correo configurado. Trata del mes que acaba de terminar, y cada persona lo recibe como máximo una vez al mes. Sus frases iniciales son texto sencillo construido a partir de las cifras del mes.
+
+Para que el proveedor de IA las reescriba, define `MONTHLY_STORY_AI_ENABLED=true` en el worker. Las cifras del mes y los nombres de las categorías de cada persona se envían entonces al modelo una vez al mes; una salvaguarda mantiene las frases sencillas cuando el modelo cambia una cifra o un nombre. Está desactivado de forma predeterminada, incluso con un proveedor configurado para las demás funciones. Por cada llamada, el worker escribe en el registro una línea `Monthly story narrative` con los tokens usados y sin cifras, así que la suma de esas líneas es lo que cuesta cada envío. Quienes activan **Ocultar funciones de IA** siguen recibiendo las frases sencillas.
+
 ### Azure
 
 Azure OpenAI y Azure AI Foundry se deciden función a función. Una función que tiene todos sus ajustes de Azure usa Azure, digan lo que digan `AI_PROVIDER` y `AI_BASE_URL`; una función a la que le falta alguno recurre a Anthropic o al endpoint compatible con OpenAI, o queda desactivada.

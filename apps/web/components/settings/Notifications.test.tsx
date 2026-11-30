@@ -50,6 +50,7 @@ const t = createTranslator({
 const preferences: EmailNotificationPreferencesResponse = {
   budgetAlerts: { storedEnabled: true, effectiveEnabled: false, deliverySupported: true },
   weeklyInsights: { storedEnabled: false, effectiveEnabled: false, deliverySupported: true },
+  monthlyStory: { storedEnabled: true, effectiveEnabled: false, deliverySupported: true },
   growth: { storedEnabled: true, effectiveEnabled: false },
   accountRecovery: { storedEnabled: true, effectiveEnabled: false },
   bankSyncAlerts: { storedEnabled: true, effectiveEnabled: false },
@@ -90,6 +91,20 @@ test("turning one category off sends only that category", async () => {
   assert.deepEqual(state.mutate.mock.calls, [[{ budgetAlertsEnabled: false }]]);
 });
 
+test("the monthly story shows its saved value and a toggle sends only that field", async () => {
+  renderPanel({ data: preferences });
+  const story = screen.getByRole("switch", { name: t("toggleOffLabel", { name: t("monthlyStory.title") }) });
+  assert.equal(story.getAttribute("aria-checked"), "true");
+  await userEvent.click(story);
+  assert.deepEqual(state.mutate.mock.calls, [[{ monthlyStoryEnabled: false }]]);
+});
+
+test("a server without the monthly story toggle shows no row for it", () => {
+  const { monthlyStory: _omitted, ...older } = preferences;
+  renderPanel({ data: older });
+  assert.equal(screen.queryByText(t("monthlyStory.title")), null);
+});
+
 test("card reminders show their saved value and a toggle sends only that field", async () => {
   renderPanel({ data: preferences });
   const reminder = screen.getByRole("switch", { name: t("toggleOffLabel", { name: t("creditCardDueReminders.title") }) });
@@ -119,7 +134,7 @@ test("shows no card reminder switch when an older API does not return the prefer
     screen.queryByRole("switch", { name: t("toggleOffLabel", { name: t("creditCardDueReminders.title") }) }),
     null,
   );
-  assert.equal(screen.getAllByRole("switch").length, 6);
+  assert.equal(screen.getAllByRole("switch").length, 7);
 });
 
 test("keeps the persisted value and exposes retry after a reminder save fails", () => {
@@ -148,7 +163,7 @@ test("a failed refresh keeps the saved controls on screen with a warning", () =>
   renderPanel({ data: preferences, isError: true });
 
   screen.getByText(t("refreshWarning.title"));
-  assert.equal(screen.getAllByRole("switch").length, 7);
+  assert.equal(screen.getAllByRole("switch").length, 8);
 });
 
 test("a first load that fails offers a retry instead of the controls", () => {

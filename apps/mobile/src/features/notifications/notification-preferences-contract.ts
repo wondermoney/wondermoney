@@ -4,7 +4,7 @@ import { readEndpoint, writeEndpoint } from '@/lib/api/runtime-schema'
 
 /**
  * Email notification preferences, mirroring the API's
- * `EmailNotificationPreferenceState`. `budgetAlerts` and `weeklyInsights` are
+ * `EmailNotificationPreferenceState`. `budgetAlerts`, `weeklyInsights` and `monthlyStory` are
  * delivery-gated streams (they carry `deliverySupported`); the other categories
  * are ungated toggles. `marketingOptOut` is the account-level master switch.
  * `bankSyncAlerts` is optional because a self-hosted server on an older version
@@ -30,6 +30,8 @@ export const notificationPreferencesSchema = z.object({
   creditCardDueReminders: categoryStateSchema.optional(),
   growth: categoryStateSchema,
   marketingOptOut: z.boolean(),
+  // The monthly money story; optional for servers that predate its toggle.
+  monthlyStory: streamStateSchema.optional(),
   weeklyInsights: streamStateSchema,
 })
 
@@ -45,6 +47,7 @@ export type NotificationPreferencePatch = Readonly<{
   creditCardDueRemindersEnabled?: boolean
   growthEmailsEnabled?: boolean
   marketingOptOut?: boolean
+  monthlyStoryEnabled?: boolean
   weeklyInsightsEnabled?: boolean
 }>
 

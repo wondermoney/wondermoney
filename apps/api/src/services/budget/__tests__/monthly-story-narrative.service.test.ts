@@ -8,7 +8,7 @@ const tokens = { completionTokens: 1, promptTokens: 2, totalTokens: 3 };
 
 describe('MonthlyStoryNarrativeService', () => {
   const completeJson = vi.fn();
-  const service = new MonthlyStoryNarrativeService({ completeJson });
+  const service = new MonthlyStoryNarrativeService({ aiEnabled: () => true, completeJson, logger: { info: vi.fn(), warn: vi.fn() } });
 
   beforeEach(() => vi.clearAllMocks());
 
@@ -45,6 +45,36 @@ describe('MonthlyStoryNarrativeService', () => {
     expect(completeJson).not.toHaveBeenCalled();
     expect(result.source).toBe('skeleton');
     expect(result.sentences.length).toBeGreaterThan(0);
+  });
+
+  it('returns the deterministic skeleton without calling the model when the instance has not turned on AI for the story', async () => {
+    const offService = new MonthlyStoryNarrativeService({ aiEnabled: () => false, completeJson, logger: { info: vi.fn(), warn: vi.fn() } });
+    const result = await offService.generate(factsWithOneDriver(), null, 'July 2026', 'en');
+
+    expect(completeJson).not.toHaveBeenCalled();
+    expect(result.source).toBe('skeleton');
+    expect(result.sentences.length).toBeGreaterThan(0);
+  });
+
+  it('reports the tokens a polish used, for the run cost', async () => {
+    completeJson.mockResolvedValue({ object: { sentences: ['Julho de 2026 foi 420,00 € mais caro do que o habitual, tendo gasto 1.820,00 € no total.'] }, tokens: { completionTokens: 40, promptTokens: 160, totalTokens: 200 } });
+    const result = await service.generate(factsWithOneDriver(), null, 'julho de 2026', 'pt');
+    expect(result.tokens).toEqual({ completionTokens: 40, promptTokens: 160, totalTokens: 200 });
+  });
+
+  // The facts are someone's finances: the log gets counts and tokens, never a sentence or a figure.
+  it.each([
+    ['a polish that passes', () => completeJson.mockResolvedValue({ object: { sentences: ['Julho de 2026 foi 420,00 € mais caro do que o habitual, tendo gasto 1.820,00 € no total.'] }, tokens })],
+    ['a polish the guardrail rejects', () => completeJson.mockResolvedValue({ object: { sentences: ['Julho foi 999,00 € mais caro do que o habitual, tendo gasto 1.820,00 € no total.'] }, tokens })],
+    ['a failed call whose error carries the model output', () => completeJson.mockRejectedValue(Object.assign(new Error('malformed'), { status: 502, text: 'Julho foi 1.820,00 €' }))],
+  ])('keeps the figures out of the log after %s', async (_name, arrange) => {
+    arrange();
+    const logger = { info: vi.fn(), warn: vi.fn() };
+    await new MonthlyStoryNarrativeService({ aiEnabled: () => true, completeJson, logger }).generate(factsWithOneDriver(), null, 'julho de 2026', 'pt');
+
+    const logged = JSON.stringify([...logger.info.mock.calls, ...logger.warn.mock.calls], (_key, value: unknown) => value instanceof Error ? { ...Object.fromEntries(Object.entries(value)), message: value.message } : value);
+    expect(logger.info.mock.calls.length + logger.warn.mock.calls.length).toBeGreaterThan(0);
+    expect(logged).not.toMatch(/1[.,]?820|420|999|julho/iu);
   });
 
   it('never returns an empty sentence list even on total LLM failure', async () => {

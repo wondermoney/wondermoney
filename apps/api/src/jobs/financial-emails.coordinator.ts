@@ -2,12 +2,14 @@ import type { Job } from 'pg-boss';
 
 import { enqueueFinancialEmailCoordinator, enqueueFinancialEmailUser, type FinancialEmailCoordinatorPayload } from '@app/jobs/financial-emails.queue';
 import { getLisbonBudgetPeriod, getLisbonWeeklyPeriod, parseScheduledFor } from '@service/budget/aggregation-periods';
+import { isEmailConfigured } from '@service/email/email-transport';
 import { FinancialEmailCandidateRepository } from '@service/email/financial-email-candidate.repository';
 import { createWorkerEnqueueAdapter, type PartialBossLike } from '@service/queue/enqueue';
 
 interface CoordinatorDeps {
   boss: Pick<PartialBossLike, 'send' | 'sendAfter'>;
   candidates?: Pick<FinancialEmailCandidateRepository, 'page'>;
+  env?: Readonly<Record<string, string | undefined>>;
   pageSize?: number;
 }
 
@@ -21,6 +23,12 @@ export async function handleFinancialEmailCoordinator(job: Job<Partial<Financial
     : stream === 'monthlyStory'
       ? monthlyStorySubjectPeriodKey(instant)
       : `${getLisbonWeeklyPeriod(instant).isoWeekYear}-W${String(getLisbonWeeklyPeriod(instant).isoWeek).padStart(2, '0')}`;
+  // The monthly story goes out only through a real email provider: the log driver would write each
+  // story, figures and all, to the API log. `worker.ts` schedules it only then; this also stops a
+  // schedule an earlier deploy left behind.
+  if (stream === 'monthlyStory' && !isEmailConfigured(deps.env)) {
+    return { candidates: 0, continuation: 'not_needed', continued: false, nextCursor: job.data.cursor ?? 0, pages: 0, queued: 0, reason: 'email_not_configured' } as const;
+  }
   const candidates = deps.candidates ?? new FinancialEmailCandidateRepository();
   const correlationId = job.data.correlationId ?? `${stream}:${period}:${job.id}`;
   const cursor = job.data.cursor ?? 0;

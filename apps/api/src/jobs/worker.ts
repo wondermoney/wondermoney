@@ -140,6 +140,7 @@ import {
   MONTHLY_STORY_EMAIL_CRON,
   MONTHLY_STORY_EMAIL_DELIVERY_QUEUE,
   scheduleBudgetEmails,
+  scheduleMonthlyStoryEmails,
   scheduleWeeklyEmails,
   unscheduleBudgetEmails,
   unscheduleMonthlyStoryEmails,
@@ -448,11 +449,10 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       await unscheduleWeeklyEmails(boss);
       await scheduleBudgetEmails(boss);
       await scheduleWeeklyEmails(boss);
-      // Paused as part of the free/BYOK pivot — marketing lifecycle emails are stopped. No feature
-      // flag ever gated Monthly Money Story, so an explicit unschedule call is required here to
-      // tear down the recurring pg-boss schedule a prior deploy registered; simply removing the
-      // `schedule(...)` call below would leave that schedule firing forever.
+      // The monthly money story, on the 1st at 09:00 Lisbon, wherever an email provider is
+      // configured: unschedule-then-schedule, so a server whose provider is removed stops carrying it.
       await unscheduleMonthlyStoryEmails(boss);
+      if (isEmailConfigured()) await scheduleMonthlyStoryEmails(boss);
     }
 
     await boss.work<{ correlationId?: string; payload?: Record<string, unknown> }>(

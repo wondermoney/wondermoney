@@ -13,6 +13,7 @@ import type {
 export type NotificationStream =
   | 'budgetAlerts'
   | 'weeklyInsights'
+  | 'monthlyStory'
   | 'accountRecovery'
   | 'bankSyncAlerts'
   | 'creditCardDueReminders'
@@ -22,6 +23,7 @@ export type NotificationStream =
 export const NOTIFICATION_STREAMS: readonly NotificationStream[] = [
   'budgetAlerts',
   'weeklyInsights',
+  'monthlyStory',
   'accountRecovery',
   'bankSyncAlerts',
   'creditCardDueReminders',
@@ -41,6 +43,7 @@ export type NotificationPreferenceViewState = Readonly<{
 const STREAM_PATCH_FIELD: Record<NotificationStream, keyof NotificationPreferencePatch> = {
   budgetAlerts: 'budgetAlertsEnabled',
   weeklyInsights: 'weeklyInsightsEnabled',
+  monthlyStory: 'monthlyStoryEnabled',
   bankSyncAlerts: 'bankSyncAlertsEnabled',
   accountRecovery: 'accountRecoveryEnabled',
   creditCardDueReminders: 'creditCardDueRemindersEnabled',
@@ -50,6 +53,7 @@ const STREAM_PATCH_FIELD: Record<NotificationStream, keyof NotificationPreferenc
 const STREAM_PREFERENCE: Record<NotificationStream, keyof Omit<NotificationPreferencesDto, 'marketingOptOut'>> = {
   budgetAlerts: 'budgetAlerts',
   weeklyInsights: 'weeklyInsights',
+  monthlyStory: 'monthlyStory',
   bankSyncAlerts: 'bankSyncAlerts',
   accountRecovery: 'accountRecovery',
   creditCardDueReminders: 'creditCardDueReminders',
@@ -104,7 +108,7 @@ export type NotificationRowViewModel = Readonly<{
 /**
  * Prepares the ordered rows plus the master marketing-opt-out state for rendering.
  * A category the server doesn't return (an older self-hosted API without
- * `bankSyncAlerts` or `creditCardDueReminders`) gets no row.
+ * `bankSyncAlerts`, `creditCardDueReminders` or `monthlyStory`) gets no row.
  */
 export function mapNotificationPreferences(preferences: NotificationPreferencesDto): Readonly<{
   rows: readonly NotificationRowViewModel[]
