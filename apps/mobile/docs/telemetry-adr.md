@@ -88,6 +88,16 @@ unchanged; the `screen` list gains `settings_privacy`.
 on their phone. A household viewer's read-only notice sends nothing. The API's own key setup
 events gain `platform`, so the funnel splits web from mobile.
 
+**Record (2026-11-30, #785):** every event the app sends carries three fixed properties, the same
+on every WonderMoney surface (`@wondermoney/shared/analytics`, `super-properties.ts`): `app`
+(`wondermoney`), `surface` (`mobile`) and `environment` (the build's `production` or `staging`,
+and `development` for a `local` build). They are added in `createAnalytics`
+(`mobileAnalyticsSuperProperties`), so a call site still names only its event's catalogue
+properties, and also registered on the PostHog client (`posthog-analytics-client.ts`, again after
+each `reset()`), so the SDK's own `$identify` carries them too. That is the one use of `register`:
+these three fixed values, never anything about the person. Nothing is sent while analytics is off.
+They let the shared PostHog project tell this app's events, and staging's, from any other sender's.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

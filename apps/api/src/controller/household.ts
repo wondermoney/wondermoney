@@ -2,8 +2,10 @@ import type { Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
 import { DI } from '@app/app';
+import { AppuserTenant } from '@entity/AppuserTenant';
 import { HouseholdInvite } from '@entity/HouseholdInvite';
 import { authedContext } from '@middleware/authed-context';
+import { analyticsInviteRole, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
 import {
   acceptInviteAsExistingUser,
   createHouseholdInvite,
@@ -38,7 +40,10 @@ export async function acceptInviteController(req: Request, res: Response) {
   const {
     params: { token },
   } = await zParse(acceptHouseholdInviteSchema, req);
-  await acceptInviteAsExistingUser(DI.em, user, tenant, token);
+  const joined = await acceptInviteAsExistingUser(DI.em, user, tenant, token);
+  const membership = await DI.em.findOne(AppuserTenant, { appuserKey: user, deletedAt: null, recordActive: true, tenantKey: joined }, { fields: ['role'], filters: false });
+  const role = membership ? analyticsInviteRole(membership.role) : null;
+  if (role) await recordServiceEvent(DI.em, user, 'household_invite_accepted', { platform: requestPlatform(req), role, via: 'existing_account' });
   return res.sendStatus(StatusCodes.OK);
 }
 
@@ -58,6 +63,8 @@ export async function createInviteController(req: Request, res: Response) {
     body: { email, role },
   } = await zParse(createHouseholdInviteSchema, req);
   const invite = await createHouseholdInvite(DI.em, user, req.householdRole, tenant, email, role);
+  const invitedAs = analyticsInviteRole(invite.role);
+  if (invitedAs) await recordServiceEvent(DI.em, user, 'household_invite_sent', { platform: requestPlatform(req), role: invitedAs });
   return res.status(StatusCodes.CREATED).json({ invite: serializeInvite(invite) });
 }
 

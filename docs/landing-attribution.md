@@ -55,6 +55,11 @@ event. The account never holds any of them.
   pages) and `?referrer_class=<class>` (every page) on it if analytics is on on the site at that
   moment, and takes both off otherwise. Besides PostHog's own storage, the only thing
   the site keeps in the browser is the visit's referrer class, as above.
+- **Docs site** (`apps/docs/lib/analytics.ts`, `components/analytics.tsx`). PostHog is set up as
+  on the website, so its cookie on `.wonder.money` gives docs.wonder.money the same id: page
+  views in the docs between a website visit and a signup from the website belong to the same
+  person. The docs have no signup links of their own, so they add no `landing_visitor`; a signup
+  started from the docs' sign-in links is not linked.
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards both
   parameters unless analytics is off in the app (`lib/analytics/consent.ts`): in the `POST /v1/auth/callback`
   body for an email signup (`landingSource`, `referrerClass`), and through the `/auth/complete`

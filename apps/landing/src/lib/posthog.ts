@@ -8,7 +8,9 @@ import { consentedReferrerClass, forgetReferrerClass } from "./referrerClass";
  * PostHog is on by default, with no banner: a visitor turns it off in the
  * analytics settings (`AnalyticsSettings.tsx`, the footer's "Analytics
  * settings" or `#analytics-settings`), which stops capture, clears PostHog's
- * storage in this browser and is remembered (`consent.ts`). While it is on, a
+ * storage in this browser and is remembered (`consent.ts`), in this site's storage and in the
+ * `wm_analytics` cookie it shares with the docs site, whose PostHog cookie it shares too: off on
+ * either site is off on both. While it is on, a
  * signup link carries this browser's random PostHog id (`getPostHogVisitorId`,
  * `landingSource.ts`); when the app's analytics are on too, the API links it to
  * the new account, so the visit and the account are one person
@@ -24,6 +26,36 @@ const POSTHOG_KEY =
   import.meta.env.PUBLIC_POSTHOG_KEY ??
   "phc_KlDfjBgreGCfTKJnwwP5W9I2PEGJsboIKFoedyTHGg4";
 const POSTHOG_HOST = "https://eu.posthog.com";
+
+type AnalyticsEnvironment = "production" | "staging" | "development";
+
+/**
+ * The deployment this build serves, from Vercel's own setting (`PUBLIC_VERCEL_ENV`, which Vercel
+ * exposes to Astro), never from the host: a production deployment is `production`, a preview
+ * (the staging deployments) `staging`, anything else `development`. A production build outside
+ * Vercel counts as `production`, a dev server as `development`.
+ */
+export function landingAnalyticsEnvironment(
+  vercelEnv: string | undefined,
+  productionBuild: boolean,
+): AnalyticsEnvironment {
+  const value = vercelEnv?.trim().toLowerCase();
+  if (value === "production") return "production";
+  if (value === "preview" || value === "staging") return "staging";
+  if (value) return "development";
+  return productionBuild ? "production" : "development";
+}
+
+/**
+ * On every event the site sends, so the PostHog project (shared with the app, its staging
+ * servers and other products) can filter by tag instead of by host. The same three properties
+ * as the app's (`packages/shared/lib/analytics/super-properties.ts`).
+ */
+export const LANDING_SUPER_PROPERTIES = {
+  app: "wondermoney",
+  surface: "landing",
+  environment: landingAnalyticsEnvironment(import.meta.env.PUBLIC_VERCEL_ENV, import.meta.env.PROD),
+} as const;
 
 type PostHogClient = {
   init: (key: string, options: Record<string, unknown>) => void;
@@ -164,8 +196,10 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
         // left as they were.
         // The URL's fragment is dropped: a tool's share link carries the visitor's inputs there
         // (the electricity comparator's bill and consumption), and an anchor says nothing useful.
+        // Every event carries `app`, `surface` and `environment` (`LANDING_SUPER_PROPERTIES`).
         before_send: (event) => {
           if (!readConsentDecision(window.localStorage).purposes.analytics) return null;
+          if (event) Object.assign(event.properties, LANDING_SUPER_PROPERTIES);
           const source = getLandingSource();
           if (event && source) event.properties.landing_source = source;
           const referrerClass = consentedReferrerClass();

@@ -7,3 +7,10 @@ the GNU Affero General Public License, version 3, whose text is in LICENSE. Exce
   packages/shared, packages/react-email   MIT (see their LICENSE files)
   apps/docs                               MIT for the site code; CC BY 4.0 for the
                                           documentation in apps/docs/content
+
+Third-party data in the API image
+
+  The API image built from apps/api/Dockerfile includes DB-IP's "IP to Country Lite"
+  database, downloaded when the image is built, to read the country an account is created
+  from. IP Geolocation by DB-IP (https://db-ip.com), licensed under the Creative Commons
+  Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/).

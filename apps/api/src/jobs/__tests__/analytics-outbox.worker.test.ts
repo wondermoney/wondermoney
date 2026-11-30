@@ -20,9 +20,9 @@ function liveEnv() {
   return { ANALYTICS_OUTBOX_MODE: 'live', POSTHOG_API_KEY: 'test-key' } as NodeJS.ProcessEnv;
 }
 
-function makeHarness(options: { analyticsObjectedAt?: Date; row?: AnalyticsOutbox } = {}) {
+function makeHarness(options: { analyticsObjectedAt?: Date; row?: AnalyticsOutbox; signupCountry?: string } = {}) {
   const row = options.row ?? makeRow();
-  const appuser = { analyticsObjectedAt: options.analyticsObjectedAt, appuserKey: 42, externalUserId: EXTERNAL_USER_ID };
+  const appuser = { analyticsObjectedAt: options.analyticsObjectedAt, appuserKey: 42, externalUserId: EXTERNAL_USER_ID, signupCountry: options.signupCountry ?? null };
   const execute = vi.fn().mockResolvedValue([{ analyticsOutboxKey: row.analyticsOutboxKey }]);
   const tx = {
     find: vi.fn().mockResolvedValue([row]),
@@ -140,6 +140,83 @@ describe('analytics outbox worker', () => {
         properties: expect.objectContaining({ $insert_id: `signup.v1:${EXTERNAL_USER_ID}` }),
       },
     ]);
+  });
+
+  it('tags every delivered event with the app, the server and its environment, keeping the stored row as it was', async () => {
+    const harness = makeHarness();
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: { ...liveEnv(), APP_ENV: 'staging' },
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(harness.posthog.captureBatch).toHaveBeenCalledWith([
+      expect.objectContaining({
+        properties: { $insert_id: `signup.v1:${EXTERNAL_USER_ID}`, app: 'wondermoney', environment: 'staging', locale: 'EN', method: 'email', surface: 'server' },
+      }),
+    ]);
+    expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
+  });
+
+  it('sends the sign-up\'s country as a person property, never on the stored row', async () => {
+    const harness = makeHarness({ signupCountry: 'PT' });
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(harness.posthog.captureBatch).toHaveBeenCalledWith([
+      expect.objectContaining({ properties: expect.objectContaining({ $set: { country: 'PT' }, locale: 'EN' }) }),
+    ]);
+    expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
+  });
+
+  it('sets no country for an account without one', async () => {
+    const harness = makeHarness();
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(harness.posthog.captureBatch.mock.calls[0]?.[0]?.[0]?.properties).not.toHaveProperty('$set');
+  });
+
+  it('delivers an account_deleted although the account no longer answers to its id', async () => {
+    const harness = makeHarness({ row: makeRow({ eventId: `account_deleted.v1:${EXTERNAL_USER_ID}`, eventName: 'account_deleted', properties: {} }) });
+    harness.tx.findOne.mockResolvedValue(null);
+
+    const result = await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(result).toEqual({ blocked: 0, delivered: 1, scanned: 1 });
+    expect(harness.posthog.captureBatch).toHaveBeenCalledWith([expect.objectContaining({ distinctId: EXTERNAL_USER_ID, event: 'account_deleted' })]);
+  });
+
+  it('holds any other event of an account that no longer answers to its id', async () => {
+    const harness = makeHarness();
+    harness.tx.findOne.mockResolvedValue(null);
+
+    const result = await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(result).toEqual({ blocked: 1, delivered: 0, scanned: 1 });
+    expect(harness.posthog.captureBatch).not.toHaveBeenCalled();
   });
 
   it('sets sentAt only after the PostHog buffer is acknowledged', async () => {

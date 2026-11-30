@@ -1,3 +1,4 @@
+import type { AnalyticsPropertyValue } from '@wondermoney/shared/analytics'
 import PostHog, { PostHogPersistedProperty } from 'posthog-react-native'
 
 import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
@@ -31,7 +32,7 @@ import { POSTHOG_HOST, type AnalyticsClientPort } from './analytics'
  * endpoint and no reason for a build to point somewhere else.
  */
 export function createPostHogAnalyticsClient(
-  input: Readonly<{ apiKey: string }>,
+  input: Readonly<{ apiKey: string; superProperties?: Readonly<Record<string, AnalyticsPropertyValue>> }>,
 ): AnalyticsClientPort {
   const posthog = new PostHog(input.apiKey, {
     host: POSTHOG_HOST,
@@ -45,6 +46,13 @@ export function createPostHogAnalyticsClient(
     personProfiles: 'identified_only',
     persistence: 'memory',
   })
+  // `app`, `surface` and `environment` (ADR record of 2026-11-30) on everything the SDK sends,
+  // its own `$identify` included, which the capture path never sees. `reset()` clears registered
+  // properties, so they are registered again after it.
+  const registerSuperProperties = () => {
+    if (input.superProperties) void posthog.register({ ...input.superProperties })
+  }
+  registerSuperProperties()
 
   return Object.freeze({
     capture: (event, properties) => {
@@ -55,6 +63,7 @@ export function createPostHogAnalyticsClient(
     },
     reset: () => {
       posthog.reset()
+      registerSuperProperties()
     },
     // The SDK's own opt-out keeps its queue, and a flush still sends it, so the events captured
     // before the switch was turned off are dropped first.

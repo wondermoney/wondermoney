@@ -5,6 +5,7 @@ import { DI } from '@app/database/di';
 import { zParse } from '@app/validators/parser';
 import { API_TOKEN_CREATABLE_SCOPES, ApiToken } from '@entity/ApiToken';
 import { authedContext } from '@middleware/authed-context';
+import { isMcpTokenScopes, recordServiceEvent } from '@service/analytics/service-events.service';
 import { createApiToken, toApiTokenDto } from '@service/api-token/api-token.service';
 import { NotFoundError } from '@utils/errors';
 import { positiveIntId } from '@validators/shared';
@@ -48,6 +49,7 @@ export async function createApiTokenController(req: Request, res: Response) {
     scopes,
     tenant,
   });
+  if (isMcpTokenScopes(scopes)) await recordServiceEvent(DI.em, user, 'ai_client_connected', { method: 'api_token' });
   return res.status(201).json({ apiToken: toApiTokenDto(apiToken), token });
 }
 
@@ -66,6 +68,7 @@ export async function revokeApiToken(req: Request, res: Response) {
   if (!apiToken.revokedAt) {
     apiToken.revokedAt = new Date();
     await DI.em.flush();
+    if (isMcpTokenScopes(apiToken.scopes)) await recordServiceEvent(DI.em, user, 'ai_client_disconnected', { method: 'api_token' });
   }
   return res.sendStatus(204);
 }

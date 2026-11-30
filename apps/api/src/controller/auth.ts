@@ -3,7 +3,8 @@ import { type Request, type Response } from 'express';
 import { DI } from '@app/app';
 import { enqueueAnalyticsVisitorAlias } from '@app/jobs/analytics-visitor-alias.queue';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
-import { type AnalyticsPlatform, analyticsSignInMethod, loginEventId, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
+import { analyticsInviteRole, type AnalyticsPlatform, analyticsSignInMethod, loginEventId, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
+import { signupCountryOfSession } from '@service/analytics/signup-country';
 import { isAppError, provisionHomeTenant } from '@service/auth/auth-callback.service';
 import { getAuthUserFullName } from '@service/auth/auth-callback.utils';
 import { type AuthContext, betterAuthUserExists, getPrimaryAuthProvider, sendReconnectVerificationEmail } from '@service/auth/better-auth';
@@ -110,6 +111,8 @@ export async function authCallback(req: Request, res: Response) {
 
     const [firstName, lastName] = fullName ? fullName.split(' ') : [undefined, undefined];
     const { appuser: appUser, created: signupCreated, visitorAlias } = await recordSignup({
+      // From the address the session was created from, never stored itself.
+      country: await signupCountryOfSession(getAuthSessionId(authUser)),
       // With OIDC_ADMIN_GROUPS, the identity provider's groups at sign-in (services/auth/oidc.ts),
       // kept in step at every later OIDC sign-in; without, null: the first account on the instance
       // is its admin (instance-admin.service.ts).
@@ -133,6 +136,8 @@ export async function authCallback(req: Request, res: Response) {
       // tenant of their own.
       provisioningStage = 'household-join';
       await consumeInvite(DI.em, validatedInvite, appUser);
+      const role = analyticsInviteRole(validatedInvite.role);
+      if (role) await recordServiceEvent(DI.em, appUser, 'household_invite_accepted', { platform, role, via: 'signup' });
       if (signupCreated) sendSignupEmails(appUser);
       return sendAuthCallbackSuccess(res, appUser.appuserKey, method, signupCreated ? 'signup' : 'login');
     }

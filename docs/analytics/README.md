@@ -38,9 +38,11 @@ events WonderMoney never sent; they are kept for their history and nothing new l
 ## Reading it
 
 - **Two kinds of event.** Service events (`signup`, `user_active`, `first_*_created`,
-  `bank_connection_completed` and `_failed`, `import_committed`, the sync events, and the
+  `bank_connection_completed` and `_failed`, `import_committed`, the sync events, the
   Enable Banking key's `bank_key_certificate_created`, `bank_key_activation_failed`,
-  `bank_key_activated` and `bank_key_setup_abandoned`) come from the
+  `bank_key_activated` and `bank_key_setup_abandoned`, and from #785 `account_deleted`,
+  `household_invite_sent` and `_accepted`, `demo_session_started` and `ai_client_connected`
+  and `_disconnected`) come from the
   server for every account on the hosted instance that has not objected, keyed by the account's
   random external id. Behavioural events (`*_started`, `import_mapped`, `import_reviewed`,
   `import_failed`, `bank_connection_abandoned`, `bank_key_setup_step_viewed`) come from the apps
@@ -53,7 +55,18 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   it, which is small now that both default on. Weeks before 2026-11-29 undercount far more on web.
 - **Platform at signup** is the client of the person's first `user_active`, since `signup`
   itself carries none.
-- **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day.
+- **Weeks start on Monday**, in the project's timezone; `user_active` is once per UTC day and
+  client (from #785; before it, once per UTC day from whichever client came first, so the API
+  almost never showed). Count people with `count(DISTINCT distinct_id)`, never events.
+- **Tags.** From #785 every event carries `app` (`wondermoney`), `surface` (`landing`, `docs`,
+  `web`, `mobile`, `server`) and `environment` (`production`, `staging`, `development`). Filter
+  on `properties.app = 'wondermoney'` and `properties.environment = 'production'` instead of
+  hosts; events from before #785 carry neither, so a window that reaches back before it keeps
+  them with `coalesce(properties.environment, 'production') = 'production'`, which also keeps
+  staging's older events.
+- **Country** is the person property `country` (ISO 3166-1 alpha-2), set by every service event of
+  an account created from #785 on, from its sign-up's address (DB-IP's offline database; the
+  address is never kept). Older accounts have none; break down by `person.properties.country`.
 - **Some tiles start empty.** `user_active` is recorded from 2026-11-22, so retention and the
   week-2 column fill in from then on (the queries show NULL rather than a false zero before it),
   and platform at signup is `unknown` for earlier signups. The bank connection and import events

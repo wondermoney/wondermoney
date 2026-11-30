@@ -55,6 +55,11 @@ interface McpOAuthPolicyDeps {
   isClientRegistered: (clientId: string) => Promise<boolean>;
   /** The MCP resource identifier, defaulted onto an authorization request that names none. */
   resource: string;
+  /**
+   * A consent was stored: `userId` connected the client (`ai_client_connected`). Called with the
+   * client ID and the redirect the authorization named, for the assistant's class only.
+   */
+  recordConnected?: (input: { clientId: string; redirectUri: null | string; userId: string }) => Promise<void>;
   /** Throws unless `code` is the signed-in person's current TOTP code. */
   verifyTotp: (headers: Headers, code: string) => Promise<void>;
 }
@@ -172,8 +177,12 @@ const consentApproved = defineRequestState(() => false);
 
 /** The client an accepted consent is for, as the signed authorization request names it. */
 function consentClientId(body: unknown): null | string {
+  return consentQueryParam(body, 'client_id');
+}
+
+function consentQueryParam(body: unknown, name: string): null | string {
   const query = (body as undefined | { oauth_query?: unknown })?.oauth_query;
-  return typeof query === 'string' ? new URLSearchParams(query).get('client_id') || null : null;
+  return typeof query === 'string' ? new URLSearchParams(query).get(name) || null : null;
 }
 
 /** better-auth's OAuth error for a consent whose client is gone (removed by the daily prune). */
@@ -275,6 +284,15 @@ function mcpOAuthPolicy(deps: McpOAuthPolicyDeps): BetterAuthPlugin {
               await deps.clearGrantEnd(clientId).catch((error: unknown) => {
                 logger.warn({ err: error }, 'Clearing an MCP OAuth client\'s disconnection time failed');
               });
+            }
+            // Analytics only, and never in the consent's way.
+            const record = deps.recordConnected;
+            if (clientId && record) {
+              await getSessionFromCtx(ctx)
+                .then((session) => (session ? record({ clientId, redirectUri: consentQueryParam(ctx.body, 'redirect_uri'), userId: session.user.id }) : undefined))
+                .catch((error: unknown) => {
+                  logger.warn({ err: error }, 'Recording an MCP OAuth connection failed');
+                });
             }
           }),
           matcher: isAcceptedConsent,

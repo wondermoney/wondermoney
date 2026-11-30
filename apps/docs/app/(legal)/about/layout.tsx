@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getI18nProvider } from '@/lib/i18n';
 import { siteJsonLd } from '@/lib/schema';
 import { JsonLd } from '@/components/json-ld';
+import { AnalyticsSettings, DocsAnalytics } from '@/components/analytics';
 import '../../global.css';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -29,7 +30,11 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
               {children}
             </article>
           </main>
+          <footer className="mx-auto max-w-4xl px-6 pb-12">
+            <AnalyticsSettings locale="en" />
+          </footer>
         </RootProvider>
+        <DocsAnalytics />
       </body>
     </html>
   );

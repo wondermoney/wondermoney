@@ -6,7 +6,7 @@ export const metadata = {
 
 # Política de Cookies
 
-Esta Política de Cookies explica como a **Radix Catch, Lda** ("WonderMoney", "nós") utiliza cookies e tecnologias de armazenamento semelhantes (como o `localStorage` do browser) em `wonder.money` e `app.wonder.money`, e as opções disponíveis.
+Esta Política de Cookies explica como a **Radix Catch, Lda** ("WonderMoney", "nós") utiliza cookies e tecnologias de armazenamento semelhantes (como o `localStorage` do browser) em `wonder.money`, `app.wonder.money` e `docs.wonder.money`, e as opções disponíveis.
 
 ---
 
@@ -22,6 +22,10 @@ Cookies são pequenos ficheiros de texto colocados no teu dispositivo por um sit
 
 Desligar a **Análise** interrompe-a de imediato, apaga do browser o identificador e o armazenamento do PostHog, e impede que o PostHog seja carregado nas visitas seguintes. Se recusaste a análise no banner anterior, essa escolha continua válida.
 
+Este site de documentação em `docs.wonder.money` envia ao PostHog visualizações de página, também ativas por predefinição e sem banner. Aqui o PostHog usa o mesmo cookie e o mesmo armazenamento que em `wonder.money` (indicados abaixo), por isso uma visita que passa do site para a documentação conta como um só visitante. Para as desligar, abre **Definições de análise** no fundo da barra lateral ou da página, desliga **Análise** e seleciona **Guardar escolha**. Isto interrompe-as e apaga do teu browser o cookie e o armazenamento do PostHog.
+
+O site e este site de documentação partilham a tua escolha de **Análise**: desligá-la, ou voltar a ligá-la, em qualquer um deles faz o mesmo nos dois (o cookie `wm_analytics`, indicado abaixo).
+
 Na aplicação web em `app.wonder.money`, as estatísticas de utilização e os relatórios de erros também estão ativos por predefinição, e o Google Tag Manager fica desligado, a não ser que o ligues, tudo em **Definições → Privacidade**. A [Política de privacidade](/pt/about/privacy-policy) (secção 12, "Estatísticas e relatórios de erros") descreve-os.
 
 ---
@@ -35,6 +39,8 @@ Necessários para o funcionamento do site. Não podem ser desativados.
 | Nome | Finalidade | Duração |
 |---|---|---|
 | `wondermoney.consent.v1` (`localStorage`) | Guarda as tuas escolhas em **Definições de análise**. Só é escrito quando as guardas. | Até seres tu a limpar |
+| `wm_analytics` (cookie próprio em `.wonder.money`) | Partilha a tua escolha de **Análise** entre `wonder.money` e `docs.wonder.money`: guarda apenas `on` ou `off`. Só é escrito quando guardas uma escolha num dos sites. | Até 1 ano |
+| `wondermoney.docs.analytics.v1` (`localStorage`, `docs.wonder.money`) | Guarda a tua escolha em **Definições de análise** neste site de documentação. Só é escrito quando a guardas. | Até seres tu a limpar |
 | `wondermoney:analytics-consent:v1`, `wondermoney:crash-reports:v1`, `wondermoney:google-tags:v1` (`localStorage`, `app.wonder.money`) | Guardam as tuas escolhas de estatísticas, de relatórios de erros e do Google Tag Manager na aplicação web, e as escolhas da tua conta enquanto tens sessão iniciada. | Até seres tu a limpar |
 
 ### 3.2 Análise (ativa por predefinição)
@@ -43,10 +49,12 @@ Ativa, a não ser que a desligues em **Definições de análise**. Ajuda-nos a p
 
 | Fornecedor | Finalidade | Duração |
 |---|---|---|
-| PostHog (cookie `ph_<project key>_posthog` e `localStorage`) | Um identificador aleatório para o teu browser, e o estado da visita no PostHog, para que as páginas vistas e as ferramentas que usas contem como um visitante. É apagado quando desligas a **Análise**. | Até 1 ano |
+| PostHog (cookie `ph_<project key>_posthog` e `localStorage`) | Um identificador aleatório para o teu browser, e o estado da visita no PostHog, para que as páginas vistas e as ferramentas que usas contem como um visitante. O cookie é colocado em `.wonder.money`, por isso o site e este site de documentação partilham-no. É apagado quando desligas a **Análise** em qualquer um deles. | Até 1 ano |
 | `wondermoney.referrer-class` (`sessionStorage`) | Qual de cinco tipos gerais de site te trouxe (um assistente de IA, um motor de pesquisa, uma rede social, nenhum ou outro), para as páginas seguintes da visita. | Até fechares o separador, ou desligares a análise |
 
 Na aplicação web em `app.wonder.money`, o PostHog não guarda nenhum identificador no teu browser: apenas `__ph_opt_in_out_<project key>` (`localStorage`), se pode recolher dados, até apagares os dados do site.
+
+Neste site de documentação em `docs.wonder.money`, o PostHog usa o mesmo cookie e o mesmo armazenamento que o site, indicados acima.
 
 ### 3.3 Publicidade (desligada por predefinição)
 

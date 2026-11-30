@@ -110,6 +110,17 @@ export class Appuser extends Base {
   onboardingCompletedVersion?: number;
 
   /**
+   * The country the account was created from: an ISO 3166-1 alpha-2 code read offline from the
+   * sign-up's address (`services/analytics/signup-country.ts`), recorded only while analytics
+   * delivery is on and sent to PostHog as the person's `country` on their service events. The
+   * address itself is never kept here. Null without the country database, or for an account
+   * created before it, and cleared for good when the person objects to analytics or deletes
+   * the account.
+   */
+  @Property({ length: 2, nullable: true })
+  signupCountry?: null | string;
+
+  /**
    * Per-user preferences (`{ aiHidden, previewFeatures, dashboardLayout }` today). A JSON document
    * rather than a column per setting, so a new preference does not need a
    * migration. `@validators/preferences` validates it on every read and write and

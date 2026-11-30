@@ -5,25 +5,43 @@ import { PostHog } from 'posthog-node';
 import { DI } from '@app/database/di';
 import { parseAnalyticsVisitorAliasPayload } from '@app/jobs/analytics-visitor-alias.queue';
 import { Appuser, AppuserAccountType } from '@entity/Appuser';
-import { isAnalyticsOutboxEnabled } from '@service/analytics/analytics-outbox.service';
+import { isAnalyticsOutboxEnabled, serverSuperProperties } from '@service/analytics/analytics-outbox.service';
 import logger from '@utils/logger';
 
 const DEFAULT_POSTHOG_HOST = 'https://eu.i.posthog.com';
 
 export type AnalyticsVisitorAliasOutcome = 'delivered' | 'disabled' | 'skipped';
 
-/** The part of posthog-node this job uses: queue the calls, then send them and wait for the answer. */
+/**
+ * The part of posthog-node this job uses: queue the calls, then send them and wait for the answer.
+ * `properties` are the `$identify` and `$create_alias` events' own: the server's tags
+ * (`serverSuperProperties`), never person properties.
+ */
 export interface PostHogAliasClient {
-  alias(input: { alias: string; distinctId: string }): void;
+  alias(input: { alias: string; distinctId: string; properties?: Record<string, string> }): void;
   flush(): Promise<void>;
-  identify(input: { distinctId: string }): void;
+  identify(input: { distinctId: string; properties?: Record<string, string> }): void;
 }
 
+/**
+ * posthog-node's `identify` reads its properties as person properties and its `alias` takes none,
+ * so the two events are sent through its stateless calls, which carry event properties.
+ */
 interface AnalyticsVisitorAliasDeps {
   em?: Pick<EntityManager, 'findOne'>;
   env?: NodeJS.ProcessEnv;
   logger?: Pick<Logger, 'info' | 'warn'>;
   posthogClient?: PostHogAliasClient;
+}
+
+export class TaggedPostHogAliasClient extends PostHog implements PostHogAliasClient {
+  override alias(input: { alias: string; distinctId: string; properties?: Record<string, string> }): void {
+    this.aliasStateless(input.alias, input.distinctId, input.properties);
+  }
+
+  override identify(input: { distinctId: string; properties?: Record<string, string> }): void {
+    this.identifyStateless(input.distinctId, input.properties);
+  }
 }
 
 /**
@@ -65,8 +83,9 @@ export async function handleAnalyticsVisitorAliasJob(
   }
 
   const client = deps.posthogClient ?? createPostHogAliasClient(env);
-  client.identify({ distinctId: payload.distinctId });
-  client.alias({ alias: payload.alias, distinctId: payload.distinctId });
+  const properties = { ...serverSuperProperties(env) };
+  client.identify({ distinctId: payload.distinctId, properties });
+  client.alias({ alias: payload.alias, distinctId: payload.distinctId, properties });
   await client.flush();
   return 'delivered';
 }
@@ -79,7 +98,7 @@ function createPostHogAliasClient(env: NodeJS.ProcessEnv): PostHogAliasClient {
   if (!apiKey) throw new Error('POSTHOG_API_KEY is required when analytics outbox delivery is enabled');
   if (cachedClient?.apiKey === apiKey) return cachedClient.client;
 
-  const client = new PostHog(apiKey, {
+  const client = new TaggedPostHogAliasClient(apiKey, {
     flushAt: 1,
     flushInterval: 0,
     host: env['POSTHOG_HOST']?.trim() || DEFAULT_POSTHOG_HOST,
