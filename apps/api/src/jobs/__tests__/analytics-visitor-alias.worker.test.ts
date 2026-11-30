@@ -112,7 +112,7 @@ describe('linking a website visitor to the account they created', () => {
   });
 
   it('tags the identify and the alias it sends with the app, the server and its environment', async () => {
-    const fetch = vi.fn((_url: string, _init: { body: string }) => Promise.resolve({ json: () => Promise.resolve({}), status: 200, text: () => Promise.resolve('') }));
+    const fetch = vi.fn().mockResolvedValue({ json: () => Promise.resolve({}), status: 200, text: () => Promise.resolve('') });
     const client = new TaggedPostHogAliasClient('test-key', { disableCompression: true, fetch, fetchRetryCount: 0, flushAt: 1, flushInterval: 0 });
 
     await expect(handleAnalyticsVisitorAliasJob({ data: { alias: VISITOR_ID, distinctId: ACCOUNT_ID }, id: 'job-1' }, {
@@ -122,7 +122,7 @@ describe('linking a website visitor to the account they created', () => {
       posthogClient: client,
     })).resolves.toBe('delivered');
 
-    const sent = fetch.mock.calls.flatMap(([, init]) => (JSON.parse(init.body) as { batch: { event: string; properties: Record<string, unknown> }[] }).batch);
+    const sent = fetch.mock.calls.flatMap((call) => (JSON.parse((call[1] as { body: string }).body) as { batch: { event: string; properties: Record<string, unknown> }[] }).batch);
     expect(sent.map((event) => [event.event, event.properties['app'], event.properties['surface'], event.properties['environment']])).toEqual([
       ['$identify', 'wondermoney', 'server', 'staging'],
       ['$create_alias', 'wondermoney', 'server', 'staging'],
