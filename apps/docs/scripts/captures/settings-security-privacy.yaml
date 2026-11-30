@@ -4,7 +4,7 @@
 # Pages that need the inner scroll-container expanded prepend the shared eval
 # (the settings shell scrolls inside a `.flex-1.overflow-y-auto` container).
 section: settings-security-privacy
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview
@@ -29,7 +29,7 @@ pages:
     url: "{web}/en/settings?tab=categories"
     actions:
       - type: eval
-        script: "document.querySelector('.flex-1.overflow-y-auto')?.style.height = document.querySelector('.flex-1.overflow-y-auto')?.scrollHeight + 'px'"
+        script: "{ const el = document.querySelector('.flex-1.overflow-y-auto'); if (el) el.style.height = el.scrollHeight + 'px'; }"
 
   - slug: assistant-settings
     step: assistant
@@ -62,7 +62,7 @@ pages:
     url: "{web}/en/settings?tab=security"
     actions:
       - type: eval
-        script: "document.querySelector('.flex-1.overflow-y-auto')?.style.height = document.querySelector('.flex-1.overflow-y-auto')?.scrollHeight + 'px'"
+        script: "{ const el = document.querySelector('.flex-1.overflow-y-auto'); if (el) el.style.height = el.scrollHeight + 'px'; }"
       - type: wait-text
         text: "Change password"
     note: "Do not actually fill or submit."
@@ -72,11 +72,11 @@ pages:
     url: "{web}/en/settings?tab=security"
     actions:
       - type: eval
-        script: "document.querySelector('.flex-1.overflow-y-auto')?.style.height = document.querySelector('.flex-1.overflow-y-auto')?.scrollHeight + 'px'"
+        script: "{ const el = document.querySelector('.flex-1.overflow-y-auto'); if (el) el.style.height = el.scrollHeight + 'px'; }"
       - type: wait-text
         text: "Two-factor"
     note: >-
-      For the demo account (no two-factor) the "Enable" button is the capture target.
+      For the docs account (no two-factor) the "Enable" button is the capture target.
       Do NOT enroll. Fallback anchor: "Enable".
 
   - slug: data-privacy
@@ -89,7 +89,7 @@ pages:
     url: "{web}/en/settings?tab=security"
     actions:
       - type: eval
-        script: "document.querySelector('.flex-1.overflow-y-auto')?.style.height = document.querySelector('.flex-1.overflow-y-auto')?.scrollHeight + 'px'"
+        script: "{ const el = document.querySelector('.flex-1.overflow-y-auto'); if (el) el.style.height = el.scrollHeight + 'px'; }"
       - type: eval
         script: "document.querySelector('.flex-1.overflow-y-auto')?.scrollTo(0, document.querySelector('.flex-1.overflow-y-auto')?.scrollHeight)"
       - type: wait-text
@@ -109,7 +109,7 @@ pages:
     url: "{web}/en/settings?tab=security"
     actions:
       - type: eval
-        script: "document.querySelector('.flex-1.overflow-y-auto')?.style.height = document.querySelector('.flex-1.overflow-y-auto')?.scrollHeight + 'px'"
+        script: "{ const el = document.querySelector('.flex-1.overflow-y-auto'); if (el) el.style.height = el.scrollHeight + 'px'; }"
       - type: click-role
         name: "Delete WonderMoney account"
         locales:

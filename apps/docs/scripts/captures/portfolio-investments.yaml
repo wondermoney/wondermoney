@@ -3,7 +3,7 @@
 # Pages whose URL carries `<portfolioId>` auto-resolve it from the first
 # portfolio card on /en/portfolio (portfolio ids vary per database).
 section: portfolio-investments
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview

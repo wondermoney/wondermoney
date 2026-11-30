@@ -2,7 +2,7 @@
 # screenshot is taken immediately after the wait-text matches).
 # contact-support (static email page) is intentionally not captured.
 section: troubleshooting
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview

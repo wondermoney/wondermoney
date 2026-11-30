@@ -1,10 +1,10 @@
 # Household — settings tab, members, invites, join (invalid token), privacy,
 # shared context, leave/remove dialogs.
 # what-is-a-household (conceptual) is intentionally not captured.
-# The seeded demo account owns a household with one sample member (no sign-in
-# of their own), so the members page shows both.
+# The docs account owns a household with the sample data; the members page
+# shows what that household has.
 section: household
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview
