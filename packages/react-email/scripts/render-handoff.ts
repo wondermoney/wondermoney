@@ -27,6 +27,7 @@ import { render } from "@react-email/render";
 import { createElement, type ComponentType } from "react";
 
 import {
+  renderActivationNudgeEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderBankSyncAlertEmail,
@@ -56,6 +57,7 @@ const failures: string[] = [];
 
 /** Each template's public render function: what the API calls, so what a reader gets. Each preview's props fit its own template. */
 const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
+  "activation-nudge": renderActivationNudgeEmail,
   "api-token-expiry": renderApiTokenExpiryEmail,
   "bank-recovery": renderBankRecoveryEmail,
   "bank-sync-alert": renderBankSyncAlertEmail,

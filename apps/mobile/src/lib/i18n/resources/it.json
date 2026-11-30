@@ -4113,6 +4113,11 @@
       "description": "Ricevi un'email qualche giorno prima della scadenza di un estratto conto chiuso della carta di credito, se c'è ancora un saldo da pagare.",
       "detail": "Al massimo un'email per estratto conto."
     },
+    "growth": {
+      "title": "Consigli per iniziare",
+      "description": "Ricevi un'email un paio di giorni dopo la registrazione, se non hai ancora aggiunto nessun conto, con i modi per aggiungere il primo.",
+      "detail": "Inviata una sola volta."
+    },
     "marketingOptOut": {
       "title": "Annulla l'iscrizione a tutte le email di marketing",
       "description": "Disattiva in un colpo solo tutte le email facoltative qui sopra. Puoi riattivarle in qualsiasi momento.",

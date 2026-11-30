@@ -4113,6 +4113,11 @@
       "description": "Recebe um email alguns dias antes do vencimento de um extrato de cartão de crédito fechado, se ainda tiveres saldo por pagar.",
       "detail": "No máximo um email por extrato."
     },
+    "growth": {
+      "title": "Dicas para começar",
+      "description": "Recebe um email uns dias depois de criares a conta, se ainda não tiveres adicionado nenhuma conta, com as formas de adicionar a primeira.",
+      "detail": "Enviado uma única vez."
+    },
     "marketingOptOut": {
       "title": "Cancelar subscrição de todos os emails de marketing",
       "description": "Desativa todos os emails opcionais acima de uma só vez. Podes reativá-los a qualquer momento.",

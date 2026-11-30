@@ -4113,6 +4113,11 @@
       "description": "Recibe un correo unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente.",
       "detail": "Como máximo un correo por extracto."
     },
+    "growth": {
+      "title": "Consejos para empezar",
+      "description": "Recibe un correo un par de días después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
+      "detail": "Se envía una sola vez."
+    },
     "marketingOptOut": {
       "title": "Cancelar la suscripción a todos los correos de marketing",
       "description": "Desactiva todos los correos opcionales anteriores a la vez. Puedes reactivarlos en cualquier momento.",

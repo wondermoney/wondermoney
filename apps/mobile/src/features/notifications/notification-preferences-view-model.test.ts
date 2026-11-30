@@ -64,7 +64,7 @@ describe('mapNotificationPreferences', () => {
   it('omits the bank connection alerts row when an older server does not return it', () => {
     const { bankSyncAlerts: _omitted, ...older } = preferences
     const mapped = mapNotificationPreferences(older)
-    expect(mapped.rows.map((row) => row.stream)).toEqual(['budgetAlerts', 'weeklyInsights', 'accountRecovery', 'creditCardDueReminders'])
+    expect(mapped.rows.map((row) => row.stream)).toEqual(['budgetAlerts', 'weeklyInsights', 'accountRecovery', 'creditCardDueReminders', 'growth'])
   })
 
   it('shows no card reminder row when the server predates the preference', () => {

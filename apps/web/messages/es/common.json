@@ -2418,6 +2418,11 @@
       "description": "Un email unos días antes del vencimiento de un extracto de tarjeta de crédito cerrado, si aún tiene saldo pendiente.",
       "detail": "Como máximo un email por extracto."
     },
+    "tipsToGetStarted": {
+      "title": "Consejos para empezar",
+      "description": "Un correo un par de días después de registrarte, si todavía no has añadido ninguna cuenta, con las formas de añadir la primera.",
+      "detail": "Se envía una sola vez."
+    },
     "marketingOptOut": {
       "title": "Pausar todos los correos opcionales",
       "description": "Pausa los correos opcionales de abajo, incluidas las notificaciones de presupuesto, resúmenes y conexiones bancarias. Los mensajes de inicio de sesión y seguridad se siguen enviando. Puedes reanudar los correos opcionales cuando quieras.",

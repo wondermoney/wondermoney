@@ -113,12 +113,16 @@ export async function updateSession(
     loginRedirectUrl.pathname = `/${locale}/auth/login`;
     loginRedirectUrl.search = "";
     loginRedirectUrl.hash = "";
+    // The bare landing page needs no `next`, unless its query asks for
+    // something (`/en?start=import`, which the activation email links).
     const isLandingPage = pathAfterLocale === "/" || pathAfterLocale === "";
     if (!isLandingPage) {
       loginRedirectUrl.searchParams.set(
         "next",
         `/${locale}${pathAfterLocale}${url.search}`,
       );
+    } else if (url.search) {
+      loginRedirectUrl.searchParams.set("next", `/${locale}${url.search}`);
     }
     const redirectResponse = NextResponse.redirect(loginRedirectUrl);
     copyResponseCookies(redirectResponse);

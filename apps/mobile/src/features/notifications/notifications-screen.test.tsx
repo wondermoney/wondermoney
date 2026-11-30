@@ -47,8 +47,8 @@ describe('NotificationsScreen', () => {
     expect(view.getByRole('switch', { name: 'Turn off Budget alerts' })).toBeOnTheScreen()
     // accountRecovery stored off → offer "Turn on"
     expect(view.getByRole('switch', { name: 'Turn on Account recovery emails' })).toBeOnTheScreen()
-    // growth is still in the payload but has no toggle
-    expect(view.queryByRole('switch', { name: /Product update emails/ })).toBeNull()
+    // growth (tips to get started) stored off → offer "Turn on"
+    expect(view.getByRole('switch', { name: 'Turn on Tips to get started' })).toBeOnTheScreen()
     expect(view.getByRole('switch', { name: 'Unsubscribe from all marketing emails' })).toBeOnTheScreen()
     expect(view.getByRole('switch', { name: 'Turn off Bank connection alerts' })).toBeOnTheScreen()
     expect(view.getByRole('switch', { name: 'Turn off Card payment reminders' })).toBeOnTheScreen()
@@ -63,6 +63,12 @@ describe('NotificationsScreen', () => {
     })
     expect(view.queryByRole('switch', { name: /Bank connection alerts/ })).toBeNull()
     expect(view.getByRole('switch', { name: 'Turn off Budget alerts' })).toBeOnTheScreen()
+  })
+
+  it('toggling tips to get started requests the inverse of its stored value', async () => {
+    const { view, props } = await renderScreen()
+    await fireEvent.press(view.getByRole('switch', { name: 'Turn on Tips to get started' }))
+    expect(props.onToggleStream).toHaveBeenCalledWith('growth', true)
   })
 
   it('toggling bank connection alerts requests the inverse of its stored value', async () => {

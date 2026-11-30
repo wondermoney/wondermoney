@@ -24,7 +24,7 @@ export interface EmailCategoryPreferenceState {
 export interface EmailNotificationPreferencesResponse {
   budgetAlerts: EmailNotificationStreamState;
   weeklyInsights: EmailNotificationStreamState;
-  /** Still returned by the API, but no email is sent in this category any more, so it has no toggle. */
+  /** Tips to get started: the one activation nudge, a couple of days after sign-up, to someone who has added no account yet. On by default. */
   growth: EmailCategoryPreferenceState;
   accountRecovery: EmailCategoryPreferenceState;
   /** Bank connection alerts: consent ending (7 days and 1 day before), ended early by the bank, or syncs failing for over 2 days. On by default. */
