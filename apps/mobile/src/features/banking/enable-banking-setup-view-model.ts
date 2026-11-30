@@ -7,14 +7,15 @@ import type { EnableBankingCredential } from './enable-banking-credential-contra
  * Setting up an Enable Banking key on the phone, in the web wizard's five steps: sign in to
  * Enable Banking, create the application (with the certificate WonderMoney generates), activate
  * it by linking accounts, paste the application ID, then choose the bank. The ids are stable:
- * analytics (#698) and tests name the steps by them.
+ * analytics (#698, #737) and tests name the steps by them, and they equal the catalogue's
+ * `ANALYTICS_BANK_KEY_SETUP_STEPS` (the last is `done`, as on web).
  */
 export const ENABLE_BANKING_SETUP_STEP = {
   signIn: 'sign_in',
   createApplication: 'create_application',
   activate: 'activate',
   applicationId: 'application_id',
-  chooseBank: 'choose_bank',
+  chooseBank: 'done',
 } as const
 
 export type EnableBankingSetupStepId = (typeof ENABLE_BANKING_SETUP_STEP)[keyof typeof ENABLE_BANKING_SETUP_STEP]

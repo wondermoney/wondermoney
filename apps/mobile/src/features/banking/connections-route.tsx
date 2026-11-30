@@ -8,6 +8,7 @@ import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 import { BANK_CONNECTION_RETURN_URL, bankConnectionsHref, isBankConsentAbandoned, parseBankConnectionResultParam, readBankConnectionResult } from './bank-connection-return'
 import { ConnectionsScreen, type ConnectionDisconnectFailureState, type ConnectionReconnectFailureState } from './connections-screen'
 import { mapBankConnections } from './connection-status-view-model'
+import { connectBankHref } from './connect-bank-entry'
 import { classifyBankConnectionDisconnectFailure, useBankConnectionDisconnectMutation } from './use-bank-connection-disconnect-mutation'
 import { useBankConnections } from './use-bank-connections'
 import { classifyStartBankConnectionFailure, useStartBankConnection } from './use-start-bank-connection'
@@ -60,7 +61,7 @@ export function ConnectionsRoute() {
       onRefresh={() => {
         void query.refetch()
       }}
-      onConnectBank={() => router.push('/more/banking/connect' as Href)}
+      onConnectBank={() => router.push(connectBankHref('settings'))}
       onConnectSimplefin={offersSimplefin ? () => router.push('/more/banking/simplefin/connect' as Href) : undefined}
       // A failed sync's fallback is the staged import every account has: the person picks the account there.
       onImportStatement={importAvailable ? () => router.push('/accounts/transactions/import' as Href) : undefined}

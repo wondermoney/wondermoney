@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -58,6 +58,11 @@ export type EnableBankingSetupScreenProps = Readonly<{
   /** Two-factor is on: the server asked for the code, so each sensitive step shows the field. */
   askForCode: boolean
   onBack: () => void
+  /**
+   * Reports what the setup shows, for analytics: the step, or null while the "sign in again"
+   * notice stands in front of the steps. Not called for the read-only notice.
+   */
+  onStepShown?: (step: EnableBankingSetupScreenStepId | null) => void
   /** Opens Enable Banking beside the app; false when no browser would take it. */
   onOpenUrl: (url: string) => Promise<boolean>
   onCreateCertificate: (totpCode: string | undefined) => void
@@ -112,6 +117,12 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     setOpenFailed(false)
     setStep(next)
   }
+
+  const { gate, onStepShown } = props
+  useEffect(() => {
+    if (gate === 'read-only') return
+    onStepShown?.(gate === 'steps' ? step : null)
+  }, [gate, onStepShown, step])
 
   const previous = previousEnableBankingSetupStep(step)
   const total = ENABLE_BANKING_SETUP_STEPS.length

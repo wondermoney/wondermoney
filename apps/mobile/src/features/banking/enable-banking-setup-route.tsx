@@ -19,6 +19,7 @@ import {
   failureAsksForCode,
   failureNeedsNewCertificate,
   initialEnableBankingSetupStep,
+  type EnableBankingSetupScreenStepId,
   pendingCertificateExpiry,
   sessionTooOldForSetup,
 } from './enable-banking-setup-view-model'
@@ -31,9 +32,11 @@ import {
 
 export type EnableBankingSetupRouteProps = Readonly<{
   sharedUnavailable: boolean
-  /** The first-run journey's version when onboarding opened the bank picker; null otherwise. */
-  onboardingVersion: number | null
+  /** The bank picker as it was opened, to come back to after signing in again. */
+  returnHref: ReturnAfterSignInHref
   onBack: () => void
+  /** The step shown, or null behind the "sign in again" notice (`useBankKeySetupAnalytics`). */
+  onStepShown: (step: EnableBankingSetupScreenStepId | null) => void
   /** The key is active: the connect screen moves on to the bank list. */
   onActivated: () => void
 }>
@@ -45,7 +48,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
  * credential, sends the authenticator code when the server asks for it, and on a stale session
  * signs out and comes back here afterwards.
  */
-export function EnableBankingSetupRoute({ sharedUnavailable, onboardingVersion, onBack, onActivated }: EnableBankingSetupRouteProps) {
+export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
   const { t } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
   const server = useServerSwitch()?.apiBaseUrl ?? null
@@ -102,6 +105,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, onboardingVersion, 
       failure={failure}
       askForCode={askForCode}
       onBack={onBack}
+      onStepShown={onStepShown}
       onOpenUrl={openControlPanel}
       onCreateCertificate={(totpCode) => {
         setFailure(null)
@@ -115,12 +119,9 @@ export function EnableBankingSetupRoute({ sharedUnavailable, onboardingVersion, 
       onShareCertificate={() => (certificatePem ? shareCertificate(certificatePem, t('banking.keySetup.create.shareTitle')) : Promise.resolve(false))}
       onReadClipboard={readClipboardText}
       onSignInAgain={() => {
-        // Back to the connect screen, which shows this setup again, for this person on this server,
-        // and still inside first run when that is where it was opened.
-        const href: ReturnAfterSignInHref = onboardingVersion === null
-          ? '/more/banking/connect'
-          : `/more/banking/connect?onboarding=${onboardingVersion}`
-        if (runtime && server) requestReturnAfterSignIn({ href, principalId: runtime.principalId, server })
+        // Back to the connect screen as it was opened (still inside first run, when that is where it
+        // was), which shows this setup again, for this person on this server.
+        if (runtime && server) requestReturnAfterSignIn({ href: returnHref, principalId: runtime.principalId, server })
         void signOut()
       }}
     />

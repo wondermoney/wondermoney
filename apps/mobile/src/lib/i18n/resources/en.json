@@ -4454,7 +4454,7 @@
         "create_application": "Create the application",
         "activate": "Activate by linking accounts",
         "application_id": "Paste the application ID",
-        "choose_bank": "Choose your bank"
+        "done": "Choose your bank"
       },
       "continue": "Continue",
       "previous": "Back",

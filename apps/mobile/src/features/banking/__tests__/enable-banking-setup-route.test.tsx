@@ -3,7 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
-import { clearReturnAfterSignIn, takeReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
+import { clearReturnAfterSignIn, type ReturnAfterSignInHref, takeReturnAfterSignIn } from '@/lib/auth/return-after-sign-in'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { EnableBankingSetupRoute } from '../enable-banking-setup-route'
@@ -66,13 +66,13 @@ jest.mock('../enable-banking-setup-device', () => ({
 
 const PENDING = { applicationId: null, status: 'pending', pending: { expiresAt: '2026-12-03T10:00:00.000Z' } }
 
-async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, onboardingVersion = null as number | null } = {}) {
+async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, returnHref = '/more/banking/connect?entry=settings' as ReturnAfterSignInHref, onStepShown = jest.fn() } = {}) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = await render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <EnableBankingSetupRoute sharedUnavailable={false} onboardingVersion={onboardingVersion} onBack={jest.fn()} onActivated={onActivated} />
+        <EnableBankingSetupRoute sharedUnavailable={false} returnHref={returnHref} onBack={jest.fn()} onStepShown={onStepShown} onActivated={onActivated} />
       </I18nextProvider>
     </QueryClientProvider>,
   )
@@ -134,9 +134,9 @@ describe('EnableBankingSetupRoute', () => {
     expect(view.getByTestId('enable-banking-setup-read-only')).toBeOnTheScreen()
   })
 
-  it('comes back inside first run after signing in again, when onboarding opened the picker', async () => {
+  it('comes back to the picker as it was opened after signing in again, inside first run when that opened it', async () => {
     mockSessionStartedAt.mockResolvedValue(new Date(Date.now() - 23 * 60 * 60 * 1000).toISOString())
-    const { view } = await renderRoute(jest.fn(), { onboardingVersion: 2 })
+    const { view } = await renderRoute(jest.fn(), { returnHref: '/more/banking/connect?onboarding=2' })
     await press(view, 'Sign in again')
     expect(takeReturnAfterSignIn('user-1', SERVER)).toBe('/more/banking/connect?onboarding=2')
   })
@@ -147,7 +147,7 @@ describe('EnableBankingSetupRoute', () => {
     expect(view.getByTestId('enable-banking-setup-sign-in-again')).toBeOnTheScreen()
     await press(view, 'Sign in again')
     expect(mockSignOut).toHaveBeenCalledTimes(1)
-    expect(takeReturnAfterSignIn('user-1', SERVER)).toBe('/more/banking/connect')
+    expect(takeReturnAfterSignIn('user-1', SERVER)).toBe('/more/banking/connect?entry=settings')
   })
 
   it('goes on to the steps when the session\'s age is unknown', async () => {

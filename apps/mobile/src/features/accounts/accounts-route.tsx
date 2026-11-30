@@ -15,6 +15,8 @@ import { mapTransactions } from '@/features/transactions/transactions-view-model
 import { useTransactions } from '@/features/transactions/use-transactions'
 
 import { AccountsScreen, type AccountsInsights, type AccountsViewState, type SectionState } from './accounts-screen'
+import { connectBankHref } from '@/features/banking/connect-bank-entry'
+
 import { mapAccounts } from './accounts-view-model'
 import { useAccounts } from './use-accounts'
 import { useReorderAccounts } from './use-reorder-accounts'
@@ -78,7 +80,7 @@ export function AccountsRoute() {
   return (
     <AccountsScreen
       members={members}
-      onConnectBank={() => router.push('/more/banking/connect' as Href)}
+      onConnectBank={() => router.push(connectBankHref('add_account'))}
       onCreateAccount={() => router.push('/accounts/create' as Href)}
       onCreateTransaction={() => router.push('/accounts/transactions/create' as Href)}
       onImportTransactions={importAvailable ? () => router.push('/accounts/transactions/import' as Href) : undefined}

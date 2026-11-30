@@ -607,11 +607,24 @@ describe('a server-generated Enable Banking key', () => {
       expect((await activate(household, register(certificatePem))).status).toBe(200);
 
       expect((await keySetupEvents()).map(({ distinctId, eventName, properties }) => ({ distinctId, eventName, properties }))).toEqual([
-        { distinctId: person, eventName: 'bank_key_certificate_created', properties: { $insert_id: expect.any(String) as unknown } },
-        { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, reason: 'application_not_found' } },
-        { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, reason: 'application_not_activated' } },
-        { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, reason: 'application_sandbox' } },
-        { distinctId: person, eventName: 'bank_key_activated', properties: { $insert_id: expect.any(String) as unknown } },
+        { distinctId: person, eventName: 'bank_key_certificate_created', properties: { $insert_id: expect.any(String) as unknown, platform: 'web' } },
+        { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, platform: 'web', reason: 'application_not_found' } },
+        { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, platform: 'web', reason: 'application_not_activated' } },
+        { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, platform: 'web', reason: 'application_sandbox' } },
+        { distinctId: person, eventName: 'bank_key_activated', properties: { $insert_id: expect.any(String) as unknown, platform: 'web' } },
+      ]);
+    });
+
+    it('names the mobile app as the platform when the request carries its session bearer token', async () => {
+      const household = await seedHousehold(db.em());
+      const { certificatePem } = (await user.as(household.appuser).post(CERTIFICATE_PATH).set('Authorization', 'Bearer app-session-token')).body as { certificatePem: string };
+      await user.as(household.appuser).post(ACTIVATE_PATH).set('Authorization', 'Bearer app-session-token').send({ applicationId: randomUUID() });
+      expect((await user.as(household.appuser).post(ACTIVATE_PATH).set('Authorization', 'Bearer app-session-token').send({ applicationId: register(certificatePem) })).status).toBe(200);
+
+      expect((await keySetupEvents()).map(({ eventName, properties }) => [eventName, properties['platform']])).toEqual([
+        ['bank_key_certificate_created', 'mobile'],
+        ['bank_key_activation_failed', 'mobile'],
+        ['bank_key_activated', 'mobile'],
       ]);
     });
 
@@ -653,7 +666,8 @@ describe('a server-generated Enable Banking key', () => {
         'bank_key_setup_abandoned',
       ]);
       for (const event of events) {
-        expect(Object.keys(event.properties).filter((key) => key !== '$insert_id' && key !== 'reason')).toEqual([]);
+        // Only the catalogue's fixed values: the reason and the client, never anything the person typed.
+        expect(Object.keys(event.properties).filter((key) => !['$insert_id', 'platform', 'reason'].includes(key))).toEqual([]);
         expect(event.eventId).toMatch(/^bank_key_[a-z_]+\.v1:[0-9a-f]{64}$|^bank_key_[a-z_]+\.v1:[0-9a-f-]{36}$/u);
       }
       const sent = JSON.stringify(events);

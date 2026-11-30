@@ -112,7 +112,7 @@ describe('the analytics event catalogue', () => {
     },
   );
 
-  it("sends from mobile its ADR's events, less the facts the server records, and the import and bank steps (#626)", () => {
+  it("sends from mobile its ADR's events, less the facts the server records, and the import, bank and key setup steps (#626, #737)", () => {
     const mobile = entries.filter(([, spec]) =>
       spec.surfaces.includes('mobile'),
     );
@@ -123,6 +123,8 @@ describe('the analytics event catalogue', () => {
     ).toEqual({
       bank_connection_abandoned: ['provider'],
       bank_connection_started: ['provider'],
+      bank_key_setup_started: ['entry'],
+      bank_key_setup_step_viewed: ['step'],
       feature_screen_viewed: ['screen'],
       feedback_submitted: ['category'],
       import_failed: ['kind', 'format', 'step'],

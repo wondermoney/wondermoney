@@ -4454,7 +4454,7 @@
         "create_application": "Cria a aplicação",
         "activate": "Ativa-a ligando contas",
         "application_id": "Cola o ID da aplicação",
-        "choose_bank": "Escolhe o teu banco"
+        "done": "Escolhe o teu banco"
       },
       "continue": "Continuar",
       "previous": "Voltar",

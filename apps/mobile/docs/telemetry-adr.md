@@ -82,6 +82,12 @@ client; once signed in, the account's choice wins when the server answers and re
 device's copy, which also applies after signing out. The event and property allowlist is
 unchanged; the `screen` list gains `settings_privacy`.
 
+**Record (2026-11-30, #737):** the app sends the Enable Banking key setup funnel web sends,
+`bank_key_setup_started` (where the bank picker was opened from) and `bank_key_setup_step_viewed`
+(the step's stable id), once per opening and step, so the funnel covers people who set the key up
+on their phone. A household viewer's read-only notice sends nothing. The API's own key setup
+events gain `platform`, so the funnel splits web from mobile.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

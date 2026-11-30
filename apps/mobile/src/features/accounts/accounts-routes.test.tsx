@@ -128,7 +128,7 @@ describe('accounts route adapters', () => {
     mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     const view = await render(<AccountsRoute />)
     await fireEvent.press(view.getByRole('button', { name: 'Connect' }))
-    expect(mockPush).toHaveBeenCalledWith('/more/banking/connect')
+    expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=add_account')
     await fireEvent.press(view.getByRole('button', { name: 'Add transaction' }))
     expect(mockPush).toHaveBeenCalledWith('/accounts/transactions/create')
     await fireEvent.press(view.getByRole('button', { name: 'Edit' }))
