@@ -1,6 +1,7 @@
 import type { Dictionary } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { Seeder } from '@mikro-orm/seeder';
+import { sql } from 'kysely';
 
 import {
   CERTIFICADO_AFORRO_PREMIUM_SCHEDULES,
@@ -78,10 +79,20 @@ export async function ensureCertificadoAforroReferenceData(em: EntityManager, no
     let ratePeriodsInserted = 0;
     for (const [symbol, periods] of Object.entries(CERTIFICADO_AFORRO_RATE_HISTORY)) {
       const financialAssetKey = assetKeyBySymbol.get(symbol);
-      if (financialAssetKey === undefined || periods.length === 0) continue;
+      if (financialAssetKey === undefined) continue;
+      // Only the months the series lacks, live or soft-deleted, are sent: an insert that loses to
+      // the unique key still takes a sequence value, and this runs on every start.
+      const present = await db
+        .selectFrom('certificado_aforro_rate_period')
+        .select(sql<string>`to_char(effective_month, 'YYYY-MM-DD')`.as('effective_month'))
+        .where('financial_asset_key', '=', financialAssetKey)
+        .execute() as { effective_month: string }[];
+      const presentMonths = new Set(present.map((row) => row.effective_month));
+      const missing = periods.filter((period) => !presentMonths.has(period.effectiveMonth));
+      if (missing.length === 0) continue;
       const [result] = await db
         .insertInto('certificado_aforro_rate_period')
-        .values(periods.map((period) => ({
+        .values(missing.map((period) => ({
           base_rate_bps: period.baseRateBps,
           created_at: now,
           effective_month: period.effectiveMonth,

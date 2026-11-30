@@ -80,8 +80,8 @@ describe('certificado de aforro reference data', () => {
     expect(premiums['CA-SERIE-C']).toBeUndefined();
   });
 
-  it('adds nothing and changes nothing on a second run', async () => {
-    await seedSeriesAssets();
+  it('adds nothing, changes nothing and uses up no row keys on a second run', async () => {
+    const { D } = await seedSeriesAssets();
     await ensureCertificadoAforroReferenceData(db.em(), new Date('2026-11-30T10:00:00Z'));
     const ratesBefore = await ratesBySymbol();
     const premiumsBefore = await premiumsBySymbol();
@@ -91,6 +91,12 @@ describe('certificado de aforro reference data', () => {
     expect(second).toEqual({ premiumBracketsInserted: 0, ratePeriodsInserted: 0 });
     expect(await ratesBySymbol()).toEqual(ratesBefore);
     expect(await premiumsBySymbol()).toEqual(premiumsBefore);
+    // Nothing was even attempted: the next row takes the key right after the last one.
+    const [{ last }] = await sqlQuery(db.em()).selectFrom('certificado_aforro_rate_period').select((eb) => eb.fn.max('certificado_aforro_rate_period_key').as('last')).execute() as [{ last: number }];
+    const em = db.em();
+    const next = em.create(CertificadoAforroRatePeriod, { baseRateBps: 75, effectiveMonth: new Date('2030-01-01T00:00:00Z'), financialAssetKey: D, source: CertificadoAforroRateSource.MANUAL_OVERRIDE }, { partial: true });
+    await em.flush();
+    expect(next.certificadoAforroRatePeriodKey).toBe(last + 1);
   });
 
   it('fills only the missing months, keeping a manual override, a synced month and a deleted month as they were', async () => {
@@ -162,6 +168,20 @@ describe('certificado de aforro reference data', () => {
       const expected = quarterlyBps.reduce((balance, bps) => balance * (1 + (bps / 10_000 / 4) * 0.72), 10_000);
       expect(holding?.currentValue).toBe(roundCurrency(expected));
       expect(holding?.certificadoAforroDetail?.lots).toHaveLength(1);
+    });
+
+    it('uses each quarter\'s own month, and the year-2 premium, for a lot from the series\' first weeks', async () => {
+      const { D } = await seedSeriesAssets();
+      await ensureCertificadoAforroReferenceData(db.em());
+
+      const [holding] = await enrichSavingsCertificateHoldings([batch(D, '2015-03-15', 10_000)], 'EUR', new Date('2016-06-15T00:00:00Z'));
+
+      // Quarters start in March, June, September and December 2015 and March 2016, when IGCP's base
+      // rate was 1,047%, 0,989%, 0,971%, 0,907% and 0,809%. The fifth quarter is in holding year 2,
+      // which adds the 0.5pp premium. A month off either way changes every one of these rates.
+      const quarterlyBps = [105, 99, 97, 91, 81 + 50];
+      const expected = quarterlyBps.reduce((balance, bps) => balance * (1 + (bps / 10_000 / 4) * 0.72), 10_000);
+      expect(holding?.currentValue).toBe(roundCurrency(expected));
     });
 
     it('values a lot bought before 2026-08 through to the present, on the year 6-10 premium', async () => {
