@@ -14,6 +14,7 @@ import {
   type OAuthConsentRequest,
   submitOAuthConsent,
 } from "@/lib/auth/oauth-consent";
+import { markSignedOut } from "@/lib/auth/sign-out-state";
 
 import { Alert, AlertDescription, AlertTitle } from "../ui/Alert";
 import { Button } from "../ui/button";
@@ -100,6 +101,7 @@ export function OAuthConsent({
 
   const signInAgain = async () => {
     const next = `${window.location.pathname}${window.location.search}`;
+    markSignedOut();
     await authClient.signOut().catch(() => undefined);
     const login = new URL(`/${locale}/auth/login`, window.location.origin);
     login.searchParams.set("next", next);

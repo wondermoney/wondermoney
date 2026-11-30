@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth/auth-error-redirect";
 import { clearBetterAuthCookies } from "@/lib/auth/clear-client-auth";
 import { authClient } from "@/lib/auth/client";
+import { hasSignedOut } from "@/lib/auth/sign-out-state";
 import {
   getQueryRetryDelayMs,
   shouldRetryQuery,
@@ -78,6 +79,16 @@ function makeQueryClient() {
       // A 429 says nothing about the session, so it must not count towards
       // the consecutive-401 forced logout, and it is not an app error.
       if (getRateLimitInfo(error) !== null) return;
+
+      // After the person signs out, queries still mounted refetch and answer 401. That is the
+      // sign-out working, not a lost session: no forced logout, and nothing to report.
+      if (
+        error instanceof AxiosError &&
+        error.response?.status === 401 &&
+        hasSignedOut()
+      ) {
+        return;
+      }
 
       if (error instanceof AxiosError) {
         console.log(

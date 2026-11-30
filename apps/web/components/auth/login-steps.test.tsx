@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
@@ -15,8 +21,11 @@ import {
 import enMessages from "../../messages/en/common.json";
 import LoginForm from "./LoginForm";
 
-const { authClient } = vi.hoisted(() => ({
+const { api, authClient, sentry, toast } = vi.hoisted(() => ({
+  api: { get: vi.fn(), post: vi.fn() },
   authClient: { signIn: { email: vi.fn(), social: vi.fn() } },
+  sentry: { captureClientException: vi.fn(), captureClientMessage: vi.fn() },
+  toast: { error: vi.fn(), success: vi.fn() },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -30,7 +39,10 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 vi.mock("@/lib/auth/client", () => ({ authClient }));
-vi.mock("@/lib/api/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/lib/api/api", () => ({ default: api }));
+vi.mock("@/lib/utils/sentry-enabled", () => ({ SENTRY_CLIENT_ENABLED: true }));
+vi.mock("@/lib/utils/sentry-client", () => sentry);
+vi.mock("sonner", () => ({ toast }));
 
 afterEach(() => {
   cleanup();
@@ -136,4 +148,32 @@ test("Use a different email goes back to the email step", async () => {
     (screen.getByLabelText(enMessages.email) as HTMLInputElement).readOnly,
     false,
   );
+});
+
+test("a wrong email or password is told to the person and reported nowhere", async () => {
+  // better-auth answers 401 INVALID_EMAIL_OR_PASSWORD; its client returns it, it does not throw.
+  authClient.signIn.email.mockResolvedValue({
+    data: null,
+    error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401 },
+  });
+  renderLogin();
+
+  fireEvent.change(screen.getByLabelText(enMessages.email), {
+    target: { value: "a@example.com" },
+  });
+  fireEvent.click(continueButton()!);
+  fireEvent.change(await screen.findByLabelText(enMessages.password), {
+    target: { value: "not-the-password" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: enMessages["log-in"] }));
+
+  await waitFor(() =>
+    assert.deepEqual(toast.error.mock.calls, [
+      [enMessages["toast-login-error"]],
+    ]),
+  );
+  assert.equal(authClient.signIn.email.mock.calls.length, 1);
+  assert.equal(api.post.mock.calls.length, 0);
+  assert.equal(sentry.captureClientException.mock.calls.length, 0);
+  assert.equal(sentry.captureClientMessage.mock.calls.length, 0);
 });

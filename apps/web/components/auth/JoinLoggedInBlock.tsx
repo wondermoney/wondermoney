@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { authClient } from "@/lib/auth/client";
+import { markSignedOut } from "@/lib/auth/sign-out-state";
 
 import { Button } from "../ui/button";
 
@@ -23,6 +24,7 @@ export function JoinLoggedInBlock({
 
   const logoutAndJoin = async () => {
     setPending(true);
+    markSignedOut();
     await authClient.signOut();
     const target = token
       ? `${window.location.pathname}?token=${encodeURIComponent(token)}`

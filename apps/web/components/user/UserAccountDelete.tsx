@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import useDeleteUserAccount from "@/lib/api/user/useDeleteUserAccount";
 import { authClient } from "@/lib/auth/client";
+import { markSignedOut } from "@/lib/auth/sign-out-state";
 
 import {
   AlertDialog,
@@ -56,6 +57,7 @@ export default function UserAccountDelete({
     try {
       await deleteUserAccountMutation.mutateAsync();
 
+      markSignedOut();
       await queryClient.cancelQueries();
       queryClient.clear();
 
