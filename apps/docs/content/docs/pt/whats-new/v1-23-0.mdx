@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.23.0
+description: Importa extratos bancários em PDF, uma história mensal escrita com IA, e os Certificados de Aforro da Série D valorizados.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.23.0)
+
+## Atualizar
+
+Sem migrações da base de dados. `MONTHLY_STORY_AI_ENABLED` foi removida: a história mensal usa o teu fornecedor de IA sempre que existe um configurado. No Azure, a importação de extratos em PDF usa `AZURE_OPENAI_OCR_DEPLOYMENT` quando não tem um deployment próprio, e `AI_DAILY_LIMIT_STATEMENT_IMPORT` passa a ser, por omissão, 10 extratos por agregado por dia (vazio significava sem limite). Os detalhes estão em [Configurar](/pt/docs/self-hosting/configure).
+
+## Novo
+
+- **Importa extratos bancários em PDF.** Carrega um extrato do teu banco e o WonderMoney lê as transações por ti, até 10 extratos por dia por agregado. [Importar extratos em PDF](/pt/docs/accounts-transactions/import-pdf-statements) explica como.
+- **Os Certificados de Aforro da Série D são valorizados**, com as taxas do IGCP desde fevereiro de 2015. [Adicionar transações ao portefólio](/pt/docs/portfolio-investments/add-portfolio-transactions) cobre os certificados de aforro.
+
+## Melhorado
+
+- **A história financeira mensal é escrita com IA**, a não ser que tenhas ativado **Ocultar funcionalidades de IA**.
+- As taxas dos certificados de aforro são verificadas todos os meses com os valores da Euribor do próprio IGCP antes de serem guardadas.
+
+## Agradecimentos
+
+- @nip10

@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.23.0
+description: Importa extractos bancarios en PDF, un resumen mensual escrito con IA, y los Certificados de Aforro de la Serie D valorados.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.23.0)
+
+## Actualizar
+
+Sin migraciones de la base de datos. `MONTHLY_STORY_AI_ENABLED` se ha eliminado: el resumen mensual usa tu proveedor de IA siempre que haya uno configurado. En Azure, la importación de extractos en PDF usa `AZURE_OPENAI_OCR_DEPLOYMENT` cuando no tiene un deployment propio, y `AI_DAILY_LIMIT_STATEMENT_IMPORT` pasa a ser, por defecto, 10 extractos por hogar al día (vacío significaba sin límite). Los detalles están en [Configurar](/es/docs/self-hosting/configure).
+
+## Nuevo
+
+- **Importa extractos bancarios en PDF.** Sube un extracto de tu banco y WonderMoney lee las transacciones por ti, hasta 10 extractos al día por hogar. [Importar extractos en PDF](/es/docs/accounts-transactions/import-pdf-statements) explica cómo.
+- **Los Certificados de Aforro de la Serie D se valoran**, con las tasas del IGCP desde febrero de 2015. [Añadir transacciones a la cartera](/es/docs/portfolio-investments/add-portfolio-transactions) cubre los certificados de ahorro.
+
+## Mejorado
+
+- **El resumen mensual se escribe con IA**, salvo que hayas activado **Ocultar funciones de IA**.
+- Las tasas de los certificados de ahorro se comprueban cada mes con las cifras de Euribor del propio IGCP antes de guardarse.
+
+## Agradecimientos
+
+- @nip10
