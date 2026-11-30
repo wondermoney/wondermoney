@@ -22,11 +22,18 @@ let consecutive401Count = 0;
 let forcedLogoutInProgress = false;
 const CONSECUTIVE_401_THRESHOLD = 2;
 
+const AUTH_PAGE = /^\/[^/]+\/auth(?:\/|$)/u;
+
 function handleForcedLogout(error: AxiosError, queryClient: QueryClient) {
   if (forcedLogoutInProgress) return;
   forcedLogoutInProgress = true;
 
-  if (SENTRY_CLIENT_ENABLED) {
+  // After the person signs out, queries still mounted (or restored by Back) refetch and answer
+  // 401. The cache is cleared and the page leaves as for a lost session, but that is the
+  // sign-out working, so it is not reported.
+  const signedOutOnPurpose = hasSignedOut();
+
+  if (SENTRY_CLIENT_ENABLED && !signedOutOnPurpose) {
     void import("@/lib/utils/sentry-client")
       .then(({ captureClientException }) => {
         captureClientException(error, {
@@ -66,7 +73,13 @@ function handleForcedLogout(error: AxiosError, queryClient: QueryClient) {
     if (!(logoutError instanceof Error)) throw logoutError;
     console.error("Error during forced logout cleanup", logoutError);
   } finally {
-    window.location.assign(loginPath);
+    // A sign-out that already reached a sign-in or sign-up page stays there, with no page load
+    // to reset this, so the next lost session is handled again.
+    if (signedOutOnPurpose && AUTH_PAGE.test(window.location.pathname)) {
+      forcedLogoutInProgress = false;
+    } else {
+      window.location.assign(loginPath);
+    }
   }
 }
 
@@ -79,16 +92,6 @@ function makeQueryClient() {
       // A 429 says nothing about the session, so it must not count towards
       // the consecutive-401 forced logout, and it is not an app error.
       if (getRateLimitInfo(error) !== null) return;
-
-      // After the person signs out, queries still mounted refetch and answer 401. That is the
-      // sign-out working, not a lost session: no forced logout, and nothing to report.
-      if (
-        error instanceof AxiosError &&
-        error.response?.status === 401 &&
-        hasSignedOut()
-      ) {
-        return;
-      }
 
       if (error instanceof AxiosError) {
         console.log(

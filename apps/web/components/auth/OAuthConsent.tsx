@@ -6,7 +6,6 @@ import { useId, useState } from "react";
 
 import { getApiErrorCode } from "@/lib/api/errors";
 import useHousehold from "@/lib/api/household/useHousehold";
-import { authClient } from "@/lib/auth/client";
 import {
   getOAuthClientInfo,
   isKnownConsentScope,
@@ -14,7 +13,7 @@ import {
   type OAuthConsentRequest,
   submitOAuthConsent,
 } from "@/lib/auth/oauth-consent";
-import { markSignedOut } from "@/lib/auth/sign-out-state";
+import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
 import { Alert, AlertDescription, AlertTitle } from "../ui/Alert";
 import { Button } from "../ui/button";
@@ -101,8 +100,7 @@ export function OAuthConsent({
 
   const signInAgain = async () => {
     const next = `${window.location.pathname}${window.location.search}`;
-    markSignedOut();
-    await authClient.signOut().catch(() => undefined);
+    await signOutOnPurpose().catch(() => undefined);
     const login = new URL(`/${locale}/auth/login`, window.location.origin);
     login.searchParams.set("next", next);
     window.location.assign(login.toString());

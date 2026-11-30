@@ -1,16 +1,14 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { usePostHog } from "posthog-js/react";
 import { useState } from "react";
 
 import { useInstanceName } from "@/components/instance/InstanceNameProvider";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "@/i18n/navigation";
 import useDeleteUserAccount from "@/lib/api/user/useDeleteUserAccount";
-import { authClient } from "@/lib/auth/client";
-import { markSignedOut } from "@/lib/auth/sign-out-state";
+import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
 import {
   AlertDialog,
@@ -33,7 +31,7 @@ export default function UserAccountDelete({
 }: UserAccountDeleteProps) {
   const t = useTranslations();
   const instanceName = useInstanceName();
-  const router = useRouter();
+  const locale = useLocale();
   const queryClient = useQueryClient();
   const posthog = usePostHog();
   const deleteUserAccountMutation = useDeleteUserAccount();
@@ -57,7 +55,6 @@ export default function UserAccountDelete({
     try {
       await deleteUserAccountMutation.mutateAsync();
 
-      markSignedOut();
       await queryClient.cancelQueries();
       queryClient.clear();
 
@@ -65,7 +62,7 @@ export default function UserAccountDelete({
       // point, so a sign-out failure here is just a client-side cookie
       // cleanup hiccup, not a reason to block navigation or report a
       // deletion error.
-      await authClient.signOut().catch((signOutError) => {
+      await signOutOnPurpose().catch((signOutError: unknown) => {
         console.error(
           "Error signing out after deleting WonderMoney account",
           signOutError,
@@ -74,7 +71,10 @@ export default function UserAccountDelete({
 
       posthog.reset();
       didNavigateAway = true;
-      router.push("/auth/login");
+      // A full page load, so Back cannot restore a page from the router cache.
+      window.location.assign(
+        new URL(`/${locale}/auth/login`, window.location.origin).toString(),
+      );
     } catch (error) {
       console.error("Error deleting WonderMoney account", error);
       setHasDeletionError(true);

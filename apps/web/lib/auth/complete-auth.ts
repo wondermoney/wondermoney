@@ -3,9 +3,8 @@
 import { identifyNewAccount } from "@/lib/analytics/identify-new-account";
 import { SIGNUP_COMPLETION_QUERY_PARAMS } from "@/lib/analytics/signup";
 import api from "@/lib/api/api";
-import { authClient } from "@/lib/auth/client";
 import { getSafeNextPath } from "@/lib/auth/safe-next-path";
-import { markSignedOut } from "@/lib/auth/sign-out-state";
+import { signOutOnPurpose } from "@/lib/auth/sign-out-state";
 
 export type AuthCallbackOutcome = "demo" | "login" | "signup";
 
@@ -105,8 +104,7 @@ export async function completeAuthAndRedirect(
   } catch (error) {
     // no-excuse-ok: catch -- best-effort rollback of an orphaned session;
     // the caller surfaces the failure to the user via a toast.
-    markSignedOut();
-    await authClient.signOut();
+    await signOutOnPurpose();
     return { error, ok: false };
   }
 }

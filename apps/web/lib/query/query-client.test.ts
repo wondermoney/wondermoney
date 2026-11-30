@@ -89,15 +89,36 @@ test("a session that stops answering mid-use is logged out and reported", async 
   assert.deepEqual(assign.mock.calls, [["/en/auth/login"]]);
 });
 
-test("the 401s that follow the person's own sign-out are expected: no forced logout, no report", async () => {
+test("after a deliberate sign-out, 401s still clear the cache and leave the page, unreported", async () => {
+  // Back after a sign-out can restore the signed-in page; its refetches answer 401.
   const { markSignedOut } = await import("@/lib/auth/sign-out-state");
   markSignedOut();
+  const { getQueryClient } = await import("@/lib/query/query-client");
+  getQueryClient().setQueryData(["/v1/net-worth"], { total: 1000 });
 
   await failTwiceWith401();
-  // The report is sent through a dynamic import; give it the chance to land.
+  // The report would be sent through a dynamic import; give it the chance to land.
   await new Promise((resolve) => setTimeout(resolve, 20));
 
   assert.equal(sentry.captureClientException.mock.calls.length, 0);
+  assert.equal(getQueryClient().getQueryData(["/v1/net-worth"]), undefined);
+  assert.deepEqual(assign.mock.calls, [["/en/auth/login"]]);
+});
+
+test("a deliberate sign-out that already reached the sign-in page stays there", async () => {
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { assign, origin: "http://localhost", pathname: "/en/auth/signup" },
+  });
+  const { markSignedOut } = await import("@/lib/auth/sign-out-state");
+  markSignedOut();
+  const { getQueryClient } = await import("@/lib/query/query-client");
+  getQueryClient().setQueryData(["/v1/net-worth"], { total: 1000 });
+
+  await failTwiceWith401();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  assert.equal(sentry.captureClientException.mock.calls.length, 0);
+  assert.equal(getQueryClient().getQueryData(["/v1/net-worth"]), undefined);
   assert.equal(assign.mock.calls.length, 0);
-  assert.equal(auth.signOut.mock.calls.length, 0);
 });

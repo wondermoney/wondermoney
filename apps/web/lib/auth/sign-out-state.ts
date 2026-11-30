@@ -1,16 +1,41 @@
+import { authClient } from "@/lib/auth/client";
+
 /**
  * Whether the person ended the session themself in this page load. Queries still mounted while
- * a sign-out lands refetch and answer 401; those are expected, so the query cache neither
- * counts them towards a forced logout nor reports one (`lib/query/query-client.ts`). Every
- * sign-in finishes with a full page load (`completeAuthAndRedirect`), which starts this over.
+ * a sign-out lands refetch and answer 401. The query cache still clears itself and goes to the
+ * sign-in page on them, but does not report them as a lost session (`lib/query/query-client.ts`).
+ * Every deliberate sign-out, and every sign-in, finishes with a full page load, which starts
+ * this over.
  */
 let signedOut = false;
 
-/** Call before `authClient.signOut()` when the person signs out on purpose. */
 export function markSignedOut(): void {
   signedOut = true;
 }
 
+/** The sign-out failed, so the session lives on and its 401s are news again. */
+export function clearSignedOut(): void {
+  signedOut = false;
+}
+
 export function hasSignedOut(): boolean {
   return signedOut;
+}
+
+/**
+ * `authClient.signOut()` for a sign-out the person asked for: marked before the request, and
+ * unmarked when it answers an error or rejects. Resolves and rejects as `signOut()` does.
+ */
+export async function signOutOnPurpose(): Promise<
+  Awaited<ReturnType<typeof authClient.signOut>>
+> {
+  markSignedOut();
+  try {
+    const result = await authClient.signOut();
+    if (result?.error) clearSignedOut();
+    return result;
+  } catch (error) {
+    clearSignedOut();
+    throw error;
+  }
 }
