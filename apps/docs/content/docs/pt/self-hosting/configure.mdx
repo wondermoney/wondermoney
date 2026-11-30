@@ -105,9 +105,9 @@ Para limitar o que cada agregado pode gastar no modelo por dia, define `AI_DAILY
 
 ### História financeira mensal
 
-O email da história financeira mensal sai no dia 1 de cada mês, às 09:00 de Lisboa, do worker que corre o agendador, sempre que há um fornecedor de email configurado, para todas as pessoas que não o desligaram e tiveram nesse mês alguma transação, que não uma transferência, numa conta aberta que seja sua. Fala do mês que acabou de terminar, e cada pessoa recebe-o no máximo uma vez por mês. As frases de abertura são texto simples construído a partir dos números do mês.
+O email da história financeira mensal sai no dia 1 de cada mês, às 09:00 de Lisboa, do worker que corre o agendador, sempre que há um fornecedor de email configurado, para todas as pessoas que não o desligaram e tiveram nesse mês alguma transação, que não uma transferência, numa conta aberta que seja sua. Fala do mês que acabou de terminar, e cada pessoa recebe-o no máximo uma vez por mês. As frases de abertura são construídas a partir dos números do mês.
 
-Para que o fornecedor de IA as reescreva, define `MONTHLY_STORY_AI_ENABLED=true` no worker. Os números do mês e os nomes das categorias de cada pessoa passam então a ser enviados ao modelo uma vez por mês; uma salvaguarda mantém as frases simples quando o modelo altera um número ou um nome. Está desligado por omissão, mesmo com um fornecedor configurado para as outras funcionalidades. Por cada pedido, o worker escreve no registo uma linha `Monthly story narrative` com os tokens usados e sem números, por isso a soma dessas linhas é o custo de cada envio. Quem ativar **Ocultar funcionalidades de IA** continua a receber as frases simples.
+Quando o worker tem um fornecedor de IA configurado, como acima, o modelo reescreve-as: os números do mês e os nomes das categorias de cada pessoa são-lhe enviados uma vez por mês, e uma salvaguarda mantém as frases simples quando o modelo altera um número ou um nome. Não há uma definição própria; `AI_MODEL_MONTHLY_STORY` escolhe outro modelo para ela. Sem fornecedor, o email mantém as frases simples. Por cada pedido, o worker escreve no registo uma linha `Monthly story narrative` com os tokens usados e sem números, por isso a soma dessas linhas é o custo de cada envio. Quem ativar **Ocultar funcionalidades de IA** continua a receber as frases simples, e nada sobre o seu mês é enviado ao modelo.
 
 ### Azure
 
@@ -335,7 +335,7 @@ Nada é enviado para o projeto WonderMoney. Cada serviço externo que a tua inst
 |---|---|---|
 | Banco Central Europeu | O worker, uma vez por dia, para descarregar as taxas de câmbio do euro. Não envia dados sobre ti nem sobre os teus utilizadores | Sempre ligado |
 | Email (o teu servidor SMTP ou o Resend) | A API e o worker, para enviar redefinições de palavra-passe, convites e notificações | `SMTP_HOST` ou `RESEND_API_KEY` |
-| IA (o teu endpoint compatível com OpenAI ou a Anthropic) | A API e o worker, com o recibo, as colunas do CSV, as páginas do extrato, as transações ou as mensagens de chat de que a funcionalidade precisa | `AI_BASE_URL` e `AI_MODEL`, ou `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` e `AI_MODEL` |
+| IA (o teu endpoint compatível com OpenAI ou a Anthropic) | A API e o worker, com o recibo, as colunas do CSV, as páginas do extrato, as transações, as mensagens de chat ou as frases da história financeira mensal de que a funcionalidade precisa | `AI_BASE_URL` e `AI_MODEL`, ou `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` e `AI_MODEL` |
 | IA (o teu recurso Azure OpenAI ou Azure AI Foundry) | A API e o worker, com os mesmos dados da linha acima | As definições `AZURE_OPENAI_*` ou `AZURE_AI_FOUNDRY_*` ([Azure](#azure)) |
 | Dados de mercado (EODHD) | A API e o worker, com símbolos de cotação, não dados de utilizadores | `EODHD_API_KEY` |
 | Dados de mercado (Stooq) | A API e o worker, com símbolos de cotação, não dados de utilizadores | `stooq` em `MARKET_DATA_PROVIDERS` |
