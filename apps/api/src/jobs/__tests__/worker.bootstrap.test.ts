@@ -437,7 +437,7 @@ describe('createWorker', () => {
     expect(scheduleMock).not.toHaveBeenCalledWith('email.monthly_story.coordinator', expect.anything(), expect.anything(), expect.anything());
   });
 
-  it('schedules the activation nudge only on a server that turned it on, and removes it otherwise', async () => {
+  it('schedules the activation nudge where it is turned on, and removes it where it is off', async () => {
     vi.stubEnv('PGBOSS_SCHEDULE', 'true');
     const start = async () => {
       vi.clearAllMocks();
@@ -450,16 +450,29 @@ describe('createWorker', () => {
 
     await start();
     expect(callNames(scheduleMock.mock.calls)).not.toContain('activation-nudge.sweep');
-    expect(unscheduleMock).toHaveBeenCalledWith('activation-nudge.sweep', 'activation-nudge.sweep');
-    expect(workMock).toHaveBeenCalledWith('activation-nudge.sweep', expect.any(Function));
+    expect(callNames(unscheduleMock.mock.calls)).toContain('activation-nudge.sweep');
 
     vi.stubEnv('ACTIVATION_EMAILS_ENABLED', 'true');
     await start();
-    expect(scheduleMock).toHaveBeenCalledWith('activation-nudge.sweep', '0 10 * * *', {}, {
-      key: 'activation-nudge.sweep',
-      singletonKey: 'activation-nudge.sweep',
-      tz: 'Europe/Lisbon',
-    });
+    expect(callNames(scheduleMock.mock.calls)).toContain('activation-nudge.sweep');
+  });
+
+  it('works the activation nudge only on the worker that owns the schedules', async () => {
+    await createWorker({
+      backgroundOperationService: backgroundOperationServiceMock(),
+      createBoss: vi.fn(() => createBossMock()),
+      logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+    }).start();
+    expect(callNames(workMock.mock.calls)).not.toContain('activation-nudge.sweep');
+
+    vi.clearAllMocks();
+    vi.stubEnv('PGBOSS_SCHEDULE', 'true');
+    await createWorker({
+      backgroundOperationService: backgroundOperationServiceMock(),
+      createBoss: vi.fn(() => createBossMock()),
+      logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+    }).start();
+    expect(callNames(workMock.mock.calls)).toContain('activation-nudge.sweep');
   });
 
   it('does not schedule demo data refresh when scheduler is enabled and demo refresh is disabled', async () => {

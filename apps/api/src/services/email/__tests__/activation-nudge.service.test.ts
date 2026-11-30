@@ -218,20 +218,63 @@ describe('the activation nudge', () => {
     expect(await db.em().fork().count(AnalyticsOutbox, { eventName: 'activation_email_sent' })).toBe(0);
   });
 
-  it('stops at a refusal that may clear, and sends to the same accounts on the next run', async () => {
+  it("goes on past one mailbox's refusal, and tries that mailbox again on the next run", async () => {
+    const em = db.em();
+    const full = await newcomer(em, 3);
+    const second = await newcomer(em, 2.5);
+    const provider = acceptingProvider();
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>(provider.send)
+      .mockResolvedValueOnce({ errorCode: 'smtp_552', retryable: false, type: 'rejected' });
+
+    const first = await run(send);
+    const next = await run(send);
+
+    expect(first).toMatchObject({ due: 2, postponed: 1, sent: 1, stopped: false });
+    expect(next).toMatchObject({ due: 1, sent: 1 });
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([second.appuser.appuserKey, full.appuser.appuserKey]);
+  });
+
+  it('goes on past a send that throws', async () => {
+    const em = db.em();
+    await newcomer(em, 3);
+    const second = await newcomer(em, 2.5);
+    const provider = acceptingProvider();
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>(provider.send)
+      .mockRejectedValueOnce(new Error('render failed'));
+
+    const result = await run(send);
+
+    expect(result).toMatchObject({ postponed: 1, sent: 1, stopped: false });
+    expect(provider.sent.map((input) => input.appuserKey)).toEqual([second.appuser.appuserKey]);
+  });
+
+  it("stops at the provider's rate limit, and sends to the same accounts on the next run", async () => {
     const em = db.em();
     const first = await newcomer(em, 3);
     const second = await newcomer(em, 2.5);
-    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockResolvedValueOnce({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' });
     const provider = acceptingProvider();
-    send.mockImplementation(provider.send);
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>(provider.send)
+      .mockResolvedValueOnce({ errorCode: 'rate_limit_exceeded', retryable: true, type: 'rejected' });
 
     const stopped = await run(send);
     const retried = await run(send);
 
-    expect(stopped).toMatchObject({ due: 2, postponed: 1, sent: 0 });
+    expect(stopped).toMatchObject({ due: 2, postponed: 1, sent: 0, stopped: true });
     expect(retried).toMatchObject({ due: 2, sent: 2 });
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([first.appuser.appuserKey, second.appuser.appuserKey]);
+  });
+
+  it('stops after three refusals in a row, whatever their reason', async () => {
+    const em = db.em();
+    for (const daysAgo of [3.5, 3.2, 3, 2.8, 2.5]) await newcomer(em, daysAgo);
+    const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>()
+      .mockResolvedValue({ errorCode: 'internal_server_error', retryable: true, type: 'rejected' });
+
+    const result = await run(send);
+
+    expect(result).toMatchObject({ due: 5, postponed: 3, sent: 0, stopped: true });
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(await db.em().fork().count(SentEmail, { emailType: ACTIVATION_NUDGE_EMAIL_TYPE })).toBe(0);
   });
 
   it('never sends again when the answer to a send never came', async () => {
@@ -267,7 +310,7 @@ describe('the activation nudge', () => {
 
     it('fails, for pg-boss to retry, when a run had to stop', async () => {
       await newcomer(db.em());
-      const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockRejectedValue(new Error('SMTP connection refused'));
+      const send = vi.fn<(input: ActivationNudgeEmailInput) => Promise<RenderedEmailOutcome>>().mockResolvedValue({ errorCode: 'econnection', retryable: true, type: 'rejected' });
 
       await expect(handleActivationNudgeJob({ em: db.em(), env: { ACTIVATION_EMAILS_ENABLED: 'true' }, logger: { info: vi.fn() }, now: NOW, send, spacingMs: 0 })).rejects.toThrow(/stopped/);
     });
@@ -303,6 +346,7 @@ describe('the activation nudge email', () => {
     expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
     expect(message.to).toEqual({ email: 'ana@example.test', name: 'Ana' });
     expect(message.headers).toEqual(unsubscribe.headers);
+    expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
     for (const start of ['connect', 'import', 'manual']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt\\?start=${start}"`));
     expect(message.html).toContain(unsubscribe.url);
     expect(message.text).toContain('Olá Ana');

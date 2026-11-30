@@ -38,6 +38,17 @@ test("a logged-out visit to the landing page goes to login without next", async 
   assert.equal(location.search, "");
 });
 
+test("a logged-out visit to the landing page with a query keeps it as next", async () => {
+  const location = await redirectFor("http://localhost:3000/pt?start=import");
+
+  assert.ok(location);
+  assert.equal(location.pathname, "/pt/auth/login");
+  assert.deepEqual(
+    [...location.searchParams.entries()],
+    [["next", "/pt?start=import"]],
+  );
+});
+
 test("auth pages are not redirected, so next survives on the login page", async () => {
   assert.equal(
     await redirectFor("http://localhost:3000/en/auth/login?next=%2Fen%2Fsettings"),

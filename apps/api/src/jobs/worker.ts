@@ -815,14 +815,18 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         await runInRequestContext(() => handleCreditCardDueReminderJob({ enqueue, logger: log }));
       },
     ));
-    await boss.work(ACTIVATION_NUDGE_QUEUE, workCronJobs<Job<unknown>>(
-      ACTIVATION_NUDGE_QUEUE,
-      { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: ACTIVATION_NUDGE_QUEUE, schedule: ACTIVATION_NUDGE_CRON, timezone: ACTIVATION_NUDGE_TIME_ZONE },
-      async () => {
-        const { handleActivationNudgeJob } = await import('@app/jobs/activation-nudge.worker');
-        await runInRequestContext(() => handleActivationNudgeJob({ logger: log }));
-      },
-    ));
+    // Worked only where it is scheduled: a worker that does not own the schedule may lack
+    // ACTIVATION_EMAILS_ENABLED, and would take the day's job only to skip it.
+    if (schedulerEnabled()) {
+      await boss.work(ACTIVATION_NUDGE_QUEUE, workCronJobs<Job<unknown>>(
+        ACTIVATION_NUDGE_QUEUE,
+        { checkinMarginMinutes: 120, maxRuntimeMinutes: 30, monitorSlug: ACTIVATION_NUDGE_QUEUE, schedule: ACTIVATION_NUDGE_CRON, timezone: ACTIVATION_NUDGE_TIME_ZONE },
+        async () => {
+          const { handleActivationNudgeJob } = await import('@app/jobs/activation-nudge.worker');
+          await runInRequestContext(() => handleActivationNudgeJob({ logger: log }));
+        },
+      ));
+    }
 
     if (schedulerEnabled()) {
       await boss.work(BUDGET_EMAIL_COORDINATOR_QUEUE, { includeMetadata: true }, workCronJobs<JobWithMetadata<Partial<FinancialEmailCoordinatorPayload>>>(

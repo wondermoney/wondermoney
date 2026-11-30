@@ -30,6 +30,17 @@ export const ACTIVATION_NUDGE_BATCH_SIZE = 300;
 const SEND_SPACING_MS = 600;
 /** The languages the template is written in; any other account language reads English. */
 const COPY_LOCALES = ['en', 'pt', 'es', 'it'] as const;
+/**
+ * Refusals that speak of the provider or the server's setup, not of one mailbox: a rate limit or
+ * quota, a missing or refused API key, a connection that failed, an SMTP server that is unavailable
+ * or refused to authenticate. The next send would meet the same, so the run stops at the first.
+ */
+const PROVIDER_PROBLEM_CODES = new Set([
+  'daily_quota_exceeded', 'econnection', 'edns', 'esocket', 'invalid_api_key', 'missing_api_key',
+  'monthly_quota_exceeded', 'rate_limit_exceeded', 'restricted_api_key', 'smtp_421', 'smtp_530', 'smtp_535',
+]);
+/** Refusals in a row, of any other kind, after which the run takes the provider to be the problem and stops. */
+const MAX_REFUSALS_IN_A_ROW = 3;
 
 export interface ActivationNudgeDeps {
   em: EntityManager;
@@ -61,13 +72,15 @@ export interface ActivationNudgeRecipient {
 }
 
 export interface ActivationNudgeRun {
-  /** Sends the provider refused for the address itself; recorded failed, never retried. */
-  failed: number;
-  /** Sends that did not go out for a reason that may clear (the provider's limit or setup); retried the next run. */
-  postponed: number;
   /** Accounts found due a nudge this run. */
   due: number;
+  /** Sends the provider refused for the address itself; recorded failed, never retried. */
+  failed: number;
+  /** Sends that did not go out for a reason that may clear; their accounts are tried again by a later run. */
+  postponed: number;
   sent: number;
+  /** The run stopped early at a sign that the provider or the server's setup is the problem. */
+  stopped: boolean;
   /** Sends whose outcome never came back; recorded unknown and never retried, since one may have arrived. */
   unknown: number;
 }
@@ -138,6 +151,8 @@ export async function sendActivationNudgeEmail(
   return sendRenderedEmail({
     headers: unsubscribe.headers,
     html: rendered.html,
+    // One per account: a send the provider accepted but answered with an error is not repeated.
+    idempotencyKey: `${ACTIVATION_NUDGE_EMAIL_TYPE}:${input.appuserKey}`,
     ...(inbox ? { replyTo: { email: inbox } } : {}),
     subject: rendered.subject,
     text: rendered.text,
@@ -150,18 +165,21 @@ export async function sendActivationNudgeEmail(
  * account's `sent_email` row, so two runs at once never send twice, and the row records the outcome
  * afterwards. An accepted send records the `activation_email_sent` service event, once per account.
  *
- * A refusal of the address itself is final. Any other refusal, or a send that throws, gives the claim
- * back and ends the run, since the next send would most likely meet the same limit or setup problem:
- * the job fails, pg-boss retries it, and the next day's run picks those accounts up again while they
- * are inside the window. An answer that never came is recorded unknown and not retried.
+ * A refusal of the address itself is final. Any other refusal, or a send that throws, gives that
+ * account's claim back, so a later run tries it again while it is inside the window, and the run goes
+ * on to the next account: one mailbox that keeps refusing (a full one) holds nobody else up. The run
+ * stops (`stopped`) only at a sign of a provider or setup problem: a refusal in
+ * {@link PROVIDER_PROBLEM_CODES}, or {@link MAX_REFUSALS_IN_A_ROW} refusals in a row. The job then
+ * fails and pg-boss retries it. An answer that never came is recorded unknown and not retried.
  */
 export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<ActivationNudgeRun> {
   const { em } = deps;
   const send = deps.send ?? sendActivationNudgeEmail;
   const spacingMs = deps.spacingMs ?? SEND_SPACING_MS;
   const recipients = await findActivationNudgeRecipients(em, deps.now, deps.limit);
-  const run: ActivationNudgeRun = { due: recipients.length, failed: 0, postponed: 0, sent: 0, unknown: 0 };
+  const run: ActivationNudgeRun = { due: recipients.length, failed: 0, postponed: 0, sent: 0, stopped: false, unknown: 0 };
   const connection = em.getConnection();
+  let refusalsInARow = 0;
 
   for (const [index, recipient] of recipients.entries()) {
     if (index > 0 && spacingMs > 0) await new Promise((resolve) => setTimeout(resolve, spacingMs));
@@ -182,6 +200,15 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
       );
     const release = () => connection.execute('delete from "sent_email" where "sent_email_key" = ?', [claimed.sentEmailKey]);
 
+    /** Gives this account's claim back for a later run; true when the run should stop. */
+    const postpone = async (providerProblem: boolean): Promise<boolean> => {
+      await release();
+      run.postponed += 1;
+      refusalsInARow += 1;
+      run.stopped = providerProblem || refusalsInARow >= MAX_REFUSALS_IN_A_ROW;
+      return run.stopped;
+    };
+
     let outcome: RenderedEmailOutcome;
     try {
       outcome = await send({
@@ -191,12 +218,12 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
         importAvailable: deps.importAvailable,
         language: recipient.language,
       });
-    } catch (error) { // no-excuse-ok: catch -- one failed send gives its claim back and ends the run, which the job reports
+    } catch (error) { // no-excuse-ok: catch -- one failed send gives its claim back; the run stops if failures repeat
       logger.error({ appuserKey: recipient.appuserKey, error }, 'Activation nudge failed to send');
-      await release();
-      run.postponed += 1;
-      break;
+      if (await postpone(false)) break;
+      continue;
     }
+    if (outcome.type !== 'rejected' || outcome.recipient) refusalsInARow = 0;
 
     if (outcome.type === 'accepted') {
       await record('sent', 'accepted', outcome.providerMessageIds, null);
@@ -216,10 +243,8 @@ export async function sendActivationNudges(deps: ActivationNudgeDeps): Promise<A
       await record('failed', 'rejected', null, outcome.errorCode ?? 'provider_rejected');
       run.failed += 1;
     } else {
-      logger.warn({ appuserKey: recipient.appuserKey, errorCode: outcome.errorCode, retryable: outcome.retryable }, 'Activation nudge not accepted; the run stops and is retried');
-      await release();
-      run.postponed += 1;
-      break;
+      logger.warn({ appuserKey: recipient.appuserKey, errorCode: outcome.errorCode, retryable: outcome.retryable }, 'Activation nudge not accepted; a later run tries it again');
+      if (await postpone(PROVIDER_PROBLEM_CODES.has(outcome.errorCode ?? ''))) break;
     }
   }
   return run;
