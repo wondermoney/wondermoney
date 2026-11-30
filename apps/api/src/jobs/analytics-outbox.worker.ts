@@ -3,7 +3,7 @@ import {
   LockMode,
   QueryOrder,
 } from '@mikro-orm/core';
-import { ANALYTICS_EVENTS, analyticsEventProblems, analyticsSuperProperties, toAnalyticsEnvironment } from '@wondermoney/shared';
+import { ANALYTICS_EVENTS, analyticsEventProblems } from '@wondermoney/shared';
 import type { Logger } from 'pino';
 import { PostHog } from 'posthog-node';
 import type { EventMessage } from 'posthog-node';
@@ -16,6 +16,7 @@ import {
   hasSensitiveAnalyticsProperties,
   isAnalyticsOutboxEnabled,
   isCanonicalExternalUserId,
+  serverSuperProperties,
 } from '@service/analytics/analytics-outbox.service';
 import { retentionCutoff } from '@service/privacy/retention-period';
 import logger from '@utils/logger';
@@ -172,16 +173,6 @@ export async function purgeStaleAnalyticsOutboxRows(
   // opt-in, or rows the worker could never deliver (their user is gone). Delivered rows go 30 days
   // after delivery, in the daily retention purge (`services/privacy/retention-purge.service.ts`).
   return em.nativeDelete(AnalyticsOutbox, { createdAt: { $lt: retentionCutoff(now()) }, sentAt: null });
-}
-
-/**
- * The tags every server event carries (`super-properties.ts` in `@wondermoney/shared`): this app,
- * the server, and the deployment from the same setting as the rest of the API (`APP_ENV`, then
- * `DEPLOY_ENV`, then `NODE_ENV`). Added when the event is delivered, so the stored row stays the
- * catalogue's properties alone.
- */
-export function serverSuperProperties(env: NodeJS.ProcessEnv = process.env) {
-  return analyticsSuperProperties('server', toAnalyticsEnvironment(env['APP_ENV'] ?? env['DEPLOY_ENV'] ?? env['NODE_ENV']));
 }
 
 // Purges on every run, whatever the mode, so an instance with delivery off drains old rows.

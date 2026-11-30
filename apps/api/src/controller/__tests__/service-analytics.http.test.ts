@@ -41,6 +41,22 @@ describe('/v1/user/me/service-analytics', () => {
     expect((await db.em().fork().findOneOrFail(Appuser, { appuserKey: owner.appuser.appuserKey })).analyticsObjectedAt).toBeNull();
   });
 
+  it('removes the sign-up\'s country when the person objects, and does not bring it back when they allow analytics again', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    const owner = await seedHousehold(db.em());
+    await db.em().nativeUpdate(Appuser, { appuserKey: owner.appuser.appuserKey }, { signupCountry: 'PT' });
+    const read = async () => db.em().fork().findOneOrFail(Appuser, { appuserKey: owner.appuser.appuserKey });
+
+    await http.as(owner.appuser).put('/v1/user/me/service-analytics').send({ crashReportsEnabled: false });
+    expect((await read()).signupCountry).toBe('PT');
+
+    await http.as(owner.appuser).put('/v1/user/me/service-analytics').send({ enabled: false });
+    expect((await read()).signupCountry).toBeNull();
+
+    await http.as(owner.appuser).put('/v1/user/me/service-analytics').send({ enabled: true });
+    expect((await read()).signupCountry).toBeNull();
+  });
+
   it('says when this server records no service analytics at all, and then names no analytics id', async () => {
     const owner = await seedHousehold(db.em());
 

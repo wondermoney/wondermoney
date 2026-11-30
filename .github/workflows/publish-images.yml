@@ -57,6 +57,11 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=sha
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+      # The DB-IP country database's cache key (apps/api/Dockerfile, `geoip` stage): a new month
+      # downloads its new file even where every other layer comes from the cache.
+      - id: dbip-month
+        name: This month, for the country database layer
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v7
         with:
           context: .
@@ -67,6 +72,7 @@ jobs:
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
             WM_VERSION=${{ steps.meta.outputs.version }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}

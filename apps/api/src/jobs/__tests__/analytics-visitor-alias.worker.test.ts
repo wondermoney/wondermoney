@@ -6,7 +6,7 @@ import type { Enqueue } from '@service/queue/enqueue';
 import type { PgBossLike } from '@service/queue/pgboss-client';
 
 import { enqueueAnalyticsVisitorAlias, ensureAnalyticsVisitorAliasQueue } from '../analytics-visitor-alias.queue';
-import { handleAnalyticsVisitorAliasJob } from '../analytics-visitor-alias.worker';
+import { handleAnalyticsVisitorAliasJob, TaggedPostHogAliasClient } from '../analytics-visitor-alias.worker';
 
 const ACCOUNT_ID = 'd429ca40-d20c-4c37-bfbd-f1dbaeced27a';
 const VISITOR_ID = '019d5d0b-d629-73b4-a00a-901f7c2392e9';
@@ -109,6 +109,26 @@ describe('linking a website visitor to the account they created', () => {
 
     expect(posthog.samePerson(OTHER_ACCOUNT_ID, ACCOUNT_ID)).toBe(false);
     expect(posthog.samePerson(ACCOUNT_ID, VISITOR_ID)).toBe(true);
+  });
+
+  it('tags the identify and the alias it sends with the app, the server and its environment', async () => {
+    const fetch = vi.fn((_url: string, _init: { body: string }) => Promise.resolve({ json: () => Promise.resolve({}), status: 200, text: () => Promise.resolve('') }));
+    const client = new TaggedPostHogAliasClient('test-key', { disableCompression: true, fetch, fetchRetryCount: 0, flushAt: 1, flushInterval: 0 });
+
+    await expect(handleAnalyticsVisitorAliasJob({ data: { alias: VISITOR_ID, distinctId: ACCOUNT_ID }, id: 'job-1' }, {
+      em: { findOne: () => Promise.resolve(account({ externalUserId: ACCOUNT_ID })) } as unknown as Pick<EntityManager, 'findOne'>,
+      env: { ...LIVE, APP_ENV: 'staging' },
+      logger: quietLogger,
+      posthogClient: client,
+    })).resolves.toBe('delivered');
+
+    const sent = fetch.mock.calls.flatMap(([, init]) => (JSON.parse(init.body) as { batch: { event: string; properties: Record<string, unknown> }[] }).batch);
+    expect(sent.map((event) => [event.event, event.properties['app'], event.properties['surface'], event.properties['environment']])).toEqual([
+      ['$identify', 'wondermoney', 'server', 'staging'],
+      ['$create_alias', 'wondermoney', 'server', 'staging'],
+    ]);
+    expect(sent[1]?.properties).toMatchObject({ alias: VISITOR_ID, distinct_id: ACCOUNT_ID });
+    expect(sent[0]?.properties).not.toHaveProperty('$set.app');
   });
 
   it('links nothing while this server sends no service analytics', async () => {

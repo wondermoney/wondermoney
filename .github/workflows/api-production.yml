@@ -67,6 +67,11 @@ jobs:
           include: 'apps/api/src/utils/constants.ts'
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
+      # The DB-IP country database's cache key (apps/api/Dockerfile, `geoip` stage): a new month
+      # downloads its new file even where every other layer comes from the cache.
+      - id: dbip-month
+        name: This month, for the country database layer
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
       # Everything is built here, while CI runs on the same commit; nothing is pushed before the
       # gate below. The first build exports the compiled API (the Dockerfile's `dist` target)
       # for the Sentry release, so Sentry gets the source maps of exactly the files the image
@@ -82,6 +87,7 @@ jobs:
           outputs: type=local,dest=apps/api/dist
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
           cache-from: type=gha,scope=api
       - name: Build the images
         uses: docker/build-push-action@v7
@@ -91,6 +97,7 @@ jobs:
           target: api
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=production
             DEPLOY_ENV=production
           cache-from: type=gha,scope=api
@@ -181,6 +188,7 @@ jobs:
           labels: ${{ steps.meta-api.outputs.labels }}
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=production
             DEPLOY_ENV=production
       - name: Build and push worker
@@ -195,6 +203,7 @@ jobs:
           labels: ${{ steps.meta-worker.outputs.labels }}
           build-args: |
             GIT_COMMIT_SHA=${{ github.sha }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
             APP_ENV=production
             DEPLOY_ENV=production
       - name: Create Sentry release

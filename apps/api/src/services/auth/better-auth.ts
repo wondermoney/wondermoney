@@ -374,12 +374,6 @@ export interface AuthedSession {
   /** better-auth session creation time; `requireSensitiveSession` uses it as the freshness clock. */
   createdAt: Date;
   id: string;
-  /**
-   * The address the session was created from, as better-auth stored it: the client address the
-   * API resolved for that request (`middleware/client-ip.ts`), from the person's own device even
-   * when a later request, such as the web server's sign-in completion, comes from elsewhere.
-   */
-  ipAddress?: null | string;
 }
 
 export interface AuthedUser {
@@ -412,7 +406,7 @@ export const getAuthSession = async (headers: IncomingHttpHeaders): Promise<Auth
     return null;
   }
   return {
-    session: { createdAt: result.session.createdAt, id: result.session.id, ipAddress: result.session.ipAddress ?? null },
+    session: { createdAt: result.session.createdAt, id: result.session.id },
     user: {
       email: result.user.email,
       emailVerified: result.user.emailVerified,
@@ -423,6 +417,20 @@ export const getAuthSession = async (headers: IncomingHttpHeaders): Promise<Auth
       twoFactorEnabled: (result.user as { twoFactorEnabled?: boolean | null }).twoFactorEnabled ?? null,
     },
   };
+};
+
+/**
+ * The address a session was created from, as better-auth stored it: the client address the API
+ * resolved for that request (`middleware/client-ip.ts`, the rate limiters' address), so the
+ * person's own device even when a later request, such as the web server's sign-in completion,
+ * comes from elsewhere. Read only for a new account's country (`signup-country.ts`).
+ */
+export const authSessionIpAddress = async (sessionId: string): Promise<null | string> => {
+  const { rows } = await betterAuthPool.query<{ ipAddress: null | string }>(
+    `select "ipAddress" from "${BETTER_AUTH_SCHEMA}"."session" where id = $1`,
+    [sessionId],
+  );
+  return rows[0]?.ipAddress ?? null;
 };
 
 /**

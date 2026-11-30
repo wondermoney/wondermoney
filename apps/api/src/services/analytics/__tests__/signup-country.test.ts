@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { countryOfAddress, type CountryReader, resetCountryReader, signupCountry } from '@service/analytics/signup-country';
+import { countryOfAddress, type CountryReader, reportCountryDatabase, resetCountryReader, signupCountry, signupCountryOfSession } from '@service/analytics/signup-country';
 
 /** A stand-in for the DB-IP database: the records it would hold, in its (GeoIP2 Country) shape. */
 function fakeReader(records: Record<string, unknown>): CountryReader {
@@ -39,5 +39,27 @@ describe('the country of a sign-up', () => {
     expect(countryOfAddress(null, '198.51.100.7')).toBeNull();
     expect(signupCountry('198.51.100.7', {})).toBeNull();
     expect(signupCountry('198.51.100.7', { GEOIP_COUNTRY_DB_PATH: '/nonexistent/dbip-country-lite.mmdb' })).toBeNull();
+  });
+
+  it('asks nothing of the session without a database or while delivery is off', async () => {
+    const sessionAddress = vi.fn(() => Promise.resolve('198.51.100.7'));
+
+    expect(await signupCountryOfSession('session-1', { env: { ANALYTICS_OUTBOX_MODE: 'live' }, sessionAddress })).toBeNull();
+    expect(await signupCountryOfSession('session-1', { env: { GEOIP_COUNTRY_DB_PATH: '/nonexistent/dbip.mmdb' }, sessionAddress })).toBeNull();
+    expect(await signupCountryOfSession('session-1', { env: { ANALYTICS_OUTBOX_MODE: 'live', GEOIP_COUNTRY_DB_PATH: '/nonexistent/dbip.mmdb' }, sessionAddress })).toBeNull();
+    expect(sessionAddress).not.toHaveBeenCalled();
+  });
+
+  it('says at startup when sign-ups will record no country, loudly when the database cannot be read', () => {
+    const log = { info: vi.fn(), warn: vi.fn() };
+
+    reportCountryDatabase({}, log);
+    expect(log.info).not.toHaveBeenCalled();
+
+    reportCountryDatabase({ ANALYTICS_OUTBOX_MODE: 'live' }, log);
+    expect(log.info).toHaveBeenCalledTimes(1);
+
+    reportCountryDatabase({ ANALYTICS_OUTBOX_MODE: 'live', GEOIP_COUNTRY_DB_PATH: '/nonexistent/dbip.mmdb' }, log);
+    expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ path: '/nonexistent/dbip.mmdb' }), expect.stringContaining('not readable'));
   });
 });

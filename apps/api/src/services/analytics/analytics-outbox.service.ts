@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/core';
-import { ANALYTICS_EVENTS, type AnalyticsCatalogue, analyticsEventProblems } from '@wondermoney/shared';
+import { ANALYTICS_EVENTS, type AnalyticsCatalogue, analyticsEventProblems, analyticsSuperProperties, toAnalyticsEnvironment } from '@wondermoney/shared';
 
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 
@@ -36,12 +36,22 @@ export interface AnalyticsOutboxEventInput {
   properties: Record<string, unknown>;
 }
 
+/**
+ * The tags every server event carries (`super-properties.ts` in `@wondermoney/shared`): this app,
+ * the server, and the deployment from the same setting as the rest of the API (`APP_ENV`, then
+ * `DEPLOY_ENV`, then `NODE_ENV`). Added when an event is delivered (the outbox worker, the visitor alias
+ * job), so a stored row stays the catalogue's properties alone.
+ */
 export function hasSensitiveAnalyticsProperties(properties: Record<string, unknown>): boolean {
   return containsSensitiveValue(properties, new WeakSet<object>());
 }
 
 export function isCanonicalExternalUserId(externalUserId: string): boolean {
   return CANONICAL_UUID.test(externalUserId);
+}
+
+export function serverSuperProperties(env: NodeJS.ProcessEnv = process.env) {
+  return analyticsSuperProperties('server', toAnalyticsEnvironment(env['APP_ENV'] ?? env['DEPLOY_ENV'] ?? env['NODE_ENV']));
 }
 
 /**

@@ -107,41 +107,58 @@ COPY --from=prod-deps /out/node_modules /home/node/app/node_modules
 
 RUN node-prune /home/node/app/node_modules
 
-# DB-IP's "IP to Country Lite" database (CC BY 4.0, https://db-ip.com; attribution in NOTICE and
-# the privacy policy), read offline at sign-up for the account's country
-# (`src/services/analytics/signup-country.ts`). DB-IP publishes it monthly at
-# https://download.db-ip.com/free/dbip-country-lite-YYYY-MM.mmdb.gz and keeps the current and
-# the previous month. Unset, DBIP_COUNTRY_LITE_MONTH is the build's current UTC month, falling
-# back to the previous one early in a month; set it (and DBIP_COUNTRY_LITE_SHA256, the .gz
-# file's digest) to pin one. The build fails loudly when the file cannot be downloaded or is not
-# a DB-IP country database; an image is never built without it. A build from source that skips
-# this stage simply records no country.
+# DB-IP's "IP to Country Lite" database (CC BY 4.0, https://db-ip.com; attribution in NOTICE, in
+# the privacy policy and in DB-IP-ATTRIBUTION.txt beside the file), read offline at sign-up for
+# the account's country (`src/services/analytics/signup-country.ts`). DB-IP publishes it monthly
+# at https://download.db-ip.com/free/dbip-country-lite-YYYY-MM.mmdb.gz and keeps the current and
+# the previous month.
+#
+# - Unset, DBIP_COUNTRY_LITE_MONTH is the build's current UTC month, falling back to the previous
+#   one early in a month; set it, and DBIP_COUNTRY_LITE_SHA256 (the .gz file's digest), to pin one.
+# - DBIP_CACHE_MONTH only invalidates this layer's cache: the deploy and release workflows pass
+#   the current month (`date -u +%Y-%m`), so a cached build still takes a new file each month.
+# - A failed download, a digest that differs or a file that is not a DB-IP country database is a
+#   loud warning, and the image is built without it: sign-ups then record no country, and the API
+#   says so when it starts. DBIP_REQUIRED=1 makes any of them fail the build instead.
 FROM node:26.13.0-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 AS geoip
 ARG DBIP_COUNTRY_LITE_MONTH=
 ARG DBIP_COUNTRY_LITE_SHA256=
-WORKDIR /geoip
-RUN set -eu; \
+ARG DBIP_CACHE_MONTH=
+ARG DBIP_REQUIRED=
+WORKDIR /work
+RUN set -u; mkdir -p /geoip; \
+    fail() { \
+      echo "WARNING: $1. The image is built without the DB-IP country database: sign-ups record no country." >&2; \
+      rm -f /geoip/*; \
+      if [ "$DBIP_REQUIRED" = "1" ]; then echo "ERROR: DBIP_REQUIRED=1" >&2; exit 1; fi; \
+      exit 0; \
+    }; \
     fetch() { wget -q -T 60 -O dbip.mmdb.gz "https://download.db-ip.com/free/dbip-country-lite-$1.mmdb.gz"; }; \
+    echo "DB-IP country database (cache month: ${DBIP_CACHE_MONTH:-none})"; \
     if [ -n "$DBIP_COUNTRY_LITE_MONTH" ]; then \
-      month="$DBIP_COUNTRY_LITE_MONTH"; fetch "$month" || { echo "ERROR: DB-IP country database for $month could not be downloaded" >&2; exit 1; }; \
+      month="$DBIP_COUNTRY_LITE_MONTH"; fetch "$month" || fail "the DB-IP country database for $month could not be downloaded"; \
     else \
       month="$(date -u +%Y-%m)"; \
       if ! fetch "$month"; then \
         y="$(date -u +%Y)"; m="$(date -u +%m | sed 's/^0//')"; \
         if [ "$m" -eq 1 ]; then y=$((y - 1)); m=12; else m=$((m - 1)); fi; \
         month="$(printf '%04d-%02d' "$y" "$m")"; \
-        fetch "$month" || { echo "ERROR: DB-IP country database for this month and $month could not be downloaded" >&2; exit 1; }; \
+        fetch "$month" || fail "the DB-IP country database for this month and for $month could not be downloaded"; \
       fi; \
     fi; \
     if [ -n "$DBIP_COUNTRY_LITE_SHA256" ]; then \
-      echo "$DBIP_COUNTRY_LITE_SHA256  dbip.mmdb.gz" | sha256sum -c - || { echo "ERROR: DB-IP country database for $month does not match DBIP_COUNTRY_LITE_SHA256" >&2; exit 1; }; \
+      echo "$DBIP_COUNTRY_LITE_SHA256  dbip.mmdb.gz" | sha256sum -c - || fail "the DB-IP country database for $month does not match DBIP_COUNTRY_LITE_SHA256"; \
     fi; \
-    gunzip dbip.mmdb.gz; \
-    mv dbip.mmdb dbip-country-lite.mmdb; \
-    size="$(wc -c < dbip-country-lite.mmdb)"; \
-    [ "$size" -gt 1000000 ] || { echo "ERROR: DB-IP country database for $month is only $size bytes" >&2; exit 1; }; \
-    node -e "const t = require('fs').readFileSync('dbip-country-lite.mmdb').subarray(-4096).toString('latin1'); process.exit(t.includes('MaxMind.com') && t.includes('DBIP-Country-Lite') ? 0 : 1)" \
-      || { echo "ERROR: the file downloaded for $month is not a DB-IP country database" >&2; exit 1; }; \
+    gunzip -c dbip.mmdb.gz > /geoip/dbip-country-lite.mmdb || fail "the DB-IP country database for $month is not a gzip file"; \
+    size="$(wc -c < /geoip/dbip-country-lite.mmdb)"; \
+    [ "$size" -gt 1000000 ] || fail "the DB-IP country database for $month is only $size bytes"; \
+    node -e "const t = require('fs').readFileSync('/geoip/dbip-country-lite.mmdb').subarray(-4096).toString('latin1'); process.exit(t.includes('MaxMind.com') && t.includes('DBIP-Country-Lite') ? 0 : 1)" \
+      || fail "the file downloaded for $month is not a DB-IP country database"; \
+    printf '%s\n' \
+      "dbip-country-lite.mmdb: DB-IP IP to Country Lite, $month." \
+      "IP Geolocation by DB-IP (https://db-ip.com), licensed under the Creative Commons" \
+      "Attribution 4.0 International License (https://creativecommons.org/licenses/by/4.0/)." \
+      > /geoip/DB-IP-ATTRIBUTION.txt; \
     echo "DB-IP country database $month: $size bytes"
 
 # Start production image build
@@ -181,7 +198,7 @@ USER node
 COPY --from=prod-deps --chown=node:node /out/package.json ./apps/api/package.json
 COPY --from=pruner --chown=node:node /home/node/app/node_modules ./apps/api/node_modules
 # Monthly, so before the layers that change with every commit.
-COPY --from=geoip --chown=node:node /geoip/dbip-country-lite.mmdb ./apps/api/geoip/dbip-country-lite.mmdb
+COPY --from=geoip --chown=node:node /geoip/ ./apps/api/geoip/
 COPY --from=builder --chown=node:node /repo/packages/shared/dist ./apps/api/node_modules/@wondermoney/shared/dist
 COPY --from=builder --chown=node:node /repo/packages/react-email/dist ./apps/api/node_modules/@wondermoney/react-email/dist
 COPY --from=builder --chown=node:node /repo/apps/api/dist ./apps/api/dist
@@ -195,7 +212,8 @@ ARG APP_ENV=production
 ARG DEPLOY_ENV=${APP_ENV}
 ENV APP_ENV=${APP_ENV}
 ENV DEPLOY_ENV=${DEPLOY_ENV}
-# The country database from the `geoip` stage (`src/services/analytics/signup-country.ts`).
+# The country database from the `geoip` stage (`src/services/analytics/signup-country.ts`); when the
+# build could not download it the path names nothing, and the API says so when it starts.
 ENV GEOIP_COUNTRY_DB_PATH=/home/node/app/apps/api/geoip/dbip-country-lite.mmdb
 # The app refuses to start without NODE_ENV and PORT; deployments may still override them.
 ENV NODE_ENV=production

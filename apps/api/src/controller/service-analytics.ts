@@ -53,7 +53,11 @@ export async function putServiceAnalytics(req: Request, res: Response) {
   const user = authedUser(req);
   const { body: { crashReportsEnabled, enabled } } = await zParse(putServiceAnalyticsSchema, req);
   if (enabled === true) user.analyticsObjectedAt = null;
-  else if (enabled === false) user.analyticsObjectedAt ??= new Date();
+  else if (enabled === false) {
+    user.analyticsObjectedAt ??= new Date();
+    // The sign-up's country exists only for analytics: an objection removes it for good.
+    user.signupCountry = null;
+  }
   if (crashReportsEnabled === true) user.crashReportsObjectedAt = null;
   else if (crashReportsEnabled === false) user.crashReportsObjectedAt ??= new Date();
   await DI.em.persist(user).flush();

@@ -1,4 +1,5 @@
 import { assertEnv } from '@app/config/env';
+import { reportCountryDatabase } from '@service/analytics/signup-country';
 import { closeBetterAuthPool } from '@service/auth/better-auth';
 import { setupGracefulShutdown } from '@utils/graceful-shutdown';
 import logger from '@utils/logger';
@@ -15,6 +16,7 @@ const startServer = async () => {
   const application = new Application();
   await application.connect();
   await application.init();
+  reportCountryDatabase();
 
   setupGracefulShutdown({
     close: async () => {
