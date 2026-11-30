@@ -1,11 +1,11 @@
 # Glossary landing — the docs shell hero shot is reused from start-here.
 # glossary (pure prose, no app surface) is intentionally not captured.
 section: glossary-landing
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:3100/en
+    url: "{docs}/en"
     login: false
     actions:
       - type: reuse

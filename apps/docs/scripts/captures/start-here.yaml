@@ -1,11 +1,11 @@
 # Start here — docs shell hero + auth pages + first account + dashboard.
-# Section user: docs-screens-sandbox (bank picker needs the +sandbox user).
+# Section user: the seeded demo account.
 section: start-here
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:3100/en/docs/start-here
+    url: "{docs}/en/docs/start-here"
     login: false
     anchor:
       text: "Start here"
@@ -13,8 +13,8 @@ pages:
       - type: eval
         script: "document.querySelectorAll('figure').forEach(f => { if (f.querySelector('img')) f.remove(); })"
     note: >-
-      Docs shell hero — docs-new must be running on :3100 (the sandbox does not
-      host the docs site). Start it with `cd docs-new && yarn dev -- -p 3100`
+      Docs shell hero: the docs site must be running ({docs}, by default
+      :3100). Start it with `pnpm --filter @wondermoney/docs dev -p 3100`
       before running this section. This is the only page that targets the docs
       site; everything else targets the product web app. The URL is the
       start-here section page (matches the recipe §5.1 and the existing
@@ -25,7 +25,7 @@ pages:
 
   - slug: create-account
     step: signup-form
-    url: http://localhost:64590/en/auth/signup
+    url: "{web}/en/auth/signup"
     login: false
     anchor:
       text: "Create your WonderMoney account"
@@ -33,30 +33,31 @@ pages:
 
   - slug: sign-in-password-recovery
     step: login
-    url: http://localhost:64590/en/auth/login
+    url: "{web}/en/auth/login"
     login: false
     anchor:
       text: "Welcome back"
 
   - slug: sign-in-password-recovery
     step: forgot-password
-    url: http://localhost:64590/en/auth/forgot
+    url: "{web}/en/auth/forgot"
     login: false
     anchor:
       text: "Send reset email"
 
   - slug: multi-factor-authentication
     step: otp
-    url: http://localhost:64590/en/auth/mfa
-    user: docs-screens
+    url: "{web}/en/auth/mfa"
+    user: mfa
     login: true
     anchor:
       text: "Multi-factor authentication"
     note: >-
-      Requires an enrolled TOTP factor. Page-level `user` override uses the
-      primary user (vault `docs-screens`), which has TOTP enrolled; the
-      `+sandbox` user has no MFA and gets redirected to /. Do not submit the OTP.
+      Requires an account with two-factor on: set DOCS_SCREENS_USER_MFA_EMAIL
+      and DOCS_SCREENS_USER_MFA_PASSWORD for a local account you enrolled. The
+      demo account has no two-factor and is sent past this page. Do not
+      submit the code.
 
   - slug: understand-dashboard
     step: overview
-    url: http://localhost:64590/en
+    url: "{web}/en"

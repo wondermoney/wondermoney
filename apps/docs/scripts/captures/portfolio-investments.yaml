@@ -3,15 +3,14 @@
 # Pages whose URL carries `<portfolioId>` auto-resolve it from the first
 # portfolio card on /en/portfolio (portfolio ids vary per database).
 section: portfolio-investments
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:64590/en/portfolio
-
+    url: "{web}/en/portfolio"
   - slug: portfolio-metrics-explained
     step: metrics
-    url: http://localhost:64590/en/portfolio
+    url: "{web}/en/portfolio"
     actions:
       - type: click-first
         selector: "a[href*='/en/portfolio/']"
@@ -24,7 +23,7 @@ pages:
 
   - slug: create-portfolio
     step: dialog
-    url: http://localhost:64590/en/portfolio
+    url: "{web}/en/portfolio"
     actions:
       - type: click-role
         name: "Create"
@@ -49,7 +48,7 @@ pages:
 
   - slug: add-portfolio-transactions
     step: modal
-    url: http://localhost:64590/en/portfolio/<portfolioId>
+    url: "{web}/en/portfolio/<portfolioId>"
     actions:
       - type: click-role
         name: "Add transaction"
@@ -72,23 +71,22 @@ pages:
 
   - slug: import-portfolio-csv
     step: import-modal
-    url: http://localhost:64590/en/portfolio/<portfolioId>/transactions?import=1
+    url: "{web}/en/portfolio/<portfolioId>/transactions?import=1"
     note: >-
       URL forces the import modal open via the ?import=1 query param. If the
       modal does not auto-open, click-role "Import" first.
 
   - slug: holdings-allocation
     step: holdings
-    url: http://localhost:64590/en/portfolio/<portfolioId>/holdings
-
+    url: "{web}/en/portfolio/<portfolioId>/holdings"
   - slug: performance-benchmarks
     step: performance
-    url: http://localhost:64590/en/portfolio/<portfolioId>
+    url: "{web}/en/portfolio/<portfolioId>"
     note: "The performance section renders at the top of the portfolio detail page."
 
   - slug: troubleshoot-portfolio-imports
     step: error
-    url: http://localhost:64590/en/portfolio/<portfolioId>/transactions?import=1
+    url: "{web}/en/portfolio/<portfolioId>/transactions?import=1"
     actions:
       - type: create-file
         path: /tmp/malformed.csv
@@ -116,7 +114,7 @@ pages:
 
   - slug: portfolio-data-lifecycle
     step: transactions
-    url: http://localhost:64590/en/portfolio/<portfolioId>/transactions
+    url: "{web}/en/portfolio/<portfolioId>/transactions"
     note: >-
       This MDX page exists on disk but is not in meta.json — recommend adding it
       to the nav in a follow-up.

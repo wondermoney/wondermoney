@@ -4,15 +4,14 @@
 # facility, which the seeded user does not have (see notes). Pages whose URL
 # carries `<creditId>` auto-resolve it from /en/credits when a facility exists.
 section: goals-loans
-user: docs-screens-sandbox
+user: demo
 pages:
   - slug: index
     step: overview
-    url: http://localhost:64590/en/goals
-
+    url: "{web}/en/goals"
   - slug: create-fund-goal
     step: dialog
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-role
         name: "Create"
@@ -35,7 +34,7 @@ pages:
 
   - slug: create-fund-goal
     step: debt-paydown
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-role
         name: "Create"
@@ -65,7 +64,7 @@ pages:
 
   - slug: link-accounts-goals
     step: linked
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-text
         text: "Taxes"
@@ -85,7 +84,7 @@ pages:
 
   - slug: link-accounts-goals
     step: link-account
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-text
         text: "Taxes"
@@ -113,22 +112,22 @@ pages:
 
   - slug: loans-overview
     step: list
-    url: http://localhost:64590/en/credits
+    url: "{web}/en/credits"
     note: >-
       Requires a credit facility. The seeded user has none — create one first
-      via the API (`curl -X POST http://localhost:59255/v1/credit` with the
+      via the API (`curl -X POST http://localhost:3001/v1/credit` with the
       session cookie and a body like
       `{"name":"Test Loan","type":"loan","currencyKey":1,"openingPrincipalBalance":10000,"openingBalanceDate":"2026-08-01"}`),
       or accept that this capture equals the empty state below. See report.
 
   - slug: loans-overview
     step: empty
-    url: http://localhost:64590/en/credits
+    url: "{web}/en/credits"
     note: "Empty state — the seeded user has no credit facilities."
 
   - slug: add-loan-credit-facility
     step: drawer
-    url: http://localhost:64590/en/credits
+    url: "{web}/en/credits"
     actions:
       - type: click-role
         name: "Add loan"
@@ -147,14 +146,14 @@ pages:
 
   - slug: track-repayments
     step: detail
-    url: http://localhost:64590/en/credits/<creditId>
+    url: "{web}/en/credits/<creditId>"
     note: >-
       Requires a credit facility (same caveat as loans-overview/list); the
       placeholder auto-resolves from /en/credits when one exists.
 
   - slug: track-repayments
     step: link-repayment
-    url: http://localhost:64590/en/credits/<creditId>
+    url: "{web}/en/credits/<creditId>"
     actions:
       - type: click-role
         name: "Link repayment"
@@ -175,7 +174,7 @@ pages:
 
   - slug: archived-and-restore
     step: archived-list
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-text
         text: "Archived"
@@ -185,7 +184,7 @@ pages:
 
   - slug: archived-and-restore
     step: archive-dialog
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-text
         text: "More"
@@ -199,14 +198,14 @@ pages:
 
   - slug: archived-and-restore
     step: empty
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     note: >-
       Empty archived state (no archived goals). Same page as index but cropped
       differently.
 
   - slug: goal-priority
     step: edit-form
-    url: http://localhost:64590/en/goals
+    url: "{web}/en/goals"
     actions:
       - type: click-text
         text: "More"
