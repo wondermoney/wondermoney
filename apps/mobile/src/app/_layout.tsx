@@ -14,6 +14,7 @@ import { PasswordRecoveryProvider } from '@/components/providers/password-recove
 import { ProductRuntimeProvider } from '@/components/providers/product-runtime-provider'
 import { ServerSwitchProvider } from '@/components/providers/server-switch-provider'
 import { SessionPreferencesProvider, useSessionPreferences } from '@/components/providers/session-preferences-provider'
+import { AppStatusBar } from '@/components/shell/app-status-bar'
 import { RootRouter } from '@/features/root/root-router'
 import {
   createLiveAppDependencies,
@@ -112,6 +113,7 @@ function RootTheme() {
   const { resolvedTheme, resolvedLocale } = useSessionPreferences()
   return (
     <ThemeProvider value={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}>
+      <AppStatusBar />
       <SafeAreaProvider>
         {/* Feeds the keyboard's position to FormScrollView, so a focused field stays above it. */}
         <KeyboardProvider>
