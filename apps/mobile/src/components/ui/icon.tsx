@@ -104,6 +104,10 @@ const ICONS = {
   // The signed-out intro and the self-hosting screen (#799).
   'qr-code': { ios: 'qrcode', android: 'qr_code', web: 'qr_code' },
   code: { ios: 'chevron.left.forwardslash.chevron.right', android: 'code', web: 'code' },
+  // Copy, share and paste a value (the Enable Banking key setup).
+  copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
+  share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  'clipboard-paste': { ios: 'doc.on.clipboard', android: 'content_paste', web: 'content_paste' },
 } as const satisfies Record<string, SymbolName>
 
 export type IconName = keyof typeof ICONS
