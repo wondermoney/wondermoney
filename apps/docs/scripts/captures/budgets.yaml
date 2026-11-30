@@ -1,7 +1,7 @@
 # Budgets — overview, first-run wizard, month detail, overflow menu.
 # envelope-method (conceptual, no app surface) is intentionally not captured.
 section: budgets
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview

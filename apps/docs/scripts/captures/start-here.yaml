@@ -1,7 +1,7 @@
 # Start here — docs shell hero + auth pages + first account + dashboard.
-# Section user: the seeded demo account.
+# Section user: the docs account (see the header of capture-screens.ts).
 section: start-here
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview
@@ -55,7 +55,7 @@ pages:
     note: >-
       Requires an account with two-factor on: set DOCS_SCREENS_USER_MFA_EMAIL
       and DOCS_SCREENS_USER_MFA_PASSWORD for a local account you enrolled. The
-      demo account has no two-factor and is sent past this page. Do not
+      docs account has no two-factor and is sent past this page. Do not
       submit the code.
 
   - slug: understand-dashboard

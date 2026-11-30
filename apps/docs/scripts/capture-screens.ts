@@ -10,7 +10,10 @@
  * shared or production instance:
  *
  *   # apps/api: `pnpm bootstrap` once (local Postgres, migrations, seed), then
- *   pnpm dev:api                                     # API on :3001
+ *   APP_URL=http://localhost:3000 pnpm dev:api       # API on :3001. APP_URL in the
+ *                                                    # environment, not only .env: the
+ *                                                    # sign-in's trusted origins are read
+ *                                                    # before .env is loaded
  *   pnpm --filter @wondermoney/web build && pnpm --filter @wondermoney/web start
  *                                                    # web app on :3000 (a production
  *                                                    # build: no dev overlays or compile waits)
@@ -24,10 +27,15 @@
  * Per-section capture configs live in `scripts/captures/<section>.yaml`. Their
  * URLs start with `{web}` (the web app) or `{docs}` (this docs site), which this
  * script replaces with the options above. A page or section `user` names the
- * account to sign in as: `demo` (the seeded demo household, the default),
- * `empty` or `admin` use the development seed's accounts and passwords
- * (`SEED_<NAME>_PASSWORD`, else the seed's default); any other name reads
- * `DOCS_SCREENS_USER_<NAME>_EMAIL` and `..._PASSWORD`.
+ * account to sign in as. The configs use `docs`: a regular account in a
+ * household filled with the sample data, created once with
+ *   pnpm --filter @wondermoney/api review:seed:dev -- --email docs@example.test
+ * whose printed password goes in `DOCS_SCREENS_USER_DOCS_PASSWORD` (and the
+ * address in `DOCS_SCREENS_USER_DOCS_EMAIL`). Rename it in Settings → Profile
+ * (the seed calls it "App Reviewer"; the sidebar shows the name). Any `user` name reads
+ * `DOCS_SCREENS_USER_<NAME>_EMAIL` and `..._PASSWORD`; `demo`, `empty` and
+ * `admin` fall back to the development seed's accounts. The seeded `demo`
+ * account is the read-only demo, so its pages carry the demo banner.
  *
  * Sign-in goes through the web app's two-step form (email, Continue, password,
  * Sign in). Each section runs in its own agent-browser session, and a per-page
@@ -86,13 +94,14 @@ const SEED_ACCOUNTS: Record<string, string> = {
 
 /** Email and password for a config `user`: a seeded account, or one given in the environment. */
 function credentialsFor(user: string): { email: string; password: string } {
+  const key = `DOCS_SCREENS_USER_${user.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
+  const email = process.env[`${key}_EMAIL`];
+  const password = process.env[`${key}_PASSWORD`];
+  if (email && password) return { email, password };
   const seeded = SEED_ACCOUNTS[user];
   if (seeded) {
     return { email: seeded, password: process.env[`SEED_${user.toUpperCase()}_PASSWORD`] ?? SEED_DEFAULT_PASSWORD };
   }
-  const key = `DOCS_SCREENS_USER_${user.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
-  const email = process.env[`${key}_EMAIL`];
-  const password = process.env[`${key}_PASSWORD`];
   if (!email || !password) {
     throw new Error(`no credentials for user "${user}": set ${key}_EMAIL and ${key}_PASSWORD`);
   }
@@ -164,7 +173,7 @@ interface PageSpec {
 
 interface SectionSpec {
   section: string;
-  /** Default account for the section (see `credentialsFor`); `demo` when absent. */
+  /** Default account for the section (see `credentialsFor`); `docs` when absent. */
   user?: string;
   pages: PageSpec[];
 }
@@ -196,6 +205,8 @@ function truncate(text: string, max: number): string {
 
 /** Track which account the current session is logged in as. */
 const currentUser: { value?: string } = {};
+/** Accounts whose sign-in already failed this run: their remaining pages fail at once. */
+const failedLogins = new Map<string, string>();
 
 /** Read PNG width/height from the IHDR chunk (no deps). */
 async function pngSize(file: string): Promise<{ width: number; height: number } | null> {
@@ -341,6 +352,9 @@ async function createSession(section: string): Promise<string> {
   });
   const session = res.stdout.trim().split(/\s+/).pop() ?? `docs-screens-${section}`;
   console.log(`[${section}] session ${session}`);
+  // A new browser session has no cookies: whoever the last section signed in as, this one
+  // signs in again.
+  currentUser.value = undefined;
 
   // Ensure a clean slate if a previous run left this session alive.
   await runAgent(session, ['close'], { timeoutMs: 30_000 }).catch(() => {});
@@ -354,7 +368,17 @@ async function createSession(section: string): Promise<string> {
   return session;
 }
 
+/**
+ * After a password sign-in the app offers once to add a passkey. "Not now" is remembered for
+ * the account in this browser, so answering it here keeps the dialog out of every capture.
+ */
+const DISMISS_PASSKEY_OFFER_JS =
+  '[...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Not now")?.click(); sessionStorage.removeItem("wm:passkey-offer:pending");';
+
 async function applyPostLoginFixes(session: string): Promise<void> {
+  await runAgent(session, ['wait', '--load', 'networkidle', '--timeout', String(DEFAULT_WAIT_TIMEOUT_MS)], { timeoutMs: 60_000 }).catch(() => {});
+  await delay(1_500);
+  await runAgent(session, ['eval', '--stdin'], { input: DISMISS_PASSKEY_OFFER_JS, timeoutMs: 30_000 }).catch(() => {});
   await runAgent(session, ['eval', '--stdin'], { input: ONBOARDING_COMPLETE_JS, timeoutMs: 30_000 }).catch(() => {});
   await runAgent(session, ['eval', '--stdin'], { input: REMOVE_REACT_SCAN_JS, timeoutMs: 30_000 }).catch(() => {});
 }
@@ -523,7 +547,7 @@ async function runAction(session: string, action: CaptureAction, ctx: { url: str
  * ------------------------------------------------------------------------- */
 
 async function capturePage(session: string, section: SectionSpec, page: PageSpec, skipExisting: boolean, locale: string): Promise<PageOutcome> {
-  const user = page.user ?? section.user ?? 'demo';
+  const user = page.user ?? section.user ?? 'docs';
   const rawRoot = RAW_ROOT(locale);
   const outputPath = path.join(rawRoot, section.section, `${page.slug}-${page.step}.png`);
   const reuse = page.actions?.find((a) => a.type === 'reuse');
@@ -559,7 +583,14 @@ async function capturePage(session: string, section: SectionSpec, page: PageSpec
         await runAgent(session, ['cookies', 'clear'], { timeoutMs: 30_000 }).catch(() => {});
       }
       if (currentUser.value !== user) {
-        await login(session, user, section.section);
+        const earlier = failedLogins.get(user);
+        if (earlier) throw new Error(earlier);
+        try {
+          await login(session, user, section.section);
+        } catch (err) {
+          failedLogins.set(user, err instanceof Error ? err.message : String(err));
+          throw err;
+        }
         currentUser.value = user;
       }
     }
@@ -607,7 +638,9 @@ async function loadSections(sectionArg: string): Promise<SectionSpec[]> {
     }
     const out: SectionSpec[] = [];
     for (const f of files) out.push(await loadYaml(path.join(CAPTURES_DIR, f)));
-    return out;
+    // A page that reuses another section's capture needs that capture first: such sections go last.
+    const reuses = (section: SectionSpec) => section.pages.some((page) => page.actions?.some((a) => a.type === 'reuse'));
+    return [...out.filter((section) => !reuses(section)), ...out.filter(reuses)];
   }
   const file = path.join(CAPTURES_DIR, `${sectionArg}.yaml`);
   if (!existsSync(file)) {
@@ -688,7 +721,7 @@ async function main(): Promise<void> {
 
   for (const section of sections) {
     const session = await createSession(section.section);
-    console.log(`[${section.section}] ${section.pages.length} page(s), locale=${locale}, user "${section.user ?? 'demo'}", web ${targets.web}`);
+    console.log(`[${section.section}] ${section.pages.length} page(s), locale=${locale}, user "${section.user ?? 'docs'}", web ${targets.web}`);
 
     const counts = { captured: 0, reused: 0, skipped: 0, failed: 0 };
     try {

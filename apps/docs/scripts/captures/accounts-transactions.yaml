@@ -1,7 +1,7 @@
 # Accounts & transactions — overview, connect, manual, CSV import, categorize,
 # recurring, review inbox.
 section: accounts-transactions
-user: demo
+user: docs
 pages:
   - slug: index
     step: accounts-overview

@@ -1,7 +1,7 @@
 # Financial markets — explorer, ticker quote, watchlist (populated first),
 # screener.
 section: financial-markets
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview

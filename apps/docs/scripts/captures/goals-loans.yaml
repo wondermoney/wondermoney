@@ -4,7 +4,7 @@
 # facility, which the seeded user does not have (see notes). Pages whose URL
 # carries `<creditId>` auto-resolve it from /en/credits when a facility exists.
 section: goals-loans
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview

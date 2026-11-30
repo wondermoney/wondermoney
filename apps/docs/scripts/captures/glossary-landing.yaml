@@ -1,7 +1,7 @@
 # Glossary landing — the docs shell hero shot is reused from start-here.
 # glossary (pure prose, no app surface) is intentionally not captured.
 section: glossary-landing
-user: demo
+user: docs
 pages:
   - slug: index
     step: overview
