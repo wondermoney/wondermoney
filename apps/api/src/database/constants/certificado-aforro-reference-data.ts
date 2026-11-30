@@ -49,7 +49,8 @@
  * ─────────────────────────────────────────────────────────────────────────────────────────────
  * RATE HISTORY — source, derivation and known gaps
  * ─────────────────────────────────────────────────────────────────────────────────────────────
- * Every figure below was scraped from IGCP's own monthly announcement pages
+ * Except for the rate-table recoveries described below, figures come from IGCP's own monthly
+ * announcement pages
  * (`igcp.pt/pt/noticias/taxas-de-juro-dos-certificados-de-aforro-…-em-<mês>-de-<ano>`), which
  * publish one sentence of the form: "A taxa de juro bruta para novas subscrições de Certificados
  * de Aforro, Série X, em <mês> de <ano> foi fixada em N,NNN%." Because that is the rate for a
@@ -68,7 +69,7 @@
  *             new subscriptions by Portaria 149-A/2023 of 2 Jun 2023.
  *   Série F — created by Portaria 149-A/2023 of 2 Jun 2023; first announced rate JUNE 2023.
  *
- * Série E's rate from July 2023 onward is DERIVED, not separately published: once E closed, IGCP
+ * Série E's rate from July 2023 onward is normally DERIVED: once E closed, IGCP
  * stopped announcing a Série E new-subscription rate and publishes only Série F's. The two
  * formulas differ by exactly 1.00pp (E = Euribor 3M + 1%, F = Euribor 3M), and their caps differ by
  * exactly the same 1.00pp (3.50% vs 2.50%), so `min(x, 250) + 100 === min(x + 100, 350)` makes
@@ -79,13 +80,21 @@
  * and every D, E and F row from March 2026 on (where IGCP's Euribor figures start) against each
  * series' formula applied to IGCP's monthly Euribor 3M.
  *
- * KNOWN GAPS — four months are missing for Séries E and F: 2024-06, 2024-08, 2024-10 and 2024-11
- * (Série D has 2024-10 and 2024-11 from its own tables; see below, and issue #862 for E).
- * IGCP has purged them from its live site and the Internet Archive holds no usable capture of
- * them (only a 2025 redirect for October 2024), so there is no verifiable source. They are left
- * out rather than guessed. The accrual engine carries the most recent earlier rate forward across
- * a missing month and logs a warning, so a lot spanning one of these quarters is valued with a
- * stale-but-real rate rather than failing — the resulting error is bounded and diagnosable. If an
+ * Série E's 2024-10 and 2024-11 bases were recovered directly from IGCP's own tables (read on
+ * 2026-11-30), rather than from Série F:
+ *   https://www.igcp.pt/sites/default/files/2024-11/Taxa_Anual_Serie%20E_PP.pdf (nov/24)
+ *   https://www.igcp.pt/sites/default/files/2024-12/Taxa_Anual_E_PP.pdf (dez/24)
+ * The November table covers quarters beginning in September, October and November 2024; the
+ * December table covers October, November and December. In BOTH tables, the rows labelled
+ * "desde outubro de 2024" and "desde novembro de 2024" give 4,500% for 2017-2019 cohorts and
+ * 4,000% for 2020-2023 cohorts. The technical sheet's year 6-10 premium is 1,00pp, and its year
+ * 2-5 premium is 0,50pp: 450 - 100 = 400 - 50 = 350 whole bps for each quarter's start month.
+ *
+ * KNOWN GAPS — 2024-06 and 2024-08 remain missing for D, E and F: no verifiable announcement or
+ * rate table covers them. F also still lacks 2024-10 and 2024-11; the recoveries above add only E.
+ * Missing months are left out rather than guessed. The accrual engine carries the most recent
+ * earlier rate forward across a missing month and logs a warning, so a lot spanning one of these
+ * quarters is valued with a stale-but-real rate rather than failing — the resulting error is bounded and diagnosable. If an
  * exact figure is ever needed, insert it as a `MANUAL_OVERRIDE` rate-period row.
  *
  * Precision: IGCP publishes three decimals (tenths of a bp); `base_rate_bps` is whole bps, so each
@@ -126,10 +135,10 @@
  * Série D tables confirm it at both ends: the archived November and December 2017 D tables give
  * 0,671% for 2017-11 and 2017-12 (E's announced figure), and the 24 tables igcp.pt still serves
  * (`sites/default/files/<2024-11 … 2026-07>/Taxa_Anual_{Serie D_PP,D_PP,D+PP}.pdf`) give, after
- * the 1,0% premium every live D cohort earns from year 6, exactly E's figure for all 22 months the
+ * the 1,0% premium every live D cohort earns from year 6, exactly E's figure for all 24 months the
  * two share from 2024-09 to 2026-08.
  *
- * Those same tables also give 2024-10 and 2024-11, which E lacks (`SERIE_D_OWN_TABLE_MONTHS`):
+ * Those same tables independently confirm E's recovered 2024-10 and 2024-11 bases:
  * `sites/default/files/2024-11/Taxa_Anual_Serie%20D_PP.pdf` and `2024-12/Taxa_Anual_D_PP.pdf`
  * read 4,500% for every cohort, so the base was 3,500% (the cap). 2024-06 and 2024-08 stay missing,
  * as for E.
@@ -250,6 +259,8 @@ const SERIE_E_RATE_HISTORY: CertificadoAforroRatePeriodSeed[] = [
   { baseRateBps: 350, effectiveMonth: '2024-05-01' }, // Série F 2.5% + 1.00pp
   { baseRateBps: 350, effectiveMonth: '2024-07-01' }, // Série F 2.5% + 1.00pp
   { baseRateBps: 350, effectiveMonth: '2024-09-01' }, // Série F 2.5% + 1.00pp
+  { baseRateBps: 350, effectiveMonth: '2024-10-01' }, // 4,500% - 1,00pp = 4,000% - 0,50pp: IGCP's nov/24 and dez/24 Série E tables cited above
+  { baseRateBps: 350, effectiveMonth: '2024-11-01' }, // 4,500% - 1,00pp = 4,000% - 0,50pp: IGCP's nov/24 and dez/24 Série E tables cited above
   { baseRateBps: 350, effectiveMonth: '2024-12-01' }, // Série F 2.5% + 1.00pp
   { baseRateBps: 350, effectiveMonth: '2025-01-01' }, // Série F 2.5% + 1.00pp
   { baseRateBps: 350, effectiveMonth: '2025-02-01' }, // Série F 2.5% + 1.00pp
@@ -316,20 +327,13 @@ const SERIE_D_WHILE_OPEN: CertificadoAforroRatePeriodSeed[] = [
   { baseRateBps: 67, effectiveMonth: '2017-10-01' }, // 0,671% announcement, capture 20171218220353 = table
 ];
 
-/** Months Série D's own current tables give where Série E's history has none (module docblock). */
-const SERIE_D_OWN_TABLE_MONTHS: CertificadoAforroRatePeriodSeed[] = [
-  { baseRateBps: 350, effectiveMonth: '2024-10-01' }, // 4,500% − 1,0% premium: sites/default/files/2024-11/Taxa_Anual_Serie%20D_PP.pdf, 2024-12/Taxa_Anual_D_PP.pdf
-  { baseRateBps: 350, effectiveMonth: '2024-11-01' }, // 4,500% − 1,0% premium: sites/default/files/2024-11/Taxa_Anual_Serie%20D_PP.pdf, 2024-12/Taxa_Anual_D_PP.pdf
-];
-
 /**
  * Série D: its own months until it closed, then Série E's base rate (same formula, per both
- * technical sheets and Portaria 17-B/2015) plus the months only D's tables give.
+ * technical sheets and Portaria 17-B/2015).
  */
 const SERIE_D_RATE_HISTORY: CertificadoAforroRatePeriodSeed[] = [
   ...SERIE_D_WHILE_OPEN,
   ...SERIE_E_RATE_HISTORY,
-  ...SERIE_D_OWN_TABLE_MONTHS,
 ].sort((a, b) => a.effectiveMonth.localeCompare(b.effectiveMonth));
 
 /** Ordered oldest-first per series. See the module docblock for source, derivation and gaps. */

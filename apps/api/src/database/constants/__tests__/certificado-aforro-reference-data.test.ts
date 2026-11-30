@@ -102,9 +102,10 @@ describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
   it('keeps Série E exactly 100bps above Série F for every month both were published', () => {
     // From July 2023 (E closed to new subscriptions) E's rate is derived as F + 1.00pp — the two
     // formulas and the two caps differ by the same 1.00pp, so the identity is exact, including
-    // while F is pinned at its own 2.50% cap. A drift here means the derivation broke.
+    // while F is pinned at its own 2.50% cap. Compare shared months: E's own tables recover two
+    // months F lacks. A drift here means the derivation broke.
     const fByMonth = new Map(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-F']!.map((period) => [period.effectiveMonth, period.baseRateBps]));
-    const derived = CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']!.filter((period) => period.effectiveMonth >= '2023-07-01');
+    const derived = CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']!.filter((period) => period.effectiveMonth >= '2023-07-01' && fByMonth.has(period.effectiveMonth));
     expect(derived.length).toBeGreaterThan(30);
     for (const period of derived) {
       expect(fByMonth.get(period.effectiveMonth)).toBe(period.baseRateBps - 100);
@@ -117,17 +118,21 @@ describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
     expect(fByMonth.get('2023-06-01')).toBe(250);
   });
 
+  it.each(['2024-10-01', '2024-11-01'])('gives Série E the recovered 350bps base for %s, matching Série D', (month) => {
+    const eRate = CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']?.find((period) => period.effectiveMonth === month);
+    const dRate = CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-D']?.find((period) => period.effectiveMonth === month);
+    expect(eRate?.baseRateBps).toBe(350);
+    expect(eRate).toEqual(dRate);
+  });
+
   it('documents the unrecoverable 2024 months as absent rather than guessed', () => {
     // No source IGCP still publishes covers these. The accrual engine carries the previous month's
-    // rate forward (with a warning) across them. Série D's own tables give 2024-10 and 2024-11.
-    const missing: Record<string, string[]> = {
-      'CA-SERIE-D': ['2024-06-01', '2024-08-01'],
-      'CA-SERIE-E': ['2024-06-01', '2024-08-01', '2024-10-01', '2024-11-01'],
-      'CA-SERIE-F': ['2024-06-01', '2024-08-01', '2024-10-01', '2024-11-01'],
-    };
-    for (const [symbol, periods] of Object.entries(CERTIFICADO_AFORRO_RATE_HISTORY)) {
+    // rate forward (with a warning) across them. D and E's own tables recover October/November;
+    // F still lacks those two months, which are outside this shared-gap assertion.
+    const missing = ['2024-06-01', '2024-08-01'];
+    for (const periods of Object.values(CERTIFICADO_AFORRO_RATE_HISTORY)) {
       const months = new Set(periods.map((period) => period.effectiveMonth));
-      for (const month of missing[symbol]!) expect(months.has(month)).toBe(false);
+      for (const month of missing) expect(months.has(month)).toBe(false);
     }
   });
 
