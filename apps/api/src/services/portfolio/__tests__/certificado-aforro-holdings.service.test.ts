@@ -199,7 +199,7 @@ describe('enrichSavingsCertificateHoldings', () => {
 
   it('alerts Sentry (not just the log) when EVERY lot of a holding fails to value, tagging the series', async () => {
     Object.assign(DI.em, {
-      // No premium schedule and no rate periods at all — exactly the Séries C/D provisioning gap.
+      // No premium schedule and no rate periods at all — exactly the Série C provisioning gap.
       getKysely: makeDatabaseMock({ premiumRows: [], rateRows: [] }),
     });
 
@@ -213,8 +213,8 @@ describe('enrichSavingsCertificateHoldings', () => {
     expect(result).toEqual([]);
     expect(Sentry.captureMessage).toHaveBeenCalledTimes(1);
     const [message, context] = vi.mocked(Sentry.captureMessage).mock.calls[0]!;
-    // The symbol must appear in the message AND as a tag: Séries C/D are a known, deliberate
-    // provisioning gap, so a triager has to be able to tell those apart from an E/F failure —
+    // The symbol must appear in the message AND as a tag: Série C is a known, deliberate
+    // provisioning gap, so a triager has to be able to tell it apart from a D/E/F failure —
     // which would be a real regression — without reading the code.
     expect(message).toContain('CA-SERIE-C');
     expect(message).toMatch(/provisioning gap/i);

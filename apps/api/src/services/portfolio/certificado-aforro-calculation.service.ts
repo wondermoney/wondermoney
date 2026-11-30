@@ -44,7 +44,7 @@ export const CERTIFICADO_AFORRO_SERIES_CONSTANTS: Record<string, CertificateSeri
   'CA-SERIE-A': { capBps: 0, floorBps: 0, termYears: 0, valuationMode: 'static' },
   'CA-SERIE-B': { capBps: 0, floorBps: 0, termYears: 0, valuationMode: 'static' },
   'CA-SERIE-C': { capBps: 350, floorBps: 0, termYears: 10, valuationMode: 'accrual' }, // -- VERIFY cap/floor against Portaria 268-D/2012
-  'CA-SERIE-D': { capBps: 350, floorBps: 0, termYears: 10, valuationMode: 'accrual' }, // -- VERIFY against series D's founding Portaria
+  'CA-SERIE-D': { capBps: 350, floorBps: 0, termYears: 10, valuationMode: 'accrual' }, // cap/floor/term per Portaria 17-B/2015 and IGCP's Série D technical sheet
   'CA-SERIE-E': { capBps: 350, floorBps: 0, termYears: 10, valuationMode: 'accrual' }, // -- VERIFY against series E's founding Portaria
   'CA-SERIE-F': { capBps: 250, floorBps: 0, termYears: 15, valuationMode: 'accrual' }, // cap/floor per Portaria 149-A/2023 (design doc, high confidence)
 };

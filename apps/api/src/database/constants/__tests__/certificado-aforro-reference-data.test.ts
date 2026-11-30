@@ -11,12 +11,19 @@ import {
  * These constants are hand-curated real-world money data transcribed from IGCP's publications.
  * The suite is a shape/consistency guard, not a re-derivation: it cannot tell you a figure is the
  * right one, but it catches the mistakes a human editing this table actually makes — a duplicated
- * or out-of-order month, a bracket gap or overlap, a rate above the series' legal cap, or C/D
- * quietly acquiring invented data.
+ * or out-of-order month, a bracket gap or overlap, a rate above the series' legal cap, Série D
+ * drifting from Série E's formula, or Série C quietly acquiring invented data.
  */
 describe('CERTIFICADO_AFORRO_PREMIUM_SCHEDULES', () => {
-  it('covers exactly the two provisioned series — C and D stay deliberately unprovisioned', () => {
-    expect(Object.keys(CERTIFICADO_AFORRO_PREMIUM_SCHEDULES).sort()).toEqual(['CA-SERIE-E', 'CA-SERIE-F']);
+  it('covers exactly the provisioned series — C stays deliberately unprovisioned', () => {
+    expect(Object.keys(CERTIFICADO_AFORRO_PREMIUM_SCHEDULES).sort()).toEqual(['CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-F']);
+  });
+
+  it('matches IGCP\'s published Série D schedule (0.5% yr2-5, 1.0% yr6-10)', () => {
+    expect(CERTIFICADO_AFORRO_PREMIUM_SCHEDULES['CA-SERIE-D']).toEqual([
+      { cohortStartDate: null, premiumBps: 50, yearFrom: 2, yearTo: 5 },
+      { cohortStartDate: null, premiumBps: 100, yearFrom: 6, yearTo: 10 },
+    ]);
   });
 
   it('matches IGCP\'s published Série E schedule (0.5% yr2-5, 1.0% yr6-10)', () => {
@@ -40,7 +47,7 @@ describe('CERTIFICADO_AFORRO_PREMIUM_SCHEDULES', () => {
     '%s brackets are contiguous from year 2 to the series term with no gap or overlap',
     (symbol, brackets) => {
       const termYears = CERTIFICADO_AFORRO_SERIES_CONSTANTS[symbol]!.termYears;
-      // Year 1 earns no premium in either series, so the table starts at year 2 by design.
+      // Year 1 earns no premium in any series, so the table starts at year 2 by design.
       expect(brackets[0]!.yearFrom).toBe(2);
       expect(brackets.at(-1)!.yearTo).toBe(termYears);
       for (const bracket of brackets) {
@@ -54,8 +61,8 @@ describe('CERTIFICADO_AFORRO_PREMIUM_SCHEDULES', () => {
 });
 
 describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
-  it('covers exactly the two provisioned series', () => {
-    expect(Object.keys(CERTIFICADO_AFORRO_RATE_HISTORY).sort()).toEqual(['CA-SERIE-E', 'CA-SERIE-F']);
+  it('covers exactly the provisioned series', () => {
+    expect(Object.keys(CERTIFICADO_AFORRO_RATE_HISTORY).sort()).toEqual(['CA-SERIE-D', 'CA-SERIE-E', 'CA-SERIE-F']);
   });
 
   it.each(Object.entries(CERTIFICADO_AFORRO_RATE_HISTORY))('%s months are unique, first-of-month and strictly ascending', (_symbol, periods) => {
@@ -83,8 +90,11 @@ describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
     // Série E: created by Portaria 329-A/2017 (30 Oct 2017); IGCP's first Série E new-subscription
     // rate announcement is November 2017. Série F: created by Portaria 149-A/2023 (2 Jun 2023),
     // first announced rate June 2023.
+    // Série D: Portaria 17-B/2015 came into force on 1 Feb 2015.
+    expect(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-D']![0]!.effectiveMonth).toBe('2015-02-01');
     expect(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']![0]!.effectiveMonth).toBe('2017-11-01');
     expect(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-F']![0]!.effectiveMonth).toBe('2023-06-01');
+    expect(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-D']!.at(-1)!.effectiveMonth).toBe('2026-08-01');
     expect(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']!.at(-1)!.effectiveMonth).toBe('2026-08-01');
     expect(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-F']!.at(-1)!.effectiveMonth).toBe('2026-08-01');
   });
@@ -107,13 +117,40 @@ describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
     expect(fByMonth.get('2023-06-01')).toBe(250);
   });
 
-  it('documents the four unrecoverable 2024 months as absent rather than guessed', () => {
-    // IGCP purged these from its live site and the Internet Archive has no usable capture. The
-    // accrual engine carries the previous month's rate forward (with a warning) across them.
-    const missing = ['2024-06-01', '2024-08-01', '2024-10-01', '2024-11-01'];
-    for (const [, periods] of Object.entries(CERTIFICADO_AFORRO_RATE_HISTORY)) {
+  it('documents the unrecoverable 2024 months as absent rather than guessed', () => {
+    // No source IGCP still publishes covers these. The accrual engine carries the previous month's
+    // rate forward (with a warning) across them. Série D's own tables give 2024-10 and 2024-11.
+    const missing: Record<string, string[]> = {
+      'CA-SERIE-D': ['2024-06-01', '2024-08-01'],
+      'CA-SERIE-E': ['2024-06-01', '2024-08-01', '2024-10-01', '2024-11-01'],
+      'CA-SERIE-F': ['2024-06-01', '2024-08-01', '2024-10-01', '2024-11-01'],
+    };
+    for (const [symbol, periods] of Object.entries(CERTIFICADO_AFORRO_RATE_HISTORY)) {
       const months = new Set(periods.map((period) => period.effectiveMonth));
-      for (const month of missing) expect(months.has(month)).toBe(false);
+      for (const month of missing[symbol]!) expect(months.has(month)).toBe(false);
     }
+  });
+
+  it('gives Série D a rate for every month a lot can need, but for those two', () => {
+    // Every D lot was subscribed between 2015-02 and 2017-10, so its first quarter starts before
+    // Série E existed: without each of those months the lot cannot be valued at all.
+    const months = new Set(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-D']!.map((period) => period.effectiveMonth));
+    const absent: string[] = [];
+    for (let month = new Date(Date.UTC(2015, 1, 1)); month <= new Date(Date.UTC(2026, 7, 1)); month = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1))) {
+      const key = month.toISOString().slice(0, 10);
+      if (!months.has(key)) absent.push(key);
+    }
+    expect(absent).toEqual(['2024-06-01', '2024-08-01']);
+  });
+
+  it('gives Série D Série E\'s base rate for every month both have, as their shared formula requires', () => {
+    // Both technical sheets and Portaria 17-B/2015: base = E3 + 1%, bounded to 0%–3.5%.
+    const dByMonth = new Map(CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-D']!.map((period) => [period.effectiveMonth, period.baseRateBps]));
+    const eHistory = CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']!;
+    expect(eHistory.length).toBeGreaterThan(100);
+    for (const period of eHistory) expect(dByMonth.get(period.effectiveMonth)).toBe(period.baseRateBps);
+    // The two IGCP announced independently meet at the hand-over: D's last month and E's first
+    // are both 0,671%.
+    expect(dByMonth.get('2017-10-01')).toBe(eHistory[0]!.baseRateBps);
   });
 });
