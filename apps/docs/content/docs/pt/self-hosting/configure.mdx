@@ -88,12 +88,12 @@ AI_MODEL=claude-sonnet-4-5
 
 `AI_MODEL`, ou `AI_MODEL_<FUNCIONALIDADE>` para uma funcionalidade, é obrigatório: não há modelo predefinido. A leitura de recibos precisa de um modelo que leia imagens, por isso define `AI_MODEL_OCR` se o teu modelo predefinido não o fizer. A Anthropic tem prioridade sobre `AI_BASE_URL`, mas uma configuração Azure completa continua a ter precedência. Vê [Azure](#azure).
 
-A [importação de extratos em PDF](/pt/docs/accounts-transactions/import-pdf-statements) envia cada página do extrato ao modelo como imagem, por isso precisa de um modelo que leia imagens. Num endpoint compatível com OpenAI fica desligada até indicares um com `AI_MODEL_STATEMENT_IMPORT`; o `AI_MODEL` não é usado para ela, porque um modelo local predefinido muitas vezes só lê texto. Na Anthropic usa `AI_MODEL_STATEMENT_IMPORT`, ou `AI_MODEL` quando esse estiver vazio. A aplicação diz à pessoa qual é o fornecedor antes de enviar qualquer página: a Anthropic ou o Azure OpenAI pelo nome, um endpoint compatível com OpenAI como o fornecedor de IA configurado no servidor. O endereço do endpoint nunca é mostrado, e `GET /v1/instance` indica apenas o tipo de fornecedor.
+A [importação de extratos em PDF](/pt/docs/accounts-transactions/import-pdf-statements) envia cada página do extrato ao modelo como imagem, por isso precisa de um modelo que leia imagens. Num endpoint compatível com OpenAI fica desligada até indicares um com `AI_MODEL_STATEMENT_IMPORT`; o `AI_MODEL` não é usado para ela, porque um modelo local predefinido muitas vezes só lê texto. Na Anthropic usa `AI_MODEL_STATEMENT_IMPORT`, ou `AI_MODEL` quando esse estiver vazio. No Azure usa `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT`, ou o deployment da leitura de recibos, `AZURE_OPENAI_OCR_DEPLOYMENT`, quando esse estiver vazio; nunca o do assistente. A aplicação diz à pessoa qual é o fornecedor antes de enviar qualquer página: a Anthropic ou o Azure OpenAI pelo nome, um endpoint compatível com OpenAI como o fornecedor de IA configurado no servidor. O endereço do endpoint nunca é mostrado, e `GET /v1/instance` indica apenas o tipo de fornecedor.
 
 | Definição | O que faz |
 |---|---|
 | `AI_MODEL_STATEMENT_IMPORT` | O modelo que lê os extratos em PDF. Obrigatório num endpoint compatível com OpenAI |
-| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | Extratos em PDF que um agregado pode importar por dia; cada extrato conta como um, tenha as páginas que tiver. Vazio significa sem limite |
+| `AI_DAILY_LIMIT_STATEMENT_IMPORT` | Extratos em PDF que um agregado pode importar por dia; cada extrato conta como um, tenha as páginas que tiver. Predefinição: `10`; `0` não permite nenhum. Para mais, define um número maior |
 | `STATEMENT_IMPORT_MAX_BYTES` | O maior PDF aceite, em bytes. Por omissão `10485760` (10 MB) |
 | `STATEMENT_IMPORT_MAX_PAGES` | O número máximo de páginas de um extrato. Cada página é um pedido ao modelo, por isso também limita quanto custa um extrato. Por omissão `20` |
 
@@ -118,7 +118,7 @@ O Azure OpenAI e o Azure AI Foundry são decididos funcionalidade a funcionalida
 | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION` | O teu recurso Azure OpenAI, a sua chave e a versão da API a chamar. As três são necessárias para o assistente, a leitura de recibos, o mapeamento de colunas de CSV, a história mensal e a importação de extratos em PDF |
 | `AZURE_OPENAI_DEPLOYMENT` | O deployment que o assistente usa. Sem ele, o assistente não usa o Azure |
 | `AZURE_OPENAI_OCR_DEPLOYMENT` | O deployment que lê recibos; tem de ler imagens. Sem ele, a leitura de recibos não usa o Azure |
-| `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT` | O deployment que lê extratos em PDF; tem de ler imagens. Sem ele, a importação de extratos em PDF não usa o Azure |
+| `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT` | O deployment que lê extratos em PDF; tem de ler imagens. Quando está vazio, a importação de extratos em PDF usa o `AZURE_OPENAI_OCR_DEPLOYMENT`; sem nenhum dos dois, não usa o Azure |
 | `AZURE_AI_FOUNDRY_ENDPOINT`, `AZURE_AI_FOUNDRY_API_KEY`, `AZURE_AI_FOUNDRY_API_VERSION` | O teu recurso Azure AI Foundry, apenas para a categorização de transações. As três são necessárias |
 
 Dois nomes estão fixos no código. No Azure OpenAI, o mapeamento de colunas de CSV e a história mensal chamam um deployment chamado `gpt-5.4-nano`, por isso o recurso precisa de um deployment com esse nome. No Azure AI Foundry, a categorização de transações chama o modelo `DeepSeek-V4-Flash`; define `TRANSACTION_ENRICHMENT_GPT_MODEL_VERSION` no worker para indicares outro. Define as definições de Azure na API e no worker.

@@ -27,6 +27,22 @@ describe('aiDailyLimit', () => {
     expect(aiDailyLimit('assistant', { AI_DAILY_LIMIT_ASSISTANT: 'lots' })).toBeNull();
     expect(aiDailyLimit('assistant', { AI_DAILY_LIMIT_ASSISTANT: '-3' })).toBeNull();
   });
+
+  // Every statement is up to STATEMENT_IMPORT_MAX_PAGES vision requests, so an instance that turns
+  // the feature on without choosing a limit is still capped.
+  it('caps PDF statement import at 10 a day when its limit is unset, blank or malformed', () => {
+    expect(aiDailyLimit('statementImport', {})).toBe(10);
+    expect(aiDailyLimit('statementImport', { AI_DAILY_LIMIT_STATEMENT_IMPORT: ' ' })).toBe(10);
+    expect(aiDailyLimit('statementImport', { AI_DAILY_LIMIT_STATEMENT_IMPORT: 'lots' })).toBe(10);
+    // The other features keep no default.
+    expect(aiDailyLimit('ocr', { AI_DAILY_LIMIT_STATEMENT_IMPORT: '' })).toBeNull();
+  });
+
+  it('lets an explicit statement import limit win over the default, 0 included', () => {
+    expect(aiDailyLimit('statementImport', { AI_DAILY_LIMIT_STATEMENT_IMPORT: '50' })).toBe(50);
+    expect(aiDailyLimit('statementImport', { AI_DAILY_LIMIT_STATEMENT_IMPORT: '2' })).toBe(2);
+    expect(aiDailyLimit('statementImport', { AI_DAILY_LIMIT_STATEMENT_IMPORT: '0' })).toBe(0);
+  });
 });
 
 describe('spendAiAllowance', () => {
@@ -63,6 +79,17 @@ describe('spendAiAllowance', () => {
 
     expect(await spendAiAllowance(db.em(), first.tenant.tenantKey, 'assistant', { env, now: NOON })).toBe(true);
     expect(await spendAiAllowance(db.em(), second.tenant.tenantKey, 'ocr', { env, now: NOON })).toBe(true);
+  });
+
+  it('allows 10 PDF statements a household a day with no limit set, and refuses the 11th', async () => {
+    const { tenant } = await seedHousehold(db.em());
+    for (let i = 0; i < 10; i++) {
+      expect(await spendAiAllowance(db.em(), tenant.tenantKey, 'statementImport', { env: {}, now: NOON })).toBe(true);
+    }
+    expect(await spendAiAllowance(db.em(), tenant.tenantKey, 'statementImport', { env: {}, now: NOON })).toBe(false);
+    expect(await spendAiAllowance(db.em(), tenant.tenantKey, 'statementImport', { env: {}, now: NEXT_DAY })).toBe(true);
+    // An explicit limit takes over from the default for the same day's count.
+    expect(await spendAiAllowance(db.em(), tenant.tenantKey, 'statementImport', { env: { AI_DAILY_LIMIT_STATEMENT_IMPORT: '12' }, now: NOON })).toBe(true);
   });
 
   it('refuses every call when the limit is zero', async () => {

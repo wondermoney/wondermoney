@@ -7,6 +7,11 @@ import type { EntityManager } from '@mikro-orm/postgresql';
  * many pages it has); unset means unlimited, so a self-hosted install is not capped.
  * The hosted instance sets them because it pays for every model call.
  *
+ * PDF statement import is the exception: unset, it allows `DEFAULT_LIMIT.statementImport` statements
+ * a day. Each statement is up to `STATEMENT_IMPORT_MAX_PAGES` vision requests, and the feature turns
+ * on by itself wherever receipt scanning's Azure deployment exists, so it is never left uncapped by
+ * omission. An explicit value, 0 included, wins.
+ *
  * Household members share one allowance: the counter is keyed on the tenant, the same unit the
  * enrichment budget uses. The day is the UTC calendar day.
  *
@@ -24,10 +29,13 @@ const LIMIT_VARIABLE: Record<AllowanceFeature, string> = {
   statementImport: 'AI_DAILY_LIMIT_STATEMENT_IMPORT',
 };
 
+/** The limit a feature has when its setting is unset; the others are unlimited then. */
+const DEFAULT_LIMIT: Partial<Record<AllowanceFeature, number>> = { statementImport: 10 };
+
 /** The feature's daily limit, or `null` for unlimited. A malformed value counts as unset. */
 export function aiDailyLimit(feature: AllowanceFeature, env: Env = process.env): null | number {
   const value = env[LIMIT_VARIABLE[feature]]?.trim();
-  if (!value || !/^\d+$/.test(value)) return null;
+  if (!value || !/^\d+$/.test(value)) return DEFAULT_LIMIT[feature] ?? null;
   return Number(value);
 }
 

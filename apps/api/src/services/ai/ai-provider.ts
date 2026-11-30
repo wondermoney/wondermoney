@@ -15,7 +15,8 @@
  * capabilities list instead of as a failure on the first request.
  *
  * **PDF statement import** (`statementImport`) sends page images, so it is on only where the model
- * is known to read them: on Azure, its own `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT`; on Anthropic,
+ * is known to read them: on Azure, its own `AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT`, or else receipt
+ * scanning's `AZURE_OPENAI_OCR_DEPLOYMENT` (never the assistant's `AZURE_OPENAI_DEPLOYMENT`); on Anthropic,
  * `AI_MODEL_STATEMENT_IMPORT` or `AI_MODEL` (every current Claude model takes images; the legacy
  * text-only `claude-2` and `claude-instant` families are refused); on an OpenAI-compatible endpoint,
  * only an explicit `AI_MODEL_STATEMENT_IMPORT`, because the default `AI_MODEL` there is often a
@@ -77,7 +78,8 @@ export function resolveAiRoute(feature: AiFeature, env: Env = process.env): AiRo
  */
 function azureDeployment(feature: AiFeature, env: Env): null | string {
   if (feature === 'ocr') return read(env, 'AZURE_OPENAI_OCR_DEPLOYMENT');
-  if (feature === 'statementImport') return read(env, 'AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT');
+  // Receipt scanning's deployment reads images too, so a statement's pages can go to it.
+  if (feature === 'statementImport') return read(env, 'AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT') ?? read(env, 'AZURE_OPENAI_OCR_DEPLOYMENT');
   if (feature === 'assistant') return read(env, 'AZURE_OPENAI_DEPLOYMENT');
   return null;
 }

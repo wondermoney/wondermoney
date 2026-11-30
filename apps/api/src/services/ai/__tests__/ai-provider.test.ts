@@ -118,15 +118,33 @@ describe('statement import routing', () => {
     expect(resolveAiRoute('csvMapping', { ...anthropic, AI_MODEL: 'claude-2.1' })).toMatchObject({ kind: 'anthropic' });
   });
 
-  it('uses its own Azure deployment, and falls through to the next provider without one', () => {
-    expect(resolveAiRoute('statementImport', AZURE_OPENAI)).toEqual({ kind: 'disabled' });
+  it('borrows the receipt-scanning deployment on Azure, which reads images, unless it has its own', () => {
+    expect(resolveAiRoute('statementImport', AZURE_OPENAI)).toMatchObject({ kind: 'azure-openai', model: 'ocr-deployment' });
+    expect(aiCapabilities(AZURE_OPENAI)).toMatchObject({ ocr: true, statementImport: true });
     expect(resolveAiRoute('statementImport', { ...AZURE_OPENAI, AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT: 'statements' })).toMatchObject({ kind: 'azure-openai', model: 'statements' });
+    expect(resolveAiRoute('statementImport', { ...AZURE_OPENAI, AZURE_OPENAI_OCR_DEPLOYMENT: '', AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT: 'statements' })).toMatchObject({ kind: 'azure-openai', model: 'statements' });
+    // Receipt scanning keeps its own deployment whatever statement import uses.
+    expect(resolveAiRoute('ocr', { ...AZURE_OPENAI, AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT: 'statements' })).toMatchObject({ kind: 'azure-openai', model: 'ocr-deployment' });
+  });
+
+  it('never borrows the assistant deployment on Azure, which may read text only, and stays off without a vision one', () => {
+    const assistantOnly = { ...AZURE_OPENAI, AZURE_OPENAI_OCR_DEPLOYMENT: '  ' };
+    expect(resolveAiRoute('statementImport', assistantOnly)).toEqual({ kind: 'disabled' });
+    expect(resolveAiRoute('ocr', assistantOnly)).toEqual({ kind: 'disabled' });
+    expect(aiCapabilities(assistantOnly)).toMatchObject({ assistant: true, ocr: false, statementImport: false });
+  });
+
+  it('falls through to the next provider when Azure has no vision deployment, under the rules of that provider', () => {
+    const azureWithoutVision = { ...AZURE_OPENAI, AZURE_OPENAI_OCR_DEPLOYMENT: '' };
+    expect(resolveAiRoute('statementImport', { ...azureWithoutVision, AI_MODEL: 'claude-sonnet-4-5', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' })).toMatchObject({ kind: 'anthropic', model: 'claude-sonnet-4-5' });
+    expect(resolveAiRoute('statementImport', { ...azureWithoutVision, AI_BASE_URL: 'https://api.openai.com/v1', AI_MODEL: 'gpt-4.1-mini' })).toEqual({ kind: 'disabled' });
   });
 
   it('names the provider the pages go to, for the consent line', () => {
     expect(aiProviderLabel('statementImport', {})).toBeNull();
     expect(aiProviderLabel('statementImport', { AI_MODEL: 'claude-sonnet-4-5', AI_PROVIDER: 'anthropic', ANTHROPIC_API_KEY: 'sk-ant-test' })).toEqual({ kind: 'anthropic', name: 'Anthropic' });
     expect(aiProviderLabel('statementImport', { ...AZURE_OPENAI, AZURE_OPENAI_STATEMENT_IMPORT_DEPLOYMENT: 'statements' })).toEqual({ kind: 'azure-openai', name: 'Azure OpenAI' });
+    expect(aiProviderLabel('statementImport', AZURE_OPENAI)).toEqual({ kind: 'azure-openai', name: 'Azure OpenAI' });
     // An OpenAI-compatible endpoint is often an internal host: its address is never a label.
     expect(aiProviderLabel('statementImport', { AI_BASE_URL: 'http://ollama.internal.example:11434/v1', AI_MODEL_STATEMENT_IMPORT: 'qwen2.5vl' })).toEqual({ kind: 'openai-compatible', name: null });
   });
