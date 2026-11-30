@@ -18,6 +18,7 @@ import { instanceName } from '@config/instance-name';
 import { isMcpOAuthSwitchOn } from '@config/mcp';
 import { SupportedLanguages } from '@entity/Appuser';
 import { BETTER_AUTH_IP_ADDRESS_OPTIONS } from '@middleware/client-ip';
+import { recordOAuthClientConnected } from '@service/analytics/service-events.service';
 import { configuredAppleOptions } from '@service/auth/apple-options';
 import { type AccountLanguageLookup, authEmailLanguage, linkInAccountLocale } from '@service/auth/auth-email-language';
 import { resolveAuthCookieDomain } from '@service/auth/cookie-domain';
@@ -318,6 +319,7 @@ const auth = betterAuth({
           return household === null ? null : mcpOAuthHouseholdReference(household);
         },
         isClientRegistered: (clientId) => isMcpOAuthClientRegistered(clientId),
+        recordConnected: (input) => recordOAuthClientConnected(input),
         resource: mcpOAuthResource,
         // Called from a hook once a request is under way, by which time `auth` exists.
         verifyTotp: async (headers, code) => {

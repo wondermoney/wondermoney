@@ -12,6 +12,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
 import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
+import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Transaction } from '@entity/Transaction';
@@ -136,6 +137,22 @@ describe('staged transaction import', () => {
     const after = await ctx.service().get(ownerScope(), view.session.id, {});
     expect(after.session.status).toBe('succeeded');
     expect(after.session.counts).toMatchObject({ imported: 2, new: 0 });
+  });
+
+  it('records one import_committed for an import that wrote rows, with its format', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    try {
+      const ctx = setup();
+      const view = await staged(ctx, statement(lines.slice(0, 2)));
+      await commitAndRun(ctx, view.session.id);
+
+      const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'import_committed' });
+      expect(events.map((row) => ({ distinctId: row.distinctId, format: row.properties['format'], kind: row.properties['kind'], result: row.properties['result'] }))).toEqual([
+        { distinctId: household.appuser.externalUserId, format: 'statement', kind: 'transactions', result: 'succeeded' },
+      ]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('marks rows already on the account as duplicates, skipped unless the person includes them', async () => {

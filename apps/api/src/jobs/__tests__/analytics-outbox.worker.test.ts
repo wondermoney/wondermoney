@@ -160,6 +160,36 @@ describe('analytics outbox worker', () => {
     expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
   });
 
+  it('delivers an account_deleted although the account no longer answers to its id', async () => {
+    const harness = makeHarness({ row: makeRow({ eventId: `account_deleted.v1:${EXTERNAL_USER_ID}`, eventName: 'account_deleted', properties: {} }) });
+    harness.tx.findOne.mockResolvedValue(null);
+
+    const result = await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(result).toEqual({ blocked: 0, delivered: 1, scanned: 1 });
+    expect(harness.posthog.captureBatch).toHaveBeenCalledWith([expect.objectContaining({ distinctId: EXTERNAL_USER_ID, event: 'account_deleted' })]);
+  });
+
+  it('holds any other event of an account that no longer answers to its id', async () => {
+    const harness = makeHarness();
+    harness.tx.findOne.mockResolvedValue(null);
+
+    const result = await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(result).toEqual({ blocked: 1, delivered: 0, scanned: 1 });
+    expect(harness.posthog.captureBatch).not.toHaveBeenCalled();
+  });
+
   it('sets sentAt only after the PostHog buffer is acknowledged', async () => {
     const harness = makeHarness();
     harness.posthog.captureBatch.mockImplementationOnce(() => {

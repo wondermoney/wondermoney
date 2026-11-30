@@ -12,6 +12,7 @@ import { DI } from '@app/database/di';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser } from '@entity/Appuser';
 import {
+  EVENTS_DELIVERED_AFTER_DELETION,
   hasSensitiveAnalyticsProperties,
   isAnalyticsOutboxEnabled,
   isCanonicalExternalUserId,
@@ -98,23 +99,27 @@ export async function deliverAnalyticsOutboxBatch(
         continue;
       }
 
-      const appuser = await tx.findOne(
-        Appuser,
-        { deletedAt: null, externalUserId: row.distinctId, recordActive: true },
-      );
-      if (!appuser) {
-        blocked += 1;
-        log.warn({ analyticsOutboxKey: row.analyticsOutboxKey, reason: 'appuser_not_found' }, 'Analytics outbox row blocked');
-        continue;
-      }
+      // An account's last event outlives its identity: the deletion that recorded it, after the
+      // objection check, also took the account's external id away.
+      if (!EVENTS_DELIVERED_AFTER_DELETION.has(row.eventName)) {
+        const appuser = await tx.findOne(
+          Appuser,
+          { deletedAt: null, externalUserId: row.distinctId, recordActive: true },
+        );
+        if (!appuser) {
+          blocked += 1;
+          log.warn({ analyticsOutboxKey: row.analyticsOutboxKey, reason: 'appuser_not_found' }, 'Analytics outbox row blocked');
+          continue;
+        }
 
-      // The person objected to service analytics after this row was written.
-      if (appuser.analyticsObjectedAt) {
-        blocked += 1;
-        row.deletedAt = now();
-        dirty = true;
-        log.info({ analyticsOutboxKey: row.analyticsOutboxKey, reason: 'objected' }, 'Analytics outbox row blocked');
-        continue;
+        // The person objected to service analytics after this row was written.
+        if (appuser.analyticsObjectedAt) {
+          blocked += 1;
+          row.deletedAt = now();
+          dirty = true;
+          log.info({ analyticsOutboxKey: row.analyticsOutboxKey, reason: 'objected' }, 'Analytics outbox row blocked');
+          continue;
+        }
       }
 
       if (hasSensitiveAnalyticsProperties(row.properties)) {
@@ -189,6 +194,11 @@ export async function handleAnalyticsOutboxJob(
 // the batch instead of racing it. Without the context the query takes another pooled connection
 // and commits its locks away at once.
 async function claimEligibleAnalyticsOutboxIds(em: EntityManager): Promise<number[]> {
+  const [withAccount, afterDeletion] = [await claimRowsWithLiveAccount(em), await claimRowsAfterDeletion(em)];
+  return [...new Set([...withAccount, ...afterDeletion])].sort((a, b) => a - b).slice(0, ANALYTICS_OUTBOX_BATCH_SIZE);
+}
+
+async function claimRowsWithLiveAccount(em: EntityManager): Promise<number[]> {
   const claimed = await em.getConnection().execute(
     `
       select outbox.analytics_outbox_key as "analyticsOutboxKey"
@@ -205,6 +215,28 @@ async function claimEligibleAnalyticsOutboxIds(em: EntityManager): Promise<numbe
       for update of outbox, appuser skip locked
     `,
     [ANALYTICS_OUTBOX_BATCH_SIZE],
+    'all',
+    em.getTransactionContext(),
+  ) as { analyticsOutboxKey: number | string }[];
+
+  return claimed.map(({ analyticsOutboxKey }) => Number(analyticsOutboxKey));
+}
+
+/** The rows of `EVENTS_DELIVERED_AFTER_DELETION`, whose account no longer answers to their id. */
+async function claimRowsAfterDeletion(em: EntityManager): Promise<number[]> {
+  const claimed = await em.getConnection().execute(
+    `
+      select outbox.analytics_outbox_key as "analyticsOutboxKey"
+      from analytics_outbox as outbox
+      where outbox.deleted_at is null
+        and outbox.sent_at is null
+        and outbox.event_name in (?)
+        and outbox.distinct_id ~ '${CANONICAL_EXTERNAL_UUID_SQL_PATTERN}'
+      order by outbox.analytics_outbox_key asc
+      limit ?
+      for update of outbox skip locked
+    `,
+    [[...EVENTS_DELIVERED_AFTER_DELETION], ANALYTICS_OUTBOX_BATCH_SIZE],
     'all',
     em.getTransactionContext(),
   ) as { analyticsOutboxKey: number | string }[];

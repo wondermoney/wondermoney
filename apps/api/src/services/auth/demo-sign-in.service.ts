@@ -5,6 +5,7 @@ import { isDemoSignInEnabled } from '@config/demo';
 import { AppuserAccountType } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { TenantType } from '@entity/Tenant';
+import { recordServiceEvent } from '@service/analytics/service-events.service';
 import {
   createDemoSession,
   deleteExpiredAuthSessions,
@@ -121,6 +122,8 @@ export async function signInToDemo(
   // otherwise leave a row behind for every visit.
   await sessions.deleteExpiredSessions(authUser.id);
   const session = await sessions.createSession({ expiresAt: demoSessionDeadline(now), userId: authUser.id });
+  // Every visitor is the one demo account: this counts demo sessions, not people.
+  await recordServiceEvent(em, appuser, 'demo_session_started', {});
   return { session, status: 'signed-in' };
 }
 

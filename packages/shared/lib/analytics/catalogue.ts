@@ -54,6 +54,32 @@ export type AnalyticsReferrerClass = (typeof ANALYTICS_REFERRER_CLASSES)[number]
 
 const PLATFORMS = ['web', 'mobile', 'api'] as const;
 
+/** The household roles an invite can carry (`HouseholdRole` in the API, less the owner). */
+const HOUSEHOLD_INVITE_ROLES = ['admin', 'member', 'viewer'] as const;
+
+/**
+ * The AI clients WonderMoney recognises by the host of the OAuth redirect or client ID, so a
+ * connection can be counted per assistant without naming the client: `local` is a client on the
+ * person's own machine (a loopback redirect), `other` anything else.
+ */
+export const ANALYTICS_AI_CLIENTS = ['chatgpt', 'claude', 'local', 'other'] as const;
+
+export type AnalyticsAiClient = (typeof ANALYTICS_AI_CLIENTS)[number];
+
+const AI_CLIENT_METHOD = {
+  type: 'enum',
+  values: ['oauth', 'api_token'],
+  description: 'An OAuth client (ChatGPT, Claude, another MCP client), or a personal API token with an MCP scope.',
+} as const;
+
+const AI_CLIENT_KIND = {
+  type: 'enum',
+  values: ANALYTICS_AI_CLIENTS,
+  description:
+    'Which assistant, from the host of its redirect or client ID: never the host itself. Absent for an API token, which names no client.',
+  optional: true,
+} as const;
+
 /**
  * The steps of the Enable Banking key setup wizard, in order, by their stable ids
  * (`ENABLE_BANKING_SETUP_STEP` in web's `components/settings/BankProvider/enable-banking-setup-steps.ts`;
@@ -265,7 +291,7 @@ export const ANALYTICS_EVENTS = {
   },
   user_active: {
     description:
-      'The person used WonderMoney today: their first authenticated request of the UTC day, from any client.',
+      'The person used WonderMoney today from this client: their first authenticated request of the UTC day from the web app, the mobile app or the API, so at most one a day per client.',
     surfaces: ['server'],
     tier: 'service',
     question: 'retention',
@@ -514,6 +540,80 @@ export const ANALYTICS_EVENTS = {
     tier: 'service',
     question: 'bank_connections',
     properties: {},
+  },
+
+  account_deleted: {
+    description:
+      'The person deleted their WonderMoney account. Recorded with the deletion, before the account loses its identity, and delivered although the account no longer exists.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {},
+  },
+  household_invite_sent: {
+    description:
+      'An owner or admin invited someone into their household. Sending the same invite again sends nothing.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {
+      role: {
+        type: 'enum',
+        values: HOUSEHOLD_INVITE_ROLES,
+        description: 'The role the invite is for.',
+      },
+      platform,
+    },
+  },
+  household_invite_accepted: {
+    description:
+      'Someone joined a household with an invite, as the person who joined: a new account signing up with it, or an existing one confirming it.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {
+      role: {
+        type: 'enum',
+        values: HOUSEHOLD_INVITE_ROLES,
+        description: 'The role they joined with.',
+      },
+      via: {
+        type: 'enum',
+        values: ['signup', 'existing_account'],
+        description: 'A new account signing up with the invite, or an existing account confirming it.',
+      },
+      platform,
+    },
+  },
+  demo_session_started: {
+    description:
+      'Someone signed in to the shared, read-only demo account (`POST /v1/auth/demo`). Every visitor is the same demo account, so the count is of sessions, not people.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {},
+  },
+  ai_client_connected: {
+    description:
+      'The person connected an AI client to the MCP server: gave an OAuth client their consent, or created a personal API token with an MCP scope.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {
+      method: AI_CLIENT_METHOD,
+      client: AI_CLIENT_KIND,
+    },
+  },
+  ai_client_disconnected: {
+    description:
+      'The person disconnected an AI client in Settings: revoked an OAuth client, or revoked a personal API token with an MCP scope. Grants taken back by the server (a password change, a change of household) and tokens that expire send nothing.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'retention',
+    properties: {
+      method: AI_CLIENT_METHOD,
+      client: AI_CLIENT_KIND,
+    },
   },
 
   // Behavioural events: sent by the apps, only with the person's analytics opt-in.

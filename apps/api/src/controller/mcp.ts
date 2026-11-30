@@ -5,6 +5,7 @@ import { DI } from '@app/database/di';
 import { instanceName } from '@config/instance-name';
 import { AssistantAuditLog, AssistantAuditSource } from '@entity/AssistantAuditLog';
 import { authedContext } from '@middleware/authed-context';
+import { analyticsAiClient, recordServiceEvent } from '@service/analytics/service-events.service';
 import { getMcpOAuthIssuer, getMcpOAuthServerMetadata, listMcpOAuthGrants, revokeMcpOAuthGrant } from '@service/auth/better-auth';
 import { MCP_OAUTH_SCOPES, mcpOAuthResourceIfEnabled } from '@service/mcp/mcp-oauth-config';
 import { NotFoundError } from '@utils/errors';
@@ -85,7 +86,10 @@ export async function revokeMcpOAuthClient(req: Request, res: Response) {
   const {
     params: { clientId },
   } = await zParse(mcpOAuthClientParamsSchema, req);
+  // Read before the grant goes, for the assistant's class (`ai_client_disconnected`).
+  const grant = (await listMcpOAuthGrants(user.externalUserId)).find((candidate) => candidate.clientId === clientId);
   if (!await revokeMcpOAuthGrant(user.externalUserId, clientId)) throw new NotFoundError('OAuth client not found');
+  await recordServiceEvent(DI.em, user, 'ai_client_disconnected', { client: analyticsAiClient([clientId, ...(grant?.redirectOrigins ?? [])]), method: 'oauth' });
   return res.sendStatus(204);
 }
 

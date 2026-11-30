@@ -145,6 +145,14 @@ describe('recordSignup', () => {
     });
   });
 
+  it('records an Italian account as IT, like every other account language', async () => {
+    const db = fakeDatabase();
+
+    await recordSignup({ ...signupInput, language: SupportedLanguages.IT });
+
+    expect(db.outbox[0]?.properties).toMatchObject({ locale: 'IT' });
+  });
+
   it('records which app the person signed up in', async () => {
     const db = fakeDatabase();
 

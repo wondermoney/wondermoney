@@ -35,6 +35,7 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
+import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { pruneUnusedMcpOAuthClients } from '@service/mcp/mcp-oauth-client-prune.service';
@@ -279,6 +280,25 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('OAuth for the MCP server, end 
     const next = refreshed.body as { access_token: string; refresh_token: string };
     expect(next.refresh_token).not.toBe(refreshToken);
     expect((await listAccounts(next.access_token)).status).toBe(200);
+  });
+
+  it('records the connection, and the person\'s day on the API, as service events with no host in them', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    try {
+      const { household } = await householdWithPartner();
+      const { tokens } = await connect(household.appuser);
+      expect((await listAccounts(tokens.access_token)).status).toBe(200);
+
+      // Signing in gave the person their better-auth id.
+      const { externalUserId } = await db.em().fork().findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey });
+      const rows = await db.em().fork().find(AnalyticsOutbox, { distinctId: externalUserId, eventName: { $in: ['ai_client_connected', 'user_active'] } }, { orderBy: { analyticsOutboxKey: 'ASC' } });
+      expect(rows.map((row) => [row.eventName, row.properties['method'] ?? row.properties['platform'], row.properties['client'] ?? null])).toEqual(expect.arrayContaining([
+        ['ai_client_connected', 'oauth', 'other'],
+        ['user_active', 'api', null],
+      ]));
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('gives a client that asks for the scopes the server advertises a refresh token', async () => {

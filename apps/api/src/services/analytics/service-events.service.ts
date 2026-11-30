@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/core';
-import type { AnalyticsEventNameFor, AnalyticsEventProperties } from '@wondermoney/shared';
+import type { AnalyticsAiClient, AnalyticsEventNameFor, AnalyticsEventProperties } from '@wondermoney/shared';
 import type { Request } from 'express';
 
-import { type Appuser, AppuserAccountType } from '@entity/Appuser';
+import { DI } from '@app/database/di';
+import { Appuser, AppuserAccountType } from '@entity/Appuser';
 import {
   isAnalyticsOutboxEnabled,
   isCanonicalExternalUserId,
@@ -121,6 +122,69 @@ export async function recordGoalCreated(
   });
 }
 
+/**
+ * `account_deleted`, recorded in the deletion's own transaction (`account-deletion.service.ts`)
+ * while the account still has its external id; the outbox delivers it although the account is gone
+ * (`EVENTS_DELIVERED_AFTER_DELETION`). Nothing for someone who objected, or for the demo account.
+ */
+export async function recordAccountDeleted(em: EventEm & Pick<EntityManager, 'findOne'>, appuserKey: number): Promise<void> {
+  const subject = await em.findOne(Appuser, { appuserKey }, { fields: ['accountType', 'analyticsObjectedAt', 'externalUserId'], filters: false });
+  if (!subject || subject.accountType === AppuserAccountType.DEMO) return;
+  await recordServiceEvent(em, subject, 'account_deleted', {}, { eventId: `account_deleted.v1:${subject.externalUserId}` });
+}
+
+const AI_CLIENT_HOSTS: readonly (readonly [AnalyticsAiClient, readonly string[]])[] = [
+  ['chatgpt', ['chatgpt.com', 'openai.com']],
+  ['claude', ['claude.ai', 'claude.com', 'anthropic.com']],
+];
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', '[::1]', 'localhost']);
+
+/**
+ * Which assistant an OAuth client is, for `ai_client_connected` and `_disconnected`, from the hosts
+ * of its client ID (a metadata document URL) and redirects: only the class leaves the API, never a
+ * host. A client known by neither is `other`.
+ */
+export function analyticsAiClient(urls: readonly (null | string | undefined)[]): AnalyticsAiClient {
+  const hosts = urls.flatMap((value) => {
+    if (!value) return [];
+    try {
+      return [new URL(value).hostname.toLowerCase()];
+    } catch {
+      return [];
+    }
+  });
+  for (const [client, domains] of AI_CLIENT_HOSTS) {
+    if (hosts.some((host) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`)))) return client;
+  }
+  if (hosts.length > 0 && hosts.every((host) => LOOPBACK_HOSTS.has(host) || LOOPBACK_HOSTS.has(`[${host}]`))) return 'local';
+  return 'other';
+}
+
+const INVITE_ROLES = new Set(['admin', 'member', 'viewer']);
+
+/** A household role as the invite events' `role`, or null for one an invite never carries (owner). */
+export function analyticsInviteRole(role: string): AnalyticsEventProperties<'household_invite_sent'>['role'] | null {
+  return INVITE_ROLES.has(role) ? (role as AnalyticsEventProperties<'household_invite_sent'>['role']) : null;
+}
+
+/** Whether a personal API token's scopes let an AI client use the MCP server. */
+export function isMcpTokenScopes(scopes: readonly string[]): boolean {
+  return scopes.some((scope) => scope.startsWith('mcp:'));
+}
+
+/**
+ * `ai_client_connected` for an OAuth consent, from better-auth's consent hook
+ * (`mcp-oauth.ts`), which runs outside any request's entity manager: the person is looked up by
+ * their better-auth id on a fork of their own.
+ */
+export async function recordOAuthClientConnected(
+  input: Readonly<{ clientId: string; redirectUri: null | string; userId: string }>,
+  em: EntityManager = DI.em.fork(),
+): Promise<void> {
+  const subject = await em.findOne(Appuser, { deletedAt: null, externalUserId: input.userId, recordActive: true }, { filters: false });
+  await recordServiceEvent(em, subject, 'ai_client_connected', { client: analyticsAiClient([input.clientId, input.redirectUri]), method: 'oauth' });
+}
+
 function firstEventId(event: ServiceEventName, subject: Subject): string {
   return `${event}.v1:${subject?.externalUserId}`;
 }
@@ -137,14 +201,15 @@ export function requestPlatform(req: Pick<Request, 'apiToken' | 'headers'>): Ana
   return /^bearer\s/iu.test(headers?.authorization ?? '') ? 'mobile' : 'web';
 }
 
-/** The people whose `user_active` this process has already recorded today. */
+/** The people and clients whose `user_active` this process has already recorded today. */
 const recordedActiveDays = new Set<string>();
 let recordedActiveDay = '';
 
 /**
- * `user_active`, once per person per UTC day, on their first authenticated request from any
- * client. The outbox's event id (person and day) deduplicates across processes; the in-process
- * set saves the write on every later request.
+ * `user_active`, once per person, client and UTC day, on their first authenticated request from
+ * that client: someone who opens the web app and then lets an AI client read their data the same
+ * day is active on both. The outbox's event id (person, day and client) deduplicates across
+ * processes; the in-process set saves the write on every later request.
  */
 export async function recordUserActive(
   em: EventEm,
@@ -160,12 +225,12 @@ export async function recordUserActive(
     recordedActiveDays.clear();
     recordedActiveDay = day;
   }
-  const seen = `${subject.externalUserId}:${day}`;
+  const seen = `${subject.externalUserId}:${day}:${platform}`;
   if (recordedActiveDays.has(seen)) return;
   recordedActiveDays.add(seen);
   await recordServiceEvent(em, subject, 'user_active', { platform }, {
     env,
-    eventId: `user_active.v1:${subject.externalUserId}:${day}`,
+    eventId: `user_active.v2:${subject.externalUserId}:${day}:${platform}`,
   });
 }
 

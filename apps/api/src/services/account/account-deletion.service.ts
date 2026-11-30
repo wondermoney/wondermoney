@@ -11,6 +11,7 @@ import { PushDevice } from '@entity/PushDevice';
 import { PushNotificationClaim } from '@entity/PushNotificationClaim';
 import { SentEmail } from '@entity/SentEmail';
 import { SignInDevice } from '@entity/SignInDevice';
+import { recordAccountDeleted } from '@service/analytics/service-events.service';
 import type { AccountDeletedConfirmationInput, RenderedEmailOutcome } from '@service/email/email';
 import { isEmailConfigured } from '@service/email/email-transport';
 import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
@@ -100,6 +101,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     ) as LockedAccount | undefined;
     if (locked?.deletedAt) return { alreadyDeleted: true };
     const toConfirm = confirmationFor(appuser.appuserKey, locked, now);
+    await recordAccountDeleted(txEm, appuser.appuserKey);
     const tenantMemberships = await txEm.find(AppuserTenant, { appuserKey: appuser });
     const foundRequisitions = await txEm.find(NordigenRequisition, { appuserKey: appuser });
     const foundAssistantConsents = await txEm.find(AssistantConsent, { appuserKey: appuser });

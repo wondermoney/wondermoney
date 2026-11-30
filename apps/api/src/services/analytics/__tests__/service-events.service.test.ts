@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AppuserAccountType } from '@entity/Appuser';
 import {
+  analyticsAiClient,
   importCommittedEventId,
   loginEventId,
   recordAccountCreated,
@@ -107,21 +108,25 @@ describe('user_active', () => {
   const evening = new Date('2026-11-21T23:30:00.000Z');
   const nextDay = new Date('2026-11-22T00:10:00.000Z');
 
-  it('records each person once per UTC day, from the first client they use', async () => {
+  it('records each person once per UTC day and client, so an AI client after the web app still counts', async () => {
     const outbox = fakeOutbox();
 
     await recordUserActive(outbox.em, PERSON, 'mobile', morning, LIVE);
+    await recordUserActive(outbox.em, PERSON, 'web', morning, LIVE);
+    await recordUserActive(outbox.em, PERSON, 'api', evening, LIVE);
     await recordUserActive(outbox.em, PERSON, 'web', evening, LIVE);
     await recordUserActive(outbox.em, OTHER, 'api', evening, LIVE);
     await recordUserActive(outbox.em, PERSON, 'web', nextDay, LIVE);
 
     expect([...outbox.rows.entries()].map(([eventId, row]) => [eventId, row.properties['platform']])).toEqual([
-      [`user_active.v1:${PERSON.externalUserId}:2026-11-21`, 'mobile'],
-      [`user_active.v1:${OTHER.externalUserId}:2026-11-21`, 'api'],
-      [`user_active.v1:${PERSON.externalUserId}:2026-11-22`, 'web'],
+      [`user_active.v2:${PERSON.externalUserId}:2026-11-21:mobile`, 'mobile'],
+      [`user_active.v2:${PERSON.externalUserId}:2026-11-21:web`, 'web'],
+      [`user_active.v2:${PERSON.externalUserId}:2026-11-21:api`, 'api'],
+      [`user_active.v2:${OTHER.externalUserId}:2026-11-21:api`, 'api'],
+      [`user_active.v2:${PERSON.externalUserId}:2026-11-22:web`, 'web'],
     ]);
     // The in-process memory spares the write on later requests the same day.
-    expect(outbox.upsert).toHaveBeenCalledTimes(3);
+    expect(outbox.upsert).toHaveBeenCalledTimes(5);
   });
 
   it('is deduplicated by the outbox across processes', async () => {
@@ -129,7 +134,7 @@ describe('user_active', () => {
 
     await recordUserActive(outbox.em, PERSON, 'web', morning, LIVE);
     resetRecordedActiveDays(); // a second API process
-    await recordUserActive(outbox.em, PERSON, 'mobile', evening, LIVE);
+    await recordUserActive(outbox.em, PERSON, 'web', evening, LIVE);
 
     expect(outbox.rows.size).toBe(1);
   });
@@ -148,6 +153,19 @@ describe('user_active', () => {
     await recordUserActive(outbox.em, PERSON, 'web', morning, {});
 
     expect(outbox.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('analyticsAiClient', () => {
+  it.each([
+    ['a ChatGPT metadata document', ['https://chatgpt.com/oauth/client.json', 'https://chatgpt.com/connector_platform_oauth_redirect'], 'chatgpt'],
+    ['an OpenAI redirect', ['wm-client-1', 'https://platform.openai.com/callback'], 'chatgpt'],
+    ['a Claude redirect', ['wm-client-2', 'https://claude.ai/api/mcp/auth_callback'], 'claude'],
+    ['a client on the person\'s machine', ['wm-client-3', 'http://127.0.0.1:33418/callback', 'http://localhost/cb'], 'local'],
+    ['a host that only ends like a known one', ['wm-client-4', 'https://notclaude.ai/cb'], 'other'],
+    ['nothing readable', ['wm-client-5', null, 'not a url'], 'other'],
+  ] as const)('classes %s', (_case, urls, client) => {
+    expect(analyticsAiClient(urls)).toBe(client);
   });
 });
 

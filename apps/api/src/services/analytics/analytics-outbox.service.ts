@@ -22,6 +22,13 @@ const FORBIDDEN_PROPERTY_KEYS = new Set([
 // identity, and must never reach the analytics provider as one.
 const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
+/**
+ * Events about an account's end, recorded in the deletion's transaction: by the time the worker
+ * reads them the account has lost its external id, so they are delivered without one. Whether the
+ * person objected was checked when the event was recorded, and a deleted account cannot object.
+ */
+export const EVENTS_DELIVERED_AFTER_DELETION: ReadonlySet<string> = new Set(['account_deleted']);
+
 export interface AnalyticsOutboxEventInput {
   distinctId: string;
   eventId: string;
