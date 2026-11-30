@@ -18,7 +18,7 @@ import { transactionMark, transactionMerchantAvatar } from '@/features/transacti
 import type { TransactionDto, TransactionReviewSummaryDto } from '@/features/transactions/transactions-contract'
 import { resolveFxState } from '@/lib/api/fx-status'
 import { transactionDisplayDate } from '@/lib/dates/transaction-date'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney, useMoneyLabel } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
@@ -30,6 +30,7 @@ import {
   formatPercentagePoints,
   formatSavingsRate,
   formatShortDate,
+  insightCategoryName,
   measureGeometry,
   type BalanceSheet,
   type BalanceSheetGroup,
@@ -664,7 +665,7 @@ export function LatestTransactionsSection({ state, locale, onNavigate, onRetry }
               >
                 <View style={styles.categoryLine}>
                   {category ? (
-                    <Text tone="muted" variant="meta">{formatCategoryName(category.name)}</Text>
+                    <Text tone="muted" variant="meta">{translateCategoryName(category.name, t)}</Text>
                   ) : (
                     <View style={[styles.uncategorised, { borderColor: palette.mutedForeground }]}>
                       <Text tone="muted" variant="label">{t('home.latest.uncategorised')}</Text>
@@ -716,7 +717,7 @@ export function InsightsSection({ state, fallbackCurrency, locale, onNavigate }:
     const amount = formatMoney(fallback.amount, { locale, currency: fallback.currency ?? fallbackCurrency })
     return (
       <Section title={title} variant="open">
-        <Text variant="meta">{t('netWorth.insights.topCategory', { name: formatCategoryName(fallback.name), amount })}</Text>
+        <Text variant="meta">{t('netWorth.insights.topCategory', { name: insightCategoryName({ categoryName: fallback.name }, t), amount })}</Text>
       </Section>
     )
   }
@@ -747,7 +748,7 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
       <View style={rowStyle} testID={`home-insight-${insight.id}`}>
         <View style={styles.insightHead}>
           <Text style={styles.flex} variant="bodyStrong">
-            {t(`netWorth.insights.spending.${facts.direction}`, { category: formatCategoryName(facts.categoryName), percent })}
+            {t(`netWorth.insights.spending.${facts.direction}`, { category: insightCategoryName(facts, t), percent })}
           </Text>
           <Text tone={tone} variant="label">{severity}</Text>
         </View>
@@ -767,13 +768,12 @@ function InsightRow({ insight, locale, onNavigate }: { insight: InsightDto; loca
   }
 
   const facts = insight.facts
-  const category = facts.parentCategoryName ? `${facts.parentCategoryName} / ${facts.categoryName}` : facts.categoryName
   const [year, month] = insight.period.split('-')
   const money = (value: string) => formatMoney(Number(value), { locale, currency: facts.currencyCode })
   return (
     <View style={rowStyle} testID={`home-insight-${insight.id}`}>
       <View style={styles.insightHead}>
-        <Text style={styles.flex} variant="bodyStrong">{t('netWorth.insights.budget.pace', { category: formatCategoryName(category) })}</Text>
+        <Text style={styles.flex} variant="bodyStrong">{t('netWorth.insights.budget.pace', { category: insightCategoryName(facts, t) })}</Text>
         <Text tone={tone} variant="label">{severity}</Text>
       </View>
       <Text tone="muted" variant="meta">

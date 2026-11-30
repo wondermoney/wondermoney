@@ -6,7 +6,7 @@ import { BackControl } from '@/components/ui/back-control'
 import { Button } from '@/components/ui/button'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -254,11 +254,7 @@ export function ReportTable({ columns, rows, scrollable = false, testID }: { col
  */
 export function useReportCategoryName() {
   const { t } = useTranslation()
-  return useCallback((name: string) => {
-    if (!/^[A-Z0-9_&\s]+$/.test(name) || !/[A-Z]/.test(name)) return name
-    const key = name.trim().toLowerCase().replace(/[_\s&]+/g, '-').replace(/[^a-z0-9-]/g, '')
-    return t(`categories.system.${key}`, { defaultValue: formatCategoryName(name) })
-  }, [t])
+  return useCallback((name: string) => translateCategoryName(name, t), [t])
 }
 
 /**

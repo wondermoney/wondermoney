@@ -18,7 +18,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { EmptyState, Section } from '@/components/ui/section'
 import { Text } from '@/components/ui/text'
 import { formatTransactionDate, transactionDateEnd } from '@/lib/dates/transaction-date'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { formatNumberInput, parseNumberInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
@@ -272,7 +272,7 @@ export function RecurringScreen({ state, onRefresh, onAddAccount, categories = [
                       leading={<EntityMark initials={row.name} />}
                       key={row.id}
                       meta={[
-                        [row.categoryName ? formatCategoryName(row.categoryName) : t('recurring.uncategorized'), row.accountName].filter(Boolean).join(' · '),
+                        [row.categoryName ? translateCategoryName(row.categoryName, t) : t('recurring.uncategorized'), row.accountName].filter(Boolean).join(' · '),
                         [typeLabel(row, t), cadenceLabel(row, t), row.status === 'unknown' ? t('recurring.status.unknown') : null].filter(Boolean).join(' · '),
                       ]}
                       separated={index > 0}
@@ -539,7 +539,7 @@ function CategoryImpact({ rows, currencyOf, locale }: { rows: readonly Recurring
     const base = row.amountMin !== null && row.amountMax !== null
       ? { min: Math.min(row.amountMin, row.amountMax), max: Math.max(row.amountMin, row.amountMax) }
       : { min: row.amount ?? row.averageAmount ?? row.lastAmount ?? 0, max: row.amount ?? row.averageAmount ?? row.lastAmount ?? 0 }
-    const group = groups.get(key) ?? { label: row.categoryName ? formatCategoryName(row.categoryName) : t('recurring.uncategorized'), min: 0, max: 0, count: 0, currency }
+    const group = groups.get(key) ?? { label: row.categoryName ? translateCategoryName(row.categoryName, t) : t('recurring.uncategorized'), min: 0, max: 0, count: 0, currency }
     group.min += base.min * multiplier
     group.max += base.max * multiplier
     group.count += 1
@@ -652,7 +652,7 @@ function EditorForm({ row, categories, categoriesUnavailable, pending, onCancel,
       }),
     })
   }
-  const categoryOptions = [{ value: 0, label: t('recurring.editor.noCategory') }, ...categories.map((category) => ({ value: category.id, label: formatCategoryName(category.name) }))]
+  const categoryOptions = [{ value: 0, label: t('recurring.editor.noCategory') }, ...categories.map((category) => ({ value: category.id, label: translateCategoryName(category.name, t) }))]
   const currentCategory = categoryOptions.find((option) => option.value === (categoryKey ?? 0))?.label ?? row.categoryName ?? t('recurring.editor.noCategory')
   const errorFor = (field: Validation['field']) => (validation?.field === field ? validation.message : null)
   const amountRow = (label: string, value: string, onChange: (next: string) => void, field: Validation['field']) => (

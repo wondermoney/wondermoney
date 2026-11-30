@@ -8,10 +8,10 @@ import { BudgetMonthScreen } from './budget-month-screen'
 import { BudgetYearScreen } from './budget-year-screen'
 import { BudgetsScreen } from './budgets-screen'
 import { mapBudget, mapBudgetYear } from './budgets-view-model'
-import { budgetFixture, budgetYearFixture, childRow, parentRow, rolloverChildRow } from './test-fixtures'
+import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
-const renderWithI18n = async (node: React.ReactElement) => {
-  const i18n = await initMobileI18n('en')
+const renderWithI18n = async (node: React.ReactElement, locale = 'en') => {
+  const i18n = await initMobileI18n(locale)
   return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>)
 }
 
@@ -25,9 +25,20 @@ const pressAlertButtons = (...indexes: number[]) => {
 describe('budget screens', () => {
   afterEach(() => jest.restoreAllMocks())
 
+  it('titles the month as the locale writes it and shows system categories in its language', async () => {
+    const { t } = await initMobileI18n('pt-PT')
+    const categories = [{ ...parentRow, parent_category_name: 'DEPENDENTS' }, { ...childRow, parent_category_name: 'DEPENDENTS', child_category_name: 'STREAMING_SERVICES' }]
+    const budget = mapBudget({ ...budgetFixture, categories }, t, { year: 2026, month: 11 })
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget, hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />, 'pt-PT')
+    // No capitalising style on top: "Novembro De 2026" is not how Portuguese writes it.
+    expect(StyleSheet.flatten(view.getByText('novembro de 2026').props.style).textTransform).toBeUndefined()
+    expect(view.getByText('Dependentes')).toBeTruthy()
+    expect(view.getByText('Serviços de streaming')).toBeTruthy()
+  })
+
   it('lists budgets as flat rows: name, progress and the facts that tell them apart; opens the month', async () => {
     const onOpenBudget = jest.fn()
-    const view = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture)] }} onOpenBudget={onOpenBudget} onRefresh={jest.fn()} onBack={jest.fn()} onCreateBudget={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture, fixtureT)] }} onOpenBudget={onOpenBudget} onRefresh={jest.fn()} onBack={jest.fn()} onCreateBudget={jest.fn()} />)
     expect(view.getByRole('header', { name: 'Budgets overview' })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Create budget' })).toBeOnTheScreen()
     expect(view.queryByText('Name')).not.toBeOnTheScreen()
@@ -41,8 +52,8 @@ describe('budget screens', () => {
 
   it('labels a personal budget and groups the list into household and personal only when both kinds exist', async () => {
     const i18n = await initMobileI18n('en')
-    const household = mapBudget(budgetFixture)
-    const personal = mapBudget({ ...budgetFixture, budgetKey: 8, name: 'My plan', visibility: 'personal' })
+    const household = mapBudget(budgetFixture, fixtureT)
+    const personal = mapBudget({ ...budgetFixture, budgetKey: 8, name: 'My plan', visibility: 'personal' }, fixtureT)
     const props = { onOpenBudget: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() }
     const mixed = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [personal, household] }} {...props} />)
     const headings = mixed.getAllByRole('header').map((node) => node.props.children)
@@ -66,13 +77,13 @@ describe('budget screens', () => {
 
   it('marks a personal budget in the month and year heads', async () => {
     const i18n = await initMobileI18n('en')
-    const personal = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget({ ...budgetFixture, visibility: 'personal' }), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const personal = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget({ ...budgetFixture, visibility: 'personal' }, fixtureT), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(personal.getByText(i18n.t('budgets.personal'))).toBeOnTheScreen()
     personal.unmount()
-    const household = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const household = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture, fixtureT), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(household.queryByText(i18n.t('budgets.personal'))).not.toBeOnTheScreen()
     household.unmount()
-    const year = mapBudgetYear({ ...budgetYearFixture, visibility: 'personal' })
+    const year = mapBudgetYear({ ...budgetYearFixture, visibility: 'personal' }, fixtureT)
     const personalYear = await renderWithI18n(<BudgetYearScreen state={{ status: 'loaded', year, toDate: year }} onBack={jest.fn()} onRetry={jest.fn()} />)
     expect(personalYear.getByText(i18n.t('budgets.personal'))).toBeOnTheScreen()
   })
@@ -80,12 +91,12 @@ describe('budget screens', () => {
   it('exposes the editor from the list row menu and from month detail with named buttons', async () => {
     const editList = jest.fn()
     pressAlertButtons(0)
-    const list = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture)] }} onOpenBudget={jest.fn()} onEditBudget={editList} onRefresh={jest.fn()} onBack={jest.fn()} />)
+    const list = await renderWithI18n(<BudgetsScreen state={{ status: 'loaded', budgets: [mapBudget(budgetFixture, fixtureT)] }} onOpenBudget={jest.fn()} onEditBudget={editList} onRefresh={jest.fn()} onBack={jest.fn()} />)
     await fireEvent.press(list.getByRole('button', { name: 'Actions for Household plan' }))
     expect(editList).toHaveBeenCalledWith(7)
     list.unmount()
     const editMonth = jest.fn()
-    const month = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} onEdit={editMonth} />)
+    const month = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture, fixtureT), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} onEdit={editMonth} />)
     await fireEvent.press(month.getByRole('button', { name: 'Edit budget details' }))
     expect(editMonth).toHaveBeenCalled()
   })
@@ -99,7 +110,7 @@ describe('budget screens', () => {
   })
 
   it('shows stale data as an alert and exposes a retryable invalid response', async () => {
-    const stale = await renderWithI18n(<BudgetsScreen state={{ status: 'refresh-error', budgets: [mapBudget(budgetFixture)] }} onOpenBudget={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} />)
+    const stale = await renderWithI18n(<BudgetsScreen state={{ status: 'refresh-error', budgets: [mapBudget(budgetFixture, fixtureT)] }} onOpenBudget={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} />)
     expect(stale.getByRole('alert', { name: /previously loaded budgets/ })).toBeOnTheScreen()
     stale.unmount()
     const invalid = await renderWithI18n(<BudgetsScreen state={{ status: 'invalid-response' }} onOpenBudget={jest.fn()} onRefresh={jest.fn()} onBack={jest.fn()} />)
@@ -108,7 +119,7 @@ describe('budget screens', () => {
   })
 
   it('leads the month with what is left (or over), then spent, planned and over-plan lines', async () => {
-    const value = mapBudget(budgetFixture, { year: 2026, month: 7 })
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} yearTotals={{ planned: 1200, spent: 600 }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByLabelText('Over plan in July by, €20.00')).toBeOnTheScreen()
     expect(view.getByLabelText('Over plan, 1 line')).toBeOnTheScreen()
@@ -119,7 +130,7 @@ describe('budget screens', () => {
   })
 
   it('shows every subcategory directly with its figures, recurrence and measure', async () => {
-    const value = mapBudget(budgetFixture, { year: 2026, month: 7 })
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2026, month: 7 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: false, hasNext: true }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByText('Rent')).toBeOnTheScreen()
     expect(view.getByText(/of .* spent · 12x per year/)).toBeOnTheScreen()
@@ -137,7 +148,7 @@ describe('budget screens', () => {
         { ...childRow, category_budgeted_amount: 120, category_amount: 50, category_recurrency: 'QUARTERLY' as const },
       ],
     }
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(quarterly), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(quarterly, fixtureT), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByText(/4x per year/)).toBeOnTheScreen()
     expect(view.getAllByText(/€40\.00/).length).toBeGreaterThan(0)
     expect(view.getAllByText(/-€10\.00/).length).toBeGreaterThan(0)
@@ -146,41 +157,41 @@ describe('budget screens', () => {
 
   it('shows what last month carried under each line and measures against it', async () => {
     const carried = { ...budgetFixture, categories: [{ ...parentRow, category_amount: 120 }, rolloverChildRow(40, { category_amount: 120 })] }
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(carried), hasPrevious: true, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(carried, fixtureT), hasPrevious: true, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByTestId('budget-rollover-11')).toHaveTextContent('+€40.00 from last month')
     expect(view.getByTestId('budget-rollover-10')).toHaveTextContent('+€40.00 from last month')
     expect(view.getAllByText('€120.00 of €140.00 spent · 12x per year').length).toBe(1)
     expect(view.getByLabelText('Left in July, €20.00')).toBeOnTheScreen()
 
     const overspent = { ...budgetFixture, categories: [{ ...parentRow, category_amount: 0 }, { ...rolloverChildRow(-25, { category_amount: 0 }), category_rollover_incomplete: true }] }
-    const second = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(overspent), hasPrevious: true, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const second = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(overspent, fixtureT), hasPrevious: true, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     const line = second.getByTestId('budget-rollover-11')
     expect(line).toHaveTextContent(/−€25\.00 overspent last month/)
     expect(line.props.accessibilityLabel).toMatch(/^−€25\.00 overspent last month\. May be too high/)
   })
 
   it('prints no carried line when nothing rolled over', async () => {
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture, fixtureT), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.queryByTestId('budget-rollover-11')).toBeNull()
     expect(view.queryByText(/from last month/)).toBeNull()
   })
 
   it('shows the days under the month name when the budget month starts on a later day', async () => {
-    const payday = mapBudget({ ...budgetFixture, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 })
+    const payday = mapBudget({ ...budgetFixture, period: { firstDay: '2026-06-25', lastDay: '2026-07-24' }, periodStartDay: 25 }, fixtureT)
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: payday, hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByText(/^Jun 25\s–\sJul 24$/u)).toBeOnTheScreen()
     expect(view.getByRole('header', { name: /^Budget period, July 2026, Jun 25\s–\sJul 24$/u })).toBeOnTheScreen()
   })
 
   it('shows only the month name for a calendar month', async () => {
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture, fixtureT), hasPrevious: false, hasNext: false }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.queryByText(/Jul 1\s–\sJul 31/u)).toBeNull()
     expect(view.getByRole('header', { name: 'Budget period, July 2026' })).toBeOnTheScreen()
   })
 
   it('offers category editing only on child rows, never parent aggregate ids', async () => {
     const save = jest.fn().mockResolvedValue(undefined)
-    const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} categoryPending={false} onSaveCategory={save} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.queryByRole('button', { name: 'Actions for Home' })).not.toBeOnTheScreen()
     const alert = pressAlertButtons(0)
@@ -191,7 +202,7 @@ describe('budget screens', () => {
   })
 
   it('locks month navigation, back, view switching, metadata editing, and category rows during category save', async () => {
-    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture), hasPrevious: true, hasNext: true }} categoryPending onSaveCategory={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} onEdit={jest.fn()} onManageAccounts={jest.fn()} onAddCategory={jest.fn()} />)
+    const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: mapBudget(budgetFixture, fixtureT), hasPrevious: true, hasNext: true }} categoryPending onSaveCategory={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} onEdit={jest.fn()} onManageAccounts={jest.fn()} onAddCategory={jest.fn()} />)
     expect(view.getByRole('button', { name: 'Back' }).props.accessibilityState.disabled).toBe(true)
     expect(view.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true)
     expect(view.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(true)
@@ -202,7 +213,7 @@ describe('budget screens', () => {
   })
 
   it('offers linked-account management only when a handler is provided, with the editable note', async () => {
-    const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
     const readOnly = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(readOnly.queryByRole('button', { name: 'Account linked' })).not.toBeOnTheScreen()
     expect(readOnly.getByText(/cannot be changed here/)).toBeOnTheScreen()
@@ -220,7 +231,7 @@ describe('budget screens', () => {
     const edit = jest.fn()
     const manage = jest.fn()
     const add = jest.fn()
-    const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onEdit={edit} onManageAccounts={manage} onAddCategory={add} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.queryByRole('button', { name: 'Edit budget details' })).not.toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'More actions' }))
@@ -234,13 +245,13 @@ describe('budget screens', () => {
   })
 
   it('says "Link account" when no account feeds the budget', async () => {
-    const value = mapBudget({ ...budgetFixture, accounts: [] }, { year: 2028, month: 4 })
+    const value = mapBudget({ ...budgetFixture, accounts: [] }, fixtureT, { year: 2028, month: 4 })
     const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onManageAccounts={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(view.getByRole('button', { name: 'Link account' })).toBeOnTheScreen()
   })
 
   it('offers the Month | Year control only when a year handler is provided', async () => {
-    const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+    const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
     const readOnly = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(readOnly.queryByRole('tab', { name: 'Year' })).not.toBeOnTheScreen()
     readOnly.unmount()
@@ -262,14 +273,14 @@ describe('budget screens', () => {
 
   describe('category removal', () => {
     it('does not offer removal when no handler is provided', async () => {
-      const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+      const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
       const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
       expect(view.queryByRole('button', { name: 'Actions for Rent' })).not.toBeOnTheScreen()
     })
 
     it('removes for this month only when that scope is chosen', async () => {
       const remove = jest.fn().mockResolvedValue(undefined)
-      const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+      const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
       const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onRemoveCategory={remove} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
       const alert = pressAlertButtons(0, 1)
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Rent' }))
@@ -279,7 +290,7 @@ describe('budget screens', () => {
 
     it('removes going forward when that scope is chosen', async () => {
       const remove = jest.fn().mockResolvedValue(undefined)
-      const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+      const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
       const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onRemoveCategory={remove} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
       pressAlertButtons(0, 2)
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Rent' }))
@@ -288,7 +299,7 @@ describe('budget screens', () => {
 
     it('does not remove when the confirmation is cancelled', async () => {
       const remove = jest.fn().mockResolvedValue(undefined)
-      const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+      const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
       const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onRemoveCategory={remove} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
       pressAlertButtons(0, 0)
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Rent' }))
@@ -297,7 +308,7 @@ describe('budget screens', () => {
 
     it('shows a scoped failure message for a rejected removal, without disturbing edit', async () => {
       const remove = jest.fn().mockRejectedValue(new Error('boom'))
-      const value = mapBudget(budgetFixture, { year: 2028, month: 4 })
+      const value = mapBudget(budgetFixture, fixtureT, { year: 2028, month: 4 })
       const view = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onRemoveCategory={remove} onSaveCategory={jest.fn()} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
       pressAlertButtons(1, 1)
       await fireEvent.press(view.getByRole('button', { name: 'Actions for Rent' }))

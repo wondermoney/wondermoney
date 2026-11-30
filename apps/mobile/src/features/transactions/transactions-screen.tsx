@@ -40,7 +40,7 @@ import { TagChips, TagDot } from '@/features/tags/tag-chip'
 import { TagPickerSheet, type CreateTagOutcome, type TagsState } from '@/features/tags/tag-picker-sheet'
 import { InstallmentBadge, useInstallmentLabel } from '@/features/installments/installment-badge'
 import { formatTransactionDate, localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { amountExpressionResult, formatNumberInput, parseAmountInput } from '@/lib/formatters/decimal-input'
 import { formatMoneyForDisplay, PRIVACY_MASK } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
@@ -1000,7 +1000,7 @@ function TransactionsContent({
           </View>
           <TextField editable={!scopeLocked} label={t('transactions.merchantFilter')} onChangeText={(value) => { setMerchantFilter(value); setVisibleCount(50) }} placeholder={t('transactions.merchantPlaceholder')} value={merchantFilter} />
           {accountOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.accountFilter')} placeholder={t('transactions.allAccounts')} options={[{ value: allAccountsValue, label: t('transactions.allAccounts') }, ...accountOptions.map(([id, name]) => ({ value: id, label: name ?? t('accounts.unnamed') }))]} value={accountFilter ?? allAccountsValue} onChange={(id) => { setAccountFilter(id === allAccountsValue ? null : id); setVisibleCount(50) }} /> : null}
-          {categoryOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.categoryFilter')} placeholder={t('transactions.allCategories')} options={[{ value: allValue, label: t('transactions.allCategories') }, ...categoryOptions.map((category) => ({ value: category, label: formatCategoryName(category) }))]} value={categoryFilter ?? allValue} onChange={(category) => { setCategoryFilter(category === allValue ? null : category); setVisibleCount(50) }} /> : null}
+          {categoryOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.categoryFilter')} placeholder={t('transactions.allCategories')} options={[{ value: allValue, label: t('transactions.allCategories') }, ...categoryOptions.map((category) => ({ value: category, label: translateCategoryName(category, t) }))]} value={categoryFilter ?? allValue} onChange={(category) => { setCategoryFilter(category === allValue ? null : category); setVisibleCount(50) }} /> : null}
           {typeOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.typeFilter')} placeholder={t('transactions.allTypes')} options={[{ value: allValue, label: t('transactions.allTypes') }, ...typeOptions.map((type) => ({ value: type, label: type }))]} value={typeFilter ?? allValue} onChange={(type) => { setTypeFilter(type === allValue ? null : type); setVisibleCount(50) }} /> : null}
         </View>
       </Sheet>
@@ -1362,7 +1362,7 @@ const TransactionRow = memo(function TransactionRow({
     ? t('expenseGroups.split.sharedIn')
     : item.isSplit ? t('transactions.split.summary', { count: splitCategoryCount(item.splits) }) : null
   const installment = item.installment ? installmentLabel(item.installment) : null
-  const categoryLabel = item.category ? formatCategoryName(item.category) : null
+  const categoryLabel = item.category ? translateCategoryName(item.category, t) : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const role = reimbursementRoleOf(item)

@@ -10,6 +10,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import type { SheetOption } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { CategoryViewModel } from '@/features/categories/categories-view-model'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -106,7 +107,7 @@ export function TransactionSplitScreen({
   const largestCategory = largestCategoryId === null
     ? t('transactions.split.uncategorized')
     : categories.flatMap((category) => [category, ...category.children]).find((category) => category.id === largestCategoryId)?.name
-      ?? largestLine?.category?.name
+      ?? (largestLine?.category?.name ? translateCategoryName(largestLine.category.name, t) : null)
       ?? t('transactions.split.uncategorized')
   const confirmRemove = () => {
     Alert.alert(t('transactions.split.removeTitle'), t('transactions.split.removeDescription', { category: largestCategory }), [

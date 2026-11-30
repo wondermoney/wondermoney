@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 /**
  * Category names as the system displays them.
  *
@@ -39,4 +41,30 @@ export function formatCategoryName(name: string): string {
       return part.replace(word, word.charAt(0) + word.slice(1).toLocaleLowerCase())
     })
     .join('')
+}
+
+/**
+ * A system category's `categories.system.*` key: `HOBBIES_AND_LEISURE` reads `hobbies-and-leisure`.
+ */
+export const systemCategoryKey = (name: string): string => (
+  name.trim().toLowerCase().replace(/[_\s&]+/g, '-').replace(/[^a-z0-9-]/g, '')
+)
+
+const PATH_SEPARATOR = ' / '
+
+/** The shape the API stores a system category's name in: an upper-case key (`GYM_AND_SPORTS`). */
+const looksLikeSystemKey = (name: string) => /^[A-Z0-9_&\s]+$/.test(name) && /[A-Z]/.test(name)
+
+/**
+ * A category name in the person's language, for every screen that gets the name without the
+ * category itself: budgets, insights, pending changes, transactions and reports all receive a system
+ * category as its stored key (`STREAMING_SERVICES`). A key with a translation shows it ("Serviços
+ * de streaming"). A person's own category keeps its name; one in all caps without a translation
+ * is only brought down from all caps by {@link formatCategoryName}.
+ */
+export function translateCategoryName(name: string, t: TFunction): string {
+  // A subcategory can come with its main category, "FOOD / GROCERIES": each side on its own.
+  if (name.includes(PATH_SEPARATOR)) return name.split(PATH_SEPARATOR).map((part) => translateCategoryName(part, t)).join(PATH_SEPARATOR)
+  if (!looksLikeSystemKey(name)) return name
+  return t(`categories.system.${systemCategoryKey(name)}`, { defaultValue: formatCategoryName(name) })
 }

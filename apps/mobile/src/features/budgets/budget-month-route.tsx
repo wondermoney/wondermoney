@@ -1,4 +1,5 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 
@@ -24,6 +25,7 @@ export function BudgetMonthRoute() {
   const categoryMutation = useBudgetCategoryMutation()
   const categoryDeleteMutation = useBudgetCategoryDeleteMutation()
   const router = useRouter()
+  const { t } = useTranslation()
   const anyCategoryMutationPending = categoryMutation.isPending || categoryDeleteMutation.isPending
   usePreventRemove(anyCategoryMutationPending)
   let state: BudgetMonthViewState
@@ -33,7 +35,7 @@ export function BudgetMonthRoute() {
   else if (query.data && year !== null && month !== null) {
     state = {
       status: query.isRefreshFailure ? 'refresh-error' : 'loaded',
-      budget: mapBudget(query.data.budget, { year, month }),
+      budget: mapBudget(query.data.budget, t, { year, month }),
       hasPrevious: query.data.hasPreviousMonth,
       hasNext: query.data.hasNextMonth,
       refreshing: query.isRefreshing,
@@ -47,7 +49,7 @@ export function BudgetMonthRoute() {
     const next = adjacentBudgetPeriod(year, month, direction)
     router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(next.year), month: String(next.month) } })
   }
-  const yearTotals = yearQuery.data && year !== null ? mapBudgetYear(yearQuery.data.budget, year).totals : null
+  const yearTotals = yearQuery.data && year !== null ? mapBudgetYear(yearQuery.data.budget, t, year).totals : null
   const suggestions = suggestionsQuery.data
     ? new Map(suggestionsQuery.data.categories.map((suggestion) => [suggestion.categoryKey, suggestion]))
     : undefined

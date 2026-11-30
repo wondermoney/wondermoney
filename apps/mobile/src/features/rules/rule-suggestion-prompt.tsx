@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { themeTokens } from '@/theme/tokens'
 
 import type { RuleSuggestionDto } from './rules-contract'
@@ -45,7 +46,7 @@ export function RuleSuggestionPrompt({
         </View>
       )}
       onClose={onClose}
-      title={t('rules.suggestion.title', { category: categoryName ?? suggestion.category.name })}
+      title={t('rules.suggestion.title', { category: categoryName ?? translateCategoryName(suggestion.category.name, t) })}
       visible
     >
       <View style={styles.body}>

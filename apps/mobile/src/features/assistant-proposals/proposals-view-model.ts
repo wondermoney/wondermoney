@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 
 import type { ProposalChangeDto, ProposalDto } from './proposals-contract'
 
@@ -50,7 +50,7 @@ function titleOf(proposal: ProposalDto, count: number, t: TFunction): string {
     case 'categorize_transactions': {
       const category = proposal.changes.find((change) => typeof change.after === 'string')?.after
       return typeof category === 'string'
-        ? t('pendingChanges.title.categorize', { category: formatCategoryName(category), count })
+        ? t('pendingChanges.title.categorize', { category: translateCategoryName(category, t), count })
         : t('pendingChanges.title.categorizeUnnamed', { count })
     }
     case 'mark_transactions_reviewed':
@@ -75,7 +75,7 @@ function diffRow(change: ProposalChangeDto, t: TFunction, locale: string): Propo
 function valueOf(field: ProposalChangeDto['field'], value: ProposalChangeDto['before'], t: TFunction): string {
   switch (field) {
     case 'category':
-      return typeof value === 'string' && value ? formatCategoryName(value) : t('pendingChanges.value.uncategorized')
+      return typeof value === 'string' && value ? translateCategoryName(value, t) : t('pendingChanges.value.uncategorized')
     case 'reviewed':
       return t(value === true ? 'pendingChanges.value.reviewed' : 'pendingChanges.value.notReviewed')
     case 'note':

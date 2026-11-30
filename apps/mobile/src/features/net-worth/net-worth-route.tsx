@@ -1,5 +1,6 @@
 import { type Href, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { accountMark, portfolioMark } from '@/components/ui/entity-mark'
@@ -61,6 +62,7 @@ function sectionOf<T, R>(query: QueryLike<T>, map: (data: T) => R): SectionState
 export function NetWorthRoute() {
   const router = useRouter()
   const { signOut } = useProductRuntime()
+  const { t } = useTranslation()
   // One "today" per mount, so the month windows and keys stay stable.
   const today = useMemo(() => new Date(), [])
   // The member filter (households of more than one): net worth, its history, cash flow, the top
@@ -128,7 +130,7 @@ export function NetWorthRoute() {
       href: `/budgets/${budget.budgetKey}/${budget.year}/${budget.month}`,
       onRetry: () => void monthQuery?.refetch(),
       state: sectionOf(monthQuery ?? { isLoading: true }, (data) => {
-        const mapped = mapBudget(data.budget, { year: budget.year, month: budget.month })
+        const mapped = mapBudget(data.budget, t, { year: budget.year, month: budget.month })
         return { summary: monthSummary(mapped), currency: mapped.currencyCode }
       }),
     }

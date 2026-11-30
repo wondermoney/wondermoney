@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { effectiveMemberFilter, memberKeysParam, type MemberFilter } from '@/features/household/member-attribution'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
@@ -17,13 +18,14 @@ export function BudgetsRoute() {
   const memberFilter = effectiveMemberFilter(memberChoice, members)
   const query = useBudgets(memberKeysParam(memberFilter))
   const router = useRouter()
+  const { t } = useTranslation()
   let state: BudgetsViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
     state = {
       status: query.isRefreshFailure ? 'refresh-error' : 'loaded',
-      budgets: mapBudgets(query.data),
+      budgets: mapBudgets(query.data, t),
       refreshing: query.isRefreshing,
     }
   } else if (query.error instanceof ApiError && query.error.code === 'invalid-response') state = { status: 'invalid-response' }

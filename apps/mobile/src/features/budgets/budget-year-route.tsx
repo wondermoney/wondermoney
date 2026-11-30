@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 
 import { BudgetYearScreen, type BudgetYearViewState } from './budget-year-screen'
 import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
@@ -16,6 +17,7 @@ export function BudgetYearRoute() {
   const toDate = useBudgetYearToDate(budgetId, year, toDateMonth)
   const hasToDate = toDateMonth !== null
   const router = useRouter()
+  const { t } = useTranslation()
 
   let state: BudgetYearViewState
   if (full.isInvalidRoute || (hasToDate && toDate.isInvalidRoute)) state = { status: 'invalid-route' }
@@ -24,8 +26,8 @@ export function BudgetYearRoute() {
   else if (full.data && (!hasToDate || toDate.data) && year !== null) {
     state = {
       status: full.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
-      year: mapBudgetYear(full.data.budget, year),
-      toDate: hasToDate && toDate.data ? mapBudgetYear(toDate.data.budget, year) : null,
+      year: mapBudgetYear(full.data.budget, t, year),
+      toDate: hasToDate && toDate.data ? mapBudgetYear(toDate.data.budget, t, year) : null,
       refreshing: full.isRefreshing || (hasToDate && toDate.isRefreshing),
     }
   } else if (full.isNotFound || (hasToDate && toDate.isNotFound)) state = { status: 'not-found' }

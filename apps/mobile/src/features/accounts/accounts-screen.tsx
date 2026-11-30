@@ -22,7 +22,7 @@ import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { formatRelativeTime } from '@/lib/formatters/relative-time'
 import { themeTokens } from '@/theme/tokens'
@@ -574,7 +574,7 @@ function TransactionRow({ row, locale, separated }: { row: TransactionViewModel;
     <ListRow
       figure={<Amount currency={currency} locale={locale} value={value} />}
       leading={<EntityMark {...(row.mark ?? { glyph: 'tag' })} />}
-      meta={[[date, row.category ? formatCategoryName(row.category) : null, row.accountName].filter(Boolean).join(' · ')]}
+      meta={[[date, row.category ? translateCategoryName(row.category, t) : null, row.accountName].filter(Boolean).join(' · ')]}
       separated={separated}
       title={title}
     >

@@ -5,7 +5,7 @@ import { Amount } from '@/components/ui/amount'
 import { Text } from '@/components/ui/text'
 import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
-import { formatCategoryName } from '@/lib/formatters/category-name'
+import { translateCategoryName } from '@/lib/formatters/category-name'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -36,7 +36,7 @@ export function CategorySpendingList({ rows, currency, locale, completeness }: {
     <View>
       {rows.map((row, index) => {
         const share = total > 0 ? Math.abs(row.amount) / total : 0
-        const name = formatCategoryName(row.name)
+        const name = translateCategoryName(row.name, t)
         const percent = formatShare(share, locale)
         return (
           <View

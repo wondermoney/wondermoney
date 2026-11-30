@@ -8,9 +8,9 @@ import { themeTokens } from '@/theme/tokens'
 
 import { BudgetCategoryEditor, parseRawBudgetAmount } from './budget-category-editor'
 import { mapBudget } from './budgets-view-model'
-import { budgetFixture, childRow, parentRow, rolloverChildRow } from './test-fixtures'
+import { budgetFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
-const child = mapBudget(budgetFixture).categories[0].children[0]
+const child = mapBudget(budgetFixture, fixtureT).categories[0].children[0]
 
 const renderEditor = async (overrides: Partial<React.ComponentProps<typeof BudgetCategoryEditor>> = {}) => {
   const i18n = await initMobileI18n('en')
@@ -44,7 +44,7 @@ describe('budget child-category editor', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith({ amount: 100, recurrency: 'MONTHLY', applyToFollowingMonths: false, rolloverEnabled: true }))
 
     const unchanged = jest.fn().mockResolvedValue(undefined)
-    const enabled = mapBudget({ ...budgetFixture, categories: [parentRow, rolloverChildRow(0)] }).categories[0].children[0]
+    const enabled = mapBudget({ ...budgetFixture, categories: [parentRow, rolloverChildRow(0)] }, fixtureT).categories[0].children[0]
     const second = await renderEditor({ child: enabled, onSave: unchanged })
     expect(second.view.getByRole('switch', { name: 'Roll over leftover to next month' }).props.value).toBe(true)
     await fireEvent.press(second.view.getByRole('button', { name: 'Save category budget' }))
@@ -52,7 +52,7 @@ describe('budget child-category editor', () => {
   })
 
   it('requires an explicit recurrence for legacy null rows and exposes every exact recurrence', async () => {
-    const legacy = mapBudget({ ...budgetFixture, categories: [budgetFixture.categories[0], { ...childRow, category_recurrency: null }] }).categories[0].children[0]
+    const legacy = mapBudget({ ...budgetFixture, categories: [budgetFixture.categories[0], { ...childRow, category_recurrency: null }] }, fixtureT).categories[0].children[0]
     const { view } = await renderEditor({ child: legacy })
     expect(view.getByText(/no saved recurrence/i)).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Save category budget' }).props.accessibilityState.disabled).toBe(true)

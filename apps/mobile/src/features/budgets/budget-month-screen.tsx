@@ -15,7 +15,7 @@ import { usePalette } from '@/theme/use-palette'
 import { BudgetCategoryEditor } from './budget-category-editor'
 import { BudgetDetailHeader, BudgetLine, BudgetOverviewTable, MeasureKey, MonthNavigator, type BudgetView } from './budget-parts'
 import type { BudgetCategoryWrite, BudgetRecurrence, BudgetSuggestionDto } from './budgets-contract'
-import { budgetMeasureScale, budgetPeriodLabel, overPlanLineCount, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetTotals, type BudgetViewModel } from './budgets-view-model'
+import { budgetMeasureScale, budgetMonthTitle, budgetPeriodLabel, overPlanLineCount, type BudgetCategoryChildViewModel, type BudgetCategoryGroupViewModel, type BudgetTotals, type BudgetViewModel } from './budgets-view-model'
 import { BudgetFailure, BudgetLoading, StaleBanner } from './budgets-screen'
 import { classifyBudgetCategoryDeleteFailure, type BudgetCategoryDeleteFailure, type BudgetCategoryRemovalScope } from './use-budget-category-delete-mutation'
 
@@ -67,7 +67,7 @@ export function BudgetMonthScreen({ state, onBack, onRetry, onPrevious, onNext, 
   const { budget } = state
   const date = new Date(Date.UTC(budget.year, budget.month - 1, 15))
   const monthName = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(date)
-  const period = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+  const period = budgetMonthTitle(budget.year, budget.month, locale)
   const scaleMax = budgetMeasureScale(budget.categories)
   const onChangeView = onViewYear ? (view: BudgetView) => { if (view === 'year') onViewYear() } : undefined
   return (
