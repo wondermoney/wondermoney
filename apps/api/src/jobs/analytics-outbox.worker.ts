@@ -86,7 +86,7 @@ export async function deliverAnalyticsOutboxBatch(
         orderBy: { analyticsOutboxKey: QueryOrder.ASC },
       },
     );
-    const deliverable: AnalyticsOutbox[] = [];
+    const deliverable: { country: null | string; row: AnalyticsOutbox }[] = [];
     let blocked = 0;
     let dirty = false;
 
@@ -101,6 +101,7 @@ export async function deliverAnalyticsOutboxBatch(
 
       // An account's last event outlives its identity: the deletion that recorded it, after the
       // objection check, also took the account's external id away.
+      let country: null | string = null;
       if (!EVENTS_DELIVERED_AFTER_DELETION.has(row.eventName)) {
         const appuser = await tx.findOne(
           Appuser,
@@ -120,6 +121,7 @@ export async function deliverAnalyticsOutboxBatch(
           log.info({ analyticsOutboxKey: row.analyticsOutboxKey, reason: 'objected' }, 'Analytics outbox row blocked');
           continue;
         }
+        country = appuser.signupCountry ?? null;
       }
 
       if (hasSensitiveAnalyticsProperties(row.properties)) {
@@ -140,18 +142,19 @@ export async function deliverAnalyticsOutboxBatch(
         continue;
       }
 
-      deliverable.push(row);
+      deliverable.push({ country, row });
     }
 
     if (deliverable.length > 0) {
       const tags = serverSuperProperties(env);
-      await posthogClient.captureBatch(deliverable.map((row) => ({
+      // The sign-up's country is a person property (`$set`), never part of the stored row.
+      await posthogClient.captureBatch(deliverable.map(({ country, row }) => ({
         distinctId: row.distinctId,
         event: row.eventName,
-        properties: { ...tags, ...row.properties, $insert_id: row.eventId },
+        properties: { ...tags, ...row.properties, $insert_id: row.eventId, ...(country ? { $set: { country } } : {}) },
       })));
       const sentAt = now();
-      for (const row of deliverable) row.sentAt = sentAt;
+      for (const { row } of deliverable) row.sentAt = sentAt;
       dirty = true;
     }
     if (dirty) await tx.flush();

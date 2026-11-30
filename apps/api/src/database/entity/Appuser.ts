@@ -51,6 +51,13 @@ export class Appuser extends Base {
   @Property({ columnType: 'timestamptz', nullable: true })
   crashReportsObjectedAt?: Date | null;
 
+  /**
+   * The country the account was created from: an ISO 3166-1 alpha-2 code read offline from the
+   * sign-up's address (`services/analytics/signup-country.ts`), recorded only while analytics
+   * delivery is on and sent to PostHog as the person's `country` on their service events. The
+   * address itself is never kept here. Null without the country database, or for an account
+   * created before it.
+   */
   @ManyToOne({ cascade: [], entity: () => Currency, fieldName: 'currency_key', nullable: false })
   currencyKey!: Rel<Currency>;
 
@@ -108,6 +115,9 @@ export class Appuser extends Base {
 
   @Property({ columnType: 'int', nullable: true })
   onboardingCompletedVersion?: number;
+
+  @Property({ length: 2, nullable: true })
+  signupCountry?: null | string;
 
   /**
    * Per-user preferences (`{ aiHidden, previewFeatures, dashboardLayout }` today). A JSON document

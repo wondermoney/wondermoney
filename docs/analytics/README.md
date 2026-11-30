@@ -64,6 +64,9 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   hosts; events from before #785 carry neither, so a window that reaches back before it keeps
   them with `coalesce(properties.environment, 'production') = 'production'`, which also keeps
   staging's older events.
+- **Country** is the person property `country` (ISO 3166-1 alpha-2), set by every service event of
+  an account created from #785 on, from its sign-up's address (DB-IP's offline database; the
+  address is never kept). Older accounts have none; break down by `person.properties.country`.
 - **Some tiles start empty.** `user_active` is recorded from 2026-11-22, so retention and the
   week-2 column fill in from then on (the queries show NULL rather than a false zero before it),
   and platform at signup is `unknown` for earlier signups. The bank connection and import events

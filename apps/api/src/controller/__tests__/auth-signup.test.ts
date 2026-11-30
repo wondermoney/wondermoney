@@ -287,7 +287,7 @@ describe('auth callback signup', () => {
     mocked.consumeInvite.mockResolvedValueOnce(invite.tenantKey);
     const response = makeResponse();
 
-    await authCallback({ authUser: { user: { email: appuser.emailAddress, id: externalUserId  } } } as Parameters<typeof authCallback>[0], response);
+    await authCallback({ authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0], response);
 
     expect(mocked.validateInviteForEmail).toHaveBeenCalledWith(expect.anything(), 'invite-token', appuser.emailAddress);
     expect(mocked.recordSignup).toHaveBeenCalledOnce();
@@ -303,7 +303,7 @@ describe('auth callback signup', () => {
     mocked.isAppError.mockReturnValueOnce(true);
 
     await expect(authCallback(
-      { authUser: { user: { email: appuser.emailAddress, id: externalUserId  } } } as Parameters<typeof authCallback>[0],
+      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
       makeResponse(),
     )).rejects.toBe(error);
 
@@ -320,7 +320,7 @@ describe('auth callback signup', () => {
     mocked.isAppError.mockReturnValue(true);
 
     await expect(authCallback(
-      { authUser: { user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
+      { authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } } } as Parameters<typeof authCallback>[0],
       makeResponse(),
     )).rejects.toMatchObject({ code: ERROR_CODE.HOUSEHOLD_FULL, status: 409 });
     expect(mocked.provisionHomeTenant).not.toHaveBeenCalled();

@@ -9,6 +9,7 @@ const mocked = vi.hoisted(() => ({
   recordSignup: vi.fn(),
   sendSignupEmail: vi.fn(),
   sendWelcomeEmail: vi.fn(),
+  signupCountry: vi.fn((): null | string => null),
   zParse: vi.fn(),
 }));
 
@@ -36,6 +37,7 @@ vi.mock('@service/email/email', () => ({
   sendWelcomeEmail: mocked.sendWelcomeEmail,
 }));
 vi.mock('@service/auth/signup-record.service', () => ({ recordSignup: mocked.recordSignup }));
+vi.mock('@service/analytics/signup-country', () => ({ signupCountry: mocked.signupCountry }));
 vi.mock('@validators/parser', () => ({ zParse: mocked.zParse }));
 
 import { SupportedLanguages } from '@entity/Appuser';
@@ -81,6 +83,29 @@ describe('auth callback locale', () => {
     // Then
     expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ language: SupportedLanguages.PT }));
     expect(mocked.sendSignupEmail).toHaveBeenCalledWith(expect.anything(), SupportedLanguages.PT);
+  });
+
+  it('records the country of the address the session was created from, and never the address', async () => {
+    // Given: the session the person's own device created, whatever sends this request
+    const appuser = { appuserKey: 24, emailAddress: 'pt@example.com', externalUserId: '4f1c2a0e-9b7d-4e1a-8c3f-2d5b6a7e8f90', firstName: 'Demo', language: SupportedLanguages.PT, lastName: 'User' };
+    mocked.zParse.mockResolvedValueOnce({ body: { locale: 'pt' } });
+    mocked.getUserByExternalId.mockResolvedValueOnce(null);
+    mocked.getUserByEmail.mockResolvedValueOnce(null);
+    mocked.recordSignup.mockResolvedValueOnce({ appuser, created: true });
+    mocked.provisionHomeTenant.mockResolvedValueOnce({ tenantKey: 7 });
+    mocked.getPrimaryAuthProvider.mockResolvedValueOnce('google');
+    mocked.signupCountry.mockReturnValueOnce('PT');
+    const req = makeAuthUser(appuser.externalUserId, appuser.emailAddress);
+    (req.authUser as { session: { ipAddress?: string } }).session.ipAddress = '192.0.2.10';
+
+    // When
+    await authCallback(req, makeResponse().res);
+
+    // Then
+    expect(mocked.signupCountry).toHaveBeenCalledWith('192.0.2.10');
+    const input = mocked.recordSignup.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(input['country']).toBe('PT');
+    expect(JSON.stringify(input)).not.toContain('192.0.2.10');
   });
 
   it.each([['en', SupportedLanguages.EN], ['es', SupportedLanguages.ES], ['it', SupportedLanguages.IT]] as const)('maps %s OAuth signup to the %s account language', async (locale, language) => {

@@ -15,7 +15,9 @@ follow are in `packages/shared/lib/analytics/README.md`.
 Every event, these and the page views of the website and the docs site, also carries three
 tags (`super-properties.ts`): `app` (`wondermoney`), `surface` (`landing`, `docs`, `web`,
 `mobile` or `server`) and `environment` (`production`, `staging` or `development`, from the
-surface's own environment setting). They are not listed per event below.
+surface's own environment setting). They are not listed per event below. Service events also
+set the person property `country`: the two-letter country the account was created from, read
+offline at sign-up (`signup-country.ts` in the API), when it is known.
 
 | Event | Sent from | Tier | Answers | Properties |
 |---|---|---|---|---|

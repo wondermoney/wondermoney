@@ -374,6 +374,12 @@ export interface AuthedSession {
   /** better-auth session creation time; `requireSensitiveSession` uses it as the freshness clock. */
   createdAt: Date;
   id: string;
+  /**
+   * The address the session was created from, as better-auth stored it: the client address the
+   * API resolved for that request (`middleware/client-ip.ts`), from the person's own device even
+   * when a later request, such as the web server's sign-in completion, comes from elsewhere.
+   */
+  ipAddress?: null | string;
 }
 
 export interface AuthedUser {
@@ -406,7 +412,7 @@ export const getAuthSession = async (headers: IncomingHttpHeaders): Promise<Auth
     return null;
   }
   return {
-    session: { createdAt: result.session.createdAt, id: result.session.id },
+    session: { createdAt: result.session.createdAt, id: result.session.id, ipAddress: result.session.ipAddress ?? null },
     user: {
       email: result.user.email,
       emailVerified: result.user.emailVerified,

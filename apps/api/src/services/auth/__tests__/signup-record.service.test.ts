@@ -153,6 +153,26 @@ describe('recordSignup', () => {
     expect(db.outbox[0]?.properties).toMatchObject({ locale: 'IT' });
   });
 
+  it('keeps the sign-up\'s country on the account while analytics delivery is on, and nothing else of the address', async () => {
+    const db = fakeDatabase();
+
+    const { appuser } = await recordSignup({ ...signupInput, country: 'PT' });
+
+    expect(appuser.signupCountry).toBe('PT');
+    expect(db.outbox[0]?.properties).not.toHaveProperty('country');
+  });
+
+  it('keeps no country while analytics delivery is off', async () => {
+    fakeDatabase();
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'off');
+    try {
+      const { appuser } = await recordSignup({ ...signupInput, country: 'PT' });
+      expect(appuser.signupCountry).toBeUndefined();
+    } finally {
+      vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    }
+  });
+
   it('records which app the person signed up in', async () => {
     const db = fakeDatabase();
 

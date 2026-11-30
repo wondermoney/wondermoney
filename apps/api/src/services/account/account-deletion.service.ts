@@ -32,6 +32,7 @@ interface Account {
   mobileNumberPrefix?: null | string;
   recordActive: boolean;
   signInDevicesBaselinedAt?: Date | null;
+  signupCountry?: null | string;
 }
 
 interface AccountDeletedEmailData {
@@ -144,6 +145,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     appuser.recordActive = false;
     appuser.lastName = 'User';
     appuser.signInDevicesBaselinedAt = null;
+    appuser.signupCountry = null;
 
     for (const membership of tenantMemberships) {
       membership.deletedAt = now;

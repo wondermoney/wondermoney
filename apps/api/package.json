@@ -121,6 +121,7 @@
     "jsvat-next": "^3.0.4",
     "kysely": "0.29.9",
     "lodash-es": "^4.17.23",
+    "mmdb-lib": "3.0.5",
     "multer": "^2.5.0",
     "nodemailer": "10.6.0",
     "pdf-to-img": "^7.0.1",

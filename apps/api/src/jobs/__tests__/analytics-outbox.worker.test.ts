@@ -20,9 +20,9 @@ function liveEnv() {
   return { ANALYTICS_OUTBOX_MODE: 'live', POSTHOG_API_KEY: 'test-key' } as NodeJS.ProcessEnv;
 }
 
-function makeHarness(options: { analyticsObjectedAt?: Date; row?: AnalyticsOutbox } = {}) {
+function makeHarness(options: { analyticsObjectedAt?: Date; row?: AnalyticsOutbox; signupCountry?: string } = {}) {
   const row = options.row ?? makeRow();
-  const appuser = { analyticsObjectedAt: options.analyticsObjectedAt, appuserKey: 42, externalUserId: EXTERNAL_USER_ID };
+  const appuser = { analyticsObjectedAt: options.analyticsObjectedAt, appuserKey: 42, externalUserId: EXTERNAL_USER_ID, signupCountry: options.signupCountry ?? null };
   const execute = vi.fn().mockResolvedValue([{ analyticsOutboxKey: row.analyticsOutboxKey }]);
   const tx = {
     find: vi.fn().mockResolvedValue([row]),
@@ -158,6 +158,35 @@ describe('analytics outbox worker', () => {
       }),
     ]);
     expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
+  });
+
+  it('sends the sign-up\'s country as a person property, never on the stored row', async () => {
+    const harness = makeHarness({ signupCountry: 'PT' });
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(harness.posthog.captureBatch).toHaveBeenCalledWith([
+      expect.objectContaining({ properties: expect.objectContaining({ $set: { country: 'PT' }, locale: 'EN' }) }),
+    ]);
+    expect(harness.row.properties).toEqual({ locale: 'EN', method: 'email' });
+  });
+
+  it('sets no country for an account without one', async () => {
+    const harness = makeHarness();
+
+    await deliverAnalyticsOutboxBatch({
+      em: harness.em as unknown as NonNullable<AnalyticsOutboxDeps>['em'],
+      env: liveEnv(),
+      logger: harness.logger,
+      posthogClient: harness.posthog,
+    });
+
+    expect(harness.posthog.captureBatch.mock.calls[0]?.[0]?.[0]?.properties).not.toHaveProperty('$set');
   });
 
   it('delivers an account_deleted although the account no longer answers to its id', async () => {

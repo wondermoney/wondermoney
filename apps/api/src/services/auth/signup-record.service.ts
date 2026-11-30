@@ -22,6 +22,8 @@ export type SignupRecordInput = Readonly<{
    * account on the instance is then its admin, and every later one is a regular account.
    */
   admin?: boolean | null;
+  /** The country the sign-up came from (`signup-country.ts`), kept only while analytics delivery is on. */
+  country?: null | string;
   email: string;
   externalUserId: string;
   firstName?: string;
@@ -83,6 +85,8 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
         lastName: input.lastName,
         receiveUpdates: false,
       });
+      // Only for analytics: without delivery there is nothing to send it with, so nothing is kept.
+      if (isAnalyticsOutboxEnabled() && input.country) appuser.signupCountry = input.country;
       const eventId = `${SIGNUP_EVENT_ID_PREFIX}${externalUserId}`;
       const properties = isAnalyticsOutboxEnabled()
         ? signupEventProperties(externalUserId, eventId, {
