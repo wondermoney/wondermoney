@@ -105,7 +105,7 @@ Para limitar o que cada agregado pode gastar no modelo por dia, define `AI_DAILY
 
 ### História financeira mensal
 
-O email da história financeira mensal sai no dia 1 de cada mês, às 09:00 de Lisboa, do worker que corre o agendador, para todas as pessoas que não o desligaram, sempre que há um fornecedor de email configurado. Fala do mês que acabou de terminar, e cada pessoa recebe-o no máximo uma vez por mês. As frases de abertura são texto simples construído a partir dos números do mês.
+O email da história financeira mensal sai no dia 1 de cada mês, às 09:00 de Lisboa, do worker que corre o agendador, sempre que há um fornecedor de email configurado, para todas as pessoas que não o desligaram e cujo agregado registou alguma transação nesse mês. Fala do mês que acabou de terminar, e cada pessoa recebe-o no máximo uma vez por mês. As frases de abertura são texto simples construído a partir dos números do mês.
 
 Para que o fornecedor de IA as reescreva, define `MONTHLY_STORY_AI_ENABLED=true` no worker. Os números do mês e os nomes das categorias de cada pessoa passam então a ser enviados ao modelo uma vez por mês; uma salvaguarda mantém as frases simples quando o modelo altera um número ou um nome. Está desligado por omissão, mesmo com um fornecedor configurado para as outras funcionalidades. Por cada pedido, o worker escreve no registo uma linha `Monthly story narrative` com os tokens usados e sem números, por isso a soma dessas linhas é o custo de cada envio. Quem ativar **Ocultar funcionalidades de IA** continua a receber as frases simples.
 

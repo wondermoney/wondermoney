@@ -5,8 +5,9 @@ import { DI } from '@app/database/di';
 import { BUDGET_EMAIL_MAX_AGE_SECONDS, MONTHLY_STORY_EMAIL_MAX_AGE_SECONDS, WEEKLY_EMAIL_MAX_AGE_SECONDS } from '@app/jobs/financial-emails.queue';
 import { Appuser, type SupportedLanguages } from '@entity/Appuser';
 import { isAiHidden } from '@service/ai/ai-availability';
-import type { LisbonWeeklyPeriod } from '@service/budget/aggregation-periods';
+import type { InstantRange, LisbonWeeklyPeriod } from '@service/budget/aggregation-periods';
 import type { AggregationSuppressedResult, BudgetAggregationResult, MonthlyStoryAggregationResult, MonthlyStoryFacts, MonthlyStoryInsufficientResult, WeeklyAggregationResult, WeeklyInsightFacts } from '@service/budget/aggregation-types';
+import { householdsWithActivity } from '@service/budget/monthly-story-activity';
 import { NARRATIVE_LANGUAGES, type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
 import { MonthlyStoryNarrativeService } from '@service/budget/monthly-story-narrative.service';
 import { computeMonthlyRecurringChanges } from '@service/budget/monthly-story-recurring-changes';
@@ -31,6 +32,8 @@ export class FinancialEmailUserWorkerService {
   /** Budget alerts as push (`services/push/budget-push.ts`); absent, the budget stream is email only. */
   private readonly budgetPush: BudgetPushNotifier | undefined;
   private readonly em: EntityManager;
+  /** The households that had activity in the story's month (`services/budget/monthly-story-activity.ts`). */
+  private readonly householdsWithActivity: (tenantKeys: readonly number[], range: InstantRange) => Promise<number[]>;
   private readonly narrative: MonthlyStoryNarrativeService;
   private readonly now: () => Date;
   private readonly orchestration: FinancialEmailOrchestrationService;
@@ -38,10 +41,11 @@ export class FinancialEmailUserWorkerService {
   private readonly rendering: FinancialEmailRenderingService;
   private readonly reservations: FinancialEmailReservationService;
 
-  constructor(deps: { aggregation?: TenantFinancialAggregationService; budgetPush?: BudgetPushNotifier; em?: EntityManager; narrative?: MonthlyStoryNarrativeService; now?: () => Date; orchestration?: FinancialEmailOrchestrationService; preferences?: EmailNotificationPreferenceService; rendering?: FinancialEmailRenderingService; reservations?: FinancialEmailReservationService } = {}) {
+  constructor(deps: { aggregation?: TenantFinancialAggregationService; budgetPush?: BudgetPushNotifier; em?: EntityManager; householdsWithActivity?: (tenantKeys: readonly number[], range: InstantRange) => Promise<number[]>; narrative?: MonthlyStoryNarrativeService; now?: () => Date; orchestration?: FinancialEmailOrchestrationService; preferences?: EmailNotificationPreferenceService; rendering?: FinancialEmailRenderingService; reservations?: FinancialEmailReservationService } = {}) {
     this.em = deps.em ?? DI.em;
     this.aggregation = deps.aggregation ?? new TenantFinancialAggregationService();
     this.budgetPush = deps.budgetPush;
+    this.householdsWithActivity = deps.householdsWithActivity ?? ((tenantKeys, range) => householdsWithActivity(this.em, tenantKeys, range));
     this.narrative = deps.narrative ?? new MonthlyStoryNarrativeService();
     this.preferences = deps.preferences ?? new EmailNotificationPreferenceService(this.em);
     this.rendering = deps.rendering ?? new FinancialEmailRenderingService();
@@ -98,7 +102,13 @@ export class FinancialEmailUserWorkerService {
 
     if (input.stream === 'monthlyStory') {
       const tenantResults = await Promise.all(tenantKeys.map((tenantKey) => this.aggregation.aggregateMonthlyStory({ appuserKey: input.appuserKey, scheduledFor: input.scheduledFor, tenantKey })));
-      const combined = combineMonthlyStoryResults(tenantResults);
+      // Only a household that did something in the story's month gets a story: an empty or idle one
+      // would only ever be told there is nothing to compare yet. Every result names the same month.
+      const subjectMonth = tenantResults[0]?.period.monthRange;
+      const active = new Set(subjectMonth ? await this.householdsWithActivity(tenantKeys, subjectMonth) : []);
+      const activeResults = tenantResults.filter((tenant) => active.has(tenant.tenantKey));
+      if (!activeResults.length) return result('suppressed', 'no_activity_this_month', { memberships: tenantKeys.length });
+      const combined = combineMonthlyStoryResults(activeResults);
       const fresh = await this.revalidate(input.appuserKey, 'monthlyStory', tenantKeys);
       if (!fresh) return result('suppressed', 'eligibility_changed');
 
