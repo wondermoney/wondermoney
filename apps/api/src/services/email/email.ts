@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   type InternalAlertEmailProps,
+  renderAccountDeletedEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderDataExportReadyEmail,
@@ -256,6 +257,40 @@ const SAFE_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
 
 export function sendAccountDeletedEmail(data: AccountDeletedData) {
   return sendInternalAlert({ appuserKey: data.appuserKey, deletedAt: data.deletedAt, kind: 'account_deleted', userEmail: data.userEmail });
+}
+
+/** What the confirmation of an account deletion needs: the facts captured inside the deletion, before it anonymised them. */
+export interface AccountDeletedConfirmationInput {
+  appuserKey: number;
+  /** When the deletion was saved; with the account's key, it names this deletion for the provider's idempotency key. */
+  deletedAt: Date;
+  emailAddress: string;
+  firstName?: string;
+  language: LANGUAGE;
+}
+
+/**
+ * Confirms to the person that their account was deleted, at the address it had. Account mail: no
+ * unsubscribe, and the support inbox as reply-to when there is one. The idempotency key is the
+ * deletion's own, so Resend sends a repeated call once.
+ */
+export async function sendAccountDeletedConfirmationEmail(input: AccountDeletedConfirmationInput): Promise<RenderedEmailOutcome> {
+  const inbox = supportInbox();
+  const rendered = await renderAccountDeletedEmail({
+    brandName: instanceName(),
+    ...(input.firstName ? { firstName: input.firstName } : {}),
+    language: copyLang(input.language),
+    replyEnabled: Boolean(inbox),
+  });
+  return sendRenderedEmail({
+    headers: {},
+    html: rendered.html,
+    idempotencyKey: `account-deleted/${input.appuserKey}/${input.deletedAt.toISOString()}`,
+    ...(inbox ? { replyTo: { email: inbox } } : {}),
+    subject: rendered.subject,
+    text: rendered.text,
+    to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
+  });
 }
 
 const displayName = (to: { email: string; name?: null | string }) => to.name?.trim() || to.email.split('@')[0] || undefined;

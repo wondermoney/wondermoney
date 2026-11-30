@@ -1,0 +1,109 @@
+# account-deleted: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your WonderMoney account has been deleted
+Preheader: As you asked. Here's what happens to your data.
+
+Hi Marta,
+
+
+YOUR ACCOUNT HAS BEEN DELETED
+
+We've deleted your WonderMoney account, as you asked. It can't be undone.
+
+Straight away, we deleted your sign-in details (email address, password, passkeys and two-factor authentication), removed your name, email address and phone number from your profile, disconnected your banks and turned off your notifications.
+
+If you owned a household, it closed with your account and its other members no longer have access. If you were part of someone else's household, the accounts and transactions you added stay with it, with no name or email address attached.
+
+In 30 days we erase the rest for good: everything in a household that closed (its accounts, transactions, budgets, goals and portfolios, and the files attached to them) and your anonymised account record, unless a household you were part of keeps it beside the transactions you added.
+
+Questions about your data? Reply to this email and we'll help.
+
+Thank you for using WonderMoney. You're welcome back any time: just create a new account.
+
+You're receiving this because your WonderMoney account was deleted. It's the last email we'll send you.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A tua conta da WonderMoney foi eliminada
+Preheader: Como pediste. Vê o que acontece aos teus dados.
+
+Olá Marta,
+
+
+A TUA CONTA FOI ELIMINADA
+
+Eliminámos a tua conta da WonderMoney, como pediste. Não é possível desfazer.
+
+De imediato, apagámos os teus dados de início de sessão (email, palavra-passe, chaves de acesso e autenticação de dois fatores), retirámos o teu nome, email e número de telefone do perfil, desligámos os teus bancos e desativámos as tuas notificações.
+
+Se eras o titular de um agregado, ele foi fechado com a tua conta e os outros membros deixaram de ter acesso. Se fazias parte do agregado de outra pessoa, as contas e as transações que adicionaste ficam lá, sem nome nem email associados.
+
+Daqui a 30 dias apagamos o resto de vez: tudo o que estava num agregado fechado (as contas, as transações, os orçamentos, os objetivos e as carteiras, e os ficheiros anexados) e o registo anonimizado da tua conta, exceto se um agregado de que fazias parte o mantiver junto das transações que adicionaste.
+
+Tens dúvidas sobre os teus dados? Responde a este email e ajudamos-te.
+
+Obrigado por teres usado a WonderMoney. Podes voltar quando quiseres: basta criares uma nova conta.
+
+Recebes este email porque a tua conta da WonderMoney foi eliminada. É o último email que te enviamos.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu cuenta de WonderMoney se ha eliminado
+Preheader: Como pediste. Esto es lo que pasa con tus datos.
+
+Hola Marta,
+
+
+TU CUENTA SE HA ELIMINADO
+
+Hemos eliminado tu cuenta de WonderMoney, como pediste. No se puede deshacer.
+
+De inmediato, borramos tus datos de inicio de sesión (correo electrónico, contraseña, llaves de acceso y autenticación en dos pasos), quitamos tu nombre, correo y número de teléfono del perfil, desconectamos tus bancos y desactivamos tus notificaciones.
+
+Si eras el titular de un hogar, se cerró con tu cuenta y sus otros miembros ya no tienen acceso. Si formabas parte del hogar de otra persona, las cuentas y las transacciones que añadiste se quedan en él, sin nombre ni correo asociados.
+
+Dentro de 30 días borramos el resto para siempre: todo lo que había en un hogar cerrado (sus cuentas, transacciones, presupuestos, objetivos y carteras, y los archivos adjuntos) y el registro anonimizado de tu cuenta, salvo que un hogar del que formabas parte lo conserve junto a las transacciones que añadiste.
+
+¿Tienes dudas sobre tus datos? Responde a este correo y te ayudamos.
+
+Gracias por usar WonderMoney. Puedes volver cuando quieras: solo tienes que crear una cuenta nueva.
+
+Recibes este correo porque tu cuenta de WonderMoney se ha eliminado. Es el último correo que te enviamos.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il tuo account WonderMoney è stato eliminato
+Preheader: Come hai chiesto. Ecco cosa succede ai tuoi dati.
+
+Ciao Marta,
+
+
+IL TUO ACCOUNT È STATO ELIMINATO
+
+Abbiamo eliminato il tuo account WonderMoney, come hai chiesto. Non si può annullare.
+
+Subito abbiamo cancellato i tuoi dati di accesso (indirizzo email, password, passkey e autenticazione a due fattori), tolto dal profilo il tuo nome, l'indirizzo email e il numero di telefono, scollegato le tue banche e disattivato le tue notifiche.
+
+Se eri il proprietario di una famiglia, è stata chiusa con il tuo account e gli altri membri non vi hanno più accesso. Se facevi parte della famiglia di un'altra persona, i conti e le transazioni che hai aggiunto restano lì, senza nome né indirizzo email.
+
+Tra 30 giorni cancelliamo il resto per sempre: tutto ciò che c'era in una famiglia chiusa (conti, transazioni, budget, obiettivi e portafogli, con i file allegati) e il record anonimizzato del tuo account, a meno che una famiglia di cui facevi parte non lo conservi accanto alle transazioni che hai aggiunto.
+
+Hai domande sui tuoi dati? Rispondi a questa email e ti aiutiamo.
+
+Grazie per aver usato WonderMoney. Puoi tornare quando vuoi: basta creare un nuovo account.
+
+Ricevi questa email perché il tuo account WonderMoney è stato eliminato. È l'ultima email che ti inviamo.
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal

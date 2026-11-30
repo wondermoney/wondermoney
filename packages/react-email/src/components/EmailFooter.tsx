@@ -9,7 +9,7 @@ import type { TransactionalEmailLanguage } from "../types";
  * sentence saying why the person got it (and, for a notification, what the unsubscribe turns off):
  *
  * - `account`: mail about the account itself (verification, password reset, welcome, data export,
- *   API token expiry, household invite). It is sent whatever the person's email preferences, so it
+ *   API token expiry, household invite, account deleted). It is sent whatever the person's email preferences, so it
  *   carries no unsubscribe link, and the API sends no `List-Unsubscribe` header with it.
  * - `notification`: optional mail with its own switch in the notification settings (budget alerts,
  *   weekly insights, monthly story, bank connection alerts, bank recovery, card reminders, the

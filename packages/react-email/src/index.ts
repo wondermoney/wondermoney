@@ -78,12 +78,18 @@ import type {
   WelcomeEmailProps,
 } from "./types.js";
 import { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
+import AccountDeletedEmail, {
+  getAccountDeletedPreheader,
+  getAccountDeletedSubject,
+} from "./templates/account-deleted.js";
+import type { AccountDeletedEmailProps } from "./types.js";
 
 export type { ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertEmailProps, BankSyncAlertKind, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 export { DEFAULT_BRAND_NAME, resolveBrandName } from "./components/Brand.js";
+export type { AccountDeletedEmailProps } from "./types.js";
 
 export interface RenderedEmail {
   subject: string;
@@ -308,4 +314,12 @@ export async function renderSecurityAlertEmail(
   const output = await renderElement(createElement(SecurityAlertEmail, props));
 
   return { subject: getSecurityAlertSubject(props), preheader: getSecurityAlertPreheader(props), ...output };
+}
+
+export async function renderAccountDeletedEmail(
+  props: AccountDeletedEmailProps,
+): Promise<RenderedEmail> {
+  const output = await renderElement(createElement(AccountDeletedEmail, props));
+
+  return { subject: getAccountDeletedSubject(props), preheader: getAccountDeletedPreheader(props), ...output };
 }

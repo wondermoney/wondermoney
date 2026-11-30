@@ -53,7 +53,7 @@ Run `pnpm run check` before calling a template change done.
   builds an email body itself.
 - Every template has a preview in `emails/` (English, plus a `-pt` one for each account email:
   verification, password reset, welcome, data export, API token expiry, household invite,
-  security alert);
+  security alert, account deleted);
   `pnpm run check` fails on a template without one, and renders every preview in en, pt, es
   and it.
 - `pnpm run check` also compares what each preview sends (subject, preheader and plain text, in
@@ -61,7 +61,8 @@ Run `pnpm run check` before calling a template change done.
   After an intended change, run `pnpm snapshots` and commit the result.
 - Every email ends with the shared `EmailFooter` (`src/components/EmailFooter.tsx`), of one of two
   kinds. An **account** email (verification, reset, welcome, data export, API token expiry,
-  household invite, security alert) says why it was sent and links the settings; it has no
+  household invite, security alert, account deleted) says why it was sent and links the settings
+  (except the account-deleted one: there is no account left); it has no
   unsubscribe, and the API sends no `List-Unsubscribe`. A **notification** (budget alerts, weekly insights, monthly
   story, bank connection alerts, bank recovery, card reminders, the activation nudge) adds an
   unsubscribe for its own kind only, named in the template's copy, beside the notification

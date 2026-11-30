@@ -16,20 +16,21 @@ const mocks = vi.hoisted(() => ({
   nativeDelete: vi.fn(),
   nativeUpdate: vi.fn(),
   persist: vi.fn(),
+  sendAccountDeletedConfirmationEmail: vi.fn(),
   sendAccountDeletedEmail: vi.fn(),
   transactional: vi.fn(),
 }));
 
 vi.mock('@app/database/di', () => ({ DI: { em: { find: mocks.find, findOne: mocks.findOne, flush: mocks.flush, getConnection: () => ({ execute: mocks.execute }), getReference: mocks.getReference, nativeDelete: mocks.nativeDelete, persist: mocks.persist, transactional: mocks.transactional } } }));
 vi.mock('@service/auth/better-auth', () => ({ deleteBetterAuthUser: mocks.deleteBetterAuthUser }));
-vi.mock('@utils/logger', () => ({ default: { error: mocks.loggerError, info: mocks.loggerInfo } }));
-vi.mock('@entity/Appuser', () => ({ Appuser: () => undefined }));
+vi.mock('@utils/logger', () => ({ default: { error: mocks.loggerError, info: mocks.loggerInfo, warn: vi.fn() } }));
+vi.mock('@entity/Appuser', async (importOriginal) => ({ ...(await importOriginal<object>()), Appuser: () => undefined }));
 vi.mock('@entity/AppuserTenant', async (importOriginal) => ({ ...(await importOriginal<object>()), AppuserTenant: () => undefined }));
 vi.mock('@entity/AssistantConsent', () => ({ AssistantConsent: () => undefined }));
 vi.mock('@entity/EmailNotificationPreference', () => ({ EmailNotificationPreference: () => undefined }));
 vi.mock('@entity/NordigenRequisition', () => ({ NordigenRequisition: () => undefined }));
 vi.mock('@entity/SentEmail', () => ({ SentEmail: () => undefined }));
-vi.mock('../../email/email', () => ({ sendAccountDeletedEmail: mocks.sendAccountDeletedEmail }));
+vi.mock('../../email/email', () => ({ sendAccountDeletedConfirmationEmail: mocks.sendAccountDeletedConfirmationEmail, sendAccountDeletedEmail: mocks.sendAccountDeletedEmail }));
 
 import { deleteWonderMoneyAccount } from '../account-deletion.service';
 
@@ -42,7 +43,8 @@ describe('deleteWonderMoneyAccount', () => {
     vi.clearAllMocks();
     sentEmailQueryWhere = undefined;
     mocks.findOne.mockResolvedValue(null);
-    mocks.execute.mockResolvedValue({ appuserKey: 7 });
+    mocks.execute.mockResolvedValue({ accountType: 'regular', deletedAt: null, emailAddress: 'real.user@example.com', firstName: 'Real', language: 'EN' });
+    mocks.sendAccountDeletedConfirmationEmail.mockResolvedValue({ providerMessageIds: ['provider-1'], type: 'accepted' });
     mocks.getConnection.mockReturnValue({ execute: mocks.execute });
     mocks.getTransactionContext.mockReturnValue(transactionContext);
     mocks.transactional.mockImplementation((cb: (em: typeof mocks) => unknown) => Promise.resolve(cb(mocks)));

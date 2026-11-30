@@ -368,3 +368,18 @@ export interface SecurityAlertEmailProps {
   /** Absolute link to the security settings in the account's locale. */
   securityUrl: string;
 }
+
+/**
+ * The account was deleted, as its owner asked. Sent once, to the address it had, after the deletion
+ * is saved. Account mail: always sent, no unsubscribe, and no settings link, as there is no account
+ * left to sign in to.
+ */
+export interface AccountDeletedEmailProps {
+  /** Instance name (the API's `INSTANCE_NAME`); defaults to WonderMoney. */
+  brandName?: string;
+  /** The first name the account had before the deletion replaced it. */
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** Whether replies reach a support inbox, so the email may offer help by reply. */
+  replyEnabled?: boolean;
+}
