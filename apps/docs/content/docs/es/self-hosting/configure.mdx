@@ -19,7 +19,7 @@ docker compose up -d
 | `POSTGRES_PASSWORD` | La contraseña de la base de datos Postgres incluida, que se fija cuando la base de datos se crea por primera vez |
 | `BETTER_AUTH_SECRET` | El secreto de inicio de sesión, que protege las sesiones |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Cifra las credenciales bancarias guardadas de cada usuario. No la cambies nunca una vez en uso, y guarda una copia aparte de las copias de seguridad de la base de datos: sin ella, una base de datos restaurada es ilegible |
-| `EMAIL_OPT_OUT_SIGNING_SECRET` | Firma los enlaces para darse de baja en los correos. El worker los crea y la API los comprueba, así que ambos necesitan el mismo valor |
+| `EMAIL_OPT_OUT_SIGNING_SECRET` | Firma y cifra los enlaces para darse de baja en los correos. El worker los crea y la API los comprueba, así que ambos necesitan el mismo valor. Si lo cambias, los enlaces ya enviados dejan de funcionar |
 | `ADMIN_API_KEY` | La clave de los endpoints de administración, enviada en la cabecera `x-api-key` (consulta [Estado de la sincronización bancaria](/es/docs/self-hosting/bank-sync-health)) |
 | `INTERNAL_SERVICE_API_KEY` | Una clave de servicio interna que la API exige al arrancar. Conserva el valor generado |
 

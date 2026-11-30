@@ -80,7 +80,44 @@ test("breadcrumbs keep no query string but paging, and no fragment", () => {
   });
 
   const console = { category: "console", message: "hello" };
-  assert.equal(scrubBreadcrumb(console), console);
+  assert.deepEqual(scrubBreadcrumb(console), console);
+});
+
+test("an invite token in an API path is replaced; the public lookup's fixed path is kept", () => {
+  const accept = scrubBreadcrumb({
+    category: "xhr",
+    data: { method: "POST", url: "https://api.example.test/v1/household/invites/abc123/accept" },
+  });
+  assert.equal(accept.data?.url, "https://api.example.test/v1/household/invites/[token]/accept");
+
+  const lookup = scrubBreadcrumb({
+    category: "fetch",
+    data: { method: "GET", url: "/v1/household/invites/validate?token=abc123" },
+  });
+  assert.equal(lookup.data?.url, "/v1/household/invites/validate");
+
+  // The routes that name an invite by its id keep it: there is no secret in them.
+  for (const url of ["/v1/household/invites/123", "/v1/household/invites/123/resend", "/v1/household/invites"]) {
+    assert.equal(scrubBreadcrumb({ category: "xhr", data: { method: "POST", url } }).data?.url, url);
+  }
+});
+
+test("a URL written into a console message or a logged string loses its token too", () => {
+  const logged = scrubBreadcrumb({
+    category: "console",
+    data: {
+      arguments: ["opened https://app.example.test/en/join?token=abc123#x and /en/unsubscribe?token=def456", 42],
+      logger: "console",
+    },
+    message: "opened https://app.example.test/en/join?token=abc123#x and /en/unsubscribe?token=def456 42",
+  });
+
+  assert.equal(logged.message, "opened https://app.example.test/en/join and /en/unsubscribe 42");
+  assert.deepEqual(logged.data?.arguments, ["opened https://app.example.test/en/join and /en/unsubscribe", 42]);
+  assert.equal(
+    scrubBreadcrumb({ category: "console", message: "50 / 100 done, see /en/settings?page=2" }).message,
+    "50 / 100 done, see /en/settings?page=2",
+  );
 });
 
 test("nothing is reported once crash reports are turned off, errors or traces", () => {

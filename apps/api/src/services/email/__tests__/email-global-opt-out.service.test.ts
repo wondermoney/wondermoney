@@ -3,11 +3,18 @@ import { createHmac } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EmailGlobalOptOutService, GLOBAL_EMAIL_OPT_OUT_CATEGORY, INVALID_EMAIL_OPT_OUT_TOKEN } from '../email-global-opt-out.service';
+import { EmailGlobalOptOutService, type EmailOptOutTokenCategory, GLOBAL_EMAIL_OPT_OUT_CATEGORY, INVALID_EMAIL_OPT_OUT_TOKEN } from '../email-global-opt-out.service';
 import { EmailCategory } from '../email-preferences';
 
 const secret = 'a-secure-test-secret-that-is-longer-than-32-characters';
 const now = new Date('2026-07-18T10:00:00.000Z');
+const ALL_TOKEN_CATEGORIES: readonly EmailOptOutTokenCategory[] = [...Object.values(EmailCategory), GLOBAL_EMAIL_OPT_OUT_CATEGORY];
+
+/** A category link as emails carried it before tokens were sealed: a readable payload and its signature. */
+function signedCategoryToken(payload: Record<string, unknown>, signingSecret = secret): string {
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  return `${encoded}.${createHmac('sha256', signingSecret).update(encoded).digest('base64url')}`;
+}
 
 describe('EmailGlobalOptOutService', () => {
   const execute = vi.fn();
@@ -61,15 +68,15 @@ describe('EmailGlobalOptOutService', () => {
     expect(execute).toHaveBeenCalledOnce();
   });
 
-  describe('v2 category tokens', () => {
+  describe('category tokens', () => {
     it('round-trips a category token carrying its category', () => {
       const token = service.generateCategoryToken(42, EmailCategory.GROWTH, 60);
-      expect(service.validateToken(token)).toEqual({ cat: EmailCategory.GROWTH, exp: Math.floor(now.getTime() / 1000) + 60, sub: 42, v: 2 });
+      expect(service.validateToken(token)).toEqual({ cat: EmailCategory.GROWTH, exp: Math.floor(now.getTime() / 1000) + 60, sub: 42, v: 3 });
     });
 
     it('round-trips the global sentinel category', () => {
       const token = service.generateCategoryToken(42, GLOBAL_EMAIL_OPT_OUT_CATEGORY, 60);
-      expect(service.validateToken(token)).toEqual({ cat: 'all', exp: Math.floor(now.getTime() / 1000) + 60, sub: 42, v: 2 });
+      expect(service.validateToken(token)).toEqual({ cat: 'all', exp: Math.floor(now.getTime() / 1000) + 60, sub: 42, v: 3 });
     });
 
     it('rejects an unknown category at generation time', () => {
@@ -112,6 +119,84 @@ describe('EmailGlobalOptOutService', () => {
     it('still routes a v1 legacy token through applyOptOut to the unchanged budget+weekly behavior', async () => {
       await service.applyOptOut(service.generateToken(42));
       expect(execute.mock.calls[1]?.[0]).toContain('"budget_alerts_enabled" = false, "weekly_insights_enabled" = false');
+    });
+  });
+
+  describe('a new link reveals nothing when decoded', () => {
+    const appuserKey = 987_654_321;
+
+    it('decodes to neither the account, the kind of email nor the expiry', () => {
+      for (const category of ALL_TOKEN_CATEGORIES) {
+        const token = service.generateCategoryToken(appuserKey, category);
+        const decoded = Buffer.from(token, 'base64url').toString('latin1');
+        for (const revealing of [String(appuserKey), String(Math.floor(now.getTime() / 1000) + 2_592_000), `"${category}"`, '"sub"', '"cat"', '"exp"']) {
+          expect(decoded).not.toContain(revealing);
+          expect(token).not.toContain(revealing);
+        }
+      }
+    });
+
+    it('has one length whatever the account and the kind, and differs every time it is minted', () => {
+      // The largest claims an email can carry: every kind, the largest account key, the 30-day
+      // default (the longest any email uses). A kind whose name outgrows the fixed plaintext fails
+      // here rather than at send time.
+      const tokens = [
+        service.generateCategoryToken(1, EmailCategory.GROWTH, 60),
+        ...ALL_TOKEN_CATEGORIES.map((category) => service.generateCategoryToken(Number.MAX_SAFE_INTEGER, category)),
+      ];
+      expect(new Set(tokens.map((token) => token.length)).size).toBe(1);
+      expect(service.generateCategoryToken(42, EmailCategory.GROWTH)).not.toBe(service.generateCategoryToken(42, EmailCategory.GROWTH));
+    });
+
+    it('is URL-safe as it is, one segment of base64url', () => {
+      expect(service.generateCategoryToken(appuserKey, EmailCategory.GROWTH)).toMatch(/^[\w-]+$/u);
+    });
+
+    it('is refused when any character is changed, added or removed', () => {
+      const token = service.generateCategoryToken(42, EmailCategory.BUDGET_ALERTS);
+      const flip = (index: number) => `${token.slice(0, index)}${token[index] === 'A' ? 'B' : 'A'}${token.slice(index + 1)}`;
+      for (const index of [0, 1, 20, token.length - 2, token.length - 1]) {
+        expect(() => service.validateToken(flip(index))).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+      }
+      for (const altered of [`${token}A`, `${token}x`, `${token}AAAA`, token.slice(0, -1), token.slice(0, -4), token.slice(1), `${token}.sig`]) {
+        expect(() => service.validateToken(altered)).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+      }
+    });
+
+    it('is refused by a server with another secret', () => {
+      const token = new EmailGlobalOptOutService({ now: () => now, secret: `${secret}-other` }).generateCategoryToken(42, EmailCategory.GROWTH);
+      expect(() => service.validateToken(token)).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+    });
+
+    it('expires like any other link', () => {
+      const token = service.generateCategoryToken(42, EmailCategory.GROWTH, 60);
+      const later = new EmailGlobalOptOutService({ now: () => new Date(now.getTime() + 61_000), secret });
+      expect(() => later.validateToken(token)).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+    });
+  });
+
+  describe('a readable category link sent before tokens were sealed', () => {
+    const exp = Math.floor(now.getTime() / 1000) + 60;
+
+    it('still names and turns off its own kind until it expires', async () => {
+      const token = signedCategoryToken({ cat: EmailCategory.GROWTH, exp, sub: 42, v: 2 });
+
+      expect(service.validateToken(token)).toEqual({ cat: EmailCategory.GROWTH, exp, sub: 42, v: 2 });
+      expect(service.describeToken(token)).toEqual({ categories: [EmailCategory.GROWTH], scope: 'categories' });
+      await service.applyOptOut(token);
+      expect(execute.mock.calls[1]?.[0]).toContain('"growth_emails_enabled"');
+
+      const later = new EmailGlobalOptOutService({ now: () => new Date(now.getTime() + 61_000), secret });
+      expect(() => later.validateToken(token)).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+    });
+
+    it('still turns off every optional email for the account-wide link', () => {
+      expect(service.describeToken(signedCategoryToken({ cat: GLOBAL_EMAIL_OPT_OUT_CATEGORY, exp, sub: 42, v: 2 }))).toEqual({ scope: 'all' });
+    });
+
+    it('is refused when signed with another secret, or when it claims the sealed version', () => {
+      expect(() => service.validateToken(signedCategoryToken({ cat: EmailCategory.GROWTH, exp, sub: 42, v: 2 }, `${secret}-other`))).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
+      expect(() => service.validateToken(signedCategoryToken({ cat: EmailCategory.GROWTH, exp, sub: 42, v: 3 }))).toThrow(INVALID_EMAIL_OPT_OUT_TOKEN);
     });
   });
 

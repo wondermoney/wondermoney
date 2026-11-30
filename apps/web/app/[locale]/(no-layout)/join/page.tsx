@@ -1,14 +1,9 @@
-import { getTranslations } from "next-intl/server";
-
-import { JoinInviteConfirm } from "@/components/auth/JoinInviteConfirm";
-import { ReCaptchaProvider } from "@/components/auth/ReCaptchaProvider";
-import SignupForm from "@/components/auth/SignupForm";
+import {
+  JoinInviteFlow,
+  JoinInviteInvalid,
+} from "@/components/auth/JoinInviteFlow";
 import Logo from "@/components/layout/Logo";
-import { Link } from "@/components/ui/Link";
-import { Text } from "@/components/ui/Typography";
-import { validateInvite } from "@/lib/api/household/validateInvite";
 import { getServerSession } from "@/lib/auth/server-auth";
-import { signInToAcceptHref } from "@/lib/household/join-links";
 import { getInstanceName } from "@/lib/instance-name.server";
 
 function JoinShell({ children }: { children: React.ReactNode }) {
@@ -22,95 +17,43 @@ function JoinShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-const linkClassName =
-  "text-primary font-semibold underline underline-offset-2 hover:decoration-2";
-
+/**
+ * Where a household invite email lands (`/{locale}/join?token=…`). The server render does not
+ * read the invite: the invitee's browser does (`JoinInviteFlow`), so the API's per-address limit
+ * on the public invite lookup is each invitee's own rather than the web server's one budget.
+ */
 export default async function JoinPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ token?: string }>;
+  searchParams: Promise<{ token?: string | string[] }>;
 }) {
-  const t = await getTranslations("household");
   const { locale } = await params;
-  const { token } = await searchParams;
-  const instanceName = await getInstanceName();
-
-  const [session, invite] = await Promise.all([
+  const { token: rawToken } = await searchParams;
+  const token = typeof rawToken === "string" ? rawToken.trim() : "";
+  const [instanceName, session] = await Promise.all([
+    getInstanceName(),
     getServerSession(),
-    token ? validateInvite(token) : Promise.resolve(null),
   ]);
 
-  // Unknown / used / expired / revoked token.
-  if (!token || !invite) {
+  if (!token) {
     return (
       <JoinShell>
-        <h1 className="text-foreground mt-8 text-2xl leading-9 font-bold tracking-tight">
-          {t("join.invalidTitle")}
-        </h1>
-        <Text variant="mutedText" className="mt-2 text-sm leading-6">
-          {t("join.invalidBody")}
-        </Text>
-        <Link
-          href={session ? "/" : "/auth/login"}
-          className={`${linkClassName} mt-6 inline-block text-sm`}
-        >
-          {t("join.backToApp", { instanceName })}
-        </Link>
+        <JoinInviteInvalid instanceName={instanceName} signedIn={session !== null} />
       </JoinShell>
     );
   }
 
-  // Signed in: an existing account joins only by confirming here.
-  if (session) {
-    const email = session.user.email;
-    return (
-      <JoinShell>
-        <JoinInviteConfirm
-          token={token}
-          locale={locale}
-          instanceName={instanceName}
-          invitedEmail={invite.email}
-          signedInEmail={typeof email === "string" ? email : null}
-          householdName={invite.householdName}
-          inviterName={invite.inviterName}
-          role={invite.role}
-        />
-      </JoinShell>
-    );
-  }
-
-  const greeting = invite.inviterName
-    ? t("join.greetingNamed", { instanceName, name: invite.inviterName })
-    : t("join.greetingGeneric", { instanceName });
-
+  const email = session?.user.email;
   return (
     <JoinShell>
-      <h1 className="text-foreground mt-8 text-2xl leading-9 font-bold tracking-tight">
-        {greeting}
-      </h1>
-      <Text variant="mutedText" className="mt-2 text-sm leading-6">
-        {t("join.subtitle")}
-      </Text>
-      <Text variant="mutedText" className="mt-1 text-xs leading-6">
-        {t("join.emailLockedHint", { email: invite.email })}
-      </Text>
-      <Text variant="mutedText" className="mt-1 text-sm leading-6">
-        {t.rich("join.signInToAccept", {
-          link: (chunks) => (
-            <Link
-              href={signInToAcceptHref(locale, token)}
-              className={linkClassName}
-            >
-              {chunks}
-            </Link>
-          ),
-        })}
-      </Text>
-      <ReCaptchaProvider>
-        <SignupForm inviteToken={token} lockedEmail={invite.email} />
-      </ReCaptchaProvider>
+      <JoinInviteFlow
+        token={token}
+        locale={locale}
+        instanceName={instanceName}
+        session={session ? { email: typeof email === "string" ? email : null } : null}
+      />
     </JoinShell>
   );
 }

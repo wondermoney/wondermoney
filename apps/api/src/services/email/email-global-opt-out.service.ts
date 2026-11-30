@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 
@@ -30,8 +30,25 @@ const CATEGORY_COLUMN: Record<EmailCategory, string> = {
  * (`DEFAULT_TTL_SECONDS`, 30 days after it was sent). No email issues one any more.
  */
 const LEGACY_TOKEN_VERSION = 1;
-/** v2: carries an explicit category (or the sentinel 'all' for a full account opt-out). */
-const TOKEN_VERSION = 2;
+/**
+ * v2: carries an explicit category (or the sentinel 'all' for a full account opt-out), as readable
+ * base64url JSON with an HMAC (`payload.signature`). Emails no longer issue it; a link already sent
+ * keeps working until it expires, like v1.
+ */
+const SIGNED_TOKEN_VERSION = 2;
+/**
+ * v3: the v2 claims, sealed. The link sits in a web address (browser history, the unsubscribe
+ * page), so it shows nothing when decoded: not the account, nor the kind of email, nor the expiry.
+ * One base64url segment, `version (1 byte) | IV (12) | AES-256-GCM ciphertext | tag (16)`, with
+ * the version byte as additional data. The plaintext is the JSON claims padded with spaces to a
+ * fixed length, so every link has the same length. Stateless: the key is derived (HKDF) from
+ * `EMAIL_OPT_OUT_SIGNING_SECRET`, so no table and no new setting.
+ */
+const SEALED_TOKEN_VERSION = 3;
+const SEALED_IV_BYTES = 12;
+const SEALED_TAG_BYTES = 16;
+const SEALED_PLAINTEXT_BYTES = 80;
+const SEALED_KEY_INFO = 'wondermoney/email-opt-out-token/v3';
 const DEFAULT_TTL_SECONDS = 60 * 60 * 24 * 30;
 export const INVALID_EMAIL_OPT_OUT_TOKEN = 'INVALID_EMAIL_OPT_OUT_TOKEN';
 
@@ -58,10 +75,16 @@ export type EmailOptOutScope =
 /** The two kinds a legacy (v1) token turns off. */
 const LEGACY_TOKEN_CATEGORIES: readonly EmailCategory[] = [EmailCategory.BUDGET_ALERTS, EmailCategory.WEEKLY_INSIGHTS];
 
-/** A v1 payload never carries `cat`; a v2 payload always does (validated in `validateToken`). */
+/** A v1 payload never carries `cat`; a v2 or v3 payload always does (validated in `validateToken`). */
 type TokenPayload =
-  | { cat: EmailOptOutTokenCategory; exp: number; sub: number; v: typeof TOKEN_VERSION }
+  | { cat: EmailOptOutTokenCategory; exp: number; sub: number; v: typeof SEALED_TOKEN_VERSION | typeof SIGNED_TOKEN_VERSION }
   | { exp: number; sub: number; v: typeof LEGACY_TOKEN_VERSION };
+
+/** Claims as read from a token, before they are checked. */
+interface RawClaims { cat?: unknown; exp?: unknown; sub?: unknown; v?: unknown }
+
+/** Sealing keys by secret, each derived once per process (`sealingKey`). */
+const sealingKeys = new Map<string, Buffer>();
 
 export class EmailGlobalOptOutService {
   private readonly injectedEm?: EntityManager;
@@ -86,8 +109,8 @@ export class EmailGlobalOptOutService {
   /**
    * Applies whatever the validated token authorizes:
    * - v1 (legacy, no `cat`): unchanged behavior — disables budget+weekly.
-   * - v2 with `cat === 'all'`: sets the account-wide `marketingOptOut`.
-   * - v2 with a specific category: disables only that category's flag.
+   * - v2 or v3 with `cat === 'all'`: sets the account-wide `marketingOptOut`.
+   * - v2 or v3 with a specific category: disables only that category's flag.
    */
   async applyOptOut(token: string): Promise<void> {
     const payload = this.validateToken(token);
@@ -104,11 +127,10 @@ export class EmailGlobalOptOutService {
     return { categories: [payload.cat], scope: 'categories' };
   }
 
-  /** New category-scoped (or account-wide, via `cat: 'all'`) unsubscribe token. */
+  /** New category-scoped (or account-wide, via `cat: 'all'`) unsubscribe token: sealed (v3), so it reads as nothing. */
   generateCategoryToken(appuserKey: number, category: EmailOptOutTokenCategory, ttlSeconds = DEFAULT_TTL_SECONDS): string {
     if (!TOKEN_CATEGORY_VALUES.has(category)) throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
-    const payload: TokenPayload = { cat: category, ...this.claim(appuserKey, ttlSeconds), v: TOKEN_VERSION };
-    return this.sealToken(payload);
+    return this.seal({ cat: category, ...this.claim(appuserKey, ttlSeconds) });
   }
 
   /**
@@ -117,27 +139,25 @@ export class EmailGlobalOptOutService {
    */
   generateToken(appuserKey: number, ttlSeconds = DEFAULT_TTL_SECONDS): string {
     const payload: TokenPayload = { ...this.claim(appuserKey, ttlSeconds), v: LEGACY_TOKEN_VERSION };
-    return this.sealToken(payload);
+    return this.signToken(payload);
   }
 
+  /**
+   * The claims of a sealed (v3) token, or of a signed (v1, v2) one sent before tokens were sealed.
+   * Any token that is altered, sealed or signed under another secret, or expired is refused alike.
+   */
   validateToken(token: string): TokenPayload {
-    const [encodedPayload, signature, extra] = token.split('.');
-    if (!encodedPayload || !signature || extra) throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
-    const expected = Buffer.from(this.sign(encodedPayload), 'base64url');
-    const actual = Buffer.from(signature, 'base64url');
-    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
-
+    const claims = token.includes('.') ? this.openSigned(token) : this.openSealed(token);
     try {
-      const payload = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as { cat?: unknown; exp?: unknown; sub?: unknown; v?: unknown };
       const nowSeconds = Math.floor(this.now().getTime() / 1000);
-      const { cat, exp, sub, v } = payload;
-      if (v !== LEGACY_TOKEN_VERSION && v !== TOKEN_VERSION) throw new Error('invalid');
+      const { cat, exp, sub, v } = claims;
       if (!Number.isSafeInteger(sub) || typeof sub !== 'number' || sub < 1) throw new Error('invalid');
       if (!Number.isSafeInteger(exp) || typeof exp !== 'number' || exp <= nowSeconds) throw new Error('invalid');
       if (v === LEGACY_TOKEN_VERSION) {
         if (cat !== undefined) throw new Error('invalid');
         return { exp, sub, v };
       }
+      if (v !== SIGNED_TOKEN_VERSION && v !== SEALED_TOKEN_VERSION) throw new Error('invalid');
       if (typeof cat !== 'string' || !isTokenCategory(cat)) throw new Error('invalid');
       return { cat, exp, sub, v };
     } catch {
@@ -208,16 +228,84 @@ export class EmailGlobalOptOutService {
     return Boolean(lockedResult as undefined | { appuserKey: number });
   }
 
-  private sealToken(payload: TokenPayload): string {
-    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
-    return `${encodedPayload}.${this.sign(encodedPayload)}`;
+  /** A v3 token's claims, or a refusal when it was altered or sealed under another secret. */
+  private openSealed(token: string): RawClaims {
+    const key = sealingKey(this.signingSecret());
+    const sealed = Buffer.from(token, 'base64url');
+    // Only the canonical spelling: base64url decoding ignores a stray trailing character.
+    const expectedBytes = 1 + SEALED_IV_BYTES + SEALED_PLAINTEXT_BYTES + SEALED_TAG_BYTES;
+    if (sealed.length !== expectedBytes || sealed.toString('base64url') !== token || sealed[0] !== SEALED_TOKEN_VERSION) {
+      throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
+    }
+    try {
+      const iv = sealed.subarray(1, 1 + SEALED_IV_BYTES);
+      const tag = sealed.subarray(sealed.length - SEALED_TAG_BYTES);
+      const decipher = createDecipheriv('aes-256-gcm', key, iv, { authTagLength: SEALED_TAG_BYTES });
+      decipher.setAAD(sealed.subarray(0, 1));
+      decipher.setAuthTag(tag);
+      const plaintext = Buffer.concat([decipher.update(sealed.subarray(1 + SEALED_IV_BYTES, sealed.length - SEALED_TAG_BYTES)), decipher.final()]);
+      const claims = JSON.parse(plaintext.toString('utf8')) as RawClaims;
+      return { cat: claims.cat, exp: claims.exp, sub: claims.sub, v: SEALED_TOKEN_VERSION };
+    } catch {
+      throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
+    }
+  }
+
+  /** A v1 or v2 token's claims, or a refusal when its signature does not match. */
+  private openSigned(token: string): RawClaims {
+    const [encodedPayload, signature, extra] = token.split('.');
+    if (!encodedPayload || !signature || extra !== undefined) throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
+    const expected = Buffer.from(this.sign(encodedPayload), 'base64url');
+    const actual = Buffer.from(signature, 'base64url');
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
+    try {
+      const claims = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as RawClaims;
+      // A signed token is v1 or v2 only: v3 exists only sealed.
+      if (claims.v !== LEGACY_TOKEN_VERSION && claims.v !== SIGNED_TOKEN_VERSION) throw new Error('invalid');
+      return claims;
+    } catch {
+      throw new BadRequestError(INVALID_EMAIL_OPT_OUT_TOKEN);
+    }
+  }
+
+  private seal(claims: { cat: EmailOptOutTokenCategory; exp: number; sub: number }): string {
+    const json = Buffer.from(JSON.stringify(claims), 'utf8');
+    if (json.length > SEALED_PLAINTEXT_BYTES) throw new InternalServerError('EMAIL_OPT_OUT_TOKEN_TOO_LONG');
+    const plaintext = Buffer.alloc(SEALED_PLAINTEXT_BYTES, ' ');
+    json.copy(plaintext);
+    const version = Buffer.from([SEALED_TOKEN_VERSION]);
+    const iv = randomBytes(SEALED_IV_BYTES);
+    const cipher = createCipheriv('aes-256-gcm', sealingKey(this.signingSecret()), iv, { authTagLength: SEALED_TAG_BYTES });
+    cipher.setAAD(version);
+    const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    return Buffer.concat([version, iv, ciphertext, cipher.getAuthTag()]).toString('base64url');
   }
 
   private sign(value: string): string {
+    return createHmac('sha256', this.signingSecret()).update(value).digest('base64url');
+  }
+
+  private signingSecret(): string {
     const secret = this.secret ?? process.env['EMAIL_OPT_OUT_SIGNING_SECRET'];
     if (!secret || secret.length < 32) throw new InternalServerError('EMAIL_OPT_OUT_SIGNING_SECRET_NOT_CONFIGURED');
-    return createHmac('sha256', secret).update(value).digest('base64url');
+    return secret;
   }
+
+  /** v1 tokens only, which tests still mint to prove an old link works. */
+  private signToken(payload: TokenPayload): string {
+    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    return `${encodedPayload}.${this.sign(encodedPayload)}`;
+  }
+}
+
+/** The AES-256-GCM key v3 tokens are sealed with, derived from the signing secret. */
+function sealingKey(secret: string): Buffer {
+  let key = sealingKeys.get(secret);
+  if (!key) {
+    key = Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), SEALED_KEY_INFO, 32));
+    sealingKeys.set(secret, key);
+  }
+  return key;
 }
 
 export const emailGlobalOptOutService = new EmailGlobalOptOutService();

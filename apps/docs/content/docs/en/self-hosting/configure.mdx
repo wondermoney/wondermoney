@@ -19,7 +19,7 @@ docker compose up -d
 | `POSTGRES_PASSWORD` | The password of the bundled Postgres database, set when the database is first created |
 | `BETTER_AUTH_SECRET` | The sign-in secret, which protects sessions |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Encrypts each user's stored bank credentials. Never change it once in use, and keep a copy apart from your database backups: a restored database is unreadable without it |
-| `EMAIL_OPT_OUT_SIGNING_SECRET` | Signs the unsubscribe links in emails. The worker creates them and the API checks them, so both need the same value |
+| `EMAIL_OPT_OUT_SIGNING_SECRET` | Signs and encrypts the unsubscribe links in emails. The worker creates them and the API checks them, so both need the same value. Changing it voids the links already sent |
 | `ADMIN_API_KEY` | The key for the admin endpoints, sent in the `x-api-key` header (see [Bank sync health](/en/docs/self-hosting/bank-sync-health#from-a-script)) |
 | `INTERNAL_SERVICE_API_KEY` | An internal service key the API requires at start-up. Keep the generated value |
 

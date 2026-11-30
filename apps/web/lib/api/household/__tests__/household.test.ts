@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { afterEach, test } from "vitest";
+import { test } from "vitest";
 
 import { householdQueryKeys } from "../queryKeys";
 import type {
@@ -298,38 +298,38 @@ test("removeHouseholdMember DELETEs the member; onSuccess invalidates all querie
   assert.deepEqual(cache.invalidated, [undefined]);
 });
 
-const originalFetch = globalThis.fetch;
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-});
+const inviteView = {
+  email: "member@x.com",
+  expiresAt: "2026-08-09T00:00:00.000Z",
+  householdName: "The Silvas",
+  inviterName: "Di",
+  role: "viewer",
+};
 
-test("validateInvite returns the parsed body on a 200", async () => {
-  const view = {
-    email: "member@x.com",
-    expiresAt: "2026-08-09T00:00:00.000Z",
-    householdName: "The Silvas",
-    inviterName: "Di",
-    role: "viewer",
+const reader = (answer: () => Promise<{ data: unknown }>) => {
+  const urls: string[] = [];
+  return {
+    client: { get: (url: string) => (urls.push(url), answer()) },
+    urls,
   };
-  globalThis.fetch = (async () => ({
-    ok: true,
-    json: async () => view,
-  })) as unknown as typeof fetch;
+};
 
-  assert.deepEqual(await validateInvite("tok"), view);
+const failingWith = (status?: number) => () =>
+  Promise.reject(Object.assign(new Error("request failed"), status ? { response: { status } } : {}));
+
+test("validateInvite reads the invite through the public lookup, keyed only by its token", async () => {
+  const { client, urls } = reader(() => Promise.resolve({ data: inviteView }));
+
+  assert.deepEqual(await validateInvite("tok/+=", client), { invite: inviteView, status: "valid" });
+  assert.deepEqual(urls, ["/v1/household/invites/validate?token=tok%2F%2B%3D"]);
 });
 
-test("validateInvite returns null on a non-ok response", async () => {
-  globalThis.fetch = (async () => ({
-    ok: false,
-    json: async () => ({}),
-  })) as unknown as typeof fetch;
-  assert.equal(await validateInvite("bad"), null);
+test("validateInvite calls an invite the API refuses invalid", async () => {
+  assert.deepEqual(await validateInvite("bad", reader(failingWith(400)).client), { status: "invalid" });
 });
 
-test("validateInvite returns null when fetch throws", async () => {
-  globalThis.fetch = (async () => {
-    throw new Error("network");
-  }) as unknown as typeof fetch;
-  assert.equal(await validateInvite("tok"), null);
+test("validateInvite calls a rate limit, an outage or an odd answer unavailable, not invalid", async () => {
+  for (const answer of [failingWith(429), failingWith(503), failingWith(), () => Promise.resolve({ data: "<html>" })]) {
+    assert.deepEqual(await validateInvite("tok", reader(answer).client), { status: "unavailable" });
+  }
 });
