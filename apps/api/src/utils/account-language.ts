@@ -17,6 +17,14 @@ const LOCALE_BY_LANGUAGE: Readonly<Partial<Record<string, AccountLocale>>> = {
 /** The `Intl` locale that formats dates and money beside copy in a locale. */
 export const INTL_LOCALE: Readonly<Record<AccountLocale, string>> = { en: 'en-GB', es: 'es-ES', it: 'it-IT', pt: 'pt-PT' };
 
+/**
+ * An amount as the emails write it: the account's currency in the copy's `Intl` locale
+ * (`1820,00 €` in pt-PT, `US$1,820.00` in en-GB). `value` is a decimal string.
+ */
+export function formatEmailMoney(value: string, currencyCode: string, locale: string): string {
+  return new Intl.NumberFormat(locale, { currency: currencyCode, currencyDisplay: 'symbol', style: 'currency' }).format(value as unknown as number);
+}
+
 /** The web locale of an account (`ES` → `es`). Anything unknown reads as English. */
 export function accountLocale(language: AccountLanguage): AccountLocale {
   return LOCALE_BY_LANGUAGE[language] ?? 'en';

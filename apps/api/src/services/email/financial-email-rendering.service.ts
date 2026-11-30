@@ -9,7 +9,7 @@ import type { RenderedEmailInput, RenderedEmailOutcome } from '@service/email/em
 import { EmailGlobalOptOutService } from '@service/email/email-global-opt-out.service';
 import { EmailCategory } from '@service/email/email-preferences';
 import { notificationUnsubscribe, type NotificationUnsubscribe } from '@service/email/notification-unsubscribe';
-import { accountLocale, copyLocale, INTL_LOCALE } from '@utils/account-language';
+import { accountLocale, copyLocale, formatEmailMoney, INTL_LOCALE } from '@utils/account-language';
 import { FRONTEND_URL, privacyPolicyUrl } from '@utils/constants';
 
 export interface FinancialRendererDeps {
@@ -195,8 +195,8 @@ export class FinancialEmailRenderingService {
   }
 }
 
-function formatMoney(value: string, currencyCode: string, locale = 'pt-PT') {
-  return new Intl.NumberFormat(locale, { currency: currencyCode, currencyDisplay: 'symbol', style: 'currency' }).format(value as unknown as number);
+function formatMoney(value: string, currencyCode: string, locale: string) {
+  return formatEmailMoney(value, currencyCode, locale);
 }
 
 function formatMonthYear(month: number | undefined, year: number | undefined, locale = 'pt-PT') {

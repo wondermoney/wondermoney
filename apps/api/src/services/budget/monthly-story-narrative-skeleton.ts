@@ -1,6 +1,7 @@
 import Big from 'big.js';
 
 import type { MonthlyStoryFacts } from '@service/budget/aggregation-types';
+import { formatEmailMoney, INTL_LOCALE } from '@utils/account-language';
 
 export interface NetWorthDriverInput {
   baseline: null | string;
@@ -99,8 +100,8 @@ const COPY: Record<
     netWorthUp: (delta) => `O teu património aumentou ${delta} este mês.`,
     savingsRateDown: (baseline, subject) => `A tua taxa de poupança desceu de ${baseline}% para ${subject}%.`,
     savingsRateUp: (baseline, subject) => `A tua taxa de poupança subiu de ${baseline}% para ${subject}%.`,
-    spendingCheaper: (monthLabel, delta, subjectTotal) => `${monthLabel} foi ${delta} mais barato do que o habitual — gastaste ${subjectTotal} no total.`,
-    spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `${monthLabel} foi ${delta} mais caro do que o habitual — gastaste ${subjectTotal} no total.`,
+    spendingCheaper: (monthLabel, delta, subjectTotal) => `Em ${monthLabel} gastaste menos ${delta} do que o habitual: ${subjectTotal} no total.`,
+    spendingMoreExpensive: (monthLabel, delta, subjectTotal) => `Em ${monthLabel} gastaste mais ${delta} do que o habitual: ${subjectTotal} no total.`,
   },
 };
 
@@ -119,8 +120,10 @@ const COPY: Record<
  * relatively small net-worth wobble does not automatically drown out a small but
  * proportionally large category swing.
  */
-export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWorthDriverInput | null, monthLabel: string, language: NarrativeLanguage): { sentences: string[] } {
+export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWorthDriverInput | null, monthLabel: string, language: NarrativeLanguage, currencyCode: string): { sentences: string[] } {
   const copy = COPY[language];
+  // Amounts as the email's figures show them: the account's currency, in the copy's locale.
+  const money = (value: Big) => formatEmailMoney(value.toFixed(2), currencyCode, INTL_LOCALE[language]);
   const drivers: ScoredDriver[] = [];
 
   const spendingDeltaPercent = pctDeviation(facts.spendingBaseline, facts.spendingSubject);
@@ -130,8 +133,8 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
     drivers.push({
       score: Math.abs(spendingDeltaPercent),
       sentence: isIncrease
-        ? copy.spendingMoreExpensive(monthLabel, formatEur(delta), formatEur(new Big(facts.spendingSubject)))
-        : copy.spendingCheaper(monthLabel, formatEur(delta), formatEur(new Big(facts.spendingSubject))),
+        ? copy.spendingMoreExpensive(monthLabel, money(delta), money(new Big(facts.spendingSubject)))
+        : copy.spendingCheaper(monthLabel, money(delta), money(new Big(facts.spendingSubject))),
     });
   }
 
@@ -141,7 +144,7 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
     const delta = isIncrease ? new Big(facts.incomeSubject).minus(facts.incomeBaseline) : new Big(facts.incomeBaseline).minus(facts.incomeSubject);
     drivers.push({
       score: Math.abs(incomeDeltaPercent),
-      sentence: isIncrease ? copy.incomeUp(formatEur(delta)) : copy.incomeDown(formatEur(delta)),
+      sentence: isIncrease ? copy.incomeUp(money(delta)) : copy.incomeDown(money(delta)),
     });
   }
 
@@ -176,7 +179,7 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
       const delta = new Big(netWorth.subject).minus(netWorth.baseline);
       drivers.push({
         score: Math.abs(netWorthDeltaPercent),
-        sentence: delta.gte(0) ? copy.netWorthUp(formatEur(delta)) : copy.netWorthDown(formatEur(delta.abs())),
+        sentence: delta.gte(0) ? copy.netWorthUp(money(delta)) : copy.netWorthDown(money(delta.abs())),
       });
     }
   }
@@ -186,10 +189,6 @@ export function buildNarrativeSkeleton(facts: MonthlyStoryFacts, netWorth: NetWo
     .slice(0, MAX_DRIVERS)
     .map((d) => d.sentence);
   return { sentences };
-}
-
-function formatEur(value: Big): string {
-  return `${value.toFixed(2)} €`;
 }
 
 function pctDeviation(baseline: string, subject: string): null | number {

@@ -105,7 +105,7 @@ To cap what each household can spend on the model per day, set `AI_DAILY_LIMIT_A
 
 ### Monthly story
 
-The monthly story email goes out on the 1st of each month at 09:00 Lisbon time, from the worker that runs the scheduler, whenever an email provider is configured, to everyone who has not turned it off and whose household recorded a transaction in the month. It covers the month that just ended, and each person gets it at most once a month. Its opening sentences are plain text built from the month's figures.
+The monthly story email goes out on the 1st of each month at 09:00 Lisbon time, from the worker that runs the scheduler, whenever an email provider is configured, to everyone who has not turned it off and had a transaction, other than a transfer, on an open account of their own in the month. It covers the month that just ended, and each person gets it at most once a month. Its opening sentences are plain text built from the month's figures.
 
 To have the AI provider rephrase them, set `MONTHLY_STORY_AI_ENABLED=true` on the worker. Each person's monthly figures and category names are then sent to the model once a month; a guardrail keeps the plain sentences when the model changes a number or a name. It is off by default, even with a provider set up for the other features. For each call the worker logs a `Monthly story narrative` line with the tokens used and no figures, so the sum of those lines is what a run cost. People who turn on **Hide AI features** keep the plain sentences.
 

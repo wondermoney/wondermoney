@@ -9,7 +9,7 @@ import {
   floorMoney,
   money,
 } from './aggregation-classifier';
-import { getLisbonBudgetPeriod, getLisbonWeeklyPeriod } from './aggregation-periods';
+import { getLisbonBudgetPeriod, getLisbonWeeklyPeriod, priorLisbonMonth } from './aggregation-periods';
 import type { InstantRange, LisbonBudgetPeriod } from './aggregation-periods';
 import type {
   AggregationSuppressedResult,
@@ -299,9 +299,7 @@ export class TenantFinancialAggregationService {
   }
 
   private priorMonthPeriod(fromPeriod: LisbonBudgetPeriod, monthsBack: number): LisbonBudgetPeriod {
-    const [year, month] = fromPeriod.localDate.split('-').map(Number) as [number, number];
-    const isoInstant = new Date(Date.UTC(year, month - 1 - monthsBack, 15, 12)).toISOString();
-    return getLisbonBudgetPeriod(isoInstant);
+    return priorLisbonMonth(fromPeriod, monthsBack);
   }
 
   /**

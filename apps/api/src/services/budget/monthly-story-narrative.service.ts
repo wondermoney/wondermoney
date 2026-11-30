@@ -1,7 +1,7 @@
 import { jsonSchema } from 'ai';
 
 import { resolveAiRoute } from '@service/ai/ai-provider';
-import { completeJson, type CompleteJsonTokens } from '@service/ai/complete-json';
+import { AiCompletionError, completeJson, type CompleteJsonTokens } from '@service/ai/complete-json';
 import type { MonthlyStoryFacts } from '@service/budget/aggregation-types';
 import { guardrailPasses } from '@service/budget/monthly-story-narrative-guardrail';
 import { buildNarrativeSkeleton, type NarrativeLanguage, type NetWorthDriverInput } from '@service/budget/monthly-story-narrative-skeleton';
@@ -51,8 +51,8 @@ export class MonthlyStoryNarrativeService {
     this.log = deps.logger ?? logger;
   }
 
-  async generate(facts: MonthlyStoryFacts, netWorth: NetWorthDriverInput | null, monthLabel: string, language: NarrativeLanguage, options: { allowModel?: boolean } = {}): Promise<MonthlyStoryNarrative> {
-    const skeleton = buildNarrativeSkeleton(facts, netWorth, monthLabel, language);
+  async generate(facts: MonthlyStoryFacts, netWorth: NetWorthDriverInput | null, monthLabel: string, language: NarrativeLanguage, currencyCode: string, options: { allowModel?: boolean } = {}): Promise<MonthlyStoryNarrative> {
+    const skeleton = buildNarrativeSkeleton(facts, netWorth, monthLabel, language, currencyCode);
     if (skeleton.sentences.length === 0) return { sentences: skeleton.sentences, source: 'skeleton' };
     // The instance has not turned the model on for the story: the template's plain sentences.
     if (!this.aiEnabled()) return { sentences: skeleton.sentences, source: 'skeleton' };
@@ -82,6 +82,8 @@ export class MonthlyStoryNarrativeService {
       this.log.info(usage('llm', skeleton.sentences.length, startedAt, tokens), 'Monthly story narrative');
       return { sentences: polished, source: 'llm', tokens };
     } catch (error) {
+      // An answer that was not a usable object was still billed: its tokens come with the error.
+      tokens ??= error instanceof AiCompletionError ? error.tokens : undefined;
       // Only the error's kind: an AI error can carry the model's raw answer, which holds the figures.
       this.log.warn(usage('failed', skeleton.sentences.length, startedAt, tokens, { error: errorKind(error) }), 'Monthly story narrative: the model call failed; using the plain sentences');
       return tokens ? { sentences: skeleton.sentences, source: 'skeleton', tokens } : { sentences: skeleton.sentences, source: 'skeleton' };

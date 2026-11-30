@@ -30,7 +30,7 @@ describe('buildNarrativeSkeleton', () => {
           subjectAmount: '100',
         })),
       };
-      const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language);
+      const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language, 'EUR');
       expect(skeleton.sentences.length).toBeLessThanOrEqual(4);
     });
 
@@ -40,48 +40,48 @@ describe('buildNarrativeSkeleton', () => {
         categoryDeltas: [{ baselineAmount: '50', categoryKey: 1, direction: 'increase' as const, displayName: 'Travel', percentOfBaseline: '400.00', subjectAmount: '250' }],
       };
       const netWorth = { baseline: '50000', subject: '50100' }; // +0.2% — tiny relative change despite large absolute €
-      const skeleton = buildNarrativeSkeleton(facts, netWorth, 'julho de 2026', language);
+      const skeleton = buildNarrativeSkeleton(facts, netWorth, 'julho de 2026', language, 'EUR');
       expect(skeleton.sentences.some((s) => s.includes('Travel'))).toBe(true);
     });
 
     it('every number in the output is copied verbatim from input facts', () => {
       const facts = { ...baseFacts(), spendingBaseline: '1400', spendingSubject: '1820' };
-      const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language);
-      expect(skeleton.sentences.join(' ')).toMatch(/1820|1\.820/);
+      const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language, 'EUR');
+      expect(skeleton.sentences.join(' ')).toMatch(/1[.,]?820/);
     });
 
     it('omits the savings-rate sentence when savingsRateSubject is null (zero income)', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: null, savingsRateSubject: null };
-      const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language);
+      const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', language, 'EUR');
       expect(skeleton.sentences.every((s) => !/poupança|ahorro|risparmio|savings/i.test(s))).toBe(true);
     });
   });
 
   it('maps budget pressure severity to a fixed score (over=100, near=50, within_plan=0) so an over-budget category can win a slot without a large € figure', () => {
     const facts = { ...baseFacts(), budgetPressure: 'over' as const };
-    const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', 'pt');
+    const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', 'pt', 'EUR');
     expect(skeleton.sentences.some((s) => /over|acima/i.test(s))).toBe(true);
   });
 
   it('within_plan budget pressure never contributes a sentence', () => {
     const facts = { ...baseFacts(), budgetPressure: 'within_plan' as const };
-    const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', 'pt');
+    const skeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', 'pt', 'EUR');
     expect(skeleton.sentences.some((s) => /orçamento|budget/i.test(s))).toBe(false);
   });
 
   it('near budget pressure contributes a lower-scored sentence than over', () => {
     const overFacts = { ...baseFacts(), budgetPressure: 'over' as const };
     const nearFacts = { ...baseFacts(), budgetPressure: 'near' as const };
-    const overSkeleton = buildNarrativeSkeleton(overFacts, null, 'julho de 2026', 'pt');
-    const nearSkeleton = buildNarrativeSkeleton(nearFacts, null, 'julho de 2026', 'pt');
+    const overSkeleton = buildNarrativeSkeleton(overFacts, null, 'julho de 2026', 'pt', 'EUR');
+    const nearSkeleton = buildNarrativeSkeleton(nearFacts, null, 'julho de 2026', 'pt', 'EUR');
     expect(overSkeleton.sentences.some((s) => /acima/i.test(s))).toBe(true);
     expect(nearSkeleton.sentences.some((s) => /perto/i.test(s))).toBe(true);
   });
 
   it('income driver is skipped when the deviation is below the 1% materiality threshold, regardless of language', () => {
     const facts = { ...baseFacts(), incomeBaseline: '2000', incomeSubject: '2005' }; // 0.25% — below threshold
-    const ptSkeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', 'pt');
-    const enSkeleton = buildNarrativeSkeleton(facts, null, 'July 2026', 'en');
+    const ptSkeleton = buildNarrativeSkeleton(facts, null, 'julho de 2026', 'pt', 'EUR');
+    const enSkeleton = buildNarrativeSkeleton(facts, null, 'July 2026', 'en', 'EUR');
     expect(ptSkeleton.sentences.some((s) => /rendimento/i.test(s))).toBe(false);
     expect(enSkeleton.sentences.some((s) => /income/i.test(s))).toBe(false);
   });
@@ -101,42 +101,62 @@ describe('buildNarrativeSkeleton', () => {
 
     it('produces the savings-rate-up sentence in the correct language when savingsRate is the only material change', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: '20.00', savingsRateSubject: '25.00' };
-      const skeleton = buildNarrativeSkeleton(facts, null, monthLabel, language);
+      const skeleton = buildNarrativeSkeleton(facts, null, monthLabel, language, 'EUR');
       expect(skeleton.sentences.some((s) => savingsRateWord.test(s))).toBe(true);
       expect(skeleton.sentences.join(' ')).toMatch(/20.*25/);
     });
 
     it('produces the savings-rate-down sentence in the correct language when savingsRate is the only material change', () => {
       const facts = { ...baseFacts(), savingsRateBaseline: '25.00', savingsRateSubject: '20.00' };
-      const skeleton = buildNarrativeSkeleton(facts, null, monthLabel, language);
+      const skeleton = buildNarrativeSkeleton(facts, null, monthLabel, language, 'EUR');
       expect(skeleton.sentences.some((s) => savingsRateWord.test(s))).toBe(true);
       expect(skeleton.sentences.join(' ')).toMatch(/25.*20/);
     });
 
     it('produces the net-worth-up sentence in the correct language when netWorth is the only material change', () => {
       const netWorth = { baseline: '50000', subject: '55000' };
-      const skeleton = buildNarrativeSkeleton(baseFacts(), netWorth, monthLabel, language);
+      const skeleton = buildNarrativeSkeleton(baseFacts(), netWorth, monthLabel, language, 'EUR');
       expect(skeleton.sentences.some((s) => netWorthWord.test(s))).toBe(true);
-      expect(skeleton.sentences.join(' ')).toMatch(/5000/);
+      expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0]?000/u);
     });
 
     it('produces the net-worth-down sentence in the correct language when netWorth is the only material change', () => {
       const netWorth = { baseline: '50000', subject: '45000' };
-      const skeleton = buildNarrativeSkeleton(baseFacts(), netWorth, monthLabel, language);
+      const skeleton = buildNarrativeSkeleton(baseFacts(), netWorth, monthLabel, language, 'EUR');
       expect(skeleton.sentences.some((s) => netWorthWord.test(s))).toBe(true);
-      expect(skeleton.sentences.join(' ')).toMatch(/5000/);
+      expect(skeleton.sentences.join(' ')).toMatch(/5[.,\u00a0]?000/u);
     });
   });
 
   it('writes the Spanish sentences in Spanish, with the same figures as the other languages', () => {
     const facts = { ...baseFacts(), budgetPressure: 'over' as const, incomeSubject: '1800', savingsRateBaseline: '28.00', savingsRateSubject: '19.00', spendingSubject: '1820' };
-    const spanish = buildNarrativeSkeleton(facts, null, 'julio de 2026', 'es').sentences;
+    const spanish = buildNarrativeSkeleton(facts, null, 'julio de 2026', 'es', 'EUR').sentences;
     expect(spanish).toEqual(expect.arrayContaining([
       'Algunas categorías superaron el presupuesto planificado.',
       'Tu tasa de ahorro bajó del 28.00% al 19.00%.',
+      'En julio de 2026 gastaste 420,00\u00a0€ más de lo habitual: 1820,00\u00a0€ en total.',
+      'Tus ingresos bajaron 200,00\u00a0€ respecto a lo habitual.',
     ]));
-    expect(spanish.find((sentence) => sentence.startsWith('En julio de 2026 gastaste'))).toMatch(/^En julio de 2026 gastaste [\d.]+ € más de lo habitual: 1820\.00 € en total\.$/u);
-    expect(spanish.find((sentence) => sentence.startsWith('Tus ingresos'))).toMatch(/^Tus ingresos bajaron [\d.]+ € respecto a lo habitual\.$/u);
-    expect(spanish.map((sentence) => sentence.match(/\d+(?:\.\d+)?/gu))).toEqual(buildNarrativeSkeleton(facts, null, 'julio de 2026', 'pt').sentences.map((sentence) => sentence.match(/\d+(?:\.\d+)?/gu)));
+  });
+
+  // The sentences carry the same figures as the email beside them: the account's currency, in
+  // the copy's locale.
+  it('writes a dollar account\'s amounts in dollars', () => {
+    const facts = { ...baseFacts(), incomeSubject: '2500', spendingSubject: '1820' };
+    expect(buildNarrativeSkeleton(facts, null, 'July 2026', 'en', 'USD').sentences).toEqual(expect.arrayContaining([
+      'July 2026 was US$420.00 more expensive than usual — you spent US$1,820.00 in total.',
+      'Your income was up US$500.00 from usual.',
+    ]));
+  });
+
+  it('writes Portuguese amounts the Portuguese way, opening with a capital', () => {
+    const facts = { ...baseFacts(), spendingSubject: '1820' };
+    const netWorth = { baseline: '50000', subject: '62345.5' };
+    expect(buildNarrativeSkeleton(facts, netWorth, 'julho de 2026', 'pt', 'EUR').sentences).toEqual(expect.arrayContaining([
+      'Em julho de 2026 gastaste mais 420,00\u00a0€ do que o habitual: 1820,00\u00a0€ no total.',
+      'O teu património aumentou 12\u00a0345,50\u00a0€ este mês.',
+    ]));
+    const cheaper = buildNarrativeSkeleton({ ...baseFacts(), spendingSubject: '1000' }, null, 'julho de 2026', 'pt', 'EUR').sentences;
+    expect(cheaper).toContain('Em julho de 2026 gastaste menos 400,00\u00a0€ do que o habitual: 1000,00\u00a0€ no total.');
   });
 });

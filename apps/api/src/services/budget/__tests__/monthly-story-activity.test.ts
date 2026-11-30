@@ -1,25 +1,33 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { TransactionType } from '@entity/TransactionType';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { householdsWithActivity } from '../monthly-story-activity';
+import { householdsWithStoryActivity } from '../monthly-story-activity';
 
 const JULY = { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') };
 const MID_JULY = new Date('2026-07-15T12:00:00Z');
 
-/* The monthly story goes only to people whose household did something in the story's month. */
-describe('households with activity in the monthly story month', () => {
+async function transferType(em: EntityManager) {
+  const type = (await em.findOne(TransactionType, { name: 'TRANSFER_OUT' })) ?? em.create(TransactionType, { displayName: 'Transfer out', name: 'TRANSFER_OUT' }, { partial: true });
+  await em.flush();
+  return type;
+}
+
+/* The monthly story goes only to people with something of their own to tell in the story's month. */
+describe('households with monthly story activity', () => {
   const db = useTestDatabase();
 
-  it('counts a household with a transaction dated in the month', async () => {
+  it('counts a household where the person had a transaction on their own account that month', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED' });
 
-    await expect(householdsWithActivity(db.em(), [household.tenant.tenantKey], JULY)).resolves.toEqual([household.tenant.tenantKey]);
+    await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([household.tenant.tenantKey]);
   });
 
   it('leaves out a household whose accounts had no transaction that month', async () => {
@@ -29,7 +37,20 @@ describe('households with activity in the monthly story month', () => {
     await addTransaction(em, household, { amount: -12, date: new Date('2026-06-30T12:00:00Z'), status: 'BOOKED' });
     await addTransaction(em, household, { amount: -12, date: new Date('2026-08-01T00:00:00Z'), status: 'BOOKED' });
 
-    await expect(householdsWithActivity(db.em(), [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
+    await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
+  });
+
+  it('leaves out a member with no accounts of their own, however active the household', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const partner = await addPartner(em, household);
+    await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED' });
+
+    await expect(householdsWithStoryActivity(db.em(), partner.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
+
+    const own = await addAccount(em, household, { owner: partner });
+    await addTransaction(em, household, { account: own, amount: -3, appuser: partner, date: MID_JULY, status: 'BOOKED' });
+    await expect(householdsWithStoryActivity(db.em(), partner.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([household.tenant.tenantKey]);
   });
 
   it('neither lends another household its activity nor lets it hide this one', async () => {
@@ -38,24 +59,30 @@ describe('households with activity in the monthly story month', () => {
     const busy = await seedHousehold(em);
     await addTransaction(em, busy, { amount: -40, date: MID_JULY, status: 'BOOKED' });
 
-    await expect(householdsWithActivity(db.em(), [idle.tenant.tenantKey], JULY)).resolves.toEqual([]);
-    await expect(householdsWithActivity(db.em(), [idle.tenant.tenantKey, busy.tenant.tenantKey], JULY)).resolves.toEqual([busy.tenant.tenantKey]);
+    await expect(householdsWithStoryActivity(db.em(), idle.appuser.appuserKey, [idle.tenant.tenantKey], JULY)).resolves.toEqual([]);
+    // Even asked about both, another household's rows count only for its own members.
+    await expect(householdsWithStoryActivity(db.em(), idle.appuser.appuserKey, [idle.tenant.tenantKey, busy.tenant.tenantKey], JULY)).resolves.toEqual([]);
+    await expect(householdsWithStoryActivity(db.em(), busy.appuser.appuserKey, [idle.tenant.tenantKey, busy.tenant.tenantKey], JULY)).resolves.toEqual([busy.tenant.tenantKey]);
 
     await addTransaction(em, idle, { amount: -5, date: MID_JULY, status: 'BOOKED' });
-    await expect(householdsWithActivity(db.em(), [idle.tenant.tenantKey], JULY)).resolves.toEqual([idle.tenant.tenantKey]);
+    await expect(householdsWithStoryActivity(db.em(), idle.appuser.appuserKey, [idle.tenant.tenantKey], JULY)).resolves.toEqual([idle.tenant.tenantKey]);
   });
 
-  it('ignores deleted and expired transactions and those on a deleted account', async () => {
+  it('ignores what the story leaves out: deleted, expired and transfer transactions, and closed or deleted accounts', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const deleted = await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED' });
     deleted.deletedAt = new Date();
     await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'EXPIRED' });
-    const closedDown = await addAccount(em, household);
-    await addTransaction(em, household, { account: closedDown, amount: -12, date: MID_JULY, status: 'BOOKED' });
-    closedDown.deletedAt = new Date();
+    await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED', type: await transferType(em) });
+    const closed = await addAccount(em, household);
+    await addTransaction(em, household, { account: closed, amount: -12, date: MID_JULY, status: 'BOOKED' });
+    closed.closed = true;
+    const removed = await addAccount(em, household);
+    await addTransaction(em, household, { account: removed, amount: -12, date: MID_JULY, status: 'BOOKED' });
+    removed.deletedAt = new Date();
     await em.flush();
 
-    await expect(householdsWithActivity(db.em(), [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
+    await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
   });
 });

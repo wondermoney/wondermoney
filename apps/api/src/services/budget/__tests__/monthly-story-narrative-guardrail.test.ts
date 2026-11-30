@@ -34,6 +34,15 @@ describe('extractNumericValues', () => {
     expect(extractNumericValues('1234.56 €')).toEqual([1234.56]);
   });
 
+  it('reads a pt-PT amount grouped with a no-break space as one value', () => {
+    expect(extractNumericValues('12\u00a0345,50\u00a0€')).toEqual([12345.5]);
+    expect(extractNumericValues('12\u202f345,50 €')).toEqual([12345.5]);
+  });
+
+  it('never joins two numbers an ordinary space separates', () => {
+    expect(extractNumericValues('julho de 2026 345,50 €')).toEqual([2026, 345.5]);
+  });
+
   it('extracts a percentage with one decimal digit (pt-PT comma)', () => {
     expect(extractNumericValues('19,5%')).toEqual([19.5]);
   });
@@ -104,6 +113,10 @@ describe('guardrailPasses', () => {
     // deterministic skeleton emits "1234.56 €" (no thousands grouping); the LLM's pt-PT polish
     // may legitimately reformat that to "1.234,56 €". Same value, must still pass.
     expect(guardrailPasses(['O teu património aumentou 1234.56 € este mês.'], ['O teu património aumentou 1.234,56 € este mês.'])).toBe(true);
+  });
+
+  it('passes when a pt-PT space-grouped amount is rewritten with a dot grouping', () => {
+    expect(guardrailPasses(['O teu património aumentou 12\u00a0345,50\u00a0€ este mês.'], ['O teu património aumentou 12.345,50 € este mês.'])).toBe(true);
   });
 
   it('fails a full 1-cent difference at the EPSILON boundary', () => {

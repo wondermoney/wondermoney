@@ -89,13 +89,16 @@ export class AiCompletionError extends Error {
   public readonly empty: boolean;
   public readonly status?: number;
   public readonly text?: string;
+  /** What an answer that was not a usable object still cost, when the provider reported it. */
+  public readonly tokens?: CompleteJsonTokens;
 
-  constructor(message: string, options: { cause?: unknown; empty?: boolean; status?: number; text?: string } = {}) {
+  constructor(message: string, options: { cause?: unknown; empty?: boolean; status?: number; text?: string; tokens?: CompleteJsonTokens } = {}) {
     super(message, { cause: options.cause });
     this.name = 'AiCompletionError';
     this.empty = options.empty ?? false;
     this.status = options.status;
     this.text = options.text;
+    this.tokens = options.tokens;
   }
 }
 
@@ -125,18 +128,11 @@ export async function completeJson<SCHEMA extends FlexibleSchema>(input: Complet
       ...(input.temperature === undefined ? {} : { temperature: input.temperature }),
     });
 
-    const promptTokens = result.usage.inputTokens ?? 0;
-    const completionTokens = result.usage.outputTokens ?? 0;
-
     return {
       // `generateObject` types the result through its output-mode conditional; the schema is
       // always an object here, so the inferred object type is the one the caller declared.
       object: result.object as InferSchema<SCHEMA>,
-      tokens: {
-        completionTokens,
-        promptTokens,
-        totalTokens: result.usage.totalTokens ?? promptTokens + completionTokens,
-      },
+      tokens: tokensOf(result.usage),
     };
   } catch (error) {
     throw toCompletionError(error);
@@ -149,10 +145,16 @@ function toCompletionError(error: unknown): unknown {
   // With retries enabled the SDK reports the last attempt wrapped in a RetryError.
   if (RetryError.isInstance(error)) return toCompletionError(error.lastError);
   if (NoObjectGeneratedError.isInstance(error)) {
-    return new AiCompletionError(error.message, { cause: error, empty: !error.text?.trim(), text: error.text });
+    return new AiCompletionError(error.message, { cause: error, empty: !error.text?.trim(), text: error.text, tokens: error.usage ? tokensOf(error.usage) : undefined });
   }
   if (APICallError.isInstance(error)) {
     return new AiCompletionError(`Model request failed with status ${error.statusCode ?? 'unknown'}`, { cause: error, status: error.statusCode });
   }
   return error;
+}
+
+function tokensOf(usage: { inputTokens?: number; outputTokens?: number; totalTokens?: number }): CompleteJsonTokens {
+  const promptTokens = usage.inputTokens ?? 0;
+  const completionTokens = usage.outputTokens ?? 0;
+  return { completionTokens, promptTokens, totalTokens: usage.totalTokens ?? promptTokens + completionTokens };
 }

@@ -2,6 +2,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { isPushEnabled } from '@config/push';
+import { AppuserAccountType } from '@entity/Appuser';
 
 export class FinancialEmailCandidateRepository {
   constructor(private readonly em: EntityManager = DI.em, private readonly pushEnabled: () => boolean = () => isPushEnabled()) {}
@@ -51,6 +52,8 @@ export class FinancialEmailCandidateRepository {
          on preference."appuser_key" = owner."appuser_key" and preference."deleted_at" is null
        where owner."appuser_key" > ?
           and owner."record_active" = true and owner."deleted_at" is null
+          -- The demo account is a shared showcase, not someone's mailbox: no stream emails it.
+          and owner."account_type" <> ?
           and ((position('@' in owner."email_address") > 1 and coalesce(preference."${column}", true) = true)
                ${pushCandidate})
           and not exists (
@@ -64,7 +67,7 @@ export class FinancialEmailCandidateRepository {
               and stranded."enable_banking_connection_key" is null
           )
        order by owner."appuser_key" asc limit ?`,
-      [cursor, Math.min(Math.max(limit, 1), 500)],
+      [cursor, AppuserAccountType.DEMO, Math.min(Math.max(limit, 1), 500)],
     );
     return rows.map((row) => row.appuserKey);
   }

@@ -1,7 +1,11 @@
-const NUMBER_PATTERN = /\d+(?:[.,]\d+)*/g;
+// A run of digits with '.' or ',' separators, or with a no-break space before a group of three:
+// pt-PT groups thousands with one (`12 345,50 €`), and the amounts come from `Intl` in the copy's
+// locale. An ordinary space never joins two numbers.
+const NUMBER_PATTERN = /\d+(?:[.,]\d+|[\u00a0\u202f]\d{3}(?!\d))*/gu;
+const GROUPING_SPACE = /[\u00a0\u202f]/gu;
 
-// Currency amounts in this domain are exact to the cent (see `formatEur` in
-// monthly-story-narrative-skeleton.ts, which always emits 2 decimal places) and percentages
+// Currency amounts in this domain are exact to the cent (the skeleton formats them with two
+// decimal places, `formatEmailMoney` in the account's currency and locale) and percentages
 // carry at most a couple of decimal digits. EPSILON exists only to absorb floating-point /
 // LLM-formatting noise (e.g. an extra trailing decimal digit), not genuine value differences.
 // 0.01 would equal the smallest unit either value type actually carries (a full cent, or a full
@@ -37,6 +41,7 @@ const EPSILON = 0.005;
 export function extractNumericValues(text: string): number[] {
   const matches = text.match(NUMBER_PATTERN) ?? [];
   return matches
+    .map((spaced) => spaced.replaceAll(GROUPING_SPACE, ''))
     .map((match) => {
       const dotCount = (match.match(/\./g) ?? []).length;
       const commaCount = (match.match(/,/g) ?? []).length;
