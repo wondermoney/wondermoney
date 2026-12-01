@@ -1,3 +1,9 @@
+// @peculiar/x509 3 builds its crypto provider with tsyringe, which needs the reflect-metadata
+// polyfill the moment the module (or anything importing it) loads. Reflect polyfills belong at
+// the entry point, but every path here is a lazy route handler, so this module is the first
+// import of the graph that reaches x509.
+import 'reflect-metadata';
+
 import { randomBytes, webcrypto } from 'node:crypto';
 
 import * as x509 from '@peculiar/x509';
