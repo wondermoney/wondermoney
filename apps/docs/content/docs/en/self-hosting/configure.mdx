@@ -172,7 +172,7 @@ Push notifications need no setting. The mobile app registers phones and receives
 
 The text says what happened, never how much: "Your budget Groceries is over plan" or "A card payment is due in 3 days". Amounts, balances and merchants stay in the app. Expo receives each registered phone's push token, the notification's title and text, and the screen of the app it opens.
 
-The published WonderMoney app uses the WonderMoney Expo project, which holds the Apple and Google push credentials, so its notifications reach phones from your server with nothing to set up. An app you build yourself needs your own Expo project with your own credentials. If the Expo project the app was built from requires an access token on push requests, set `EXPO_ACCESS_TOKEN` on the API and the worker. See [Push notifications](/en/docs/self-hosting/mobile-app#push-notifications) for which app builds your server can reach.
+The published WonderMoney app uses the WonderMoney Expo project, which holds the Apple and Google push credentials, so your server reaches phones running it with nothing to set up, but only while that project leaves Expo's enhanced security for push notifications off. That can change without notice to you. An app you build yourself needs your own Expo project with your own credentials. If the Expo project the app was built from requires an access token on push requests, set `EXPO_ACCESS_TOKEN` on the API and the worker. See [Push notifications](/en/docs/self-hosting/mobile-app#push-notifications) for which app builds your server can reach.
 
 ## Bank sync
 
