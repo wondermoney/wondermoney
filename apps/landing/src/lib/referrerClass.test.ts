@@ -19,6 +19,8 @@ describe("classifyReferrer", () => {
     ["https://gemini.google.com/app", "ai_assistant"],
     ["https://copilot.microsoft.com/", "ai_assistant"],
     ["https://claude.ai/chat/1", "ai_assistant"],
+    ["https://grok.com/", "ai_assistant"],
+    ["https://meta.ai/", "ai_assistant"],
     ["android-app://com.openai.chatgpt/", "ai_assistant"],
     ["https://www.google.com/", "search"],
     ["https://www.google.pt/", "search"],
