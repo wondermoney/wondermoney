@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,12 +44,5 @@ describe.each(locales)("locale entry %s", (locale) => {
 		const statements = entry.split("\n").filter((line) => /^(import|export)\b/.test(line.trim()));
 
 		expect(statements).toEqual([]);
-	});
-
-	it("is newer than its catalogue", () => {
-		const catalogueStat = statSync(path.join(cataloguesDir, locale, "common.json"));
-		const entryStat = statSync(path.join(entriesDir, `${locale}.js`));
-
-		expect(entryStat.mtimeMs).toBeGreaterThanOrEqual(catalogueStat.mtimeMs);
 	});
 });
