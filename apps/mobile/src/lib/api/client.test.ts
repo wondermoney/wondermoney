@@ -67,7 +67,7 @@ describe('API client', () => {
     if (!(error instanceof ApiError)) throw new Error('Expected ApiError')
     expect(error).not.toHaveProperty('cause')
     expect(JSON.stringify(error)).not.toContain('secret-value')
-    expect(error.message).toBe('The server response was invalid. GET /safe-fixture: amount (invalid_format)')
+    expect(error.message).toBe('The server response was invalid. GET (unknown route): amount (invalid_format)')
     expect(error.message).not.toContain('secret-value')
   })
 
@@ -109,6 +109,25 @@ describe('API client', () => {
     expect(error).toMatchObject({ code: 'invalid-response', message: 'The server response was invalid. PATCH /v1/goals/:param: goal.name (invalid_type, expected string)' })
   })
 
+  it('captures no lowercase route parameter or dynamic key that resembles a schema field', async () => {
+    const endpoint = readEndpoint({
+      method: 'GET',
+      path: '/v1/financial-markets/ticker/sample/quote?search=private#private',
+      schema: z.object({ name: z.string(), totals: z.record(z.string(), z.object({ amount: z.number() })) }),
+    })
+    const { client } = setup(async () => ({ status: 200, body: { name: 'Private', totals: { name: { amount: 'secret' } } } }))
+
+    const error = await client.read(endpoint).catch((caught: unknown) => caught)
+
+    expect(error).toBeInstanceOf(ApiError)
+    if (!(error instanceof ApiError)) throw new Error('Expected ApiError')
+    expect(error.message).toBe('The server response was invalid. GET /v1/financial-markets/ticker/:param/quote: totals[*].amount (invalid_type, expected number)')
+    expect(mockCaptureError).toHaveBeenCalledWith(error)
+    for (const diagnostic of [error.message, error.stack, JSON.stringify(error)]) {
+      for (const value of ['sample', 'private', 'Private', 'secret', 'totals.name']) expect(diagnostic).not.toContain(value)
+    }
+  })
+
   it('sanitizes exceptions thrown while an endpoint schema executes', async () => {
     const sensitivePayload = 'customer-secret-4821'
     const throwingEndpoint = readEndpoint({
@@ -126,7 +145,7 @@ describe('API client', () => {
     expect(error).toMatchObject({
       name: 'ApiError',
       code: 'invalid-response',
-      message: 'The server response was invalid. GET /throwing-schema',
+      message: 'The server response was invalid. GET (unknown route)',
     })
     expect(error).not.toHaveProperty('cause')
     expect(error).not.toHaveProperty('issues')
@@ -155,7 +174,7 @@ describe('API client', () => {
     expect(reported).toBe(thrown)
     expect(reported).toBeInstanceOf(ApiError)
     if (!(reported instanceof ApiError)) throw new Error('Expected ApiError')
-    expect(reported.message).toBe('The server response was invalid. GET /throwing-schema')
+    expect(reported.message).toBe('The server response was invalid. GET (unknown route)')
     expect(reported).not.toHaveProperty('cause')
     expect(reported.stack ?? '').not.toContain(sensitivePayload)
   })
