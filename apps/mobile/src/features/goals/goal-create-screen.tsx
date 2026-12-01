@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { Button } from '@/components/ui/button'
 import { DateField, formatIsoDate } from '@/components/ui/date-field'
-import { FormBar } from '@/components/ui/form-bar'
+import { FormScreen } from '@/components/ui/form-screen'
 import { FormGroup, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { formatNumberInput } from '@/lib/formatters/decimal-input'
 import { themeTokens } from '@/theme/tokens'
@@ -40,9 +39,8 @@ function tomorrow(): string {
 }
 
 /**
- * Create goal, as a calm-structure flow: the form bar (close, save), the
- * target big and centred, then one group of rows. Save reviews first: the ✓
- * freezes the details, and the ✓ on the review creates the goal.
+ * Create goal with bottom Review/Create actions, an explicit frozen review,
+ * and no repeat submission while the result is unknown.
  */
 export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const formatMoney = useFormatMoney()
@@ -75,7 +73,7 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
     ...(targetDateValue === undefined ? {} : { targetDate: targetDateValue }),
   }
   // Re-derived on every render so an error clears the moment it's fixed. A
-  // field not filled yet only keeps the ✓ disabled; an error shows for what
+  // field not filled yet only keeps the primary button disabled; an error shows for what
   // was entered and is wrong.
   const invalid = invalidGoalCreateFields({ name, targetAmount: targetAmountValue, monthlyRaw: monthly, monthlyAmount, targetDateRaw: targetDate, targetDate: targetDateValue, candidate })
   const ready = invalid.size === 0
@@ -96,18 +94,20 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
   const confirming = effectiveReviewed !== null && !unknown && props.confirmedGoalId === null
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <FormBar
-        closeDisabled={props.pending}
-        closeLabel={t('common.close')}
-        onClose={props.onBack}
-        onSave={!effectiveReviewed ? stageReview : confirming ? () => void props.onSubmit(effectiveReviewed) : undefined}
-        saveDisabled={!effectiveReviewed ? !ready : props.pending}
-        saveLabel={!effectiveReviewed ? t('goalCreate.review') : props.pending ? t('goalCreate.creating') : t('goalCreate.confirm')}
-        saving={confirming && props.pending}
-        title={t('goalCreate.title')}
-      />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <FormScreen
+      testID="goal-create"
+      title={t('goalCreate.title')}
+      closeLabel={t('common.close')}
+      closeDisabled={props.pending}
+      onClose={props.onBack}
+      contentContainerStyle={styles.content}
+      footer={!effectiveReviewed || confirming ? <>
+        <Button block label={!effectiveReviewed ? t('goalCreate.review') : props.pending ? t('goalCreate.creating') : t('goalCreate.confirm')}
+          disabled={props.pending || (!effectiveReviewed && !ready)} loading={confirming && props.pending}
+          onPress={!effectiveReviewed ? stageReview : () => props.onSubmit(effectiveReviewed!)} />
+        {confirming ? <Button block disabled={props.pending} label={t('goalCreate.edit')} onPress={() => setReviewed(null)} variant="ghost" /> : null}
+      </> : undefined}
+    >
         <View style={styles.page}>
           {!effectiveReviewed ? (
             <View style={styles.form}>
@@ -170,16 +170,11 @@ export function GoalCreateScreen(props: GoalCreateScreenProps) {
                     </View>
                   ) : null}
                 </View>
-              ) : (
-                <View style={styles.actions}>
-                  <Button disabled={props.pending} label={t('goalCreate.edit')} onPress={() => setReviewed(null)} variant="secondary" />
-                </View>
-              )}
+              ) : null}
             </View>
           )}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </FormScreen>
   )
 }
 
@@ -194,7 +189,6 @@ function ReviewRow({ label, value, data = false, first = false }: { label: strin
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   form: { gap: themeTokens.spacing[4] },

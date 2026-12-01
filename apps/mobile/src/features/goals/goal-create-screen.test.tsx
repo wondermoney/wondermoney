@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { fireEvent, render, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -27,6 +27,12 @@ async function renderScreen(props: Partial<GoalCreateScreenProps> = {}, locale =
 
 describe('GoalCreateScreen', () => {
   beforeEach(() => jest.clearAllMocks())
+
+  it('keeps its primary action in the bottom action area', async () => {
+    const view = await renderScreen()
+    expect(within(view.getByTestId('goal-create-footer')).getByRole('button', { name: 'Review goal' })).toBeOnTheScreen()
+    expect(view.getByText('Review goal')).toBeOnTheScreen()
+  })
 
   it('keeps Review disabled until the required fields are filled and shows errors only for wrong input', async () => {
     const submit = jest.fn<Promise<void>, [GoalCreateWrite]>(async () => undefined)

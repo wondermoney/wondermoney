@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react
 
 import { Button } from '@/components/ui/button'
 import { accountMark, EntityMark } from '@/components/ui/entity-mark'
-import { FormBar } from '@/components/ui/form-bar'
+import { FormScreen } from '@/components/ui/form-screen'
 import { FormGroup, FormRow, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
@@ -121,25 +121,30 @@ export function OfflineAccountCreateScreen({
 
   const formReady = shownInvalid.size === 0 && institutionExists
   // Errors show for what was entered and is wrong; a field not filled yet only
-  // keeps the ✓ disabled.
+  // keeps the primary button disabled.
   const nameError = name.length > 0 && shownInvalid.has('name') ? t('offlineAccount.fieldErrors.name') : null
   const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t('offlineAccount.fieldErrors.balance') : null
   const currencyError = currencyId !== null && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
   const editing = phase === 'form'
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
-      <FormBar
-        closeDisabled={pending}
-        closeLabel={t('common.close')}
-        onClose={onBack}
-        onSave={editing ? stageReview : phase === 'review' ? () => void confirm() : undefined}
-        saveDisabled={editing ? !formReady || pending : pending}
-        saveLabel={editing ? t('offlineAccount.review') : pending ? t('offlineAccount.creating') : t('offlineAccount.confirm')}
-        saving={!editing && pending}
-        title={t('offlineAccount.title')}
-      />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <FormScreen
+      testID="offline-account-create"
+      title={t('offlineAccount.title')}
+      closeLabel={t('common.close')}
+      closeDisabled={pending}
+      onClose={onBack}
+      contentContainerStyle={styles.content}
+      footer={phase === 'unknown' ? <>
+        <Button block label={t('offlineAccount.checkAccounts')} onPress={onCheckAccounts} disabled={pending} />
+        <Button block label={t('offlineAccount.createAnother')} onPress={createAnother} disabled={pending} variant="secondary" />
+      </> : <>
+        <Button block label={editing ? t('offlineAccount.review') : pending ? t('offlineAccount.creating') : t('offlineAccount.confirm')}
+          disabled={pending || (editing && !formReady)} loading={!editing && pending}
+          onPress={editing ? stageReview : confirm} />
+        {!editing ? <Button block disabled={pending} label={t('offlineAccount.edit')} onPress={() => { setPhase('form'); setFailure(null) }} variant="ghost" /> : null}
+      </>}
+    >
         <View style={styles.page}>
           {editing ? <>
             <UiText tone="muted" variant="meta">{t('offlineAccount.helper')}</UiText>
@@ -218,17 +223,10 @@ export function OfflineAccountCreateScreen({
                 <UiText variant="bodyStrong">{t('offlineAccount.unknownTitle')}</UiText>
                 <FormNotice tone="destructive">{t('offlineAccount.unknownMessage')}</FormNotice>
               </View>
-              <View style={styles.actions}>
-                <Button label={t('offlineAccount.checkAccounts')} onPress={onCheckAccounts} />
-                <Button label={t('offlineAccount.createAnother')} onPress={createAnother} variant="secondary" />
-              </View>
-            </> : <View style={styles.actions}>
-              <Button disabled={pending} label={t('offlineAccount.edit')} onPress={() => { setPhase('form'); setFailure(null) }} variant="secondary" />
-            </View>}
+            </> : null}
           </> : null}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </FormScreen>
   )
 }
 
@@ -305,7 +303,6 @@ function InstitutionSheet({ visible, institutions, query, selected, onQuery, onS
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 680, alignSelf: 'center', gap: themeTokens.spacing[4] },
   input: { ...textStyles.body, minHeight: themeTokens.size.control, borderWidth: 1, borderRadius: themeTokens.radius.md, paddingHorizontal: themeTokens.spacing[3] },
@@ -320,5 +317,4 @@ const styles = StyleSheet.create({
   reviewLabel: { flexShrink: 0 },
   reviewValue: { flexShrink: 1, textAlign: 'right' },
   context: { gap: themeTokens.spacing[2] },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
 })

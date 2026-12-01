@@ -11,7 +11,8 @@ import { themeTokens } from '@/theme/tokens'
  * - Close (✕) leaves the flow; pass `router.back()` or the screen's own exit.
  * - Save (✓) is disabled until the form is valid (`saveDisabled`) and shows a
  *   spinner while the request runs (`saving`, which also announces busy).
- *   There is no full-width submit at the bottom of a flow and no back link.
+ *   New create flows use a close-only FormBar through FormScreen, with visible
+ *   primary actions in its keyboard-aware bottom area.
  * - Without `onSave` the bar shows close only (a loading or error state).
  *
  * The bar does not own the safe area: put it first inside the screen's

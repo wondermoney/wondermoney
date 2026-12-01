@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { FormScrollView } from '@/components/ui/form-scroll-view'
+import { Button } from '@/components/ui/button'
+import { FormScreen } from '@/components/ui/form-screen'
 import { AmountEntry } from '@/components/ui/amount-entry'
 import { DateField } from '@/components/ui/date-field'
 import { FormBar } from '@/components/ui/form-bar'
@@ -43,8 +44,8 @@ const localToday = () => {
 }
 
 /**
- * Add loan, as a calm-structure flow: the form bar (close, save), the opening
- * principal big and centred, then one group of rows. The ✓ stays disabled
+ * Add loan with a bottom action, the opening principal big and centred,
+ * then one group of rows. The submit button stays disabled
  * until the required fields are valid; an error shows under a row only for
  * what was entered and is wrong.
  */
@@ -99,18 +100,15 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
   }
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <FormBar
-        closeDisabled={locked}
-        closeLabel={t('common.close')}
-        onClose={onBack}
-        onSave={submit}
-        saveDisabled={!result.success || locked}
-        saveLabel={pending ? t('loanCreate.saving') : t('loanCreate.save')}
-        saving={pending}
-        title={t('loanCreate.title')}
-      />
-      <FormScrollView contentContainerStyle={styles.content}>
+    <FormScreen
+      testID="loan-create"
+      title={t('loanCreate.title')}
+      closeLabel={t('common.close')}
+      closeDisabled={locked}
+      onClose={onBack}
+      contentContainerStyle={styles.content}
+      footer={<Button block label={pending ? t('loanCreate.saving') : t('loanCreate.save')} disabled={!result.success || locked} loading={pending} onPress={submit} />}
+    >
         <View style={styles.page}>
           <AmountEntry
             accessibilityLabel={t('loanCreate.principal')}
@@ -148,8 +146,7 @@ export function LoanCreateScreen({ currencies, loading, metadataError, pending, 
           </FormGroup>
           {outcome ? <Notice message={t(`loanCreate.failures.${outcome}`)} tone="destructive" /> : null}
         </View>
-      </FormScrollView>
-    </SafeAreaView>
+    </FormScreen>
   )
 }
 

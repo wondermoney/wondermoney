@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { FormBar } from '@/components/ui/form-bar'
+import { FormScreen } from '@/components/ui/form-screen'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Icon } from '@/components/ui/icon'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -81,19 +82,23 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
 
   const locked = pending || failure === 'unknown'
   const last = step === LAST_STEP
-  return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safe}>
-    <FormBar
-      closeDisabled={pending}
-      closeLabel={t('common.close')}
-      onClose={onBack}
-      title={t('budgetCreate.title')}
-    />
-    {/* The wizard's progress through its steps, under the bar. */}
-    <View accessibilityLabel={t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })} accessibilityRole="progressbar" accessible style={styles.progressBar}>
+  return <FormScreen
+    testID="budget-create"
+    title={t('budgetCreate.title')}
+    closeLabel={t('common.close')}
+    closeDisabled={pending}
+    onClose={onBack}
+    contentContainerStyle={styles.content}
+    header={<View accessibilityLabel={t('budgetCreate.progress', { current: step + 1, total: LAST_STEP + 1 })} accessibilityRole="progressbar" accessible style={styles.progressBar}>
       <View style={[styles.progressTrack, { backgroundColor: palette.muted }]}><View style={[styles.progressFill, { width: `${((step + 1) / (LAST_STEP + 1)) * 100}%`, backgroundColor: palette.primary }]} /></View>
-    </View>
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}><View style={styles.page}>
+    </View>}
+    footer={<>
+      <Button block disabled={locked || !stepValid} loading={last && pending}
+        label={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
+        onPress={last ? () => { if (!locked && stepValid) return onSubmit(payload) } : forward} />
+      {step > 0 ? <Button block disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /> : null}
+    </>}
+  ><View style={styles.page}>
     {failure ? <FormNotice tone="destructive">{t(`budgetCreate.failures.${failure}`)}</FormNotice> : null}
     {step === 0 ? <View style={styles.step}>
       <StepHeading title={t('budgetCreate.household.question')} description={t('budgetCreate.household.description')} />
@@ -123,15 +128,7 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
       <View style={styles.total}><UiText variant="bodyStrong">{t('budgetCreate.review.total')}</UiText><UiText accessibilityLabel={t('budgetCreate.review.totalAccessible', { amount: money(monthlyEquivalentTotal(wireIncomes)) })} variant="figure">{money(monthlyEquivalentTotal(wireIncomes))}</UiText></View>
       <UiText tone="muted" variant="meta">{t('budgetCreate.review.safety')}</UiText>
     </View> : null}
-  </View></ScrollView>
-    <View testID="budget-create-footer" style={[styles.footer, { borderTopColor: palette.border }]}>
-      {step > 0 ? <Button block disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /> : null}
-      <Button block disabled={locked || !stepValid} loading={last && pending}
-        label={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
-        onPress={last ? () => { if (!locked && stepValid) return onSubmit(payload) } : forward} />
-    </View>
-    </KeyboardAvoidingView>
-  </SafeAreaView>
+  </View></FormScreen>
 }
 
 const LAST_STEP = 3
@@ -244,7 +241,6 @@ const styles = StyleSheet.create({
   visibility: { gap: themeTokens.spacing[2] },
   group: { borderWidth: 1, borderRadius: themeTokens.radius.xl },
   candidate: { gap: themeTokens.spacing[1], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
-  footer: { paddingHorizontal: themeTokens.layout.screenPadding, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2], borderTopWidth: StyleSheet.hairlineWidth },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   reviewRow: { minHeight: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: themeTokens.spacing[4], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
   reviewIncome: { paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[1] },

@@ -1,30 +1,25 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
-import { FormBar } from '@/components/ui/form-bar'
+import { FormScreen } from '@/components/ui/form-screen'
 import { FormGroup, FormSelectRow, FormTextRow } from '@/components/ui/form-row'
 import { Notice } from '@/components/ui/notice'
-import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Text } from '@/components/ui/text'
 import { themeTokens } from '@/theme/tokens'
-import { usePalette } from '@/theme/use-palette'
 
 import { PortfolioReviewList, PortfolioReviewRow } from './portfolio-form-parts'
 import { portfolioCreateWriteSchema, type PortfolioCreateWrite, type PortfolioCurrencyDto } from './portfolios-contract'
 import type { PortfolioCreateFailure } from './use-create-portfolio'
 
 /**
- * Create a portfolio, as a calm-structure flow: the form bar (close, save),
- * then the name and currency as rows. The ✓ reviews first, and the ✓ on the
- * review creates the portfolio.
+ * Create a portfolio with bottom Review/Create actions and a separate review step.
  */
 export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, unknownPayload, failure, detailState, confirmedPortfolioId, refreshingList, listRefreshFailed, onBack, onSubmit, onRefreshList, onRetryDetail }: {
   currencies: readonly PortfolioCurrencyDto[]; defaultCurrencyId: number | null; pending: boolean; unknownPayload: Readonly<PortfolioCreateWrite> | null; failure: PortfolioCreateFailure | null; detailState: 'idle' | 'loading' | 'unavailable'; confirmedPortfolioId: number | null; refreshingList: boolean; listRefreshFailed: boolean; onBack: () => void; onSubmit: (value: PortfolioCreateWrite) => Promise<void>; onRefreshList: () => Promise<void>; onRetryDetail: () => Promise<void>
 }) {
   const { t } = useTranslation()
-  const palette = usePalette()
   const [name, setName] = useState(unknownPayload?.name ?? '')
   const [currencyId, setCurrencyId] = useState<number | null>(unknownPayload?.currencyId ?? defaultCurrencyId)
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
@@ -36,25 +31,27 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const currencyExists = currencyId !== null && currencies.some((currency) => currency.currencyKey === currencyId)
   const parsed = portfolioCreateWriteSchema.safeParse({ name, currencyId })
   const ready = currencyExists && parsed.success
-  // A name of only spaces is entered and wrong; an empty one only keeps the ✓ disabled.
+  // A name of only spaces is entered and wrong; an empty one only keeps the primary button disabled.
   const nameError = name.length > 0 && name.trim().length === 0 ? t('portfolioCreate.validation') : null
   const review = () => { if (ready && parsed.success) setReviewed(Object.freeze(parsed.data)) }
   const selected = currencies.find((currency) => currency.currencyKey === effective?.currencyId)
   const confirming = effective !== null && !unknown && confirmedPortfolioId === null
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <FormBar
-        closeDisabled={pending}
-        closeLabel={t('common.close')}
-        onClose={onBack}
-        onSave={!effective ? review : confirming ? () => void onSubmit(effective) : undefined}
-        saveDisabled={!effective ? !ready : pending}
-        saveLabel={!effective ? t('portfolioCreate.review') : pending ? t('portfolioCreate.creating') : t('portfolioCreate.confirm')}
-        saving={confirming && pending}
-        title={t('portfolioCreate.title')}
-      />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <FormScreen
+      testID="portfolio-create"
+      title={t('portfolioCreate.title')}
+      closeLabel={t('common.close')}
+      closeDisabled={pending}
+      onClose={onBack}
+      contentContainerStyle={styles.content}
+      footer={!effective || confirming ? <>
+        <Button block label={!effective ? t('portfolioCreate.review') : pending ? t('portfolioCreate.creating') : t('portfolioCreate.confirm')}
+          disabled={pending || (!effective && !ready)} loading={confirming && pending}
+          onPress={!effective ? review : () => onSubmit(effective!)} />
+        {confirming ? <Button block disabled={pending} label={t('portfolioCreate.edit')} onPress={() => setReviewed(null)} variant="ghost" /> : null}
+      </> : undefined}
+    >
         <View style={styles.page}>
           {!effective ? (
             <View style={styles.form}>
@@ -108,21 +105,15 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
                     </View>
                   ) : null}
                 </View>
-              ) : (
-                <View style={styles.actions}>
-                  <Button disabled={pending} label={t('portfolioCreate.edit')} onPress={() => setReviewed(null)} variant="secondary" />
-                </View>
-              )}
+              ) : null}
             </View>
           )}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+    </FormScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[10] },
   page: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   form: { gap: themeTokens.spacing[4], paddingTop: themeTokens.spacing[4] },

@@ -30,6 +30,12 @@ async function setup(overrides: Partial<OfflineAccountCreateScreenProps> = {}) {
 }
 
 describe('OfflineAccountCreateScreen', () => {
+  it('keeps its primary action in the bottom action area', async () => {
+    const { view } = await setup()
+    expect(within(view.getByTestId('offline-account-create-footer')).getByRole('button', { name: 'Review account' })).toBeOnTheScreen()
+    expect(view.getByText('Review account')).toBeOnTheScreen()
+  })
+
   it('keeps the save disabled until the form is valid and shows an error under a wrong entry', async () => {
     const { view } = await setup()
     const save = () => view.getByRole('button', { name: 'Review account' })

@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { fireEvent, render, within, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -18,6 +18,12 @@ const commonSettings = { model: settingsModel, pending: false, failure: null, un
 async function provider(node: React.ReactNode, locale: 'en' | 'pt-PT' | 'es' = 'en') { const i18n = await initMobileI18n(locale); return render(<I18nextProvider i18n={i18n}>{node}</I18nextProvider>) }
 
 describe('portfolio forms', () => {
+  it('puts Review portfolio in the bottom action area', async () => {
+    const view = await provider(<PortfolioCreateScreen {...commonCreate} defaultCurrencyId={151} onSubmit={jest.fn()} />)
+    expect(within(view.getByTestId('portfolio-create-footer')).getByRole('button', { name: 'Review portfolio' })).toBeOnTheScreen()
+    expect(view.getByText('Review portfolio')).toBeOnTheScreen()
+  })
+
   it('stages and confirms the trimmed create payload with the validated default currency', async () => {
     const submit = jest.fn().mockResolvedValue(undefined); const view = await provider(<PortfolioCreateScreen {...commonCreate} defaultCurrencyId={151} onSubmit={submit} />)
     await fireEvent.changeText(view.getByLabelText('Portfolio name'), '  Long term  '); await fireEvent.press(view.getByRole('button', { name: 'Review portfolio' })); expect(view.getByText('Long term')).toBeOnTheScreen(); expect(view.getByText('EUR · Euro')).toBeOnTheScreen(); await fireEvent.press(view.getByRole('button', { name: 'Create portfolio' })); await waitFor(() => expect(submit).toHaveBeenCalledWith({ name: 'Long term', currencyId: 151 }))

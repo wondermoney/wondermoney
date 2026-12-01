@@ -12,7 +12,9 @@ other screens keep the web-parity rules further down until they move over.
 - **Tab and section screens**: the shell top bar and section tabs (already mounted), then the
   page title row (`PageHeader`: title, help glyph, at most one overflow `IconButton`), the
   figure block (`HeadlineFigure`), at most one control, then the list.
-- **Flow screens** (create, edit): a `FormBar` instead of a back link and a bottom submit.
+- **Create flows**: `FormScreen` supplies a close-only top bar and visible, full-width bottom
+  Review/Create/Continue actions. Keep Edit/Previous beside the primary action in its footer.
+  Existing edit flows may still use `FormBar` while they move to this pattern.
 - **Adding** on a list screen is a `FloatingActionButton`. Secondary actions (import, scan) sit
   behind the title row's overflow glyph, which opens an `OptionSheet` in `menu` mode. No icon
   buttons on the title row besides that one.
@@ -30,6 +32,22 @@ other screens keep the web-parity rules further down until they move over.
 
 Colour only where it means something: violet for actions and selection, green and red for
 change, amber for attention. Everything else is neutral ink.
+
+### `FormScreen` (`form-screen`)
+`FormScreen({ title, closeLabel, onClose, closeDisabled?, header?, footer?, children,
+contentContainerStyle?, testID })` owns the safe area, a close-only `FormBar`, keyboard-aware
+scrolling fields, and a bottom action area that follows the keyboard on iOS and Android.
+Use existing translated labels on visible `<Button block>` controls. Pass a footer for each
+phase that needs an action; pending and unknown-write guards stay in the feature screen.
+The footer measures its height so focused inputs scroll above both it and the keyboard.
+
+```tsx
+<FormScreen title={t('x.title')} closeLabel={t('common.close')} onClose={onBack}
+  testID="x-create" contentContainerStyle={styles.content}
+  footer={<Button block label={t('x.save')} onPress={save} disabled={!valid} loading={pending} />}>
+  …
+</FormScreen>
+```
 
 ### `FormBar` (`form-bar`)
 `FormBar({ title?, onClose, closeLabel, closeDisabled?, onSave?, saveLabel?, saveDisabled?,
