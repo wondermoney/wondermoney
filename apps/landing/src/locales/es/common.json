@@ -7183,6 +7183,7 @@
       "ibkrTitle": "Seguimiento de cartera de Interactive Brokers",
       "ibkrBody": "Importa el informe en WonderMoney para seguir acciones, ETFs, opciones y otros instrumentos compatibles.",
       "featuresTitle": "Lo que obtienes",
+      "featuresIntro": "Sigue ETFs y fondos junto a tu presupuesto: posiciones valoradas a diario, dividendos registrados automáticamente y rentabilidad en tu moneda.",
       "brokersTitle": "Brokers",
       "brokersIntro": "Importa las posiciones de los brokers que ya usas y WonderMoney mantiene cada posición valorada a diario, dentro de tu patrimonio.",
       "feature1": "Rendimiento de la cartera: ganancias, pérdidas, % de rentabilidad",

@@ -7183,6 +7183,7 @@
       "ibkrTitle": "Suivi de portefeuille Interactive Brokers",
       "ibkrBody": "Importez le rapport dans WonderMoney pour suivre les actions, ETF, options et autres instruments pris en charge.",
       "featuresTitle": "Ce que vous obtenez",
+      "featuresIntro": "Suivez les ETF et les fonds à côté de votre budget : positions valorisées chaque jour, dividendes enregistrés automatiquement et performance dans votre devise.",
       "brokersTitle": "Courtiers",
       "brokersIntro": "Importez les positions des courtiers que vous utilisez déjà et WonderMoney garde chaque position valorisée chaque jour, dans votre patrimoine.",
       "feature1": "Performance du portefeuille : gains, pertes, rendement en %",

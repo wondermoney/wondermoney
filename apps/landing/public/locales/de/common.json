@@ -7183,6 +7183,7 @@
       "ibkrTitle": "Interactive Brokers Portfolio-Tracker",
       "ibkrBody": "Importieren Sie den Bericht in WonderMoney, um unterstützte Aktien, ETFs, Optionen und andere Instrumente zu verfolgen.",
       "featuresTitle": "Was Sie erhalten",
+      "featuresIntro": "ETFs und Fonds neben Ihrem Budget im Blick: Beteiligungen täglich bewertet, Dividenden automatisch erfasst und die Performance in Ihrer Währung.",
       "brokersTitle": "Broker",
       "brokersIntro": "Importieren Sie die Positionen der Broker, die Sie schon nutzen — WonderMoney bewertet jede Beteiligung täglich als Teil Ihres Vermögens.",
       "feature1": "Portfolio-Performance: Gewinne, Verluste, % Rendite",
