@@ -152,9 +152,15 @@ function PortfolioTrackerContent() {
       {/* Features */}
       <section className="py-16 md:py-20">
         <div className="mx-auto max-w-3xl px-6 lg:px-8">
-          <h2 className="text-3xl font-semibold tracking-tight text-foreground mb-10 text-center">
+          <h2 className="text-3xl font-semibold tracking-tight text-foreground mb-5 text-center">
             {t("lp.portfolioTracker.featuresTitle")}
           </h2>
+            <p className="mb-10 text-center text-base leading-7 text-ink-2">
+              {t("lp.portfolioTracker.featuresIntro")}
+            </p>
+            <p className="mb-10 text-center text-base leading-7 text-ink-2">
+              {t("lp.portfolioTracker.featuresIntro")}
+            </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {features.map((f, i) => (
               <FeatureItem key={i} text={f} />
