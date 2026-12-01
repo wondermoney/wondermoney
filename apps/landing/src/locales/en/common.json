@@ -267,7 +267,9 @@
       "faq8": {
         "question": "How does WonderMoney compare to a spreadsheet or YNAB?",
         "answer": "Like YNAB, WonderMoney budgets with envelopes: each category gets a monthly amount. Unlike a spreadsheet, it brings in your bank transactions through Open Banking and categorises them with rules you set once. It also tracks investments and net worth beside your budget, and it is free and open source."
-      }
+      },
+      "moreHelp": "Didn't find what you were looking for?",
+      "moreHelpLink": "Browse the full FAQ"
     }
   },
   "about": {

@@ -61,6 +61,11 @@ export function appFaqUrl(locale: Lang): string {
   return appUrl(locale, "/faq");
 }
 
+/** The landing page's own FAQ section: the questions the navbar's FAQ link scrolls to. */
+export function homepageFaqUrl(locale: Lang): string {
+  return `/${locale}#faq`;
+}
+
 /**
  * The WonderMoney app's store listings (bundle and package id `money.wonder.app`,
  * `apps/mobile/app.config.ts`; App Store id from `apps/mobile/eas.json`). The App Store link has

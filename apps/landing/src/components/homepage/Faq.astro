@@ -8,6 +8,7 @@ import { ChevronDown } from "lucide-react";
 import type { FaqEntry } from "@/lib/faq";
 import type { Lang } from "@/lib/i18nLocale";
 import { getTranslations } from "@/lib/translations";
+import { appFaqUrl } from "@/lib/appLinks";
 
 interface Props {
   locale: Lang;
@@ -18,7 +19,7 @@ const { locale, items } = Astro.props;
 const t = getTranslations(locale);
 ---
 
-<section class="border-t border-border bg-background" aria-labelledby="homepage-faq-title">
+<section id="faq" class="border-t border-border bg-background" aria-labelledby="homepage-faq-title">
   <div class="mx-auto grid max-w-7xl gap-12 px-6 py-24 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-32">
     <div class="min-w-0 lg:col-span-5">
       <h2
@@ -59,6 +60,17 @@ const t = getTranslations(locale);
           </div>
         </details>
       ))}
+      <p class="mt-6 text-base leading-7 text-muted-foreground">
+        {t("homepage.faq.moreHelp")}
+        {" "}
+        <a
+          href={appFaqUrl(locale)}
+          rel="noopener"
+          class="rounded-sm font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
+        >
+          {t("homepage.faq.moreHelpLink")}
+        </a>
+      </p>
     </div>
   </div>
 </section>

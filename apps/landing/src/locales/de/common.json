@@ -267,7 +267,9 @@
       "faq8": {
         "question": "Wie schneidet WonderMoney im Vergleich zu einer Tabelle oder YNAB ab?",
         "answer": "Wie YNAB budgetiert WonderMoney mit Umschlägen: Jede Kategorie bekommt einen Monatsbetrag. Anders als eine Tabelle holt es die Umsätze Ihrer Bank über Open Banking und kategorisiert sie mit Regeln, die Sie einmal festlegen. Außerdem verfolgt es Investments und Nettovermögen neben dem Budget, und es ist kostenlos und Open Source."
-      }
+      },
+      "moreHelp": "Nicht gefunden, wonach Sie gesucht haben?",
+      "moreHelpLink": "Zur vollständigen FAQ"
     }
   },
   "about": {

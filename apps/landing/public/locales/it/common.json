@@ -267,7 +267,9 @@
       "faq8": {
         "question": "Come si confronta WonderMoney con un foglio di calcolo o con YNAB?",
         "answer": "Come YNAB, WonderMoney fa il budget a buste: ogni categoria ha un importo mensile. A differenza di un foglio di calcolo, importa le transazioni della tua banca tramite Open Banking e le classifica con regole che imposti una volta. Segue anche investimenti e patrimonio netto accanto al budget, ed è gratuito e open source."
-      }
+      },
+      "moreHelp": "Non hai trovato quello che cercavi?",
+      "moreHelpLink": "Vai alla FAQ completa"
     }
   },
   "about": {
