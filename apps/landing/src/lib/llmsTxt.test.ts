@@ -61,7 +61,7 @@ describe("llms.txt", () => {
 describe("robots.txt", () => {
 	const robots = readFileSync(new URL("../../public/robots.txt", import.meta.url), "utf8")
 
-	it.each(["OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended"])("allows %s", (agent) => {
+	it.each(["OAI-SearchBot", "ChatGPT-User", "GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended", "Meta-WebIndexer", "Meta-ExternalAgent", "Bytespider"])("allows %s", (agent) => {
 		const group = robots.split(/\n\s*\n/u).find((block) => block.includes(`User-agent: ${agent}\n`))
 		expect(group).toMatch(/^Allow: \/$/mu)
 		expect(group).not.toMatch(/^Disallow:/mu)
