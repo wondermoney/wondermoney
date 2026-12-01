@@ -8271,6 +8271,29 @@
     },
     "homeAnswer": {
       "body": "WonderMoney is a free, open-source personal finance app for Portugal and the rest of Europe. It brings your bank accounts, budgets, investments and net worth together in one place, on the web, iPhone and Android, or on your own server."
+    },
+    "homeFacts": {
+      "title": "WonderMoney in figures, with their sources",
+      "price": {
+        "text": "a month for WonderMoney: no subscription, and the code is open source under the AGPL-3.0.",
+        "source": "Source: {{link}}.",
+        "link": "the code and licence on GitHub"
+      },
+      "tools": {
+        "text": "free calculators and comparators, with no sign-up.",
+        "source": "Full list: {{link}}.",
+        "link": "WonderMoney's free tools"
+      },
+      "electricity": {
+        "text": "household electricity offers from {{suppliers}} suppliers in mainland Portugal, ranked by yearly cost.",
+        "source": "Source: {{link}}, export of {{date}}.",
+        "link": "ERSE price simulator"
+      },
+      "ppr": {
+        "text": "PPR fund share classes compared on cost, risk and returns.",
+        "source": "Source: {{link}}, list read on {{date}}.",
+        "link": "CMVM Investor Portal"
+      }
     }
   },
   "article": {
