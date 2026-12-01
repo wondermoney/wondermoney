@@ -152,6 +152,39 @@ describe('bank sync alerts', () => {
     expect((await allDeliveries()).map((d) => [d.channel, d.status, d.outcomeCode])).toEqual([['email', 'sent', 'sent'], ['push', 'failed', 'no_push_device']]);
   });
 
+  it('pushes nothing to an owner with a phone who left bank-alert push off', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    await connection(em, household, { accessValidUntil: day(10) });
+    em.create(PushDevice, { appuserKey: household.appuser, platform: PushDevicePlatform.IOS, sessionId: 'session-1', token: 'ExponentPushToken[bank-owner-off]' }, { partial: true });
+    await em.flush();
+    const { pushed, run, sent } = harness();
+
+    await run(day(3));
+
+    expect(sent).toHaveLength(1);
+    expect(pushed).toEqual([]);
+    expect((await allDeliveries()).filter((d) => d.channel === BankSyncAlertChannel.PUSH).map((d) => [d.status, d.outcomeCode]))
+      .toEqual([[BankSyncAlertDeliveryStatus.SUPPRESSED, 'push_bank_sync_alerts_disabled']]);
+  });
+
+  it('pushes an alert about the owner\'s connection to the owner only, never to a partner with push on', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const partner = await addPartner(em, household);
+    await connection(em, household, { accessValidUntil: day(10) });
+    for (const [person, token] of [[household.appuser, 'ExponentPushToken[bank-owner-on]'], [partner, 'ExponentPushToken[bank-partner-on]']] as const) {
+      em.create(EmailNotificationPreference, { appuserKey: person, pushBankSyncAlertsEnabled: true }, { partial: true });
+      em.create(PushDevice, { appuserKey: person, platform: PushDevicePlatform.ANDROID, sessionId: `session-${token}`, token }, { partial: true });
+    }
+    await em.flush();
+    const { pushed, run } = harness();
+
+    await run(day(3));
+
+    expect(pushed).toEqual([{ appuserKey: household.appuser.appuserKey, notification: { event: 'consent_expiring_7d', kind: 'bank_sync_alert' }, type: 'send' }]);
+  });
+
   it('emails a failing connection once after 48 hours, not on every run', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

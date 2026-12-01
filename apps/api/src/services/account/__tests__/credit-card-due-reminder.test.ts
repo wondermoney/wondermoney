@@ -287,6 +287,23 @@ describe('credit card due reminders', () => {
     expect(sent.map((message) => message.to.email)).toEqual([partner.emailAddress]);
   });
 
+  it('pushes the owner\'s card reminder to the owner only, never to a partner with card push on', async () => {
+    const em = db.em();
+    const household = await seedCard(em);
+    const partner = await addPartner(em, household);
+    await addTransaction(em, household, { amount: -120, date: utc('2026-01-04'), status: 'BOOKED' });
+    for (const [person, token] of [[household.appuser, 'ExponentPushToken[card-owner-on]'], [partner, 'ExponentPushToken[card-partner-on]']] as const) {
+      em.create(EmailNotificationPreference, { appuserKey: person, pushCreditCardDueRemindersEnabled: true }, { partial: true });
+      em.create(PushDevice, { appuserKey: person, platform: PushDevicePlatform.IOS, sessionId: `session-${token}`, token }, { partial: true });
+    }
+    await em.flush();
+
+    const { pushed, run } = harness();
+    await run(utc('2026-01-22'));
+
+    expect(pushed).toEqual([{ appuserKey: household.appuser.appuserKey, notification: { accountKey: household.account.accountKey, daysUntilDue: 3, kind: 'credit_card_due' }, type: 'send' }]);
+  });
+
   it('does not remind a member who has left the household about its card', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

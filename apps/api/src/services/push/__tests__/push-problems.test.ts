@@ -11,6 +11,16 @@ describe('push problems', () => {
     }
   });
 
+  it('never reports a push token that Expo quotes in its message', () => {
+    const captured: PushProblem[] = [];
+    const report = createPushProblemReporter({ capture: (problem) => captured.push(problem) });
+
+    report({ code: 'MismatchSenderId', message: '"ExponentPushToken[abc-123_DEF]" belongs to another project, as does ExpoPushToken[xyz-789]', stage: 'receipt' });
+
+    expect(captured).toHaveLength(1);
+    expect(captured[0]?.message).toBe('"[push token]" belongs to another project, as does [push token]');
+  });
+
   it('reports each code once a day, not once per send', () => {
     let now = 0;
     const captured: PushProblem[] = [];

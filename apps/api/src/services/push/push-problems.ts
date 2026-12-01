@@ -51,10 +51,13 @@ export function createPushProblemReporter(deps: { capture?: (problem: PushProble
     const last = lastReported.get(problem.code);
     if (last !== undefined && at - last < PUSH_PROBLEM_REPORT_INTERVAL_MS) return;
     lastReported.set(problem.code, at);
-    capture(problem);
+    capture(problem.message === undefined ? problem : { ...problem, message: withoutPushTokens(problem.message) });
   };
 }
 
+const PUSH_TOKEN = /Expo(?:nent)?PushToken\[[^\]]*\]?/gu;
+
+/** Expo's messages can quote the token they are about; a token reaches someone's phone, so it never leaves in a report. */
 function captureInSentry(problem: PushProblem): void {
   const message = `Expo push service: ${problem.code}`;
   logger.error({ code: problem.code, expoMessage: problem.message, queue: 'push-send', stage: problem.stage }, message);
@@ -65,6 +68,10 @@ function captureInSentry(problem: PushProblem): void {
     level: 'error',
     tags: { expoError: problem.code, queue: 'push-send' },
   });
+}
+
+function withoutPushTokens(message: string): string {
+  return message.replace(PUSH_TOKEN, '[push token]');
 }
 
 /** The worker's reporter: one per process. */
