@@ -56,6 +56,13 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
+    // Ship source maps with the client bundles so Lighthouse's valid-source-maps audit passes
+    // and Sentry/PostHog can decode production stacks. Plain maps (not "hidden"): the landing
+    // site has no Sentry upload pipeline the way apps/web does, so hidden maps would never be
+    // consumed. apps/web deletes its maps after upload; landing keeps them public.
+    build: {
+      sourcemap: true,
+    },
     resolve: {
       // Bundle Astro's own runtime dependencies whose version differs from the one the hoisted
       // install puts at the root (other workspaces want cookie 0.x and html-escaper 2.x). Left
