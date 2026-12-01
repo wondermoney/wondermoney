@@ -1,10 +1,11 @@
 /**
- * Static paths of the page, feature, tool and ad routes. The learn content routes (guides,
+ * Static paths of the page, feature, tool, comparison and ad routes. The learn content routes (guides,
  * glossary, monthly) are in `contentCollections.ts`.
  */
 import { CURATED_LIST_IDS, getCuratedList } from "./resources/curatedLists";
 import {
   AD_LANDING_ROUTE_IDS,
+  COMPARISON_ROUTE_IDS,
   FEATURE_ROUTE_IDS,
   TOP_LEVEL_PAGE_ROUTE_IDS,
   TOOL_ROUTE_IDS,
@@ -16,6 +17,7 @@ type TopLevelRouteId = (typeof TOP_LEVEL_PAGE_ROUTE_IDS)[number];
 type FeatureRouteId = (typeof FEATURE_ROUTE_IDS)[number];
 type ToolRouteId = (typeof TOOL_ROUTE_IDS)[number];
 type AdLandingRouteId = (typeof AD_LANDING_ROUTE_IDS)[number];
+type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number];
 
 export function getTopLevelPageStaticPaths(locale: Lang) {
   return TOP_LEVEL_PAGE_ROUTE_IDS.map((routeId) => ({
@@ -45,6 +47,14 @@ export function getAdLandingStaticPaths(locale: Lang) {
   }));
 }
 
+/** The "WonderMoney vs <competitor>" pages: `src/pages/{lang}/compare/[comparison].astro`. */
+export function getComparisonStaticPaths(locale: Lang) {
+  return COMPARISON_ROUTE_IDS.map((routeId) => ({
+    params: { comparison: getLocalizedSlug(routeId, locale) },
+    props: { routeId },
+  }));
+}
+
 /** The curated lists under the resources hub: `src/pages/{lang}/{resources}/[list].astro`. */
 export function getCuratedListStaticPaths(locale: Lang) {
   return CURATED_LIST_IDS.map((listId) => ({
@@ -58,4 +68,5 @@ export type {
   FeatureRouteId,
   ToolRouteId,
   AdLandingRouteId,
+  ComparisonRouteId,
 };

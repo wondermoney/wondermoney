@@ -8271,6 +8271,130 @@
     },
     "homeAnswer": {
       "body": "O WonderMoney é uma app de finanças pessoais gratuita e open source, para Portugal e o resto da Europa. Junta num só lugar as tuas contas bancárias, orçamentos, investimentos e património líquido, na web, no iPhone e no Android, ou no teu próprio servidor."
+    },
+    "comparison": {
+      "eyebrow": "Comparação",
+      "tableTitle": "Lado a lado",
+      "tableSubtitle": "Funcionalidades, preço e plataformas, tal como cada produto os descrevia a {{date}}.",
+      "featureLabel": "Funcionalidade",
+      "rows": {
+        "price": {
+          "label": "Preço",
+          "wonderMoney": "Grátis, em wonder.money e no teu próprio servidor"
+        },
+        "openSource": {
+          "label": "Código aberto",
+          "wonderMoney": "Sim, sob a licença AGPL-3.0"
+        },
+        "hosting": {
+          "label": "Onde corre",
+          "wonderMoney": "Em wonder.money, ou no teu próprio servidor com Docker Compose"
+        },
+        "platforms": {
+          "label": "Apps",
+          "wonderMoney": "Web, iOS e Android; as apps móveis também se ligam ao teu próprio servidor"
+        },
+        "europeanBanks": {
+          "label": "Sincronização com bancos europeus",
+          "wonderMoney": "Open Banking só de leitura através da Enable Banking, com uma chave Enable Banking gratuita que registas uma vez"
+        },
+        "northAmericanBanks": {
+          "label": "Sincronização com bancos dos EUA e do Canadá",
+          "wonderMoney": "SimpleFIN, num servidor próprio"
+        },
+        "budgeting": {
+          "label": "Orçamento",
+          "wonderMoney": "Orçamentos por envelope em cada categoria, com transição opcional do saldo para o mês seguinte"
+        },
+        "investments": {
+          "label": "Investimentos",
+          "wonderMoney": "Carteiras com posições importadas por CSV, avaliadas todos os dias e somadas ao teu património líquido"
+        },
+        "household": {
+          "label": "Finanças partilhadas",
+          "wonderMoney": "Agregados: cada pessoa tem o seu próprio acesso e partilha as contas que escolher"
+        }
+      },
+      "chooseTitle": "Quando escolher cada um",
+      "chooseThem": "Escolhe o {{name}} se",
+      "chooseUs": "Escolhe o WonderMoney se",
+      "verdictTitle": "O veredicto",
+      "sourcesTitle": "Fontes",
+      "sourcesNote": "Tudo o que esta página diz sobre o {{name}} foi lido no site e na documentação do próprio a {{date}}. Funcionalidades e preços mudam, por isso confirma-os lá antes de decidires.",
+      "moreTitle": "Mais comparações",
+      "trademark": "{{name}} é uma marca do respetivo titular. O WonderMoney não é afiliado nem apoiado pelo {{name}}.",
+      "ctaHeadline": "Experimenta o WonderMoney com as tuas contas",
+      "ctaBody": "É grátis e de código aberto. Usa-o em wonder.money ou corre-o no teu próprio servidor."
+    },
+    "compareActualBudget": {
+      "metaTitle": "Actual Budget vs WonderMoney: qual escolher — WonderMoney",
+      "metaDescription": "Ambas são apps de orçamento por envelopes, grátis e de código aberto. Compara alojamento, bancos, apps móveis e investimentos, segundo a documentação do Actual.",
+      "heroTitle": "WonderMoney vs Actual Budget",
+      "heroSubtitle": "Ambas são apps de orçamento por envelopes, grátis e de código aberto, que podes correr no teu próprio servidor. Diferem no sítio onde correm, na forma como chegam ao teu banco, nas apps que têm e em acompanharem ou não os teus investimentos.",
+      "rows": {
+        "price": "Grátis. Corres tu o servidor, ou pagas a um serviço como a PikaPods ou a Fly.io para o correr por ti",
+        "openSource": "Sim, sob a licença MIT",
+        "hosting": "No teu próprio servidor ou num alojamento pago; o serviço alojado oficial fechou em 2024. Sem servidor, os dados ficam num só navegador",
+        "platforms": "Uma app web que podes instalar no telemóvel e apps de computador para Windows, macOS e Linux; a app oficial para iOS está em beta e não há app oficial para Android",
+        "europeanBanks": "Enable Banking com as tuas próprias credenciais, num servidor que corres; a GoCardless já não aceita contas novas",
+        "northAmericanBanks": "SimpleFIN Bridge, num servidor que corres",
+        "budgeting": "Orçamento por envelopes em cada categoria, com transição do saldo",
+        "investments": "Contas fora do orçamento acompanham saldos ao longo do tempo, sem posições nem cotações"
+      },
+      "chooseThem1": "Queres um orçamento que funcione sem internet num computador, ou num só navegador sem servidor nenhum",
+      "chooseThem2": "Os teus bancos estão na Nova Zelândia ou no Brasil, a que o Actual Budget chega através da Akahu e da Pluggy.ai",
+      "chooseThem3": "Precisas da licença MIT, mais permissiva, por exemplo para construir sobre o código",
+      "chooseUs1": "Queres apps oficiais para iOS e Android, que também se ligam ao teu próprio servidor",
+      "chooseUs2": "Preferes não correr um servidor: o WonderMoney é grátis em wonder.money, com ligação ao banco",
+      "chooseUs3": "Queres os teus investimentos ao lado do orçamento, num só património líquido, e trazer o teu histórico: o WonderMoney importa a exportação de transações do Actual Budget",
+      "verdict": "Para um orçamento por envelopes puro, ambos cumprem, e ambos são grátis e de código aberto. O Actual Budget serve quem não se importa de correr um servidor, ou de manter o orçamento num só computador, e não precisa de mais nada além do orçamento. O WonderMoney serve quem quer o mesmo método sem correr nada, com apps oficiais para telemóvel, ligação aos bancos europeus e investimentos no mesmo sítio, e a opção de passar mais tarde para o seu próprio servidor."
+    },
+    "compareFireflyIii": {
+      "metaTitle": "Firefly III vs WonderMoney: qual escolher — WonderMoney",
+      "metaDescription": "Ambas são grátis, auto-alojáveis e sob a licença AGPL. Compara orçamento, importação bancária, apps móveis e alojamento, segundo a documentação do Firefly III.",
+      "heroTitle": "WonderMoney vs Firefly III",
+      "heroSubtitle": "Ambas são apps de código aberto, grátis e sob a AGPL, que podes correr no teu próprio servidor. O Firefly III é uma ferramenta de contabilidade em partidas dobradas para quem gosta de gerir servidores; o WonderMoney é uma app de orçamento e património líquido que também podes usar sem servidor.",
+      "rows": {
+        "price": "Grátis",
+        "openSource": "Sim, sob a licença AGPL-3.0",
+        "hosting": "Só no teu próprio servidor; o autor não oferece uma versão alojada",
+        "platforms": "Uma app web; as apps móveis são projetos de terceiros, como a Abacus e a Waterfly III",
+        "europeanBanks": "Através do Data Importer, uma ferramenta à parte, com fornecedores como a Enable Banking e a GoCardless, ou a partir de ficheiros CSV e CAMT",
+        "northAmericanBanks": "Através do Data Importer, com fornecedores como a SimpleFIN e a Teller",
+        "budgeting": "Um valor mensal por orçamento e mealheiros (piggy banks) para objetivos de poupança; de propósito, não é base zero",
+        "investments": "Contas de ativos acompanham saldos, sem posições nem cotações de mercado"
+      },
+      "chooseThem1": "Queres contabilidade em partidas dobradas, em que cada valor passa de uma conta para outra",
+      "chooseThem2": "Gostas de regras, etiquetas e categorias detalhadas, e estás à vontade a gerir um servidor e um importador à parte",
+      "chooseThem3": "Preferes definir limites mensais de gastos a dar uma função a cada euro",
+      "chooseUs1": "Queres orçamento por envelopes, com cada euro atribuído antes de o gastares",
+      "chooseUs2": "Queres apps oficiais para iOS e Android, e uma opção alojada e grátis em wonder.money para quando não queres um servidor",
+      "chooseUs3": "Queres a ligação ao banco e os investimentos dentro da própria app, sem um importador à parte para correr",
+      "verdict": "O Firefly III é a ferramenta mais virada para a contabilidade: partidas dobradas, regras para tudo e controlo total, ao preço de o instalares e manteres tu. O WonderMoney é a mais guiada: orçamentos por envelopes, ligação ao banco e investimentos numa só app, na web e no telemóvel, alojada grátis ou no teu próprio servidor. Se pensas em livros de contas, experimenta o Firefly III; se pensas em orçamentos e património líquido, experimenta o WonderMoney."
+    },
+    "compareMonarch": {
+      "metaTitle": "Monarch Money vs WonderMoney: qual escolher — WonderMoney",
+      "metaDescription": "O Monarch é uma app paga para bancos dos EUA e do Canadá; o WonderMoney é grátis, de código aberto e liga-se a bancos europeus. Preço, apps e ligação ao banco.",
+      "heroTitle": "WonderMoney vs Monarch Money",
+      "heroSubtitle": "O Monarch é uma escolha popular entre as alternativas ao Mint: um serviço pago e cuidado para os Estados Unidos e o Canadá. O WonderMoney é grátis, de código aberto e pensado para os bancos europeus. O país do teu banco decide quase toda esta comparação.",
+      "rows": {
+        "price": "Core: 14,99 USD por mês ou 99,99 USD por ano. Plus: 199,99 USD por ano. Cobrado em dólares americanos",
+        "openSource": "Não",
+        "hosting": "Só no serviço do próprio Monarch",
+        "platforms": "Web, iOS e Android",
+        "europeanBanks": "Não disponível: o Monarch está disponível nos Estados Unidos e no Canadá",
+        "northAmericanBanks": "Incluída, através de vários fornecedores de dados; o Monarch fala em mais de 13 000 instituições",
+        "budgeting": "Orçamento por categoria ou Flex Budgeting (gastos fixos, flexíveis e não mensais), com transição de saldo",
+        "investments": "Contas de investimento sincronizadas, com posições e alocação, no teu património líquido",
+        "household": "Partilha com o teu parceiro ou com um profissional sem custo extra"
+      },
+      "chooseThem1": "As tuas contas estão nos Estados Unidos ou no Canadá e queres sincronizá-las sem correr nada",
+      "chooseThem2": "Queres um serviço pago e cuidado, e a subscrição compensa para ti",
+      "chooseThem3": "Gostas do Flex Budgeting, que se centra num só número para os gastos variáveis",
+      "chooseUs1": "Os teus bancos estão em Portugal, Espanha, Reino Unido, Alemanha, França ou noutro país europeu",
+      "chooseUs2": "Queres uma app grátis cujo código podes ler, e correr no teu próprio servidor se quiseres",
+      "chooseUs3": "Queres orçamento por envelopes, dando uma função a cada euro antes de o gastares",
+      "verdict": "Se vives e tens os teus bancos nos Estados Unidos ou no Canadá, o Monarch é hoje a escolha mais completa: a sincronização foi feita para essas instituições, e o WonderMoney só lá chega através da SimpleFIN num servidor que corres tu. Se o teu dinheiro está em bancos europeus, o Monarch não está disponível para ti, e o WonderMoney dá-te ligação ao banco, orçamentos por envelopes, investimentos e património líquido de graça."
     }
   },
   "article": {
@@ -8315,6 +8439,7 @@
     "sections": {
       "start": "Começar",
       "features": "Funcionalidades",
+      "comparisons": "Comparações",
       "tools": "Ferramentas e calculadoras gratuitas",
       "guides": "Guias",
       "more": "Mais"
