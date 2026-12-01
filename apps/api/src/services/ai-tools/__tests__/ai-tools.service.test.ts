@@ -1,4 +1,3 @@
-import { startOfMonth } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addCategory, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
@@ -42,7 +41,9 @@ describe('shared read-only tools', () => {
     const groceries = await addCategory(em, a, 'Groceries');
     const bCategory = await addCategory(em, b, 'B category');
 
-    const now = startOfMonth(new Date());
+    // The pinned clock is inside the month in both local time and UTC. Local
+    // midnight on the first can fall in the previous UTC budget month.
+    const now = new Date();
     await addTransaction(em, a, { account: shared, amount: -20, category: groceries, date: now, status: 'BOOKED' });
     await addTransaction(em, a, { account: partnerPrivate, amount: -50, appuser: partner, date: now, status: 'BOOKED' });
     await addTransaction(em, b, { account: bAccount, amount: -30, date: now, status: 'BOOKED' });

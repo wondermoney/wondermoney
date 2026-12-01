@@ -109,7 +109,7 @@ describe('the source of a stored price', () => {
 
     expect(report.providers).toEqual([
       { capabilities: ['quote', 'dailyHistory'], configured: true, id: 'stooq', label: 'Stooq' },
-      { capabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits'], configured: false, id: 'eodhd', label: 'EODHD' },
+      { capabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'fundamentals'], configured: false, id: 'eodhd', label: 'EODHD' },
     ]);
     expect(report.recent).toEqual({
       days: 7,
