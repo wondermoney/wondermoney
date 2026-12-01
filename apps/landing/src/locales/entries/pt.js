@@ -352,7 +352,6 @@ self.__WM_TRANSLATIONS__.pt = {
       "successCta": "Ler o guia agora",
       "error": "Não foi possível concluir o registo. Tenta novamente em breve.",
       "captchaError": "A verificação falhou. Tenta novamente.",
-      "captchaNotReady": "A verificação ainda não está pronta. Tenta novamente.",
       "privacyNote": "Sem spam. Cancela quando quiseres."
     }
   },

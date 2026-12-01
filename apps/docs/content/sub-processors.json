@@ -151,7 +151,7 @@
       "id": "google-recaptcha",
       "heading": { "en": "Google reCAPTCHA", "pt": "Google reCAPTCHA", "es": "Google reCAPTCHA" },
       "purpose": "Anti-abuse scoring on signup and lead forms.",
-      "evidence": "web depends on react-google-recaptcha-v3 (components/auth/ReCaptchaProvider.tsx, app/api/recaptcha/route.ts); lp depends on react-google-recaptcha-hook.",
+      "evidence": "web depends on react-google-recaptcha-v3 (components/auth/ReCaptchaProvider.tsx, app/api/recaptcha/route.ts); lp loads Google's reCAPTCHA script lazily from src/lib/recaptcha.ts, only when the lead-capture form is used (src/components/shared/EmailCaptureForm.tsx).",
       "personalData": "IP address, browser and device signals, interaction behaviour — collected before the visitor has an account.",
       "location": "United States"
     },

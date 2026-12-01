@@ -352,7 +352,6 @@ self.__WM_TRANSLATIONS__.de = {
       "successCta": "Leitfaden jetzt lesen",
       "error": "Anmeldung derzeit nicht möglich. Bitte versuchen Sie es in Kürze erneut.",
       "captchaError": "Überprüfung fehlgeschlagen. Bitte versuchen Sie es erneut.",
-      "captchaNotReady": "Überprüfung ist noch nicht bereit. Bitte versuchen Sie es erneut.",
       "privacyNote": "Kein Spam. Jederzeit kündbar."
     }
   },
