@@ -43,6 +43,9 @@ const ownOgImage = !effectiveOgImage.startsWith("http");
 const resolvedOgImage = effectiveOgImage.startsWith("http") ? effectiveOgImage : `${SITE_URL}${effectiveOgImage}`;
 const resolvedCanonicalUrl = canonicalUrl ?? Astro.url.href;
 const ogLocale = toOgLocale(locale);
+// Bing Webmaster Tools' site-verification code, from the build's environment (Vercel, the landing
+// project; docs/ai-referral-measurement.md). Without it the tag is left out.
+const bingSiteVerification = process.env.BING_SITE_VERIFICATION?.trim();
 ---
 
 <title>{title}</title>
@@ -51,6 +54,7 @@ const ogLocale = toOgLocale(locale);
 {alternateLinks.map((link) => <link rel="alternate" hreflang={link.hrefLang} href={link.href} />)}
 {noindexFollow && <meta name="robots" content="noindex, follow" />}
 {!noindexFollow && noindex && <meta name="robots" content="noindex, nofollow" />}
+{bingSiteVerification && <meta name="msvalidate.01" content={bingSiteVerification} />}
 
 <!-- Open Graph -->
 <meta property="og:type" content={ogType} />
