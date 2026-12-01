@@ -68,3 +68,7 @@ questions) and the competitors to compare with, and record the citation share mo
 These are proprietary panels: they sample prompts they choose, through interfaces they scrape, so
 read the trend, not the absolute number. Google says no third-party tool sees its internal
 systems, so for AI Overviews and AI Mode, Search Console (step 1) is the source of record.
+
+The third-party posts, videos, threads and directories to earn mentions in, and the prompts
+already sampled against them, are in [`geo-offsite-targets.md`](geo-offsite-targets.md). Re-sample
+those prompts after each placement lands.
