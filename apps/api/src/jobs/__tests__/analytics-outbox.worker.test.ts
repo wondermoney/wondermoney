@@ -63,7 +63,7 @@ describe('analytics outbox worker', () => {
     const fetch = vi.fn().mockResolvedValue({
       json: () => Promise.resolve({}),
       status: 200,
-      text: () => Promise.resolve(''),
+      text: () => Promise.resolve('{"results": {}}'),
     });
     const client = new AcknowledgedPostHogClient('test-key', {
       disableCompression: true,
@@ -95,7 +95,7 @@ describe('analytics outbox worker', () => {
       distinctId: EXTERNAL_USER_ID,
       event: 'signup',
       properties: { $insert_id: `signup.v1:${EXTERNAL_USER_ID}` },
-    }])).rejects.toMatchObject({ name: 'PostHogFetchNetworkError' });
+    }])).rejects.toMatchObject({ name: 'CaptureError' });
   });
 
   it('does not claim or deliver rows while delivery mode is off', async () => {

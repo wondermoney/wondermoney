@@ -49,11 +49,23 @@ interface PostHogDeliveryClient {
 
 export class AcknowledgedPostHogClient extends PostHog implements PostHogDeliveryClient {
   async captureBatch(input: EventMessage[]): Promise<void> {
-    const prepared = await Promise.all(input.map((event) => this.prepareEventMessage(event)));
-    for (const event of prepared) {
-      this.captureStateless(event.distinctId, event.event, event.properties, event.options);
+    // v6's queued lane keeps failed events for its own retry and resolves flush() either way, so
+    // a queued flush cannot confirm delivery: a transport failure is not even reported. The
+    // immediate send waits for the transport and reports every failure on the 'error' event,
+    // which rethrows here and leaves the outbox rows unsent for the next job run.
+    const failures: unknown[] = [];
+    const recordFailure = (error: unknown): void => {
+      failures.push(error);
+    };
+    const offError = this._events.on('error', recordFailure);
+    try {
+      for (const event of input) {
+        await this.captureImmediate(event);
+      }
+    } finally {
+      offError();
     }
-    await this.flush();
+    if (failures.length > 0) throw failures[0];
   }
 }
 
