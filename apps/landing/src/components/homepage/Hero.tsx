@@ -6,18 +6,21 @@ import type { Lang } from "@/lib/i18nLocale";
 import { ReactTranslationsProvider } from "@/lib/reactTranslations";
 import { appDemoUrl, appSignupUrl } from "@/lib/appLinks";
 import { pushGtmEvent, getPageType } from "@/lib/gtm";
+import type { ReactNode } from "react";
 
-export default function Hero({ locale }: { locale: Lang }) {
+// `children` is the plain answer to "what is WonderMoney" (HomeAnswer.astro),
+// passed in by HomePage.astro as static HTML so it is in the prerendered page.
+export default function Hero({ locale, children }: { locale: Lang; children?: ReactNode }) {
   return (
     <ReactTranslationsProvider locale={locale}>
-      <HeroContent />
+      <HeroContent>{children}</HeroContent>
     </ReactTranslationsProvider>
   );
 }
 
-// The headline, its line and the action on five columns, the net worth card on
-// seven; all of it inside the first screen at 1280 x 800.
-function HeroContent() {
+// The headline, its line, the answer and the action on five columns, the net
+// worth card on seven; all of it inside the first screen at 1280 x 800.
+function HeroContent({ children }: { children?: ReactNode }) {
   const { t, locale } = useTranslations();
   const ctaUrl = appSignupUrl(locale);
 
@@ -32,7 +35,8 @@ function HeroContent() {
           <p className="mt-6 max-w-md text-lg leading-8 text-muted-foreground">
             {t("homepage.hero.newSubheadline")}
           </p>
-          <div className="mt-9 flex flex-col items-start gap-3">
+          {children}
+          <div className="mt-8 flex flex-col items-start gap-3">
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="px-6">
                 <a
