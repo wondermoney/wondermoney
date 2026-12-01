@@ -8395,6 +8395,29 @@
       "chooseUs2": "Queres uma app grátis cujo código podes ler, e correr no teu próprio servidor se quiseres",
       "chooseUs3": "Queres orçamento por envelopes, dando uma função a cada euro antes de o gastares",
       "verdict": "Se vives e tens os teus bancos nos Estados Unidos ou no Canadá, o Monarch é hoje a escolha mais completa: a sincronização foi feita para essas instituições, e o WonderMoney só lá chega através da SimpleFIN num servidor que corres tu. Se o teu dinheiro está em bancos europeus, o Monarch não está disponível para ti, e o WonderMoney dá-te ligação ao banco, orçamentos por envelopes, investimentos e património líquido de graça."
+    },
+    "homeFacts": {
+      "title": "O WonderMoney em números, com as fontes",
+      "price": {
+        "text": "por mês pelo WonderMoney: sem subscrição, e o código é open source, sob a AGPL-3.0.",
+        "source": "Fonte: {{link}}.",
+        "link": "o código e a licença no GitHub"
+      },
+      "tools": {
+        "text": "calculadoras e comparadores gratuitos, sem registo.",
+        "source": "Lista completa: {{link}}.",
+        "link": "as ferramentas gratuitas do WonderMoney"
+      },
+      "electricity": {
+        "text": "ofertas de eletricidade para casa de {{suppliers}} comercializadores em Portugal continental, ordenadas pelo custo anual.",
+        "source": "Fonte: {{link}}, exportação de {{date}}.",
+        "link": "simulador de preços da ERSE"
+      },
+      "ppr": {
+        "text": "categorias de unidades de participação de fundos PPR comparadas por custo, risco e rendibilidade.",
+        "source": "Fonte: {{link}}, lista lida a {{date}}.",
+        "link": "Portal do Investidor da CMVM"
+      }
     }
   },
   "article": {

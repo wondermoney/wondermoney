@@ -8395,6 +8395,29 @@
       "chooseUs2": "Vuoi un'app gratis di cui puoi leggere il codice, e installarla sul tuo server se vuoi",
       "chooseUs3": "Vuoi il budget a buste, dando un compito a ogni euro prima di spenderlo",
       "verdict": "Se vivi e hai le tue banche negli Stati Uniti o in Canada, Monarch è oggi la scelta più completa: la sua sincronizzazione è fatta per quegli istituti, e WonderMoney li raggiunge solo tramite SimpleFIN su un server che gestisci tu. Se i tuoi soldi sono in banche europee, Monarch non è disponibile per te, e WonderMoney ti dà collegamento bancario, budget a buste, investimenti e patrimonio netto gratis."
+    },
+    "homeFacts": {
+      "title": "WonderMoney in cifre, con le fonti",
+      "price": {
+        "text": "al mese per WonderMoney: nessun abbonamento, e il codice è open source, con licenza AGPL-3.0.",
+        "source": "Fonte: {{link}}.",
+        "link": "il codice e la licenza su GitHub"
+      },
+      "tools": {
+        "text": "calcolatori e comparatori gratuiti, senza registrazione.",
+        "source": "Elenco completo: {{link}}.",
+        "link": "gli strumenti gratuiti di WonderMoney"
+      },
+      "electricity": {
+        "text": "offerte di luce per la casa di {{suppliers}} fornitori nel Portogallo continentale, ordinate per costo annuo.",
+        "source": "Fonte: {{link}}, esportazione del {{date}}.",
+        "link": "simulatore di prezzi dell'ERSE"
+      },
+      "ppr": {
+        "text": "classi di quote di fondi PPR confrontate per costo, rischio e rendimento.",
+        "source": "Fonte: {{link}}, elenco letto il {{date}}.",
+        "link": "Portale dell'investitore della CMVM"
+      }
     }
   },
   "article": {

@@ -8395,6 +8395,29 @@
       "chooseUs2": "Sie möchten eine kostenlose App, deren Code Sie lesen und auf Wunsch auf Ihrem eigenen Server betreiben können",
       "chooseUs3": "Sie möchten Umschlagbudgets und jedem Euro eine Aufgabe geben, bevor Sie ihn ausgeben",
       "verdict": "Wenn Sie in den USA oder in Kanada leben und dort Ihre Konten haben, ist Monarch heute die vollständigere Wahl: Die Synchronisierung ist für diese Institute gebaut, und WonderMoney erreicht sie nur über SimpleFIN auf einem Server, den Sie selbst betreiben. Liegt Ihr Geld bei europäischen Banken, steht Ihnen Monarch nicht zur Verfügung, und WonderMoney bietet Ihnen Bankanbindung, Umschlagbudgets, Investments und Nettovermögen kostenlos."
+    },
+    "homeFacts": {
+      "title": "WonderMoney in Zahlen, mit Quellen",
+      "price": {
+        "text": "im Monat für WonderMoney: kein Abo, und der Code ist Open Source unter der AGPL-3.0.",
+        "source": "Quelle: {{link}}.",
+        "link": "Code und Lizenz auf GitHub"
+      },
+      "tools": {
+        "text": "kostenlose Rechner und Vergleichstools, ohne Anmeldung.",
+        "source": "Vollständige Liste: {{link}}.",
+        "link": "die kostenlosen Tools von WonderMoney"
+      },
+      "electricity": {
+        "text": "Stromangebote für Haushalte von {{suppliers}} Anbietern auf dem portugiesischen Festland, nach Jahreskosten sortiert.",
+        "source": "Quelle: {{link}}, Export vom {{date}}.",
+        "link": "Preissimulator der ERSE"
+      },
+      "ppr": {
+        "text": "Anteilsklassen von PPR-Fonds, verglichen nach Kosten, Risiko und Rendite.",
+        "source": "Quelle: {{link}}, Liste gelesen am {{date}}.",
+        "link": "Anlegerportal der CMVM"
+      }
     }
   },
   "article": {

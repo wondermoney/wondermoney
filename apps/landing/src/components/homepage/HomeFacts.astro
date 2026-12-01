@@ -1,0 +1,43 @@
+---
+// WonderMoney in figures, under the hero: four facts, each one sentence that starts with its
+// figure and a source line that names and links where the figure comes from. The figures are
+// counted from the data the site ships (`src/lib/homeFacts.ts`), and the section is static in the
+// prerendered HTML, so a reader or an AI assistant can quote any line as it stands.
+import { getTranslations } from "@/lib/translations";
+import type { Lang } from "@/lib/i18nLocale";
+import { buildHomeFacts, loadHomeFactCounts } from "@/lib/homeFacts";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const facts = buildHomeFacts(locale, t, await loadHomeFactCounts());
+const isExternal = (href: string) => href.startsWith("http");
+---
+
+<section class="border-t border-border bg-background" aria-labelledby="home-facts-title">
+  <div class="mx-auto max-w-7xl px-6 py-12 lg:px-8 lg:py-16">
+    <h2 id="home-facts-title" class="text-sm font-medium text-muted-foreground">
+      {t("lp.homeFacts.title")}
+    </h2>
+    <ul class="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      {facts.map((fact) => (
+        <li class="min-w-0 border-t border-border pt-5" data-fact={fact.key}>
+          <p class="text-base leading-7 text-ink-2">
+            <span class="block font-mono text-3xl font-semibold leading-tight tracking-tight text-foreground">{fact.figure}</span>
+            {" "}{fact.text}
+          </p>
+          <p class="mt-3 text-sm leading-6 text-muted-foreground">
+            {fact.source.before}<a
+              href={fact.source.link.href}
+              class="rounded-sm text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary"
+              {...(isExternal(fact.source.link.href) ? { rel: "noopener" } : {})}
+            >{fact.source.link.label}</a>{fact.source.after}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
