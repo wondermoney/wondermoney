@@ -1,0 +1,19 @@
+---
+// What WonderMoney is, in one plain paragraph under the hero's line: the answer
+// to a visitor's (or an AI assistant's) first question, static in the
+// prerendered HTML. HomePage.astro passes it into the Hero island as its slot,
+// so it needs no hydration.
+import { getTranslations } from "@/lib/translations";
+import type { Lang } from "@/lib/i18nLocale";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+---
+
+<p class="mt-4 max-w-md text-base leading-7 text-ink-2">
+  {t("lp.homeAnswer.body")}
+</p>

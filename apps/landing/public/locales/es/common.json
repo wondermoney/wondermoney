@@ -8268,6 +8268,9 @@
       "faq3A": "Sí. Exporta tus datos de uno y restáuralos en un hogar vacío del otro.",
       "ctaHeadline": "Tu servidor, tus datos",
       "ctaBody": "Empieza en wonder.money y pásate a tu propio servidor cuando quieras, o al revés."
+    },
+    "homeAnswer": {
+      "body": "WonderMoney es una app de finanzas personales gratuita y de código abierto para Portugal y el resto de Europa. Reúne en un solo lugar tus cuentas bancarias, presupuestos, inversiones y patrimonio neto, en la web, iPhone y Android, o en tu propio servidor."
     }
   },
   "article": {

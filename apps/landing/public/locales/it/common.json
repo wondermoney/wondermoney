@@ -8268,6 +8268,9 @@
       "faq3A": "Sì. Esporta i tuoi dati da uno e ripristinali in una famiglia vuota sull'altro.",
       "ctaHeadline": "Il tuo server, i tuoi dati",
       "ctaBody": "Inizia su wonder.money e passa al tuo server quando vuoi, o viceversa."
+    },
+    "homeAnswer": {
+      "body": "WonderMoney è un'app di finanza personale gratuita e open source, per il Portogallo e il resto d'Europa. Riunisce in un unico posto conti bancari, budget, investimenti e patrimonio netto, sul web, su iPhone e su Android, o sul tuo server."
     }
   },
   "article": {
