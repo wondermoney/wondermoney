@@ -18,9 +18,27 @@ src/components/shared/ # Layout, SEO, structured data
 src/lib/               # Locale, routes, static paths, content collection readers
 src/content/           # Learn content (Markdown per locale) and local content modules
 src/locales/           # Translation catalogues (mirrored in public/locales/)
+src/locales/entries/   # Per-locale classic scripts the browser loads before any island hydrates
 scripts/               # Offer and claims alignment checks, and the data-snapshot refresh scripts
 public/                # Static assets
 ```
+
+## TRANSLATIONS
+
+Editing a catalogue under `src/locales/<locale>/common.json` is not enough on its own: the browser
+reads the catalogue from the generated classic script `src/locales/entries/<locale>.js`, which
+`Layout.astro` emits with `is:inline` before any island's module script runs (module scripts are
+deferred, so the entry always executes first and islands hydrate with the page's own catalogue
+registered — nothing else). After editing a catalogue, regenerate the entries:
+
+```bash
+node scripts/generate-locale-entries.mjs
+```
+
+`src/lib/localeEntries.test.ts` fails when an entry has drifted from its catalogue, so a stale
+one cannot ship unnoticed. The catalogues live in `src/lib/translations.ts` on the server side:
+`Layout.astro` imports `@/lib/translationsServer`, which fills `globalThis.__WM_TRANSLATIONS__`
+at build time, so a page's server render and its hydration see the same dictionary.
 
 ## WHERE TO LOOK
 

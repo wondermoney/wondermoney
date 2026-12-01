@@ -180,6 +180,10 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
         // Not enabled on a public marketing site: analytics on by default is not
         // a reason to replay anyone's session.
         disable_session_recording: true,
+        // The site runs no PostHog surveys, so the surveys extension is never needed: without
+        // this, PostHog fetches its external `surveys.js` module (~39 KiB) from the API host on
+        // every page where analytics is on.
+        disable_surveys: true,
         // PostHog drops events from anything it considers a bot, and it counts
         // `navigator.webdriver` — which every automated browser sets — as one
         // signal. Keeping the filter on in production is right for a public
