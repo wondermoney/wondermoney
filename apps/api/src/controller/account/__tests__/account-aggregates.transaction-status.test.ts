@@ -1,6 +1,6 @@
 import { startOfMonth } from 'date-fns';
 import type { Request, Response } from 'express';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addCategory, addTransaction, type Household, ONE_OF_EACH_STATUS, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -30,6 +30,11 @@ async function call(handler: Handler, household: Household, request: { params?: 
  */
 describe('account aggregates and transaction status', () => {
   const db = useTestDatabase();
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-07-15T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
   const inThisMonth = () => new Date(startOfMonth(new Date()).getTime() + 12 * 60 * 60 * 1000);
 
   async function seedOneOfEach() {
