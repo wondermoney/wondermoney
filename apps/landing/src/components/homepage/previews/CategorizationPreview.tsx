@@ -8,7 +8,7 @@ export default function CategorizationPreview({ size = "compact" }: Props) {
 	const fmt = usePreviewFormat();
 	const isHero = size === "hero";
 	const transactions = [
-		{ merchant: "Pingo Doce", amount: fmt.money(-47.3, { decimals: 2 }), catKey: "preview.categories.groceries", color: "bg-chart-3/10 text-chart-3", state: "auto" as const },
+		{ merchant: "Pingo Doce", amount: fmt.money(-47.3, { decimals: 2 }), catKey: "preview.categories.groceries", color: "bg-success/10 text-success-text", state: "auto" as const },
 		{ merchant: "Uber Portugal", amount: fmt.money(-12.4, { decimals: 2 }), catKey: "preview.categories.transport", color: "bg-primary/10 text-primary", state: "auto" as const },
 		{ merchant: "Zara Portugal", amount: fmt.money(-68.9, { decimals: 2 }), catKey: "preview.categories.shopping", color: "bg-info/10 text-info-text", state: "corrected" as const, prevKey: "preview.categories.utilities" },
 		{ merchant: "McDonald's Lisboa", amount: fmt.money(-9.8, { decimals: 2 }), catKey: "preview.categories.restaurants", color: "bg-destructive/10 text-destructive-text", state: "auto" as const },
