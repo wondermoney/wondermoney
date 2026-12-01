@@ -1,6 +1,9 @@
 ---
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
+// The first-viewport face (headings and body copy), preloaded below: the font URL otherwise waits
+// for the stylesheet to arrive. `?url` gives the same hashed asset the @font-face rule points at.
+import geistLatinWoff2 from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import faviconSrc from "@/assets/favicon.png";
 import { ConsentBanner } from "@/components/shared/ConsentBanner";
 import PivotAnnouncementBanner from "@/components/shared/PivotAnnouncementBanner";
@@ -49,6 +52,13 @@ const enableReactDevTools =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href={faviconSrc.src} />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={geistLatinWoff2}
+      crossorigin
+    />
     <link
       rel="preconnect"
       href="https://www.googletagmanager.com"
