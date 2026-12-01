@@ -267,7 +267,9 @@
       "faq8": {
         "question": "Comment WonderMoney se compare-t-il à un tableur ou à YNAB ?",
         "answer": "Comme YNAB, WonderMoney budgétise par enveloppes : chaque catégorie reçoit un montant mensuel. Contrairement à un tableur, il récupère les transactions de votre banque via l'Open Banking et les catégorise avec des règles que vous définissez une fois. Il suit aussi vos investissements et votre patrimoine net à côté du budget, et il est gratuit et open source."
-      }
+      },
+      "moreHelp": "Vous n'avez pas trouvé votre réponse ?",
+      "moreHelpLink": "Consultez la FAQ complète"
     }
   },
   "about": {

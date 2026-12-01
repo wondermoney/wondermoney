@@ -267,7 +267,9 @@
       "faq8": {
         "question": "¿Cómo se compara WonderMoney con una hoja de cálculo o con YNAB?",
         "answer": "Como YNAB, WonderMoney presupuesta con sobres: cada categoría tiene un importe mensual. A diferencia de una hoja de cálculo, trae las transacciones de tu banco mediante Open Banking y las categoriza con reglas que defines una vez. Además sigue inversiones y patrimonio neto junto al presupuesto, y es gratuito y de código abierto."
-      }
+      },
+      "moreHelp": "¿No encuentras lo que buscas?",
+      "moreHelpLink": "Consulta la FAQ completa"
     }
   },
   "about": {

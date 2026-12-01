@@ -267,7 +267,9 @@
       "faq8": {
         "question": "Como se compara o WonderMoney a uma folha de cálculo ou ao YNAB?",
         "answer": "Tal como o YNAB, o WonderMoney faz orçamentos por envelopes: cada categoria tem um valor mensal. Ao contrário de uma folha de cálculo, traz as transações do teu banco por Open Banking e categoriza-as com regras que defines uma vez. Também acompanha investimentos e património ao lado do orçamento, e é gratuito e open source."
-      }
+      },
+      "moreHelp": "Não encontraste o que procuravas?",
+      "moreHelpLink": "Vê a FAQ completa"
     }
   },
   "about": {
