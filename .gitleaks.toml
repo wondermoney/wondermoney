@@ -12,6 +12,13 @@ description = "Fake encryption key in API tests"
 targetRules = ["generic-api-key"]
 regexes = ['''^AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=$''']
 
+# The IndexNow test fixture: a repeated hex placeholder, not a key. The entry names the
+# exact value, so a real key added next to it is still caught.
+[[allowlists]]
+description = "IndexNow test fixture key in indexNow.test.ts"
+targetRules = ["generic-api-key"]
+regexes = ['''^0123456789abcdef0123456789abcdef''']
+
 # A mocked decryption result, not a key. The rule needs 64 characters between the markers, so
 # its match runs on past this placeholder's closing quote: the entry matches the start only.
 [[allowlists]]
