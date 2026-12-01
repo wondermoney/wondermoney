@@ -25,7 +25,7 @@ describe('account aggregates, households and private accounts', () => {
   afterEach(() => vi.useRealTimers());
   useRequestContextEm(db);
   const http = tenantHttp('/v1/account', accountRoutes);
-  const inThisMonth = () => new Date(startOfMonth(new Date()).getTime() + 12 * 60 * 60 * 1000);
+  const inThisMonth = () => startOfMonth(new Date());
 
   async function twoHouseholds() {
     const em = db.em();

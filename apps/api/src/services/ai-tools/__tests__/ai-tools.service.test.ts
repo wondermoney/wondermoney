@@ -42,7 +42,7 @@ describe('shared read-only tools', () => {
     const groceries = await addCategory(em, a, 'Groceries');
     const bCategory = await addCategory(em, b, 'B category');
 
-    const now = new Date(startOfMonth(new Date()).getTime() + 12 * 60 * 60 * 1000);
+    const now = startOfMonth(new Date());
     await addTransaction(em, a, { account: shared, amount: -20, category: groceries, date: now, status: 'BOOKED' });
     await addTransaction(em, a, { account: partnerPrivate, amount: -50, appuser: partner, date: now, status: 'BOOKED' });
     await addTransaction(em, b, { account: bAccount, amount: -30, date: now, status: 'BOOKED' });

@@ -10,7 +10,8 @@ import type {
  * exactly one plan. Everything else is linked here, so the pickers offer what is likely to be the
  * same charge: a posted charge on the plan's card, within about a month of the installment's
  * scheduled day, for about the installment's amount. "Show other amounts" drops the amount rule,
- * because a bank can charge an installment with interest or a different rounding.
+ * because a bank can charge an installment with interest or a different rounding. Positive
+ * statement payments are included only on request; automatic matching stays charge-only.
  */
 
 /** How far either side of the scheduled day a posted row is still offered. */
@@ -58,20 +59,21 @@ export interface LinkableRow {
 }
 
 /**
- * A row that could pay an installment: a real (not synthetic opening-balance) charge, not hidden,
+ * A row that could pay an installment: a real (not synthetic opening-balance) transaction, not hidden,
  * and not already paying one.
  */
 export function isLinkableRow(row: LinkableRow): boolean {
   return (
     row.transactionKey > 0 &&
-    row.settlementAmount < 0 &&
+    Number.isFinite(row.settlementAmount) &&
+    row.settlementAmount !== 0 &&
     row.hidden !== true &&
     !row.installment
   );
 }
 
 export interface Closeness {
-  /** What the row charged, as a positive amount. */
+  /** The transaction's magnitude, for comparison with the scheduled amount. */
   amount: number;
   /** Row amount minus installment amount; 0 when they agree to the cent. */
   amountDifference: number;
@@ -110,10 +112,14 @@ const byCloseness = (a: Closeness, b: Closeness) =>
 export function linkCandidates<Row extends LinkableRow>(
   rows: readonly Row[],
   installment: Pick<Installment, "amount" | "scheduledDate">,
-  { showAllAmounts = false }: { showAllAmounts?: boolean } = {},
+  {
+    showAllAmounts = false,
+    includePositivePayments = false,
+  }: { showAllAmounts?: boolean; includePositivePayments?: boolean } = {},
 ): (Closeness & { row: Row })[] {
   return rows
     .filter(isLinkableRow)
+    .filter((row) => includePositivePayments || row.settlementAmount < 0)
     .map((row) => ({ row, ...closeness(row, installment) }))
     .filter(
       (candidate) =>

@@ -47,9 +47,9 @@ type LinkableTransaction = Pick<
 >;
 
 /**
- * "Link to installment" in the transaction inspector: offered on a charge that pays no installment
+ * "Link to installment" in the transaction inspector: offered on a transaction that pays no installment
  * yet, on a card that has installment plans. It opens the open installments of those plans that
- * the charge could pay, closest first.
+ * the transaction could pay, closest first. Positive payments carry statement-payment guidance.
  */
 export function TransactionInstallmentLinkAction({
   transaction,
@@ -195,6 +195,13 @@ function TransactionLinkBody({
         <DialogTitle>{t("installments.link-installment-title")}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
+
+      {transaction.settlementAmount > 0 ? (
+        <p className="text-muted-foreground text-sm">
+          {t("installments.link-positive-payment")} ·{" "}
+          {t("installments.link-positive-help")}
+        </p>
+      ) : null}
 
       <div className="flex min-w-0 flex-col gap-3">
         {loading ? (

@@ -11,6 +11,21 @@ const row = (transactionKey: number, day: string, settlementAmount: number, fiel
 const installment = { amount: 25, scheduledDate: '2026-11-05' }
 
 describe('installment link candidates', () => {
+  it('offers positive statement payments only when requested, comparing their magnitude', () => {
+    const rows = [
+      row(1, '2026-11-05', -935),
+      row(2, '2026-11-06', 103.88),
+      row(3, '2026-11-06', -103.88),
+      row(4, '2026-11-06', 300),
+      row(5, '2026-11-06', 103.88, { hidden: true }),
+      row(6, '2026-11-06', 103.88, { installment: {} }),
+      row(7, '2026-11-06', 0),
+    ]
+    const scheduled = { amount: 103.88, scheduledDate: '2026-11-05' }
+    expect(linkCandidates(rows, scheduled).map((candidate) => candidate.transactionKey)).toEqual([3])
+    expect(linkCandidates(rows, scheduled, { includePositivePayments: true }).map(({ transactionKey, amountDifference, isPositive }) => [transactionKey, amountDifference, isPositive])).toEqual([[2, 0, true], [3, 0, false]])
+    expect(linkCandidates(rows, scheduled, { includePositivePayments: true, showAllAmounts: true }).map((candidate) => candidate.transactionKey)).toEqual([2, 3, 4, 1])
+  })
   it('keeps charges of about the installment amount near its day, closest first', () => {
     const rows = [
       row(1, '2026-11-20', -26),
@@ -50,9 +65,10 @@ describe('installment link candidates', () => {
     })
   })
 
-  it('links only a real, visible charge that pays no installment', () => {
+  it('links only a real, visible nonzero transaction that pays no installment', () => {
     expect(isLinkableRow(row(1, '2026-11-05', -1))).toBe(true)
-    expect(isLinkableRow(row(1, '2026-11-05', 1))).toBe(false)
+    expect(isLinkableRow(row(1, '2026-11-05', 1))).toBe(true)
+    expect(isLinkableRow(row(1, '2026-11-05', 0))).toBe(false)
     expect(isLinkableRow(row(0, '2026-11-05', -1))).toBe(false)
     expect(isLinkableRow(row(1, '2026-11-05', -1, { settlementAmount: null }))).toBe(false)
   })

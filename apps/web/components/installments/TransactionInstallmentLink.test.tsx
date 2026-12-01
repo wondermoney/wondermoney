@@ -149,7 +149,29 @@ function renderAction(row = transaction(), onLinked = vi.fn()) {
 }
 
 describe("TransactionInstallmentLinkAction", () => {
-  test("is offered only on a charge that pays no installment, on a card with open plans", () => {
+  test("links a positive card payment only after an explicit choice with statement-payment guidance", async () => {
+    const user = userEvent.setup();
+    state.plans = [summary];
+    state.details.set(9, detail);
+    state.link.mockResolvedValue(detail);
+    renderAction(transaction({ settlementAmount: 100 }));
+    await user.click(
+      screen.getByRole("button", { name: "Link to installment" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    assert.match(dialog.textContent ?? "", /Positive payment/);
+    assert.match(dialog.textContent ?? "", /refund|unrelated/i);
+    const confirm = within(dialog).getByRole("button", { name: "Link" });
+    assert.equal((confirm as HTMLButtonElement).disabled, true);
+    await user.click(
+      await within(dialog).findByRole("radio", { name: /installment 2 of 3/ }),
+    );
+    await user.click(confirm);
+    assert.deepEqual(state.link.mock.calls, [
+      [{ installmentPlanKey: 9, installmentNumber: 2, transactionKey: 77 }],
+    ]);
+  });
+  test("is offered only on a nonzero transaction that pays no installment, on a card with open plans", () => {
     state.plans = [summary satisfies InstallmentPlan];
     renderAction();
     assert.ok(screen.getByRole("button", { name: "Link to installment" }));
@@ -170,7 +192,7 @@ describe("TransactionInstallmentLinkAction", () => {
     );
     cleanup();
 
-    renderAction(transaction({ settlementAmount: 100 }));
+    renderAction(transaction({ settlementAmount: 0 }));
     assert.equal(
       screen.queryByRole("button", { name: "Link to installment" }),
       null,

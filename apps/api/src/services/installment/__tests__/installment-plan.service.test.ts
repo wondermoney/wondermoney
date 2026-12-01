@@ -136,6 +136,15 @@ describe('installment plans', () => {
     expect((await describePlan(em, created, utc('2026-01-01'))).paidCount).toBe(0);
   });
 
+  it('automatically matches charges only, even when a positive row has the exact marker, amount and date', async () => {
+    const { em, owner } = await household();
+    const created = await plan(em, owner);
+    await charge(em, owner, 'LOJAS X PARC 01/03', 33.33, '2026-01-10');
+    const negative = await charge(em, owner, 'LOJAS X PARC 02/03', -33.33, '2026-02-10');
+    await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(1);
+    expect((await describePlan(em, created, utc('2026-03-20'))).installments.map((row) => row.transactionKey)).toEqual([null, negative.transactionKey, null]);
+  });
+
   it('lets the purchase name choose between two plans that both fit', async () => {
     const { em, owner } = await household();
     const shoes = await plan(em, owner, { description: 'Shoe shop' });

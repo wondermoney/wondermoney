@@ -30,6 +30,29 @@ const setup = () => {
 describe('useInstallmentLinking', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset() })
 
+  it('searches and links positive statement payments only after opting in', async () => {
+    mockRead.mockResolvedValue({ transactions: [charge(904, '2026-11-06', 25), charge(905, '2026-11-07', 80)] })
+    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit({ installmentPlan: planDetailFixture }); return { installmentPlan: planDetailFixture } })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useInstallmentLinking(planDetailFixture), { wrapper })
+    await act(async () => { hook.result.current.open(3) })
+    await waitFor(() => expect(hook.result.current.candidates.status).toBe('loaded'))
+    const rows = () => hook.result.current.candidates.status === 'loaded' ? hook.result.current.candidates.rows : []
+    expect(rows()).toEqual([])
+    await act(async () => { hook.result.current.toggleIncludePositivePayments() })
+    await waitFor(() => expect(rows().map((row) => row.transactionKey)).toEqual([904]))
+    expect(mockRead.mock.calls.at(-1)[0].path).not.toContain('direction=out')
+    expect(mockRead.mock.calls.at(-1)[0].path).toContain('statuses=BOOKED')
+    await act(async () => { hook.result.current.toggleShowAllAmounts() })
+    expect(rows().map((row) => row.transactionKey)).toEqual([904, 905])
+    await act(async () => { await hook.result.current.link(905) })
+    expect(mockWrite.mock.calls[0][1].body).toEqual({ transactionKey: 905 })
+    expect(hook.result.current.target).toBeNull()
+    await act(async () => { hook.result.current.open(4) })
+    expect(hook.result.current.includePositivePayments).toBe(false)
+    await hook.unmount(); client.clear()
+  })
+
   it('searches the card for the open installment and offers its close charges', async () => {
     mockRead.mockResolvedValue({ transactions: [charge(904, '2026-11-06', -25), charge(905, '2026-11-07', -80)] })
     const { client, wrapper } = setup()
