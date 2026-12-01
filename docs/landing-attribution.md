@@ -134,6 +134,9 @@ analytics off, so compare classes with each other, and a column with itself over
 signups with entrances as a conversion rate. Signups that came from no website visit, or with
 analytics off on either side, carry no class and are not in the table.
 
+Search Console's AI report, GA4's channel for AI assistants and citation tracking, which
+complete this picture, are in [`ai-referral-measurement.md`](ai-referral-measurement.md).
+
 ## The per-tool funnel
 
 A PostHog SQL insight, one row per tool or list, over the last 90 days. Entrances are page views
