@@ -72,3 +72,13 @@ test("a server without market data drops Financial Markets from the sheet", () =
   assert.equal(within(sheet).queryByRole("link", { name: nav["financial-markets"] }), null);
   within(sheet).getByRole("link", { name: nav.loans });
 });
+
+test("What's new opens the maintained release notes", () => {
+  const sheet = renderSheet();
+  assert.equal(
+    within(sheet)
+      .getByRole("link", { name: enCommon["whats-new"] })
+      .getAttribute("href"),
+    "https://github.com/wondermoney/wondermoney/releases",
+  );
+});

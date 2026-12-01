@@ -159,7 +159,7 @@ export default function BottomNavMoreSheet({ open, onOpenChange }: Props) {
           </li>
           <li>
             <Link
-              href="https://wondermoney.canny.io/changelog"
+              href="https://github.com/wondermoney/wondermoney/releases"
               onClick={close}
               className={itemClass}
             >

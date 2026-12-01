@@ -34,7 +34,7 @@ import { openCommandPalette } from "./command-palette-store";
 import Feedback from "./Feedback";
 import VersionInfo from "./VersionInfo";
 
-const CHANGELOG_URL = "https://wondermoney.canny.io/changelog";
+const CHANGELOG_URL = "https://github.com/wondermoney/wondermoney/releases";
 
 export const menuRowClass =
   "text-foreground hover:bg-foreground/5 flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors duration-[var(--duration-micro)] ease-out motion-reduce:transition-none";
