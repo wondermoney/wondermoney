@@ -3,8 +3,7 @@ import { ELECTRICITY_OFFERS_SOURCE } from "./calculators/data/electricityOffers"
 import { PPR_FUNDS, PPR_FUNDS_SOURCE } from "./calculators/data/pprFunds"
 import { SUPPORTED_LANGS } from "./i18nLocale"
 import { formatNumber } from "./numberFormat"
-import { GITHUB_URL } from "./openSource"
-import { toToolsHubPath } from "./routes"
+import { toLocalizedPath, toToolsHubPath } from "./routes"
 import { buildHomeFacts, HOME_FACT_KEYS, loadHomeFactCounts, SOURCE_LINK_PLACEHOLDER } from "./homeFacts"
 import { TOOLS_CATALOG } from "./toolsCatalog"
 import { getTranslations } from "./translations"
@@ -37,13 +36,17 @@ describe("home page facts", () => {
 		}
 
 		const byKey = Object.fromEntries(facts.map((fact) => [fact.key, fact]))
-		expect(byKey.price.source.link.href).toBe(GITHUB_URL)
+		// Every fact links to a page of this site; the external sources sit on those pages.
+		for (const fact of facts) {
+			expect(fact.source.link.href.startsWith("/")).toBe(true)
+		}
+		expect(byKey.price.source.link.href).toBe(toLocalizedPath("featureSelfHosting", locale))
 		expect(byKey.tools.source.link.href).toBe(toToolsHubPath(locale))
 		expect(byKey.tools.figure).toBe(formatNumber(locale, TOOLS_CATALOG.length))
-		expect(byKey.electricity.source.link.href).toBe(ELECTRICITY_OFFERS_SOURCE.url)
+		expect(byKey.electricity.source.link.href).toBe(toLocalizedPath("toolElectricityTariffComparison", locale))
 		expect(byKey.electricity.text).toContain(formatNumber(locale, ELECTRICITY_OFFERS_SOURCE.supplierCount))
 		expect(byKey.electricity.source.after).toContain(ELECTRICITY_OFFERS_SOURCE.exportedOn.slice(0, 4))
-		expect(byKey.ppr.source.link.href).toBe(PPR_FUNDS_SOURCE.url)
+		expect(byKey.ppr.source.link.href).toBe(toLocalizedPath("toolPprComparison", locale))
 		expect(byKey.ppr.source.after).toContain(PPR_FUNDS_SOURCE.fetchedOn.slice(0, 4))
 	})
 })

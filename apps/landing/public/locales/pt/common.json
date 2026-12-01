@@ -8411,7 +8411,7 @@
       "price": {
         "text": "por mês pelo WonderMoney: sem subscrição, e o código é open source, sob a AGPL-3.0.",
         "source": "Fonte: {{link}}.",
-        "link": "o código e a licença no GitHub"
+        "link": "a página de alojamento próprio"
       },
       "tools": {
         "text": "calculadoras e comparadores gratuitos, sem registo.",
@@ -8421,12 +8421,12 @@
       "electricity": {
         "text": "ofertas de eletricidade para casa de {{suppliers}} comercializadores em Portugal continental, ordenadas pelo custo anual.",
         "source": "Fonte: {{link}}, exportação de {{date}}.",
-        "link": "simulador de preços da ERSE"
+        "link": "o comparador de tarifários de eletricidade"
       },
       "ppr": {
         "text": "categorias de unidades de participação de fundos PPR comparadas por custo, risco e rendibilidade.",
         "source": "Fonte: {{link}}, lista lida a {{date}}.",
-        "link": "Portal do Investidor da CMVM"
+        "link": "o comparador de PPR"
       }
     }
   },
