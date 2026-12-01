@@ -26,12 +26,17 @@ export class FinancialEmailReservationService {
   constructor(private readonly em: EntityManager) {}
 
   async failBeforeProvider(appuserKey: number, deliveryKey: string, reason: string) {
-    await this.em.getConnection().execute(
-      `update "sent_email" set "status" = 'failed', "retryable" = true, "terminal_reason" = ?, "updated_at" = now()
+    await this.withRecipientLock(appuserKey, async (tx) => {
+      await tx.getConnection().execute(
+        `update "sent_email" set "status" = 'failed', "retryable" = true, "terminal_reason" = ?, "updated_at" = now()
        where "appuser_appuser_key" = ? and ("email_type" = ? or "metadata"->>'ownerDeliveryKey' = ?)
-         and "status" = 'sending' and "provider_request_started_at" is null`,
-      [reason, appuserKey, deliveryKey, deliveryKey],
-    );
+         and "status" = 'sending' and "provider_request_started_at" is null
+         and "terminal_reason" is distinct from ?`,
+        [reason, appuserKey, deliveryKey, deliveryKey, 'crossing_claim_taken_over'],
+        'all',
+        tx.getTransactionContext(),
+      );
+    });
   }
 
   async inspectBudgetClaims(appuserKey: number, crossings: CrossingReservation[]) {
@@ -94,21 +99,25 @@ export class FinancialEmailReservationService {
   }
 
   async persistRenderedSnapshot(appuserKey: number, deliveryKey: string, snapshot: Record<string, unknown>) {
-    const result = await this.em.getConnection().execute<{ affectedRows?: number; rowCount?: number }>(
-      `update "sent_email" set "metadata" = ?, "updated_at" = now()
+    return this.withRecipientLock(appuserKey, async (tx) => {
+      const result = await tx.getConnection().execute<{ affectedRows?: number; rowCount?: number }>(
+        `update "sent_email" set "metadata" = ?, "updated_at" = now()
        where "appuser_appuser_key" = ? and "email_type" = ? and "status" = 'sending' and "provider_request_started_at" is null`,
-      [JSON.stringify(snapshot), appuserKey, deliveryKey],
-      'run',
-    );
-    return (result.affectedRows ?? result.rowCount ?? 0) === 1;
+        [JSON.stringify(snapshot), appuserKey, deliveryKey],
+        'run',
+        tx.getTransactionContext(),
+      );
+      return (result.affectedRows ?? result.rowCount ?? 0) === 1;
+    });
   }
 
   async recordProviderStart(appuserKey: number, deliveryKey: string, startedAt = new Date()) {
-    return this.em.transactional(async (tx) => {
+    return this.withRecipientLock(appuserKey, async (tx) => {
       const envelopeResult = await tx.getConnection().execute<{ status: string }>(
         `select "status" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ?
-         and "status" = 'sending' and "provider_request_started_at" is null for update`,
-        [appuserKey, deliveryKey],
+         and "status" = 'sending' and "provider_request_started_at" is null
+         and "terminal_reason" is distinct from ? for update`,
+        [appuserKey, deliveryKey, 'crossing_claim_taken_over'],
         'get',
         tx.getTransactionContext(),
       );
@@ -138,7 +147,7 @@ export class FinancialEmailReservationService {
     const crossingKeys = [...new Set(input.crossings.map(budgetCrossingKey))];
     if (crossingKeys.length === 0) return { reason: 'no_new_claims', result: 'suppressed' };
     try {
-      return await this.em.transactional(async (tx) => {
+      return await this.withRecipientLock(input.appuserKey, async (tx) => {
         const aggregate = await acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot);
         if (!aggregate.acquired) return { reason: 'already_claimed', result: 'suppressed' } as const;
         const newlyAcquiredCrossingKeys: string[] = [];
@@ -166,19 +175,19 @@ export class FinancialEmailReservationService {
 
   async reserveMonthly(input: { appuserKey: number; month: number; snapshot: Record<string, unknown>; year: number }): Promise<FinancialDeliveryResult> {
     const deliveryKey = monthlyEnvelopeKey(input.year, input.month);
-    const reserved = await this.em.transactional((tx) => acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot));
+    const reserved = await this.withRecipientLock(input.appuserKey, (tx) => acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot));
     return reserved.acquired ? { deliveryKey, newlyAcquiredCrossingKeys: [], result: 'reserved', snapshot: reserved.snapshot ?? input.snapshot } : { reason: 'already_claimed', result: 'suppressed' };
   }
 
   async reserveWeekly(input: { appuserKey: number; isoWeek: number; isoWeekYear: number; snapshot: Record<string, unknown> }): Promise<FinancialDeliveryResult> {
     const deliveryKey = weeklyEnvelopeKey(input.isoWeekYear, input.isoWeek);
-    const reserved = await this.em.transactional((tx) => acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot));
+    const reserved = await this.withRecipientLock(input.appuserKey, (tx) => acquireSentEmail(tx, input.appuserKey, deliveryKey, input.snapshot));
     return reserved.acquired ? { deliveryKey, newlyAcquiredCrossingKeys: [], result: 'reserved', snapshot: reserved.snapshot ?? input.snapshot } : { reason: 'already_claimed', result: 'suppressed' };
   }
 
   async transitionOutcome(appuserKey: number, deliveryKey: string, outcome: RenderedEmailOutcome): Promise<FinancialDeliveryResult> {
     if (outcome.type === 'intercepted') outcome = { type: 'unknown' };
-    return this.em.transactional(async (tx) => {
+    return this.withRecipientLock(appuserKey, async (tx) => {
       let retryLimitExhausted = false;
       if (outcome.type === 'rejected' && outcome.retryable) {
         const attemptResult = await tx.getConnection().execute<{ attemptCount: number }>(
@@ -215,6 +224,19 @@ export class FinancialEmailReservationService {
       return { result: transition.result };
     });
   }
+
+  /** Lock the recipient before any envelope or crossing, including a crossing's former owner. */
+  private withRecipientLock<T>(appuserKey: number, work: (tx: EntityManager) => Promise<T>): Promise<T> {
+    return this.em.transactional(async (tx) => {
+      await tx.getConnection().execute(
+        'select "appuser_key" from "appuser" where "appuser_key" = ? for no key update',
+        [appuserKey],
+        'get',
+        tx.getTransactionContext(),
+      );
+      return work(tx);
+    });
+  }
 }
 
 export function budgetCrossingKey(crossing: CrossingReservation) {
@@ -243,8 +265,8 @@ async function acquireSentEmail(
   const inserted = await insertSentEmail(em, appuserKey, emailType, metadata);
   if (inserted) return { acquired: true, snapshot: metadata };
   const existingResult = await em.getConnection().execute<{ attemptCount: number; metadata: null | Record<string, unknown>; providerRequestStartedAt: Date | null; retryable: boolean | null; status: string; updatedAt: Date }>(
-    'select "status", "retryable", "metadata", "attempt_count" as "attemptCount", "provider_request_started_at" as "providerRequestStartedAt", "updated_at" as "updatedAt" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? for update',
-    [appuserKey, emailType],
+    'select "status", "retryable", "metadata", "attempt_count" as "attemptCount", "provider_request_started_at" as "providerRequestStartedAt", "updated_at" as "updatedAt" from "sent_email" where "appuser_appuser_key" = ? and "email_type" = ? and "terminal_reason" is distinct from ? for update',
+    [appuserKey, emailType, 'crossing_claim_taken_over'],
     'get',
     em.getTransactionContext(),
   );
@@ -257,7 +279,7 @@ async function acquireSentEmail(
   const formerOwner = typeof existing.metadata?.['ownerDeliveryKey'] === 'string' ? existing.metadata['ownerDeliveryKey'] : undefined;
   if (newOwnerDeliveryKey && formerOwner && formerOwner !== newOwnerDeliveryKey) {
     await em.getConnection().execute(
-      'update "sent_email" set "retryable" = false, "terminal_reason" = ?, "updated_at" = now() where "appuser_appuser_key" = ? and "email_type" = ?',
+      'update "sent_email" set "status" = \'failed\', "retryable" = false, "terminal_reason" = ?, "updated_at" = now() where "appuser_appuser_key" = ? and "email_type" = ?',
       ['crossing_claim_taken_over', appuserKey, formerOwner],
       'all',
       em.getTransactionContext(),
