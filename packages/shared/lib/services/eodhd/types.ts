@@ -3,6 +3,8 @@ export type {
   DividendDataPoint,
   EodDataPoint,
   EodParams,
+  FundamentalsData,
+  FundamentalsParams,
   RealTimeQuote,
   ScreenerItem,
   ScreenerParams,

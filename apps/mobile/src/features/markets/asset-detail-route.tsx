@@ -72,7 +72,7 @@ export function AssetDetailRoute() {
   const financialsState: TickerFinancialsState = financials.isAccessTransition || (!financials.data && financials.isPending)
     ? { status: 'loading' }
     : financials.data
-      ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials) }
+      ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials), currency: financials.data.currency ?? null }
       : financials.error instanceof ApiError && financials.error.status === 404
         ? { status: 'unavailable' }
         : { status: 'error' }

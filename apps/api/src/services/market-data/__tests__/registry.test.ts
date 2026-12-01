@@ -161,7 +161,7 @@ describe('the server registry, from MARKET_DATA_PROVIDERS', () => {
     await expect(registry.quote('AAPL')).resolves.toMatchObject({ provider: 'eodhd', value: { close: 150 } });
     expect(eodhdClient.getQuote).toHaveBeenCalledWith('AAPL');
     expect(isMarketDataEnabled()).toBe(true);
-    expect(marketDataFeatures()).toEqual({ marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits'], marketDataProviders: ['eodhd'] });
+    expect(marketDataFeatures()).toEqual({ marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'fundamentals'], marketDataProviders: ['eodhd'] });
     expect(factories.stooq).not.toHaveBeenCalled();
     expect(factories.coingecko).not.toHaveBeenCalled();
   });

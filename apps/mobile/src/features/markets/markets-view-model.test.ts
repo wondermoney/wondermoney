@@ -274,7 +274,7 @@ describe('mapFundamentals', () => {
 })
 
 describe('mapFinancialsChart', () => {
-  it('reverses then takes the 5 most recent periods, projecting only period/revenue/netIncome', () => {
+  it('takes the latest 5 periods in chronological order regardless of provider order', () => {
     const entries = Array.from({ length: 7 }, (_, index) => ({
       grossProfit: 1,
       netIncome: index,
@@ -284,11 +284,11 @@ describe('mapFinancialsChart', () => {
     }))
     const points = mapFinancialsChart(entries)
     expect(points).toEqual([
-      { period: 'FY2024', revenue: 60, netIncome: 6 },
-      { period: 'FY2023', revenue: 50, netIncome: 5 },
-      { period: 'FY2022', revenue: 40, netIncome: 4 },
-      { period: 'FY2021', revenue: 30, netIncome: 3 },
       { period: 'FY2020', revenue: 20, netIncome: 2 },
+      { period: 'FY2021', revenue: 30, netIncome: 3 },
+      { period: 'FY2022', revenue: 40, netIncome: 4 },
+      { period: 'FY2023', revenue: 50, netIncome: 5 },
+      { period: 'FY2024', revenue: 60, netIncome: 6 },
     ])
   })
 
@@ -303,7 +303,7 @@ describe('mapFinancialsChart', () => {
 })
 
 describe('mapEarningsChart', () => {
-  it('reverses then takes the 6 most recent quarters, projecting only quarter/actual/estimated', () => {
+  it('takes the latest 6 quarters in chronological order', () => {
     const entries = [
       { date: '2024-01-31', eps: 0, epsEstimated: 0.1, revenue: 1, revenueEstimated: 1 },
       { date: '2024-04-30', eps: 1, epsEstimated: 1.1, revenue: 1, revenueEstimated: 1 },
@@ -315,8 +315,14 @@ describe('mapEarningsChart', () => {
     ]
     const points = mapEarningsChart(entries)
     expect(points).toHaveLength(6)
-    expect(points.map((p) => p.actual)).toEqual([6, 5, 4, 3, 2, 1])
-    expect(points[0]).toEqual({ quarter: 'Q2 25', actual: 6, estimated: 6.1 })
+    expect(points.map((p) => p.actual)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(points[5]).toEqual({ quarter: 'Q2 25', actual: 6, estimated: 6.1 })
+    expect(mapEarningsChart([...entries].reverse())).toEqual(points)
+  })
+
+  it('uses the supplied fiscal period instead of guessing it from the reporting date', () => {
+    const [point] = mapEarningsChart([{ date: '2026-07-01', period: '2026-03-31', currency: 'EUR', eps: 1.5, epsEstimated: 1.4, revenue: null, revenueEstimated: null }])
+    expect(point).toEqual({ quarter: 'Q1 26', currency: 'EUR', actual: 1.5, estimated: 1.4 })
   })
 
   it('shifts the report date back one quarter before reading the fiscal quarter/year, without a date-fns dependency', () => {

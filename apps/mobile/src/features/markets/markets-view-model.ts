@@ -75,7 +75,7 @@ export type FundamentalsViewModel = Readonly<FundamentalsResponseDto>
 
 export const mapFundamentals = (dto: FundamentalsResponseDto): FundamentalsViewModel => ({ ...dto })
 
-/** Last 5 reporting periods, reversed then sliced, mirroring the web client's selector. */
+/** Latest 5 reporting periods, in chronological order. */
 export type FinancialsChartPoint = Readonly<{
   period: string
   revenue: number | null
@@ -83,24 +83,19 @@ export type FinancialsChartPoint = Readonly<{
 }>
 
 export function mapFinancialsChart(entries: readonly FinancialsEntryDto[]): readonly FinancialsChartPoint[] {
-  return entries.slice().reverse().slice(0, 5).map((entry) => ({
+  return [...entries].sort((a, b) => (a.period ?? '').localeCompare(b.period ?? '')).slice(-5).map((entry) => ({
     period: entry.period ?? '',
     revenue: entry.revenue,
     netIncome: entry.netIncome,
   }))
 }
 
-/**
- * Last 6 quarters, reversed then sliced, mirroring the web client's selector. The
- * earnings `date` is the report date, which typically lands one quarter after the quarter it
- * covers, so the label shifts back 3 months before reading the quarter/year — same rule as the
- * web client's `subQuarters(date, 1)`, reimplemented without a date-fns dependency (mobile has
- * none, see report-date-presets.ts).
- */
+/** Latest 6 fiscal quarters; older APIs without a period use the report-date fallback. */
 export type EarningsChartPoint = Readonly<{
   quarter: string
   actual: number | null
   estimated: number | null
+  currency?: string | null
 }>
 
 function quarterLabel(date: string): string {
@@ -114,8 +109,9 @@ function quarterLabel(date: string): string {
 }
 
 export function mapEarningsChart(entries: readonly EarningsEntryDto[]): readonly EarningsChartPoint[] {
-  return entries.slice().reverse().slice(0, 6).map((entry) => ({
-    quarter: entry.date ? quarterLabel(entry.date) : '-',
+  return [...entries].sort((a, b) => (a.period ?? a.date ?? '').localeCompare(b.period ?? b.date ?? '')).slice(-6).map((entry) => ({
+    quarter: entry.period ? `Q${Math.floor(new Date(`${entry.period}T00:00:00Z`).getUTCMonth() / 3) + 1} ${entry.period.slice(2, 4)}` : entry.date ? quarterLabel(entry.date) : '-',
+    ...(entry.currency !== undefined ? { currency: entry.currency } : {}),
     actual: entry.eps,
     estimated: entry.epsEstimated,
   }))

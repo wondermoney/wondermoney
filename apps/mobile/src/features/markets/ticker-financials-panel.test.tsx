@@ -51,12 +51,21 @@ describe('TickerFinancialsPanel', () => {
     expect(view.queryByTestId('ticker-financials-chart')).not.toBeOnTheScreen()
   })
 
+  it('uses the reporting currency and does not invent dollars when it is unknown', async () => {
+    const points = [{ period: '2026', revenue: 1000, netIncome: -250 }]
+    const euros = await renderPanel({ status: 'loaded', points, currency: 'EUR' })
+    expect(euros.getByText(/2026: revenue €1.*K, net income -€250/)).toBeOnTheScreen()
+    await euros.unmount()
+    const unknown = await renderPanel({ status: 'loaded', points })
+    expect(unknown.queryByText(/\$/)).toBeNull()
+  })
+
   it('renders the chart and an accessible text summary of every period', async () => {
     const points = [
       { period: 'FY2024', revenue: 391_035_000_000, netIncome: 93_736_000_000 },
       { period: 'FY2025', revenue: null, netIncome: null },
     ]
-    const view = await renderPanel({ status: 'loaded', points })
+    const view = await renderPanel({ status: 'loaded', points, currency: 'USD' })
     expect(view.getByTestId('ticker-financials-chart')).toBeOnTheScreen()
     expect(capturedChartData).toEqual(points)
     expect(view.getByText(/FY2024: revenue \$391.*B, net income \$93.*B/)).toBeOnTheScreen()

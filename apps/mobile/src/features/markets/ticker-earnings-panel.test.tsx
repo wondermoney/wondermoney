@@ -47,9 +47,14 @@ describe('TickerEarningsPanel', () => {
     expect(view.queryByTestId('ticker-earnings-chart')).not.toBeOnTheScreen()
   })
 
+  it('formats EPS in its reporting currency', async () => {
+    const view = await renderPanel({ status: 'loaded', points: [{ quarter: 'Q1 26', actual: 1.5, estimated: 1.4, currency: 'EUR' }] })
+    expect(view.getByText('Q1 26: actual €1.50, estimated €1.40')).toBeOnTheScreen()
+  })
+
   it('renders the chart and an accessible text summary of every quarter', async () => {
     const points = [
-      { quarter: 'Q3 25', actual: 1.64, estimated: 1.6 },
+      { quarter: 'Q3 25', actual: 1.64, estimated: 1.6, currency: 'USD' },
       { quarter: 'Q2 25', actual: null, estimated: null },
     ]
     const view = await renderPanel({ status: 'loaded', points })

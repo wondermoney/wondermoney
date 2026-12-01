@@ -9,6 +9,7 @@ import { TickerFundamentalsPanel, type TickerFundamentalsState } from './ticker-
 const palette = themeTokens.colors.light
 
 const data = {
+  reportingCurrency: 'USD',
   avgVolume: 50_000_000,
   beta: 1.234,
   dividendYield: 0.005,
@@ -58,10 +59,10 @@ describe('TickerFundamentalsPanel', () => {
     expect(view.getByLabelText('Next earnings, Sep 15, 2026')).toBeOnTheScreen()
   })
 
-  it('falls back to a plain formatted number when currency is null', async () => {
+  it('keeps reporting currency separate from an unknown listing currency', async () => {
     const view = await renderPanel({ status: 'loaded', data }, null)
     expect(view.getByLabelText('52-week range, 150.00 – 250.00')).toBeOnTheScreen()
-    expect(view.getByLabelText('EPS (TTM), 6.10')).toBeOnTheScreen()
+    expect(view.getByLabelText('EPS (TTM), $6.10')).toBeOnTheScreen()
   })
 
   it('shows "Unavailable" for every null metric without crashing', async () => {

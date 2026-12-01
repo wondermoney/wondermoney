@@ -130,7 +130,7 @@ describe('GET /v1/instance', () => {
     vi.stubEnv('SUPPORT_EMAIL', 'help@example.com');
 
     expect((await describeInstance())).toMatchObject({
-      features: { ai: { assistant: true, ocr: true }, contactForm: true, email: true, feedback: true, googleSignIn: true, marketData: true, marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits'], marketDataProviders: ['eodhd'], push: true },
+      features: { ai: { assistant: true, ocr: true }, contactForm: true, email: true, feedback: true, googleSignIn: true, marketData: true, marketDataCapabilities: ['search', 'quote', 'dailyHistory', 'dividends', 'splits', 'fundamentals'], marketDataProviders: ['eodhd'], push: true },
       minAppVersion: '2.1.0',
       name: 'Casa',
       signupMode: 'invite',

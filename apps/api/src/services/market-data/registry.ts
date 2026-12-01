@@ -1,11 +1,26 @@
-import { DEFAULT_MARKET_DATA_PROVIDERS, type MarketDataProviderId, parseMarketDataProviders } from '@config/market-data-providers';
+import type { EodhdTypes } from '@wondermoney/shared';
+
+import {
+  DEFAULT_MARKET_DATA_PROVIDERS,
+  type MarketDataProviderId,
+  parseMarketDataProviders,
+} from '@config/market-data-providers';
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
 import { createCoinGeckoProvider } from './providers/coingecko.provider';
 import { createEodhdProvider } from './providers/eodhd.provider';
 import { createStooqProvider } from './providers/stooq.provider';
-import type { DailyBar, DateRange, DividendEvent, MarketDataCapability, MarketDataProvider, MarketQuote, SecurityMatch, SplitEvent } from './providers/types';
+import type {
+  DailyBar,
+  DateRange,
+  DividendEvent,
+  MarketDataCapability,
+  MarketDataProvider,
+  MarketQuote,
+  SecurityMatch,
+  SplitEvent,
+} from './providers/types';
 import { MARKET_DATA_CAPABILITIES } from './providers/types';
 
 /**
@@ -50,6 +65,7 @@ export interface MarketDataRegistry {
   dailyHistory(symbol: string, range: DateRange): Promise<MarketDataAnswer<DailyBar[]>>;
   dividends(symbol: string, range?: DateRange): Promise<MarketDataAnswer<DividendEvent[]>>;
   /** Whether a provider here, set up, can be asked for it. */
+  fundamentals(symbol: string): Promise<MarketDataAnswer<EodhdTypes.FundamentalsData>>;
   has(capability: MarketDataCapability): boolean;
   readonly providers: readonly MarketDataProvider[];
   quote(symbol: string): Promise<MarketDataAnswer<MarketQuote>>;
@@ -60,6 +76,7 @@ export interface MarketDataRegistry {
 const CAPABILITY_FEATURE: Record<MarketDataCapability, string> = {
   dailyHistory: 'Market data price history',
   dividends: 'Market data dividends',
+  fundamentals: 'Market data fundamentals',
   quote: 'Market data prices',
   search: 'Market data search',
   splits: 'Market data splits',
@@ -74,11 +91,21 @@ const hasNoPrice = (quote: MarketQuote | undefined) => {
 };
 
 /** Build a registry over `ids`, in order. Only the listed providers are ever constructed. */
-export function createMarketDataRegistry(ids: readonly MarketDataProviderId[], factories: Readonly<Record<MarketDataProviderId, () => MarketDataProvider>> = MARKET_DATA_PROVIDER_FACTORIES): MarketDataRegistry {
+export function createMarketDataRegistry(
+  ids: readonly MarketDataProviderId[],
+  factories: Readonly<Record<MarketDataProviderId, () => MarketDataProvider>> = MARKET_DATA_PROVIDER_FACTORIES,
+): MarketDataRegistry {
   const providers = ids.map((id) => factories[id]());
 
-  async function ask<T>(capability: MarketDataCapability, symbol: null | string, call: (provider: MarketDataProvider) => Promise<T>, isEmpty: (value: T) => boolean): Promise<MarketDataAnswer<T>> {
-    const capable = providers.filter((provider) => provider.capabilities.includes(capability) && provider[capability] !== undefined);
+  async function ask<T>(
+    capability: MarketDataCapability,
+    symbol: null | string,
+    call: (provider: MarketDataProvider) => Promise<T>,
+    isEmpty: (value: T) => boolean,
+  ): Promise<MarketDataAnswer<T>> {
+    const capable = providers.filter(
+      (provider) => provider.capabilities.includes(capability) && provider[capability] !== undefined,
+    );
     if (capable.length === 0) throw new FeatureDisabledError(CAPABILITY_FEATURE[capability]);
     const covering = symbol === null ? capable : capable.filter((provider) => provider.covers(symbol));
     if (covering.length === 0) throw new NotFoundError('No market-data provider on this server covers this symbol');
@@ -88,7 +115,10 @@ export function createMarketDataRegistry(ids: readonly MarketDataProviderId[], f
     let disabled: FeatureDisabledError | undefined;
     const logFallThrough = (covered: typeof failures) => {
       for (const { error, provider } of covered) {
-        logger.warn({ capability, error: describe(error), provider, symbol }, 'Market-data provider could not answer; asked the next one');
+        logger.warn(
+          { capability, error: describe(error), provider, symbol },
+          'Market-data provider could not answer; asked the next one',
+        );
       }
     };
 
@@ -119,13 +149,43 @@ export function createMarketDataRegistry(ids: readonly MarketDataProviderId[], f
 
   // `ask` only calls a provider that has the method; the optional calls just satisfy the types.
   return {
-    dailyHistory: (symbol, range) => ask('dailyHistory', symbol, async (provider) => asList<DailyBar>(await provider.dailyHistory?.(symbol, range)), isEmptyList),
-    dividends: (symbol, range) => ask('dividends', symbol, async (provider) => asList<DividendEvent>(await provider.dividends?.(symbol, range)), isEmptyList),
-    has: (capability) => providers.some((provider) => provider.capabilities.includes(capability) && provider.isConfigured()),
+    dailyHistory: (symbol, range) =>
+      ask(
+        'dailyHistory',
+        symbol,
+        async (provider) => asList<DailyBar>(await provider.dailyHistory?.(symbol, range)),
+        isEmptyList,
+      ),
+    dividends: (symbol, range) =>
+      ask(
+        'dividends',
+        symbol,
+        async (provider) => asList<DividendEvent>(await provider.dividends?.(symbol, range)),
+        isEmptyList,
+      ),
+    fundamentals: (symbol) =>
+      ask(
+        'fundamentals',
+        symbol,
+        async (provider) => (await provider.fundamentals?.(symbol)) ?? {},
+        (data) => Object.keys(data).length === 0,
+      ),
+    has: (capability) =>
+      providers.some((provider) => provider.capabilities.includes(capability) && provider.isConfigured()),
     providers,
-    quote: (symbol) => ask('quote', symbol, async (provider) => await provider.quote?.(symbol), hasNoPrice) as Promise<MarketDataAnswer<MarketQuote>>,
-    search: (query) => ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query)), isEmptyList),
-    splits: (symbol, range) => ask('splits', symbol, async (provider) => asList<SplitEvent>(await provider.splits?.(symbol, range)), isEmptyList),
+    quote: (symbol) =>
+      ask('quote', symbol, async (provider) => await provider.quote?.(symbol), hasNoPrice) as Promise<
+        MarketDataAnswer<MarketQuote>
+      >,
+    search: (query) =>
+      ask('search', null, async (provider) => asList<SecurityMatch>(await provider.search?.(query)), isEmptyList),
+    splits: (symbol, range) =>
+      ask(
+        'splits',
+        symbol,
+        async (provider) => asList<SplitEvent>(await provider.splits?.(symbol, range)),
+        isEmptyList,
+      ),
   };
 }
 
@@ -163,11 +223,16 @@ export function marketDataProviderStatus(): MarketDataProviderStatus[] {
 }
 
 /** What `GET /v1/instance` reports: the set-up providers and what they can be asked together. */
-export function marketDataFeatures(): { marketDataCapabilities: MarketDataCapability[]; marketDataProviders: MarketDataProviderId[] } {
+export function marketDataFeatures(): {
+  marketDataCapabilities: MarketDataCapability[];
+  marketDataProviders: MarketDataProviderId[];
+} {
   const registry = marketData();
   return {
     marketDataCapabilities: MARKET_DATA_CAPABILITIES.filter((capability) => registry.has(capability)),
-    marketDataProviders: registry.providers.filter((provider) => provider.isConfigured()).map((provider) => provider.id),
+    marketDataProviders: registry.providers
+      .filter((provider) => provider.isConfigured())
+      .map((provider) => provider.id),
   };
 }
 

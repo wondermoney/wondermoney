@@ -1,6 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const client = vi.hoisted(() => ({ getDividends: vi.fn(), getEndOfDayPrices: vi.fn(), getQuote: vi.fn(), getSplits: vi.fn(), search: vi.fn() }));
+const client = vi.hoisted(() => ({
+  getDividends: vi.fn(),
+  getEndOfDayPrices: vi.fn(),
+  getFundamentals: vi.fn(),
+  getQuote: vi.fn(),
+  getSplits: vi.fn(),
+  search: vi.fn(),
+}));
 vi.mock('@service/market-data/eodhd.service', () => ({ default: client }));
 
 import { createEodhdProvider } from '../providers/eodhd.provider';
@@ -9,10 +16,58 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+afterEach(() => vi.useRealTimers());
+
 describe('the EODHD adapter', () => {
+  it('expires a fundamentals snapshot instead of serving stale data forever', async () => {
+    vi.useFakeTimers();
+    const provider = createEodhdProvider();
+    client.getFundamentals
+      .mockResolvedValueOnce({ General: { Code: 'EXAMPLE' }, Highlights: { MarketCapitalization: 100 } })
+      .mockResolvedValueOnce({ General: { Code: 'EXAMPLE' }, Highlights: { MarketCapitalization: 200 } });
+    await expect(provider.fundamentals?.('EXAMPLE')).resolves.toMatchObject({
+      Highlights: { MarketCapitalization: 100 },
+    });
+    vi.advanceTimersByTime(60 * 60 * 1000 + 1);
+    await expect(provider.fundamentals?.('EXAMPLE')).resolves.toMatchObject({
+      Highlights: { MarketCapitalization: 200 },
+    });
+  });
+
+  it('coalesces concurrent detail reads and reuses a successful fundamentals snapshot', async () => {
+    const provider = createEodhdProvider();
+    const data = { General: { Code: 'AAPL' }, Highlights: { MarketCapitalization: 100 } };
+    client.getFundamentals.mockResolvedValue(data);
+    const results = await Promise.all([provider.fundamentals?.('AAPL'), provider.fundamentals?.('aapl')]);
+    expect(results).toEqual([data, data]);
+    await expect(provider.fundamentals?.('AAPL')).resolves.toEqual(data);
+    expect(client.getFundamentals).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not cache a provider failure, so the next attempt can recover', async () => {
+    const provider = createEodhdProvider();
+    const data = { General: { Code: 'AAPL' } };
+    client.getFundamentals.mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce(data);
+    await expect(provider.fundamentals?.('AAPL')).rejects.toThrow('timeout');
+    await expect(provider.fundamentals?.('AAPL')).resolves.toEqual(data);
+    expect(client.getFundamentals).toHaveBeenCalledTimes(2);
+  });
+
   it('passes every call to the EODHD client as before and its answer back untouched', async () => {
     const eodhd = createEodhdProvider();
-    const quote = { change: 1, change_p: 0.5, close: 201, code: 'AAPL', gmtoffset: 0, high: 202, low: 199, open: 200, previousClose: 200, timestamp: 1_772_582_400, volume: 10 };
+    const quote = {
+      change: 1,
+      change_p: 0.5,
+      close: 201,
+      code: 'AAPL',
+      gmtoffset: 0,
+      high: 202,
+      low: 199,
+      open: 200,
+      previousClose: 200,
+      timestamp: 1_772_582_400,
+      volume: 10,
+    };
     client.getQuote.mockResolvedValue(quote);
     client.getDividends.mockResolvedValue([{ date: '2026-02-10', value: 0.26 }]);
     client.getSplits.mockResolvedValue([{ date: '2020-08-31', split: '4/1' }]);
@@ -27,7 +82,7 @@ describe('the EODHD adapter', () => {
     expect(client.getSplits.mock.calls).toEqual([['AAPL']]);
   });
 
-  it('asks for an index by EODHD\'s .INDX name', async () => {
+  it("asks for an index by EODHD's .INDX name", async () => {
     client.getEndOfDayPrices.mockResolvedValue([]);
     const eodhd = createEodhdProvider();
 

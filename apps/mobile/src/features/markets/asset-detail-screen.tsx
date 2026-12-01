@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
 import { ObjectHeader } from '@/components/ui/page-header'
+import { Section } from '@/components/ui/section'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -143,7 +144,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
                 />
               </View>
             )}
-            leading={<EntityMark {...assetMark(data.symbol, null)} />}
+            leading={<EntityMark {...assetMark(data.symbol, data.company?.image ?? null)} />}
             title={data.symbol}
           />
 
@@ -167,6 +168,19 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
 
           <TickerEarningsPanel state={earnings} onRetry={onRetryEarnings} palette={palette} />
 
+          {data.company && (data.company.description || data.company.sector || data.company.industry || data.company.ceo || data.company.employees !== null || data.company.website) ? (
+            <Section title={t('assetDetail.company.heading')} variant="open">
+              {data.company.description ? <Text allowFontScaling style={[styles.companyDescription, { color: palette.foreground }]}>{data.company.description}</Text> : null}
+              <View>
+                {data.company.sector ? <ReadOnlyField label={t('assetDetail.company.sector')} value={data.company.sector} palette={palette} /> : null}
+                {data.company.industry ? <ReadOnlyField label={t('assetDetail.company.industry')} value={data.company.industry} palette={palette} separated /> : null}
+                {data.company.ceo ? <ReadOnlyField label={t('assetDetail.company.ceo')} value={data.company.ceo} palette={palette} separated /> : null}
+                {data.company.employees !== null ? <ReadOnlyField label={t('assetDetail.company.employees')} value={new Intl.NumberFormat(locale).format(data.company.employees)} palette={palette} separated /> : null}
+                {data.company.website ? <ReadOnlyField label={t('assetDetail.company.website')} value={data.company.website} palette={palette} separated /> : null}
+              </View>
+            </Section>
+          ) : null}
+
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -175,6 +189,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
 
 const styles = StyleSheet.create({
   notice: { gap: themeTokens.spacing[2] },
+  companyDescription: { ...textStyles.body },
   figure: { marginTop: themeTokens.spacing[4] },
   banner: { ...textStyles.meta, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
 })

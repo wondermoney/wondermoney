@@ -5,6 +5,8 @@ import api from "../api";
 
 export interface TickerEarnings {
   date: string; // YYYY-MM-DD
+  period: string | null;
+  currency: string | null;
   symbol: string;
   epsActual: number | null;
   epsEstimated: number | null;
@@ -23,6 +25,8 @@ export interface TickerEarningsResponse {
 interface EarningsDto {
   earnings: {
     date: string | null;
+    period?: string | null;
+    currency?: string | null;
     eps: number | null;
     epsEstimated: number | null;
     revenue: number | null;
@@ -31,7 +35,7 @@ interface EarningsDto {
   symbol: string;
 }
 
-async function getTickerEarnings(
+export async function getTickerEarnings(
   ticker: string,
   apiClient: AxiosInstance = api,
 ): Promise<TickerEarningsResponse> {
@@ -40,9 +44,13 @@ async function getTickerEarnings(
   );
   return {
     companyEarnings: data.earnings
-      .filter((entry): entry is typeof entry & { date: string } => entry.date != null)
+      .filter(
+        (entry): entry is typeof entry & { date: string } => entry.date != null,
+      )
       .map((entry) => ({
         date: entry.date,
+        period: entry.period ?? null,
+        currency: entry.currency ?? null,
         symbol: data.symbol,
         epsActual: entry.eps,
         epsEstimated: entry.epsEstimated,

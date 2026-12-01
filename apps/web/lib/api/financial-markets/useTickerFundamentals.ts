@@ -7,6 +7,7 @@ export interface TickerFundamentalsMetrics {
   // P/E (TTM) and EPS (TTM). `null` when the provider has no value.
   peTtm: number | null;
   epsTtm: number | null;
+  reportingCurrency: string | null;
   // Dividend yield as a fraction (0.0078 = 0.78%), from ratios-ttm.
   dividendYieldTtm: number | null;
   // Next (upcoming) earnings date as YYYY-MM-DD, or null if none is scheduled.
@@ -38,11 +39,12 @@ interface FundamentalsDto {
   avgVolume: number | null;
   peRatio: number | null;
   earningsPerShare: number | null;
+  reportingCurrency?: string | null;
   dividendYield: number | null;
   nextEarningsDate: string | null;
 }
 
-async function getTickerFundamentals(
+export async function getTickerFundamentals(
   ticker: string,
   apiClient: AxiosInstance = api,
 ): Promise<TickerFundamentalsResponse> {
@@ -60,6 +62,7 @@ async function getTickerFundamentals(
       metrics: {
         peTtm: data.peRatio,
         epsTtm: data.earningsPerShare,
+        reportingCurrency: data.reportingCurrency ?? null,
         dividendYieldTtm: data.dividendYield,
         nextEarningsDate: data.nextEarningsDate,
       },

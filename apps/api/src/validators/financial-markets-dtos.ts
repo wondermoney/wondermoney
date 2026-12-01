@@ -141,9 +141,11 @@ export const historicalDividendResponseSchema = z
 /** `GET /v1/financial-markets/ticker/:ticker/earnings` — past + scheduled earnings. */
 const earningsEntrySchema = z
   .object({
+    currency: nullableStringSchema.optional(),
     date: nullableIsoDateSchema,
     eps: nullableNumberSchema,
     epsEstimated: nullableNumberSchema,
+    period: nullableIsoDateSchema.optional(),
     revenue: nullableNumberSchema,
     revenueEstimated: nullableNumberSchema,
   })
@@ -170,6 +172,7 @@ const financialsEntrySchema = z
 
 export const financialsResponseSchema = z
   .object({
+    currency: nullableStringSchema.optional(),
     financials: z.array(financialsEntrySchema),
     source: sourceMetadataSchema,
     symbol: symbolSchema,
@@ -192,6 +195,7 @@ export const fundamentalsResponseSchema = z
     peRatio: nullableNumberSchema,
     priceToBook: nullableNumberSchema,
     priceToSales: nullableNumberSchema,
+    reportingCurrency: nullableStringSchema.optional(),
     roe: nullableNumberSchema,
     source: sourceMetadataSchema,
     symbol: symbolSchema,

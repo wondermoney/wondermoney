@@ -16,7 +16,6 @@ import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatNumber } from "@/lib/utils/useFormatNumber";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
-
 interface FinancialMarketsTickerFundamentalsProps {
   ticker: string;
 }
@@ -41,7 +40,13 @@ function formatEarningsDate(
   }).format(date);
 }
 
-function MetricRow({ label, value }: { label: string; value: React.ReactNode }) {
+function MetricRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: React.ReactNode;
+}) {
   return (
     <div className="flex w-full items-baseline justify-between gap-4">
       <Text variant="smallText" className="text-muted-foreground">
@@ -49,7 +54,7 @@ function MetricRow({ label, value }: { label: string; value: React.ReactNode }) 
       </Text>
       <Text
         variant="smallText"
-        className="text-foreground whitespace-nowrap font-mono font-semibold tabular-nums"
+        className="text-foreground font-mono font-semibold whitespace-nowrap tabular-nums"
       >
         {value}
       </Text>
@@ -80,10 +85,8 @@ const FinancialMarketsTickerFundamentals: React.FC<
   // panel falls back to the statistics a year of end-of-day prices can answer
   // on its own rather than rendering an empty box.
   const isFundamentalsNotCovered = isMarketDataNotCovered(fundamentalsError);
-  const { statistics, isLoading: isLoadingStatistics } = useTickerPriceStatistics(
-    ticker,
-    { enabled: isFundamentalsNotCovered },
-  );
+  const { statistics, isLoading: isLoadingStatistics } =
+    useTickerPriceStatistics(ticker, { enabled: isFundamentalsNotCovered });
 
   if (
     isLoadingInfoData ||
@@ -141,14 +144,11 @@ const FinancialMarketsTickerFundamentals: React.FC<
                 <span
                   className={getDeltaClassName(statistics.yearChangePercentage)}
                 >
-                  {formatPercentage(
-                    statistics.yearChangePercentage / 100,
-                    {
+                  {formatPercentage(statistics.yearChangePercentage / 100, {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                     signDisplay: "exceptZero",
-                  },
-                  )}
+                  })}
                 </span>
               ) : (
                 "-"
@@ -219,7 +219,7 @@ const FinancialMarketsTickerFundamentals: React.FC<
           label={t("eps-ttm")}
           value={
             metrics?.epsTtm != null
-              ? formatCurrency(metrics.epsTtm, currency)
+              ? formatCurrency(metrics.epsTtm, metrics.reportingCurrency ?? "")
               : "-"
           }
         />

@@ -5,16 +5,18 @@ import api from "../api";
 
 export interface TickerFinancials {
   calendarYear: string;
-  revenue: number;
-  netIncome: number;
+  revenue: number | null;
+  netIncome: number | null;
 }
 
 export interface TickerFinancialsResponse {
   companyFinancials: TickerFinancials[];
+  currency: string | null;
 }
 
 // The API's strict financials DTO: a { financials } list keyed by `period`.
 interface FinancialsDto {
+  currency?: string | null;
   financials: {
     period: string | null;
     revenue: number | null;
@@ -22,7 +24,7 @@ interface FinancialsDto {
   }[];
 }
 
-async function getTickerFinancials(
+export async function getTickerFinancials(
   ticker: string,
   apiClient: AxiosInstance = api,
 ): Promise<TickerFinancialsResponse> {
@@ -30,10 +32,11 @@ async function getTickerFinancials(
     `/v1/financial-markets/ticker/${ticker}/financials`,
   );
   return {
+    currency: data.currency ?? null,
     companyFinancials: data.financials.map((entry) => ({
       calendarYear: entry.period ?? "",
-      revenue: entry.revenue ?? 0,
-      netIncome: entry.netIncome ?? 0,
+      revenue: entry.revenue,
+      netIncome: entry.netIncome,
     })),
   };
 }

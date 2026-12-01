@@ -4,6 +4,8 @@ import type {
   DividendDataPoint,
   EodDataPoint,
   EodParams,
+  FundamentalsData,
+  FundamentalsParams,
   RealTimeQuote,
   ScreenerItem,
   ScreenerParams,
@@ -44,21 +46,39 @@ export class Eodhd {
     }
     this.debug = config.debug || false;
 
-    this.client = new EODHDClient({ apiToken: apiKey, ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}) });
+    this.client = new EODHDClient({
+      apiToken: apiKey,
+      ...(config.baseUrl ? { baseUrl: config.baseUrl } : {}),
+    });
     if (this.debug) console.info('📈 EODHD client initialized');
   }
 
   private handleError(error: unknown): EodhdError {
     if (error instanceof EODHDError) {
-      const retryAfter = error instanceof EODHDRateLimitError ? error.retryAfter : undefined;
-      return new EodhdError(error.message, error.code, error.statusCode, error, retryAfter);
+      const retryAfter =
+        error instanceof EODHDRateLimitError ? error.retryAfter : undefined;
+      return new EodhdError(
+        error.message,
+        error.code,
+        error.statusCode,
+        error,
+        retryAfter,
+      );
     }
     const baseError = error as Error;
-    return new EodhdError(baseError?.message || 'Unknown error', 'unknown', undefined, baseError);
+    return new EodhdError(
+      baseError?.message || 'Unknown error',
+      'unknown',
+      undefined,
+      baseError,
+    );
   }
 
   /** End-of-day historical prices. @see https://eodhd.com/financial-apis/api-for-historical-data-and-volumes/ */
-  async getEndOfDayPrices(ticker: string, params?: EodParams): Promise<EodDataPoint[]> {
+  async getEndOfDayPrices(
+    ticker: string,
+    params?: EodParams,
+  ): Promise<EodDataPoint[]> {
     try {
       return await this.client.eod(ticker, params);
     } catch (error) {
@@ -75,8 +95,23 @@ export class Eodhd {
     }
   }
 
+  /** Company profile, metrics, statements and earnings from the versioned feed. */
+  async getFundamentals(
+    ticker: string,
+    params?: FundamentalsParams,
+  ): Promise<FundamentalsData> {
+    try {
+      return await this.client.fundamentalsV1_1(ticker, params);
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
   /** Historical dividends. @see https://eodhd.com/financial-apis/api-splits-dividends/ */
-  async getDividends(ticker: string, params?: DateRange): Promise<DividendDataPoint[]> {
+  async getDividends(
+    ticker: string,
+    params?: DateRange,
+  ): Promise<DividendDataPoint[]> {
     try {
       return await this.client.dividends(ticker, params);
     } catch (error) {

@@ -6,6 +6,7 @@ import { BadRequestError, NotFoundError } from '@utils/errors';
 const eodhdMocks = vi.hoisted(() => ({
   getDividends: vi.fn(),
   getEndOfDayPrices: vi.fn(),
+  getFundamentals: vi.fn(),
   getQuote: vi.fn(),
   getSplits: vi.fn(),
   search: vi.fn(),
@@ -15,12 +16,13 @@ vi.mock('@service/market-data/eodhd.service', () => ({
   default: {
     getDividends: eodhdMocks.getDividends,
     getEndOfDayPrices: eodhdMocks.getEndOfDayPrices,
+    getFundamentals: eodhdMocks.getFundamentals,
     getQuote: eodhdMocks.getQuote,
     getSplits: eodhdMocks.getSplits,
     search: eodhdMocks.search,
   },
   handleEodhdError: (error: unknown) => {
-    throw error
+    throw error;
   },
 }));
 
@@ -32,6 +34,7 @@ function fakeRes() {
 describe('financial-markets controller (stable DTOs)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    eodhdMocks.getFundamentals.mockResolvedValue({});
   });
 
   describe('getCompanyInformation', () => {
@@ -86,7 +89,14 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('falls back to the first result when no exact symbol match exists', async () => {
       const { getCompanyInformation } = await import('../financial-markets');
       eodhdMocks.search.mockResolvedValue([
-        { Code: 'AAP', Country: 'USA', Currency: 'USD', Exchange: 'US', Name: 'Advance Auto Parts', Type: 'Common Stock' },
+        {
+          Code: 'AAP',
+          Country: 'USA',
+          Currency: 'USD',
+          Exchange: 'US',
+          Name: 'Advance Auto Parts',
+          Type: 'Common Stock',
+        },
       ]);
       const { json, res } = fakeRes();
       const req = { params: { ticker: 'AAPL' } } as unknown as Request;
@@ -190,8 +200,8 @@ describe('financial-markets controller (stable DTOs)', () => {
     });
   });
 
-  describe('getFinancials (stubbed, not covered by the EODHD plan)', () => {
-    it('throws NotFoundError without calling any provider', async () => {
+  describe('getFinancials (no provider data)', () => {
+    it('returns unavailable when the provider has no data', async () => {
       const { getFinancials } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: 'AAPL' } } as unknown as Request;
@@ -203,7 +213,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       expect(eodhdMocks.getDividends).not.toHaveBeenCalled();
     });
 
-    it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
+    it('validates malformed tickers before requesting data', async () => {
       const { getFinancials } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: '' } } as unknown as Request;
@@ -250,8 +260,23 @@ describe('financial-markets controller (stable DTOs)', () => {
       });
     });
 
-    const quoteOf = (code: string) => ({ change: 1, change_p: 1, close: 100, code, timestamp: 1767340800, volume: 1000 });
-    const listing = (Code: string, Exchange: string, Currency: string) => ({ Code, Country: '', Currency, Exchange, ISIN: '', Name: `${Code} plc`, Type: 'Common Stock' });
+    const quoteOf = (code: string) => ({
+      change: 1,
+      change_p: 1,
+      close: 100,
+      code,
+      timestamp: 1767340800,
+      volume: 1000,
+    });
+    const listing = (Code: string, Exchange: string, Currency: string) => ({
+      Code,
+      Country: '',
+      Currency,
+      Exchange,
+      ISIN: '',
+      Name: `${Code} plc`,
+      Type: 'Common Stock',
+    });
 
     it("returns the listing's currency with the quote", async () => {
       eodhdMocks.getQuote.mockResolvedValue(quoteOf('EXMP'));
@@ -307,8 +332,8 @@ describe('financial-markets controller (stable DTOs)', () => {
     });
   });
 
-  describe('getFundamentals (stubbed, not covered by the EODHD plan)', () => {
-    it('throws NotFoundError without calling any provider', async () => {
+  describe('getFundamentals (no provider data)', () => {
+    it('returns unavailable when the provider has no data', async () => {
       const { getFundamentals } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: 'AAPL' } } as unknown as Request;
@@ -320,7 +345,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       expect(eodhdMocks.getDividends).not.toHaveBeenCalled();
     });
 
-    it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
+    it('validates malformed tickers before requesting data', async () => {
       const { getFundamentals } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: '' } } as unknown as Request;
@@ -364,7 +389,15 @@ describe('financial-markets controller (stable DTOs)', () => {
     it('returns historical prices with dividend amounts merged in when includeDividends is true', async () => {
       const { getHistoricalPrice } = await import('../financial-markets');
       eodhdMocks.getEndOfDayPrices.mockResolvedValue([
-        { adjusted_close: 185.64, close: 185.64, date: '2026-01-02', high: 186.0, low: 183.5, open: 184.0, volume: 50_000_000 },
+        {
+          adjusted_close: 185.64,
+          close: 185.64,
+          date: '2026-01-02',
+          high: 186.0,
+          low: 183.5,
+          open: 184.0,
+          volume: 50_000_000,
+        },
       ]);
       eodhdMocks.getDividends.mockResolvedValue([{ date: '2026-01-02', value: 0.24 }]);
       const { json, res } = fakeRes();
@@ -511,8 +544,8 @@ describe('financial-markets controller (stable DTOs)', () => {
     });
   });
 
-  describe('getEarnings (stubbed, not covered by the EODHD plan)', () => {
-    it('throws NotFoundError without calling any provider', async () => {
+  describe('getEarnings (no provider data)', () => {
+    it('returns unavailable when the provider has no data', async () => {
       const { getEarnings } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: 'AAPL' } } as unknown as Request;
@@ -524,7 +557,7 @@ describe('financial-markets controller (stable DTOs)', () => {
       expect(eodhdMocks.getDividends).not.toHaveBeenCalled();
     });
 
-    it('still validates the request before stubbing (400 beats 404 on a malformed ticker)', async () => {
+    it('validates malformed tickers before requesting data', async () => {
       const { getEarnings } = await import('../financial-markets');
       const { res } = fakeRes();
       const req = { params: { ticker: '' } } as unknown as Request;

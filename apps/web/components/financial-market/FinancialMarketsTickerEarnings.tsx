@@ -1,11 +1,12 @@
 "use client";
 
-import { getQuarter, subQuarters } from "date-fns";
+import { subQuarters } from "date-fns";
 import { useTranslations } from "next-intl";
 import type { ComponentProps } from "react";
 import { useMemo } from "react";
 
 import { MarketDataNotCovered } from "@/components/financial-market/MarketDataNotCovered";
+import { Amount } from "@/components/ui/Amount";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { type ChartConfig, ChartTooltip } from "@/components/ui/chart";
 import { ScatterChartBase } from "@/components/ui/charts";
@@ -29,12 +30,17 @@ const FinancialMarketsTickerEarnings: React.FC<
     select: (data) => ({
       companyEarnings: (data?.companyEarnings ?? [])
         .slice()
-        .reverse()
-        .slice(0, 6)
+        .sort((a, b) => (a.period ?? a.date).localeCompare(b.period ?? b.date))
+        .slice(-6)
         .map((d) => {
-          const dateInPrevQuarter = subQuarters(new Date(d.date), 1);
-          const quarterStr = `Q${getQuarter(dateInPrevQuarter)}`;
-          const yearStr = dateInPrevQuarter.getFullYear().toString().slice(2);
+          const dateInPrevQuarter = d.period
+            ? new Date(`${d.period}T00:00:00Z`)
+            : subQuarters(new Date(`${d.date}T12:00:00Z`), 1);
+          const quarterStr = `Q${Math.floor(dateInPrevQuarter.getUTCMonth() / 3) + 1}`;
+          const yearStr = dateInPrevQuarter
+            .getUTCFullYear()
+            .toString()
+            .slice(2);
           return { ...d, date: `${quarterStr} ${yearStr}` };
         }),
     }),
@@ -46,6 +52,7 @@ const FinancialMarketsTickerEarnings: React.FC<
         date: item.date,
         actual: item.epsActual ?? undefined,
         expected: item.epsEstimated ?? undefined,
+        currency: item.currency,
       })) ?? [],
     [data],
   );
@@ -106,12 +113,17 @@ const FinancialMarketsTickerEarnings: React.FC<
   const minValue = knownValues.length ? Math.min(0, ...knownValues) : 0;
   const maxValue = knownValues.length ? Math.max(0, ...knownValues) : 0;
 
-  const renderTooltip: EarningsTooltipContent = ({ active, label, payload }) => {
+  const renderTooltip: EarningsTooltipContent = ({
+    active,
+    label,
+    payload,
+  }) => {
     if (!active || !payload?.length) return null;
 
     const row = payload[0].payload as {
       actual?: number;
       expected?: number;
+      currency?: string | null;
     };
 
     return (
@@ -121,13 +133,16 @@ const FinancialMarketsTickerEarnings: React.FC<
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">{t("actual")}</span>
             <span className="font-mono font-medium tabular-nums">
-              {formatCurrency(Number(row.actual ?? 0), "USD")}
+              <Amount value={row.actual} currency={row.currency ?? undefined} />
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">{t("expected")}</span>
             <span className="font-mono font-medium tabular-nums">
-              {formatCurrency(Number(row.expected ?? 0), "USD")}
+              <Amount
+                value={row.expected}
+                currency={row.currency ?? undefined}
+              />
             </span>
           </div>
         </div>
@@ -150,7 +165,7 @@ const FinancialMarketsTickerEarnings: React.FC<
           config={chartConfig}
           className="h-[300px]"
           yDomain={[minValue, maxValue]}
-          yFormatter={(value) => formatCurrency(value, "USD")}
+          yFormatter={(value) => formatCurrency(value, "")}
           tooltipContent={renderTooltip}
         />
       </CardContent>

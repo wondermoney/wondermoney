@@ -1967,6 +1967,12 @@
             "items": {
               "type": "object",
               "properties": {
+                "currency": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "date": {
                   "type": [
                     "string",
@@ -1985,6 +1991,13 @@
                     "number",
                     "null"
                   ]
+                },
+                "period": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
                 },
                 "revenue": {
                   "type": [
@@ -2246,6 +2259,12 @@
       "Financials": {
         "type": "object",
         "properties": {
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "financials": {
             "type": "array",
             "items": {
@@ -2433,6 +2452,12 @@
           "priceToSales": {
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "reportingCurrency": {
+            "type": [
+              "string",
               "null"
             ]
           },

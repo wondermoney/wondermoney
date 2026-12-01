@@ -15,7 +15,7 @@ export type TickerFinancialsState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'unavailable' }
-  | { status: 'loaded'; points: readonly FinancialsChartPoint[] }
+  | { status: 'loaded'; points: readonly FinancialsChartPoint[]; currency?: string | null }
 
 export type TickerFinancialsPanelProps = Readonly<{
   state: TickerFinancialsState
@@ -23,13 +23,10 @@ export type TickerFinancialsPanelProps = Readonly<{
   onRetry?: () => void
 }>
 
-/** Revenue/net income are provider figures reported in USD regardless of the ticker's trading currency, matching the web client. */
-const STATEMENT_CURRENCY = 'USD'
-
-function FinancialsSummaryRow({ point, locale, unavailable, palette }: { point: FinancialsChartPoint; locale: string; unavailable: string; palette: Palette }) {
+function FinancialsSummaryRow({ point, locale, unavailable, palette, currency }: { point: FinancialsChartPoint; currency: string | null; locale: string; unavailable: string; palette: Palette }) {
   const { t } = useTranslation()
   const formatCompactMoney = useFormatCompactMoney()
-  const compactAmountText = (value: number) => formatCompactMoney(value, { locale, currency: STATEMENT_CURRENCY })
+  const compactAmountText = (value: number) => formatCompactMoney(value, { locale, currency })
   const revenueText = point.revenue === null ? unavailable : compactAmountText(point.revenue)
   const netIncomeText = point.netIncome === null ? unavailable : compactAmountText(point.netIncome)
   return (
@@ -97,7 +94,7 @@ export function TickerFinancialsPanel({ state, palette, onRetry }: TickerFinanci
               {t('assetDetail.financials.summaryHeading')}
             </Text>
             {state.points.map((point, index) => (
-              <FinancialsSummaryRow key={`${point.period}-${index}`} point={point} locale={locale} unavailable={unavailable} palette={palette} />
+              <FinancialsSummaryRow key={`${point.period}-${index}`} point={point} currency={state.currency ?? null} locale={locale} unavailable={unavailable} palette={palette} />
             ))}
           </View>
         </>

@@ -4593,6 +4593,14 @@
     "previewEarnings": "Utili"
   },
   "assetDetail": {
+    "company": {
+      "heading": "Società",
+      "sector": "Settore",
+      "industry": "Industria",
+      "ceo": "Amministratore delegato",
+      "employees": "Dipendenti",
+      "website": "Sito web"
+    },
     "exchange": "Borsa",
     "country": "Paese",
     "companyInfoError": "Impossibile caricare le informazioni sulla società. La quotazione è ancora disponibile.",

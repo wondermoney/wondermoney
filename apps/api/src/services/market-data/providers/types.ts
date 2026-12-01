@@ -1,12 +1,21 @@
+import type { EodhdTypes } from '@wondermoney/shared';
+
 import type { MarketDataProviderId } from '@config/market-data-providers';
 
 export type { MarketDataProviderId } from '@config/market-data-providers';
 
 /**
- * What a market-data provider can be asked. Fundamentals are not here: no provider on this
- * server serves them (`controller/financial-markets.ts` answers those routes with a 404).
+ * What a market-data provider can be asked. Fundamentals include the profile,
+ * metrics, financial statements and earnings; access depends on provider entitlement.
  */
-export const MARKET_DATA_CAPABILITIES = ['search', 'quote', 'dailyHistory', 'dividends', 'splits'] as const;
+export const MARKET_DATA_CAPABILITIES = [
+  'search',
+  'quote',
+  'dailyHistory',
+  'dividends',
+  'splits',
+  'fundamentals',
+] as const;
 
 export type MarketDataCapability = (typeof MARKET_DATA_CAPABILITIES)[number];
 
@@ -88,6 +97,7 @@ export interface MarketDataProvider {
   covers(symbol: string): boolean;
   dailyHistory?(symbol: string, range: DateRange): Promise<DailyBar[]>;
   dividends?(symbol: string, range?: DateRange): Promise<DividendEvent[]>;
+  fundamentals?(symbol: string): Promise<EodhdTypes.FundamentalsData>;
   readonly id: MarketDataProviderId;
   /** Whether it can run on this server: EODHD needs `EODHD_API_KEY`, the free providers nothing. */
   isConfigured(): boolean;

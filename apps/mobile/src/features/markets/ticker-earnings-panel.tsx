@@ -23,14 +23,11 @@ export type TickerEarningsPanelProps = Readonly<{
   onRetry?: () => void
 }>
 
-/** EPS is a provider figure reported in USD regardless of the ticker's trading currency, matching the web client. */
-const STATEMENT_CURRENCY = 'USD'
-
 function EarningsSummaryRow({ point, locale, unavailable, palette }: { point: EarningsChartPoint; locale: string; unavailable: string; palette: Palette }) {
   const { t } = useTranslation()
   const formatMoney = useFormatMoney()
-  const actualText = point.actual === null ? unavailable : formatMoney(point.actual, { locale, currency: STATEMENT_CURRENCY })
-  const estimatedText = point.estimated === null ? unavailable : formatMoney(point.estimated, { locale, currency: STATEMENT_CURRENCY })
+  const actualText = point.actual === null ? unavailable : formatMoney(point.actual, { locale, currency: point.currency ?? null })
+  const estimatedText = point.estimated === null ? unavailable : formatMoney(point.estimated, { locale, currency: point.currency ?? null })
   return (
     <Text allowFontScaling style={[styles.summaryRow, { color: palette.foreground }]}>
       {t('assetDetail.earnings.row', { quarter: point.quarter || unavailable, actual: actualText, estimated: estimatedText })}

@@ -5,10 +5,7 @@ import { useTranslations } from "next-intl";
 import { MarketDataNotCovered } from "@/components/financial-market/MarketDataNotCovered";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import type { ChartConfig } from "@/components/ui/chart";
-import {
-  BarChartBase,
-  useChartFormatters,
-} from "@/components/ui/charts";
+import { BarChartBase, useChartFormatters } from "@/components/ui/charts";
 import { Spinner } from "@/components/ui/Spinner";
 import { Heading, Text } from "@/components/ui/Typography";
 import { isMarketDataNotCovered } from "@/lib/api/financial-markets/market-data-coverage";
@@ -26,7 +23,10 @@ const FinancialMarketsTickerFinancials: React.FC<
   const { formatCompactCurrency } = useChartFormatters();
   const { data, isLoading, isError, error } = useTickerFinancials(ticker, {
     select: (data) => ({
-      companyFinancials: data?.companyFinancials?.slice().reverse().slice(0, 5) ?? [],
+      currency: data.currency,
+      companyFinancials: [...data.companyFinancials]
+        .sort((a, b) => a.calendarYear.localeCompare(b.calendarYear))
+        .slice(-5),
     }),
   });
   const formatCurrency = useFormatCurrency();
@@ -77,13 +77,13 @@ const FinancialMarketsTickerFinancials: React.FC<
     );
   }
 
-  const interval = data.companyFinancials.reduce(
-    (acc, item) => ({
-      minValue: Math.min(acc.minValue, item.netIncome, item.revenue),
-      maxValue: Math.max(acc.maxValue, item.netIncome, item.revenue),
-    }),
-    { minValue: 0, maxValue: 0 },
-  );
+  const knownValues = data.companyFinancials
+    .flatMap((item) => [item.netIncome, item.revenue])
+    .filter((value): value is number => value !== null);
+  const interval = {
+    minValue: Math.min(0, ...knownValues),
+    maxValue: Math.max(0, ...knownValues),
+  };
 
   return (
     <Card className="w-full">
@@ -100,8 +100,12 @@ const FinancialMarketsTickerFinancials: React.FC<
           config={chartConfig}
           className="h-[300px]"
           yDomain={[interval.minValue, interval.maxValue]}
-          yFormatter={(value) => formatCompactCurrency(value, "USD")}
-          tooltipValueFormatter={(value) => formatCurrency(Number(value), "USD")}
+          yFormatter={(value) =>
+            formatCompactCurrency(value, data.currency ?? undefined)
+          }
+          tooltipValueFormatter={(value) =>
+            formatCurrency(Number(value), data.currency ?? "")
+          }
         />
       </CardContent>
     </Card>

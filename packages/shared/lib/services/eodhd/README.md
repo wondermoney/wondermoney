@@ -1,6 +1,6 @@
 # Eodhd
 
-Thin wrapper around the official [`eodhd`](https://www.npmjs.com/package/eodhd) SDK, covering the endpoints WonderMoney actually uses: end-of-day prices, live quotes, dividends, splits, search, and the stock screener.
+Thin wrapper around the official [`eodhd`](https://www.npmjs.com/package/eodhd) SDK, covering the endpoints WonderMoney actually uses: end-of-day prices, live quotes, dividends, splits, search, company fundamentals (v1.1), and the stock screener.
 
 ```ts
 import Eodhd from '@wondermoney/shared/dist/services/eodhd';

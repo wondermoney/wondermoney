@@ -8,8 +8,7 @@ import { createCompanyInfoEndpoint, isValidSymbol } from './markets-contract'
 import { companyInfoKey } from './query-keys'
 
 /**
- * `/quote`'s name/currency are permanently null (see markets-contract.ts); this is the real
- * source for those two fields. Kept as its own independent query, mirroring how the watchlist
+ * The quote can omit company context; this independently supplies the profile. Kept as its own independent query, mirroring how the watchlist
  * membership query is independent of the quote query — a still-loading or errored company-info
  * request must not block the quote screen from rendering.
  */

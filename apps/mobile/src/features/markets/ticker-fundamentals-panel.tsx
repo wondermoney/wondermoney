@@ -68,7 +68,7 @@ function FundamentalsMetrics({ data, currency, palette }: { data: FundamentalsVi
       />
       <ReadOnlyField
         label={t('assetDetail.fundamentals.eps')}
-        value={data.earningsPerShare === null ? unavailable : amount(data.earningsPerShare)}
+        value={data.earningsPerShare === null ? unavailable : formatMoney(data.earningsPerShare, { locale, currency: data.reportingCurrency ?? null })}
         palette={palette}
         separated
       />

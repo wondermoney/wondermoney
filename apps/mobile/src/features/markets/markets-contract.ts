@@ -64,13 +64,7 @@ export function createQuoteEndpoint(symbol: string) {
   })
 }
 
-/**
- * `/quote`'s `name` is permanently null server-side (EODHD's needs the Fundamentals tier the API
- * doesn't have); its `currency` is the listing's from the provider's search, null when unknown or
- * ambiguous (see getQuote in the API's financial-markets controller). `/info` sources name/currency/country/
- * exchange from a different, unrestricted EODHD call (`eodhd.search()`), so those four fields are
- * real today; the rest (price, sector, description, etc.) stay null.
- */
+/** Company profile plus a live quote snapshot. Rich fields depend on provider entitlement. */
 export const companyInformationSchema = z.object({
   beta: z.number().nullable(),
   ceo: z.string().nullable(),
@@ -198,15 +192,7 @@ export function createRemoveFromWatchlistEndpoint(symbol: string) {
   })
 }
 
-/**
- * Key-metrics TTM. Every field mirrors the API's own
- * `fundamentalsResponseSchema` (financial-markets-dtos.ts) exactly, including
- * field order and the explicit-null convention: the provider (EODHD)
- * currently has no plan tier covering this endpoint, so it 404s for every
- * ticker today (see the API's `getFundamentals` controller), but the
- * contract and caching window are already real — the same shape live data
- * will fill.
- */
+/** Key metrics from the configured provider; 404 means unavailable coverage/entitlement. */
 export const fundamentalsResponseSchema = z.object({
   avgVolume: z.number().nullable(),
   beta: z.number().nullable(),
@@ -221,6 +207,7 @@ export const fundamentalsResponseSchema = z.object({
   priceToBook: z.number().nullable(),
   priceToSales: z.number().nullable(),
   roe: z.number().nullable(),
+  reportingCurrency: z.string().nullable().optional(),
   source: marketSourceSchema,
   symbol: z.string().trim().min(1).max(20),
 })
@@ -235,7 +222,7 @@ export function createFundamentalsEndpoint(symbol: string) {
   })
 }
 
-/** Periodic income statement, same 404 caveat as fundamentals above. */
+/** Periodic income statement, 404 when the provider cannot serve it. */
 export const financialsEntrySchema = z.object({
   grossProfit: z.number().nullable(),
   netIncome: z.number().nullable(),
@@ -245,6 +232,7 @@ export const financialsEntrySchema = z.object({
 })
 
 export const financialsResponseSchema = z.object({
+  currency: z.string().nullable().optional(),
   financials: z.array(financialsEntrySchema),
   source: marketSourceSchema,
   symbol: z.string().trim().min(1).max(20),
@@ -260,8 +248,10 @@ export function createFinancialsEndpoint(symbol: string) {
   })
 }
 
-/** Past + scheduled earnings, same 404 caveat as fundamentals above. */
+/** Past + scheduled earnings, 404 when the provider cannot serve it. */
 export const earningsEntrySchema = z.object({
+  currency: z.string().nullable().optional(),
+  period: isoDateOnlySchema.nullable().optional(),
   date: isoDateOnlySchema.nullable(),
   eps: z.number().nullable(),
   epsEstimated: z.number().nullable(),
