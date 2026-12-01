@@ -1,5 +1,5 @@
 import { startOfMonth } from 'date-fns';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -20,6 +20,14 @@ describe('account aggregates, households and private accounts', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
   const http = tenantHttp('/v1/account', accountRoutes);
+  // Pinned mid-month: the fixtures fall at noon on the 1st, which must be in the past.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   const inThisMonth = () => new Date(startOfMonth(new Date()).getTime() + 12 * 60 * 60 * 1000);
 
   async function twoHouseholds() {

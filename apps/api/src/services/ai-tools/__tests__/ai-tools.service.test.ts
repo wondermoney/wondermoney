@@ -1,5 +1,5 @@
 import { startOfMonth } from 'date-fns';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addCategory, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -24,6 +24,12 @@ async function runTool(name: AiToolName, input: unknown, context: AiToolContext)
 describe('shared read-only tools', () => {
   beforeEach(() => {
     DI.em = db.em();
+    // Pinned mid-month: the fixtures fall at noon on the 1st, which must be in the past.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-15T12:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   async function seedTwoHouseholds() {
