@@ -281,7 +281,13 @@ export default function Footer({ className, locale }: Props) {
 
         {/* The wordmark and what WonderMoney is */}
         <div className="mt-16 flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:gap-8">
-          <img className="h-7 w-auto self-start sm:self-center" src={logo.src} alt="WonderMoney" />
+          <img
+            className="h-7 w-auto self-start sm:self-center"
+            src={logo.src}
+            alt="WonderMoney"
+            width={logo.width}
+            height={logo.height}
+          />
           <p className="max-w-xl text-sm leading-6 text-muted-foreground">
             {t("footer.description")}
           </p>

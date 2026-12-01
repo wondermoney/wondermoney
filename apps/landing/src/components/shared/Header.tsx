@@ -135,7 +135,13 @@ export default function Header({ locale }: Props) {
         {/* Logo */}
         <div className="flex flex-none">
           <a href={homeHref} className="flex items-center">
-            <img src={logo.src} alt="WonderMoney" className="h-7 lg:h-8" />
+            <img
+              src={logo.src}
+              alt="WonderMoney"
+              width={logo.width}
+              height={logo.height}
+              className="h-7 lg:h-8 w-auto"
+            />
           </a>
         </div>
 
@@ -417,7 +423,13 @@ export default function Header({ locale }: Props) {
           <div className="flex items-center justify-between">
             <a href={homeHref} className="-m-1.5 p-1.5">
               <span className="sr-only">WonderMoney</span>
-              <img className="h-8 w-auto" src={logo.src} alt="WonderMoney" />
+              <img
+                className="h-8 w-auto"
+                src={logo.src}
+                alt="WonderMoney"
+                width={logo.width}
+                height={logo.height}
+              />
             </a>
             <button
               type="button"
