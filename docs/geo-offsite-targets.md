@@ -39,20 +39,19 @@ undisclosed placements, and no sock-puppet accounts: Google warns against manufa
 and Reddit communities ban accounts that astroturf. Log each contact in the issue: date, target,
 channel and outcome.
 
-## 1. Top 10 two-way targets
+## 1. Priority two-way targets
 
 | # | Target | Why it matters | First action |
 |---|---|---|---|
 | 1 | r/literaciafinanceira app threads, led by [`18sqd06`](https://www.reddit.com/r/literaciafinanceira/comments/18sqd06/recomendam_alguma_app_para_apontar_gastos/) | #1 on Google.pt for "melhor app finanças pessoais", "melhor app orçamento familiar" and "app para controlar despesas"; cited in A1 | Read the sub's self-promotion rules. Answer the newest open app thread with a disclosed, useful reply (which apps sync with which Portuguese banks), WonderMoney included. Don't bump archived threads. |
 | 2 | [comparaja.pt, "As 4 melhores apps de finanças pessoais em 2026"](https://www.comparaja.pt/financas-pessoais/artigos/apps-financas-pessoais) | #2 for three PT queries; cited in A1. Lists Toshl, YNAB, Home Budget and Wally, with no free open-source or PT-first option | Email the editorial team with a short pitch to add a free, open-source, PT-first app with Open Banking, offering screenshots and a test account. |
-| 3 | literaciafinanceira.pt, [deposit](https://www.literaciafinanceira.pt/artigos/melhores-depositos-a-prazo) and [savings-account](https://www.literaciafinanceira.pt/artigos/melhores-contas-poupanca) rankings | #2 for "melhores depósitos a prazo taxas" and #1 for "contas remuneradas melhores taxas". The deposit article already sends readers to outside monthly tables (Economia e Finanças, Fórum do Investidor, a Reddit user's table) | Offer the [term-deposit comparison](https://wonder.money/pt/tools/comparador-depositos-a-prazo) and the [remunerated-accounts page](https://wonder.money/pt/tools/contas-remuneradas) as one more maintained source in that note. See §5. |
-| 4 | [catpoupanca.pt, "As melhores apps de finanças pessoais"](https://catpoupanca.pt/apps-financas-pessoais/) | #5 on Google.pt; cited in A1. An independent PT blogger with a newsletter, with a "E se preferires o Excel?" section | Personal email to the author proposing WonderMoney for the list (free, imports CSV, exports to a spreadsheet). Offer a guest piece for the newsletter. |
-| 5 | [financialoptions.pt, "Apps e ferramentas para controlar despesas"](https://www.financialoptions.pt/guias/apps-ferramentas-controlar-despesas/) (July 2026) | The first source cited in A1. Its table compares Portuguese bank sync, price and best use | Use the contact form: ask to add a row (free, Open Banking to PT banks, open source), with sources for each cell. |
-| 6 | Gonçalo Malheiro, [@GoncaloMalheiro_](https://www.youtube.com/@GoncaloMalheiro_) (32.5k subscribers) | Has a video titled "As Melhores Aplicações de Finanças Para Portugueses em 2026", the exact query, in PT-PT | Email through the channel's business contact: offer a walkthrough and early access for his next roundup or an update to this one. |
-| 7 | [selfh.st](https://selfh.st) (weekly "Self-Host Weekly" newsletter, apps directory, [@selfhst](https://www.youtube.com/@selfhst) 3.7k subscribers) | The self-hosting community's news source. AI answers like A4 lean on self-hosting roundups | Submit WonderMoney to the selfh.st apps directory and send the newsletter a release note (Docker setup, AGPL). |
-| 8 | r/selfhosted, [`1pj81nl` "best open source self-hosted money…"](https://www.reddit.com/r/selfhosted/comments/1pj81nl/what_is_the_best_open_source_selfhosted_money/) | #1 on Google.pt for "self-hosted budgeting app"; in A4, AI Mode recommends the same set this thread discusses | Check r/selfhosted's current rules for new-project posts. Post a disclosed launch post on the allowed day, and reply in the thread if it's still open. |
-| 9 | Luís Pinto TekTest, [@LuisPintoTekTest](https://www.youtube.com/@LuisPintoTekTest) (51k subscribers) | A PT tech channel that covers both personal finance (mortgages, investing) and Synology, so self-hosting a finance app fits both of its audiences | Pitch a "self-host your finances on a Synology" video and supply the Docker Compose file. |
-| 10 | Contas-Poupança, [contaspoupanca.pt "indexado ou fixo?"](https://contaspoupanca.pt/casa/2025-03-06-eletricidade--escolho-tarifario-indexado-ou-fixo---fever) and Pedro Andersson, [@PedroAnderssonDicasDePoupanca](https://www.youtube.com/@PedroAnderssonDicasDePoupanca) (90.6k subscribers) | #2 on Google.pt for "tarifa indexada vs fixa". The article is from March 2025, so its figures are stale, and the channel has an electricity "qual é a empresa mais barata" video | Pitch the 12-month OMIE-PT index and the indexed-vs-fixed comparison as the data for an update. See §5. |
+| 3 | [catpoupanca.pt, "As melhores apps de finanças pessoais"](https://catpoupanca.pt/apps-financas-pessoais/) | #5 on Google.pt; cited in A1. An independent PT blogger with a newsletter, with a "E se preferires o Excel?" section | Personal email to the author proposing WonderMoney for the list (free, imports CSV, exports to a spreadsheet). Offer a guest piece for the newsletter. |
+| 4 | [financialoptions.pt, "Apps e ferramentas para controlar despesas"](https://www.financialoptions.pt/guias/apps-ferramentas-controlar-despesas/) (July 2026) | The first source cited in A1. Its table compares Portuguese bank sync, price and best use | Use the contact form: ask to add a row (free, Open Banking to PT banks, open source), with sources for each cell. |
+| 5 | Gonçalo Malheiro, [@GoncaloMalheiro_](https://www.youtube.com/@GoncaloMalheiro_) (32.5k subscribers) | Has a video titled "As Melhores Aplicações de Finanças Para Portugueses em 2026", the exact query, in PT-PT | Email through the channel's business contact: offer a walkthrough and early access for his next roundup or an update to this one. |
+| 6 | [selfh.st](https://selfh.st) (weekly "Self-Host Weekly" newsletter, apps directory, [@selfhst](https://www.youtube.com/@selfhst) 3.7k subscribers) | The self-hosting community's news source. AI answers like A4 lean on self-hosting roundups | Submit WonderMoney to the selfh.st apps directory and send the newsletter a release note (Docker setup, AGPL). |
+| 7 | r/selfhosted, [`1pj81nl` "best open source self-hosted money…"](https://www.reddit.com/r/selfhosted/comments/1pj81nl/what_is_the_best_open_source_selfhosted_money/) | #1 on Google.pt for "self-hosted budgeting app"; in A4, AI Mode recommends the same set this thread discusses | Check r/selfhosted's current rules for new-project posts. Post a disclosed launch post on the allowed day, and reply in the thread if it's still open. |
+| 8 | Luís Pinto TekTest, [@LuisPintoTekTest](https://www.youtube.com/@LuisPintoTekTest) (51k subscribers) | A PT tech channel that covers both personal finance (mortgages, investing) and Synology, so self-hosting a finance app fits both of its audiences | Pitch a "self-host your finances on a Synology" video and supply the Docker Compose file. |
+| 9 | Contas-Poupança, [contaspoupanca.pt "indexado ou fixo?"](https://contaspoupanca.pt/casa/2025-03-06-eletricidade--escolho-tarifario-indexado-ou-fixo---fever) and Pedro Andersson, [@PedroAnderssonDicasDePoupanca](https://www.youtube.com/@PedroAnderssonDicasDePoupanca) (90.6k subscribers) | #2 on Google.pt for "tarifa indexada vs fixa". The article is from March 2025, so its figures are stale, and the channel has an electricity "qual é a empresa mais barata" video | Pitch the 12-month OMIE-PT index and the indexed-vs-fixed comparison as the data for an update. See §5. |
 
 Next in line: Finanças do Bernardo (§3), Catarina Machado (§3), pplware (§2), the
 directories (§6).
@@ -63,9 +62,9 @@ Positions are Google.pt, 2026-12-01. "AI" marks a source cited in A1–A4.
 
 | URL | Why it ranks | Way | Path |
 |---|---|---|---|
-| comparaja.pt …/apps-financas-pessoais | Comparison-site authority, titled 2026; #2 on 3 queries; AI | Two | Top 10 #2 |
-| catpoupanca.pt/apps-financas-pessoais | PT blog, 2026, has an Excel section; #5; AI | Two | Top 10 #4 |
-| financialoptions.pt …/apps-ferramentas-controlar-despesas | Fresh (July 2026), with a table on PT bank sync; AI | Two | Top 10 #5 |
+| comparaja.pt …/apps-financas-pessoais | Comparison-site authority, titled 2026; #2 on 3 queries; AI | Two | Priority #2 |
+| catpoupanca.pt/apps-financas-pessoais | PT blog, 2026, has an Excel section; #5; AI | Two | Priority #3 |
+| financialoptions.pt …/apps-ferramentas-controlar-despesas | Fresh (July 2026), with a table on PT bank sync; AI | Two | Priority #4 |
 | [deco.proteste.pt, best apps 2025](https://www.deco.proteste.pt/investe/investimentos/mercados-moedas/analises/2025/04/melhores-apps-financas-pessoais) and ["3 opções seguras"](https://www.deco.proteste.pt/familia-consumo/orcamento-familiar/noticias/apps-financas-pessoais-3-opcoes-seguras-gerir-seu-dinheiro) | Consumer-association trust; #3–4, and #1 for "alternativa excel orçamento familiar" | Two (long shot) | Ask DECO's test team to include WonderMoney in the next app security test. Expect months, not weeks. |
 | [pplware.sapo.pt, finance apps](https://pplware.sapo.pt/sapo/sapo-apps/gestao-financas-pessoais-melhores-apps-software-chaves/) | A large PT tech site, and it has reviewed a single PT app before (Boonzi) | Two | Send a news tip about a PT-first, open-source finance app, with screenshots |
 | [4gnews.pt "apps que mostram para onde vai o teu dinheiro"](https://4gnews.pt/estas-apps-mostram-para-onde-vai-o-teu-dinheiro-e-como-poupar/) | #3 for "ynab alternativa portugal" | Two | Pitch to the editor, framed as a free YNAB alternative |
@@ -83,6 +82,11 @@ The English "Mint alternative europe" results are r/eupersonalfinance
 [`106lb5f`](https://www.reddit.com/r/eupersonalfinance/comments/106lb5f/mint_alternative_in_europe/)
 at #1, then eight vendor blogs, so the reachable target there is the Reddit thread (§4).
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| comparaja.pt …/apps-financas-pessoais | Comparison-site authority, titled 2026; #2 on 3 queries; AI | Two | Top 10 #2 |
+| catpoupanca.pt/apps-financas-pessoais | PT blog, 2026, has an Excel section; #5; AI | Two | Top 10 #4 |
+| financialoptions.pt …/apps-ferramentas-controlar-despesas | Fresh (July 2026), with a table on PT bank sync; AI | Two | Top 10 #5 |
 ## 3. YouTube
 
 Subscriber counts are YouTube's own, read on 2026-12-01. AI Mode pulls YouTube videos into
@@ -90,11 +94,11 @@ these answers: A1 cites one, in English (`ZtsYHwFA68s`).
 
 | Channel | Language and subscribers | App roundups | Way and first action |
 |---|---|---|---|
-| [@GoncaloMalheiro_](https://www.youtube.com/@GoncaloMalheiro_) | PT, 32.5k | Yes: "As Melhores Aplicações de Finanças Para Portugueses em 2026" | Two: top 10 #6 |
+| [@GoncaloMalheiro_](https://www.youtube.com/@GoncaloMalheiro_) | PT, 32.5k | Yes: "As Melhores Aplicações de Finanças Para Portugueses em 2026" | Two: priority #5 |
 | [@FinancasDoBernardo](https://www.youtube.com/@FinancasDoBernardo) | PT, 112k | Yes: "A MELHOR App de Finanças", "As APPS que os Ricos Mais Usam" | Two: pitch a segment in his next apps video |
 | [@literaciafinanceirabycatarina](https://www.youtube.com/@literaciafinanceirabycatarina) (Catarina Machado) | PT, 48.6k | An Excel angle: "Este Excel gratuito mudou a forma como organizo as minhas finanças" | Two: pitch WonderMoney as the next step after the spreadsheet (CSV import, free) |
-| [@LuisPintoTekTest](https://www.youtube.com/@LuisPintoTekTest) | PT, 51k | Tech, AI-app roundups, Synology | Two: top 10 #9 |
-| [@PedroAnderssonDicasDePoupanca](https://www.youtube.com/@PedroAnderssonDicasDePoupanca) | PT, 90.6k | Electricity and mortgage how-tos, not apps | Two: data pitch, top 10 #10 |
+| [@LuisPintoTekTest](https://www.youtube.com/@LuisPintoTekTest) | PT, 51k | Tech, AI-app roundups, Synology | Two: priority #8 |
+| [@PedroAnderssonDicasDePoupanca](https://www.youtube.com/@PedroAnderssonDicasDePoupanca) | PT, 90.6k | Electricity and mortgage how-tos, not apps | Two: data pitch, priority #9 |
 | [@ThisisGabrielpt](https://www.youtube.com/@ThisisGabrielpt) | PT, 203k | "Apps que me fazem ganhar dinheiro" (cashback and broker apps), plus a free finances course | Two (low fit): pitch for the course's budgeting module |
 | [@DoutorFinanças](https://www.youtube.com/@DoutorFinan%C3%A7as) | PT, 22k | "3 aplicações para gerir o seu orçamento familiar" (3 years old) | Two (long shot): pitch for a refreshed edition |
 | [@SerRiquinho](https://www.youtube.com/@SerRiquinho), [@sergio-rodrigues-pt](https://www.youtube.com/@sergio-rodrigues-pt), [@C%C3%AAntimoac%C3%AAntimo915](https://www.youtube.com/@C%C3%AAntimoac%C3%AAntimo915) | PT, 53k / 10k / 7.7k | Investing tools, not budgeting | Watch; pitch the broker-fee and PPR data (§5) |
@@ -103,6 +107,11 @@ these answers: A1 cites one, in English (`ZtsYHwFA68s`).
 | [@DigibaseMediaofficial](https://www.youtube.com/@DigibaseMediaofficial) | EN, 27.9k | "Actual Budget vs Firefly III (2026)": the top search result | Two: pitch a "vs Actual Budget" review. Ask up front whether reviews are paid; if so, decline or disclose. |
 | [@TravelingwithKristin](https://www.youtube.com/@TravelingwithKristin), [@ExpatsEverywhere](https://www.youtube.com/@ExpatsEverywhere) | EN expat, 311k / 100k | Cost of living, not apps | One for app reviews; possible later for the net-salary and IRS tools |
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| [@GoncaloMalheiro_](https://www.youtube.com/@GoncaloMalheiro_) | PT, 32.5k | Yes: "As Melhores Aplicações de Finanças Para Portugueses em 2026" | Two: top 10 #6 |
+| [@LuisPintoTekTest](https://www.youtube.com/@LuisPintoTekTest) | PT, 51k | Tech, AI-app roundups, Synology | Two: top 10 #9 |
+| [@PedroAnderssonDicasDePoupanca](https://www.youtube.com/@PedroAnderssonDicasDePoupanca) | PT, 90.6k | Electricity and mortgage how-tos, not apps | Two: data pitch, top 10 #10 |
 ## 4. Reddit
 
 Thread IDs come from Google.pt titles. Reddit couldn't be opened directly, so check that a thread
@@ -111,7 +120,7 @@ those, start a new, disclosed thread instead.
 
 | Thread | Ranks for, or cited in | First action |
 |---|---|---|
-| r/literaciafinanceira [`18sqd06`](https://www.reddit.com/r/literaciafinanceira/comments/18sqd06/recomendam_alguma_app_para_apontar_gastos/) "Recomendam alguma app para apontar gastos?" | #1 on 3 PT queries; A1 | Top 10 #1 |
+| r/literaciafinanceira [`18sqd06`](https://www.reddit.com/r/literaciafinanceira/comments/18sqd06/recomendam_alguma_app_para_apontar_gastos/) "Recomendam alguma app para apontar gastos?" | #1 on 3 PT queries; A1 | Priority #1 |
 | r/literaciafinanceira [`1fi13gn`](https://www.reddit.com/r/literaciafinanceira/comments/1fi13gn/budget_apps_100_gratuitas/) "Budget apps 100% gratuitas" | #1 for "best budgeting app portugal" | Reply if open: a free, open-source answer is exactly what it asks for |
 | r/literaciafinanceira [`1bxkt1b`](https://www.reddit.com/r/literaciafinanceira/comments/1bxkt1b/) "Alternativa equivalente ao YNAB" | #1 for "ynab alternativa portugal" | Reply if open; otherwise cover it in the new thread |
 | r/literaciafinanceira [`1mc7qok`](https://www.reddit.com/r/literaciafinanceira/comments/1mc7qok/), [`1kfj4sq`](https://www.reddit.com/r/literaciafinanceira/comments/1kfj4sq/), [`1oy5xmi`](https://www.reddit.com/r/literaciafinanceira/comments/1oy5xmi/), [`1ghcyss`](https://www.reddit.com/r/literaciafinanceira/comments/1ghcyss/) | #2–6 for "budgeting app portugal reddit"; `1ghcyss` #5 for "alternativa excel" | Reply in the most recent open one |
@@ -119,28 +128,36 @@ those, start a new, disclosed thread instead.
 | r/portugal [`1mfs12w`](https://www.reddit.com/r/portugal/comments/1mfs12w/) "Lancei uma app iOS para gestão de finanças" | #4 for "budgeting app portugal reddit" | Shows that launch posts are tolerated there and rank. Make a disclosed launch post once the iOS and Android apps are public |
 | r/PortugalExpats [`1m5e32m`](https://www.reddit.com/r/PortugalExpats/comments/1m5e32m/) "Subscription tracking apps that link to…" | #8 for "budgeting app portugal reddit" | Reply in English, focused on bank linking |
 | r/eupersonalfinance [`106lb5f`](https://www.reddit.com/r/eupersonalfinance/comments/106lb5f/mint_alternative_in_europe/) "Mint alternative in Europe" | #1 for "mint alternative europe" | Archived (2023). A new thread, "free open-source Mint alternative with EU Open Banking", follows the sub's rules |
-| r/selfhosted [`1pj81nl`](https://www.reddit.com/r/selfhosted/comments/1pj81nl/what_is_the_best_open_source_selfhosted_money/) | #1 for "self-hosted budgeting app"; A4's set | Top 10 #8 |
+| r/selfhosted [`1pj81nl`](https://www.reddit.com/r/selfhosted/comments/1pj81nl/what_is_the_best_open_source_selfhosted_money/) | #1 for "self-hosted budgeting app"; A4's set | Priority #7 |
 
 Reddit's share of AI citations swings between platforms and quarters (research §4.2: it fell in
 ChatGPT and Perplexity in late 2025, while AI Mode still cites it). Treat Reddit as Google-plus-AI-Mode
 exposure, not a ChatGPT lever.
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| r/literaciafinanceira [`18sqd06`](https://www.reddit.com/r/literaciafinanceira/comments/18sqd06/recomendam_alguma_app_para_apontar_gastos/) "Recomendam alguma app para apontar gastos?" | #1 on 3 PT queries; A1 | Top 10 #1 |
+| r/selfhosted [`1pj81nl`](https://www.reddit.com/r/selfhosted/comments/1pj81nl/what_is_the_best_open_source_selfhosted_money/) | #1 for "self-hosted budgeting app"; A4's set | Top 10 #8 |
 ## 5. WonderMoney's own data as the pitch
 
 Ahrefs found that free tools are the page type AI search sends traffic to most (36% of its own AI
 referrals; research §4.3). Each pitch below offers data that is maintained, has a source and is
 dated, which is what a post's author can't keep current alone. The sources and refresh schedules
-are in `apps/landing/AGENTS.md`. Don't use or cite tiagofelicia.pt data, which is reserved; it
-ranks #3 and #6 for "preço eletricidade OMIE hoje", so it's the incumbent to beat, not a target.
+are in `apps/landing/AGENTS.md`.
 
 | Target | Our data | First action |
 |---|---|---|
-| literaciafinanceira.pt deposit and savings rankings (#1 and #2) | The [term-deposit comparison](https://wonder.money/pt/tools/comparador-depositos-a-prazo) (49 offers, compiled by hand from the banks' offers, as of 2026-11-19), the [deposit-rate index](https://wonder.money/pt/tools/indice-taxas-depositos-a-prazo) (ECB, monthly, automated) and [remunerated accounts](https://wonder.money/pt/tools/contas-remuneradas) | Email: "a source to add next to Economia e Finanças and Fórum do Investidor", with the refresh cadence and methodology link |
 | contaspoupanca.pt "indexado ou fixo?" (#2, March 2025) and DECO's fixed vs indexed article (#1) | The [electricity index](https://wonder.money/pt/tools/indice-da-eletricidade): OMIE-PT for 12 months, weighted by the E-REDES profile, monthly. The raw quarter-hours are public at [`/data/omie-pt-quarter-hours.json`](https://wonder.money/data/omie-pt-quarter-hours.json). Also the [tariff comparison](https://wonder.money/pt/tools/comparador-tarifarios-eletricidade) (every ERSE offer, weekly) | Send one chart, "what an indexed tariff cost each month vs the cheapest fixed offer", free to reuse with a link back |
 | idealista.pt/news and comparaja.pt energy articles ("preço kWh indexado hoje", "quanto vai baixar") | The same OMIE-PT monthly series, plus Eurostat household prices | A monthly data note for the newsroom ("the cheapest hours in November"); credit WonderMoney as the source |
-| r/literaciafinanceira, the deposit-table regulars (the "JRJordao" table that literaciafinanceira.pt links) | The term-deposit comparison | Offer the dataset to the table's maintainer as a cross-check, not a replacement; a link from the community table is the mention |
+| r/literaciafinanceira, the community deposit-table regulars ("JRJordao" table) | The term-deposit comparison | Offer the dataset to the table's maintainer as a cross-check, not a replacement; a link from the community table is the mention |
 | Investing channels (Ser Riquinho, Sérgio Rodrigues) and rankia.pt and lucrar.pt savings and broker posts | The [broker-fee comparison](https://wonder.money/pt/tools/comparador-de-corretoras) (each broker's own price list, quarterly) and the [PPR comparison](https://wonder.money/pt/tools/comparador-ppr) (CMVM list, monthly) | Pitch "every PPR's TEC and returns in one table" for their next PPR video or post |
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+are in `apps/landing/AGENTS.md`. Don't use or cite tiagofelicia.pt data, which is reserved; it
+ranks #3 and #6 for "preço eletricidade OMIE hoje", so it's the incumbent to beat, not a target.
+| literaciafinanceira.pt deposit and savings rankings (#1 and #2) | The [term-deposit comparison](https://wonder.money/pt/tools/comparador-depositos-a-prazo) (49 offers, compiled by hand from the banks' offers, as of 2026-11-19), the [deposit-rate index](https://wonder.money/pt/tools/indice-taxas-depositos-a-prazo) (ECB, monthly, automated) and [remunerated accounts](https://wonder.money/pt/tools/contas-remuneradas) | Email: "a source to add next to Economia e Finanças and Fórum do Investidor", with the refresh cadence and methodology link |
+| r/literaciafinanceira, the deposit-table regulars (the "JRJordao" table that literaciafinanceira.pt links) | The term-deposit comparison | Offer the dataset to the table's maintainer as a cross-check, not a replacement; a link from the community table is the mention |
 ## 6. Directories (issue #935, track 2)
 
 Do these all at once, with one entity description: the same name, the one-line pitch above,
@@ -151,6 +168,9 @@ AGPL-3.0, and `https://wonder.money` as the canonical link.
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data) | Not eligible yet: a project's first release must be more than 4 months old. WonderMoney's first release (v1.0.0) was 2026-10-13, so it's eligible from **2027-02-13** | Open the PR on 2027-02-13 |
 | [OpenAlternative](https://openalternative.co/alternatives/actual) | Not listed. It ranks for "alternatives to Actual, Firefly III, Monarch, Maybe" | Submit, linked as an alternative to YNAB, Monarch and Mint |
 | [AlternativeTo](https://alternativeto.net/software/firefly-iii/) | Not listed (no result for WonderMoney) | Create the listing, mark it as an alternative to YNAB, Firefly III, Actual and Wallet, and set the EU-origin filter |
-| selfh.st apps directory | Not listed | Top 10 #7 |
+| selfh.st apps directory | Not listed | Priority #6 |
 | Product Hunt | Not listed | Launch once the iOS and Android apps are public, at the same time as the r/portugal post |
 | Wikidata | No item | Wait until at least two independent articles exist (notability) |
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| selfh.st apps directory | Not listed | Top 10 #7 |
