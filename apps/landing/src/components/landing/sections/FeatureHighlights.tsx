@@ -15,10 +15,12 @@ function FeatureCard({ title, body }: { title: string; body: string }) {
 
 type Props = {
   titleKey: string;
+  /** A lead paragraph under the heading that answers it on its own. */
+  introKey?: string;
   items: { titleKey: string; bodyKey: string }[];
 };
 
-export default function FeatureHighlights({ titleKey, items }: Props) {
+export default function FeatureHighlights({ titleKey, introKey, items }: Props) {
   const { t } = useTranslations();
 
   return (
@@ -28,6 +30,9 @@ export default function FeatureHighlights({ titleKey, items }: Props) {
           <h2 className="text-3xl font-semibold tracking-tight text-foreground">
             {t(titleKey)}
           </h2>
+          {introKey ? (
+            <p className="mt-5 text-base leading-7 text-ink-2">{t(introKey)}</p>
+          ) : null}
         </div>
         <div className="grid gap-6 md:grid-cols-3">
           {items.map((item, i) => (
