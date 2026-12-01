@@ -1,5 +1,5 @@
 import { startOfMonth } from 'date-fns';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -18,6 +18,11 @@ import accountRoutes from '@route/account';
  */
 describe('account aggregates, households and private accounts', () => {
   const db = useTestDatabase();
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-07-15T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
   useRequestContextEm(db);
   const http = tenantHttp('/v1/account', accountRoutes);
   const inThisMonth = () => new Date(startOfMonth(new Date()).getTime() + 12 * 60 * 60 * 1000);

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 import type { Appuser } from '@entity/Appuser';
@@ -99,12 +99,18 @@ describe('NetWorthService portfolios', () => {
 });
 
 describe('NetWorthService history: today is the live net worth', () => {
-  const now = new Date();
+  const now = new Date('2026-07-15T12:00:00Z');
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const lastMonthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
   const yesterday = new Date(today.getTime() - 86_400_000);
   const aYearAgo = new Date(Date.UTC(now.getUTCFullYear() - 1, 0, 1));
   const iso = (date: Date) => date.toISOString().slice(0, 10);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(now);
+  });
+  afterEach(() => vi.useRealTimers());
 
   function seedHousehold() {
     emMocks.populate.mockResolvedValue(undefined);
