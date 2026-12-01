@@ -8401,7 +8401,7 @@
       "price": {
         "text": "par mois pour WonderMoney : sans abonnement, et le code est open source, sous licence AGPL-3.0.",
         "source": "Source : {{link}}.",
-        "link": "le code et la licence sur GitHub"
+        "link": "la page d'auto-hébergement"
       },
       "tools": {
         "text": "calculateurs et comparateurs gratuits, sans inscription.",
@@ -8411,12 +8411,12 @@
       "electricity": {
         "text": "offres d'électricité pour les ménages de {{suppliers}} fournisseurs au Portugal continental, classées par coût annuel.",
         "source": "Source : {{link}}, export du {{date}}.",
-        "link": "simulateur de prix de l'ERSE"
+        "link": "le comparateur de tarifs d'électricité"
       },
       "ppr": {
         "text": "catégories de parts de fonds PPR comparées par coût, risque et rendement.",
         "source": "Source : {{link}}, liste lue le {{date}}.",
-        "link": "Portail de l'investisseur de la CMVM"
+        "link": "le comparateur de PPR"
       }
     }
   },

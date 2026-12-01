@@ -8,8 +8,7 @@
 import { PPR_FUNDS, PPR_FUNDS_SOURCE } from "./calculators/data/pprFunds"
 import type { Lang } from "./i18nLocale"
 import { formatMoney, formatNumber, toIntlLocale } from "./numberFormat"
-import { GITHUB_URL } from "./openSource"
-import { toToolsHubPath } from "./routes"
+import { toLocalizedPath, toToolsHubPath } from "./routes"
 import { TOOLS_CATALOG } from "./toolsCatalog"
 import type { Translate } from "./translations"
 
@@ -26,11 +25,9 @@ export interface HomeFactCounts {
 	readonly electricitySuppliers: number
 	/** The day ERSE produced the export, YYYY-MM-DD. */
 	readonly electricityExportedOn: string
-	readonly electricitySourceUrl: string
 	readonly pprFunds: number
 	/** The day the CMVM list was read, YYYY-MM-DD. */
 	readonly pprReadOn: string
-	readonly pprSourceUrl: string
 }
 
 export interface HomeFact {
@@ -62,10 +59,8 @@ async function countHomeFacts(): Promise<HomeFactCounts> {
 		electricityOffers: ELECTRICITY_OFFERS_SOURCE.offerCount,
 		electricitySuppliers: ELECTRICITY_OFFERS_SOURCE.supplierCount,
 		electricityExportedOn: ELECTRICITY_OFFERS_SOURCE.exportedOn,
-		electricitySourceUrl: ELECTRICITY_OFFERS_SOURCE.url,
 		pprFunds: PPR_FUNDS.length,
 		pprReadOn: PPR_FUNDS_SOURCE.fetchedOn,
-		pprSourceUrl: PPR_FUNDS_SOURCE.url,
 	}
 }
 
@@ -96,7 +91,7 @@ export function buildHomeFacts(locale: Lang, t: Translate, c: HomeFactCounts): H
 			key: "price",
 			figure: formatMoney(locale, 0),
 			text: t(k("price.text")),
-			source: sourceLine(t(k("price.source"), link), GITHUB_URL, t(k("price.link"))),
+			source: sourceLine(t(k("price.source"), link), toLocalizedPath("featureSelfHosting", locale), t(k("price.link"))),
 		},
 		{
 			key: "tools",
@@ -110,7 +105,7 @@ export function buildHomeFacts(locale: Lang, t: Translate, c: HomeFactCounts): H
 			text: t(k("electricity.text"), { suppliers: formatNumber(locale, c.electricitySuppliers) }),
 			source: sourceLine(
 				t(k("electricity.source"), { ...link, date: formatDay(locale, c.electricityExportedOn) }),
-				c.electricitySourceUrl,
+				toLocalizedPath("toolElectricityTariffComparison", locale),
 				t(k("electricity.link")),
 			),
 		},
@@ -120,7 +115,7 @@ export function buildHomeFacts(locale: Lang, t: Translate, c: HomeFactCounts): H
 			text: t(k("ppr.text")),
 			source: sourceLine(
 				t(k("ppr.source"), { ...link, date: formatDay(locale, c.pprReadOn) }),
-				c.pprSourceUrl,
+				toLocalizedPath("toolPprComparison", locale),
 				t(k("ppr.link")),
 			),
 		},
