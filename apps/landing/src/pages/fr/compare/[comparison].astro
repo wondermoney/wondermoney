@@ -1,0 +1,14 @@
+---
+import ComparisonPage from "@/components/pages/ComparisonPage.astro";
+import { getComparisonStaticPaths, type ComparisonRouteId } from "@/lib/pageStaticPaths";
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return getComparisonStaticPaths("fr");
+}
+
+const { routeId } = Astro.props as { routeId: ComparisonRouteId };
+---
+
+<ComparisonPage locale="fr" routeId={routeId} />

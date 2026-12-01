@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { scanContent } from "../../scripts/claims-alignment.mjs"
 import { buildLlmsTxt, llmsTxtPath, type LlmsGuide } from "./llmsTxt"
-import { getFeatureStaticPaths } from "./pageStaticPaths"
+import { getComparisonStaticPaths, getFeatureStaticPaths } from "./pageStaticPaths"
 import { SUPPORTED_LANGS, toLocalizedPath, toToolsHubPath } from "./routes"
 import { TOOLS_IN_DISPLAY_ORDER } from "./toolsCatalog"
 
@@ -22,7 +22,7 @@ describe("llms.txt", () => {
 			expect(about?.length).toBeGreaterThan(200)
 		})
 
-		it("lists the home page, every feature and tool page and the guides, and only those of the site", () => {
+		it("lists the home page, every feature, comparison and tool page and the guides, and only those of the site", () => {
 			const sitePaths = links(text)
 				.map(({ url }) => url)
 				.filter((url) => url.startsWith(`${SITE}/`))
@@ -30,6 +30,7 @@ describe("llms.txt", () => {
 			const pages = [
 				`/${locale}`,
 				...getFeatureStaticPaths(locale).map(({ props }) => toLocalizedPath(props.routeId, locale)),
+				...getComparisonStaticPaths(locale).map(({ props }) => toLocalizedPath(props.routeId, locale)),
 				toToolsHubPath(locale),
 				...TOOLS_IN_DISPLAY_ORDER.map(({ routeId }) => toLocalizedPath(routeId, locale)),
 				`/${locale}/learn/build-monthly-budget`,

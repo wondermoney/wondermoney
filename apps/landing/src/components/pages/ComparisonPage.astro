@@ -1,0 +1,220 @@
+---
+// "WonderMoney vs <competitor>", one page per entry in src/lib/comparisons.ts: the table up top
+// (price, licence, hosting, platforms, bank sync, budgeting, investments, households), when to
+// choose which, a one-paragraph verdict, and the competitor's own pages it was checked against,
+// with the date. Server-rendered: nothing here needs the browser but the closing CTA's click event.
+import "@/styles/globals.css";
+import Header from "@/components/shared/Header";
+import Footer from "@/components/shared/Footer";
+import Layout from "@/layouts/Layout.astro";
+import StructuredData from "@/components/shared/StructuredData.astro";
+import CTABanner from "@/components/shared/CTABanner";
+import { buttonVariants } from "@/components/ui/button";
+import { appSignupUrl } from "@/lib/appLinks";
+import { COMPARISON_ROUTE_IDS, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
+import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
+import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
+import { getTranslations } from "@/lib/translations";
+
+interface Props {
+  locale: Lang;
+  routeId: ComparisonRouteId;
+}
+
+const { locale, routeId } = Astro.props;
+const t = getTranslations(locale);
+const { ns, competitor, rows, checked, sources } = getComparison(routeId);
+const k = (key: string) => `lp.${ns}.${key}`;
+const name = { name: competitor };
+
+const title = t(k("metaTitle"));
+const description = t(k("metaDescription"));
+const url = `${SITE_URL}${toLocalizedPath(routeId, locale)}`;
+const checkedOn = new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(
+  new Date(`${checked}T00:00:00Z`),
+);
+
+const tableRows = rows.map((row) => ({
+  row,
+  label: t(`lp.comparison.rows.${row}.label`),
+  wonderMoney: t(`lp.comparison.rows.${row}.wonderMoney`),
+  competitor: t(k(`rows.${row}`)),
+}));
+const POINTS = [1, 2, 3] as const;
+const chooseThem = POINTS.map((n) => t(k(`chooseThem${n}`)));
+const chooseUs = POINTS.map((n) => t(k(`chooseUs${n}`)));
+
+// The other comparisons, then the two older "alternative" pages that carry a comparison table.
+const moreComparisons = [
+  ...COMPARISON_ROUTE_IDS.filter((other) => other !== routeId).map((other) => ({
+    href: toLocalizedPath(other, locale),
+    label: t(`lp.${getComparison(other).ns}.heroTitle`),
+  })),
+  { href: toLocalizedPath("pageYnabAlternative", locale), label: t("lp.ynabAlternative.comparisonTitle") },
+  { href: toLocalizedPath("alternativaExcel", locale), label: t("lp.alternativaExcel.comparisonTitle") },
+];
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: pageNameFromTitle(title),
+    description,
+    url,
+    inLanguage: inLanguage(locale),
+    dateModified: checked,
+    about: [
+      { "@type": "SoftwareApplication", name: "WonderMoney", applicationCategory: "FinanceApplication" },
+      { "@type": "SoftwareApplication", name: competitor, applicationCategory: "FinanceApplication" },
+    ],
+  },
+];
+---
+
+<Layout
+  locale={locale}
+  title={title}
+  description={description}
+  canonicalUrl={url}
+  alternateLinks={buildAlternateLinks(routeId)}
+>
+  <Header locale={locale} client:load />
+  <main class="relative">
+    <section class="bg-background py-16 md:py-24">
+      <div class="mx-auto max-w-4xl px-6 lg:px-8">
+        <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
+          <span class="mb-3 block text-xl tracking-normal text-foreground">{t("lp.comparison.eyebrow")}</span>{" "}
+          {t(k("heroTitle"))}
+        </h1>
+        <p class="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{t(k("heroSubtitle"))}</p>
+        <div class="mt-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+          <a href={appSignupUrl(locale)} class={buttonVariants({ size: "lg" })}>{t("lp.shared.ctaPrimary")}</a>
+          <p class="text-sm text-muted-foreground">{t("lp.shared.trialNote")}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-paper-2 py-16 md:py-20" aria-labelledby="comparison-table">
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <h2 id="comparison-table" class="text-3xl font-semibold tracking-tight text-foreground">
+          {t("lp.comparison.tableTitle")}
+        </h2>
+        <p class="mt-3 text-base leading-7 text-muted-foreground">{t("lp.comparison.tableSubtitle", { date: checkedOn })}</p>
+
+        <div class="mt-8 hidden overflow-hidden rounded-card border border-border bg-background md:block">
+          <table class="min-w-full divide-y divide-border text-left text-sm">
+            <caption class="sr-only">{t(k("heroTitle"))}</caption>
+            <thead class="bg-paper-2">
+              <tr>
+                <th scope="col" class="w-1/5 px-5 py-4 font-semibold text-foreground">{t("lp.comparison.featureLabel")}</th>
+                <th scope="col" class="w-2/5 px-5 py-4 font-semibold text-primary">WonderMoney</th>
+                <th scope="col" class="w-2/5 px-5 py-4 font-semibold text-foreground">{competitor}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              {tableRows.map((cell) => (
+                <tr>
+                  <th scope="row" class="px-5 py-4 align-top font-medium text-foreground">{cell.label}</th>
+                  <td class="px-5 py-4 align-top leading-6 text-foreground">{cell.wonderMoney}</td>
+                  <td class="px-5 py-4 align-top leading-6 text-ink-2">{cell.competitor}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <dl class="mt-8 divide-y divide-border overflow-hidden rounded-card border border-border bg-background md:hidden">
+          {tableRows.map((cell) => (
+            <div class="p-4">
+              <dt class="text-sm font-semibold text-foreground">{cell.label}</dt>
+              <dd class="mt-3 grid gap-3">
+                <div class="rounded-lg bg-paper-2 p-3">
+                  <p class="text-xs font-semibold text-primary">WonderMoney</p>
+                  <p class="mt-1 text-sm leading-6 text-foreground">{cell.wonderMoney}</p>
+                </div>
+                <div class="rounded-lg bg-paper-2 p-3">
+                  <p class="text-xs font-semibold text-foreground">{competitor}</p>
+                  <p class="mt-1 text-sm leading-6 text-ink-2">{cell.competitor}</p>
+                </div>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+
+    <section class="bg-background py-16 md:py-20" aria-labelledby="comparison-choose">
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <h2 id="comparison-choose" class="text-3xl font-semibold tracking-tight text-foreground">
+          {t("lp.comparison.chooseTitle")}
+        </h2>
+        <div class="mt-8 grid gap-6 md:grid-cols-2">
+          <div class="rounded-card border border-border bg-background p-6">
+            <h3 class="text-lg font-semibold text-foreground">{t("lp.comparison.chooseThem", name)}</h3>
+            <ul class="mt-4 list-disc space-y-3 pl-5 text-base leading-7 text-ink-2">
+              {chooseThem.map((point) => <li>{point}</li>)}
+            </ul>
+          </div>
+          <div class="rounded-card border border-border bg-background p-6">
+            <h3 class="text-lg font-semibold text-foreground">{t("lp.comparison.chooseUs")}</h3>
+            <ul class="mt-4 list-disc space-y-3 pl-5 text-base leading-7 text-ink-2">
+              {chooseUs.map((point) => <li>{point}</li>)}
+            </ul>
+          </div>
+        </div>
+
+        <h2 class="mt-16 text-3xl font-semibold tracking-tight text-foreground">{t("lp.comparison.verdictTitle")}</h2>
+        <p class="mt-4 max-w-3xl text-lg leading-8 text-ink-2">{t(k("verdict"))}</p>
+      </div>
+    </section>
+
+    <section class="border-t border-border bg-background py-12" aria-labelledby="comparison-sources">
+      <div class="mx-auto grid max-w-5xl gap-10 px-6 md:grid-cols-2 lg:px-8">
+        <div>
+          <h2 id="comparison-sources" class="text-lg font-semibold text-foreground">{t("lp.comparison.sourcesTitle")}</h2>
+          <p class="mt-2 text-sm leading-6 text-muted-foreground">
+            {t("lp.comparison.sourcesNote", { name: competitor, date: checkedOn })}
+          </p>
+          <ul class="mt-4 space-y-2 text-sm">
+            {sources.map((source) => (
+              <li>
+                <a href={source.url} rel="noopener" class="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+                  {source.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-lg font-semibold text-foreground">{t("lp.comparison.moreTitle")}</h2>
+          <ul class="mt-4 space-y-2 text-sm">
+            {moreComparisons.map((item) => (
+              <li>
+                <a href={item.href} class="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p class="mx-auto mt-10 max-w-3xl px-6 text-center text-xs text-muted-foreground">
+        {t("lp.comparison.trademark", name)}
+      </p>
+    </section>
+
+    <section class="py-8 pb-16 md:pb-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <CTABanner
+          locale={locale}
+          headline={t("lp.comparison.ctaHeadline")}
+          description={t("lp.comparison.ctaBody")}
+          ctaText={t("lp.shared.ctaPrimary")}
+          client:idle
+        />
+      </div>
+    </section>
+  </main>
+  <Footer locale={locale} client:idle />
+  <StructuredData data={structuredData} />
+</Layout>

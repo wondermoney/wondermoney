@@ -28,7 +28,8 @@ public/                # Static assets
 |------|----------|-------|
 | Route parity | `src/pages/`, "Localized routes" below | Thin locale wrappers |
 | Localized URLs | `src/lib/routes.ts` | Typed localized slug map |
-| Static content expansion | `src/lib/pageStaticPaths.ts` | Top-level, feature, tool and ad pages |
+| Static content expansion | `src/lib/pageStaticPaths.ts` | Top-level, feature, tool, comparison and ad pages |
+| Competitor comparisons | `src/lib/comparisons.ts`, `src/components/pages/ComparisonPage.astro` | `/{locale}/compare/<slug>` ("WonderMoney vs X"): one registry entry per `COMPARISON_ROUTE_IDS` route with its table rows, the competitor's own source pages and the `checked` date the page prints; copy in `lp.comparison.*` (shared, WonderMoney's column) and `lp.<namespace>.*` in all six locales. Every competitor statement is read on its own site or docs, never a third party; a row its docs don't settle is left out. Re-check each quarter and bump `checked` |
 | Learn content | `src/content/`, "Learn content" below | Guides, glossary terms, monthly items; read through `src/lib/contentCollections.ts` |
 | Curated resource lists | `src/lib/resources/curatedLists/`, "Curated resource lists" below | Podcasts, newsletters, YouTube channels, books, courses, forums, events |
 | Calculators and the tools hub | `src/lib/toolsCatalog.ts` | One entry per tool: its task group on `/tools` and its related tools |
@@ -72,6 +73,7 @@ Localized Astro route files mirror the six locale trees, plus the root redirect 
 src/pages/{locale}/index.astro
 src/pages/{locale}/features/[feature].astro
 src/pages/{locale}/tools/[tool].astro
+src/pages/{locale}/compare/[comparison].astro
 src/pages/{locale}/learn/[slug].astro
 src/pages/{locale}/glossary/[slug].astro
 src/pages/{locale}/...        # Same route surface in every locale

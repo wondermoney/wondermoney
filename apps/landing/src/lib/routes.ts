@@ -730,6 +730,32 @@ const ROUTE_SLUGS = {
 		de: "open-banking",
 		it: "open-banking",
 	},
+	// Competitor comparisons (`/{lang}/compare/{slug}`), see COMPARISON_ROUTE_IDS and
+	// src/lib/comparisons.ts. Product names are not translated, so the slugs match.
+	compareActualBudget: {
+		pt: "wondermoney-vs-actual-budget",
+		en: "wondermoney-vs-actual-budget",
+		es: "wondermoney-vs-actual-budget",
+		fr: "wondermoney-vs-actual-budget",
+		de: "wondermoney-vs-actual-budget",
+		it: "wondermoney-vs-actual-budget",
+	},
+	compareFireflyIii: {
+		pt: "wondermoney-vs-firefly-iii",
+		en: "wondermoney-vs-firefly-iii",
+		es: "wondermoney-vs-firefly-iii",
+		fr: "wondermoney-vs-firefly-iii",
+		de: "wondermoney-vs-firefly-iii",
+		it: "wondermoney-vs-firefly-iii",
+	},
+	compareMonarch: {
+		pt: "wondermoney-vs-monarch-money",
+		en: "wondermoney-vs-monarch-money",
+		es: "wondermoney-vs-monarch-money",
+		fr: "wondermoney-vs-monarch-money",
+		de: "wondermoney-vs-monarch-money",
+		it: "wondermoney-vs-monarch-money",
+	},
 } as const satisfies Record<string, LocalizedSlugByLang>
 
 export type RouteId = keyof typeof ROUTE_SLUGS
@@ -864,10 +890,22 @@ export const AD_LANDING_ROUTE_IDS = [
 
 export type AdLandingRouteId = (typeof AD_LANDING_ROUTE_IDS)[number]
 
+// "WonderMoney vs <competitor>" pages under `/{lang}/compare/`, one dynamic route file per
+// locale tree (`src/pages/{lang}/compare/[comparison].astro`); each one's table and sources are
+// in src/lib/comparisons.ts.
+export const COMPARISON_ROUTE_IDS = [
+	"compareActualBudget",
+	"compareFireflyIii",
+	"compareMonarch",
+] as const satisfies ReadonlyArray<RouteId>
+
+export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]
+
 const FEATURE_ROUTE_ID_SET = new Set<RouteId>(FEATURE_ROUTE_IDS)
 const TOOL_ROUTE_ID_SET = new Set<RouteId>(TOOL_ROUTE_IDS)
 const AD_LANDING_ROUTE_ID_SET = new Set<RouteId>(AD_LANDING_ROUTE_IDS)
 const CURATED_LIST_ROUTE_ID_SET = new Set<RouteId>(CURATED_LIST_ROUTE_IDS)
+const COMPARISON_ROUTE_ID_SET = new Set<RouteId>(COMPARISON_ROUTE_IDS)
 
 export { SUPPORTED_LANGS, toLang }
 export type { Lang }
@@ -895,6 +933,10 @@ export function toLocalizedPath(routeId: RouteId, lang: Lang): string {
 
 	if (AD_LANDING_ROUTE_ID_SET.has(routeId)) {
 		return `/${lang}/go/${slug}`
+	}
+
+	if (COMPARISON_ROUTE_ID_SET.has(routeId)) {
+		return `/${lang}/compare/${slug}`
 	}
 
 	if (CURATED_LIST_ROUTE_ID_SET.has(routeId)) {
@@ -988,6 +1030,16 @@ export function toLocalizedPathname(pathname: string, nextLang: Lang): string {
 			return `/${nextLang}/go/${localizedSlug}${suffix}`
 		} catch {
 			return `/${nextLang}/go/${second}${rest.length > 0 ? `/${rest.join("/")}` : ""}`
+		}
+	}
+
+	if (first === "compare" && second) {
+		try {
+			const routeId = resolveRouteIdFor(COMPARISON_ROUTE_IDS, currentLang, second)
+			const suffix = rest.length > 0 ? `/${rest.join("/")}` : ""
+			return `${toLocalizedPath(routeId, nextLang)}${suffix}`
+		} catch {
+			return `/${nextLang}/${segments.join("/")}`
 		}
 	}
 
