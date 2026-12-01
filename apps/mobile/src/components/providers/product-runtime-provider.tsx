@@ -18,6 +18,7 @@ import { validateHouseholdInviteToken, type ValidateInviteOutcome } from '@/lib/
 import { takePendingInviteToken } from '@/lib/auth/invite-token-store'
 import { provisionAppUser } from '@/lib/auth/provision-app-user'
 import { resolveSignupLocale, type SignupLocale, toSignupLocale } from '@/lib/auth/resolve-signup-locale'
+import { expoPushDevice } from '@/lib/push/push-device'
 import { securePushTokenStore } from '@/lib/push/push-token-store'
 import { unregisterPushDevice } from '@/lib/push/push-sign-out'
 import {
@@ -206,7 +207,7 @@ export const createDefaultProductRuntime: NonNullable<ProductRuntimeProviderProp
 }
 
 /** Signing out removes this phone's push token from the account first (`lib/push/push-sign-out.ts`). */
-const defaultBeforeSignOut = (runtime: ProductRuntime) => unregisterPushDevice({ api: runtime.apiClient, store: securePushTokenStore })
+const defaultBeforeSignOut = (runtime: ProductRuntime) => unregisterPushDevice({ api: runtime.apiClient, device: expoPushDevice, store: securePushTokenStore })
 
 export function ProductRuntimeProvider({
   auth,

@@ -53,18 +53,31 @@ export async function enablePushCategory(deps: PushDeps, category: PushCategory)
   return { status: 'enabled', preferences }
 }
 
-/** Turning a category off asks the phone for nothing. */
-export function disablePushCategory(deps: Pick<PushDeps, 'api'>, category: PushCategory): Promise<PushPreferencesDto> {
-  return deps.api.write(updatePushPreferencesEndpoint, { body: { [category]: false }, commit: noop })
+/**
+ * Turning a category off asks the phone for nothing. Once the last one is off, the phone also stops
+ * telling Expo about a changed device token; turning one on again restarts it.
+ */
+export async function disablePushCategory(deps: Readonly<{ api: Api; device: Pick<PushDevicePort, 'stopTokenUpdates'> }>, category: PushCategory): Promise<PushPreferencesDto> {
+  const preferences = await deps.api.write(updatePushPreferencesEndpoint, { body: { [category]: false }, commit: noop })
+  if (!Object.values(preferences).some(Boolean)) await deps.device.stopTokenUpdates()
+  return preferences
 }
 
 /**
  * On sign-in, re-register this phone when the person already opted in and already allowed
- * notifications, so a rotated token or a new session keeps receiving. Never prompts.
+ * notifications, so a rotated token or a new session keeps receiving. Never prompts. Otherwise the
+ * phone stops telling Expo about a changed device token, which also covers a category turned off on
+ * another phone.
  */
 export async function refreshPushRegistration(deps: PushDeps): Promise<'registered' | 'skipped'> {
-  if ((await deps.device.getPermission()) !== 'granted') return 'skipped'
+  if ((await deps.device.getPermission()) !== 'granted') {
+    await deps.device.stopTokenUpdates()
+    return 'skipped'
+  }
   const preferences = await deps.api.read(pushPreferencesEndpoint)
-  if (!Object.values(preferences).some(Boolean)) return 'skipped'
+  if (!Object.values(preferences).some(Boolean)) {
+    await deps.device.stopTokenUpdates()
+    return 'skipped'
+  }
   return (await registerToken(deps)) ? 'registered' : 'skipped'
 }

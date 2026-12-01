@@ -33,7 +33,7 @@ export function useTogglePushCategory(deps: Omit<PushDeps, 'api'> = { device: ex
     networkMode: 'always',
     mutationFn: async ({ category, next }: { category: PushCategory; next: boolean }): Promise<PushToggleResult> => {
       const api = runtime.apiClient
-      if (!next) return { status: 'disabled', preferences: await disablePushCategory({ api }, category) }
+      if (!next) return { status: 'disabled', preferences: await disablePushCategory({ api, device: deps.device }, category) }
       return enablePushCategory({ ...deps, api }, category)
     },
     onSuccess: (result) => {
