@@ -8271,6 +8271,29 @@
     },
     "homeAnswer": {
       "body": "WonderMoney ist eine kostenlose Open-Source-App für persönliche Finanzen, für Portugal und das übrige Europa. Sie bringt Ihre Bankkonten, Budgets, Investments und Ihr Nettovermögen an einem Ort zusammen, im Web, auf dem iPhone und unter Android oder auf Ihrem eigenen Server."
+    },
+    "homeFacts": {
+      "title": "WonderMoney in Zahlen, mit Quellen",
+      "price": {
+        "text": "im Monat für WonderMoney: kein Abo, und der Code ist Open Source unter der AGPL-3.0.",
+        "source": "Quelle: {{link}}.",
+        "link": "Code und Lizenz auf GitHub"
+      },
+      "tools": {
+        "text": "kostenlose Rechner und Vergleichstools, ohne Anmeldung.",
+        "source": "Vollständige Liste: {{link}}.",
+        "link": "die kostenlosen Tools von WonderMoney"
+      },
+      "electricity": {
+        "text": "Stromangebote für Haushalte von {{suppliers}} Anbietern auf dem portugiesischen Festland, nach Jahreskosten sortiert.",
+        "source": "Quelle: {{link}}, Export vom {{date}}.",
+        "link": "Preissimulator der ERSE"
+      },
+      "ppr": {
+        "text": "Anteilsklassen von PPR-Fonds, verglichen nach Kosten, Risiko und Rendite.",
+        "source": "Quelle: {{link}}, Liste gelesen am {{date}}.",
+        "link": "Anlegerportal der CMVM"
+      }
     }
   },
   "article": {

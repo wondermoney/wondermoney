@@ -8271,6 +8271,29 @@
     },
     "homeAnswer": {
       "body": "O WonderMoney é uma app de finanças pessoais gratuita e open source, para Portugal e o resto da Europa. Junta num só lugar as tuas contas bancárias, orçamentos, investimentos e património líquido, na web, no iPhone e no Android, ou no teu próprio servidor."
+    },
+    "homeFacts": {
+      "title": "O WonderMoney em números, com as fontes",
+      "price": {
+        "text": "por mês pelo WonderMoney: sem subscrição, e o código é open source, sob a AGPL-3.0.",
+        "source": "Fonte: {{link}}.",
+        "link": "o código e a licença no GitHub"
+      },
+      "tools": {
+        "text": "calculadoras e comparadores gratuitos, sem registo.",
+        "source": "Lista completa: {{link}}.",
+        "link": "as ferramentas gratuitas do WonderMoney"
+      },
+      "electricity": {
+        "text": "ofertas de eletricidade para casa de {{suppliers}} comercializadores em Portugal continental, ordenadas pelo custo anual.",
+        "source": "Fonte: {{link}}, exportação de {{date}}.",
+        "link": "simulador de preços da ERSE"
+      },
+      "ppr": {
+        "text": "categorias de unidades de participação de fundos PPR comparadas por custo, risco e rendibilidade.",
+        "source": "Fonte: {{link}}, lista lida a {{date}}.",
+        "link": "Portal do Investidor da CMVM"
+      }
     }
   },
   "article": {

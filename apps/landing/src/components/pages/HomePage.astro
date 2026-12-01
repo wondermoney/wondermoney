@@ -3,6 +3,7 @@ import "@/styles/globals.css";
 import Layout from "@/layouts/Layout.astro";
 import Hero from "@/components/homepage/Hero";
 import HomeAnswer from "@/components/homepage/HomeAnswer.astro";
+import HomeFacts from "@/components/homepage/HomeFacts.astro";
 import HowItWorks from "@/components/homepage/HowItWorks";
 import FeatureStack from "@/components/homepage/FeatureStack";
 import PrivacyStatement from "@/components/homepage/PrivacyStatement";
@@ -42,6 +43,7 @@ const faqItems = homepageFaq(locale);
     <Hero locale={locale} client:idle>
       <HomeAnswer locale={locale} />
     </Hero>
+    <HomeFacts locale={locale} />
     <FeatureStack locale={locale} client:idle />
     <HowItWorks locale={locale} />
     <PrivacyStatement locale={locale} />
