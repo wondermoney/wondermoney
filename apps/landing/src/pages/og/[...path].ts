@@ -6,6 +6,9 @@ import type { APIRoute, GetStaticPaths } from "astro";
 import { getGuides } from "@/lib/contentCollections";
 import { guideOgCard, listStaticOgCards, ogImagePath, type OgCard } from "@/lib/og/ogImages";
 import { renderOgImage } from "@/lib/og/renderOgImage";
+// `listStaticOgCards` reads translations while `getStaticPaths` runs, before any page module
+// (and so `Layout.astro`) has loaded and registered the dictionaries.
+import "@/lib/translationsServer";
 
 export const prerender = true;
 
