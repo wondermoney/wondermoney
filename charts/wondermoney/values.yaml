@@ -157,11 +157,9 @@ config:
   # The API fetches the logos itself, so the service never sees your users. Empty: no lookup.
   MERCHANT_LOGO_URL_TEMPLATE: ""
 
-  # ─── Mobile push notifications (optional, off by default) ────────────────────
-  # "true": the mobile app can register phones, and the API and worker send notifications through
-  # the Expo push service. EXPO_ACCESS_TOKEN goes in `secrets`, for an Expo project that requires
-  # one. Empty: off. See the docs' "Mobile app" page for which app builds your server can reach.
-  PUSH_ENABLED: ""
+  # Mobile push notifications need no setting: the API and worker send them through the Expo push
+  # service to the phones whose people turned a push category on. EXPO_ACCESS_TOKEN goes in
+  # `secrets`, for an Expo project that requires one. See the docs' "Mobile app" page.
 
   # ─── Contact form captcha (optional) ─────────────────────────────────────────
   # RECAPTCHA_SECRET_KEY goes in `secrets`; the web app gets it too.

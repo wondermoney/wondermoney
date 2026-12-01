@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { type Appuser, SupportedLanguages } from '@entity/Appuser';
-import { BankSyncAlertDelivery, BankSyncAlertDeliveryStatus, BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
+import { BankSyncAlertChannel, BankSyncAlertDelivery, BankSyncAlertDeliveryStatus, BankSyncAlertEventType } from '@entity/BankSyncAlertDelivery';
 import { BankSyncFinality, BankSyncFlow, BankSyncIncident, BankSyncResult, BankSyncRolloutMode } from '@entity/BankSyncIncident';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
@@ -89,7 +89,10 @@ describe('bank sync alerts', () => {
     return { channel, push, pushed, run, sent };
   }
 
-  const deliveries = () => db.em().find(BankSyncAlertDelivery, {}, { orderBy: { bankSyncAlertDeliveryKey: 'asc' } });
+  // Every alert records a push delivery beside the email one, suppressed unless the owner turned bank
+  // alert push on; the email tests look at the email deliveries.
+  const allDeliveries = () => db.em().find(BankSyncAlertDelivery, {}, { orderBy: { bankSyncAlertDeliveryKey: 'asc' } });
+  const deliveries = () => db.em().find(BankSyncAlertDelivery, { channel: BankSyncAlertChannel.EMAIL }, { orderBy: { bankSyncAlertDeliveryKey: 'asc' } });
 
   it('emails an expiring connection exactly once at seven days and once in the last day, however often the sweep runs', async () => {
     const em = db.em();
@@ -113,7 +116,6 @@ describe('bank sync alerts', () => {
   });
 
   it('pushes an expiring connection to an owner who turned bank-alert push on, without naming the bank', async () => {
-    vi.stubEnv('PUSH_ENABLED', 'true');
     const em = db.em();
     const household = await seedHousehold(em);
     await connection(em, household, { accessValidUntil: day(10) });
@@ -128,24 +130,26 @@ describe('bank sync alerts', () => {
     expect(sent).toHaveLength(1);
     expect(pushed).toEqual([{ appuserKey: household.appuser.appuserKey, notification: { event: 'consent_expiring_7d', kind: 'bank_sync_alert' }, type: 'send' }]);
     expect(renderPush({ event: BankSyncAlertEventType.CONSENT_EXPIRING_7D, kind: 'bank_sync_alert' }, 'en').body).not.toContain('Banco Exemplo');
-    expect((await deliveries()).map((d) => [d.channel, d.status])).toEqual([
+    expect((await allDeliveries()).map((d) => [d.channel, d.status])).toEqual([
       ['email', BankSyncAlertDeliveryStatus.SENT],
       ['push', BankSyncAlertDeliveryStatus.SENT],
     ]);
   });
 
-  it('records no push delivery while push is off on the server', async () => {
+  it('records the push as undeliverable for an owner who turned it on but has no phone registered', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     await connection(em, household, { accessValidUntil: day(10) });
     em.create(EmailNotificationPreference, { appuserKey: household.appuser, pushBankSyncAlertsEnabled: true }, { partial: true });
     await em.flush();
-    const { pushed, run } = harness();
+    const { pushed, run, sent } = harness();
 
     await run(day(3));
+    await run(day(3));
 
+    expect(sent).toHaveLength(1);
     expect(pushed).toHaveLength(0);
-    expect((await deliveries()).map((d) => d.channel)).toEqual(['email']);
+    expect((await allDeliveries()).map((d) => [d.channel, d.status, d.outcomeCode])).toEqual([['email', 'sent', 'sent'], ['push', 'failed', 'no_push_device']]);
   });
 
   it('emails a failing connection once after 48 hours, not on every run', async () => {

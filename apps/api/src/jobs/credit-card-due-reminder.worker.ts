@@ -20,11 +20,11 @@ export async function handleCreditCardDueReminderJob(deps: {
   channels?: CreditCardDueReminderChannels;
   daysBeforeDue?: number;
   em?: EntityManager;
-  /** The push channel's queue; without one, reminders go by email only. */
-  enqueue?: Enqueue;
+  /** The push channel's queue. */
+  enqueue: Enqueue;
   logger?: Pick<Logger, 'info'>;
   now?: Date;
-} = {}) {
+}) {
   const em = deps.em ?? DI.em;
   const { enqueue } = deps;
   const result = await sendCreditCardDueReminders({
@@ -32,11 +32,7 @@ export async function handleCreditCardDueReminderJob(deps: {
       email: createCreditCardDueReminderEmailChannel(),
       push: createCreditCardDueReminderPushChannel({
         em,
-        enabled: enqueue ? undefined : () => false,
-        enqueue: () => {
-          if (!enqueue) throw new Error('No queue for push reminders');
-          return enqueue;
-        },
+        enqueue: () => enqueue,
       }),
     },
     daysBeforeDue: deps.daysBeforeDue ?? creditCardDueReminderDays(),

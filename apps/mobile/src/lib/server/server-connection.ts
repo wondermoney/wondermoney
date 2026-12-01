@@ -85,7 +85,7 @@ const instanceSchema = z.object({
     passkeyRpId: z.string().min(1).optional().catch(undefined),
     // False under OIDC_ONLY: no password sign-in or sign-up. Absent on an older server (on).
     passwordSignIn: z.boolean().optional(),
-    // Mobile push notifications (`PUSH_ENABLED`). Absent on an older server: off.
+    // Mobile push notifications. False or absent on an older server, which needed a setting: off.
     push: z.boolean().optional(),
   }),
   // What to enter in Enable Banking's Control Panel to register an application for this server.

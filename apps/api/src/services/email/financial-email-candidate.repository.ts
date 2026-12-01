@@ -1,11 +1,10 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
-import { isPushEnabled } from '@config/push';
 import { AppuserAccountType } from '@entity/Appuser';
 
 export class FinancialEmailCandidateRepository {
-  constructor(private readonly em: EntityManager = DI.em, private readonly pushEnabled: () => boolean = () => isPushEnabled()) {}
+  constructor(private readonly em: EntityManager = DI.em) {}
 
   async page(stream: 'budget' | 'monthlyStory' | 'weekly', cursor = 0, limit = 250): Promise<number[]> {
     const columnByStream: Record<'budget' | 'monthlyStory' | 'weekly', string> = {
@@ -17,7 +16,7 @@ export class FinancialEmailCandidateRepository {
     // Budget alerts also go out as push (`services/push/budget-push.ts`), on their own switch, off by
     // default: someone who turned the email off but the push on, with a phone registered, is a
     // candidate too. The stranded-ledger rule below applies to them all the same.
-    const pushCandidate = stream === 'budget' && this.pushEnabled()
+    const pushCandidate = stream === 'budget'
       ? `or (preference."push_budget_alerts_enabled" = true
              and exists (select 1 from "push_device" device where device."appuser_key" = owner."appuser_key" and device."disabled_at" is null))`
       : '';

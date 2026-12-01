@@ -1,8 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
-import { isPushEnabled } from '@config/push';
-import { FeatureDisabledError } from '@utils/errors';
 
 /**
  * The push categories. Each is its own switch beside the email one of the same name, stored on the
@@ -56,13 +54,11 @@ export class PushPreferenceService {
 
   /**
    * Changes the given categories and returns them all. Writing the row for the first time leaves
-   * every email category at its default (on), exactly as having no row did. Turning a category on
-   * needs push on this server; turning one off always works.
+   * every email category at its default (on), exactly as having no row did.
    */
-  async patchForAppuser(appuserKey: number, patch: PushPreferencePatch, env: Readonly<Record<string, string | undefined>> = process.env): Promise<PushPreferences> {
+  async patchForAppuser(appuserKey: number, patch: PushPreferencePatch): Promise<PushPreferences> {
     const categories = PUSH_CATEGORIES.filter((category) => patch[category] !== undefined);
     if (categories.length === 0) return this.getForAppuser(appuserKey);
-    if (categories.some((category) => patch[category] === true) && !isPushEnabled(env)) throw new FeatureDisabledError('Push notifications');
     const columns = categories.map((category) => `"${PUSH_CATEGORY_COLUMN[category]}"`);
     const now = new Date();
     const row = await this.em.getConnection().execute<StoredRow[]>(

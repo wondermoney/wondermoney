@@ -3,12 +3,15 @@ import type { Logger } from 'pino';
 
 import { parsePushSendPayload, type PushSendPayload } from '@app/jobs/push-send.queue';
 import { ExpoPushRequestError } from '@service/push/expo-push-client';
+import { reportPushProblem } from '@service/push/push-problems';
 import { checkPushReceipts, type PushSenderDeps, sendPushNotification } from '@service/push/push-sender';
 import logger from '@utils/logger';
 
 /**
  * One `push-send` job. An answer from Expo that may clear (429, 5xx, no answer) throws, so pg-boss
- * retries the job; every other outcome is final. An invalid payload is dropped.
+ * retries the job; every other outcome is final. A refusal that will not clear (a rejected access
+ * token, a malformed request) is reported once per code, like the per-message setup problems the
+ * sender reports. An invalid payload is dropped.
  */
 export async function handlePushSendJob(job: Job<unknown>, deps: PushSenderDeps & { logger?: Pick<Logger, 'info' | 'warn'> }) {
   const log = deps.logger ?? logger;
@@ -31,7 +34,8 @@ export async function handlePushSendJob(job: Job<unknown>, deps: PushSenderDeps 
   } catch (error) {
     // A refusal that will not clear (a malformed request, a rejected access token): retrying cannot help.
     if (!(error instanceof ExpoPushRequestError)) throw error;
-    log.warn({ jobId: job.id, message: error.message, queue: 'push-send' }, 'Expo push service refused the request');
+    log.warn({ code: error.code, jobId: job.id, message: error.message, queue: 'push-send' }, 'Expo push service refused the request');
+    (deps.reportProblem ?? reportPushProblem)({ code: error.code, message: error.message, stage: 'request' });
     return false;
   }
 }

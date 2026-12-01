@@ -4,7 +4,6 @@ import { enabledCryptoChains } from '@config/crypto-explorers';
 import { isDemoSignInEnabled } from '@config/demo';
 import { instanceName } from '@config/instance-name';
 import { isMcpEnabled } from '@config/mcp';
-import { isPushEnabled } from '@config/push';
 import { statementImportLimits } from '@config/statement-import';
 import { aiCapabilities, aiProviderLabel } from '@service/ai/ai-provider';
 import { firstAccountIsAdmin } from '@service/auth/instance-admin.service';
@@ -87,8 +86,9 @@ export async function getInstance(_req: Request, res: Response) {
       passkeyRpId: passkeyRelyingParty(FRONTEND_URL).rpID,
       // False under OIDC_ONLY: the server refuses password sign-in, sign-up and reset.
       passwordSignIn: signIn.passwordSignIn,
-      // Mobile push notifications through the Expo push service (`PUSH_ENABLED`, off by default).
-      push: isPushEnabled(),
+      // Mobile push notifications through the Expo push service: always on. Kept for the mobile
+      // app, which hides its push switches on an older server that reports false or nothing.
+      push: true,
       // PDF statement import: the largest PDF it takes and the provider's family. Null when no
       // model for it is configured. This document is public, so it never names the provider's
       // address; signed-in clients read the provider's name from `GET /v1/user/me/profile`.

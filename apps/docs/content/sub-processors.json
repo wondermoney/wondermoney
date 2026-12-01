@@ -206,7 +206,7 @@
     },
     {
       "id": "expo-push",
-      "reason": "Mobile push notifications through the Expo push service (api services/push/expo-push-client.ts, exp.host), off unless an operator sets PUSH_ENABLED=true. It would receive each registered phone's Expo push token and the notification's title, text and in-app path, never an amount or a merchant. Add it to the policy before enabling push on the hosted instance."
+      "reason": "Mobile push notifications through the Expo push service (api services/push/expo-push-client.ts, exp.host), on by default with no setting, for the people who turn a push category on in the mobile app. It receives each registered phone's Expo push token and the notification's title, text and in-app path, never an amount or a merchant, and passes them to Apple (APNs) or Google (FCM). Add it to the policy before the hosted instance ships this."
     }
   ]
 }

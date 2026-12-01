@@ -44,18 +44,15 @@ describe('credit card due reminders', () => {
 
   function harness(
     provider: (input: RenderedEmailInput) => RenderedEmailOutcome = () => ({ providerMessageIds: [randomUUID()], type: 'accepted' }),
-    options: { emailConfigured?: () => boolean; pushEnabled?: boolean } = {},
+    options: { emailConfigured?: () => boolean } = {},
   ) {
     const sent: RenderedEmailInput[] = [];
     const pushed: unknown[] = [];
-    const push = createCreditCardDueReminderPushChannel({
-      em: db.em(),
-      enabled: () => options.pushEnabled ?? false,
-      enqueue: () => ({
-        send: (_queue: string, payload: unknown) => { pushed.push(payload); return Promise.resolve('job'); },
-        sendAfter: () => Promise.resolve('job'),
-      }),
-    });
+    const enqueue = {
+      send: (_queue: string, payload: unknown) => { pushed.push(payload); return Promise.resolve('job'); },
+      sendAfter: () => Promise.resolve('job'),
+    };
+    const push = createCreditCardDueReminderPushChannel({ em: db.em(), enqueue: () => enqueue });
     const channel = createCreditCardDueReminderEmailChannel({
       isEmailConfigured: options.emailConfigured ?? (() => true),
       optOut: { generateCategoryToken: () => 'token' },
@@ -71,10 +68,13 @@ describe('credit card due reminders', () => {
       em: db.em(),
       now,
     });
-    return { channel, push, pushed, run, sent };
+    return { channel, enqueue, push, pushed, run, sent };
   }
 
-  const deliveries = () => db.em().find(CreditCardDueReminderDelivery, {}, { orderBy: { creditCardDueReminderDeliveryKey: 'asc' } });
+  // Every run records a push delivery beside the email one, suppressed unless the owner turned card
+  // push on; the email tests look at the email deliveries.
+  const allDeliveries = () => db.em().find(CreditCardDueReminderDelivery, {}, { orderBy: { creditCardDueReminderDeliveryKey: 'asc' } });
+  const deliveries = () => db.em().find(CreditCardDueReminderDelivery, { channel: CreditCardDueReminderChannel.EMAIL }, { orderBy: { creditCardDueReminderDeliveryKey: 'asc' } });
 
   it('emails once, three days before the due date, for a closed statement that still owes', async () => {
     const em = db.em();
@@ -100,7 +100,7 @@ describe('credit card due reminders', () => {
     em.create(PushDevice, { appuserKey: household.appuser, platform: PushDevicePlatform.IOS, sessionId: 'session-1', token: 'ExponentPushToken[card-owner-1]' }, { partial: true });
     await em.flush();
 
-    const { pushed, run, sent } = harness(undefined, { pushEnabled: true });
+    const { pushed, run, sent } = harness();
     expect(await run(utc('2026-01-22'))).toEqual({ reminded: 1, retryable: 0, sent: 2 });
     expect(await run(utc('2026-01-22'))).toEqual({ reminded: 1, retryable: 0, sent: 0 });
 
@@ -108,21 +108,18 @@ describe('credit card due reminders', () => {
     expect(pushed).toEqual([{ appuserKey: household.appuser.appuserKey, notification: { accountKey: household.account.accountKey, daysUntilDue: 3, kind: 'credit_card_due' }, type: 'send' }]);
     const rendered = renderPush({ accountKey: household.account.accountKey, daysUntilDue: 3, kind: 'credit_card_due' }, 'en');
     expect(`${rendered.title} ${rendered.body}`).not.toMatch(/120|Current account/u);
-    expect((await deliveries()).map((delivery) => delivery.channel).sort()).toEqual(['email', 'push']);
+    expect((await allDeliveries()).map((delivery) => delivery.channel).sort()).toEqual(['email', 'push']);
   });
 
-  it('records no push delivery while push is off on the server, and suppresses it for an owner who left it off', async () => {
+  it('suppresses the push for an owner who left card-reminder push off', async () => {
     const em = db.em();
     const household = await seedCard(em);
     await addTransaction(em, household, { amount: -120, date: utc('2026-01-04'), status: 'BOOKED' });
 
-    expect(await harness().run(utc('2026-01-22'))).toEqual({ reminded: 1, retryable: 0, sent: 1 });
-    await expect(deliveries()).resolves.toHaveLength(1);
-
-    const { pushed, run } = harness(undefined, { pushEnabled: true });
-    await run(utc('2026-01-22'));
+    const { pushed, run } = harness();
+    expect(await run(utc('2026-01-22'))).toEqual({ reminded: 1, retryable: 0, sent: 1 });
     expect(pushed).toHaveLength(0);
-    const push = (await deliveries()).find((delivery) => delivery.channel === CreditCardDueReminderChannel.PUSH);
+    const push = (await allDeliveries()).find((delivery) => delivery.channel === CreditCardDueReminderChannel.PUSH);
     expect(push).toMatchObject({ outcomeCode: 'push_credit_card_due_reminders_disabled', status: CreditCardDueReminderStatus.SUPPRESSED });
   });
 
@@ -260,14 +257,14 @@ describe('credit card due reminders', () => {
     expect(delivery?.periodEnd.toISOString().slice(0, 10)).toBe('2026-02-28');
   });
 
-  it('sends nothing and records nothing while no email provider is configured', async () => {
+  it('sends no email and records no email delivery while no email provider is configured', async () => {
     const em = db.em();
     const household = await seedCard(em);
     await addTransaction(em, household, { amount: -120, date: utc('2026-01-04'), status: 'BOOKED' });
     let configured = false;
     const { run, sent } = harness(undefined, { emailConfigured: () => configured });
 
-    expect(await run(utc('2026-01-22'))).toEqual({ reminded: 0, retryable: 0, sent: 0 });
+    expect(await run(utc('2026-01-22'))).toMatchObject({ retryable: 0, sent: 0 });
     await expect(deliveries()).resolves.toHaveLength(0);
 
     configured = true;
@@ -367,9 +364,9 @@ describe('credit card due reminders', () => {
     const em = db.em();
     const household = await seedCard(em);
     await addTransaction(em, household, { amount: -120, date: utc('2026-01-04'), status: 'BOOKED' });
-    const { channel, push } = harness(() => ({ errorCode: 'rate_limited', retryable: true, type: 'rejected' }));
+    const { channel, enqueue, push } = harness(() => ({ errorCode: 'rate_limited', retryable: true, type: 'rejected' }));
 
-    await expect(handleCreditCardDueReminderJob({ channels: { email: channel, push }, daysBeforeDue: 3, em: db.em(), logger: { info: () => undefined }, now: utc('2026-01-22') }))
+    await expect(handleCreditCardDueReminderJob({ channels: { email: channel, push }, daysBeforeDue: 3, em: db.em(), enqueue, logger: { info: () => undefined }, now: utc('2026-01-22') }))
       .rejects.toThrow(/retry/u);
   });
 

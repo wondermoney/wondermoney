@@ -1,7 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
-import { isPushEnabled } from '@config/push';
 import type { BudgetThresholdFact } from '@service/budget/aggregation-types';
 import { budgetCrossingKey } from '@service/email/financial-email-delivery.service';
 import type { Enqueue } from '@service/queue/enqueue';
@@ -24,11 +23,9 @@ const MAX_BUDGETS_PER_NOTIFICATION = 50;
  */
 export class BudgetPushNotifier {
   private readonly em: EntityManager;
-  private readonly enabled: () => boolean;
 
-  constructor(private readonly deps: { em?: EntityManager; enabled?: () => boolean; enqueue: Enqueue }) {
+  constructor(private readonly deps: { em?: EntityManager; enqueue: Enqueue }) {
     this.em = deps.em ?? DI.em;
-    this.enabled = deps.enabled ?? (() => isPushEnabled());
   }
 
   /**
@@ -50,7 +47,7 @@ export class BudgetPushNotifier {
         .filter((entry) => entry.keys.some((key) => fresh.has(key)))
         .map(({ fact }) => ({ budgetKey: fact.budgetKey, categoryName: fact.categoryName, month: fact.month, state: fact.state, year: fact.year }));
       if (budgets.length === 0) return 'no_new_crossings';
-      const outcome = await queuePushNotification(appuserKey, { budgets: budgets.slice(0, MAX_BUDGETS_PER_NOTIFICATION), kind: 'budget_alert' }, { em: this.em, enabled: this.enabled, enqueue: this.deps.enqueue });
+      const outcome = await queuePushNotification(appuserKey, { budgets: budgets.slice(0, MAX_BUDGETS_PER_NOTIFICATION), kind: 'budget_alert' }, { em: this.em, enqueue: this.deps.enqueue });
       if (outcome !== 'queued') {
         await this.release(appuserKey, claimed);
         return 'skipped';
@@ -63,9 +60,8 @@ export class BudgetPushNotifier {
     }
   }
 
-  /** Whether this person would get a budget push at all: push on here, their switch on, a phone registered. */
+  /** Whether this person would get a budget push at all: their switch on and a phone registered. */
   async wants(appuserKey: number): Promise<boolean> {
-    if (!this.enabled()) return false;
     if (!(await new PushPreferenceService(this.em).isEnabled(appuserKey, 'budgetAlerts'))) return false;
     return hasPushDevice(this.em, appuserKey);
   }
