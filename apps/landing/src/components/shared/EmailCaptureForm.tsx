@@ -1,6 +1,5 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useGoogleReCaptcha } from "react-google-recaptcha-hook";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +19,7 @@ import { toLocalizedPath } from "@/lib/routes";
 import { pushGtmEvent, getPageType } from "@/lib/gtm";
 import type { Lang } from "@/lib/i18nLocale";
 import { FieldMessage } from "@/components/ui/fieldMessage";
+import { RECAPTCHA_SITE_KEY, useLazyGoogleReCaptcha } from "@/lib/recaptcha";
 
 export type EmailCaptureVariant = "footer" | "inline";
 
@@ -49,9 +49,11 @@ function EmailCaptureFormContent({
   const { t } = useTranslations();
   const [submissionError, setSubmissionError] = useState<string | null>(null);
   const [isSubmitSuccessful, setIsSubmitSuccessful] = useState(false);
-  const { executeGoogleReCaptcha } = useGoogleReCaptcha(
-    "6Lf30ZsqAAAAAHC-p0cVK1ZHQMk5626roh2_ViUo",
-    { hide: true, enterprise: false },
+  // The reCAPTCHA script is only requested once the visitor interacts with the
+  // form (focus on the email field or the submit button); submitting before it
+  // has finished loading simply waits for it.
+  const { loadRecaptchaScript, executeGoogleReCaptcha } = useLazyGoogleReCaptcha(
+    RECAPTCHA_SITE_KEY,
   );
 
   const form = useForm<EmailCaptureValues>({
@@ -68,10 +70,6 @@ function EmailCaptureFormContent({
     setIsSubmitSuccessful(false);
 
     try {
-      if (!executeGoogleReCaptcha) {
-        throw new Error(t("emailCapture.form.captchaNotReady"));
-      }
-
       const token = await executeGoogleReCaptcha("email_capture");
 
       if (!token) {
@@ -179,6 +177,7 @@ function EmailCaptureFormContent({
                       type="email"
                       placeholder={t("emailCapture.form.emailPlaceholder")}
                       className={isFooter ? "bg-background" : undefined}
+                      onFocus={loadRecaptchaScript}
                       {...field}
                     />
                   </FormControl>
@@ -190,6 +189,7 @@ function EmailCaptureFormContent({
               type="submit"
               disabled={form.formState.isSubmitting}
               className="shrink-0"
+              onFocus={loadRecaptchaScript}
             >
               {form.formState.isSubmitting
                 ? t("emailCapture.form.submitting")

@@ -350,7 +350,6 @@
       "successCta": "Leer la guía ahora",
       "error": "No hemos podido completar el registro. Inténtalo de nuevo en breve.",
       "captchaError": "La verificación ha fallado. Inténtalo de nuevo.",
-      "captchaNotReady": "La verificación aún no está lista. Inténtalo de nuevo.",
       "privacyNote": "Sin spam. Cancela cuando quieras."
     }
   },

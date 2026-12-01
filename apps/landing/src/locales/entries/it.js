@@ -352,7 +352,6 @@ self.__WM_TRANSLATIONS__.it = {
       "successCta": "Leggi ora la guida",
       "error": "Impossibile completare l'iscrizione. Riprova a breve.",
       "captchaError": "Verifica non riuscita. Riprova.",
-      "captchaNotReady": "La verifica non è ancora pronta. Riprova.",
       "privacyNote": "Niente spam. Annulla quando vuoi."
     }
   },

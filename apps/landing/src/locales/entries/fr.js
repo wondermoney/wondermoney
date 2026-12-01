@@ -352,7 +352,6 @@ self.__WM_TRANSLATIONS__.fr = {
       "successCta": "Lire le guide maintenant",
       "error": "Impossible de finaliser votre inscription. Veuillez réessayer sous peu.",
       "captchaError": "La vérification a échoué. Veuillez réessayer.",
-      "captchaNotReady": "La vérification n'est pas encore prête. Veuillez réessayer.",
       "privacyNote": "Pas de spam. Désabonnement à tout moment."
     }
   },

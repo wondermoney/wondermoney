@@ -352,7 +352,6 @@ self.__WM_TRANSLATIONS__.en = {
       "successCta": "Read the guide now",
       "error": "Unable to sign you up right now. Please try again shortly.",
       "captchaError": "Verification failed. Please try again.",
-      "captchaNotReady": "Verification is not ready yet. Please try again.",
       "privacyNote": "No spam. Unsubscribe anytime."
     }
   },
