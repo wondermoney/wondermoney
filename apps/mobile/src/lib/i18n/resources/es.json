@@ -1658,6 +1658,10 @@
     "privacy": "Política de privacidad",
     "terms": "Términos del servicio",
     "support": "Soporte",
+    "supportFallback": "Puedes escribirnos a {{address}}.",
+    "copySupportEmail": "Copiar correo de soporte",
+    "supportEmailCopied": "Correo de soporte copiado",
+    "supportEmailCopyFailed": "No se pudo copiar el correo. Inténtalo de nuevo.",
     "profile": "Perfil",
     "budgets": "Presupuestos",
     "loans": "Préstamos",
@@ -1701,7 +1705,8 @@
     "environment": "Entorno {{environment}}",
     "environments": {
       "local": "Local",
-      "staging": "Staging"
+      "staging": "Staging",
+      "production": "Producción"
     },
     "goals": "Objetivos",
     "help": "Ayuda",
@@ -4588,6 +4593,10 @@
     "previewEarnings": "Resultados"
   },
   "assetDetail": {
+    "exchange": "Bolsa",
+    "country": "País",
+    "companyInfoError": "No se pudo cargar la información de la empresa. La cotización sigue disponible.",
+    "dataUnavailable": "Estos datos no están disponibles en el servicio actual de datos de mercado.",
     "loading": "Cargando cotización",
     "back": "Volver a la búsqueda",
     "price": "Precio",

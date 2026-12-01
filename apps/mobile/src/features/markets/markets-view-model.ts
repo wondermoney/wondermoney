@@ -27,7 +27,7 @@ export function mapSearchResults(dtos: readonly TickerSearchResultDto[]): readon
   return dtos.map(asSearchResultRow)
 }
 
-export type QuoteViewModel = Readonly<QuoteResponseDto>
+export type QuoteViewModel = Readonly<QuoteResponseDto & { company?: CompanyInformationDto }>
 
 export const mapQuote = (dto: QuoteResponseDto): QuoteViewModel => ({ ...dto })
 
@@ -42,6 +42,7 @@ export function mergeCompanyInfo(quote: QuoteViewModel, companyInfo: CompanyInfo
     ...quote,
     name: quote.name ?? companyInfo.name,
     currency: quote.currency ?? companyInfo.currency,
+    company: companyInfo,
   }
 }
 
@@ -50,7 +51,8 @@ export type AssetPriceChartPoint = Readonly<{ x: number; value: number }>
 export function mapHistoricalPrice(points: readonly HistoricalPricePointDto[]): readonly AssetPriceChartPoint[] {
   return points
     .filter((point): point is HistoricalPricePointDto & { close: number } => point.close !== null)
-    .map((point, index) => ({ x: index, value: point.close }))
+    .map((point) => ({ x: Date.parse(`${point.date}T00:00:00Z`), value: point.close }))
+    .sort((left, right) => left.x - right.x)
 }
 
 export function formatAsOfTimestamp(value: string | null, locale: string, unavailable: string): string {

@@ -14,6 +14,7 @@ import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
 import { FeedbackDialog } from './feedback-dialog'
+import { SUPPORT_EMAIL } from './link-policy'
 import { SettingsGroup, SettingsNavRow } from './settings-ui'
 import type { AppDisplayInfo, FeedbackCategory } from './link-policy'
 import { formatBuild, formatVersionInfo } from './version-info'
@@ -94,6 +95,7 @@ export function MoreScreen({
   const [feedbackPending, setFeedbackPending] = useState(false)
   const [feedbackFailed, setFeedbackFailed] = useState(false)
   const [versionCopy, setVersionCopy] = useState<'copied' | 'failed' | 'idle'>('idle')
+  const [supportCopy, setSupportCopy] = useState<'copied' | 'failed' | 'idle'>('idle')
   const serverBuild = serverInfo?.version
     ? { commit: serverInfo.commit, version: serverInfo.version }
     : null
@@ -212,6 +214,18 @@ export function MoreScreen({
               message={t('more.openError', { item: t(`more.${failedAction}`) })}
             />
           ) : null}
+          {failedAction === 'support' ? (
+            <View style={styles.supportFallback}>
+              <Text selectable variant="body">{t('more.supportFallback', { address: SUPPORT_EMAIL })}</Text>
+              <Button label={t('more.copySupportEmail')} variant="outline" onPress={async () => {
+                try {
+                  await Clipboard.setStringAsync(SUPPORT_EMAIL)
+                  setSupportCopy('copied')
+                } catch { setSupportCopy('failed') }
+              }} />
+              {supportCopy !== 'idle' ? <Text accessibilityLiveRegion="polite" variant="meta">{t(supportCopy === 'copied' ? 'more.supportEmailCopied' : 'more.supportEmailCopyFailed')}</Text> : null}
+            </View>
+          ) : null}
 
           <View style={styles.signOut}>
             <Group>
@@ -313,5 +327,6 @@ const styles = StyleSheet.create({
   accountHeader: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[3] },
   accountEmail: { flex: 1 },
   signOut: { gap: themeTokens.spacing[3] },
+  supportFallback: { gap: themeTokens.spacing[3] },
   info: { flexDirection: 'row', justifyContent: 'center', gap: themeTokens.spacing[2] },
 })

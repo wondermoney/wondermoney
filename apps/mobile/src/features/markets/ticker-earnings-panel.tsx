@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { CartesianChart, Scatter } from 'victory-native'
 
 import { useFormatMoney } from '@/lib/formatters/money-display'
+import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -13,11 +14,13 @@ import type { EarningsChartPoint } from './markets-view-model'
 export type TickerEarningsState =
   | { status: 'loading' }
   | { status: 'error' }
+  | { status: 'unavailable' }
   | { status: 'loaded'; points: readonly EarningsChartPoint[] }
 
 export type TickerEarningsPanelProps = Readonly<{
   state: TickerEarningsState
   palette: Palette
+  onRetry?: () => void
 }>
 
 /** EPS is a provider figure reported in USD regardless of the ticker's trading currency, matching the web client. */
@@ -35,7 +38,7 @@ function EarningsSummaryRow({ point, locale, unavailable, palette }: { point: Ea
   )
 }
 
-export function TickerEarningsPanel({ state, palette }: TickerEarningsPanelProps) {
+export function TickerEarningsPanel({ state, palette, onRetry }: TickerEarningsPanelProps) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const unavailable = t('assetDetail.unavailable')
@@ -47,10 +50,15 @@ export function TickerEarningsPanel({ state, palette }: TickerEarningsPanelProps
         <Text accessibilityRole="progressbar" accessibilityLabel={t('assetDetail.earnings.loading')} allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('assetDetail.earnings.loading')}
         </Text>
+      ) : state.status === 'unavailable' ? (
+        <Text allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>{t('assetDetail.dataUnavailable')}</Text>
       ) : state.status === 'error' ? (
+        <View>
         <Text accessibilityRole="alert" allowFontScaling style={[styles.helper, { color: palette.destructiveText }]}>
           {t('assetDetail.earnings.error')}
         </Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} variant="outline" /> : null}
+        </View>
       ) : state.points.length === 0 ? (
         <Text allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('assetDetail.earnings.empty')}

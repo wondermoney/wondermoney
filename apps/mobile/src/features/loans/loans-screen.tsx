@@ -72,7 +72,7 @@ export function LoansScreen({ state, overview = null, onOpenLoan, onRefresh, onC
                 <Text tone="muted" variant="meta">{t('loans.emptyMessage')}</Text>
               </View>
               <LoanPreview locale={locale} currency={overview?.currency ?? 'EUR'} />
-              <Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} style={styles.hug} />
+              <Button icon="plus" label={t('loans.add')} onPress={onCreateLoan} style={styles.emptyAction} />
             </View>
           ) : (
             <>
@@ -255,6 +255,7 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', gap: themeTokens.spacing[2] },
   track: { flex: 1, height: 8, borderRadius: themeTokens.radius.sm, overflow: 'hidden' },
   progressLabel: { minWidth: 64, textAlign: 'right' },
+  emptyAction: { alignSelf: 'center' },
   empty: { gap: themeTokens.spacing[4] },
   emptyCopy: { gap: themeTokens.spacing[2] },
   preview: { borderRadius: themeTokens.radius.lg, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] },

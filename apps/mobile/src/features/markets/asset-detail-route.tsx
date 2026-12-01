@@ -65,19 +65,25 @@ export function AssetDetailRoute() {
     ? { status: 'loading' }
     : fundamentals.data
       ? { status: 'loaded', data: mapFundamentals(fundamentals.data) }
-      : { status: 'error' }
+      : fundamentals.error instanceof ApiError && fundamentals.error.status === 404
+        ? { status: 'unavailable' }
+        : { status: 'error' }
 
   const financialsState: TickerFinancialsState = financials.isAccessTransition || (!financials.data && financials.isPending)
     ? { status: 'loading' }
     : financials.data
       ? { status: 'loaded', points: mapFinancialsChart(financials.data.financials) }
-      : { status: 'error' }
+      : financials.error instanceof ApiError && financials.error.status === 404
+        ? { status: 'unavailable' }
+        : { status: 'error' }
 
   const earningsState: TickerEarningsState = earnings.isAccessTransition || (!earnings.data && earnings.isPending)
     ? { status: 'loading' }
     : earnings.data
       ? { status: 'loaded', points: mapEarningsChart(earnings.data.earnings) }
-      : { status: 'error' }
+      : earnings.error instanceof ApiError && earnings.error.status === 404
+        ? { status: 'unavailable' }
+        : { status: 'error' }
 
   const isWatchlisted = symbol !== null && watchlist.data !== undefined
     && watchlist.data.symbols.includes(symbol.toUpperCase())
@@ -92,7 +98,7 @@ export function AssetDetailRoute() {
         if (router.canGoBack()) router.back()
         else router.replace('/markets' as Href)
       }}
-      onRetry={() => { void query.refetch() }}
+      onRetry={() => { void query.refetch(); void companyInfo.refetch() }}
       watchlistToggle={watchlistToggle}
       isTogglingWatchlist={addMutation.isPending || removeMutation.isPending}
       onToggleWatchlist={() => {
@@ -100,10 +106,15 @@ export function AssetDetailRoute() {
         if (isWatchlisted) removeMutation.mutate(symbol)
         else addMutation.mutate(symbol)
       }}
-      priceChart={{ state: priceChartState, period: pricePeriod, onSelectPeriod: setPricePeriod }}
+      priceChart={{ state: priceChartState, period: pricePeriod, onSelectPeriod: setPricePeriod, onRetry: () => { void priceHistory.refetch() } }}
+      companyInfoFailed={companyInfo.isError && !companyInfo.isAccessTransition}
+      onRetryCompanyInfo={() => { void companyInfo.refetch() }}
       fundamentals={fundamentalsState}
+      onRetryFundamentals={() => { void fundamentals.refetch() }}
       financials={financialsState}
+      onRetryFinancials={() => { void financials.refetch() }}
       earnings={earningsState}
+      onRetryEarnings={() => { void earnings.refetch() }}
     />
   )
 }

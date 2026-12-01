@@ -137,7 +137,7 @@ export function EmptyState({
         </Text>
       ) : null}
       {preview}
-      {action}
+      {action ? <View style={styles.emptyAction}>{action}</View> : null}
     </View>
   )
 }
@@ -153,6 +153,7 @@ const styles = StyleSheet.create({
     gap: themeTokens.spacing[3],
   },
   title: { flexShrink: 1 },
+  emptyAction: { alignItems: 'center', gap: themeTokens.spacing[3], width: '100%' },
   empty: {
     borderWidth: 1,
     borderRadius: themeTokens.radius.lg,

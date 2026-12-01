@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 
 import { useFormatMoney, useHideMoneyText } from '@/lib/formatters/money-display'
+import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { textStyles } from '@/theme/typography'
 
@@ -11,6 +12,7 @@ import { formatDateOnly, formatScreenerMarketCap, type FundamentalsViewModel } f
 export type TickerFundamentalsState =
   | { status: 'loading' }
   | { status: 'error' }
+  | { status: 'unavailable' }
   | { status: 'loaded'; data: FundamentalsViewModel }
 
 export type TickerFundamentalsPanelProps = Readonly<{
@@ -18,6 +20,7 @@ export type TickerFundamentalsPanelProps = Readonly<{
   /** From the merged quote/company-info view model — fundamentals carries no currency of its own. */
   currency: string | null
   palette: Palette
+  onRetry?: () => void
 }>
 
 function decimalText(value: number, locale: string): string {
@@ -91,7 +94,7 @@ function FundamentalsMetrics({ data, currency, palette }: { data: FundamentalsVi
   )
 }
 
-export function TickerFundamentalsPanel({ state, currency, palette }: TickerFundamentalsPanelProps) {
+export function TickerFundamentalsPanel({ state, currency, palette, onRetry }: TickerFundamentalsPanelProps) {
   const { t } = useTranslation()
 
   return (
@@ -101,10 +104,15 @@ export function TickerFundamentalsPanel({ state, currency, palette }: TickerFund
         <Text accessibilityRole="progressbar" accessibilityLabel={t('assetDetail.fundamentals.loading')} allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>
           {t('assetDetail.fundamentals.loading')}
         </Text>
+      ) : state.status === 'unavailable' ? (
+        <Text allowFontScaling style={[styles.helper, { color: palette.mutedForeground }]}>{t('assetDetail.dataUnavailable')}</Text>
       ) : state.status === 'error' ? (
+        <View>
         <Text accessibilityRole="alert" allowFontScaling style={[styles.helper, { color: palette.destructiveText }]}>
           {t('assetDetail.fundamentals.error')}
         </Text>
+        {onRetry ? <Button label={t('common.retry')} onPress={onRetry} variant="outline" /> : null}
+        </View>
       ) : (
         <FundamentalsMetrics data={state.data} currency={currency} palette={palette} />
       )}

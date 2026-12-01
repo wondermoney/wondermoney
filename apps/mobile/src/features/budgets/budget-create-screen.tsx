@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { Button } from '@/components/ui/button'
 import { FormBar } from '@/components/ui/form-bar'
@@ -82,14 +82,11 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
   const locked = pending || failure === 'unknown'
   const last = step === LAST_STEP
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.safe}>
     <FormBar
       closeDisabled={pending}
       closeLabel={t('common.close')}
       onClose={onBack}
-      onSave={last ? () => void onSubmit(payload) : forward}
-      saveDisabled={locked || !stepValid}
-      saveLabel={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
-      saving={last && pending}
       title={t('budgetCreate.title')}
     />
     {/* The wizard's progress through its steps, under the bar. */}
@@ -126,8 +123,14 @@ export function BudgetCreateScreen({ pending, failure, candidates, reconciliatio
       <View style={styles.total}><UiText variant="bodyStrong">{t('budgetCreate.review.total')}</UiText><UiText accessibilityLabel={t('budgetCreate.review.totalAccessible', { amount: money(monthlyEquivalentTotal(wireIncomes)) })} variant="figure">{money(monthlyEquivalentTotal(wireIncomes))}</UiText></View>
       <UiText tone="muted" variant="meta">{t('budgetCreate.review.safety')}</UiText>
     </View> : null}
-    {step > 0 ? <View style={styles.actions}><Button disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /></View> : null}
   </View></ScrollView>
+    <View testID="budget-create-footer" style={[styles.footer, { borderTopColor: palette.border }]}>
+      {step > 0 ? <Button block disabled={locked} icon="arrow-left" label={t('budgetCreate.previous')} onPress={previous} variant="ghost" /> : null}
+      <Button block disabled={locked || !stepValid} loading={last && pending}
+        label={last ? (pending ? t('budgetCreate.creating') : t('budgetCreate.create')) : t('budgetCreate.continue')}
+        onPress={last ? () => { if (!locked && stepValid) return onSubmit(payload) } : forward} />
+    </View>
+    </KeyboardAvoidingView>
   </SafeAreaView>
 }
 
@@ -241,6 +244,7 @@ const styles = StyleSheet.create({
   visibility: { gap: themeTokens.spacing[2] },
   group: { borderWidth: 1, borderRadius: themeTokens.radius.xl },
   candidate: { gap: themeTokens.spacing[1], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
+  footer: { paddingHorizontal: themeTokens.layout.screenPadding, paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[2], borderTopWidth: StyleSheet.hairlineWidth },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
   reviewRow: { minHeight: 56, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: themeTokens.spacing[4], paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3] },
   reviewIncome: { paddingHorizontal: themeTokens.spacing[4], paddingVertical: themeTokens.spacing[3], gap: themeTokens.spacing[1] },

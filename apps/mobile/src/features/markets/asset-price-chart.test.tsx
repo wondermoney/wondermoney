@@ -55,6 +55,14 @@ describe('AssetPriceChart', () => {
     expect(capturedChartData).toEqual(points)
   })
 
+  it('labels price and date axes instead of showing an unlabeled line', async () => {
+    const { view } = await renderChart({ status: 'loaded', points: [{ x: Date.UTC(2026, 0, 1), value: 100 }, { x: Date.UTC(2026, 1, 1), value: 110 }] })
+    expect(view.getByText('100.00')).toBeOnTheScreen()
+    expect(view.getByText('110.00')).toBeOnTheScreen()
+    expect(view.getByText(/Jan 1, .*26/)).toBeOnTheScreen()
+    expect(view.getByText(/Feb 1, .*26/)).toBeOnTheScreen()
+  })
+
   it('lets the user switch periods', async () => {
     const { view, onSelectPeriod } = await renderChart({ status: 'loading' })
     await fireEvent.press(view.getByRole('tab', { name: '1M' }))

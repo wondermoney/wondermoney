@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   listPage: { gap: themeTokens.spacing[4] },
   rowBody: { gap: 6, paddingTop: themeTokens.spacing[2] },
   emptyHead: { gap: 2 },
-  emptyAction: { flexDirection: 'row' },
+  emptyAction: { alignItems: 'center' },
   previewCard: { padding: 0 },
   previewHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: themeTokens.spacing[6], paddingVertical: themeTokens.spacing[3], borderBottomWidth: 1 },
   previewBody: { padding: themeTokens.spacing[6], gap: themeTokens.spacing[4] },

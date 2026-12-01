@@ -208,7 +208,7 @@ describe('mergeCompanyInfo', () => {
   }
 
   it('fills in name and currency from company info without touching other fields', () => {
-    expect(mergeCompanyInfo(quote, companyInfo)).toEqual({ ...quote, name: 'Apple Inc.', currency: 'USD' })
+    expect(mergeCompanyInfo(quote, companyInfo)).toEqual({ ...quote, name: 'Apple Inc.', currency: 'USD', company: companyInfo })
   })
 
   it('passes the quote through unchanged when company info is unavailable', () => {
@@ -217,18 +217,18 @@ describe('mergeCompanyInfo', () => {
 
   it('never overwrites a quote field that is already non-null', () => {
     const namedQuote = { ...quote, name: 'Already named', currency: 'EUR' }
-    expect(mergeCompanyInfo(namedQuote, companyInfo)).toEqual(namedQuote)
+    expect(mergeCompanyInfo(namedQuote, companyInfo)).toMatchObject(namedQuote)
   })
 })
 
 describe('mapHistoricalPrice', () => {
-  it('converts close prices to index-positioned chart points, dropping null closes', () => {
+  it('converts close prices to date-positioned chart points, dropping null closes', () => {
     const points = mapHistoricalPrice([
       { adjClose: null, close: 100, date: '2026-07-01', high: null, low: null, open: null, volume: null },
       { adjClose: null, close: null, date: '2026-07-02', high: null, low: null, open: null, volume: null },
       { adjClose: null, close: 110, date: '2026-07-03', high: null, low: null, open: null, volume: null },
     ])
-    expect(points).toEqual([{ x: 0, value: 100 }, { x: 1, value: 110 }])
+    expect(points).toEqual([{ x: Date.UTC(2026, 6, 1), value: 100 }, { x: Date.UTC(2026, 6, 3), value: 110 }])
   })
 
   it('maps an empty list to an empty list', () => {

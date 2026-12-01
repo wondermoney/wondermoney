@@ -38,6 +38,38 @@ async function setup(overrides: Partial<AssetDetailScreenProps> = {}) {
 }
 
 describe('AssetDetailScreen', () => {
+  it('lets price history be retried without leaving the quote', async () => {
+    const onRetry = jest.fn()
+    const { view } = await setup({ priceChart: { state: { status: 'error' }, period: '1Y', onSelectPeriod: jest.fn(), onRetry } })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('explains unavailable market data without suggesting a failed request', async () => {
+    const { view } = await setup({ fundamentals: { status: 'unavailable' }, financials: { status: 'unavailable' }, earnings: { status: 'unavailable' } })
+    expect(view.getAllByText('This data is not available from the current market data service.')).toHaveLength(3)
+    expect(view.queryByRole('alert')).toBeNull()
+    expect(view.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
+  it('allows each failed market-data request to be retried', async () => {
+    const onRetryFundamentals = jest.fn()
+    const onRetryFinancials = jest.fn()
+    const onRetryEarnings = jest.fn()
+    const { view } = await setup({ fundamentals: { status: 'error' }, financials: { status: 'error' }, earnings: { status: 'error' }, onRetryFundamentals, onRetryFinancials, onRetryEarnings })
+    for (const button of view.getAllByRole('button', { name: 'Retry' })) await fireEvent.press(button)
+    for (const retry of [onRetryFundamentals, onRetryFinancials, onRetryEarnings]) expect(retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the quote visible and offers a retry when company information fails', async () => {
+    const onRetryCompanyInfo = jest.fn()
+    const { view } = await setup({ companyInfoFailed: true, onRetryCompanyInfo })
+    expect(view.getByText('AAPL')).toBeOnTheScreen()
+    expect(view.getByRole('alert')).toHaveTextContent(/Could not load company information/)
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(onRetryCompanyInfo).toHaveBeenCalledTimes(1)
+  })
+
   it('renders nothing during an access transition', async () => {
     const { view } = await setup({ state: { status: 'access-transition' } })
     expect(view.toJSON()).toBeNull()
@@ -79,6 +111,11 @@ describe('AssetDetailScreen', () => {
     expect(view.getByLabelText(/Price, \$232\.50/)).toBeOnTheScreen()
     expect(view.getByLabelText('Market, Open')).toBeOnTheScreen()
     expect(view.getByText(/As of/)).toBeOnTheScreen()
+  })
+
+  it('uses the quote timestamp when source metadata has no as-of time', async () => {
+    const { view } = await setup({ state: { status: 'loaded', data: { ...quote, source: { ...quote.source, asOf: null } } } })
+    expect(view.getByText(/^As of /)).not.toHaveTextContent(/Unavailable/)
   })
 
   it('signs a positive change with a plus prefix, alongside color, not color alone', async () => {

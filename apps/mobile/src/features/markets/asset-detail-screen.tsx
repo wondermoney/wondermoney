@@ -48,13 +48,18 @@ export type AssetDetailScreenProps = {
   watchlistToggle: WatchlistToggleState
   onToggleWatchlist: () => void
   isTogglingWatchlist: boolean
-  priceChart: Omit<AssetPriceChartProps, 'palette'>
+  priceChart: Omit<AssetPriceChartProps, 'palette' | 'currency'>
   fundamentals: TickerFundamentalsState
   financials: TickerFinancialsState
+  companyInfoFailed?: boolean
+  onRetryCompanyInfo?: () => void
+  onRetryFundamentals?: () => void
+  onRetryFinancials?: () => void
+  onRetryEarnings?: () => void
   earnings: TickerEarningsState
 }
 
-export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onToggleWatchlist, isTogglingWatchlist, priceChart, fundamentals, financials, earnings }: AssetDetailScreenProps) {
+export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onToggleWatchlist, isTogglingWatchlist, priceChart, fundamentals, financials, earnings, companyInfoFailed, onRetryCompanyInfo, onRetryFundamentals, onRetryFinancials, onRetryEarnings }: AssetDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -91,7 +96,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
   const changePercentText = data.changePercent === null ? null : formatPercentagePoints(data.changePercent, locale, { maximumFractionDigits: 2 })
   const volumeText = data.volume === null ? unavailable : new Intl.NumberFormat(locale).format(data.volume)
   const marketStateText = t(`assetDetail.marketStates.${data.marketState ?? 'unknown'}`)
-  const asOfText = t('assetDetail.asOf', { date: formatAsOfTimestamp(data.source.asOf, locale, unavailable) })
+  const asOfText = t('assetDetail.asOf', { date: formatAsOfTimestamp(data.source.asOf ?? data.timestamp, locale, unavailable) })
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[marketsStyles.safeArea, { backgroundColor: palette.background }]}>
@@ -142,18 +147,25 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
             title={data.symbol}
           />
 
+          {companyInfoFailed ? <View style={styles.notice}>
+            <Text accessibilityRole="alert" allowFontScaling style={[styles.banner, { color: palette.destructiveText }]}>{t('assetDetail.companyInfoError')}</Text>
+            {onRetryCompanyInfo ? <Button label={t('common.retry')} onPress={onRetryCompanyInfo} variant="outline" /> : null}
+          </View> : null}
+
           <View>
+            {data.company?.exchange ? <ReadOnlyField label={t('assetDetail.exchange')} value={data.company.exchange} palette={palette} separated /> : null}
+            {data.company?.country ? <ReadOnlyField label={t('assetDetail.country')} value={data.company.country} palette={palette} separated /> : null}
             <ReadOnlyField label={t('assetDetail.marketState')} value={marketStateText} palette={palette} />
             <ReadOnlyField label={t('assetDetail.volume')} value={volumeText} palette={palette} separated />
           </View>
 
-          <AssetPriceChart {...priceChart} palette={palette} />
+          <AssetPriceChart {...priceChart} currency={data.currency} palette={palette} />
 
-          <TickerFundamentalsPanel state={fundamentals} currency={data.currency} palette={palette} />
+          <TickerFundamentalsPanel state={fundamentals} onRetry={onRetryFundamentals} currency={data.currency} palette={palette} />
 
-          <TickerFinancialsPanel state={financials} palette={palette} />
+          <TickerFinancialsPanel state={financials} onRetry={onRetryFinancials} palette={palette} />
 
-          <TickerEarningsPanel state={earnings} palette={palette} />
+          <TickerEarningsPanel state={earnings} onRetry={onRetryEarnings} palette={palette} />
 
         </View>
       </ScrollView>
@@ -162,6 +174,7 @@ export function AssetDetailScreen({ state, onBack, onRetry, watchlistToggle, onT
 }
 
 const styles = StyleSheet.create({
+  notice: { gap: themeTokens.spacing[2] },
   figure: { marginTop: themeTokens.spacing[4] },
   banner: { ...textStyles.meta, borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4] },
 })

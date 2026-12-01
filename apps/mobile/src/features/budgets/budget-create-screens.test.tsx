@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { initMobileI18n } from '@/lib/i18n'
@@ -12,6 +12,18 @@ const renderI18n = async (node: React.ReactElement, language = 'en') => {
 }
 
 describe('budget creation screens', () => {
+  it('keeps Continue, Previous and Create in the bottom action area throughout the wizard', async () => {
+    const submit = jest.fn().mockResolvedValue(undefined)
+    const view = await renderI18n(<BudgetCreateScreen pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCreateAnother={jest.fn()} />)
+    for (let step = 0; step < 3; step += 1) {
+      await fireEvent.press(within(view.getByTestId('budget-create-footer')).getByRole('button', { name: 'Continue' }))
+    }
+    const footer = within(view.getByTestId('budget-create-footer'))
+    expect(footer.getByRole('button', { name: 'Previous' })).toBeEnabled()
+    await fireEvent.press(footer.getByRole('button', { name: 'Create budget' }))
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
   it('enforces household bounds and reviews adults, dependents, and monthly total before submit', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const view = await renderI18n(<BudgetCreateScreen pending={false} failure={null} candidates={null} reconciliationFailed={false} onBack={jest.fn()} onSubmit={submit} onCreateAnother={jest.fn()} />)

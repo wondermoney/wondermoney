@@ -1658,6 +1658,10 @@
     "privacy": "Informativa sulla privacy",
     "terms": "Termini di servizio",
     "support": "Assistenza",
+    "supportFallback": "Puoi scriverci a {{address}}.",
+    "copySupportEmail": "Copia email di assistenza",
+    "supportEmailCopied": "Email di assistenza copiata",
+    "supportEmailCopyFailed": "Impossibile copiare l'indirizzo email. Riprova.",
     "profile": "Profilo",
     "budgets": "Budget",
     "loans": "Prestiti",
@@ -1701,7 +1705,8 @@
     "environment": "Ambiente {{environment}}",
     "environments": {
       "local": "Locale",
-      "staging": "Staging"
+      "staging": "Staging",
+      "production": "Produzione"
     },
     "goals": "Obiettivi",
     "help": "Aiuto",
@@ -4588,6 +4593,10 @@
     "previewEarnings": "Utili"
   },
   "assetDetail": {
+    "exchange": "Borsa",
+    "country": "Paese",
+    "companyInfoError": "Impossibile caricare le informazioni sulla società. La quotazione è ancora disponibile.",
+    "dataUnavailable": "Questi dati non sono disponibili nel servizio attuale di dati di mercato.",
     "loading": "Caricamento della quotazione",
     "back": "Torna alla ricerca",
     "price": "Prezzo",

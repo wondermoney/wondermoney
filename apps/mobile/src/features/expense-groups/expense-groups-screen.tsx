@@ -56,7 +56,7 @@ export function ExpenseGroupsScreen({ state, canWrite, onRefresh, onOpenGroup, o
               <View style={styles.empty}>
                 <Text accessibilityRole="header" variant="section">{t('expenseGroups.emptyTitle')}</Text>
                 <Text tone="muted" variant="meta">{t('expenseGroups.emptyMessage')}</Text>
-                {canWrite ? <Button icon="plus" label={t('expenseGroups.new')} onPress={onCreateGroup} style={styles.hug} /> : null}
+                {canWrite ? <Button icon="plus" label={t('expenseGroups.new')} onPress={onCreateGroup} style={styles.emptyAction} /> : null}
               </View>
             ) : (
               <View>
@@ -108,6 +108,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: themeTokens.layout.screenPadding, paddingBottom: themeTokens.spacing[12] },
   underButton: { paddingBottom: FLOATING_ACTION_SIZE + themeTokens.spacing[8] },
   page: { width: '100%', maxWidth: 760, alignSelf: 'center', gap: themeTokens.spacing[8] },
+  emptyAction: { alignSelf: 'center' },
   empty: { gap: themeTokens.spacing[3] },
   hug: { alignSelf: 'flex-start' },
 })

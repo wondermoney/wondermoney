@@ -11,7 +11,7 @@ const approvedVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 export function getAppDisplayInfo(input: DisplayInput): AppDisplayInfo | null {
   if (typeof input.version !== 'string' || !approvedVersion.test(input.version)) return null
-  if (input.environment !== 'local' && input.environment !== 'staging') return null
+  if (input.environment !== 'local' && input.environment !== 'staging' && input.environment !== 'production') return null
   return { version: input.version, environment: input.environment }
 }
 

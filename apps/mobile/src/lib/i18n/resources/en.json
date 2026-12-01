@@ -1658,6 +1658,10 @@
     "privacy": "Privacy policy",
     "terms": "Terms of service",
     "support": "Support",
+    "supportFallback": "You can email us at {{address}}.",
+    "copySupportEmail": "Copy support email",
+    "supportEmailCopied": "Support email copied",
+    "supportEmailCopyFailed": "Could not copy the email address. Try again.",
     "profile": "Profile",
     "budgets": "Budgets",
     "loans": "Loans",
@@ -1701,7 +1705,8 @@
     "environment": "Environment {{environment}}",
     "environments": {
       "local": "Local",
-      "staging": "Staging"
+      "staging": "Staging",
+      "production": "Production"
     },
     "goals": "Goals",
     "help": "Help",
@@ -4588,6 +4593,10 @@
     "previewEarnings": "Earnings"
   },
   "assetDetail": {
+    "exchange": "Exchange",
+    "country": "Country",
+    "companyInfoError": "Could not load company information. The quote is still available.",
+    "dataUnavailable": "This data is not available from the current market data service.",
     "loading": "Loading quote",
     "back": "Back to search",
     "price": "Price",

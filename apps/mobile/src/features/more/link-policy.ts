@@ -2,7 +2,7 @@ export const externalDestinations = {
   privacy: 'https://docs.wonder.money/about/privacy-policy',
   terms: 'https://docs.wonder.money/about/terms-of-service',
   help: 'https://docs.wonder.money/',
-  whatsNew: 'https://wondermoney.canny.io/changelog',
+  whatsNew: 'https://github.com/wondermoney/wondermoney/releases',
   // Where a person creates the one-time setup token Connect with SimpleFIN asks for.
   simplefinBridge: 'https://bridge.simplefin.org/',
 } as const
@@ -25,7 +25,7 @@ export function selfHostingDocsUrl(locale: string): string {
   return selfHostingDocs.en
 }
 
-export type ApprovedEnvironment = 'local' | 'staging'
+export type ApprovedEnvironment = 'local' | 'staging' | 'production'
 export type AppDisplayInfo = Readonly<{
   version: string
   environment: ApprovedEnvironment
@@ -45,11 +45,11 @@ export function isApprovedExternalDestination(candidate: string): boolean {
   }
 }
 
-const SUPPORT_EMAIL = 'support@wonder.money'
+export const SUPPORT_EMAIL = 'support@wonder.money'
 
 export function buildSupportMailDestination(info: AppDisplayInfo): string | null {
   if (!approvedVersion.test(info.version)) return null
-  if (info.environment !== 'local' && info.environment !== 'staging') return null
+  if (!['local', 'staging', 'production'].includes(info.environment)) return null
   const subject = encodeURIComponent('WonderMoney support')
   const body = encodeURIComponent(
     `App version: ${info.version}\nEnvironment: ${info.environment}`,
@@ -80,7 +80,7 @@ export function buildFeedbackMailDestination(
   feedback: { category: FeedbackCategory; message: string },
 ): string | null {
   if (!approvedVersion.test(info.version)) return null
-  if (info.environment !== 'local' && info.environment !== 'staging') return null
+  if (!['local', 'staging', 'production'].includes(info.environment)) return null
   const trimmedMessage = feedback.message.trim()
   if (!trimmedMessage) return null
 

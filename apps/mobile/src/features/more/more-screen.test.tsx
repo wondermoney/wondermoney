@@ -59,6 +59,15 @@ describe('MoreScreen', () => {
     }
   })
 
+  it('provides a copyable support address when no mail app opens', async () => {
+    const { view } = await renderScreen({ onOpenSupport: jest.fn().mockRejectedValue(new Error('No mail app')) })
+    await fireEvent.press(view.getByRole('button', { name: 'Support, opens your mail app' }))
+    expect(await view.findByText('You can email us at support@wonder.money.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Copy support email' }))
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('support@wonder.money')
+    expect(await view.findByText('Support email copied')).toBeOnTheScreen()
+  })
+
   it('opens each functional destination only after its row is pressed', async () => {
     const { view, props } = await renderScreen()
     const inside: [string, keyof typeof props][] = [

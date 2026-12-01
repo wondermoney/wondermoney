@@ -8,6 +8,10 @@ import {
 } from './link-policy'
 
 describe('More exact destination policy', () => {
+  it('uses the maintained release notes instead of Canny', () => {
+    expect(externalDestinations.whatsNew).toBe('https://github.com/wondermoney/wondermoney/releases')
+  })
+
   it('accepts only the canonical production privacy and terms URLs', () => {
     expect(isApprovedExternalDestination(externalDestinations.privacy)).toBe(true)
     expect(isApprovedExternalDestination(externalDestinations.terms)).toBe(true)
@@ -29,6 +33,12 @@ describe('More exact destination policy', () => {
     expect(isApprovedExternalDestination(candidate)).toBe(false)
   })
 
+  it('builds support and feedback mail in the production environment', () => {
+    const info = { version: '1.0.0', environment: 'production' } as const
+    expect(buildSupportMailDestination(info)).toContain('mailto:support@wonder.money?')
+    expect(buildFeedbackMailDestination(info, { category: 'bug', message: 'A problem' })).toContain('Environment%3A%20production')
+  })
+
   it('builds support mail only from fixed recipient and approved display fields', () => {
     const destination = buildSupportMailDestination({ version: '1.0.0', environment: 'staging' })
     expect(destination).toBe(
@@ -36,7 +46,7 @@ describe('More exact destination policy', () => {
     )
     expect(destination).not.toMatch(/token|account|device|api|supabase|user/i)
     expect(buildSupportMailDestination({ version: 'bad value', environment: 'staging' })).toBeNull()
-    expect(buildSupportMailDestination({ version: '1.0.0', environment: 'production' as never })).toBeNull()
+    expect(buildSupportMailDestination({ version: '1.0.0', environment: 'unrecognised' as never })).toBeNull()
   })
 
   it('builds feedback mail with the category and message, alongside the approved version/environment', () => {
@@ -64,7 +74,7 @@ describe('More exact destination policy', () => {
 
   it('rejects an unapproved version or environment, same as support mail', () => {
     expect(buildFeedbackMailDestination({ version: 'bad value', environment: 'staging' }, { category: 'bug', message: 'x' })).toBeNull()
-    expect(buildFeedbackMailDestination({ version: '1.0.0', environment: 'production' as never }, { category: 'bug', message: 'x' })).toBeNull()
+    expect(buildFeedbackMailDestination({ version: '1.0.0', environment: 'unrecognised' as never }, { category: 'bug', message: 'x' })).toBeNull()
   })
 })
 

@@ -54,17 +54,17 @@ let mockWatchlistState: { data?: { symbols: string[] } } = { data: undefined }
 let mockAddState: { isPending: boolean } = { isPending: false }
 let mockRemoveState: { isPending: boolean } = { isPending: false }
 let mockCompanyInfoState: { data?: { companyInformation: unknown } } = { data: undefined }
-let mockHistoricalPriceState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
-let mockFundamentalsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
-let mockFinancialsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
-let mockEarningsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockHistoricalPriceState: { data?: unknown; isPending: boolean; isAccessTransition: boolean; error?: unknown } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockFundamentalsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean; error?: unknown } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockFinancialsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean; error?: unknown } = { data: undefined, isPending: true, isAccessTransition: false }
+let mockEarningsState: { data?: unknown; isPending: boolean; isAccessTransition: boolean; error?: unknown } = { data: undefined, isPending: true, isAccessTransition: false }
 
 jest.mock('./use-quote', () => ({
   useQuote: (_symbol: string | null) => mockQuoteState,
 }))
 
 jest.mock('./use-company-info', () => ({
-  useCompanyInfo: (_symbol: string | null) => mockCompanyInfoState,
+  useCompanyInfo: (_symbol: string | null) => ({ ...mockCompanyInfoState, refetch: jest.fn() }),
 }))
 
 jest.mock('./use-historical-price', () => ({
@@ -318,6 +318,17 @@ describe('AssetDetailRoute', () => {
       await render(<AssetDetailRoute />)
       expect(capturedPriceChart?.period).toBe('1Y')
     })
+  })
+
+  it('distinguishes unavailable optional market data from failed requests', async () => {
+    const unavailable = { data: undefined, isPending: false, isAccessTransition: false, error: new ApiError('http', 404) }
+    mockFundamentalsState = unavailable
+    mockFinancialsState = unavailable
+    mockEarningsState = unavailable
+    await render(<AssetDetailRoute />)
+    expect(capturedFundamentals?.status).toBe('unavailable')
+    expect(capturedFinancials?.status).toBe('unavailable')
+    expect(capturedEarnings?.status).toBe('unavailable')
   })
 
   describe('fundamentals wiring', () => {

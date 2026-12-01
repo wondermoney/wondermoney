@@ -24,6 +24,22 @@ async function renderDialog(overrides: Partial<React.ComponentProps<typeof Feedb
 }
 
 describe('FeedbackDialog', () => {
+  it('presents above the whole app with scrolling content and native dismissal', async () => {
+    const { view, props } = await renderDialog()
+    const modal = view.getByTestId('feedback-modal')
+    expect(modal.props.visible).toBe(true)
+    expect(modal.props.transparent).not.toBe(true)
+    expect(view.getByTestId('feedback-content')).toBeTruthy()
+    await fireEvent(modal, 'requestClose')
+    expect(props.onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps native dismissal locked while feedback is pending', async () => {
+    const { view, props } = await renderDialog({ pending: true })
+    await fireEvent(view.getByTestId('feedback-modal'), 'requestClose')
+    expect(props.onCancel).not.toHaveBeenCalled()
+  })
+
   it('renders nothing when not visible', async () => {
     const { view } = await renderDialog({ visible: false })
     expect(view.toJSON()).toBeNull()

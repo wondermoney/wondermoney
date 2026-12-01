@@ -12,10 +12,14 @@ describe('More app display information', () => {
     })
   })
 
+  it('accepts the environment shipped by the store build', () => {
+    expect(getAppDisplayInfo({ version: '1.0.0', environment: 'production' })).toEqual({ version: '1.0.0', environment: 'production' })
+  })
+
   it.each([
     { version: undefined, environment: 'local' },
     { version: '1.0.0 secret', environment: 'local' },
-    { version: '1.0.0', environment: 'production' },
+    { version: '1.0.0', environment: 'unrecognised' },
     { version: 'https://api.example', environment: 'staging' },
   ])('rejects unavailable or unapproved display input', (input) => {
     expect(getAppDisplayInfo(input)).toBeNull()

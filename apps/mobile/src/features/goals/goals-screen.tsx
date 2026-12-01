@@ -325,7 +325,7 @@ function GoalsEmptyState({ createBlocked, locale, onCreateGoal }: { createBlocke
           ))}
         </View>
       </Card>
-      <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.hug} />
+      <Button disabled={createBlocked} icon="plus" label={t('goals.create')} onPress={onCreateGoal} style={styles.emptyAction} />
     </View>
   )
 }
@@ -386,6 +386,7 @@ const styles = StyleSheet.create({
   archivedList: { gap: themeTokens.spacing[4] },
   archivedItem: { gap: themeTokens.spacing[3] },
   dimmed: { opacity: 0.6 },
+  emptyAction: { alignSelf: 'center' },
   empty: { gap: themeTokens.spacing[6] },
   emptyCopy: { gap: themeTokens.spacing[2] },
   preview: { gap: themeTokens.spacing[4] },
