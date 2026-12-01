@@ -1,6 +1,8 @@
 ---
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
+import geistLatinUrl from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+import geistMonoLatinUrl from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import faviconSrc from "@/assets/favicon.png";
 import { AnalyticsSettings } from "@/components/shared/AnalyticsSettings";
 import PivotAnnouncementBanner from "@/components/shared/PivotAnnouncementBanner";
@@ -73,6 +75,24 @@ const enableReactDevTools =
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/png" href={faviconSrc.src} />
+    {/* First-paint fonts (Geist latin, Geist Mono latin for the figures): fetched in CORS
+        mode like every font, so the preload needs `crossorigin` to be reused. Both face rules
+        ship `font-display: swap`; preloading removes the fallback-font window Lighthouse's
+        font-display insight measures. */}
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={geistLatinUrl}
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={geistMonoLatinUrl}
+      crossorigin
+    />
     <link
       rel="preconnect"
       href="https://www.googletagmanager.com"
