@@ -1,5 +1,5 @@
 import { startOfMonth } from 'date-fns';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addCategory, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -23,8 +23,11 @@ async function runTool(name: AiToolName, input: unknown, context: AiToolContext)
 
 describe('shared read-only tools', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-07-15T12:00:00Z'));
     DI.em = db.em();
   });
+  afterEach(() => vi.useRealTimers());
 
   async function seedTwoHouseholds() {
     const em = db.em();
