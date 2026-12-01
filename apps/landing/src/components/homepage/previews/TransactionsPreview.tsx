@@ -5,7 +5,7 @@ export default function TransactionsPreview() {
   const { t } = useTranslations();
   const fmt = usePreviewFormat();
   const sampleTransactions = [
-    { merchant: "Pingo Doce", amount: fmt.money(-47.3, { decimals: 2 }), catKey: "preview.categories.groceries", color: "bg-chart-3/10 text-chart-3" },
+    { merchant: "Pingo Doce", amount: fmt.money(-47.3, { decimals: 2 }), catKey: "preview.categories.groceries", color: "bg-success/10 text-success-text" },
     { merchant: "Carris Metropolitana", amount: fmt.money(-1.6, { decimals: 2 }), catKey: "preview.categories.transport", color: "bg-primary/10 text-primary" },
     { merchant: "NOS Comunicações", amount: fmt.money(-29.99, { decimals: 2 }), catKey: "preview.categories.utilities", color: "bg-warning/10 text-warning-text" },
     { merchant: "Salário, Acme Lda", amount: fmt.money(2800, { decimals: 2, sign: "always" }), catKey: "preview.categories.income", color: "bg-success/10 text-success-text", positive: true },

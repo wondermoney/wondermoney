@@ -168,7 +168,7 @@ function ComparisonVariant() {
                         </div>
                         <div className="text-right">
                             <span className="font-mono text-sm font-semibold text-foreground">-€47.30</span>
-                            <span className="ml-2 rounded bg-chart-3/10 px-1.5 py-0.5 text-xs text-chart-3">{t("lp.preview.categories.food")}</span>
+                            <span className="ml-2 rounded bg-success/10 px-1.5 py-0.5 text-xs text-success-text">{t("lp.preview.categories.food")}</span>
                         </div>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-primary/10 px-4 py-2.5">
