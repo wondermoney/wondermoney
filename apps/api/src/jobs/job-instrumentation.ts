@@ -91,16 +91,21 @@ function captureJobFailure(queue: string, job: InstrumentedJob, error: unknown):
  * Wraps a single-job handler into the batch callback shape `boss.work()` expects,
  * capturing any rejection to Sentry before rethrowing so pg-boss still retries
  * and dead-letters exactly as it would have.
+ *
+ * `expectedRetry` names the errors a dead-lettered queue retries on purpose (a provider
+ * that is down for a moment): those are rethrown without a Sentry event, and only a job
+ * that runs out of attempts is reported, once, by the dead-letter consumer.
  */
 export const instrumentedBatch = <TJob extends InstrumentedJob>(
   queue: string,
   run: (job: TJob) => Promise<unknown>,
+  options: { expectedRetry?: (error: unknown) => boolean } = {},
 ): ((jobs: TJob[]) => Promise<{ ok: true }>) => async (jobs: TJob[]) => {
   for (const job of jobs) {
     try {
       await run(job);
     } catch (error) {
-      captureJobFailure(queue, job, error);
+      if (!options.expectedRetry?.(error)) captureJobFailure(queue, job, error);
       throw error;
     }
   }

@@ -36,7 +36,7 @@ export async function handleBankSyncAlertSweepJob(deps: { enqueue: Enqueue; logg
 }
 
 /** A provider refusal before acceptance throws, so pg-boss retries the job; every other outcome is final. */
-export async function handleBankSyncAlertSendJob(job: Job<unknown>, deps: { channels?: BankSyncAlertChannels; enqueue?: Enqueue; logger?: Pick<Logger, 'info' | 'warn'> } = {}) {
+export async function handleBankSyncAlertSendJob(job: Job<unknown>, deps: { channels?: BankSyncAlertChannels; enqueue: Enqueue; logger?: Pick<Logger, 'info' | 'warn'> }) {
   const log = deps.logger ?? logger;
   let deliveryKey: number;
   try {
@@ -50,11 +50,7 @@ export async function handleBankSyncAlertSendJob(job: Job<unknown>, deps: { chan
     email: createBankSyncAlertEmailChannel(),
     push: createBankSyncAlertPushChannel({
       em: DI.em,
-      enabled: enqueue ? undefined : () => false,
-      enqueue: () => {
-        if (!enqueue) throw new Error('No queue for push alerts');
-        return enqueue;
-      },
+      enqueue: () => enqueue,
     }),
   };
   const result = await sendBankSyncAlert(deliveryKey, { channels, em: DI.em });

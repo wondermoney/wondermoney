@@ -15,6 +15,7 @@ function fakes(permission: PushPermission, answer: PushPermission = 'granted', s
     getToken: jest.fn(() => Promise.resolve<string | null>(TOKEN)),
     platform: 'ios' as const,
     requestPermission: jest.fn(() => Promise.resolve(answer)),
+    stopTokenUpdates: jest.fn(() => Promise.resolve()),
   } satisfies PushDevicePort
   const writes: { body?: unknown; method: string; path: string }[] = []
   const api = {
@@ -92,6 +93,17 @@ describe('push permission and registration', () => {
     expect(deps.writes).toEqual([{ body: { budgetAlerts: false }, method: 'PATCH', path: '/v1/user/me/push-preferences' }])
   })
 
+  it('stops the phone updating Expo once the last category is off, and only then', async () => {
+    const stillOn = fakes('granted')
+    ;(stillOn.api as unknown as { write: jest.Mock }).write.mockResolvedValueOnce({ ...OFF, bankSyncAlerts: true })
+    await disablePushCategory(stillOn, 'budgetAlerts')
+    expect(stillOn.device.stopTokenUpdates).not.toHaveBeenCalled()
+
+    const lastOne = fakes('granted')
+    await disablePushCategory(lastOne, 'bankSyncAlerts')
+    expect(lastOne.device.stopTokenUpdates).toHaveBeenCalledTimes(1)
+  })
+
   it('never prompts at sign-in, and re-registers only an opted-in phone that already allowed it', async () => {
     const undecided = fakes('undetermined', 'granted', { ...OFF, budgetAlerts: true })
     await expect(refreshPushRegistration(undecided)).resolves.toBe('skipped')
@@ -106,6 +118,19 @@ describe('push permission and registration', () => {
     await expect(refreshPushRegistration(optedIn)).resolves.toBe('registered')
     expect(optedIn.device.requestPermission).not.toHaveBeenCalled()
     expect(optedIn.writes.map((write) => write.path)).toEqual(['/v1/user/me/push-devices'])
+    expect(optedIn.device.stopTokenUpdates).not.toHaveBeenCalled()
+  })
+
+  it('stops the phone updating Expo at sign-in when push was turned off elsewhere or is not allowed', async () => {
+    const turnedOffOnAnotherPhone = fakes('granted')
+    await refreshPushRegistration(turnedOffOnAnotherPhone)
+    expect(turnedOffOnAnotherPhone.device.stopTokenUpdates).toHaveBeenCalledTimes(1)
+    expect(turnedOffOnAnotherPhone.device.getToken).not.toHaveBeenCalled()
+
+    const notAllowed = fakes('denied', 'denied', { ...OFF, budgetAlerts: true })
+    await refreshPushRegistration(notAllowed)
+    expect(notAllowed.device.stopTokenUpdates).toHaveBeenCalledTimes(1)
+    expect(notAllowed.device.getToken).not.toHaveBeenCalled()
   })
 })
 
@@ -118,14 +143,16 @@ describe('signing out', () => {
 
     expect(deps.writes).toEqual([{ body: undefined, method: 'DELETE', path: `/v1/user/me/push-devices/${encodeURIComponent(TOKEN)}` }])
     await expect(deps.store.load()).resolves.toBeNull()
+    expect(deps.device.stopTokenUpdates).toHaveBeenCalledTimes(1)
   })
 
-  it('does nothing on a phone that never registered', async () => {
+  it('asks the server nothing on a phone that never registered, and still stops Expo updates', async () => {
     const deps = fakes('granted')
 
     await unregisterPushDevice(deps)
 
     expect(deps.writes).toEqual([])
+    expect(deps.device.stopTokenUpdates).toHaveBeenCalledTimes(1)
   })
 
   it('still signs out when the server cannot be reached, or does not answer in time', async () => {
@@ -134,6 +161,7 @@ describe('signing out', () => {
     ;(offline.api as unknown as { write: jest.Mock }).write.mockRejectedValue(new Error('offline'))
     await expect(unregisterPushDevice(offline)).resolves.toBeUndefined()
     await expect(offline.store.load()).resolves.toBeNull()
+    expect(offline.device.stopTokenUpdates).toHaveBeenCalledTimes(1)
 
     const slow = fakes('granted')
     await slow.store.save(TOKEN)

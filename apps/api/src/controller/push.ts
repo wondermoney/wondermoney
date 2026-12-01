@@ -1,12 +1,11 @@
 import type { Request, Response } from 'express';
 
 import { zParse } from '@app/validators/parser';
-import { isPushEnabled } from '@config/push';
 import { authedUser } from '@middleware/authed-context';
 import { pushDeviceService } from '@service/push/push-device.service';
 import { queuePushNotification } from '@service/push/push-notifier';
 import { pushPreferenceService } from '@service/push/push-preference.service';
-import { ConflictError, FeatureDisabledError, UnauthorizedError } from '@utils/errors';
+import { ConflictError, UnauthorizedError } from '@utils/errors';
 import { patchPushPreferencesSchema, registerPushDeviceSchema, unregisterPushDeviceSchema } from '@validators/push';
 
 /** Push needs a real sign-in session: the device ends with it. A personal API token has none. */
@@ -18,7 +17,6 @@ function sessionIdOf(req: Request): string {
 
 /** `POST /v1/user/me/push-devices` — register this phone's Expo push token for the signed-in person. */
 export async function registerPushDevice(req: Request, res: Response) {
-  if (!isPushEnabled()) throw new FeatureDisabledError('Push notifications');
   const user = authedUser(req);
   const { body } = await zParse(registerPushDeviceSchema, req);
   await pushDeviceService.register(user.appuserKey, sessionIdOf(req), body);
@@ -28,7 +26,7 @@ export async function registerPushDevice(req: Request, res: Response) {
 /**
  * `DELETE /v1/user/me/push-devices/:token` — the app calls it while signing out. Only the caller's
  * own device is removed, and the answer is the same whether there was one, so it says nothing about
- * other people's tokens. Works with push off, so a phone can always clean up.
+ * other people's tokens.
  */
 export async function unregisterPushDevice(req: Request, res: Response) {
   const user = authedUser(req);
@@ -43,7 +41,7 @@ export async function getPushPreferences(req: Request, res: Response) {
   return res.json(await pushPreferenceService.getForAppuser(user.appuserKey));
 }
 
-/** `PATCH /v1/user/me/push-preferences` — turning a category on needs push on this server. */
+/** `PATCH /v1/user/me/push-preferences` — turns categories on or off and answers them all. */
 export async function patchPushPreferences(req: Request, res: Response) {
   const user = authedUser(req);
   const { body } = await zParse(patchPushPreferencesSchema, req);
@@ -54,7 +52,6 @@ export async function patchPushPreferences(req: Request, res: Response) {
 export async function sendTestPush(req: Request, res: Response) {
   const user = authedUser(req);
   const outcome = await queuePushNotification(user.appuserKey, { kind: 'test' }, { enqueue: req.enqueue });
-  if (outcome === 'disabled') throw new FeatureDisabledError('Push notifications');
   if (outcome === 'no_devices') throw new ConflictError('No phone is registered for push notifications');
   return res.status(202).json({ status: 'queued' });
 }

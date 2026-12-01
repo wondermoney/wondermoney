@@ -70,6 +70,15 @@
       "location": "United States"
     },
     {
+      "id": "expo",
+      "heading": { "en": "Expo", "pt": "Expo", "es": "Expo" },
+      "purpose": "Mobile push notifications: Expo's push service delivers the mobile app's notifications through Apple Push Notification service (APNs) and Firebase Cloud Messaging (FCM).",
+      "evidence": "api src/services/push/expo-push-client.ts posts to exp.host (/--/api/v2/push/send and /getReceipts) from the push-send queue. mobile src/lib/push/push-device.ts calls expo-notifications getExpoPushTokenAsync (exp.host /--/api/v2/push/getExpoPushToken) when a person turns a push category on and, through usePushRegistrationRefresh, each time a signed-in session starts while a category is on and permission is granted; that call also turns on expo-notifications' automatic re-registration, which re-checks the device token at every launch and on every token change and sends a changed one to Expo. Signing out (lib/push/push-sign-out.ts), turning the last category off, and a signed-in session that starts with no category on or without permission (features/notifications/push-registration.ts) turn it off with setAutoServerRegistrationEnabledAsync(false). On by default with no setting.",
+      "personalData": "From the phone: the APNs or FCM device token and its type, the app installation identifier (expo-notifications' deviceId), the app's bundle identifier, the Expo project ID, the development-build flag, and the phone's network address. From our servers: the phone's Expo push token, the notification's title and text (a budget alert names the budget's category; never an amount, balance or merchant) and the in-app path it opens.",
+      "location": "United States",
+      "notes": "650 Industries, Inc. Expo passes each notification to Apple (APNs) or Google (FCM) for delivery. Added when push was turned on for the hosted instance (#883)."
+    },
+    {
       "id": "eodhd",
       "heading": { "en": "EODHD", "pt": "EODHD", "es": "EODHD" },
       "purpose": "Market price lookups for investment holdings.",
@@ -203,10 +212,6 @@
     {
       "id": "simplefin",
       "reason": "SimpleFIN Bridge, a paid read-only aggregator for US and Canadian banks (api services/bank-providers/simplefin.provider.ts, services/simplefin/), off unless a self-hosting operator lists simplefin in BANK_PROVIDERS. The hosted instance does not enable it. Where enabled, the API claims each user's setup token and the worker reads that user's accounts, balances and transactions with the access URL it returns, stored AES-256-GCM encrypted. Add it to the policy, with SimpleFIN's location, before ever enabling it on the hosted instance."
-    },
-    {
-      "id": "expo-push",
-      "reason": "Mobile push notifications through the Expo push service (api services/push/expo-push-client.ts, exp.host), off unless an operator sets PUSH_ENABLED=true. It would receive each registered phone's Expo push token and the notification's title, text and in-app path, never an amount or a merchant. Add it to the policy before enabling push on the hosted instance."
     }
   ]
 }

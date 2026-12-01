@@ -229,6 +229,7 @@ import { isEmailConfigured } from '@service/email/email-transport';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import { purgeExpiredOperationSecrets } from '@service/operations/operation-secret.service';
+import { ExpoPushRetryableError } from '@service/push/expo-push-client';
 import { createWorkerEnqueueAdapter } from '@service/queue/enqueue';
 import { createPgBossClient, type PgBossLike } from '@service/queue/pgboss-client';
 import logger from '@utils/logger';
@@ -800,10 +801,12 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       const { handleBankSyncAlertSendJob } = await import('@app/jobs/bank-sync-alert.worker');
       await runInRequestContext(() => handleBankSyncAlertSendJob(job, { enqueue, logger: log }));
     }));
-    await boss.work(PUSH_SEND_QUEUE, workJobs<Job<unknown>>(PUSH_SEND_QUEUE, async (job) => {
+    // Expo being down for a moment is retried quietly; a job that runs out of attempts is
+    // reported once, by the dead-letter consumer below.
+    await boss.work(PUSH_SEND_QUEUE, instrumentedBatch<Job<unknown>>(PUSH_SEND_QUEUE, async (job) => {
       const { handlePushSendJob } = await import('@app/jobs/push-send.worker');
       await runInRequestContext(() => handlePushSendJob(job, { enqueue, logger: log }));
-    }));
+    }, { expectedRetry: (error) => error instanceof ExpoPushRetryableError }));
     await boss.work(ANALYTICS_VISITOR_ALIAS_QUEUE, workJobs<Job<unknown>>(ANALYTICS_VISITOR_ALIAS_QUEUE, async (job) => {
       const { handleAnalyticsVisitorAliasJob } = await import('@app/jobs/analytics-visitor-alias.worker');
       await runInRequestContext(() => handleAnalyticsVisitorAliasJob(job, { logger: log }));

@@ -68,7 +68,7 @@ describe('budget alerts as push', () => {
     await pushReady(em, household);
     const { enqueue, sent } = queue();
 
-    expect(await new BudgetPushNotifier({ em, enabled: () => true, enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('queued');
+    expect(await new BudgetPushNotifier({ em, enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('queued');
 
     const payload = JSON.stringify(sent);
     for (const figure of ['493', '400', '93.8', '123', 'EUR', '€']) expect(payload).not.toContain(figure);
@@ -86,7 +86,7 @@ describe('budget alerts as push', () => {
     const household = await seedHousehold(em);
     await pushReady(em, household);
     const { enqueue, sent } = queue();
-    const notifier = new BudgetPushNotifier({ em, enabled: () => true, enqueue });
+    const notifier = new BudgetPushNotifier({ em, enqueue });
 
     await notifier.notify(household.appuser.appuserKey, [fact({ claimThresholds: [80], state: 'near', threshold: 80 })]);
     expect(await notifier.notify(household.appuser.appuserKey, [fact({ claimThresholds: [80], state: 'near', threshold: 80 })])).toBe('no_new_crossings');
@@ -96,15 +96,13 @@ describe('budget alerts as push', () => {
     expect(sent.map((payload) => (payload.notification as Extract<PushNotification, { kind: 'budget_alert' }>).budgets.map((budget) => budget.state))).toEqual([['near'], ['over']]);
   });
 
-  it('pushes nothing to someone who left budget push off, or while push is off on the server', async () => {
+  it('pushes nothing to someone who left budget push off', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     await pushReady(em, household, false);
     const { enqueue, sent } = queue();
 
-    expect(await new BudgetPushNotifier({ em, enabled: () => true, enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('skipped');
-    await em.nativeUpdate(EmailNotificationPreference, { appuserKey: household.appuser }, { pushBudgetAlertsEnabled: true });
-    expect(await new BudgetPushNotifier({ em: db.em(), enabled: () => false, enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('skipped');
+    expect(await new BudgetPushNotifier({ em, enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('skipped');
     expect(sent).toHaveLength(0);
   });
 
@@ -113,9 +111,9 @@ describe('budget alerts as push', () => {
     const household = await seedHousehold(em);
     await pushReady(em, household);
 
-    expect(await new BudgetPushNotifier({ em, enabled: () => true, enqueue: queue(true).enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('failed');
+    expect(await new BudgetPushNotifier({ em, enqueue: queue(true).enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('failed');
     const { enqueue, sent } = queue();
-    expect(await new BudgetPushNotifier({ em: db.em(), enabled: () => true, enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('queued');
+    expect(await new BudgetPushNotifier({ em: db.em(), enqueue }).notify(household.appuser.appuserKey, [fact()])).toBe('queued');
     expect(sent).toHaveLength(1);
   });
 
@@ -130,7 +128,7 @@ describe('budget alerts as push', () => {
     const preferences = { getFreshWorkerEligibility: vi.fn().mockResolvedValue({ appuserKey: household.appuser.appuserKey, currencyCode: 'EUR', deliverySupported: true, effectiveEnabled: false, emailAddress: household.appuser.emailAddress, firstName: null, storedEnabled: false }) };
     const service = new FinancialEmailUserWorkerService({
       aggregation: aggregation as unknown as NonNullable<WorkerDeps['aggregation']>,
-      budgetPush: new BudgetPushNotifier({ em, enabled: () => true, enqueue }),
+      budgetPush: new BudgetPushNotifier({ em, enqueue }),
       em,
       now: () => new Date('2026-11-13T09:00:00Z'),
       orchestration: orchestration as unknown as NonNullable<WorkerDeps['orchestration']>,
@@ -142,13 +140,14 @@ describe('budget alerts as push', () => {
     expect(orchestration.deliverBudget).not.toHaveBeenCalled();
   });
 
-  it('makes a push-only person a candidate for the daily run only while push is on', async () => {
+  it('makes a push-only person a candidate for the daily run only while their budget push is on', async () => {
     const em = db.em();
-    const household = await seedHousehold(em);
-    await pushReady(em, household);
+    const pushOn = await seedHousehold(em);
+    const pushOff = await seedHousehold(em);
+    await pushReady(em, pushOn);
+    await pushReady(em, pushOff, false);
 
-    await expect(new FinancialEmailCandidateRepository(db.em(), () => false).page('budget')).resolves.toEqual([]);
-    await expect(new FinancialEmailCandidateRepository(db.em(), () => true).page('budget')).resolves.toEqual([household.appuser.appuserKey]);
-    await expect(new FinancialEmailCandidateRepository(db.em(), () => true).page('weekly')).resolves.toEqual([household.appuser.appuserKey]);
+    await expect(new FinancialEmailCandidateRepository(db.em()).page('budget')).resolves.toEqual([pushOn.appuser.appuserKey]);
+    await expect(new FinancialEmailCandidateRepository(db.em()).page('weekly')).resolves.toEqual([pushOn.appuser.appuserKey, pushOff.appuser.appuserKey].sort((a, b) => a - b));
   });
 });

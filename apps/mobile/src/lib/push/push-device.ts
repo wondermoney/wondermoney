@@ -9,6 +9,11 @@ export type { PushTokenStore } from './push-token-store'
  * The phone's side of push notifications, behind a port so the flows that use it are testable
  * without a device. Nothing here asks for permission by itself: only `requestPermission`
  * prompts, and only the opt-in flow calls it.
+ *
+ * Getting a token (`getExpoPushTokenAsync`) sends Expo the phone's Apple or Google device token
+ * with this installation's identifier, the app's bundle identifier, the Expo project and whether
+ * it is a development build, and turns on expo-notifications' automatic re-registration: from then
+ * on the phone tells Expo whenever its device token changes. `stopTokenUpdates` turns that off.
  */
 export type PushPermission = 'granted' | 'denied' | 'undetermined'
 
@@ -19,6 +24,8 @@ export type PushDevicePort = Readonly<{
   requestPermission: () => Promise<PushPermission>
   /** This install's Expo push token; null when it can't be had (no project id, offline, a simulator). */
   getToken: () => Promise<string | null>
+  /** Stops the phone telling Expo about a changed device token, until `getToken` runs again. */
+  stopTokenUpdates: () => Promise<void>
   platform: 'android' | 'ios' | null
   appVersion: string | undefined
 }>
@@ -61,6 +68,13 @@ export const expoPushDevice: PushDevicePort = {
       return (await Notifications.getExpoPushTokenAsync({ projectId: id })).data
     } catch {
       return null
+    }
+  },
+  stopTokenUpdates: async () => {
+    try {
+      await Notifications.setAutoServerRegistrationEnabledAsync(false)
+    } catch {
+      // No notifications module (web, a test renderer): it never registered with Expo.
     }
   },
   platform: Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : null,

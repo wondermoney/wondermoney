@@ -10,7 +10,6 @@ import { type QueuePushDeps, queuePushNotification } from './push-notifier';
 /** What a notification channel (card reminders, bank sync alerts) reports back for one delivery. */
 export interface PushChannelDeps {
   em?: QueuePushDeps['em'];
-  enabled?: () => boolean;
   /** Built lazily: a channel is created once per job, the queue is only needed when it sends. */
   enqueue: () => Enqueue;
 }
@@ -35,10 +34,8 @@ export function pushChannelGate(recipient: Appuser, preference: EmailNotificatio
  */
 export async function deliverPushNotification(appuserKey: number, notification: PushNotification, deps: PushChannelDeps): Promise<PushChannelOutcome> {
   try {
-    const outcome = await queuePushNotification(appuserKey, notification, { em: deps.em, enabled: deps.enabled, enqueue: deps.enqueue() });
+    const outcome = await queuePushNotification(appuserKey, notification, { em: deps.em, enqueue: deps.enqueue() });
     switch (outcome) {
-      case 'disabled':
-        return { code: 'push_disabled', type: 'failed' };
       case 'no_devices':
         return { code: 'no_push_device', type: 'failed' };
       case 'preference_off':

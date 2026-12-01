@@ -259,6 +259,18 @@ Resend es el proveedor de correo transaccional utilizado para enviar correos de 
 
 Para más información sobre Resend, consulte su Política de Privacidad: [https://resend.com/legal/privacy-policy](https://resend.com/legal/privacy-policy)
 
+### Expo
+
+Expo, un servicio de 650 Industries, Inc., en Estados Unidos, entrega las notificaciones push de la aplicación móvil de WonderMoney a través de Apple Push Notification service (APNs), en iPhone, y de Firebase Cloud Messaging (FCM), en Android. Solo se utiliza para las personas que activan una notificación push en la aplicación (**Más → Configuración → Notificaciones**): alertas de presupuesto, recordatorios de pago de la tarjeta y alertas de conexiones bancarias, y la notificación de prueba que puede enviarse usted mismo.
+
+Cuando activa una de ellas, y cada vez que la aplicación se abre con la sesión iniciada mientras una de ellas está activada y el teléfono permite notificaciones, la aplicación pide a Expo el token de push del teléfono. Con esa petición, Expo recibe el token de dispositivo que Apple o Google asignó al teléfono, un identificador de esta instalación de la aplicación, el identificador de la aplicación (money.wonder.app), el identificador de nuestro proyecto de Expo, si la aplicación es una versión de desarrollo y la dirección de red del teléfono. A partir de entonces, cada vez que la aplicación se abre o Apple o Google da al teléfono un nuevo token de dispositivo, el teléfono lo comprueba y, si ha cambiado, envía a Expo el nuevo token de dispositivo con los mismos identificadores.
+
+Para cada notificación, nuestros servidores envían a Expo el token de push del teléfono, el título y el texto de la notificación, como "Tu presupuesto Supermercado ha superado lo previsto." o "Un pago de tarjeta vence dentro de 3 días.", y la pantalla de la aplicación que abre. Las notificaciones nunca contienen importes, saldos ni comercios; una alerta de presupuesto indica el nombre de la categoría del presupuesto. Expo las entrega a Apple o a Google, que las hacen llegar a su teléfono.
+
+Desactivar todas las notificaciones push, o cerrar sesión en el teléfono, detiene las notificaciones y hace que el teléfono deje de enviar a Expo su token de dispositivo. Expo trata estos datos en Estados Unidos, con las garantías descritas en la sección 7.
+
+Para más información sobre Expo, consulte su Política de Privacidad: [https://expo.dev/privacy](https://expo.dev/privacy)
+
 ### EODHD
 
 EODHD se utiliza para consultar precios de mercado de las posiciones de inversión. Únicamente se envían a EODHD símbolos de cotización de acceso público y datos de precios agregados: no se transmiten datos personales, datos de cuenta ni datos de transacciones.

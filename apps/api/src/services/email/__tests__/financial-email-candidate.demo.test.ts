@@ -19,7 +19,7 @@ describe('financial email candidates and the demo account', () => {
     demo.appuser.accountType = AppuserAccountType.DEMO;
     await em.flush();
 
-    const candidates = await new FinancialEmailCandidateRepository(db.em(), () => false).page(stream, 0, 500);
+    const candidates = await new FinancialEmailCandidateRepository(db.em()).page(stream, 0, 500);
 
     expect(candidates).toContain(person.appuser.appuserKey);
     expect(candidates).not.toContain(demo.appuser.appuserKey);

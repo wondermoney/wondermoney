@@ -272,9 +272,12 @@ Every integration is optional and fails closed: unconfigured, its feature report
   A notification email carries `notificationUnsubscribe` for its own `EmailCategory` (footer link and
   one-click `List-Unsubscribe`); account emails carry neither. Emails that invite a reply set
   `SUPPORT_EMAIL` as reply-to, and only offer it when it is set. Sends run as pg-boss jobs.
-- **Mobile push** (`services/push`): off unless `PUSH_ENABLED=true`; sends through the Expo push
-  service over HTTP (`expo-push-client.ts`, optional `EXPO_ACCESS_TOKEN`) from the `push-send`
-  queue, which also reads Expo's receipts and disables tokens reported as `DeviceNotRegistered`.
+- **Mobile push** (`services/push`): always on, with no switch; a phone is registered only when its
+  person turns a push category on. Sends through the Expo push service over HTTP
+  (`expo-push-client.ts`, optional `EXPO_ACCESS_TOKEN`) from the `push-send` queue, which also
+  reads Expo's receipts. `DeviceNotRegistered` disables the device; any other setup error
+  (`InvalidCredentials`, a refused request) keeps it and goes to Sentry once per code a day
+  (`push-problems.ts`).
   A `PushDevice` belongs to the better-auth session it registered with and ends with it. Push
   categories are separate `push*` switches on `EmailNotificationPreference`, all off by default.
   Notification text never carries an amount or a merchant (`push-messages.ts`).

@@ -2,40 +2,55 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { enqueuePushReceiptCheck, PUSH_RECEIPT_DELAY_MS, type PushSendPayload } from '@app/jobs/push-send.queue';
-import { isPushEnabled } from '@config/push';
 import type { SupportedLanguages } from '@entity/Appuser';
 import type { Enqueue } from '@service/queue/enqueue';
 import logger from '@utils/logger';
 
-import { ExpoPushClient, type ExpoPushMessage } from './expo-push-client';
+import { ExpoPushClient, type ExpoPushMessage, type ExpoPushReceipt, type ExpoPushTicket } from './expo-push-client';
 import { PushDeviceService } from './push-device.service';
 import { pushCategoryOf, pushLanguageFor, type PushNotification, renderPush } from './push-messages';
 import { PushPreferenceService } from './push-preference.service';
-
-/** The error Expo reports, on a ticket or a receipt, for a token that no longer reaches a device. */
-const DEVICE_NOT_REGISTERED = 'DeviceNotRegistered';
+import { classifyExpoPushError, type PushProblem, type ReportPushProblem, reportPushProblem } from './push-problems';
 
 export interface PushSenderDeps {
   client?: Pick<ExpoPushClient, 'getReceipts' | 'send'>;
   em?: EntityManager;
-  enabled?: () => boolean;
   enqueue: Enqueue;
   now?: () => Date;
+  /** Where a setup problem Expo reports (missing APNs or FCM credentials) goes; once per code. */
+  reportProblem?: ReportPushProblem;
 }
 
 export type PushSendOutcome =
   | { failed: number; sent: number; status: 'sent'; unregistered: number }
-  | { reason: 'disabled' | 'no_devices' | 'preference_off' | 'user_unavailable'; status: 'skipped' };
+  | { reason: 'no_devices' | 'preference_off' | 'user_unavailable'; status: 'skipped' };
+
+type ExpoMessageError = Extract<ExpoPushReceipt | ExpoPushTicket, { status: 'error' }>;
+
+/**
+ * What one error on a ticket or a receipt means: whether to disable that device, after reporting
+ * a setup problem (`push-problems.ts`). Only `DeviceNotRegistered` disables a device.
+ */
+function handleMessageError(error: ExpoMessageError, stage: PushProblem['stage'], report: ReportPushProblem): 'disable' | 'keep' {
+  const raw = error.details?.error;
+  const kind = classifyExpoPushError(raw);
+  if (kind === 'device_gone') return 'disable';
+  if (kind === 'setup') {
+    const code = typeof raw === 'string' && /^[\w.-]{1,64}$/u.test(raw) ? raw : 'unknown';
+    report({ code, ...(typeof error.message === 'string' ? { message: error.message.slice(0, 500) } : {}), stage });
+  }
+  return 'keep';
+}
 
 /**
  * Sends one notification to every live device of one person. Everything is checked again here,
- * whatever the producer checked when it queued it: the server switch, the person's account, the
- * category's switch and their devices. A ticket Expo answers with `DeviceNotRegistered` disables
- * that token at once; the other tickets are checked again through their receipts later.
+ * whatever the producer checked when it queued it: the person's account, the category's switch and
+ * their devices. A ticket Expo answers with `DeviceNotRegistered` disables that token at once; the
+ * other tickets are checked again through their receipts later. Any other error keeps the device
+ * and, when it is a setup problem rather than a passing one, is reported (once per code).
  */
 export async function sendPushNotification(input: { appuserKey: number; notification: PushNotification }, deps: PushSenderDeps): Promise<PushSendOutcome> {
-  const enabled = deps.enabled ?? (() => isPushEnabled());
-  if (!enabled()) return { reason: 'disabled', status: 'skipped' };
+  const report = deps.reportProblem ?? reportPushProblem;
   const em = deps.em ?? DI.em;
   const now = deps.now ?? (() => new Date());
 
@@ -74,7 +89,7 @@ export async function sendPushNotification(input: { appuserKey: number; notifica
     const device = live[index];
     if (!device) return;
     if (ticket.status === 'ok') receipts.push({ id: ticket.id, pushDeviceKey: device.pushDeviceKey });
-    else if (ticket.details?.error === DEVICE_NOT_REGISTERED) unregistered.push(device.pushDeviceKey);
+    else if (handleMessageError(ticket, 'ticket', report) === 'disable') unregistered.push(device.pushDeviceKey);
     else failed += 1;
   });
   await devices.disable(unregistered, now());
@@ -89,17 +104,23 @@ export async function sendPushNotification(input: { appuserKey: number; notifica
   return { failed, sent: receipts.length, status: 'sent', unregistered: unregistered.length };
 }
 
-/** Reads the receipts of earlier sends and disables the tokens Expo reports as unregistered. */
-export async function checkPushReceipts(tickets: Extract<PushSendPayload, { type: 'receipts' }>['tickets'], deps: Omit<PushSenderDeps, 'enqueue'>): Promise<{ checked: number; unregistered: number }> {
+/**
+ * Reads the receipts of earlier sends: disables the tokens Expo reports as unregistered, and reports
+ * a setup problem (Apple or Google refusing the project's credentials shows up here) once per code.
+ */
+export async function checkPushReceipts(tickets: Extract<PushSendPayload, { type: 'receipts' }>['tickets'], deps: Omit<PushSenderDeps, 'enqueue'>): Promise<{ checked: number; failed: number; unregistered: number }> {
   const em = deps.em ?? DI.em;
   const now = deps.now ?? (() => new Date());
+  const report = deps.reportProblem ?? reportPushProblem;
   const receipts = await (deps.client ?? new ExpoPushClient()).getReceipts(tickets.map((ticket) => ticket.id));
-  const unregistered = tickets
-    .filter((ticket) => {
-      const receipt = receipts[ticket.id];
-      return receipt?.status === 'error' && receipt.details?.error === DEVICE_NOT_REGISTERED;
-    })
-    .map((ticket) => ticket.pushDeviceKey);
+  const unregistered: number[] = [];
+  let failed = 0;
+  for (const ticket of tickets) {
+    const receipt = receipts[ticket.id];
+    if (receipt?.status !== 'error') continue;
+    if (handleMessageError(receipt, 'receipt', report) === 'disable') unregistered.push(ticket.pushDeviceKey);
+    else failed += 1;
+  }
   await new PushDeviceService(em).disable(unregistered, now());
-  return { checked: Object.keys(receipts).length, unregistered: unregistered.length };
+  return { checked: Object.keys(receipts).length, failed, unregistered: unregistered.length };
 }

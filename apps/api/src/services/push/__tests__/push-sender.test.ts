@@ -16,6 +16,7 @@ import { ExpoPushClient } from '../expo-push-client';
 import { PushDeviceService } from '../push-device.service';
 import { renderPush } from '../push-messages';
 import { queuePushNotification } from '../push-notifier';
+import { createPushProblemReporter, type PushProblem } from '../push-problems';
 import { checkPushReceipts, sendPushNotification } from '../push-sender';
 import { removePushDevicesForSession } from '../push-session-cleanup';
 
@@ -23,9 +24,8 @@ const NOW = new Date('2026-11-13T09:00:00.000Z');
 const LATER = new Date(NOW.getTime() + 60 * 60 * 1000);
 
 /*
- * Sending is where the switches are enforced: the operator's PUSH_ENABLED, the person's category,
- * their devices and the sessions those devices signed in with. Expo is a fake `fetch` here; nothing
- * leaves the process.
+ * Sending is where the switches are enforced: the person's category, their devices and the sessions
+ * those devices signed in with. Expo is a fake `fetch` here; nothing leaves the process.
  */
 describe('push sending', () => {
   // The real migrations, because a device's session lives in better-auth's own table.
@@ -80,21 +80,6 @@ describe('push sending', () => {
 
   const liveTokens = async (em: EntityManager) => (await em.find(PushDevice, { disabledAt: null }, { orderBy: { pushDeviceKey: 'asc' } })).map((row) => row.token);
 
-  it('sends nothing at all while push is off on the server', async () => {
-    const em = db.em();
-    const household = await seedHousehold(em);
-    await device(em, household, await session(em, household));
-    await optIn(em, household, { pushBudgetAlertsEnabled: true });
-    const fake = expo();
-    const { enqueue, sent } = queue();
-
-    expect(await queuePushNotification(household.appuser.appuserKey, { kind: 'test' }, { em, enabled: () => false, enqueue })).toBe('disabled');
-    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enabled: () => false, enqueue, now: () => NOW }))
-      .toEqual({ reason: 'disabled', status: 'skipped' });
-    expect(sent).toHaveLength(0);
-    expect(fake.fetch).not.toHaveBeenCalled();
-  });
-
   it('sends a category only to someone who turned it on, checked again at send time', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
@@ -103,15 +88,15 @@ describe('push sending', () => {
     const { enqueue, sent } = queue();
     const notification = { budgets: [{ budgetKey: 1, categoryName: 'Groceries', month: 11, state: 'over' as const, year: 2026 }], kind: 'budget_alert' as const };
 
-    expect(await queuePushNotification(household.appuser.appuserKey, notification, { em, enabled: () => true, enqueue })).toBe('preference_off');
-    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification }, { client: fake.client, em, enabled: () => true, enqueue, now: () => NOW }))
+    expect(await queuePushNotification(household.appuser.appuserKey, notification, { em, enqueue })).toBe('preference_off');
+    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification }, { client: fake.client, em, enqueue, now: () => NOW }))
       .toEqual({ reason: 'preference_off', status: 'skipped' });
     expect(sent).toHaveLength(0);
     expect(fake.fetch).not.toHaveBeenCalled();
 
     await optIn(em, household, { pushBudgetAlertsEnabled: true });
-    expect(await queuePushNotification(household.appuser.appuserKey, notification, { em, enabled: () => true, enqueue })).toBe('queued');
-    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification }, { client: fake.client, em, enabled: () => true, enqueue, now: () => NOW }))
+    expect(await queuePushNotification(household.appuser.appuserKey, notification, { em, enqueue })).toBe('queued');
+    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification }, { client: fake.client, em, enqueue, now: () => NOW }))
       .toMatchObject({ sent: 1, status: 'sent' });
     expect(fake.requests[0]?.body).toEqual([expect.objectContaining({ body: 'Your budget Groceries is over plan.', data: { url: '/budgets/1/2026/11' }, title: 'Budget alert' })]);
   });
@@ -133,7 +118,6 @@ describe('push sending', () => {
     const outcome = await handlePushSendJob(testJob(household), {
       client: new ExpoPushClient({ accessToken: 'expo-access-token', fetch: fetch as unknown as typeof globalThis.fetch }),
       em,
-      enabled: () => true,
       enqueue,
       logger: { info: () => undefined, warn: () => undefined },
       now: () => NOW,
@@ -167,7 +151,6 @@ describe('push sending', () => {
     await handlePushSendJob(testJob(household), {
       client: new ExpoPushClient({ accessToken: null, fetch: fetch as unknown as typeof globalThis.fetch }),
       em,
-      enabled: () => true,
       enqueue: queue().enqueue,
       logger: { info: () => undefined, warn: () => undefined },
       now: () => NOW,
@@ -205,7 +188,7 @@ describe('push sending', () => {
     );
     const { enqueue, later: receiptJobs } = queue();
 
-    const outcome = await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enabled: () => true, enqueue, now: () => NOW });
+    const outcome = await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enqueue, now: () => NOW });
     expect(outcome).toEqual({ failed: 0, sent: 2, status: 'sent', unregistered: 1 });
     expect(await liveTokens(db.em())).toEqual([later, kept]);
 
@@ -218,17 +201,70 @@ describe('push sending', () => {
     expect((await liveTokens(db.em())).sort()).toEqual([gone, kept].sort());
   });
 
-  it('retries the job when Expo is unavailable, and drops it when Expo refuses it for good', async () => {
+  it('retries the job when Expo is unavailable, and drops and reports it once when Expo refuses it for good', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     await device(em, household, await session(em, household));
-    const answer = (status: number) => new ExpoPushClient({ accessToken: null, fetch: (() => Promise.resolve(new Response('{}', { status }))) as unknown as typeof globalThis.fetch });
+    const answer = (status: number, body = '{}') => new ExpoPushClient({ accessToken: null, fetch: (() => Promise.resolve(new Response(body, { status }))) as unknown as typeof globalThis.fetch });
     const job = testJob(household);
-    const deps = { em, enabled: () => true, enqueue: queue().enqueue, logger: { info: () => undefined, warn: () => undefined }, now: () => NOW };
+    const reported: PushProblem[] = [];
+    const deps = { em, enqueue: queue().enqueue, logger: { info: () => undefined, warn: () => undefined }, now: () => NOW, reportProblem: createPushProblemReporter({ capture: (problem) => reported.push(problem) }) };
 
     await expect(handlePushSendJob(job, { ...deps, client: answer(503) })).rejects.toThrow(/503/u);
     await expect(handlePushSendJob(job, { ...deps, client: answer(429) })).rejects.toThrow(/429/u);
-    await expect(handlePushSendJob(job, { ...deps, client: answer(401) })).resolves.toBe(false);
+    expect(reported).toEqual([]);
+
+    // A project with enhanced push security and no (or a wrong) EXPO_ACCESS_TOKEN.
+    const unauthorized = JSON.stringify({ errors: [{ code: 'UNAUTHORIZED', message: 'The bearer token is invalid.' }] });
+    await expect(handlePushSendJob(job, { ...deps, client: answer(401, unauthorized) })).resolves.toBe(false);
+    await expect(handlePushSendJob(job, { ...deps, client: answer(401, unauthorized) })).resolves.toBe(false);
+    await expect(handlePushSendJob(job, { ...deps, client: answer(400) })).resolves.toBe(false);
+    expect(reported.map((problem) => [problem.code, problem.stage])).toEqual([['UNAUTHORIZED', 'request'], ['http_400', 'request']]);
+    expect(await liveTokens(db.em())).toHaveLength(1);
+  });
+
+  it('keeps the phones and reports a credentials problem once, however many sends and receipts hit it', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const sessionId = await session(em, household);
+    const ios = await device(em, household, sessionId);
+    const android = await device(em, household, sessionId);
+    const receiptId = `receipt-${randomUUID()}`;
+    // Apple refuses the project's APNs key on the ticket; Google's FCM credentials fail later, on the receipt.
+    const fake = expo(
+      (message) => (message.to === ios
+        ? { details: { error: 'InvalidCredentials' }, message: 'Could not find APNs credentials for money.wonder.app.', status: 'error' }
+        : { id: receiptId, status: 'ok' }),
+      { [receiptId]: { details: { error: 'InvalidCredentials' }, message: 'Unable to retrieve the FCM server key.', status: 'error' } },
+    );
+    const reported: PushProblem[] = [];
+    const reportProblem = createPushProblemReporter({ capture: (problem) => reported.push(problem) });
+    const { enqueue, later } = queue();
+    const send = () => sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em: db.em(), enqueue, now: () => NOW, reportProblem });
+
+    expect(await send()).toEqual({ failed: 1, sent: 1, status: 'sent', unregistered: 0 });
+    expect(await send()).toEqual({ failed: 1, sent: 1, status: 'sent', unregistered: 0 });
+    const check = later[0]?.payload as { tickets: { id: string; pushDeviceKey: number }[] };
+    expect(await checkPushReceipts(check.tickets, { client: fake.client, em: db.em(), now: () => NOW, reportProblem })).toEqual({ checked: 1, failed: 1, unregistered: 0 });
+
+    expect(reported).toEqual([{ code: 'InvalidCredentials', message: expect.stringContaining('APNs') as unknown, stage: 'ticket' }]);
+    expect((await liveTokens(db.em())).sort()).toEqual([android, ios].sort());
+  });
+
+  it('keeps a phone Expo is rate limiting, without reporting it', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    await device(em, household, await session(em, household));
+    const fake = expo(() => ({ details: { error: 'MessageRateExceeded' }, status: 'error' }));
+    const reported: PushProblem[] = [];
+
+    const outcome = await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, {
+      client: fake.client, em, enqueue: queue().enqueue, now: () => NOW, reportProblem: createPushProblemReporter({ capture: (problem) => reported.push(problem) }),
+    });
+
+    expect(outcome).toEqual({ failed: 1, sent: 0, status: 'sent', unregistered: 0 });
+    expect(reported).toEqual([]);
+    expect(await liveTokens(db.em())).toHaveLength(1);
   });
 
   it('stops sending to a phone once its session ends, and removes it', async () => {
@@ -244,7 +280,7 @@ describe('push sending', () => {
     await em.getConnection().execute('delete from better_auth."session" where "id" = ?', [signedOut]);
     const fake = expo();
 
-    const outcome = await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enabled: () => true, enqueue: queue().enqueue, now: () => NOW });
+    const outcome = await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enqueue: queue().enqueue, now: () => NOW });
 
     expect(outcome).toMatchObject({ sent: 1, status: 'sent' });
     expect(fake.requests[0]?.body).toEqual([expect.objectContaining({ to: live })]);
@@ -271,7 +307,7 @@ describe('push sending', () => {
     await em.nativeUpdate(Appuser, { appuserKey: household.appuser.appuserKey }, { recordActive: false });
     const fake = expo();
 
-    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enabled: () => true, enqueue: queue().enqueue, now: () => NOW }))
+    expect(await sendPushNotification({ appuserKey: household.appuser.appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enqueue: queue().enqueue, now: () => NOW }))
       .toEqual({ reason: 'user_unavailable', status: 'skipped' });
     expect(fake.fetch).not.toHaveBeenCalled();
   });

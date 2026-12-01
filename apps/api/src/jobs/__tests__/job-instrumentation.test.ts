@@ -43,6 +43,17 @@ describe('instrumentedBatch', () => {
     expect(options.fingerprint).toEqual(['pgboss-handler', 'some.queue']);
   });
 
+  it('leaves an expected retry to pg-boss and the dead-letter report, but still captures anything else', async () => {
+    class Unavailable extends Error {}
+    const expectedRetry = (error: unknown) => error instanceof Unavailable;
+
+    await expect(instrumentedBatch('some.queue', () => Promise.reject(new Unavailable('503')), { expectedRetry })([job()])).rejects.toThrow('503');
+    expect(captureExceptionMock).not.toHaveBeenCalled();
+
+    await expect(instrumentedBatch('some.queue', () => Promise.reject(new Error('bug')), { expectedRetry })([job()])).rejects.toThrow('bug');
+    expect(captureExceptionMock).toHaveBeenCalledTimes(1);
+  });
+
   it('stops the batch at the first failure rather than losing the error', async () => {
     const run = vi.fn()
       .mockRejectedValueOnce(new Error('first failed'))

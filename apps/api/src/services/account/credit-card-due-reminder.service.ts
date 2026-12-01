@@ -31,9 +31,8 @@ import { getCreditCardStatements } from './credit-card-statement.service';
  * visible only to its owner, who is the only person reminded.
  *
  * The channel seam mirrors `services/bank-sync-alerts`: email and mobile push, each with its own
- * gate. A channel that is not `available` (email with no provider configured, push off on this
- * server) is skipped without recording anything, so the reminder still goes out once it is
- * configured.
+ * gate. A channel that is not `available` (email with no provider configured) is skipped without
+ * recording anything, so the reminder still goes out once it is configured.
  */
 
 const MS_PER_DAY = 86_400_000;

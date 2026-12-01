@@ -11,6 +11,11 @@ export const EXPO_MAX_MESSAGES_PER_REQUEST = 100;
 export const EXPO_MAX_RECEIPTS_PER_REQUEST = 1000;
 const REQUEST_TIMEOUT_MS = 15_000;
 
+export interface ExpoPushClientDeps {
+  accessToken?: null | string;
+  fetch?: typeof fetch;
+}
+
 export interface ExpoPushMessage {
   body: string;
   /** Android: the channel the app creates (`default`). */
@@ -29,14 +34,6 @@ export type ExpoPushReceipt =
 export type ExpoPushTicket =
   | { details?: { error?: string }; message?: string; status: 'error' }
   | { id: string; status: 'ok' };
-
-/** Expo refused the request for a reason that may clear (429, 5xx, no answer): try again later. */
-export class ExpoPushRetryableError extends Error {}
-/** Expo refused the request for good (any other 4xx, or an answer that is not a push response). */
-export interface ExpoPushClientDeps {
-  accessToken?: null | string;
-  fetch?: typeof fetch;
-}
 
 export class ExpoPushClient {
   private readonly accessToken: null | string;
@@ -82,7 +79,7 @@ export class ExpoPushClient {
       throw new ExpoPushRetryableError(`Expo push request failed: ${error instanceof Error ? error.name : 'error'}`);
     }
     if (response.status === 429 || response.status >= 500) throw new ExpoPushRetryableError(`Expo push service answered ${response.status}`);
-    if (!response.ok) throw new ExpoPushRequestError(`Expo push service refused the request (${response.status})`);
+    if (!response.ok) throw new ExpoPushRequestError(`Expo push service refused the request (${response.status})`, await refusalCode(response));
     try {
       return await response.json();
     } catch {
@@ -91,4 +88,28 @@ export class ExpoPushClient {
   }
 }
 
-export class ExpoPushRequestError extends Error {}
+/** Expo refused the request for a reason that may clear (429, 5xx, no answer): try again later. */
+export class ExpoPushRetryableError extends Error {}
+
+/**
+ * Expo refused the request for good (any other 4xx, or an answer that is not a push response).
+ * `code` is Expo's own error code when it gave one (`UNAUTHORIZED` for a missing or rejected
+ * access token), else `http_<status>`, or `invalid_response`.
+ */
+export class ExpoPushRequestError extends Error {
+  constructor(message: string, readonly code = 'invalid_response') {
+    super(message);
+  }
+}
+
+/** The first error code in a refusal (`{ errors: [{ code, message }] }`), else the HTTP status. */
+async function refusalCode(response: Response): Promise<string> {
+  try {
+    const errors = ((await response.json()) as { errors?: unknown }).errors;
+    const code = Array.isArray(errors) ? (errors[0] as undefined | { code?: unknown })?.code : undefined;
+    if (typeof code === 'string' && /^[\w.-]{1,64}$/u.test(code)) return code;
+  } catch {
+    // Not JSON: the status says enough.
+  }
+  return `http_${response.status}`;
+}

@@ -1,6 +1,5 @@
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 
-import { isPushEnabled } from '@config/push';
 import { Appuser } from '@entity/Appuser';
 import { BankSyncAlertChannel, BankSyncAlertDelivery, BankSyncAlertDeliveryStatus } from '@entity/BankSyncAlertDelivery';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
@@ -9,7 +8,6 @@ import { decideBankSyncAlert } from '@service/bank-sync-alerts/bank-sync-alert-p
 
 import type { BankSyncAlertChannelOutcome, BankSyncAlertChannels } from './bank-sync-alert-channel';
 
-/** The channels an alert goes out on: email, and push while push is on here (`PUSH_ENABLED`). */
 export interface SweepBankSyncAlertsInput {
   em: EntityManager;
   /** Queues one send of the delivery; a queue-level singleton per delivery keeps it to one job. */
@@ -17,9 +15,8 @@ export interface SweepBankSyncAlertsInput {
   now: Date;
 }
 
-export function bankSyncAlertChannels(env: Readonly<Record<string, string | undefined>> = process.env): readonly BankSyncAlertChannel[] {
-  return isPushEnabled(env) ? [BankSyncAlertChannel.EMAIL, BankSyncAlertChannel.PUSH] : [BankSyncAlertChannel.EMAIL];
-}
+/** The channels an alert goes out on. Each has its own gate (the person's switch, a provider set up). */
+const BANK_SYNC_ALERT_CHANNELS: readonly BankSyncAlertChannel[] = [BankSyncAlertChannel.EMAIL, BankSyncAlertChannel.PUSH];
 
 /**
  * The daily pass: decide every connection's alert and record one delivery per channel. A delivery
@@ -47,7 +44,7 @@ export async function sweepBankSyncAlerts(input: SweepBankSyncAlertsInput): Prom
     const decision = decideBankSyncAlert(connection, input.now);
     if (!decision) continue;
     alerts += 1;
-    for (const channel of bankSyncAlertChannels()) {
+    for (const channel of BANK_SYNC_ALERT_CHANNELS) {
       await input.em.getConnection().execute(
         `insert into bank_sync_alert_delivery (appuser_key, enable_banking_connection_key, event, episode_key, channel, status, created_at, updated_at)
          values (?, ?, ?, ?, ?, ?, ?, ?)
