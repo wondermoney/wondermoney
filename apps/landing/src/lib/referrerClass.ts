@@ -30,6 +30,8 @@ const AI_ASSISTANT_HOSTS = [
   "gemini.google.com",
   "copilot.microsoft.com",
   "claude.ai",
+  "grok.com",
+  "meta.ai",
 ];
 const SEARCH_HOSTS = [
   "bing.com",
