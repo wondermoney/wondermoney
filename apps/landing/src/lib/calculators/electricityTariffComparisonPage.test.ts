@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { OMIE_PRICES_SOURCE } from "./data/omiePrices"
@@ -192,4 +193,18 @@ describe("electricity tariff comparison page", () => {
 		}
 	})
 
+	it("uses no data or text from tiagofelicia.pt", () => {
+		const root = fileURLToPath(new URL("../../../", import.meta.url))
+		const files = (dir: string): string[] =>
+			readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+				entry.name === "node_modules" || entry.name.startsWith(".") || entry.name === "dist"
+					? []
+					: entry.isDirectory()
+						? files(join(dir, entry.name))
+						: [join(dir, entry.name)],
+			)
+		const ours = files(join(root, "src")).filter((file) => /electricity(Tariff|Suppliers)|ElectricityTariff/.test(file) && !file.endsWith(".test.ts"))
+		expect(ours.length).toBeGreaterThan(4)
+		for (const file of ours) expect(readFileSync(file, "utf8")).not.toMatch(/tiagofelicia/i)
+	})
 })

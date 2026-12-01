@@ -1,9 +1,10 @@
 # AI referral measurement
 
-How to see the traffic that AI answers send to wonder.money, from three sources: Google's own AI
-features (Search Console), clicks from AI assistants (PostHog, and GA4 where it runs), and
-citations in answers that send no click (a sampled tracker). Do each step once to set it up, then
-read the numbers once a month.
+How to see the traffic that AI answers send to wonder.money, from four sources: Google's own AI
+features (Search Console), clicks from AI assistants (PostHog, and GA4 where it runs), citations in
+answers that send no click (a sampled tracker), and Bing's own AI citations (Bing Webmaster
+Tools, which also takes the site's IndexNow pings). Do each step once to set it up, then read the
+numbers once a month.
 
 ## 1. Search Console: AI Overviews and AI Mode
 
@@ -72,3 +73,53 @@ systems, so for AI Overviews and AI Mode, Search Console (step 1) is the source 
 The third-party posts, videos, threads and directories to earn mentions in, and the prompts
 already sampled against them, are in [`geo-offsite-targets.md`](geo-offsite-targets.md). Re-sample
 those prompts after each placement lands.
+
+## 4. Bing Webmaster Tools and IndexNow
+
+Bing's index grounds Copilot and Bing's AI answers, and ChatGPT Search draws on it too, so Bing
+is the second index to keep current after Google's.
+
+**AI Performance report.** In Bing Webmaster Tools, **AI Performance** is Bing's first-party view of
+the site in AI answers: **Total Citations** (how often a page was cited), **Grounding Queries**
+(the phrases the AI searched to find what it cited, each mapped to the pages it cited) and the
+**opportunity** queries where other sites are cited and ours is not (the Topics and Citation Share
+views, in preview in 2026). It covers Copilot and Bing's AI summaries only, not ChatGPT, and has
+no clicks: read it next to step 2's referrals. File the grounding queries for the tool pages with
+the month's numbers and add the new ones to the tracker's prompts (step 3).
+
+**IndexNow.** Retrieval-based answers favour recent pages (industry studies put the freshness
+half-life of what AI answers cite at about a year), while the tool pages' data changes daily to
+monthly. After each production build of the landing site, `apps/landing/scripts/indexnow-submit.mjs`
+compares the new sitemap with the live one and sends the URLs added, removed or with a new
+`lastmod` (the data-snapshot tool pages) to `api.indexnow.org`, which shares them with Bing,
+Yandex, Seznam, Naver and the other IndexNow engines. A failure only logs a warning in the
+Vercel build log: it never fails the deploy. Look for the `IndexNow:` line there. The docs site
+has no IndexNow step yet: its sitemap dates every page with the build time, so there is no change
+to read from it.
+
+**One-time setup (a maintainer, in Bing Webmaster Tools and Vercel).**
+
+1. **Verify both sites.** At [bing.com/webmasters](https://www.bing.com/webmasters), **Import**
+   from Google Search Console verifies `wonder.money` and `docs.wonder.money` with no code; Bing
+   rechecks through that link, so keep the Search Console access granted. Otherwise choose
+   **Add site**, then the **HTML Meta Tag** method, and copy the `content` value of the
+   `msvalidate.01` tag it shows. Set it as `BING_SITE_VERIFICATION` (Production) in the Vercel
+   projects of the landing site and of the docs site, redeploy each, then click **Verify**. The
+   value is not a secret, but it stays in Vercel, out of the repository. With the variable unset
+   no tag is printed.
+2. **Submit the sitemaps** in each site: `https://wonder.money/sitemap-index.xml` and
+   `https://docs.wonder.money/sitemap.xml`.
+3. **Create the IndexNow key.** Any 8 to 128 letters, digits or dashes; a UUID will do:
+   `uuidgen | tr 'A-Z' 'a-z'`. Set it as `INDEXNOW_KEY` (Production) in the landing project in
+   Vercel. The site serves it at `https://wonder.money/indexnow-key.txt`, which is how the
+   engines check that a submission came from us; to replace a key, set a new value, the same way.
+4. **Redeploy the landing site twice.** The first deploy publishes the key and submits nothing,
+   since the live site did not serve it yet (the build log says so); every deploy after it
+   submits. Check that `https://wonder.money/indexnow-key.txt` answers the key, and after the
+   second deploy that the log shows `IndexNow: submitted` or `no URL changed`. Bing Webmaster
+   Tools lists the received URLs under **IndexNow**.
+
+`INDEXNOW_SUBMIT=0` in the build environment switches the step off, and `=1` runs it outside
+production builds. After a local `pnpm build` in `apps/landing`,
+`INDEXNOW_SUBMIT=1 INDEXNOW_KEY=<the key> node scripts/indexnow-submit.mjs --dry-run` lists what
+the step would submit and posts nothing.

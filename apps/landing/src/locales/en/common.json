@@ -2887,6 +2887,7 @@
         "conditionIncome": "Income up to the 8th IRS bracket: {{maxIncome}} a year in 2026 (it was 83,696 euros in 2025).",
         "conditionDate": "Only loan contracts signed by 31 December 2026 qualify (art. 5(4) of Portaria n.º 236-A/2024/1), and the guarantee covers up to {{percent}}% of the transaction value for at most 10 years.",
         "sourceGovernment": "Portuguese Government: Garantia Pública",
+        "sourceLiteracia": "Literacia Financeira: Crédito habitação jovem",
         "sourcePortaria": "Portaria n.º 236-A/2024/1, art. 5(4), consolidated version in the Diário da República: contracts signed by 31 December 2026",
         "review": "Conditions last reviewed on {{date}}. The 2026 income limit is the upper limit of the 8th IRS bracket in article 68 of the IRS Code, updated by 3.51% by Lei 73-A/2025 (State Budget 2026). Banks decide on each application.",
         "assumptionsTitle": "Assumptions and limits",

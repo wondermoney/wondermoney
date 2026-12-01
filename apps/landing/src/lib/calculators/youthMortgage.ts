@@ -13,7 +13,7 @@ export const YOUTH_GUARANTEE = {
   reviewedOn: "2026-11-19",
   minAge: 18,
   maxAge: 35,
-  /** Maximum price of the home, in euros (portugal.gov.pt, Portaria n.º 236-A/2024/1). */
+  /** Maximum price of the home, in euros (portugal.gov.pt, Literacia Financeira). */
   maxPrice: 450_000,
   /**
    * Upper limit of the 8th IRS bracket in euros a year: article 68 of the IRS Code for 2026,
@@ -31,6 +31,7 @@ export const YOUTH_GUARANTEE = {
   lastContractDate: "2026-12-31",
   sources: {
     government: "https://portugal.gov.pt/gc24/comunicacao/noticias/garantia-publica-o-que-e-e-como-funciona",
+    literacia: "https://www.literaciafinanceira.pt/artigos/credito-habitacao-jovem",
     portaria: "https://diariodarepublica.pt/dr/legislacao-consolidada/portaria/2024-915235693",
   },
 } as const;

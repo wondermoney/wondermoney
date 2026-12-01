@@ -209,8 +209,9 @@ describe("the formula data", () => {
     for (const f of INDEXED_FORMULAS) {
       expect(f.sources.length).toBeGreaterThan(0);
       for (const source of f.sources) {
-        expect(() => new URL(source.url)).not.toThrow();
+        const host = new URL(source.url).hostname;
         expect(source.url.startsWith("https://")).toBe(true);
+        expect(host).not.toMatch(/tiagofelicia/);
         expect(source.readOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(source.quote.length).toBeGreaterThan(40);
       }

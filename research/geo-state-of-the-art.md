@@ -94,6 +94,9 @@ Vercel's follow-up billion-request study doubles down: server-render critical co
 
 ---
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+Sources: [OpenAI crawlers overview](https://developers.openai.com/api/docs/bots), [OpenAI Publishers FAQ](https://help.openai.com/en/articles/12627856) (redirected to an unrelated article on 2026-12-01), [OpenAI cloud-browser access](https://developers.openai.com/commerce/agent-access), [Anthropic hosted browsers](https://support.claude.com/en/articles/18234133), [Anthropic crawler help article](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Google: Google-Extended](https://developers.google.com/crawling/docs/google-extended), [Google: AI features and your website](https://developers.google.com/search/docs/appearance/ai-features), [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers), [Meta web crawlers](https://developers.facebook.com/documentation/sharing/webmasters/web-crawlers).
 ## 3. Technical foundations
 
 ### 3.1 What Google officially says (a)

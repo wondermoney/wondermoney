@@ -82,6 +82,11 @@ The English "Mint alternative europe" results are r/eupersonalfinance
 [`106lb5f`](https://www.reddit.com/r/eupersonalfinance/comments/106lb5f/mint_alternative_in_europe/)
 at #1, then eight vendor blogs, so the reachable target there is the Reddit thread (§4).
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| comparaja.pt …/apps-financas-pessoais | Comparison-site authority, titled 2026; #2 on 3 queries; AI | Two | Top 10 #2 |
+| catpoupanca.pt/apps-financas-pessoais | PT blog, 2026, has an Excel section; #5; AI | Two | Top 10 #4 |
+| financialoptions.pt …/apps-ferramentas-controlar-despesas | Fresh (July 2026), with a table on PT bank sync; AI | Two | Top 10 #5 |
 ## 3. YouTube
 
 Subscriber counts are YouTube's own, read on 2026-12-01. AI Mode pulls YouTube videos into
@@ -102,6 +107,11 @@ these answers: A1 cites one, in English (`ZtsYHwFA68s`).
 | [@DigibaseMediaofficial](https://www.youtube.com/@DigibaseMediaofficial) | EN, 27.9k | "Actual Budget vs Firefly III (2026)": the top search result | Two: pitch a "vs Actual Budget" review. Ask up front whether reviews are paid; if so, decline or disclose. |
 | [@TravelingwithKristin](https://www.youtube.com/@TravelingwithKristin), [@ExpatsEverywhere](https://www.youtube.com/@ExpatsEverywhere) | EN expat, 311k / 100k | Cost of living, not apps | One for app reviews; possible later for the net-salary and IRS tools |
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| [@GoncaloMalheiro_](https://www.youtube.com/@GoncaloMalheiro_) | PT, 32.5k | Yes: "As Melhores Aplicações de Finanças Para Portugueses em 2026" | Two: top 10 #6 |
+| [@LuisPintoTekTest](https://www.youtube.com/@LuisPintoTekTest) | PT, 51k | Tech, AI-app roundups, Synology | Two: top 10 #9 |
+| [@PedroAnderssonDicasDePoupanca](https://www.youtube.com/@PedroAnderssonDicasDePoupanca) | PT, 90.6k | Electricity and mortgage how-tos, not apps | Two: data pitch, top 10 #10 |
 ## 4. Reddit
 
 Thread IDs come from Google.pt titles. Reddit couldn't be opened directly, so check that a thread
@@ -124,6 +134,10 @@ Reddit's share of AI citations swings between platforms and quarters (research �
 ChatGPT and Perplexity in late 2025, while AI Mode still cites it). Treat Reddit as Google-plus-AI-Mode
 exposure, not a ChatGPT lever.
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| r/literaciafinanceira [`18sqd06`](https://www.reddit.com/r/literaciafinanceira/comments/18sqd06/recomendam_alguma_app_para_apontar_gastos/) "Recomendam alguma app para apontar gastos?" | #1 on 3 PT queries; A1 | Top 10 #1 |
+| r/selfhosted [`1pj81nl`](https://www.reddit.com/r/selfhosted/comments/1pj81nl/what_is_the_best_open_source_selfhosted_money/) | #1 for "self-hosted budgeting app"; A4's set | Top 10 #8 |
 ## 5. WonderMoney's own data as the pitch
 
 Ahrefs found that free tools are the page type AI search sends traffic to most (36% of its own AI
@@ -138,6 +152,12 @@ are in `apps/landing/AGENTS.md`.
 | r/literaciafinanceira, the community deposit-table regulars ("JRJordao" table) | The term-deposit comparison | Offer the dataset to the table's maintainer as a cross-check, not a replacement; a link from the community table is the mention |
 | Investing channels (Ser Riquinho, Sérgio Rodrigues) and rankia.pt and lucrar.pt savings and broker posts | The [broker-fee comparison](https://wonder.money/pt/tools/comparador-de-corretoras) (each broker's own price list, quarterly) and the [PPR comparison](https://wonder.money/pt/tools/comparador-ppr) (CMVM list, monthly) | Pitch "every PPR's TEC and returns in one table" for their next PPR video or post |
 
+
+<!-- merged from the earlier draft: unique rows/notes -->
+are in `apps/landing/AGENTS.md`. Don't use or cite tiagofelicia.pt data, which is reserved; it
+ranks #3 and #6 for "preço eletricidade OMIE hoje", so it's the incumbent to beat, not a target.
+| literaciafinanceira.pt deposit and savings rankings (#1 and #2) | The [term-deposit comparison](https://wonder.money/pt/tools/comparador-depositos-a-prazo) (49 offers, compiled by hand from the banks' offers, as of 2026-11-19), the [deposit-rate index](https://wonder.money/pt/tools/indice-taxas-depositos-a-prazo) (ECB, monthly, automated) and [remunerated accounts](https://wonder.money/pt/tools/contas-remuneradas) | Email: "a source to add next to Economia e Finanças and Fórum do Investidor", with the refresh cadence and methodology link |
+| r/literaciafinanceira, the deposit-table regulars (the "JRJordao" table that literaciafinanceira.pt links) | The term-deposit comparison | Offer the dataset to the table's maintainer as a cross-check, not a replacement; a link from the community table is the mention |
 ## 6. Directories (issue #935, track 2)
 
 Do these all at once, with one entity description: the same name, the one-line pitch above,
@@ -151,3 +171,6 @@ AGPL-3.0, and `https://wonder.money` as the canonical link.
 | selfh.st apps directory | Not listed | Priority #6 |
 | Product Hunt | Not listed | Launch once the iOS and Android apps are public, at the same time as the r/portugal post |
 | Wikidata | No item | Wait until at least two independent articles exist (notability) |
+
+<!-- merged from the earlier draft: unique rows/notes -->
+| selfh.st apps directory | Not listed | Top 10 #7 |

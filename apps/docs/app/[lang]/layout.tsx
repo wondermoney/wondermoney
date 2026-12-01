@@ -13,6 +13,10 @@ const inter = Inter({
   subsets: ['latin'],
 });
 
+// Bing Webmaster Tools' site-verification code, from the build's environment (Vercel, the docs
+// project; docs/ai-referral-measurement.md at the repository root). Without it the tag is left out.
+const bingSiteVerification = process.env.BING_SITE_VERIFICATION?.trim();
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: siteName,
@@ -33,6 +37,7 @@ export const metadata: Metadata = {
     title: siteName,
     description: siteDescription,
   },
+  ...(bingSiteVerification ? { verification: { other: { 'msvalidate.01': bingSiteVerification } } } : {}),
 };
 
 export function generateStaticParams() {
