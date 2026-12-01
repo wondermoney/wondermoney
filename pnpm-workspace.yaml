@@ -17,6 +17,13 @@ allowBuilds:
   vue-demi: false
 
 overrides:
+  # @peculiar/x509 3 (the API's enable-banking cert generator) and @simplewebauthn/server's
+  # @peculiar/x509 1 both decorate classes in their own @peculiar/asn1-schema copy; under the
+  # hoisted layout a 2.x copy at the root splits the 3.x family across registries and cert
+  # generation dies with "Cannot get schema for 'AlgorithmIdentifier' target". One 3.1.0 copy
+  # shared by both is what 2.x-era consumers pass against (same decorator/serializer API).
+  '@peculiar/asn1-schema': 3.1.0
+  '@peculiar/utils': ^4.1.0
   axios: '^1.18.0'
   fast-xml-parser: '^5.8.0'
   ip-address: '^10.7.4'
