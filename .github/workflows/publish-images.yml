@@ -5,10 +5,19 @@ name: Publish self-hosting images
 # everything from source; the all-in-one image for Unraid (deploy/aio) is assembled from them
 # afterwards. A release tag also publishes the chart, as an OCI artifact at
 # oci://ghcr.io/wondermoney/charts/wondermoney.
+#
+# Each platform builds on a runner of its own architecture, and the publish job joins the two
+# into one multi-platform image under the tags. Under QEMU the arm64 web build took 15 to 20
+# minutes to compile instead of 2, and now and then exited without an error partway through.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build every image for every platform, but push nothing and publish no tags
+        type: boolean
+        default: false
 
 # Each job asks for what it needs.
 permissions: {}
@@ -17,18 +26,33 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The tags of every image, for docker/metadata-action. A run from a branch (workflow_dispatch)
+  # tags only sha-<commit>; a release tag adds its version, major.minor and latest.
+  IMAGE_TAGS: |
+    type=semver,pattern={{version}}
+    type=semver,pattern={{major}}.{{minor}}
+    type=sha
+    type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+
 jobs:
-  publish:
+  # One image for one platform, pushed by digest only: no tag points at it until the publish job
+  # has both platforms of that image.
+  build:
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
     # Publishes only from the main repository, never from a fork. Until the move to the public
     # repository, the private one may publish too: its DEPLOY_REPO variable names it. Delete
     # that variable at the cutover.
     if: github.repository == 'wondermoney/wondermoney' || github.repository == vars.DEPLOY_REPO
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
     strategy:
       matrix:
+        image: [wondermoney-api, wondermoney-worker, wondermoney-web]
+        arch: [amd64, arm64]
         include:
           - image: wondermoney-api
             dockerfile: apps/api/Dockerfile
@@ -39,9 +63,82 @@ jobs:
           - image: wondermoney-web
             dockerfile: apps/web/Dockerfile
             target: runner
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The same tags as the publish job, for the version and the labels it derives from them.
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: ${{ env.IMAGE_TAGS }}
+      # The DB-IP country database's cache key (apps/api/Dockerfile, `geoip` stage): a new month
+      # downloads its new file even where every other layer comes from the cache.
+      - id: dbip-month
+        name: This month, for the country database layer
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: |
+            GIT_COMMIT_SHA=${{ github.sha }}
+            WM_VERSION=${{ steps.meta.outputs.version }}
+            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image }},push-by-digest=true,name-canonical=true,push=${{ inputs.dry-run != true }}
+          # One cache per platform: two jobs writing one scope would each replace the other's.
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+      - name: Keep the digest for the publish job
+        if: inputs.dry-run != true
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" == sha256:* ]] || { echo "::error::No digest from the build: '$DIGEST'"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - if: inputs.dry-run != true
+        uses: actions/upload-artifact@v7
+        with:
+          name: digests-${{ matrix.image }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Each image's two platform builds, joined into one multi-platform image under its tags. It
+  # runs only once every build has succeeded, so a release never tags half its images.
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: build
+    if: inputs.dry-run != true && (github.repository == 'wondermoney/wondermoney' || github.repository == vars.DEPLOY_REPO)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        image: [wondermoney-api, wondermoney-worker, wondermoney-web]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digests-${{ matrix.image }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -52,31 +149,33 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-      # The DB-IP country database's cache key (apps/api/Dockerfile, `geoip` stage): a new month
-      # downloads its new file even where every other layer comes from the cache.
-      - id: dbip-month
-        name: This month, for the country database layer
-        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: ${{ matrix.dockerfile }}
-          target: ${{ matrix.target }}
-          platforms: linux/amd64,linux/arm64
-          push: true
-          build-args: |
-            GIT_COMMIT_SHA=${{ github.sha }}
-            WM_VERSION=${{ steps.meta.outputs.version }}
-            DBIP_CACHE_MONTH=${{ steps.dbip-month.outputs.month }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          tags: ${{ env.IMAGE_TAGS }}
+      - name: Tag the multi-platform image
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          digests=(*)
+          [ "${#digests[@]}" -eq 2 ] || { echo "::error::Expected 2 platform digests, found ${#digests[@]}"; exit 1; }
+          sources=()
+          for digest in "${digests[@]}"; do sources+=("$IMAGE@sha256:$digest"); done
+          tags=()
+          while IFS= read -r tag; do
+            if [ -n "$tag" ]; then tags+=(--tag "$tag"); fi
+          done <<<"$TAGS"
+          [ "${#tags[@]}" -gt 0 ] || { echo "::error::No tags for $IMAGE"; exit 1; }
+          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
+          # Every tag now names both platforms; the aio job pulls the sha tag for each of them.
+          first=$(grep -m1 . <<<"$TAGS")
+          docker buildx imagetools inspect "$first"
+          platforms=$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$first" |
+            jq -r '.manifests[].platform | "\(.os)/\(.architecture)"')
+          for platform in linux/amd64 linux/arm64; do
+            grep -qx "$platform" <<<"$platforms" || { echo "::error::$first has no $platform image"; exit 1; }
+          done
 
   # The all-in-one image for Unraid and other NAS app stores (deploy/aio, deploy/unraid). It is
   # assembled from the three images above, by the commit's sha tag every run publishes, so it
@@ -102,11 +201,7 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/wondermoney-aio
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=sha
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ env.IMAGE_TAGS }}
       - id: source
         name: The sha tag the publish job gave this commit's images
         run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"

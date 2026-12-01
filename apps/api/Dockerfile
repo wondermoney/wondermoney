@@ -41,8 +41,9 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store,sharing=lock
   pnpm --filter @wondermoney/api deploy --prod --ignore-scripts /out
 
 # The compile. Its output is plain JavaScript, so it runs on the build machine's platform: a
-# multi-platform build (publish-images.yml) compiles once, natively, instead of once per
-# platform under emulation. The deploy workflows build for the runner's own platform anyway.
+# multi-platform build from one machine compiles once, natively, instead of once per platform
+# under emulation. publish-images.yml and the deploy workflows build each platform on a runner of
+# its own anyway.
 #
 # Under `nodeLinker: hoisted` this filtered install still installs every workspace project's
 # dependencies, several gigabytes. The deploy workflows keep it out of their layer cache
