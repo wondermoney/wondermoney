@@ -1,3 +1,6 @@
+import type { DecimalSeparator } from '../decimal';
+
+import { fileDecimalSeparator, parseImportAmount } from './amount';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -416,6 +419,8 @@ interface StatementGroup {
 
 function buildResult(statements: OfxStatement[], warnings: ImportWarning[]): ImportParseResult {
   const groups = groupStatements(statements.filter((statement) => !statement.investment));
+  // OFX writes a decimal point; a file whose amounts state a comma (a bank that breaks the spec) is read with it.
+  const decimal = fileDecimalSeparator(groups.flatMap((group) => group.transactions.map((transaction) => transaction.amount ?? '')), '.');
   const multiple = groups.length > 1;
   const rows: ParsedImportRow[] = [];
   const sourceAccounts: ImportSourceAccount[] = [];
@@ -426,7 +431,7 @@ function buildResult(statements: OfxStatement[], warnings: ImportWarning[]): Imp
       if (fitId) fitIds.set(fitId, (fitIds.get(fitId) ?? 0) + 1);
     }
     const occurrences = new Map<string, number>();
-    const groupRows = group.transactions.map((transaction) => rowFor(transaction, { currency: group.currency, fitIds, label: multiple ? group.label : undefined, occurrences }));
+    const groupRows = group.transactions.map((transaction) => rowFor(transaction, { currency: group.currency, decimal, fitIds, label: multiple ? group.label : undefined, occurrences }));
     rows.push(...groupRows);
     if (multiple) sourceAccounts.push({ ...(group.currency ? { currency: group.currency } : {}), label: group.label, rowCount: groupRows.length });
   }
@@ -458,6 +463,7 @@ function groupStatements(statements: OfxStatement[]): StatementGroup[] {
 
 interface RowContext {
   currency?: string;
+  decimal: DecimalSeparator | undefined;
   fitIds: Map<string, number>;
   label?: string;
   occurrences: Map<string, number>;
@@ -473,7 +479,7 @@ function rowFor(transaction: OfxTransaction, context: RowContext): ParsedImportR
     type: transaction.type ?? '',
   };
   const date = parseOfxDate(transaction.datePosted ?? '');
-  const amount = parseOfxAmount(transaction.amount ?? '');
+  const amount = parseImportAmount(transaction.amount ?? '', context.decimal);
   if (!date) return { error: 'Unreadable date', raw, sourceRow: transaction.line };
   if (amount === undefined) return { error: 'Unreadable amount', raw, sourceRow: transaction.line };
 
@@ -518,17 +524,6 @@ function parseOfxDate(value: string): Date | undefined {
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return undefined;
   return date;
-}
-
-/** OFX writes a decimal point; a comma decimal separator is tolerated for banks that break the spec. */
-function parseOfxAmount(value: string): number | undefined {
-  let text = value.trim().replace(/\s+/g, '');
-  if (text === '') return undefined;
-  text = text.includes(',') && !text.includes('.') ? text.replace(',', '.') : text.replace(/,/g, '');
-  const amount = Number(text);
-  if (!Number.isFinite(amount)) return undefined;
-  const rounded = Math.round(amount * 100) / 100;
-  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 function normalizeCurrency(value: string | undefined): string | undefined {

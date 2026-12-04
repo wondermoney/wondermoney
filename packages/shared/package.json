@@ -42,7 +42,7 @@
     "test:ui": "vitest --ui",
     "build:lib": "tsup index.ts --format cjs,esm && tsc -p tsconfig.build.json",
     "type-check": "tsc --noEmit",
-    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source lib/amount-expression/index.ts"
+    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source lib/amount-expression/index.ts,lib/import/amount.ts,lib/import/register-csv.ts"
   },
   "dependencies": {
     "big.js": "^7.0.1",

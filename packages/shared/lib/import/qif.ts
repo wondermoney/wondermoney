@@ -1,3 +1,6 @@
+import type { DecimalSeparator } from '../decimal';
+
+import { fileDecimalSeparator, parseImportAmount } from './amount';
 import { type DateOrder, parseOrderedDate, resolveDateOrder } from './date-order';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
 
@@ -275,12 +278,17 @@ function buildResult(groups: QifGroup[], warnings: ImportWarning[], options: Qif
   const { order, warning } = resolveDateOrder(dates, options.dateOrder);
   if (warning) warnings.push(warning);
 
+  // QIF names no decimal separator: only the file's unambiguous amounts can, and an amount nothing settles is refused.
+  const decimal = fileDecimalSeparator(
+    groups.flatMap((group) => group.records.flatMap((record) => [record.amount ?? record.amountAlt ?? '', ...record.splits.map((split) => split.amount ?? '')])),
+    undefined
+  );
   const multiple = groups.length > 1;
   const rows: ParsedImportRow[] = [];
   const sourceAccounts: ImportSourceAccount[] = [];
   for (const group of groups) {
     const occurrences = new Map<string, number>();
-    const groupRows = group.records.map((record) => rowFor(record, { label: multiple ? group.label : undefined, occurrences, order }));
+    const groupRows = group.records.map((record) => rowFor(record, { decimal, label: multiple ? group.label : undefined, occurrences, order }));
     rows.push(...groupRows);
     if (multiple) sourceAccounts.push({ label: group.label, rowCount: groupRows.length });
   }
@@ -288,6 +296,7 @@ function buildResult(groups: QifGroup[], warnings: ImportWarning[], options: Qif
 }
 
 interface RowContext {
+  decimal: DecimalSeparator | undefined;
   label?: string;
   occurrences: Map<string, number>;
   order: QifDateOrder;
@@ -304,14 +313,14 @@ function rowFor(record: QifRecord, context: RowContext): ParsedImportRow {
     splits: record.splits.map((split) => ({ amount: split.amount ?? '', category: split.category ?? '', memo: split.memo ?? '' })),
   };
   const date = record.date === undefined ? undefined : parseOrderedDate(record.date, context.order);
-  const amount = parseQifAmount(record.amount ?? record.amountAlt ?? '');
+  const amount = parseImportAmount(record.amount ?? record.amountAlt ?? '', context.decimal);
   if (!date) return { error: 'Unreadable date', raw, sourceRow: record.line };
   if (amount === undefined) return { error: 'Unreadable amount', raw, sourceRow: record.line };
 
   const merchant = clean(record.payee, 255);
   const category = categoryOf(record.category);
   const transferAccount = transferAccountOf(record.category);
-  const splitNote = splitNoteOf(record.splits);
+  const splitNote = splitNoteOf(record.splits, context.decimal);
   const description = truncate(
     [clean(record.memo, 500) ?? merchant ?? category ?? (amount < 0 ? 'Payment' : 'Deposit'), splitNote].filter((part): part is string => part !== undefined).join(' — '),
     500,
@@ -339,10 +348,10 @@ function rowFor(record: QifRecord, context: RowContext): ParsedImportRow {
 }
 
 /** The split lines as one note for the description; the record's own total is the amount. */
-function splitNoteOf(splits: QifSplit[]): string | undefined {
+function splitNoteOf(splits: QifSplit[], decimal: DecimalSeparator | undefined): string | undefined {
   const parts: string[] = [];
   for (const split of splits) {
-    const amount = parseQifAmount(split.amount ?? '');
+    const amount = parseImportAmount(split.amount ?? '', decimal);
     if (amount === undefined) continue;
     parts.push(`${clean(split.category, 120) ?? clean(split.memo, 120) ?? 'Split'} ${amount.toFixed(2)}`);
   }
@@ -375,24 +384,3 @@ function truncate(value: string, maxLength: number): string {
 // Amounts
 // ---------------------------------------------------------------------------------------------
 
-/** QIF writes a decimal point; a comma decimal separator is tolerated for exports that break the spec. */
-function parseQifAmount(value: string): number | undefined {
-  let text = value.trim().replace(/\s+/g, '').replace(/[^\d,.\-+]/g, '');
-  if (text === '' || text === '-' || text === '+' || text === '.' || text === ',') return undefined;
-  const comma = text.lastIndexOf(',');
-  const dot = text.lastIndexOf('.');
-  if (comma >= 0 && dot >= 0) {
-    text = comma > dot ? text.replace(/\./g, '').replace(/,/g, '.') : text.replace(/,/g, '');
-  } else if (comma >= 0) {
-    const parts = text.split(',');
-    const fraction = parts[1] ?? '';
-    text = parts.length === 2 && fraction.length > 0 && fraction.length <= 2 ? text.replace(',', '.') : text.replace(/,/g, '');
-  } else if (dot >= 0) {
-    const parts = text.split('.');
-    if (parts.length > 2) text = parts.join('');
-  }
-  const amount = Number(text);
-  if (!Number.isFinite(amount)) return undefined;
-  const rounded = Math.round(amount * 100) / 100;
-  return Object.is(rounded, -0) ? 0 : rounded;
-}

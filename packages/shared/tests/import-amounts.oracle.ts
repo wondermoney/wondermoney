@@ -1,0 +1,393 @@
+/**
+ * This oracle owns the amount an imported row gets from the text a bank or budgeting file
+ * wrote: `row.normalized.amount` from the OFX, CAMT.053, QIF and Actual import adapters'
+ * `parse`, or the row's refusal. It owns the functions that read those amounts.
+ *
+ * ```ts
+ * ofxImportAdapter.parse(file)     // <TRNAMT>-1.250,00 in a file whose amounts use a comma for decimals → -1250
+ * camt053ImportAdapter.parse(file) // <Amt Ccy="KWD">12.345</Amt> with <CdtDbtInd>DBIT                → -12.345
+ * qifImportAdapter.parse(file)     // T1.000, and nothing in the file says which mark is decimal          → refused
+ * actualImportAdapter.parse(file)  // -0.123456                                                          → -0.1235
+ * ```
+ *
+ * `1.250,00` is twelve hundred and fifty in every convention, and `1.000` is one or one
+ * thousand depending on the file. A reader that settles each amount on its own gets the
+ * first right and the second wrong a thousand times over; a reader that drops the comma it
+ * does not expect turns `1.250,00` into 1.25.
+ *
+ * Two parts decide every amount. The file's decimal mark is the one its unambiguous amounts
+ * state; an amount states it when it has both marks (the last one is decimal), repeats one
+ * (that one groups thousands), or has one that is not followed by exactly three digits after
+ * one to three leading digits (that one is decimal). The written value is then the amount
+ * read with that mark, the other mark grouping thousands, with the file's sign.
+ *
+ * The laws:
+ *
+ * - Amount as written. For every OFX, CAMT.053, QIF and Actual file and every amount it
+ *   writes in one consistent convention (a dot or comma for decimals, optionally the other
+ *   mark grouping thousands, a minus sign or CAMT's CdtDbtInd), the imported amount is the
+ *   exact decimal written, with that sign, rounded only past four decimals, once, half away
+ *   from zero. `@wondermoney/shared/decimal`: "1.234,56" and "1,234.56" are 1234.56 in every
+ *   locale. Decision by nip10 (GitHub nip10), 2026-12-04: an imported amount keeps the
+ *   decimals the file states, up to the four the money columns store.
+ * - Separator decided once per file, never guessed. For every file, the decimal mark is the
+ *   one its unambiguous amounts state; when none states one, OFX and CAMT.053 use the dot
+ *   their specifications define, Actual the dot its reader documents, and a QIF amount that
+ *   could be read either way (`1.000`, `1,234`) is refused as an unreadable amount. The decimal
+ *   module: "Only '1,234' / '1.234' … is ambiguous … Without either, it is rejected." Decision
+ *   by nip10 (GitHub nip10), 2026-12-04: importers read amounts with those rules, deciding
+ *   the separator once per file.
+ *
+ * The model reads each generated amount text with the file's decided mark into an exact
+ * decimal and rounds it with integers, never floats; it never calls production. Histories
+ * are whole files in one of the four formats, in one convention, with one to eight amounts
+ * that vary in size, grouping, decimals (none to six) and sign. Constructed histories reach a
+ * European OFX file, a three-decimal CAMT.053 amount, a QIF file of whole thousands with
+ * nothing deciding, an ambiguous amount the rest of the file settles, and an amount past four
+ * decimals. The driver records each row's amount (with -0 read as 0) or its refusal, in file
+ * order.
+ *
+ * Limits. Files are consistent: a file whose amounts state different marks is not generated.
+ * CAMT.053 entries carry no transaction details here, so the rule that details add up to
+ * their entry is not judged. The YNAB and generic CSV importers, and every other field of a
+ * row, are outside this oracle.
+ */
+
+import fc from 'fast-check';
+import { differs, oracleProperty, pass } from '@tanstack/oracles';
+
+import { actualImportAdapter } from '../lib/import/actual';
+import { camt053ImportAdapter } from '../lib/import/camt053';
+import { ofxImportAdapter } from '../lib/import/ofx';
+import { qifImportAdapter } from '../lib/import/qif';
+
+type Format = 'ofx' | 'camt053' | 'qif' | 'actual';
+type Amount = { int: number; frac: string; negative: boolean; grouped: boolean };
+type FileHistory = { format: Format; comma: boolean; amounts: Amount[] };
+type FilePlan = FileHistory & { texts: string[] };
+type Expected = Array<number | 'refused'>;
+
+const DIGIT = fc.constantFrom('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+
+const amountArb: fc.Arbitrary<Amount> = fc.record({
+  int: fc.oneof(fc.integer({ min: 1, max: 999 }), fc.integer({ min: 1, max: 999_999_999 })),
+  frac: fc.oneof(fc.string({ unit: DIGIT, maxLength: 3 }), fc.string({ unit: DIGIT, minLength: 4, maxLength: 6 })),
+  negative: fc.boolean(),
+  grouped: fc.boolean(),
+});
+
+const fileArb: fc.Arbitrary<FileHistory> = fc.record({
+  format: fc.constantFrom<Format>('ofx', 'camt053', 'qif', 'actual'),
+  comma: fc.boolean(),
+  amounts: fc.array(amountArb, { minLength: 1, maxLength: 8 }),
+});
+
+// ---------------------------------------------------------------------------------------
+// Writing the file.
+// ---------------------------------------------------------------------------------------
+
+const marks = (comma: boolean) => (comma ? { decimal: ',', group: '.' } : { decimal: '.', group: ',' });
+
+/** The magnitude as the file writes it, in its convention. */
+function magnitudeText(a: Amount, comma: boolean): string {
+  const { decimal, group } = marks(comma);
+  const int = a.grouped ? String(a.int).replace(/\B(?=(\d{3})+(?!\d))/g, group) : String(a.int);
+  return a.frac ? `${int}${decimal}${a.frac}` : int;
+}
+
+const day = (i: number) => String(i + 1).padStart(2, '0');
+
+function fileBytes(plan: FilePlan): Uint8Array {
+  const signed = (i: number) => `${plan.amounts[i]!.negative ? '-' : ''}${plan.texts[i]}`;
+  let text: string;
+  switch (plan.format) {
+    case 'ofx':
+      text = `OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\n\n<OFX>\n<BANKMSGSRSV1>\n<STMTTRNRS>\n<STMTRS>\n<CURDEF>EUR\n<BANKACCTFROM>\n<BANKID>1\n<ACCTID>2\n<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n<BANKTRANLIST>\n${plan.texts
+        .map((_, i) => `<STMTTRN>\n<TRNTYPE>OTHER\n<DTPOSTED>202603${day(i)}\n<TRNAMT>${signed(i)}\n<FITID>F${i}\n<NAME>SHOP ${i}\n</STMTTRN>`)
+        .join('\n')}\n</BANKTRANLIST>\n</STMTRS>\n</STMTTRNRS>\n</BANKMSGSRSV1>\n</OFX>\n`;
+      break;
+    case 'camt053':
+      text = `<?xml version="1.0" encoding="UTF-8"?><Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><GrpHdr><MsgId>M</MsgId><CreDtTm>2026-04-01T05:30:00+02:00</CreDtTm></GrpHdr><Stmt><Id>S</Id><Acct><Id><IBAN>DE89370400440532013000</IBAN></Id><Ccy>EUR</Ccy></Acct>${plan.texts
+        .map(
+          (t, i) =>
+            `<Ntry><NtryRef>E${i}</NtryRef><Amt Ccy="EUR">${t}</Amt><CdtDbtInd>${plan.amounts[i]!.negative ? 'DBIT' : 'CRDT'}</CdtDbtInd><Sts><Cd>BOOK</Cd></Sts><BookgDt><Dt>2026-03-${day(i)}</Dt></BookgDt><AcctSvcrRef>R${i}</AcctSvcrRef></Ntry>`
+        )
+        .join('')}</Stmt></BkToCstmrStmt></Document>`;
+      break;
+    case 'qif':
+      text = `!Type:Bank\n${plan.texts.map((_, i) => `D2026-03-${day(i)}\nT${signed(i)}\nPSHOP ${i}\n^`).join('\n')}\n`;
+      break;
+    case 'actual':
+      // Quoted, so a comma decimal stays inside its cell.
+      text = `Account,Date,Payee,Notes,Category,Amount,Split_Amount,Cleared\n${plan.texts
+        .map((_, i) => `Checking,2026-03-${day(i)},Shop ${i},,,"${signed(i)}",0,Cleared`)
+        .join('\n')}\n`;
+      break;
+  }
+  return new TextEncoder().encode(text);
+}
+
+// ---------------------------------------------------------------------------------------
+// The model: the file's decided mark, then each amount read exactly.
+// ---------------------------------------------------------------------------------------
+
+type Reading = 'states nothing' | 'ambiguous' | { states: '.' | ',' };
+
+/** What one magnitude says about the decimal mark on its own, by the decimal module's rules. */
+function readingOf(text: string): Reading {
+  const dots = text.split('.').length - 1;
+  const commas = text.split(',').length - 1;
+  if (dots === 0 && commas === 0) return 'states nothing';
+  if (dots > 0 && commas > 0) return { states: text.lastIndexOf('.') > text.lastIndexOf(',') ? '.' : ',' };
+  const mark = dots > 0 ? '.' : ',';
+  if (dots + commas > 1) return { states: mark === '.' ? ',' : '.' };
+  return /^[1-9]\d{0,2}[.,]\d{3}$/.test(text) ? 'ambiguous' : { states: mark };
+}
+
+/** The mark the file's unambiguous amounts state, else the format's default (none for QIF). */
+function decidedMark(plan: FilePlan): '.' | ',' | undefined {
+  for (const text of plan.texts) {
+    const reading = readingOf(text);
+    if (typeof reading === 'object') return reading.states;
+  }
+  return plan.format === 'qif' ? undefined : '.';
+}
+
+/** The amount read with `mark` as the decimal, rounded once to four decimals, half away from zero. */
+function exactAmount(text: string, mark: '.' | ',', negative: boolean): number {
+  const group = mark === '.' ? ',' : '.';
+  const [int, frac = ''] = text.split(group).join('').split(mark);
+  let scaled = BigInt(`${int}${frac.slice(0, 4).padEnd(4, '0')}`);
+  if (frac.length > 4 && frac[4]! >= '5') scaled += BigInt(1); // half or more of the fifth decimal: away from zero
+  if (scaled === BigInt(0)) return 0;
+  const ten4 = BigInt(10_000);
+  return Number(`${negative ? '-' : ''}${scaled / ten4}.${String(scaled % ten4).padStart(4, '0')}`);
+}
+
+function expectedAmounts(plan: FilePlan): Expected {
+  const mark = decidedMark(plan);
+  return plan.texts.map((text, i) => {
+    if (mark === undefined && readingOf(text) === 'ambiguous') return 'refused';
+    return exactAmount(text, mark ?? '.', plan.amounts[i]!.negative);
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+// The driver.
+// ---------------------------------------------------------------------------------------
+
+const ADAPTERS = {
+  ofx: ofxImportAdapter,
+  camt053: camt053ImportAdapter,
+  qif: qifImportAdapter,
+  actual: actualImportAdapter,
+} as const;
+
+// ---------------------------------------------------------------------------------------
+// One property per law, over the same files.
+// ---------------------------------------------------------------------------------------
+
+const AS_WRITTEN = 'amount as written';
+const SEPARATOR = 'separator decided once per file';
+
+const base = (g: FileHistory) => g.amounts[0]!.int;
+const amount = (int: number, frac: string, negative: boolean, grouped: boolean): Amount => ({ int, frac, negative, grouped });
+
+const constructed = [
+  {
+    name: 'plain two-decimal amounts',
+    enters: ['two decimals'],
+    build: (g: FileHistory): FileHistory => ({
+      format: 'ofx',
+      comma: false,
+      amounts: [amount(1000 + (base(g) % 9000), '50', true, false), amount(1 + (base(g) % 999), '05', false, false)],
+    }),
+  },
+  {
+    name: 'European OFX',
+    enters: ['comma decimals', 'grouped thousands', 'ofx'],
+    build: (g: FileHistory): FileHistory => ({
+      format: 'ofx',
+      comma: true,
+      amounts: [amount(1000 + (base(g) % 9_000_000), '00', true, true)],
+    }),
+  },
+  {
+    name: 'three decimals in CAMT.053',
+    enters: ['three decimals', 'negative', 'camt053'],
+    build: (g: FileHistory): FileHistory => ({
+      format: 'camt053',
+      comma: false,
+      amounts: [amount(10 + (base(g) % 90), '345', true, false)],
+    }),
+  },
+  {
+    name: 'QIF whole thousands, nothing decides',
+    enters: ['ambiguous, nothing decides', 'qif'],
+    build: (g: FileHistory): FileHistory => ({
+      format: 'qif',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '000', false, false)],
+    }),
+  },
+  {
+    name: 'ambiguous, settled by the file',
+    enters: ['ambiguous, decided by the file', 'qif'],
+    build: (g: FileHistory): FileHistory => ({
+      format: 'qif',
+      comma: true,
+      amounts: [amount(1 + (base(g) % 999), '500', true, false), amount(1 + (base(g) % 99), '5', false, false)],
+    }),
+  },
+  {
+    name: 'past four decimals in Actual',
+    enters: ['more than four decimals', 'negative', 'actual'],
+    build: (g: FileHistory): FileHistory => ({
+      format: 'actual',
+      comma: false,
+      amounts: [amount(1 + (base(g) % 999), '12345', true, false)],
+    }),
+  },
+];
+
+const STATES = [
+  'two decimals',
+  'comma decimals',
+  'grouped thousands',
+  'three decimals',
+  'more than four decimals',
+  'negative',
+  'ambiguous, nothing decides',
+  'ambiguous, decided by the file',
+  'ofx',
+  'camt053',
+  'qif',
+  'actual',
+];
+
+function reached(plan: FilePlan): string[] {
+  const states = new Set<string>([plan.format]);
+  const readings = plan.texts.map(readingOf);
+  const decides = readings.some((r) => typeof r === 'object');
+  plan.amounts.forEach((a, i) => {
+    if (a.frac.length === 2) states.add('two decimals');
+    if (a.frac.length === 3) states.add('three decimals');
+    if (a.frac.length > 4) states.add('more than four decimals');
+    if (a.frac && plan.comma) states.add('comma decimals');
+    if (a.grouped && a.int >= 1000) states.add('grouped thousands');
+    if (a.negative) states.add('negative');
+    if (readings[i] === 'ambiguous') states.add(decides ? 'ambiguous, decided by the file' : 'ambiguous, nothing decides');
+  });
+  return [...states];
+}
+
+const resolve = (h: FileHistory): FilePlan => ({ ...h, texts: h.amounts.map((a) => magnitudeText(a, h.comma)) });
+
+const driver = async (plan: FilePlan, observe: (checkpoint: string, value: unknown) => void) => {
+  try {
+    const result = await ADAPTERS[plan.format].parse(fileBytes(plan), {});
+    observe(
+      'amounts',
+      result.rows.map((row) => {
+        const value = row.normalized?.amount;
+        return typeof value === 'number' ? (value === 0 ? 0 : value) : 'refused';
+      })
+    );
+  } catch (error) {
+    observe('amounts', { threw: error instanceof Error ? `${error.name}: ${error.message}` : String(error) });
+  }
+};
+
+const histories = {
+  arbitrary: fileArb,
+  runs: 60,
+  fixedSeeds: [1, 2, 3],
+  states: [...STATES],
+  constructed,
+};
+
+const shiftFirstAmount = (trace: ReadonlyArray<{ checkpoint: string; value: unknown }>) =>
+  trace.map((o) =>
+    Array.isArray(o.value) && typeof o.value[0] === 'number'
+      ? { ...o, value: [o.value[0] * 1000, ...o.value.slice(1)] }
+      : o
+  );
+
+oracleProperty<FileHistory, Expected, FilePlan>({
+  id: 'import amounts: amount as written',
+  law: {
+    statement:
+      'For every OFX, CAMT.053, QIF and Actual file and every amount it writes in one consistent convention (dot or comma decimals, optionally the other mark grouping thousands, a minus sign or CdtDbtInd), the imported amount is the exact decimal written, with that sign, rounded only past four decimals, once, half away from zero.',
+    authority:
+      'lib/decimal/index.ts module comment ("1.234,56" and "1,234.56" are 1234.56 in every locale); OFX TRNAMT and CAMT.053 Amt with CdtDbtInd. Decision by nip10 (GitHub nip10), 2026-12-04: an imported amount keeps the decimals the file states, up to the four the money columns store.',
+    limits:
+      'Each file uses one convention. The decimal mark of a file in which no amount states one is the next law; this law reads every amount with the file\'s decided mark. CAMT.053 transaction details, YNAB and generic CSV are outside.',
+  },
+  owns: [
+    'lib/import/amount.ts#fileDecimalSeparator',
+    'lib/import/amount.ts#parseImportAmount',
+    'lib/import/amount.ts#roundImportAmount',
+    'lib/import/register-csv.ts#decimalSeparatorOf',
+    'lib/import/register-csv.ts#parseRegisterAmount',
+    'lib/import/amount.ts#roundAmount',
+  ],
+  histories,
+  resolve,
+  model: (plan) => expectedAmounts(plan),
+  reached: (plan) => reached(plan),
+  driver,
+  check: (_plan, observations, expected) => {
+    const seen = observations.find((o) => o.checkpoint === 'amounts')?.value;
+    // Refusals are the next law's: here, compare only the amounts the model reads.
+    const owed = expected.map((e, i) => (e === 'refused' && Array.isArray(seen) ? seen[i] : e));
+    return differs('amounts', AS_WRITTEN, seen, owed) ?? pass;
+  },
+  calibrations: [
+    {
+      name: 'a thousand times off',
+      law: AS_WRITTEN,
+      history: { constructed: 'plain two-decimal amounts' },
+      corrupt: shiftFirstAmount,
+    },
+  ],
+});
+
+oracleProperty<FileHistory, Expected, FilePlan>({
+  id: 'import amounts: separator decided once per file',
+  law: {
+    statement:
+      'For every file, the decimal mark is the one its unambiguous amounts state; when none states one, OFX and CAMT.053 use the dot, Actual the dot, and a QIF amount that could be read either way (1.000, 1,234) is refused as an unreadable amount, never guessed.',
+    authority:
+      'lib/decimal/index.ts module comment: "Only \'1,234\' / \'1.234\' (one separator followed by exactly three digits) is ambiguous … Without either, it is rejected"; the OFX and CAMT.053 specifications\' decimal point; lib/import/register-csv.ts decimalSeparatorOf\'s documented default. Decision by nip10 (GitHub nip10), 2026-12-04: importers decide the separator once per file and refuse rather than guess.',
+    limits: 'Each file uses one convention, so amounts never state different marks.',
+  },
+  owns: [
+    'lib/import/amount.ts#fileDecimalSeparator',
+    'lib/import/amount.ts#parseImportAmount',
+    'lib/import/amount.ts#roundImportAmount',
+    'lib/import/register-csv.ts#decimalSeparatorOf',
+    'lib/import/register-csv.ts#parseRegisterAmount',
+    'lib/import/amount.ts#roundAmount',
+  ],
+  histories,
+  resolve,
+  model: (plan) => expectedAmounts(plan),
+  reached: (plan) => reached(plan),
+  driver,
+  check: (plan, observations, expected) => {
+    const seen = observations.find((o) => o.checkpoint === 'amounts')?.value;
+    // This law decides which amounts are refused, and the reading of every ambiguous amount.
+    const ambiguous = plan.texts.map((t) => readingOf(t) === 'ambiguous');
+    const pick = (values: unknown) =>
+      Array.isArray(values) ? values.map((v, i) => (ambiguous[i] || v === 'refused' ? v : 'read')) : values;
+    return differs('amounts', SEPARATOR, pick(seen), pick(expected)) ?? pass;
+  },
+  calibrations: [
+    {
+      name: 'an unambiguous amount refused',
+      law: SEPARATOR,
+      history: { constructed: 'plain two-decimal amounts' },
+      corrupt: (trace) => trace.map((o) => (Array.isArray(o.value) ? { ...o, value: o.value.map(() => 'refused') } : o)),
+    },
+  ],
+});

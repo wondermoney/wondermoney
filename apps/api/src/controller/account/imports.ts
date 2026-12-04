@@ -135,6 +135,7 @@ export async function previewAccountCsvImport(req: Request, res: Response, next:
     const detection = await detectStatement({
       bankName: importFormat.format === 'bank' ? importFormat.bankName : undefined,
       buffer,
+      language: req.user?.language,
       mapping,
       model: { allowed: canUseAi(req) && isAiAllowedFor(req.user, 'csvMapping'), spend: () => spendAiAllowance(DI.em, tenant.tenantKey, 'csvMapping') },
     });

@@ -630,7 +630,8 @@ export class TransactionImportService {
       else if (session.format === 'camt053' && transactionImport.isOfxFile(bytes)) session.format = 'ofx';
       const adapter = this.adapters[session.format];
       if (!adapter) throw new StatementUnreadableError('unreadable');
-      const options = { accountCurrency, ...(session.format === 'generic-csv' ? await this.genericCsvOptions() : {}), ...(session.options ?? {}) };
+      const language = session.format === 'statement' ? (await this.em.findOne(Appuser, { appuserKey: keyOf(session.appuserKey, 'appuserKey')! }, { fields: ['language'] }))?.language : undefined;
+      const options = { accountCurrency, ...(language ? { language } : {}), ...(session.format === 'generic-csv' ? await this.genericCsvOptions() : {}), ...(session.options ?? {}) };
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
       session.status = SESSION_STATUS.FAILED;

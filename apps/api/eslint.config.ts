@@ -1,5 +1,6 @@
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import eslint from '@eslint/js';
+import oracles from '@tanstack/eslint-plugin-oracles';
 import vitest from '@vitest/eslint-plugin';
 import { default as prettier } from 'eslint-config-prettier';
 import perfectionist from 'eslint-plugin-perfectionist';
@@ -105,7 +106,7 @@ export default defineConfig(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['eslint.config.ts', 'vitest.config.ts', 'vitest.setup.ts'],
+          allowDefaultProject: ['eslint.config.ts', 'vitest.config.ts', 'vitest.oracle.config.ts', 'vitest.setup.ts'],
           defaultProject: './tsconfig.json',
         },
         tsconfigRootDir: import.meta.dirname,
@@ -252,5 +253,9 @@ export default defineConfig(
     files: ['**/*.{js,ts}'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
+  // Oracle files (`*.oracle.ts`, @tanstack/oracles): the rules that keep an oracle honest, and the
+  // one form a state probe may take in production code (`src/**`).
+  oracles.configs.recommended,
+  oracles.configs.production,
   //{ extends: [packageJson.configs.recommended], files: ['package.json'] },
 );

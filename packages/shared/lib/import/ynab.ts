@@ -1,7 +1,8 @@
 import { parse } from 'csv-parse/sync';
 
 import { type DateOrder, parseOrderedDate, resolveDateOrder } from './date-order';
-import { decimalSeparatorOf, decodeRegister, type DecimalSeparator, delimiterOf, headerCellsOf, parseRegisterAmount, roundCents } from './register-csv';
+import { roundAmount } from './amount';
+import { decimalSeparatorOf, decodeRegister, type DecimalSeparator, delimiterOf, headerCellsOf, parseRegisterAmount } from './register-csv';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportSourceCategory, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -203,7 +204,7 @@ function rowFor(line: YnabLine, context: RowContext): ParsedImportRow {
   const inflow = parseRegisterAmount(line.inflow, context.decimal);
   const outflow = parseRegisterAmount(line.outflow, context.decimal);
   if (inflow === undefined || outflow === undefined) return { error: 'Unreadable amount', raw, sourceRow };
-  const amount = roundCents(inflow - outflow);
+  const amount = roundAmount(inflow - outflow);
 
   const merchant = line.payee?.slice(0, 255);
   const transferAccount = transferAccountOf(line.payee);
