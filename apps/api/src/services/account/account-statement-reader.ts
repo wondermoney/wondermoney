@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { csv } from '@wondermoney/shared';
+import { csv, decimalSeparatorForLocale, detectDecimalSeparator, transactionImport } from '@wondermoney/shared';
 import { parse } from 'csv-parse/sync';
 
 import { DEFAULT_CSV_UPLOAD_LIMITS } from '@service/account/csv-upload-boundary.service';
@@ -165,14 +165,14 @@ export function inferDateFormat(values: string[]): { ambiguous: boolean; format:
 
 const NUMBER_PATTERN = /^[+-]?\(?[+-]?[\s',.]*\d[\s\d',.]*\)?-?$/;
 
+/** A number with optional signs, brackets and separators; the pattern itself requires a digit. */
 export function isNumberLike(value: string) {
-  const stripped = stripCurrency(value);
-  return stripped !== '' && NUMBER_PATTERN.test(stripped) && /\d/.test(stripped);
+  return NUMBER_PATTERN.test(stripCurrency(value));
 }
 
 export function parseStatementAmount(value: string, decimalSeparator: ',' | '.'): number | undefined {
   let text = stripCurrency(value);
-  if (!text || !isNumberLike(text)) return undefined;
+  if (!isNumberLike(text)) return undefined;
   let negative = false;
   if (text.startsWith('(') && text.endsWith(')')) { negative = true; text = text.slice(1, -1); }
   if (text.endsWith('-')) { negative = true; text = text.slice(0, -1); }
@@ -180,30 +180,23 @@ export function parseStatementAmount(value: string, decimalSeparator: ',' | '.')
   text = text.replace(/[\s']/g, '');
   text = decimalSeparator === ',' ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '');
   if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) return undefined;
-  const parsed = Number(text);
-  if (!Number.isFinite(parsed)) return undefined;
-  return negative ? -parsed : parsed;
+  // Exactly the decimals the file wrote, up to the four the money columns keep.
+  return transactionImport.roundImportAmount(`${negative ? '-' : ''}${text}`);
 }
 
 function stripCurrency(value: string) {
   return value.replace(/[€$£¥]|(?<![a-z])[a-z]{3}(?![a-z])/gi, '').trim();
 }
 
-/** The separator that ends values in one or two decimals; a comma wins a tie, as in European exports. */
-export function inferDecimalSeparator(values: string[]): ',' | '.' {
-  let comma = 0;
-  let dot = 0;
-  for (const raw of values) {
-    const value = stripCurrency(raw).replace(/-$|^\(|\)$/g, '');
-    const match = /([.,])(\d+)$/.exec(value);
-    if (!match) continue;
-    const [, separator, digits] = match;
-    const other = separator === ',' ? '.' : ',';
-    if (digits!.length !== 3 || value.includes(other)) {
-      if (separator === ',') comma++; else dot++;
-    }
-  }
-  return dot > comma ? '.' : ',';
+/**
+ * The file's decimal separator: the one its unambiguous amounts state, by the decimal module's
+ * rules (both separators: the last; a repeated one: the other; one that cannot group thousands:
+ * that one), else the decimal separator of the importing person's `language` (an account's
+ * language, English by default).
+ */
+export function inferDecimalSeparator(values: string[], language = 'EN'): ',' | '.' {
+  const amounts = values.map((raw) => stripCurrency(raw).replace(/-$|^\(|\)$/g, ''));
+  return detectDecimalSeparator(amounts) ?? decimalSeparatorForLocale(language);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -431,12 +424,12 @@ export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number
 }
 
 /** Date format and decimal separator read from the values of the mapped columns. */
-export function inferFormats(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>) {
+export function inferFormats(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, language?: string) {
   const rows = dataRows(grid, headerRowIndex);
   const values = (index: number | undefined) => (index === undefined ? [] : rows.map((row) => row[index] ?? '').filter((value) => value !== ''));
   const dates = inferDateFormat(values(columns.date));
   const amounts = [...values(columns.amount), ...values(columns.debit), ...values(columns.credit), ...values(columns.balance)];
-  return { ambiguousDateFormat: dates.ambiguous, dateFormat: dates.format, decimalSeparator: inferDecimalSeparator(amounts) };
+  return { ambiguousDateFormat: dates.ambiguous, dateFormat: dates.format, decimalSeparator: inferDecimalSeparator(amounts, language) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -504,8 +497,7 @@ function readAmount(cell: (column: number | undefined) => string, mapping: State
     amount = Math.abs(credit ?? 0) - Math.abs(debit ?? 0);
   }
   if (amount === undefined) return undefined;
-  const signed = invertAmounts ? -amount : amount;
-  return Object.is(signed, -0) ? 0 : Math.round(signed * 100) / 100;
+  return transactionImport.roundAmount(invertAmounts ? -amount : amount);
 }
 
 /** The first rows as one letter per cell (D date, N number, T text, _ empty): their shape without their content. */

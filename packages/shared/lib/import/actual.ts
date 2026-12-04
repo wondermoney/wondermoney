@@ -2,7 +2,8 @@ import { parse } from 'csv-parse/sync';
 
 import { type DateOrder, parseOrderedDate, resolveDateOrder } from './date-order';
 import { normalizeName } from './name-match';
-import { decimalSeparatorOf, decodeRegister, type DecimalSeparator, delimiterOf, headerCellsOf, parseRegisterAmount, roundCents } from './register-csv';
+import { roundAmount } from './amount';
+import { decimalSeparatorOf, decodeRegister, type DecimalSeparator, delimiterOf, headerCellsOf, parseRegisterAmount } from './register-csv';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportSourceCategory, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -275,20 +276,20 @@ function rowFor(line: ActualLine, parts: readonly ActualLine[], context: RowCont
 function amountOf(line: ActualLine, parts: readonly ActualLine[], decimal: DecimalSeparator): number | undefined {
   if (line.split?.kind === 'parent') {
     const total = line.splitAmount === '' ? undefined : parseRegisterAmount(line.splitAmount, decimal);
-    if (total !== undefined && total !== 0) return roundCents(total);
+    if (total !== undefined && total !== 0) return roundAmount(total);
     const own = line.amount === '' ? undefined : parseRegisterAmount(line.amount, decimal);
-    if (own !== undefined && own !== 0) return roundCents(own);
+    if (own !== undefined && own !== 0) return roundAmount(own);
     let sum = 0;
     for (const part of parts) {
       const value = part.amount === '' ? undefined : parseRegisterAmount(part.amount, decimal);
       if (value === undefined) return undefined;
       sum += value;
     }
-    return roundCents(sum);
+    return roundAmount(sum);
   }
   if (line.amount === '') return undefined;
   const amount = parseRegisterAmount(line.amount, decimal);
-  return amount === undefined ? undefined : roundCents(amount);
+  return amount === undefined ? undefined : roundAmount(amount);
 }
 
 /** A split's parts, as the transaction's notes: each part's category (or payee), amount and note. */
@@ -297,7 +298,7 @@ function notesOf(parts: readonly ActualLine[], decimal: DecimalSeparator): strin
     .map((part) => {
       const amount = part.amount === '' ? undefined : parseRegisterAmount(part.amount, decimal);
       const name = part.category ?? part.payee;
-      return [name, amount === undefined ? part.amount : roundCents(amount).toFixed(2)].filter(Boolean).join(' ') + (part.note ? ` (${part.note})` : '');
+      return [name, amount === undefined ? part.amount : roundAmount(amount).toFixed(2)].filter(Boolean).join(' ') + (part.note ? ` (${part.note})` : '');
     })
     .join('; ');
   if (!text) return undefined;

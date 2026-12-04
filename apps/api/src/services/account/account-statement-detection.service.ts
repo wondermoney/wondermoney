@@ -22,6 +22,8 @@ import { type AppliedStatement, applyStatementMapping, findHeaderRow, inferForma
 export interface DetectStatementInput {
   bankName?: string;
   buffer: Buffer;
+  /** The importing person's language: it settles the decimal separator when the file's amounts do not. */
+  language?: string;
   mapping?: StatementMapping;
   /** Absent: column names only, no model call. */
   model?: { allowed: boolean; spend: () => Promise<boolean> };
@@ -68,7 +70,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
   const grid = await readStatementGrid(input.buffer);
   const headerRowIndex = findHeaderRow(grid);
   const byName = suggestColumnsByName(grid, headerRowIndex);
-  const fromNames = tryMapping(grid, headerRowIndex, byName, false);
+  const fromNames = tryMapping(grid, headerRowIndex, byName, false, input.language);
   if (fromNames) return { ...fromNames, source: 'columns' };
 
   if (input.model?.allowed && (await input.model.spend())) {
@@ -78,7 +80,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
       // file suggests is tried with its answer checked against the values, and the one reading most rows wins.
       const headerRows = [...new Set([guess.headerRowIndex, headerRowIndex])].filter((index) => index >= -1 && index < grid.length);
       const readings = headerRows.flatMap((index) => {
-        const reading = tryMapping(grid, index, reconcileColumns(grid, index, guess.columns, suggestColumnsByName(grid, index)), guess.spendingIsPositive);
+        const reading = tryMapping(grid, index, reconcileColumns(grid, index, guess.columns, suggestColumnsByName(grid, index)), guess.spendingIsPositive, input.language);
         return reading ? [reading] : [];
       });
       const best = readings.sort((a, b) => b.applied.rows.length - a.applied.rows.length)[0];
@@ -88,7 +90,7 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
     }
   }
 
-  const formats = inferFormats(grid, headerRowIndex, byName);
+  const formats = inferFormats(grid, headerRowIndex, byName, input.language);
   return {
     ambiguousDateFormat: formats.ambiguousDateFormat,
     headers: statementHeaders(grid, headerRowIndex),
@@ -97,9 +99,9 @@ export async function detectStatement(input: DetectStatementInput): Promise<Stat
   };
 }
 
-function tryMapping(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, invertAmounts: boolean) {
+function tryMapping(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, invertAmounts: boolean, language: string | undefined) {
   if (!isMappingComplete(columns)) return undefined;
-  const { ambiguousDateFormat, dateFormat, decimalSeparator } = inferFormats(grid, headerRowIndex, columns);
+  const { ambiguousDateFormat, dateFormat, decimalSeparator } = inferFormats(grid, headerRowIndex, columns, language);
   const mapping: StatementMapping = { columns, dateFormat, decimalSeparator, headerRowIndex, invertAmounts };
   const applied = applyStatementMapping(grid, mapping);
   const read = applied.rows.length;

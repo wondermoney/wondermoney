@@ -1,5 +1,8 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 
+import type { DecimalSeparator } from '../decimal';
+
+import { fileDecimalSeparator, parseImportAmount } from './amount';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -327,6 +330,11 @@ function buildResult(statements: CamtStatement[]): ImportParseResult {
   const rows: ParsedImportRow[] = [];
   const sourceAccounts: ImportSourceAccount[] = [];
   const warnings: ImportWarning[] = [];
+  // CAMT.053 amounts are xs:decimal, with a point; a file whose amounts state a comma is read with it.
+  const decimal = fileDecimalSeparator(
+    statements.flatMap((statement) => statement.entries.flatMap((entry) => [entry.amount ?? '', ...entry.details.map((detail) => detail.amount ?? '')])),
+    '.'
+  );
   for (const group of groups) {
     const drafts: RowDraft[] = [];
     for (const statement of group.statements) {
@@ -335,7 +343,7 @@ function buildResult(statements: CamtStatement[]): ImportParseResult {
           warnings.push({ code: 'entry_not_booked', detail: entry.status, sourceRow: entry.line });
           continue;
         }
-        drafts.push(...draftsOf(entry, group.currency));
+        drafts.push(...draftsOf(entry, group.currency, decimal));
       }
     }
     const groupRows = rowsOf(drafts, multiple ? group.label : undefined);
@@ -367,13 +375,13 @@ function groupStatements(statements: CamtStatement[]): StatementGroup[] {
 }
 
 /** One entry, as its details when they add up, else as itself. */
-function draftsOf(entry: CamtEntry, statementCurrency: string | undefined): RowDraft[] {
+function draftsOf(entry: CamtEntry, statementCurrency: string | undefined, decimal: DecimalSeparator | undefined): RowDraft[] {
   const date = parseCamtDate(entry.bookingDate ?? entry.valueDate);
-  const amount = parseCamtAmount(entry.amount ?? '');
+  const amount = parseImportAmount(entry.amount ?? '', decimal);
   if (!date || amount === undefined) return [{ raw: rawOf(entry, undefined), sourceRow: entry.line }];
   const signed = signOf(amount, entry.creditDebit);
   const currency = entry.currency ?? statementCurrency;
-  const details = splitDetails(entry, signed);
+  const details = splitDetails(entry, signed, decimal);
   if (details) {
     return details.map((detail) => ({
       amount: detail.signedAmount,
@@ -407,11 +415,11 @@ interface SignedDetail extends CamtDetail {
 }
 
 /** The entry's details, signed, when there are several and they add up to the entry; else undefined. */
-function splitDetails(entry: CamtEntry, entryAmount: number): SignedDetail[] | undefined {
+function splitDetails(entry: CamtEntry, entryAmount: number, decimal: DecimalSeparator | undefined): SignedDetail[] | undefined {
   if (entry.details.length < 2) return undefined;
   const signed: SignedDetail[] = [];
   for (const detail of entry.details) {
-    const amount = parseCamtAmount(detail.amount ?? '');
+    const amount = parseImportAmount(detail.amount ?? '', decimal);
     if (amount === undefined) return undefined;
     signed.push({ ...detail, signedAmount: signOf(amount, detail.creditDebit ?? entry.creditDebit) });
   }
@@ -490,17 +498,6 @@ function signOf(amount: number, creditDebit: string | undefined): number {
   if (creditDebit === 'DBIT') return -Math.abs(amount);
   if (creditDebit === 'CRDT') return Math.abs(amount);
   return amount;
-}
-
-/** ISO 20022 writes a decimal point; a comma decimal separator is tolerated for banks that break the spec. */
-function parseCamtAmount(value: string): number | undefined {
-  let text = value.trim().replace(/\s+/g, '');
-  if (text === '') return undefined;
-  text = text.includes(',') && !text.includes('.') ? text.replace(',', '.') : text.replace(/,/g, '');
-  const amount = Number(text);
-  if (!Number.isFinite(amount)) return undefined;
-  const rounded = Math.round(amount * 100) / 100;
-  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 /** `Dt` is `YYYY-MM-DD`; `DtTm` adds a time and a zone. The calendar day is the date. */
