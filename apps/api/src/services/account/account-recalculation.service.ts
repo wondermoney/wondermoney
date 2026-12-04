@@ -50,8 +50,6 @@ export const ACCOUNT_RECALCULATION_OPERATION = 'account.recalculate';
 export const ACCOUNT_RECALCULATION_AUDIT_SOURCE = 'account-recalculate';
 /** The shortest gap between two starts on one account. */
 export const RECALCULATION_INTERVAL_SECONDS = 60;
-/** Balances are `numeric(18, 4)`; anything under half a hundredth of a cent is float noise. */
-const BALANCE_TOLERANCE = 0.005;
 
 export interface AccountRecalculationScope {
   accountKey: number;
@@ -285,9 +283,13 @@ function changed(was: RowSnapshot, now: RowSnapshot): boolean {
     || was.fxStatus !== now.fxStatus;
 }
 
+/**
+ * Whether a balance changed. Both sides are the canonical numbers of four-decimal values (stored
+ * ones as `numeric(18, 4)` reads them, recomputed ones from `toNumber` at that scale), so strict
+ * inequality is exact, and a balance appearing or disappearing (null) is a change too.
+ */
 function moved(was: null | number, now: null | number): boolean {
-  if (was === null || now === null) return was !== now;
-  return Math.abs(was - now) > BALANCE_TOLERANCE;
+  return was !== now;
 }
 
 async function refreshOwnerCurrencyBalance(em: EntityManager, account: Account, now: Date): Promise<void> {

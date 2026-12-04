@@ -67,7 +67,7 @@
     "worker": "NODE_ENV=production node dist/worker.js",
     "worker:dev": "tsx watch --clear-screen=false src/worker.ts",
     "type-check": "NODE_OPTIONS=--max-old-space-size=4096 tsc --noEmit -p tsconfig.json",
-    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source src/services/account/account-statement-reader.ts"
+    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source src/services/account/account-statement-reader.ts,src/services/account/account-recalculation.service.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.99",
