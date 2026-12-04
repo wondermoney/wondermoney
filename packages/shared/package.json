@@ -41,7 +41,8 @@
     "coverage": "vitest run --coverage",
     "test:ui": "vitest --ui",
     "build:lib": "tsup index.ts --format cjs,esm && tsc -p tsconfig.build.json",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source lib/amount-expression/index.ts"
   },
   "dependencies": {
     "big.js": "^7.0.1",
@@ -52,11 +53,14 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@tanstack/eslint-plugin-oracles": "^0.0.1",
+    "@tanstack/oracles": "^0.0.1",
     "@types/big.js": "^7.0.0",
     "@types/node": "^26.6.6",
     "@vitest/ui": "5.1.1",
     "eslint": "10.15.0",
     "eslint-config-prettier": "^10.1.8",
+    "fast-check": "^4.11.0",
     "globals": "^17.13.0",
     "prettier": "^3.9.10",
     "tsup": "9.0.0",

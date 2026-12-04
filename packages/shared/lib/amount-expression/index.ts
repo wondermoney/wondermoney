@@ -9,24 +9,47 @@
  * tokens; `eval` and `Function` are never used, so the input cannot execute
  * anything.
  *
- * The result is a number rounded to cents. `null` means the text is not a usable
- * amount — a blank field, a letter, an unbalanced parenthesis, a division by
- * zero, or more than 64 characters — and the caller shows its invalid-amount
+ * Money is computed exactly: every operand is the exact decimal the parser reads,
+ * the arithmetic runs over fractions of BigInts, never floats, and the result is
+ * rounded once, at the end, to cents, half away from zero, so an expense and the
+ * same income round alike ("33.35/2" is 16.68, "-33.35/2" is -16.68). `null`
+ * means the text is not a usable amount — a blank field, a letter, an
+ * unbalanced parenthesis, a division by zero (exactly zero: "1/(0.1+0.2-0.3)"
+ * too), or more than 64 characters — and the caller shows its invalid-amount
  * message instead of saving another figure.
  *
  * This module depends only on the locale decimal parser, so web and mobile can
  * import it directly (`@wondermoney/shared/amount-expression`).
  */
 
-import { parseDecimalNumber } from '../decimal';
+import { parseDecimal } from '../decimal';
 
 /** The longest expression an amount field accepts, in characters. */
 export const MAX_AMOUNT_EXPRESSION_LENGTH = 64;
 
+/**
+ * An exact rational number. Operands are decimals, so denominators start as
+ * powers of ten; division can make one negative, and `roundToCents` settles the
+ * sign. The 64-character limit keeps every intermediate small, so the fractions
+ * are never reduced.
+ */
+type Fraction = { n: bigint; d: bigint };
+
+const ZERO = BigInt(0);
+const TWO = BigInt(2);
+const TEN = BigInt(10);
+const HUNDRED = BigInt(100);
+
+/** The exact value of a canonical decimal string from the parser ("1234.56"). */
+function fromDecimal(text: string): Fraction {
+  const [integer, fraction = ''] = text.split('.');
+  return { n: BigInt(`${integer}${fraction}`), d: TEN ** BigInt(fraction.length) };
+}
+
 type Operator = '+' | '-' | '*' | '/';
 
 type Token =
-  | { type: 'number'; value: number }
+  | { type: 'operand'; text: string }
   | { type: 'operator'; value: Operator }
   | { type: 'paren'; value: '(' | ')' };
 
@@ -34,33 +57,29 @@ const isOperator = (char: string): char is Operator =>
   char === '+' || char === '-' || char === '*' || char === '/';
 
 /** The minus sign a keyboard may send instead of "-". */
-const UNICODE_MINUS = '\u2212';
+const UNICODE_MINUS = '−';
 
 /**
- * Splits the text into numbers and operators. A run of other characters is one
- * operand, so a locale group separator inside it ("1 234,56") stays intact; the
- * decimal parser then decides whether it is a number.
+ * Splits the text into operands, operators and parentheses. A run of other
+ * characters is one operand, so a locale group separator inside it ("1 234,56")
+ * stays intact; the parser asks the decimal parser whether it is a number.
  */
-function tokenize(text: string, locale: string): Token[] | null {
+function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   let operand = '';
 
-  const flush = (): boolean => {
+  const flush = () => {
     const value = operand.trim();
     operand = '';
-    if (value === '') return true;
-    const number = parseDecimalNumber(value, { locale });
-    if (number === null) return false;
-    tokens.push({ type: 'number', value: number });
-    return true;
+    if (value !== '') tokens.push({ type: 'operand', text: value });
   };
 
   for (const char of text) {
     if (char === '(' || char === ')') {
-      if (!flush()) return null;
+      flush();
       tokens.push({ type: 'paren', value: char });
     } else if (isOperator(char) || char === UNICODE_MINUS) {
-      if (!flush()) return null;
+      flush();
       tokens.push({
         type: 'operator',
         value: char === UNICODE_MINUS ? '-' : (char as Operator),
@@ -69,8 +88,22 @@ function tokenize(text: string, locale: string): Token[] | null {
       operand += char;
     }
   }
+  flush();
+  return tokens;
+}
 
-  return flush() ? tokens : null;
+/** `a op b`, exactly; null for a division by zero. */
+function apply(op: Operator, a: Fraction, b: Fraction): Fraction | null {
+  switch (op) {
+    case '+':
+      return { n: a.n * b.d + b.n * a.d, d: a.d * b.d };
+    case '-':
+      return { n: a.n * b.d - b.n * a.d, d: a.d * b.d };
+    case '*':
+      return { n: a.n * b.n, d: a.d * b.d };
+    case '/':
+      return b.n === ZERO ? null : { n: a.n * b.d, d: a.d * b.n };
+  }
 }
 
 /**
@@ -81,15 +114,18 @@ function tokenize(text: string, locale: string): Token[] | null {
  *   unary      := ('+' | '-') unary | primary
  *   primary    := number | '(' expression ')'
  *
- * `null` is a parse error or a division by zero; the caller does not need to
- * tell them apart.
+ * `null` is a parse error, an operand that is not a number, or a division by
+ * zero; the caller does not need to tell them apart.
  */
 class Parser {
   private index = 0;
 
-  constructor(private readonly tokens: readonly Token[]) {}
+  constructor(
+    private readonly tokens: readonly Token[],
+    private readonly locale: string
+  ) {}
 
-  parse(): number | null {
+  parse(): Fraction | null {
     const value = this.expression();
     if (value === null || this.index !== this.tokens.length) return null;
     return value;
@@ -99,58 +135,45 @@ class Parser {
     return this.tokens[this.index];
   }
 
-  private expression(): number | null {
-    let left = this.term();
-    if (left === null) return null;
+  /** One level of left-associative binary operators over `operand`. */
+  private chain(operators: readonly Operator[], operand: () => Fraction | null): Fraction | null {
+    let left = operand();
     for (;;) {
+      if (left === null) return null;
       const token = this.peek();
-      if (!token || token.type !== 'operator' || (token.value !== '+' && token.value !== '-')) {
-        return left;
-      }
+      if (!token || token.type !== 'operator' || !operators.includes(token.value)) return left;
       this.index += 1;
-      const right = this.term();
-      if (right === null) return null;
-      left = token.value === '+' ? left + right : left - right;
+      const right = operand();
+      left = right === null ? null : apply(token.value, left, right);
     }
   }
 
-  private term(): number | null {
-    let left = this.unary();
-    if (left === null) return null;
-    for (;;) {
-      const token = this.peek();
-      if (!token || token.type !== 'operator' || (token.value !== '*' && token.value !== '/')) {
-        return left;
-      }
-      this.index += 1;
-      const right = this.unary();
-      if (right === null) return null;
-      if (token.value === '*') {
-        left *= right;
-      } else {
-        if (right === 0) return null;
-        left /= right;
-      }
-    }
+  private expression(): Fraction | null {
+    return this.chain(['+', '-'], () => this.term());
   }
 
-  private unary(): number | null {
+  private term(): Fraction | null {
+    return this.chain(['*', '/'], () => this.unary());
+  }
+
+  private unary(): Fraction | null {
     const token = this.peek();
     if (token && token.type === 'operator' && (token.value === '+' || token.value === '-')) {
       this.index += 1;
       const value = this.unary();
       if (value === null) return null;
-      return token.value === '-' ? -value : value;
+      return token.value === '-' ? { n: -value.n, d: value.d } : value;
     }
     return this.primary();
   }
 
-  private primary(): number | null {
+  private primary(): Fraction | null {
     const token = this.peek();
     if (!token) return null;
-    if (token.type === 'number') {
+    if (token.type === 'operand') {
       this.index += 1;
-      return token.value;
+      const decimal = parseDecimal(token.text, { locale: this.locale });
+      return decimal === null ? null : fromDecimal(decimal);
     }
     if (token.type === 'paren' && token.value === '(') {
       this.index += 1;
@@ -165,16 +188,26 @@ class Parser {
   }
 }
 
-/** A number rounded to cents, with `-0` normalised to `0`. */
-function roundToCents(value: number): number {
-  const rounded = Math.round(value * 100) / 100;
-  return rounded === 0 ? 0 : rounded;
+/**
+ * The value rounded once to cents, half away from zero, as the JS number nearest
+ * those cents; zero cents is `0`, never `-0`.
+ */
+function roundToCents(value: Fraction): number {
+  // n/d is (n·d)/(d·d), and d·d is positive, so the numerator alone carries the sign.
+  const n = value.n * value.d;
+  const d = value.d * value.d;
+  const negative = n < ZERO;
+  const magnitude = negative ? -n : n;
+  // floor(|value| * 100 + 1/2), in integers.
+  const cents = (magnitude * HUNDRED * TWO + d) / (TWO * d);
+  // A BigInt has no -0, so zero cents read back as 0.
+  return Number(`${negative ? -cents : cents}e-2`);
 }
 
 /**
  * Evaluates an amount expression written in `locale`, or returns `null` when the
- * text is not a usable amount. A plain number is returned unchanged (rounded to
- * cents), so callers can use this for every amount field.
+ * text is not a usable amount. A plain number is returned rounded to cents, so
+ * callers can use this for every amount field.
  */
 export function evaluateAmountExpression(
   input: string,
@@ -184,10 +217,6 @@ export function evaluateAmountExpression(
   const text = input.trim();
   if (text === '' || text.length > MAX_AMOUNT_EXPRESSION_LENGTH) return null;
 
-  const tokens = tokenize(text, locale);
-  if (!tokens || tokens.length === 0) return null;
-
-  const value = new Parser(tokens).parse();
-  if (value === null || !Number.isFinite(value)) return null;
-  return roundToCents(value);
+  const value = new Parser(tokenize(text), locale).parse();
+  return value === null ? null : roundToCents(value);
 }

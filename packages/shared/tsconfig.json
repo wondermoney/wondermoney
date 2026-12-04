@@ -9,5 +9,6 @@
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
     "noEmit": true
-  }
+  },
+  "exclude": ["node_modules", "tests/**/*.oracle.ts", "vitest.oracle.config.ts"]
 }
