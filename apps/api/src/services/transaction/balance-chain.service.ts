@@ -55,13 +55,7 @@ import { QueryOrder } from '@mikro-orm/core';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import { type FxStatus, Transaction } from '@entity/Transaction';
-import { big, toNumber } from '@utils/money';
-
-/**
- * Balances are `numeric(18, 4)` in Postgres but accumulated in JS floats, so stored values carry
- * float noise. Anything under half a hundredth of a cent is noise, not a change.
- */
-const BALANCE_TOLERANCE = 0.005;
+import { big, moneyEquals, toNumber } from '@utils/money';
 
 /**
  * Transaction statuses whose money has actually moved and therefore participate in the chain.
@@ -349,7 +343,7 @@ export async function recalculateChainFromAccountBalance(
 
   const changed = suffix.reduce((count, row, index) => {
     const previous = before[index];
-    return previous === undefined || Math.abs(previous - (row.balance ?? 0)) > BALANCE_TOLERANCE ? count + 1 : count;
+    return previous === undefined || !moneyEquals(previous, row.balance ?? 0) ? count + 1 : count;
   }, 0);
 
   await em.flush();
@@ -387,7 +381,7 @@ export async function deriveChainWithoutProviderBalance(em: ChainEntityManager, 
   const tail = accumulateChain(rows, opening);
   const changed = rows.reduce((count, row, index) => {
     const previous = before[index];
-    return previous == null || Math.abs(previous - (row.balance ?? 0)) > BALANCE_TOLERANCE ? count + 1 : count;
+    return previous == null || !moneyEquals(previous, row.balance ?? 0) ? count + 1 : count;
   }, 0);
   await em.flush();
   return { changed, derived: true, tail };
@@ -409,9 +403,9 @@ export async function derivedBalanceFromChain(em: ChainEntityManager, account: A
   return toNumber(rows.reduce((sum, row) => sum.plus(big(row.settlementAmount)), big(opening.balance)));
 }
 
-/** Whether two balances differ by more than accumulated float noise. */
+/** Whether two balances differ at the money columns' scale, compared exactly. */
 export function balancesDiffer(a: number, b: number): boolean {
-  return Math.abs(a - b) > BALANCE_TOLERANCE;
+  return !moneyEquals(a, b);
 }
 
 /**
@@ -480,7 +474,7 @@ export async function removeFromChain(em: ChainEntityManager, account: Account, 
   const tail = accumulateChain(suffix, opening);
   const changed = suffix.reduce((count, row, index) => {
     const previous = before[index];
-    return previous === undefined || Math.abs(previous - (row.balance ?? 0)) > BALANCE_TOLERANCE ? count + 1 : count;
+    return previous === undefined || !moneyEquals(previous, row.balance ?? 0) ? count + 1 : count;
   }, 0);
 
   await em.flush();
