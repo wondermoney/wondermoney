@@ -19,6 +19,7 @@ import {
 import { BankSyncIncidentService } from '@service/bank-sync/bank-sync-incident.service';
 import { bankRecoveryTreatmentMode } from '@service/bank-sync/bank-sync-producer-policy';
 import backgroundOperationService from '@service/operations/background-operation.service';
+import { type JobLease, type JobLeaseClaim, JobLeaseError } from '@service/operations/job-lease';
 import { createWorkerEnqueueAdapter } from '@service/queue/enqueue';
 import type { Enqueue } from '@service/queue/enqueue';
 import type { PgBossSendAfterLike } from '@service/queue/pgboss-client';
@@ -41,7 +42,7 @@ interface ScheduleIntent {
 interface WorkerDeps {
   accountInitialSyncAccountService?: typeof accountInitialSyncAccountService;
   accountInitialSyncTransactionService?: typeof accountInitialSyncTransactionService;
-  backgroundOperationService?: { claimJobStart: (correlationId: string, queueJobId: string) => Promise<boolean>; markAttemptFailedForRetry: (correlationId: string, queueJobId: string, input: { errorCode?: string; stage?: string }) => Promise<boolean> };
+  backgroundOperationService?: { claimJobLease: (correlationId: string, queueJobId: string, queueAttempt: number) => Promise<JobLeaseClaim>; releaseJobLease: (lease: JobLease, input: { errorCode?: string; stage?: string }) => Promise<'finished' | 'lost' | 'requeued'> };
   bankSyncIncidentService?: IncidentDeps;
   boss?: PgBossSendAfterLike;
   enqueue?: Enqueue;
@@ -54,7 +55,21 @@ interface WorkerDeps {
 class BankSyncOutcomeError extends BankSyncRunOutcomeError {}
 class BankSyncPersistenceError extends Error {}
 
+/**
+ * A delivery that lost its operation to another one (`JobLeaseError`) leaves the operation and
+ * its incident attempt alone and completes: the operation is that other delivery's to finish.
+ */
 export const handleAccountInitialSyncJob = async (job: JobWithMetadata<AccountInitialSyncJobPayload>, deps: WorkerDeps = {}) => {
+  try {
+    return await runAccountInitialSyncJob(job, deps);
+  } catch (error) {
+    if (!(error instanceof JobLeaseError)) throw error;
+    (deps.logger ?? logger).warn({ correlationId: job.data.correlationId, jobId: job.id, queueAttempt: job.retryCount + 1 }, 'Account initial sync attempt no longer holds its operation; leaving it to the attempt that does');
+    return false;
+  }
+};
+
+const runAccountInitialSyncJob = async (job: JobWithMetadata<AccountInitialSyncJobPayload>, deps: WorkerDeps) => {
   const { correlationId } = job.data;
   const log = deps.logger ?? logger;
   // `provider === 'enable_banking'` is the only branch point in this file — every other
@@ -89,14 +104,18 @@ export const handleAccountInitialSyncJob = async (job: JobWithMetadata<AccountIn
     return false;
   }
   const connectionRef = bankConnectionRef(connection);
+  // The lease this delivery claims below, which the incident transaction's transition checks.
+  const held: { lease?: JobLease } = {};
   const incidents = deps.bankSyncIncidentService ?? new BankSyncIncidentService({
     em: DI.em,
     transitionBackgroundOperation: async (em, context) => {
-      const changed = await backgroundOperationService.applyBankSyncTransition(em, {
-        correlationId, errorCode: context.event.error_code, final: context.event.final, queueJobId: job.id,
+      const { lease } = held;
+      if (!lease) throw new Error('Account initial sync recorded an outcome before claiming its operation');
+      const transition = await backgroundOperationService.applyBankSyncTransition(em, {
+        errorCode: context.event.error_code, final: context.event.final, lease,
         result: context.event.result, stage: `account.initial-sync:${context.event.result}`,
       });
-      if (!changed) throw new Error('Account initial sync background transition failed');
+      if (transition !== 'applied') throw new JobLeaseError(transition);
     },
   });
   // Every job is enqueued by this repo's own code and always carries an incidentId (see
@@ -105,12 +124,16 @@ export const handleAccountInitialSyncJob = async (job: JobWithMetadata<AccountIn
   if (!incidentId) throw new Error('Account initial sync job is missing incidentId');
   const incident = await incidents.assertIncident({ correlationId, flow: 'initial-add', incidentId, producer: 'pgboss-initial', requisitionId, userVisible: true });
   const bg = deps.backgroundOperationService ?? backgroundOperationService;
-  const claimed = await bg.claimJobStart(correlationId, job.id);
-  if (!claimed) return false;
+  const claim = await bg.claimJobLease(correlationId, job.id, job.retryCount + 1);
+  if (!claim.claimed) {
+    // pg-boss ran this job again while the delivery before it, past its expiry, still runs it.
+    if (claim.heldByEarlierAttempt) log.warn({ correlationId, jobId: job.id, queueAttempt: job.retryCount + 1 }, 'Account initial sync is still held by an earlier attempt of its job; leaving it to that attempt');
+    return false;
+  }
+  const claimedLease = claim.lease;
+  held.lease = claimedLease;
   const releaseClaim = async () => {
-    if (!await bg.markAttemptFailedForRetry(correlationId, job.id, { errorCode: 'internal', stage: 'account.initial-sync:persistence-failed' })) {
-      throw new BankSyncPersistenceError('Bank sync persistence failed and claim could not be released');
-    }
+    if (await bg.releaseJobLease(claimedLease, { errorCode: 'internal', stage: 'account.initial-sync:persistence-failed' }) === 'lost') throw new JobLeaseError('lost');
   };
   let attempt: number;
   try {
@@ -123,14 +146,14 @@ export const handleAccountInitialSyncJob = async (job: JobWithMetadata<AccountIn
       throw new BankSyncOutcomeError('Account initial sync queue attempt was already finalized for retry');
     }
   } catch (error) {
-    if (error instanceof BankSyncOutcomeError) throw error;
+    if (error instanceof BankSyncOutcomeError || error instanceof JobLeaseError) throw error;
     await releaseClaim();
     throw new BankSyncPersistenceError(error instanceof Error ? error.message : 'Bank sync attempt persistence failed');
   }
   const finalize = async (result: 'failed' | 'full_success' | 'partial', errorCode?: string, nonRetryable = false, accountResult?: { accountsTotal?: number; institutionIds?: string[] }) => {
-    const final = result === 'full_success' || nonRetryable || job.retryCount >= job.retryLimit;
+    let final = result === 'full_success' || nonRetryable || job.retryCount >= job.retryLimit;
     const safe = errorCode ? normalizeBankSyncError({ code: errorCode }) : undefined;
-    try {
+    const record = async () => {
       const finalized = await incidents.finalizeAttempt({
         accountCount: safeAccountCount(accountResult?.accountsTotal), attempt, errorCategory: safe?.error_category, errorCode: safe?.error_code, final, incidentId,
         institutionId: safeInstitutionId(accountResult?.institutionIds), result,
@@ -150,7 +173,25 @@ export const handleAccountInitialSyncJob = async (job: JobWithMetadata<AccountIn
           log.warn({ deliveryKey: intent.deliveryKey, incidentId: intent.incidentId }, 'Bank recovery scheduling deferred to dispatcher');
         }
       }
+    };
+    try {
+      try {
+        await record();
+      } catch (error) {
+        if (!(error instanceof JobLeaseError && error.refusal === 'no-retry-left')) throw error;
+        // This attempt outlived its job's expiry, and pg-boss's retry has already found the
+        // operation held and gone: nothing will run it again, so this outcome is the last.
+        log.warn({ attempt, correlationId, jobId: job.id }, 'Account initial sync outlived its retry; recording this attempt as final');
+        // The rolled-back transaction changed entities it shares with this request's entity manager
+        // (its fork does not clear them), so the attempt it touched still looks completed: drop
+        // them, outside any transaction, and record again from what is stored. Only the
+        // connection and the incident are detached; past here only `incident.distinctId` is read.
+        DI.em.clear();
+        final = true;
+        await record();
+      }
     } catch (error) {
+      if (error instanceof JobLeaseError) throw error;
       await releaseClaim();
       throw new BankSyncPersistenceError(error instanceof Error ? error.message : 'Bank sync outcome persistence failed');
     }
@@ -184,7 +225,7 @@ export const handleAccountInitialSyncJob = async (job: JobWithMetadata<AccountIn
     log.info({ attempt, correlationId, final: true, jobId: job.id }, 'Account initial sync job completed');
     return true;
   } catch (error) {
-    if (error instanceof BankSyncOutcomeError || error instanceof BankSyncPersistenceError) throw error;
+    if (error instanceof BankSyncOutcomeError || error instanceof BankSyncPersistenceError || error instanceof JobLeaseError) throw error;
     const { code, isPermanent } = classifyBankSyncError(error, { permanentErrorNames: PERMANENT_BANK_SYNC_ERROR_NAMES });
     const final = await finalize('failed', code, isPermanent);
     if (final) return false;

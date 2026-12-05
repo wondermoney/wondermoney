@@ -49,6 +49,14 @@ export class BackgroundOperation extends Base {
   @Property({ columnType: 'jsonb', nullable: true })
   progress?: Record<string, unknown>;
 
+  /**
+   * The latest pg-boss delivery of `queueJobId` (its `retry_count + 1`) to reach the operation:
+   * the one that claimed it, or a later one that found it still held. Bank-sync workers hand the
+   * operation back to `queued` only while it is their own (`services/operations/job-lease.ts`).
+   */
+  @Property({ nullable: true })
+  queueAttempt?: null | number;
+
   @Property({ columnType: 'timestamptz', nullable: true })
   queuedAt?: Date;
 

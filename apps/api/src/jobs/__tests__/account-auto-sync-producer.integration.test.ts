@@ -42,7 +42,7 @@ it.each([
   const incident = await h.service.allocateIncident({ appuserKey: 7, correlationId, distinctId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', environment: 'development', flow: 'scheduled-refresh', producer: 'pgboss-scheduled', requisitionId: 'raw-connection-secret', userVisible: false });
   const run = handleAccountAutoSyncRequisitionJob(pgBossJob({ appuserKey: 7, bankConnectionKey: '12', connectionId: 'raw-connection-secret', correlationId, incidentId: incident.incidentId, provider: 'enable_banking', scheduleRunId: `run-real-${status}` }, { id: `job-${status}`, retryCount: status === 'failed' ? 3 : 0, retryLimit: 3 }) as unknown as Parameters<typeof handleAccountAutoSyncRequisitionJob>[0], {
     accountService: { syncAccountsForRequisition: vi.fn().mockResolvedValue({ accountsTotal: 2, institutionIds: ['safe-bank'], status }) },
-    backgroundOperationService: { claimJobStart: vi.fn().mockResolvedValue(true), markAttemptFailedForRetry: vi.fn().mockResolvedValue(true) },
+    backgroundOperationService: { claimJobLease: vi.fn(async (correlationId: string, queueJobId: string, queueAttempt: number) => ({ claimed: true as const, lease: { correlationId, queueAttempt, queueJobId, token: 1 } })), releaseJobLease: vi.fn().mockResolvedValue('requeued' as const) },
     bankSyncIncidentService: h.service,
     enableBankingCredentialService: { getDecryptedCredential: vi.fn().mockResolvedValue({ applicationId: 'app-1', privateKeyPem: 'pem-1' }) },
     transactionService: { syncTransactionsForRequisition: vi.fn().mockResolvedValue({ status: 'completed' }) },

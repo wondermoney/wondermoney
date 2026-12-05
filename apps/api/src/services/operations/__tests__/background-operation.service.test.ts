@@ -27,13 +27,6 @@ import { ConflictError, NotFoundError } from '@utils/errors';
 import service from '../background-operation.service';
 
 describe('background operation service', () => {
-  it('passes transaction context to an atomic bank-sync background transition', async () => {
-    const context = { transaction: 'tx-1' };
-    const execute = vi.fn().mockResolvedValue([{ background_operation_key: 1 }]);
-    const transactionalEm = { getConnection: () => ({ execute }), getTransactionContext: () => context };
-    await expect(service.applyBankSyncTransition(transactionalEm as unknown as EntityManager, { correlationId: 'corr', final: false, queueJobId: 'job', result: 'failed', stage: 'failed' })).resolves.toBe(true);
-    expect(execute).toHaveBeenCalledWith(expect.any(String), expect.any(Array), 'all', context);
-  });
   it('does not expose a lambda fallback state transition', () => {
     // Given / When / Then
     expect(Reflect.has(service, 'markFallbackToLambda')).toBe(false);

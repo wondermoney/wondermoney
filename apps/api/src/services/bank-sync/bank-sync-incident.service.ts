@@ -176,8 +176,13 @@ export class BankSyncIncidentService {
         throw new Error('Bank sync job payload does not match its incident');
       }
       assertPersistedContractIdentity(incident);
+      // An attempt still running is not history. pg-boss starts a retry while an attempt that
+      // outlived its expiry still runs, and the retry asserts the incident first: counting that
+      // attempt would stamp the treatment snapshot `OFF` before its outcome could take it.
+      // A counter with no attempt rows behind it is a legacy incident's history.
       const attempt = await em.findOne(BankSyncIncidentAttempt, { deletedAt: undefined, incidentKey: incident });
-      const hasHistory = incident.attempts !== 0 || incident.result !== BankSyncResult.PENDING || Boolean(attempt);
+      const completed = await em.findOne(BankSyncIncidentAttempt, { completedAt: { $ne: null }, deletedAt: undefined, incidentKey: incident });
+      const hasHistory = (incident.attempts !== 0 && !attempt) || incident.result !== BankSyncResult.PENDING || Boolean(completed);
       await reconcileTask14Fields(em, incident, input.userVisible, hasHistory);
       return incident;
     });

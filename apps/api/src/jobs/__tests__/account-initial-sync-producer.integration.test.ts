@@ -47,7 +47,7 @@ it('runs an initial producer through the real deterministic contract and outbox 
   await expect(handleAccountInitialSyncJob({ data: { bankConnectionKey: '12', connectionId: 'req-12', correlationId: allocated.correlationId, incidentId: allocated.incidentId, provider: 'enable_banking' }, id: 'job-real', retryCount: 0, retryLimit: 3 } as unknown as InitialSyncJob, {
     accountInitialSyncAccountService: { syncAccountsForRequisition: vi.fn().mockResolvedValue({ status: 'completed' }) } as unknown as AccountSyncSvc,
     accountInitialSyncTransactionService: { syncTransactionsForRequisition: vi.fn().mockResolvedValue({ status: 'completed' }) } as unknown as TransactionSyncSvc,
-    backgroundOperationService: { claimJobStart: vi.fn().mockResolvedValue(true), markAttemptFailedForRetry: vi.fn().mockResolvedValue(true) },
+    backgroundOperationService: { claimJobLease: vi.fn(async (correlationId: string, queueJobId: string, queueAttempt: number) => ({ claimed: true as const, lease: { correlationId, queueAttempt, queueJobId, token: 1 } })), releaseJobLease: vi.fn().mockResolvedValue('requeued' as const) },
     bankSyncIncidentService: service,
   })).resolves.toBe(true);
   expect(outbox).toHaveBeenCalledWith(tx, expect.objectContaining({
@@ -73,7 +73,7 @@ it('runs a controlled initial failure through one safe deterministic outbox row'
   await expect(handleAccountInitialSyncJob({ data: { bankConnectionKey: '13', connectionId: 'raw-connection-secret', correlationId: allocated.correlationId, incidentId: allocated.incidentId, provider: 'enable_banking' }, id: 'job-failed', retryCount: 3, retryLimit: 3 } as unknown as InitialSyncJob, {
     accountInitialSyncAccountService: { syncAccountsForRequisition: vi.fn().mockResolvedValue({ accountsTotal: 1, institutionIds: ['safe-bank'], status: 'failed' }) } as unknown as AccountSyncSvc,
     accountInitialSyncTransactionService: { syncTransactionsForRequisition: vi.fn() } as unknown as TransactionSyncSvc,
-    backgroundOperationService: { claimJobStart: vi.fn().mockResolvedValue(true), markAttemptFailedForRetry: vi.fn().mockResolvedValue(true) }, bankSyncIncidentService: service,
+    backgroundOperationService: { claimJobLease: vi.fn(async (correlationId: string, queueJobId: string, queueAttempt: number) => ({ claimed: true as const, lease: { correlationId, queueAttempt, queueJobId, token: 1 } })), releaseJobLease: vi.fn().mockResolvedValue('requeued' as const) }, bankSyncIncidentService: service,
   })).resolves.toBe(false);
   expect(outbox).toHaveBeenCalledTimes(1);
   const event = outbox.mock.calls[0]?.[1] as { eventId: string; eventName: string; properties: Record<string, unknown> };
