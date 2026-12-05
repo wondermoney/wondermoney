@@ -65,7 +65,7 @@ function harness() {
   const transactions = {
     syncTransactionsForRequisition: vi.fn().mockResolvedValue({ status: 'completed' }),
   } as unknown as TransactionService;
-  const background = { claimJobStart: vi.fn().mockResolvedValue(true), markAttemptFailedForRetry: vi.fn().mockResolvedValue(true) };
+  const background = { claimJobLease: vi.fn(async (correlationId: string, queueJobId: string, queueAttempt: number) => ({ claimed: true as const, lease: { correlationId, queueAttempt, queueJobId, token: 1 } })), releaseJobLease: vi.fn().mockResolvedValue('requeued' as const) };
   return { account, background, incident, order, transactions };
 }
 
@@ -185,7 +185,7 @@ describe('account initial sync producer contract worker', () => {
   it('rejects payloads without the allocated incident before claim/provider work', async () => {
     const h = harness();
     await expect(handleAccountInitialSyncJob(job({ ...payload, incidentId: '' }, 'job'), { accountInitialSyncAccountService: h.account, backgroundOperationService: h.background, bankSyncIncidentService: h.incident })).rejects.toThrow(/missing incidentId/);
-    expect(h.background.claimJobStart).not.toHaveBeenCalled();
+    expect(h.background.claimJobLease).not.toHaveBeenCalled();
   });
 });
 
@@ -211,13 +211,13 @@ describe('account initial sync producer contract worker — Enable Banking', () 
     const h = harness();
     await expect(handleAccountInitialSyncJob(job({ ...ebPayload, incidentId: '' }, 'eb-job-2'), { accountInitialSyncAccountService: h.account, accountInitialSyncTransactionService: h.transactions, backgroundOperationService: h.background, bankSyncIncidentService: h.incident })).rejects.toThrow(/missing incidentId/);
     expect(h.incident.completeOrAllocateLegacyIncident).not.toHaveBeenCalled();
-    expect(h.background.claimJobStart).not.toHaveBeenCalled();
+    expect(h.background.claimJobLease).not.toHaveBeenCalled();
   });
 
   it('rejects a malformed Enable Banking payload (bad key) without touching the claim', async () => {
     const h = harness();
     await expect(handleAccountInitialSyncJob(job({ ...ebPayload, bankConnectionKey: 'not-a-number' }, 'eb-job-3'), { accountInitialSyncAccountService: h.account, backgroundOperationService: h.background, bankSyncIncidentService: h.incident })).resolves.toBe(false);
-    expect(h.background.claimJobStart).not.toHaveBeenCalled();
+    expect(h.background.claimJobLease).not.toHaveBeenCalled();
   });
 
   it('propagates a failed account phase and finalizes as failed, same as the requisition path', async () => {

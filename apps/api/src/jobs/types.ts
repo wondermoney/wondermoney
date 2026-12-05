@@ -1,4 +1,5 @@
 import type { BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import type { JobLease, JobLeaseClaim } from '@service/operations/job-lease';
 
 /**
  * The background-operation seam a worker handler may receive from `createWorker`.
@@ -10,6 +11,7 @@ import type { BackgroundOperationStatus } from '@entity/BackgroundOperation';
  */
 export interface BackgroundOperationServiceDeps {
   attachQueueJob: (correlationId: string, queueJobId: string) => Promise<boolean>;
+  claimJobLease: (correlationId: string, queueJobId: string, queueAttempt: number) => Promise<JobLeaseClaim>;
   claimJobStart: (correlationId: string, queueJobId: string) => Promise<boolean>;
   createQueuedOperation: (input: {
     correlationId: string;
@@ -32,4 +34,5 @@ export interface BackgroundOperationServiceDeps {
     queueJobId: string,
     input: { errorCode?: string; stage?: string },
   ) => Promise<boolean>;
+  releaseJobLease: (lease: JobLease, input: { errorCode?: string; stage?: string }) => Promise<'finished' | 'lost' | 'requeued'>;
 }

@@ -186,11 +186,13 @@ const createBossMock = (overrides: Record<string, unknown> = {}) => withPgBossNa
 
 const backgroundOperationServiceMock = () => ({
   attachQueueJob: vi.fn().mockResolvedValue(true),
+  claimJobLease: vi.fn().mockResolvedValue({ claimed: false, heldByEarlierAttempt: false }),
   claimJobStart: claimJobStartMock,
   createQueuedOperation: vi.fn().mockResolvedValue(true),
   finishJob: finishJobMock,
   heartbeatJob: vi.fn().mockResolvedValue(true),
   markAttemptFailedForRetry: vi.fn().mockResolvedValue(true),
+  releaseJobLease: vi.fn().mockResolvedValue('requeued'),
 });
 
 describe('createWorker', () => {
