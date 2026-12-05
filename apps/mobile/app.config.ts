@@ -113,7 +113,7 @@ const PASSKEY_DOMAINS = [...new Set((process.env.WONDERMONEY_PASSKEY_DOMAINS ?? 
 const config: ExpoConfig = {
   name: 'WonderMoney',
   slug: 'wondermoney',
-  version: '1.0.14',
+  version: '1.0.15',
   ...(EAS_PROJECT_ID ? {
     runtimeVersion: { policy: 'fingerprint' },
     updates: {
