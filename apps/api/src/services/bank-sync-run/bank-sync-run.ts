@@ -32,10 +32,12 @@ export type BankSyncPhaseStatus = 'failed' | 'full_success' | 'partial';
 /**
  * The code a run is recorded under when it has one of its own: what the aggregator reported,
  * `balance_unavailable` for a run whose only shortfall is balances the bank did not give (the
- * transactions synced; the balances were derived from them), or `account_in_other_household` for a
- * run whose every account stays with a household its owner left (nothing to sync, now or on a retry).
+ * transactions synced; the balances were derived from them), `account_unavailable` for a run whose
+ * only shortfall is accounts the bank no longer gives access to (closed there, or left out of the
+ * consent), or `account_in_other_household` for a run whose every account stays with a household its
+ * owner left (nothing to sync, now or on a retry).
  */
-export type BankSyncRunErrorCode = 'account_in_other_household' | 'balance_unavailable' | BankReportedErrorCode;
+export type BankSyncRunErrorCode = 'account_in_other_household' | 'account_unavailable' | 'balance_unavailable' | BankReportedErrorCode;
 
 /** The tags and extra that place a failed account: the account, the connection, the phase. */
 export interface AccountFailureContext {
@@ -109,6 +111,8 @@ export interface BankSyncPhaseResult extends BankSyncPhaseSignals {
 export type ServicePhaseStatus = 'completed' | 'failed' | 'partial';
 
 interface ServicePhaseResult extends BankSyncPhaseSignals {
+  /** Transaction phase: accounts that synced. */
+  accountsProcessed?: number;
   accountsTotal?: number;
   /** Account phase: accounts synced without a new balance; the transaction phase extends their chain forward. */
   balanceUnavailableAccountIds?: string[];
@@ -121,6 +125,8 @@ interface ServicePhaseResult extends BankSyncPhaseSignals {
   failedAccountIds?: string[];
   institutionIds?: string[];
   status: ServicePhaseStatus;
+  /** Transaction phase: accounts the bank no longer gives access to; neither synced nor failed. */
+  unavailableAccountIds?: string[];
 }
 
 /**
@@ -248,14 +254,15 @@ const toPhaseResult = (input: ServicePhaseResult): BankSyncPhaseResult => ({
 
 export interface RunBankSyncPhasesResult extends BankSyncPhaseSignals {
   /**
-   * False on a failed run a retry cannot change (`account_in_other_household`), so the workers
-   * finish it instead of retrying. Omitted otherwise.
+   * False on a failed run a retry cannot change (`account_in_other_household`, or a run whose every
+   * account the bank no longer gives access to), so the workers finish it instead of retrying.
+   * Omitted otherwise.
    */
   failureRetryable?: false;
   /**
-   * False on a partial run whose only shortfall is balances the bank refused or did not send.
-   * Retrying would spend another of the bank's daily calls to be refused again, so the workers
-   * finish such a run instead. Omitted otherwise.
+   * False on a partial run whose only shortfall is balances the bank refused or did not send, or
+   * accounts it no longer gives access to. Retrying would spend another of the bank's daily calls to
+   * be refused again, so the workers finish such a run instead. Omitted otherwise.
    */
   partialRetryable?: false;
   status: BankSyncPhaseStatus;
@@ -283,6 +290,11 @@ export interface RunBankSyncPhasesResult extends BankSyncPhaseSignals {
  *  - `partial` collapses: any partial anywhere returns `partial`; one whose only shortfall is
  *    balances the bank refused or did not send is recorded as `balance_unavailable`, and marked
  *    `partialRetryable: false` unless one of those failures may pass on a retry
+ *  - an account the bank no longer gives access to is neither synced nor failed: a run where another
+ *    account synced and that is short only of such accounts (and perhaps of balances) is recorded as
+ *    `account_unavailable` and not retried (unless a balance failure may pass). Any other failure
+ *    alongside keeps its own code and retry. A run where no account synced fails as before; when
+ *    every account is gone it is not retried, and the worker asks whether the consent ended
  *  - both full success returns `full_success`
  *
  * The phases hand each account they fail on to this run. A failure the provider reported in its
@@ -354,12 +366,31 @@ async function runPhases(input: RunBankSyncPhasesInput, reportAccountFailure: Ac
   }, { deadlineAt, enqueue: input.enqueue, provider: input.provider, reportAccountFailure });
   const transaction = toPhaseResult(rawTransaction);
   if (transaction.status === 'failed') {
-    return { account, ...signalsOf(transaction), failedAt: 'transaction', status: 'failed', transaction };
+    // No account synced. When every one is gone at the bank, a retry gets the same answer: the run
+    // is finished, under the phase's own failure code, and still counts as a failing sync. It is
+    // marked every-account-rejected, so the worker first asks whether the consent ended.
+    // Not retried only when gone accounts are the whole story: an account the account phase failed
+    // to store (a new one) never reaches the transaction phase, and still needs the retry.
+    const everyAccountGone = (rawAccount.failedAccountIds?.length ?? 0) === 0 && (rawTransaction.failedAccountIds?.length ?? 0) === 0 && (rawTransaction.unavailableAccountIds?.length ?? 0) > 0;
+    return { account, ...signalsOf(transaction), failedAt: 'transaction', ...(everyAccountGone ? { failureRetryable: false as const } : {}), status: 'failed', transaction };
   }
   if (transaction.rateLimited) {
     return { account, failedAt: 'transaction', rateLimited: transaction.rateLimited, status: 'partial', transaction };
   }
   if (account.status === 'partial' || transaction.status === 'partial') {
+    // Short only of accounts the bank no longer has (and perhaps of balances), while another account
+    // synced: a retry would get the same answer. Any failed account, or anything the aggregator
+    // reported, is a failure of its own and keeps its code and its retry.
+    const onlyAccountsGone = (rawTransaction.unavailableAccountIds?.length ?? 0) > 0
+      && (rawTransaction.accountsProcessed ?? 0) > 0
+      && (rawAccount.failedAccountIds?.length ?? 0) === 0
+      && (rawTransaction.failedAccountIds?.length ?? 0) === 0
+      && !account.reportedErrorCode
+      && !transaction.reportedErrorCode;
+    if (onlyAccountsGone) {
+      const balanceMayPass = (rawAccount.balanceUnavailableAccountIds?.length ?? 0) > 0 && rawAccount.balanceUnavailableRetryable === true;
+      return { account, failedAt: undefined, ...(balanceMayPass ? {} : { partialRetryable: false as const }), reportedErrorCode: 'account_unavailable', status: 'partial', transaction };
+    }
     const onlyBalancesMissing = transaction.status === 'full_success'
       && !account.reportedErrorCode
       && (rawAccount.failedAccountIds?.length ?? 0) === 0

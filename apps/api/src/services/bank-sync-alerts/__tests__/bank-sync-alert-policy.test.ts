@@ -106,6 +106,10 @@ describe('decideBankSyncAlert', () => {
       expect(decideBankSyncAlert(linked({ failureStreak: { latestErrorCode: 'account_in_other_household', since: at(-10 * DAY) } }), NOW)).toBeNull();
     });
 
+    it('does not alert about an account the bank no longer gives access to: the rest of the connection syncs', () => {
+      expect(decideBankSyncAlert(linked({ failureStreak: { latestErrorCode: 'account_unavailable', since: at(-10 * DAY) } }), NOW)).toBeNull();
+    });
+
     it.each(['authentication', 'invalid_requisition', 'account_phase_failed', 'transaction_phase_failed', 'data_validation'])(
       'alerts when the latest failure needs the user (%s)',
       (latestErrorCode) => {

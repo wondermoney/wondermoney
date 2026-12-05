@@ -5362,6 +5362,7 @@
     "errors": {
       "account-in-other-household": "I tuoi conti di questa banca restano in una famiglia che hai lasciato, quindi non sono stati aggiunti qui.",
       "account-phase-failed": "La tua banca non ha inviato l'elenco dei conti.",
+      "account-unavailable": "Uno dei tuoi conti non è più disponibile presso la tua banca, ad esempio perché è stato chiuso.",
       "authentication": "L'accesso alla tua banca va configurato di nuovo.",
       "balance-unavailable": "Le tue transazioni sono state sincronizzate, ma la tua banca non ha inviato il saldo.",
       "cancelled": "La connessione bancaria è stata annullata prima di terminare.",

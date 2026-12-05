@@ -24,7 +24,7 @@ import type {
   BankTransactionIdentity,
 } from '@service/bank-providers/types';
 import { type AccountFailureReporter, captureAccountFailure } from '@service/bank-sync-run/bank-sync-run';
-import { isProviderRejection, isProviderTimeout, providerErrorInfoOf, type ProviderRateLimit, providerRateLimitOf, providerReportedCodeOf } from '@service/bank-sync-run/provider-failure';
+import { isAccountUnavailable, isProviderRejection, isProviderTimeout, providerErrorInfoOf, type ProviderRateLimit, providerRateLimitOf, providerReportedCodeOf } from '@service/bank-sync-run/provider-failure';
 import { connectionHousehold } from '@service/bank-sync/connection-household';
 import { isCardAccount, syncedTransactionDate, syncedTransactionDates } from '@service/bank-sync/synced-transaction-date';
 import { convertWithStatus, rateScope, resolveExchangeRate } from '@service/currency/exchange-rate';
@@ -52,7 +52,7 @@ import { convertMoney, roundMoney, toNumber } from '@utils/money';
 
 /** See the identical note in `account-initial-sync-account.service.ts` — `requisitionId`/
  * `requisitionKey` are provider-agnostic sync-target identity fields. */
-export interface AccountInitialSyncTransactionsResult { accountsFailed: number; accountsProcessed: number; accountsTotal: number; appuserKey: number; everyAccountRejected?: boolean; failedAccountIds: string[]; /** Accounts whose bank refused the asked period, and the first day of the shorter window fetched instead. */ historyShortened?: { accountId: string; fetchedFrom: string }[]; rateLimited?: ProviderRateLimit; /** What the aggregator reported for an account that failed. */ reportedErrorCode?: BankReportedErrorCode; requisitionId: string; requisitionKey: number; status: 'completed' | 'failed' | 'partial'; transactionsCategorized: number; transactionsCreated: number; transactionsFailed: number; transactionsFetched: number; transactionsSkipped: number; }
+export interface AccountInitialSyncTransactionsResult { accountsFailed: number; accountsProcessed: number; accountsTotal: number; appuserKey: number; everyAccountRejected?: boolean; failedAccountIds: string[]; /** Accounts whose bank refused the asked period, and the first day of the shorter window fetched instead. */ historyShortened?: { accountId: string; fetchedFrom: string }[]; rateLimited?: ProviderRateLimit; /** What the aggregator reported for an account that failed. */ reportedErrorCode?: BankReportedErrorCode; requisitionId: string; requisitionKey: number; status: 'completed' | 'failed' | 'partial'; transactionsCategorized: number; transactionsCreated: number; transactionsFailed: number; transactionsFetched: number; transactionsSkipped: number; /** Accounts the bank no longer gives access to: neither synced nor failed, and never reported as errors. */ unavailableAccountIds?: string[]; }
 
 /** One provider transaction row, re-exported under the name the sync services and tests use. */
 export type BankSyncTransaction = BankProviderTransaction;
@@ -167,6 +167,9 @@ class AccountInitialSyncTransactionService {
     // Accounts that failed because the bank took too long: a timeout, or the run's deadline reached
     // before they were started. The run says `timeout` only when they are all that failed.
     const timedOutAccountIds = new Set<string>();
+    // Accounts the bank no longer gives access to (closed there, or left out of the consent): gone,
+    // not failing, so they are never reported to Sentry.
+    const unavailableAccountIds: string[] = [];
     for (const [index, account] of accounts.entries()) {
       if (deps.deadlineAt !== undefined && Date.now() >= deps.deadlineAt) {
         const rest = accounts.slice(index).map((later) => later.accountId ?? String(later.accountKey));
@@ -251,6 +254,11 @@ class AccountInitialSyncTransactionService {
         if (rows.length === 0) { processedAccountIds.add(account.accountId ?? String(account.accountKey)); continue; }
         if (input.correlationId && input.queueJobId) await bg.heartbeatJob(input.correlationId, input.queueJobId, { progress: { accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped }, stage: 'account.initial-sync:syncing-transactions' });
       } catch (error) {
+        if (isAccountUnavailable(error)) {
+          unavailableAccountIds.push(account.accountId ?? String(account.accountKey));
+          log.warn({ accountId: account.accountId, providerError: providerErrorInfoOf(error), requisitionId }, 'Account initial sync: the bank no longer gives access to this account');
+          continue;
+        }
         failedAccountIds.push(account.accountId ?? String(account.accountKey)); transactionsFailed += 1;
         if (isProviderRejection(error)) rejectedCount += 1;
         if (isProviderTimeout(error)) timedOutAccountIds.add(account.accountId ?? String(account.accountKey));
@@ -342,10 +350,15 @@ class AccountInitialSyncTransactionService {
     for (const tenantKey of affectedTenantKeys) await triggerRecurringDetectionAfterTransactionIngestion(tenantKey, 'account-initial-sync');
     // Best-effort, fail-open shadow enrichment enqueue. Dormant by default; never blocks sync.
     for (const tenantKey of affectedTenantKeys) await enqueueTransactionEnrichmentForTenant(tenantKey, 'account-initial-sync', { enqueue: deps.enqueue });
-    const status = failedAccountIds.length === accounts.length ? 'failed' : failedAccountIds.length > 0 ? 'partial' : 'completed';
+    // Nothing synced fails the phase, gone accounts included: a connection whose every account is gone
+    // syncs nothing and must not read as fine. A gone account beside one that synced only keeps the
+    // phase from being complete.
+    const status = processedAccountIds.size === 0 ? 'failed' : failedAccountIds.length > 0 || unavailableAccountIds.length > 0 ? 'partial' : 'completed';
     if (!reportedErrorCode && failedAccountIds.length > 0 && failedAccountIds.every((id) => timedOutAccountIds.has(id))) reportedErrorCode = 'timeout';
-    const signals = { ...(processedAccountIds.size === 0 && rejectedCount === accounts.length ? { everyAccountRejected: true } : {}), ...(rateLimited ? { rateLimited } : {}), ...(reportedErrorCode ? { reportedErrorCode } : {}) };
-    return { accountsFailed: failedAccountIds.length, accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, appuserKey: getAppuserKey(appuserRef), ...signals, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), requisitionId, requisitionKey, status, transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped };
+    // A gone account counts as a refusal here: when no account answers, the bank may have ended the
+    // consent, and the worker asks Enable Banking whether it did.
+    const signals = { ...(processedAccountIds.size === 0 && rejectedCount + unavailableAccountIds.length === accounts.length ? { everyAccountRejected: true } : {}), ...(rateLimited ? { rateLimited } : {}), ...(reportedErrorCode ? { reportedErrorCode } : {}) };
+    return { accountsFailed: failedAccountIds.length, accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, appuserKey: getAppuserKey(appuserRef), ...signals, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), requisitionId, requisitionKey, status, transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped, ...(unavailableAccountIds.length > 0 ? { unavailableAccountIds } : {}) };
   }
 
   /** See `account-initial-sync-account.service.ts`'s identical-purpose `resolveSyncTarget`. */

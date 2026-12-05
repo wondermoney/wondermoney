@@ -22,7 +22,7 @@ import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId, decodeEnableBankingInstitutionId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, GatewayTimeoutError, InternalServerError, NotFoundError } from '@utils/errors';
 
-import { BankProviderError, ConsentExpiredError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError, UserActionRequiredError } from './errors';
+import { AccountUnavailableError, BankProviderError, ConsentExpiredError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError, UserActionRequiredError } from './errors';
 import type {
   BankAccountsResult,
   BankCompleteConnectionInput,
@@ -327,6 +327,12 @@ const SESSION_ENDED_CODES = new Set(['CLOSED_SESSION', 'EXPIRED_SESSION', 'REVOK
 /** The bank's own rate limit, relayed by Enable Banking under whatever HTTP status. */
 const RATE_LIMIT_CODES = new Set(['ASPSP_RATE_LIMIT_EXCEEDED']);
 
+/**
+ * The bank no longer serves the account asked for ("Account not found"): closed at the bank, or no
+ * longer in the consent. Sent as a 400, but it is about this account, not the request or the session.
+ */
+const ACCOUNT_GONE_CODES = new Set(['ASPSP_ACCOUNT_NOT_ACCESSIBLE']);
+
 /** Enable Banking's own call to the bank timed out ("Timeout interacting with ASPSP"). */
 const TIMEOUT_CODES = new Set(['ASPSP_TIMEOUT']);
 
@@ -350,6 +356,7 @@ function mapEnableBankingError(error: unknown) {
 function mapToProviderError(error: unknown): BankProviderError {
   const status = (error as null | { status?: unknown })?.status;
   const code = enableBankingErrorOf(error)?.code;
+  if (code && ACCOUNT_GONE_CODES.has(code)) return new AccountUnavailableError('Enable Banking says the bank no longer gives access to this account');
   if (status === 429 || (code && RATE_LIMIT_CODES.has(code))) return new RateLimitedError('Enable Banking rate limit reached', retryAfterOf(error));
   if (status === 401 || (code && SESSION_ENDED_CODES.has(code))) return new ConsentExpiredError('Enable Banking credential or consent is no longer valid');
   // A slow bank, not Enable Banking being down: either Enable Banking's own call to the bank timed

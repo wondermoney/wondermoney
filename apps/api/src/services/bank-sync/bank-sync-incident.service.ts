@@ -519,9 +519,10 @@ function applyMonotonicAggregate(
  * Codes a first sync can end on that need no recovery email: the connection works. A run short only
  * of balances (`balance_unavailable`) has its transactions in; asking the person to resume it would
  * be wrong, and resuming would not bring the balance back. A run whose every account stays with a
- * household its owner left (`account_in_other_household`) would end the same way on every resume.
+ * household its owner left (`account_in_other_household`) would end the same way on every resume, and
+ * so would one short only of accounts the bank no longer gives access to (`account_unavailable`).
  */
-const NO_RECOVERY_ERROR_CODES: ReadonlySet<string> = new Set(['account_in_other_household', 'balance_unavailable']);
+const NO_RECOVERY_ERROR_CODES: ReadonlySet<string> = new Set(['account_in_other_household', 'account_unavailable', 'balance_unavailable']);
 
 function isEligibleTerminalFailure(incident: BankSyncIncident, input: FinalizeBankSyncAttemptInput, enteringTerminalFailure: boolean): boolean {
   return incident.recoveryTreatmentModeSnapshot != null

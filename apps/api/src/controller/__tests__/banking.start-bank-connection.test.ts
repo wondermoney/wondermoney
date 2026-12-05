@@ -187,6 +187,17 @@ describe('startBankConnection (Enable Banking)', () => {
       ]);
     });
 
+    // The provider's account-gone error carries 410 for the sync path; a request path answers 400,
+    // as for any request Enable Banking refused.
+    it('answers 400 when Enable Banking says an account is not accessible', async () => {
+      startAuthorization.mockRejectedValueOnce(Object.assign(new Error('Request failed'), { enableBankingError: { code: 'ASPSP_ACCOUNT_NOT_ACCESSIBLE', status: 400 }, status: 400 }));
+
+      const error = await startBankConnection(createReq(bankId), createRes()).catch((caught: unknown) => caught);
+
+      expect(error).toBeInstanceOf(BadRequestError);
+      expect(error).toMatchObject({ status: 400 });
+    });
+
     it('records nothing for its own refusal of the request: a bank that is not listed is not a bank failing', async () => {
       listInstitutions.mockResolvedValueOnce([{ country: 'PT', maximum_consent_validity: 1000, name: 'A Different Bank' }]);
 

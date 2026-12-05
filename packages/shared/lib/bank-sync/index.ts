@@ -15,6 +15,7 @@
 export const BANK_SYNC_ERROR_CODES = [
   'account_in_other_household',
   'account_phase_failed',
+  'account_unavailable',
   'authentication',
   'balance_unavailable',
   'cancelled',
@@ -64,6 +65,15 @@ export const BANK_SYNC_ERROR_COPY = {
   account_phase_failed: {
     action: 'wait',
     messageKey: 'bank-sync.errors.account-phase-failed',
+  },
+  /**
+   * The bank no longer gives access to one of the connection's accounts: closed there, or left out
+   * of the consent. The other accounts synced. Reconnecting brings back an account the consent
+   * left out; a closed one stays gone.
+   */
+  account_unavailable: {
+    action: 'reconnect',
+    messageKey: 'bank-sync.errors.account-unavailable',
   },
   authentication: {
     action: 'reconnect',

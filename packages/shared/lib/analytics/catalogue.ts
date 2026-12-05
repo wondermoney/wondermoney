@@ -187,6 +187,7 @@ const BANK_SYNC_PROPERTIES = {
     values: [
       'account_in_other_household',
       'account_phase_failed',
+      'account_unavailable',
       'authentication',
       'balance_unavailable',
       'cancelled',

@@ -3047,6 +3047,7 @@
     "errors": {
       "account-in-other-household": "As tuas contas neste banco ficam com um agregado de que saíste, por isso não foram adicionadas aqui.",
       "account-phase-failed": "O teu banco não enviou a lista de contas.",
+      "account-unavailable": "Uma das tuas contas já não está disponível no teu banco, por exemplo porque foi encerrada.",
       "authentication": "O acesso ao teu banco tem de ser configurado novamente.",
       "balance-unavailable": "As tuas transações foram sincronizadas, mas o teu banco não enviou o saldo.",
       "cancelled": "A ligação ao banco foi cancelada antes de terminar.",

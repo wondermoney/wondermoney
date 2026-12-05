@@ -1,4 +1,4 @@
-import { BankProviderError, type BankReportedErrorCode, type ProviderErrorInfo, ProviderReportedError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError } from '@service/bank-providers/errors';
+import { AccountUnavailableError, BankProviderError, type BankReportedErrorCode, type ProviderErrorInfo, ProviderReportedError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError } from '@service/bank-providers/errors';
 
 /**
  * Provider failure signals the sync phases read from a per-account error before they swallow it.
@@ -59,6 +59,15 @@ export function providerReportedCodeOf(error: unknown): BankReportedErrorCode | 
 }
 
 /**
+ * True when the bank no longer gives access to the account (`AccountUnavailableError`): it was
+ * closed at the bank or left out of the consent. The transaction phase counts such an account as
+ * gone, not failed, and never reports it to Sentry; the connection's other accounts sync as usual.
+ */
+export function isAccountUnavailable(error: unknown): boolean {
+  return error instanceof AccountUnavailableError;
+}
+
+/**
  * True when the bank took too long to answer (`ProviderTimeoutError`). A phase records its run as
  * `timeout` only when every account it failed on failed this way; one slow account among others
  * that failed for another reason keeps the phase's own code.
@@ -73,12 +82,14 @@ export function isProviderTimeout(error: unknown): boolean {
  *
  * A balance the bank cannot give right now (an outage or timeout, `UnavailableError`) or refuses
  * to give (`RequestRejectedError`, e.g. a bank that answers 400 to every balances call) leaves the
- * account's last balance in place; its transactions still sync and the run is partial. A rate
- * limit, a lost consent, a credential the user must fix and an aggregator's own report keep their
- * meaning, so they still fail the account.
+ * account's last balance in place; its transactions still sync and the run is partial. So does a
+ * balances call that says the account is gone (`AccountUnavailableError`): the transaction phase
+ * asks for the account itself and decides from its own answer. A rate limit, a lost consent, a
+ * credential the user must fix and an aggregator's own report keep their meaning, so they still
+ * fail the account.
  */
 export function skippableBalanceFailureCodeOf(error: unknown): BankReportedErrorCode | undefined {
-  if (error instanceof RequestRejectedError) return 'institution_unavailable';
+  if (error instanceof RequestRejectedError || error instanceof AccountUnavailableError) return 'institution_unavailable';
   if (error instanceof UnavailableError) return 'provider_unavailable';
   return undefined;
 }

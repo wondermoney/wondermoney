@@ -51,6 +51,7 @@ A connection is **failing** when its latest sync failed and the failures started
 | `provider_unavailable`, `institution_unavailable`, `timeout` | The aggregator or the bank was down or slow. Usually passes on its own |
 | `balance_unavailable` | The transactions synced, but the bank sent no balance for an account, so it was worked out from the transactions. Clears once the bank sends a balance again |
 | `account_in_other_household` | Every account the bank listed belongs to the person in a household they left, which keeps it, so none was added. Retrying does not change this |
+| `account_unavailable` | The bank no longer gives access to one of the connection's accounts, usually because it was closed there, and the other accounts synced. The run is not retried and never counts as failing. When the bank no longer gives access to any of the connection's accounts, the run fails as `transaction_phase_failed` instead: the worker first checks whether the consent ended, and the connection counts as failing like any other |
 | `account_phase_failed`, `transaction_phase_failed`, `data_validation`, `internal`, `unknown` | Something failed on this server. The worker log (`docker compose logs worker`) has the detail |
 
 ## What it does not show

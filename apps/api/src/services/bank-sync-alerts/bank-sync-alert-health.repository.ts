@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/core';
 
+import { BankSyncFinality, BankSyncResult } from '@entity/BankSyncIncident';
 import { EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import type { ConnectionHealth } from '@service/bank-sync-alerts/bank-sync-alert-policy';
 
@@ -37,7 +38,8 @@ interface RawRow {
  * The failure streak comes from the connection's bank-sync incidents (matched on the requisition
  * id the producers record: the session id, or the pre-link `state`): the final, fully failed runs
  * since the last successful one. A partial run delivered data, and a run still retrying has not
- * failed yet, so neither counts.
+ * failed yet, so neither counts. A finished run short only of accounts the bank no longer has
+ * (`account_unavailable`) synced everything there was to sync, so it counts as a successful one.
  *
  * Scopes: `all` for the daily sweep (a worker runs with no tenant filter); `viewer` for the
  * in-app alerts, which must return only the viewer's own connections in their household (the
@@ -64,7 +66,9 @@ export async function loadConnectionHealth(em: EntityManager, scope: ConnectionH
        select max(coalesce(s.success_at, s.updated_at)) as at
        from bank_sync_incident s
        where s.appuser_key = c.appuser_key and s.requisition_id in (c.session_id, c.state)
-         and s.deleted_at is null and s.finality = 'terminal_success'
+         and s.deleted_at is null
+         and (s.finality = '${BankSyncFinality.TERMINAL_SUCCESS}'
+           or (s.finality = '${BankSyncFinality.TERMINAL_FAILURE}' and s.result = '${BankSyncResult.PARTIAL}' and s.error_code = 'account_unavailable'))
      ) last_success on true
      left join lateral (
        select min(f.created_at) as since, (array_agg(f.error_code order by f.created_at desc))[1] as latest_error_code

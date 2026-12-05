@@ -83,6 +83,31 @@ describe('loadConnectionHealth', () => {
     expect(rows.map((row) => row.failureStreak)).toEqual([null, null]);
   });
 
+  it('counts a finished run short only of accounts the bank no longer has as a successful sync', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const recovered = await connection(em, household);
+    await incident(em, recovered, failed(daysAgo(6), 'authentication'));
+    await incident(em, recovered, { at: daysAgo(4), code: 'account_unavailable', finality: BankSyncFinality.TERMINAL_FAILURE, result: BankSyncResult.PARTIAL });
+    // A new streak starts after it, not from the failures before it.
+    const failingAgain = await connection(em, household);
+    await incident(em, failingAgain, failed(daysAgo(6), 'authentication'));
+    await incident(em, failingAgain, { at: daysAgo(4), code: 'account_unavailable', finality: BankSyncFinality.TERMINAL_FAILURE, result: BankSyncResult.PARTIAL });
+    await incident(em, failingAgain, failed(daysAgo(1), 'authentication'));
+    // Any other partial run neither starts nor ends a streak.
+    const otherPartial = await connection(em, household);
+    await incident(em, otherPartial, failed(daysAgo(6), 'authentication'));
+    await incident(em, otherPartial, { at: daysAgo(4), code: 'timeout', finality: BankSyncFinality.TERMINAL_FAILURE, result: BankSyncResult.PARTIAL });
+
+    const rows = await loadConnectionHealth(db.em(), { scope: 'all' });
+
+    expect(rows.map((row) => row.failureStreak)).toEqual([
+      null,
+      { latestErrorCode: 'authentication', since: daysAgo(1) },
+      { latestErrorCode: 'authentication', since: daysAgo(6) },
+    ]);
+  });
+
   it('leaves out connections that are gone, still pending, or have no account left to sync', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

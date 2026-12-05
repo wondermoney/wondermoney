@@ -12,9 +12,14 @@ export type BankConnectionFailureReason = AnalyticsEventProperties<'bank_connect
  * A failed connection's `reason`, as one of the catalogue's fixed codes: a typed provider error's
  * own code, or SimpleFIN's claim errors. Never the provider's message. A bank that timed out counts
  * as the provider being unavailable, the catalogue's code for a connection that could not be made now.
+ * An account the bank no longer gives access to is a sync's finding about one account, not a reason
+ * a connection fails, so it has no code of its own here.
  */
 export function bankConnectionFailureReason(error: unknown): BankConnectionFailureReason {
-  if (error instanceof BankProviderError) return error.incidentCode === 'timeout' ? 'provider_unavailable' : error.incidentCode;
+  if (error instanceof BankProviderError) {
+    if (error.incidentCode === 'timeout') return 'provider_unavailable';
+    return error.incidentCode === 'account_unavailable' ? 'unknown' : error.incidentCode;
+  }
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
   switch (code) {
     case ERROR_CODE.BAD_GATEWAY:

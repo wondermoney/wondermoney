@@ -51,6 +51,7 @@ Uma ligação está **com falhas** quando a última sincronização falhou e as 
 | `provider_unavailable`, `institution_unavailable`, `timeout` | O agregador ou o banco esteve em baixo ou lento. Normalmente resolve-se sozinho |
 | `balance_unavailable` | As transações foram sincronizadas, mas o banco não enviou o saldo de uma conta, que foi calculado a partir das transações. Desaparece quando o banco voltar a enviar o saldo |
 | `account_in_other_household` | Todas as contas que o banco indicou pertencem à pessoa num agregado de que saiu, que as mantém, por isso nenhuma foi adicionada. Tentar de novo não muda isto |
+| `account_unavailable` | O banco já não dá acesso a uma das contas da ligação, normalmente porque foi encerrada, e as outras contas foram sincronizadas. A sincronização não é repetida e nunca conta como falha. Quando o banco já não dá acesso a nenhuma das contas da ligação, a sincronização falha como `transaction_phase_failed`: o worker verifica primeiro se o consentimento terminou, e a ligação conta como falhada como qualquer outra |
 | `account_phase_failed`, `transaction_phase_failed`, `data_validation`, `internal`, `unknown` | Algo falhou neste servidor. O registo do worker (`docker compose logs worker`) tem os detalhes |
 
 ## O que não mostra

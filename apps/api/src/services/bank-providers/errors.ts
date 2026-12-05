@@ -7,7 +7,7 @@
  * interface existed (`provider-failure.ts` reads 429 as a rate limit and 400/401 as a
  * rejection), so Enable Banking's first implementation is behaviour-preserving.
  */
-export type BankProviderIncidentCode = 'authentication' | 'consent_expired' | 'provider_unavailable' | 'rate_limited' | BankReportedErrorCode;
+export type BankProviderIncidentCode = 'account_unavailable' | 'authentication' | 'consent_expired' | 'provider_unavailable' | 'rate_limited' | BankReportedErrorCode;
 
 /**
  * What an aggregator can report about a run that otherwise answered: its own error list
@@ -79,6 +79,22 @@ export class UserActionRequiredError extends BankProviderError {
 export class RequestRejectedError extends BankProviderError {
   constructor(message = 'The bank provider rejected the request', status = 400) {
     super(message, 'institution_unavailable', status);
+  }
+}
+
+/**
+ * The bank no longer gives access to this one account (Enable Banking's
+ * `ASPSP_ACCOUNT_NOT_ACCESSIBLE`, "Account not found"): it was closed at the bank, or left out of the
+ * consent. Not an outage, and a retry gets the same answer. On a balances call it is skipped like a
+ * refused balance. On a transactions call the account counts as gone rather than failed and nothing
+ * goes to Sentry: a run where another account synced is recorded as `account_unavailable` and not
+ * retried, and one where every account is gone fails, after the worker asks whether the consent
+ * ended (`bank-sync-run.ts`). The connection's other accounts sync as usual. `status` is 410, which
+ * `toHttpError` turns into a 400 on a request path.
+ */
+export class AccountUnavailableError extends BankProviderError {
+  constructor(message = 'The bank no longer gives access to this account') {
+    super(message, 'account_unavailable', 410);
   }
 }
 

@@ -227,6 +227,85 @@ describe('runBankSyncPhases', () => {
     });
   });
 
+  describe('accounts the bank no longer gives access to', () => {
+    const run = (h: ReturnType<typeof harness>) => runBankSyncPhases({ accountService: h.accountService, connection, correlationId, fetchWindowDays: 5, provider, queueJobId, transactionService: h.transactionService });
+
+    it('finishes, without a retry, a run where another account synced, recorded as account_unavailable', async () => {
+      const h = harness();
+      // The gone account's balance was skipped as a refused one, which alone is never retried either.
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ balanceUnavailableAccountIds: ['acc-gone'], balanceUnavailableCode: 'institution_unavailable', balanceUnavailableRetryable: false, failedAccountIds: [], status: 'partial' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 1, failedAccountIds: [], status: 'partial', unavailableAccountIds: ['acc-gone'] });
+
+      expect(await run(h)).toMatchObject({ partialRetryable: false, reportedErrorCode: 'account_unavailable', status: 'partial' });
+    });
+
+    it('fails a run where every account is gone, under the phase\'s own code, without a retry, and asks about the consent', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ balanceUnavailableAccountIds: ['acc-gone'], balanceUnavailableCode: 'institution_unavailable', balanceUnavailableRetryable: false, failedAccountIds: [], status: 'partial' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 0, everyAccountRejected: true, failedAccountIds: [], status: 'failed', unavailableAccountIds: ['acc-gone'] });
+
+      const result = await run(h);
+
+      expect(result).toMatchObject({ everyAccountRejected: true, failedAt: 'transaction', failureRetryable: false, status: 'failed' });
+      expect(result.reportedErrorCode).toBeUndefined();
+    });
+
+    it('still retries an all-gone run when the account phase failed to store a new account', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: ['acc-new'], status: 'partial' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 0, everyAccountRejected: true, failedAccountIds: [], status: 'failed', unavailableAccountIds: ['acc-gone'] });
+
+      const result = await run(h);
+
+      expect(result).toMatchObject({ failedAt: 'transaction', status: 'failed' });
+      expect(result.failureRetryable).toBeUndefined();
+    });
+
+    it('still retries a failed run when another account failed for another reason', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: [], status: 'completed' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 0, failedAccountIds: ['acc-slow'], reportedErrorCode: 'timeout', status: 'failed', unavailableAccountIds: ['acc-gone'] });
+
+      const result = await run(h);
+
+      expect(result).toMatchObject({ reportedErrorCode: 'timeout', status: 'failed' });
+      expect(result.failureRetryable).toBeUndefined();
+    });
+
+    it('keeps the code and the retry of another account that failed alongside', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: [], status: 'completed' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 1, failedAccountIds: ['acc-slow'], reportedErrorCode: 'timeout', status: 'partial', unavailableAccountIds: ['acc-gone'] });
+
+      const result = await run(h);
+
+      expect(result).toMatchObject({ reportedErrorCode: 'timeout', status: 'partial' });
+      expect(result.partialRetryable).toBeUndefined();
+    });
+
+    it('keeps a failure the transaction phase could not name, so the worker records it as one', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ failedAccountIds: [], status: 'completed' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 1, failedAccountIds: ['acc-2'], status: 'partial', unavailableAccountIds: ['acc-gone'] });
+
+      const result = await run(h);
+
+      expect(result.reportedErrorCode).toBeUndefined();
+      expect(result.partialRetryable).toBeUndefined();
+    });
+
+    it('still retries when a balance on another account may come back', async () => {
+      const h = harness();
+      h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ balanceUnavailableAccountIds: ['acc-2'], balanceUnavailableCode: 'provider_unavailable', balanceUnavailableRetryable: true, failedAccountIds: [], status: 'partial' });
+      h.transactionService.syncTransactionsForRequisition.mockResolvedValueOnce({ accountsProcessed: 1, failedAccountIds: [], status: 'partial', unavailableAccountIds: ['acc-gone'] });
+
+      const result = await run(h);
+
+      expect(result).toMatchObject({ reportedErrorCode: 'account_unavailable', status: 'partial' });
+      expect(result.partialRetryable).toBeUndefined();
+    });
+  });
+
   it('stops after a rate-limited account phase, even a partial one, and reports the rate limit', async () => {
     const h = harness();
     h.accountService.syncAccountsForRequisition.mockResolvedValueOnce({ rateLimited: { retryAfterSeconds: 120 }, status: 'partial' });
