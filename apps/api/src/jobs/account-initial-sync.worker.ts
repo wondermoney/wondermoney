@@ -115,12 +115,7 @@ const runAccountInitialSyncJob = async (job: JobWithMetadata<AccountInitialSyncJ
         errorCode: context.event.error_code, final: context.event.final, lease,
         result: context.event.result, stage: `account.initial-sync:${context.event.result}`,
       });
-      if (transition !== 'applied') {
-        // The transaction rolls back, but the entities it changed are shared with the request's
-        // identity map: drop them, so the attempt can be recorded again from what is stored.
-        DI.em.clear();
-        throw new JobLeaseError(transition);
-      }
+      if (transition !== 'applied') throw new JobLeaseError(transition);
     },
   });
   // Every job is enqueued by this repo's own code and always carries an incidentId (see
@@ -187,6 +182,11 @@ const runAccountInitialSyncJob = async (job: JobWithMetadata<AccountInitialSyncJ
         // This attempt outlived its job's expiry, and pg-boss's retry has already found the
         // operation held and gone: nothing will run it again, so this outcome is the last.
         log.warn({ attempt, correlationId, jobId: job.id }, 'Account initial sync outlived its retry; recording this attempt as final');
+        // The rolled-back transaction changed entities it shares with this request's entity manager
+        // (its fork does not clear them), so the attempt it touched still looks completed: drop
+        // them, outside any transaction, and record again from what is stored. Only the
+        // connection and the incident are detached; past here only `incident.distinctId` is read.
+        DI.em.clear();
         final = true;
         await record();
       }
