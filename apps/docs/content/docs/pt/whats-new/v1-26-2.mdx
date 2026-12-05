@@ -1,0 +1,33 @@
+---
+title: WonderMoney 1.26.2
+description: Correções de uma revisão de segurança no início de sessão, nas ligações aos bancos, na partilha num agregado e nas importações, além de uma sincronização bancária e de instantâneos de carteiras mais estáveis.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.2)
+
+## Atualizar
+
+**Faz primeiro uma cópia de segurança da base de dados.** Uma migração adiciona uma tabela para carregamentos de anexos pendentes e um índice único nas chaves de armazenamento dos anexos; não altera nenhuma linha. Se já houver anexos a partilhar uma chave de armazenamento, o índice não é criado e cada execução das migrações mostra um aviso com a consulta que os encontra, para decidires que cópias remover e depois criares o índice. Não há definições novas.
+
+## Correções
+
+- **Instantâneos das carteiras.** Uma posição cujo ticker o fornecedor de cotações já não conhece mantém o último preço, em vez de impedir o instantâneo noturno da carteira.
+- **Bancos lentos.** A sincronização bancária espera até 90 segundos por um banco lento. Um tempo esgotado aparece como "O teu banco demorou demasiado a responder".
+
+## Segurança e privacidade
+
+- **Chaves de acesso.** Adicionar uma chave de acesso a uma conta com autenticação de dois fatores pede o código do autenticador.
+- **Registo só por convite.** Registar-te com palavra-passe exige o próprio link do convite, não apenas o endereço convidado.
+- **Ligações aos bancos.** Membros que só podem ver não iniciam uma ligação a um banco, e a sincronização mantém as contas no agregado onde o banco foi ligado.
+- **Regras, anexos e orçamentos.** Alterar a regra de outro membro para chegar a mais transações torna-te o seu dono; os anexos ficam com a transação onde foram carregados; os totais dos grupos do orçamento contam só os montantes desse orçamento.
+- **Importações.** As folhas de cálculo são lidas dentro de limites rigorosos de tamanho, memória e tempo (ficheiros xlsb e ODS não são aceites), e os formatos partilhados entre agregados sugerem apenas que coluna é qual.
+- **Clientes de IA.** Um token que só pode propor alterações recebe a proposta sem os detalhes das transações.
+- **As datas das carteiras** começam a 1 de janeiro de 1900.
+
+## App
+
+Adicionar uma chave de acesso, registar-te a partir de um convite e as explicações sobre contas bancárias de um agregado que deixaste chegam à app como atualização over-the-air.
+
+## Agradecimentos
+
+- @nip10

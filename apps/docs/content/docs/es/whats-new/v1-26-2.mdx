@@ -1,0 +1,33 @@
+---
+title: WonderMoney 1.26.2
+description: Correcciones de una revisión de seguridad en el inicio de sesión, las conexiones bancarias, el uso compartido en un hogar y las importaciones, además de una sincronización bancaria y unas instantáneas de carteras más estables.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.2)
+
+## Actualizar
+
+**Haz primero una copia de seguridad de la base de datos.** Una migración añade una tabla para subidas de adjuntos pendientes y un índice único en las claves de almacenamiento de los adjuntos; no cambia ninguna fila. Si ya hay adjuntos que comparten una clave de almacenamiento, el índice no se crea y cada ejecución de las migraciones muestra un aviso con la consulta que los encuentra, para que decidas qué copias eliminar y después crees el índice. No hay ajustes nuevos.
+
+## Correcciones
+
+- **Instantáneas de carteras.** Una posición cuyo ticker el proveedor de cotizaciones ya no conoce mantiene su último precio, en lugar de detener la instantánea nocturna de la cartera.
+- **Bancos lentos.** La sincronización bancaria espera hasta 90 segundos a un banco lento. Un tiempo agotado aparece como "Tu banco tardó demasiado en responder".
+
+## Seguridad y privacidad
+
+- **Llaves de acceso.** Añadir una llave de acceso a una cuenta con autenticación en dos pasos pide el código del autenticador.
+- **Registro solo por invitación.** Registrarte con contraseña requiere el propio enlace de la invitación, no solo la dirección invitada.
+- **Conexiones bancarias.** Los miembros que solo pueden ver no inician una conexión bancaria, y la sincronización mantiene las cuentas en el hogar donde se conectó el banco.
+- **Reglas, adjuntos y presupuestos.** Cambiar la regla de otro miembro para que alcance más transacciones te convierte en su dueño; los adjuntos se quedan con la transacción a la que se subieron; los totales de los grupos del presupuesto cuentan solo los importes de ese presupuesto.
+- **Importaciones.** Las hojas de cálculo se leen dentro de límites estrictos de tamaño, memoria y tiempo (no se aceptan archivos xlsb ni ODS), y los formatos compartidos entre hogares solo sugieren qué columna es cuál.
+- **Clientes de IA.** Un token que solo puede proponer cambios recibe la propuesta sin los detalles de las transacciones.
+- **Las fechas de las carteras** empiezan el 1 de enero de 1900.
+
+## App
+
+Añadir una llave de acceso, registrarte desde una invitación y las explicaciones sobre cuentas bancarias de un hogar que dejaste llegan a la app como actualización over-the-air.
+
+## Agradecimientos
+
+- @nip10

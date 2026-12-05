@@ -1,0 +1,33 @@
+---
+title: WonderMoney 1.26.2
+description: Fixes from a security review across sign-in, bank links, sharing in a household and imports, plus steadier bank sync and portfolio snapshots.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.2)
+
+## Upgrading
+
+**Back up your database first.** One migration adds a table for pending attachment uploads and a unique index on attachment storage keys; it changes no rows. If existing attachments already share a storage key, the index is skipped and each migration run prints a warning with the query that finds them, so you can decide which copies to remove and then create the index. There are no new settings.
+
+## Fixes
+
+- **Portfolio snapshots.** A holding whose ticker the market-data provider no longer knows keeps its last price instead of stopping the portfolio's nightly snapshot.
+- **Slow banks.** Bank sync waits up to 90 seconds for a slow bank. A timeout shows as "Your bank took too long to respond".
+
+## Security and privacy
+
+- **Passkeys.** Adding a passkey to an account with two-factor authentication asks for your authenticator code.
+- **Invite-only sign-up.** Signing up with a password needs the invite link itself, not only the invited address.
+- **Bank links.** Members who can only view can't start a bank link, and bank sync keeps accounts in the household where the bank was connected.
+- **Rules, attachments and budgets.** Changing another member's rule so it reaches more transactions makes you its owner; attachments stay with the transaction they were uploaded to; budget group totals count only that budget's own amounts.
+- **Imports.** Spreadsheets are read within strict size, memory and time limits (xlsb and ODS files aren't accepted), and formats shared between households suggest only which column is which.
+- **AI clients.** A token that can only propose changes gets the proposal back without transaction details.
+- **Portfolio dates** start at 1 January 1900.
+
+## App
+
+Adding a passkey, signing up from an invite and explanations for bank accounts held by a household you left come to the app as an over-the-air update.
+
+## Thanks to
+
+- @nip10
