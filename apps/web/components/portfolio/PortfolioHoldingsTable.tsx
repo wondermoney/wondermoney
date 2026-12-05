@@ -25,6 +25,7 @@ import { Progress } from "../ui/progress";
 import CellNumeric from "../ui/Table/Cell/CellNumeric";
 import { FeeConversionMarker } from "./FeeConversionNotice";
 import PortfolioHoldingDetailsModal from "./PortfolioHoldingDetailsModal";
+import { StalePriceMarker } from "./StalePriceMarker";
 
 // Gains are a delta against cost, so they keep their colour — but through
 // the shared helper rather than a third private copy of the same ternary.
@@ -256,6 +257,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             info.row.original.financialAssetType.toLowerCase() ===
             "savings certificate" ? null : info.getValue() != null ? (
               <CellNumeric className="min-w-[7.5rem] text-right">
+                {info.row.original.priceStale ? <StalePriceMarker /> : null}
                 <Amount
                   value={info.getValue()}
                   currency={info.row.original.currency}

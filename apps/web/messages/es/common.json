@@ -124,6 +124,7 @@
   "fee-conversion-incomplete-holding-label": "Comisiones excluidas",
   "fee-conversion-incomplete-holding": "Algunas comisiones de esta posición no se pudieron convertir a tu moneda, así que se excluyeron de su coste y sus ganancias.",
   "fee-conversion-incomplete-gains": "Algunas comisiones de operaciones no se pudieron convertir a tu moneda, así que se excluyeron de estas ganancias.",
+  "holding-price-stale": "El proveedor de datos de mercado ya no reconoce este símbolo, así que este es su último precio guardado.",
   "portfolio-holdings-allocation-pending": "Esperando valoración",
   "portfolio-holdings-value-pending": "Esperando valor",
   "portfolio-holdings-price-pending": "Esperando precios",

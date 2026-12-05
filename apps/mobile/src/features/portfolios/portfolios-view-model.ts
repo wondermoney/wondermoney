@@ -147,6 +147,8 @@ export type HoldingViewModel = Readonly<{
   name: string
   /** Set on the household-wide list, where a row opens its own portfolio's holding. */
   portfolioId?: number | null
+  /** The price is the last stored one: the market-data provider no longer knows the symbol. */
+  priceStale?: boolean
   quantity: number
   /** Lifetime realized gain of the asset's sales; null when unknown (invalid holding, older API). */
   realizedGain?: number | null
@@ -221,6 +223,7 @@ export function mapHoldings(holdings: PortfolioHoldingsResponseDto): HoldingView
       isInvalid: invalid,
       name: holding.financialAssetName,
       portfolioId: holding.portfolioKey ?? null,
+      priceStale: !invalid && holding.priceStale === true,
       quantity: holding.quantity,
       realizedGain: invalid ? null : holding.realizedGains ?? null,
       symbol: holding.financialAssetSymbol,

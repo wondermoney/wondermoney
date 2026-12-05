@@ -4,6 +4,7 @@ import { kyselyDouble } from '@app/__tests__/__helpers__/kysely-double';
 
 const emMocks = vi.hoisted(() => ({
   getKysely: vi.fn(),
+  nativeUpdate: vi.fn(),
   upsert: vi.fn(),
 }));
 const eodhdMocks = vi.hoisted(() => ({
@@ -35,10 +36,11 @@ const mockedGetQuote = eodhdMocks.getQuote;
 const mockedGetEndOfDayPrices = eodhdMocks.getEndOfDayPrices;
 
 describe('fetchAndSaveAssetPrice', () => {
-  const financialAsset = { financialAssetKey: 7, symbol: 'AAPL' } as FinancialAsset;
+  let financialAsset: FinancialAsset;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    financialAsset = { financialAssetKey: 7, symbol: 'AAPL' } as FinancialAsset;
   });
 
   it('upserts price data, recording the provider that supplied it, and returns the upserted entity', async () => {

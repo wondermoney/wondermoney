@@ -136,6 +136,9 @@ const holdingBase = z.object({
   financialAssetType: z.string(),
   portfolioKey: z.number().int().positive().optional(),
   portfolioName: z.string().optional(),
+  // Sent (true) only when the price is the last stored one, because the market-data provider no
+  // longer knows the symbol; optional so older APIs still parse.
+  priceStale: z.boolean().optional(),
   quantity: finite,
   // Lifetime realized gain of the asset's sales, in the user's currency; 0 when never sold.
   // Optional so older APIs, which do not send it, still parse.

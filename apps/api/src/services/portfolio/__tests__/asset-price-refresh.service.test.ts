@@ -24,6 +24,19 @@ describe('asset price refresh service', () => {
     expect(result).toEqual({ failed: 0, failures: [], refreshed: 2, remaining: 0, skipped: 1, totalAssets: 3 });
   });
 
+  it('leaves out a symbol the provider did not know within the last week, and asks for it again after', async () => {
+    const now = Date.parse('2026-12-05T02:00:00Z');
+    const daysAgo = (days: number) => new Date(now - days * 86_400_000);
+    const em = { find: vi.fn().mockResolvedValue([asset(1, 'AAA'), { ...asset(2, 'GONE'), symbolNotFoundAt: daysAgo(6.9) }, { ...asset(3, 'OLD'), symbolNotFoundAt: daysAgo(7) }]) };
+    const fetchAndSaveAssetPrice = vi.fn().mockResolvedValue({ saved: true });
+    const priceService = priceServiceStub({ fetchAndSaveAssetPrice });
+
+    const result = await assetPriceRefreshService.refreshAllActiveAssets({ assetPriceService: priceService as unknown as typeof assetPriceService, clock: () => now, concurrency: 1, em: em as unknown as RefreshEm });
+
+    expect(fetchAndSaveAssetPrice.mock.calls.map(([asked]) => (asked as { symbol: string }).symbol)).toEqual(['AAA', 'OLD']);
+    expect(result).toEqual({ failed: 0, failures: [], refreshed: 2, remaining: 0, skipped: 1, totalAssets: 3 });
+  });
+
   it('counts a null price result as skipped, not failed', async () => {
     const em = { find: vi.fn().mockResolvedValue([asset(1, 'AAA'), asset(2, 'BBB')]) };
     const priceService = priceServiceStub({ fetchAndSaveAssetPrice: vi.fn().mockResolvedValueOnce({ saved: true }).mockResolvedValueOnce(null) });

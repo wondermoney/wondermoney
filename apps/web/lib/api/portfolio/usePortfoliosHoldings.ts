@@ -33,6 +33,12 @@ export interface PortfolioHolding {
   /** Present (true) only when a fee of this asset had no usable exchange rate and was counted as zero. */
   feeConversionIncomplete?: boolean;
   /**
+   * Present (true) only when `currentPrice` is the last stored market price,
+   * because the market-data provider no longer knows the symbol. Absent from
+   * older API versions.
+   */
+  priceStale?: boolean;
+  /**
    * Present only for Savings Certificate (Certificado de Aforro) holdings.
    * `currentRateBps`/`premiumTierBps` come from a single representative lot
    * (not genuinely per-lot); the `lots[]` entries themselves are per-lot.

@@ -1914,6 +1914,7 @@
   "fee-conversion-incomplete-holding-label": "Commissioni escluse",
   "fee-conversion-incomplete-holding": "Alcune commissioni di questa posizione non sono state convertite nella tua valuta, quindi sono escluse dal suo costo e dai suoi guadagni.",
   "fee-conversion-incomplete-gains": "Alcune commissioni di negoziazione non sono state convertite nella tua valuta, quindi sono escluse da questi guadagni.",
+  "holding-price-stale": "Il fornitore dei dati di mercato non riconosce più questo simbolo, quindi questo è l'ultimo prezzo salvato.",
   "portfolio-holdings-allocation-pending": "In attesa di valutazione",
   "portfolio-holdings-value-pending": "In attesa del valore",
   "portfolio-holdings-price-pending": "In attesa dei prezzi",

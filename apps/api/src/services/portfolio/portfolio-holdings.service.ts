@@ -219,6 +219,7 @@ class PortfolioHoldingsService {
         'fat.name as financial_asset_type_name',
         'fa.logo_url as financial_asset_logo_url',
         'fa.esg_score as financial_asset_esg_score',
+        'fa.symbol_not_found_at as financial_asset_symbol_not_found_at',
         'p.cost_basis_method as cost_basis_method',
         'p.name as portfolio_name',
       ])
@@ -445,7 +446,7 @@ class PortfolioHoldingsService {
   /**
    * Add current prices and calculate gains/allocation for holdings
    */
-  private async enrichHoldingsWithPrices(portfolioAssets: PortfolioAsset[], currency = 'USD', tenantKey?: number, em: EntityManager = DI.em): Promise<PortfolioHolding[]> {
+  private async enrichHoldingsWithPrices(portfolioAssets: PortfolioAsset[], currency = 'USD', tenantKey?: number, em: EntityManager = DI.em, unknownSymbolAssetKeys: ReadonlySet<number> = new Set()): Promise<PortfolioHolding[]> {
     const assetsCurrentPrice = await assetPriceService.getCurrentAssetPrices(tenantKey, em);
 
     const assetCurrencyCodes = [...new Set(portfolioAssets.map((p) => p.financialAssetCurrencyCode).filter(Boolean))] as string[];
@@ -486,6 +487,12 @@ class PortfolioHoldingsService {
           quantity: p.quantity,
           rawCurrentPrice: currentPrice?.price ?? null,
         });
+      // The market price shown is the last one stored, as no provider knows the symbol any more;
+      // a household's own override is not, and neither is cash, which has no market price.
+      const priceStale = unknownSymbolAssetKeys.has(p.financialAssetKey)
+        && currentPrice?.source === 'market'
+        && normalizedCurrentPrice != null
+        && p.financialAssetType.toLowerCase() !== 'cash';
 
       return {
         ...p,
@@ -494,6 +501,7 @@ class PortfolioHoldingsService {
         currentPrice: normalizedCurrentPrice,
         currentPriceInAssetCurrency,
         currentValue,
+        ...(priceStale ? { priceStale: true } : {}),
         unrealizedGains,
         unrealizedGainsPercentage,
       };
@@ -525,6 +533,7 @@ class PortfolioHoldingsService {
     currency: string,
     tenantKey?: number,
     em: EntityManager = DI.em,
+    unknownSymbolAssetKeys: ReadonlySet<number> = new Set(),
   ): Promise<PortfolioHolding[]> {
     const openBatches = batches.filter((batch) => !invalidKeys.has(getPortfolioAssetInvalidKey(batch.portfolio_key, batch.financial_asset_key)));
     const savingsCertificateBatches = openBatches.filter(isSavingsCertificateBatch);
@@ -532,7 +541,7 @@ class PortfolioHoldingsService {
 
     const portfolioAssets = aggregateBatchesIntoAssets(otherBatches);
     const [enrichedOther, enrichedSavingsCertificates] = await Promise.all([
-      this.enrichHoldingsWithPrices(portfolioAssets, currency, tenantKey, em),
+      this.enrichHoldingsWithPrices(portfolioAssets, currency, tenantKey, em, unknownSymbolAssetKeys),
       enrichSavingsCertificateHoldings(savingsCertificateBatches, currency, undefined, em),
     ]);
     const combined = recomputeAllocation([...enrichedOther, ...enrichedSavingsCertificates]);
@@ -556,7 +565,7 @@ class PortfolioHoldingsService {
     const invalidKeys = new Set(
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
-    const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, priceTenantKey, em);
+    const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, priceTenantKey, em, getUnknownSymbolAssetKeys(transactionRows));
     return flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows);
   }
 
@@ -581,7 +590,7 @@ class PortfolioHoldingsService {
     const invalidKeys = new Set(
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
-    const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, tenantKey);
+    const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, tenantKey, DI.em, getUnknownSymbolAssetKeys(transactionRows));
     return flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows);
   }
 
@@ -1097,6 +1106,11 @@ function flagIncompleteFeeConversions(holdings: PortfolioHolding[], transactionR
   const assetKeys = new Set(getFeeConversionIncompleteAssetKeys(transactionRows));
   if (assetKeys.size === 0) return holdings;
   return holdings.map((holding) => (assetKeys.has(holding.financialAssetKey) ? { ...holding, feeConversionIncomplete: true } : holding));
+}
+
+/** The traded assets whose symbol a market-data provider last answered it does not know. */
+function getUnknownSymbolAssetKeys(transactionRows: Record<string, unknown>[]): Set<number> {
+  return new Set(transactionRows.filter((row) => row['financial_asset_symbol_not_found_at'] != null).map((row) => Number(row['financial_asset_key'])));
 }
 
 function isValidFeeExchangeRate(rate: unknown): boolean {

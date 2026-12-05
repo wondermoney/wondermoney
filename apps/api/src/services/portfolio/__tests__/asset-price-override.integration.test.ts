@@ -132,7 +132,7 @@ describe('household price overrides', () => {
     em.create(FinancialAssetPrice, { date: new Date('2026-01-04T21:00:00.000Z'), financialAssetKey: asset, price: 40, volume: 0 });
     await em.flush();
     expect(await assetPriceService.getCurrentAssetPrices(householdA.tenant.tenantKey)).toEqual([
-      { date: new Date('2026-01-04T21:00:00.000Z'), financial_asset_key: asset.financialAssetKey, price: 40 },
+      { date: new Date('2026-01-04T21:00:00.000Z'), financial_asset_key: asset.financialAssetKey, price: 40, source: 'market' },
     ]);
     expect((await http.as(userA).get(pricePath('2026-01-04'))).body).toMatchObject({ price: 40, source: 'market' });
   });

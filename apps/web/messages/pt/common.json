@@ -1914,6 +1914,7 @@
   "fee-conversion-incomplete-holding-label": "Taxas excluídas",
   "fee-conversion-incomplete-holding": "Algumas taxas desta posição não puderam ser convertidas para a tua moeda, por isso foram excluídas do custo e dos ganhos.",
   "fee-conversion-incomplete-gains": "Algumas taxas de transações não puderam ser convertidas para a tua moeda, por isso foram excluídas destes ganhos.",
+  "holding-price-stale": "O fornecedor de dados de mercado já não reconhece este símbolo, por isso este é o último preço guardado.",
   "portfolio-holdings-allocation-pending": "À espera de avaliação",
   "portfolio-holdings-value-pending": "À espera de valor",
   "portfolio-holdings-price-pending": "À espera de preços",

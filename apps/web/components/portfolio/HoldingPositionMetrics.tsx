@@ -79,7 +79,9 @@ export function HoldingPositionMetrics({
             helper:
               summary.currentPrice === null
                 ? t("market-data-unavailable")
-                : null,
+                : summary.priceStale
+                  ? t("holding-price-stale")
+                  : null,
           },
           {
             label: t("portfolio-weight"),

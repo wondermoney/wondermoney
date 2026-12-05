@@ -4084,6 +4084,10 @@
               "null"
             ]
           },
+          "priceStale": {
+            "type": "boolean",
+            "description": "Sent (true) only when the market price is the last one stored, because the market-data provider no longer knows the symbol. Absent otherwise, and from older servers."
+          },
           "quantity": {
             "type": [
               "number",

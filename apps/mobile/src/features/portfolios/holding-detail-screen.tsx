@@ -58,13 +58,16 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout }: Hold
   const realizedCell = realizedGain === null
     ? []
     : [{ key: 'realized', label: t('holdingDetail.realizedGain'), text: `${realizedGain > 0 ? '+' : ''}${money(realizedGain)}`, available: true }]
-  const cells = [
+  const cells: { key: string; label: string; text: string; available: boolean; helper?: string }[] = [
     { key: 'gain', label: t('holdingDetail.gainLoss'), text: gainText, available: holding.gain !== null },
     // Lifetime, so shown even at 0; hidden only when the server has no figure for it.
     ...realizedCell,
     { key: 'weight', label: t('holdingDetail.portfolioWeight'), text: percent(holding.allocation), available: holding.allocation !== null },
     { key: 'quantity', label: t('holdingDetail.quantity'), text: formatQuantity(holding.quantity, { locale, maximumFractionDigits: 6 }), available: true },
-    { key: 'price', label: t('holdingDetail.currentPrice'), text: money(holding.currentPrice), available: holding.currentPrice !== null },
+    {
+      key: 'price', label: t('holdingDetail.currentPrice'), text: money(holding.currentPrice), available: holding.currentPrice !== null,
+      helper: holding.priceStale === true && holding.currentPrice !== null ? t('holdingDetail.priceStale') : undefined,
+    },
     { key: 'average', label: t('holdingDetail.averageBuyPrice'), text: money(holding.averageBuyPrice), available: holding.averageBuyPrice !== null },
   ]
 
@@ -103,8 +106,8 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout }: Hold
           <View>
             <StatList>
               {cells.map((cell) => (
-                <View accessible accessibilityLabel={`${cell.label}, ${cell.text}`} key={cell.key}>
-                  <Stat label={cell.label} locale={locale} valueNode={value(cell.text, cell.available)} />
+                <View accessible accessibilityLabel={[cell.label, cell.text, cell.helper].filter(Boolean).join(', ')} key={cell.key}>
+                  <Stat helper={cell.helper} label={cell.label} locale={locale} valueNode={value(cell.text, cell.available)} />
                 </View>
               ))}
             </StatList>

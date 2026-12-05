@@ -939,6 +939,7 @@ export const holdingSchema = open('Holding', {
   financialAssetKey: id.optional(),
   marketValue: nullableNumber,
   name: nullableString,
+  priceStale: z.boolean().optional().describe('Sent (true) only when the market price is the last one stored, because the market-data provider no longer knows the symbol. Absent otherwise, and from older servers.'),
   quantity: nullableNumber,
   /** Lifetime realized gain of the asset in scope; null for an oversold holding. */
   realizedGains: nullableNumber.optional(),

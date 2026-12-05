@@ -1914,6 +1914,7 @@
   "fee-conversion-incomplete-holding-label": "Fees left out",
   "fee-conversion-incomplete-holding": "Some fees on this holding couldn't be converted to your currency, so they were left out of its cost and gains.",
   "fee-conversion-incomplete-gains": "Some trade fees couldn't be converted to your currency, so they were left out of these gains.",
+  "holding-price-stale": "The market-data provider no longer recognises this symbol, so this is its last stored price.",
   "portfolio-holdings-allocation-pending": "Waiting for valuation",
   "portfolio-holdings-value-pending": "Waiting for value",
   "portfolio-holdings-price-pending": "Waiting for prices",

@@ -134,6 +134,11 @@ export interface PortfolioHolding extends PortfolioAsset {
   invalidReason?: 'NEGATIVE_UNITS';
   isInvalid?: boolean;
   /**
+   * Set (true) only when the market price is the last one stored because no market-data provider
+   * knows the asset's symbol any more (`FinancialAsset.symbolNotFoundAt`).
+   */
+  priceStale?: boolean;
+  /**
    * Lifetime realized gain of this asset in scope (its sales' proceeds less the cost they
    * relieved), in the same amounts as `unrealizedGains`. Null for an oversold holding. Set by
    * the holdings reads.

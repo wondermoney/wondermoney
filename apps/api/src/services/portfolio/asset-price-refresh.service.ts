@@ -2,6 +2,7 @@ import { DI } from '@app/database/di';
 import { FinancialAsset } from '@entity/FinancialAsset';
 
 import assetPriceService from './asset-price.service';
+import { isBackingOffUnknownSymbol } from './unknown-symbol-backoff';
 
 export interface AssetPriceRefreshOptions {
   assetPriceService?: typeof assetPriceService;
@@ -48,7 +49,9 @@ class AssetPriceRefreshService {
     // Skip assets that already have a fresh price so steady-state runs only fetch what changed,
     // keeping the provider call count (and DB write load) proportional to staleness, not catalog size.
     const recentlyPricedKeys = await priceService.getRecentlyPricedAssetKeys(recentPriceDays);
-    const stale = assets.filter((asset) => !recentlyPricedKeys.has(asset.financialAssetKey));
+    // A symbol no provider knew a few days ago is not asked for again yet; its last price stands.
+    const now = new Date(clock());
+    const stale = assets.filter((asset) => !recentlyPricedKeys.has(asset.financialAssetKey) && !isBackingOffUnknownSymbol(asset, now));
 
     const result: AssetPriceRefreshResult = {
       failed: 0,

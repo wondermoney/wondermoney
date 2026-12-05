@@ -738,8 +738,9 @@ class PortfolioTransactionService {
       // response the caller reads as failure and retries — retrying then hits the unique
       // constraint on a transaction that was never actually missing.
       try {
-        // Ensure recent asset price is available
-        await assetPriceService.ensureRecentAssetPrice(financialAsset);
+        // Ensure recent asset price is available. A member adding a trade is asking about this
+        // asset now: a symbol no provider knew is asked for again rather than left to the back-off.
+        await assetPriceService.ensureRecentAssetPrice(financialAsset, undefined, { userAction: true });
 
         if (financialTransactionType.name === 'BUY') {
           // v1 keeps this bounded by the client timeout; we await so failures are visible in logs
@@ -966,9 +967,9 @@ class PortfolioTransactionService {
       return { originalTransactionDate, originalTransactionTypeName, transaction };
     }, { clear: true });
 
-    // Ensure recent asset price is available
+    // Ensure recent asset price is available; an edit asks again for a symbol no provider knew.
     if (transaction.financialAssetKey) {
-      await assetPriceService.ensureRecentAssetPrice(transaction.financialAssetKey);
+      await assetPriceService.ensureRecentAssetPrice(transaction.financialAssetKey, undefined, { userAction: true });
     }
 
     const currentTransactionTypeName = transaction.financialTransactionTypeKey?.name;

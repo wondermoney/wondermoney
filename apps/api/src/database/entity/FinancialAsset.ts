@@ -1,5 +1,5 @@
-import type { Rel } from '@mikro-orm/core';
-import { Entity, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import type { EventArgs, Rel } from '@mikro-orm/core';
+import { BeforeUpdate, Entity, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
 
 import { Base } from './BaseEntity';
 import { Currency } from './Currency';
@@ -70,4 +70,19 @@ export class FinancialAsset extends Base {
 
   @Property({ unique: true })
   symbol!: string;
+
+  /**
+   * When a market-data provider last answered that it does not know `symbol` (delisted, renamed,
+   * mistyped); null when the last answer had a quote. The asset is shared by every household, so
+   * the mark is too. `AssetPriceService` stops asking for the symbol for a while after it and
+   * keeps the last stored price; a user's trade in the asset or a new symbol clears it.
+   */
+  @Property({ columnType: 'timestamptz', nullable: true })
+  symbolNotFoundAt?: Date | null;
+
+  /** A new symbol is a new question for the provider: the old answer no longer applies. */
+  @BeforeUpdate()
+  forgetNotFoundForOldSymbol(args: EventArgs<FinancialAsset>): void {
+    if (args.changeSet?.payload.symbol !== undefined) this.symbolNotFoundAt = null;
+  }
 }

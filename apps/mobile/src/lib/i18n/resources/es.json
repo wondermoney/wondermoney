@@ -4915,6 +4915,7 @@
     "quantity": "Cantidad",
     "currentPrice": "Precio actual",
     "averageBuyPrice": "Precio medio de compra",
+    "priceStale": "El proveedor de datos de mercado ya no reconoce este símbolo, así que este es su último precio guardado.",
     "invalidHolding": "Las unidades de esta posición son incoherentes. Las valoraciones no estarán disponibles hasta que se corrijan los datos",
     "activity": "Actividad",
     "emptyActivity": "Todavía no hay transacciones para este activo",

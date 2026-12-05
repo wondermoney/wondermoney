@@ -17,6 +17,8 @@ export interface PortfolioHolding {
   unrealizedGains: number | null;
   unrealizedGainsPercentage: number | null;
   financialAssetEsgScore?: number;
+  /** Present (true) only when `currentPrice` is the last stored market price, because the market-data provider no longer knows the symbol. */
+  priceStale?: boolean;
   /**
    * Present only for Savings Certificate (Certificado de Aforro) holdings.
    * `currentRateBps`/`premiumTierBps` come from a single representative lot

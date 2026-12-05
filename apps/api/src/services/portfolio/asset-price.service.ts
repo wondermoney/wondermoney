@@ -11,6 +11,8 @@ import type { MarketQuote } from '@service/market-data/providers/types';
 import { marketData, type MarketDataAnswer } from '@service/market-data/registry';
 import logger from '@utils/logger';
 
+import { isBackingOffUnknownSymbol } from './unknown-symbol-backoff';
+
 export interface EffectivePrice {
   date: Date;
   price: number;
@@ -75,6 +77,8 @@ class AssetPriceService {
       date: Date;
       financial_asset_key: number;
       price: number;
+      /** `manual` when the household's override is the current price. */
+      source: EffectivePrice['source'];
     }[]
   > {
     const marketPrices = (await sqlQuery(em)
@@ -89,6 +93,7 @@ class AssetPriceService {
       date: price.date,
       financial_asset_key: financialAssetKey,
       price: price.price,
+      source: price.source,
     }));
   }
 
@@ -167,18 +172,25 @@ class AssetPriceService {
    * when no provider has a usable price/timestamp for the symbol, or none knows the symbol at all
    * (delisted, renamed, mistyped): the asset keeps its last stored price, and a warning names it.
    * Any other provider failure is thrown, so an outage stays visible.
+   *
+   * A symbol no provider knows is marked (`symbolNotFoundAt`) and not asked for again for
+   * `UNKNOWN_SYMBOL_BACKOFF_DAYS` (`unknown-symbol-backoff.ts`): this returns null at once. An
+   * answer with a quote clears the mark.
    * @param financialAsset - Financial asset entity
    * @returns Saved asset price entity, or null when the provider returned no usable price
    */
   async fetchAndSaveAssetPrice(financialAsset: FinancialAsset): Promise<FinancialAssetPrice | null> {
+    if (isBackingOffUnknownSymbol(financialAsset)) return null;
     let answer: MarketDataAnswer<MarketQuote>;
     try {
       answer = await marketData().quote(financialAsset.symbol);
     } catch (error) {
       if (!isMarketDataNotFound(error)) throw error;
       logger.warn({ financialAssetKey: financialAsset.financialAssetKey, symbol: financialAsset.symbol }, 'No market-data provider knows this symbol; its last stored price stands');
+      await this.markSymbolNotFound(financialAsset, new Date());
       return null;
     }
+    if (financialAsset.symbolNotFoundAt != null) await this.markSymbolNotFound(financialAsset, null);
     const { provider, value: quote } = answer;
     // A provider can omit or null `close`/`timestamp`/`volume` for thinly-traded or delisted
     // symbols (EODHD's own types claim they are always numbers) — widen to `unknown` so these
@@ -203,15 +215,33 @@ class AssetPriceService {
   }
 
   /**
-   * Ensure asset has recent price, fetching from the market-data providers if needed
+   * Ensure asset has recent price, fetching from the market-data providers if needed.
+   *
+   * `userAction` is for a member's own action on the asset (adding or editing a trade in it): a
+   * not-found mark is cleared and the providers are asked again now, so a symbol that is known
+   * again is priced at once and one still unknown is marked again. Never set it from a read.
    * @param financialAsset - Financial asset entity
    * @param daysThreshold - Number of days to consider "recent"
    */
-  async ensureRecentAssetPrice(financialAsset: FinancialAsset, daysThreshold = 5): Promise<void> {
+  async ensureRecentAssetPrice(financialAsset: FinancialAsset, daysThreshold = 5, options: { userAction?: boolean } = {}): Promise<void> {
+    if (options.userAction === true && financialAsset.symbolNotFoundAt != null) {
+      await this.markSymbolNotFound(financialAsset, null);
+      await this.fetchAndSaveAssetPrice(financialAsset);
+      return;
+    }
     const hasRecent = await this.hasRecentAssetPrice(financialAsset, daysThreshold);
     if (!hasRecent) {
       await this.fetchAndSaveAssetPrice(financialAsset);
     }
+  }
+
+  /**
+   * Sets or clears the asset's not-found mark in the database at once, whatever entity manager
+   * holds the asset (the price jobs never flush), and on the entity, so the rest of the run reads it.
+   */
+  private async markSymbolNotFound(financialAsset: FinancialAsset, at: Date | null): Promise<void> {
+    await DI.em.nativeUpdate(FinancialAsset, { financialAssetKey: financialAsset.financialAssetKey }, { symbolNotFoundAt: at });
+    financialAsset.symbolNotFoundAt = at;
   }
 
   /**
