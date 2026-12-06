@@ -278,6 +278,12 @@ writes them follows these steps.
    `apps/docs/content/docs/<locale>/self-hosting/kubernetes.mdx` and `install.mdx` (the
    `--version` and `--branch` examples) for each locale. The examples in
    `apps/api/deploy/selfhost/README.md` and `install.sh` follow.
+   Also update the released image examples in `deploy/aio/README.md`,
+   `deploy/railway/docker-compose.yml`, `deploy/railway/README.md`,
+   `deploy/pikapods/README.md` and each locale's `self-hosting/managed-hosting.mdx`.
+   Once a Railway template or PikaPods listing exists, coordinate its image update too;
+   a repository change alone does not update a provider's template. Publish and check the
+   images before changing any provider template to use them.
 
 ## Leak check
 

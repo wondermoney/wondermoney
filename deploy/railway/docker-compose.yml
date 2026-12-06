@@ -1,0 +1,28 @@
+# Import into Railway's template editor, then review the settings in README.md.
+# This also runs locally with APP_URL=http://localhost:3000 docker compose up -d.
+# Railway's editor must set APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}} and enable HTTP networking.
+services:
+  wondermoney:
+    image: ghcr.io/wondermoney/wondermoney-aio:1.26.8
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - '127.0.0.1:3000:3000'
+    environment:
+      APP_URL: ${APP_URL:?Set APP_URL to the address you open WonderMoney at}
+      WM_PORT: '3000'
+      PORT: '3000'
+      SIGNUP_MODE: invite
+      RAILWAY_DEPLOYMENT_DRAINING_SECONDS: '30'
+      RAILWAY_HEALTHCHECK_TIMEOUT_SEC: '900'
+    volumes:
+      - wondermoney-config:/config
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:3000/v1/health']
+      interval: 30s
+      timeout: 5s
+      start_period: 15m
+      retries: 3
+
+volumes:
+  wondermoney-config:

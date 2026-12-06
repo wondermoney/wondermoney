@@ -5,14 +5,14 @@ description: Run WonderMoney on a hosting provider instead of your own server, w
 
 If you don't want to look after a server, a hosting provider can run your instance for you. It is still your own instance, with your own database, but the provider runs the machines, and you pay them for it.
 
-| | Your own server | Render | PikaPods |
-|---|---|---|---|
-| How | [Install script](/en/docs/self-hosting/install) or [Helm chart](/en/docs/self-hosting/kubernetes) | The "Deploy to Render" button | Not available yet |
-| Cost | The machine you already have, or a small VPS | Five paid Render resources, billed monthly: [Render pricing](https://render.com/pricing) | |
-| Where your data lives | Wherever the machine is | The Render region in the Blueprint (Frankfurt), plus your storage bucket's region | |
-| Who runs the machines | You, or your VPS provider | Render, Inc., a US company | |
-| Backups | The bundled backup service | Render's database backups and exports, on paid plans | |
-| Upgrades | You run them | Automatic with Auto Sync, or a manual sync | |
+| | Your own server | Render | Railway | PikaPods |
+|---|---|---|---|---|
+| How | [Install script](/en/docs/self-hosting/install) or [Helm chart](/en/docs/self-hosting/kubernetes) | The "Deploy to Render" button | Manual setup (below); deploy template pending | Not available yet |
+| Cost | The machine you already have, or a small VPS | Five paid Render resources, billed monthly: [Render pricing](https://render.com/pricing) | Usage-based: [Railway pricing](https://railway.com/pricing) | |
+| Where your data lives | Wherever the machine is | The Render region in the Blueprint (Frankfurt), plus your storage bucket's region | Your chosen service and volume region | |
+| Who runs the machines | You, or your VPS provider | Render, Inc., a US company | Railway | |
+| Backups | The bundled backup service | Render's database backups and exports, on paid plans | Database dump, files and generated secrets; volume snapshots | |
+| Upgrades | You run them | Automatic with Auto Sync, or a manual sync | You update the image tag and redeploy | |
 
 ## Render
 
@@ -93,6 +93,32 @@ The Blueprint runs one WonderMoney release, and each release moves it to the nex
 
 To choose when you upgrade, set Auto Sync to **No** on the Blueprint's settings page. Then, for each release, read its [release notes](/en/docs/whats-new), take a backup (**Create export** on the database's Recovery page) and press **Manual Sync** on the Blueprint's page. Paid Render databases also keep continuous backups you can restore to a point in time: see [Render's backup guide](https://render.com/docs/postgresql-backups). A restored database needs the same `CREDENTIAL_ENCRYPTION_KEY_V1`.
 
+## Railway
+
+[Railway](https://railway.com) can run the released all-in-one image as one service with a persistent volume. It includes the database, file storage, API, worker and web app. **A public WonderMoney Railway template is not available yet**, so this is a manual setup rather than a deploy button.
+
+1. Add a service from `ghcr.io/wondermoney/wondermoney-aio:1.26.8`.
+2. Attach a persistent volume at `/config` **before the first deploy**. The database, uploaded files and generated secrets all live there.
+3. Generate a public HTTPS domain with target port `3000`. Add these service variables:
+
+   ```dotenv
+   APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+   WM_PORT=3000
+   PORT=3000
+   SIGNUP_MODE=invite
+   RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
+   RAILWAY_HEALTHCHECK_TIMEOUT_SEC=900
+   ```
+
+4. Set the healthcheck to `/v1/health`, with a `900`-second timeout for first-run migrations. Keep one replica, disable sleeping and leave the image's start command unchanged. Allow about 2 GB of memory to start.
+5. Deploy, open the assigned address immediately and create your account. The first account becomes the instance admin; `invite` then restricts further accounts to household invitations.
+
+Railway charges for the resources you use; see [current pricing](https://railway.com/pricing). Choose the service and volume region before deploying: your database and files live there. For a custom domain, complete Railway's DNS setup and replace `APP_URL` with that exact HTTPS address. The mobile app uses the same address.
+
+Keep the `/config` volume when upgrading and back up the database, files and `secrets.env`. The original encryption key is needed to restore bank credentials. Pin a released image tag, read its release notes and take a backup before updating the service's image. Image-based Railway templates do not automatically update existing instances.
+
+The repository's [Railway guide](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) includes a Compose file for importing into the template editor, the full settings and fresh-deployment checks. [Railway's template guide](https://docs.railway.com/templates/create) explains how a maintainer creates the share URL needed for a deploy button.
+
 ## PikaPods
 
-[PikaPods](https://www.pikapods.com) runs open-source apps from its catalogue for a monthly fee. WonderMoney isn't in the catalogue yet; the listing is tracked in [issue #128](https://github.com/wondermoney/wondermoney/issues/128). Until then, use Render or your own server.
+[PikaPods](https://www.pikapods.com) runs open-source apps from its catalogue for a monthly fee. WonderMoney is not in the catalogue yet, so there is no PikaPods deploy button. PikaPods must accept and test the app through its [new-app process](https://help.pikapods.com/faq/apps) first. The repository has [listing preparation details](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); this does not mean a submission has been accepted. Until then, use Render, the manual Railway setup or your own server.

@@ -8,20 +8,30 @@ and Android.
 - **Try the demo:** look around a sample household without an account. Open the
   [hosted sign-in page](https://app.wonder.money/auth/login) and choose **Try the demo**; the
   demo is shared, read-only and resets every day.
-- **Run your own:** one Docker Compose file with Postgres, the API, its worker and the web
-  app. See [apps/api/deploy/selfhost](apps/api/deploy/selfhost/README.md). The mobile app
-  connects to any server from its sign-in screen.
-- **Run it without a server:** deploy to [Render](https://render.com) from the
-  [`render.yaml`](render.yaml) Blueprint. It runs on paid Render plans; read
-  [Managed hosting options](https://docs.wonder.money/en/docs/self-hosting/managed-hosting)
-  first for what it asks for, what it costs and where your data lives.
-
-  [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/wondermoney/wondermoney)
+- **Run your own:** choose an [installation option](#install-your-own-instance) below.
+  The mobile app connects to any server from its sign-in screen.
 - **See what's coming:** the public [roadmap](https://github.com/orgs/wondermoney/projects/1)
   shows what we're working on now, next and later.
 - **Hack on it:** read on, then [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Help keep it running:** the hosted instance's servers, AI and market data cost money.
   [Sponsor the project on GitHub](https://github.com/sponsors/wondermoney) if you'd like to chip in.
+
+## Install your own instance
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/wondermoney/wondermoney)
+
+| Where | Install | What you need |
+|---|---|---|
+| Render | **Deploy to Render** above | A Render account and paid resources; [setup, cost and backups](https://docs.wonder.money/en/docs/self-hosting/managed-hosting#render) |
+| Railway | [Setup guide and template settings](deploy/railway/README.md) | A Railway account, one service and a persistent volume; a public deploy template is still pending |
+| Your server or NAS | [Docker Compose installer](apps/api/deploy/selfhost/README.md) or [one Docker container](deploy/aio/README.md#run-a-released-image) | Docker and about 2 GB of free memory |
+| Unraid | [Container template](https://docs.wonder.money/en/docs/self-hosting/unraid) | An Unraid server; the guide includes manual template installation |
+| Kubernetes | [Helm chart](https://docs.wonder.money/en/docs/self-hosting/kubernetes) | Your own cluster |
+
+WonderMoney is free; hosting providers charge for their resources. The Render button opens
+the provider's setup form before creating anything. Railway needs a template created in a
+maintainer's account before we can add its deploy button. PikaPods needs to add WonderMoney
+to its catalogue first; [listing details](deploy/pikapods/README.md).
 
 ## What's in here
 
