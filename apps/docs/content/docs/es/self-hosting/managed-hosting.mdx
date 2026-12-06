@@ -5,14 +5,14 @@ description: Ejecuta WonderMoney en un proveedor de alojamiento en lugar de en t
 
 Si no quieres ocuparte de un servidor, un proveedor de alojamiento puede ejecutar tu instancia por ti. Sigue siendo tu instancia, con tu propia base de datos, pero el proveedor gestiona las máquinas, y le pagas por ello.
 
-| | Tu propio servidor | Render | PikaPods |
-|---|---|---|---|
-| Cómo | [Script de instalación](/es/docs/self-hosting/install) o [chart de Helm](/es/docs/self-hosting/kubernetes) | El botón "Deploy to Render" | Aún no disponible |
-| Coste | La máquina que ya tienes, o un VPS pequeño | Cinco recursos de pago de Render, facturados cada mes: [precios de Render](https://render.com/pricing) | |
-| Dónde quedan tus datos | Donde esté la máquina | En la región de Render que indica el Blueprint (Fráncfort), más la región de tu bucket de almacenamiento | |
-| Quién gestiona las máquinas | Tú, o tu proveedor de VPS | Render, Inc., una empresa de EE. UU. | |
-| Copias de seguridad | El servicio de copias de seguridad incluido | Las copias y exportaciones de la base de datos de Render, en los planes de pago | |
-| Actualizaciones | Las haces tú | Automáticas con Auto Sync, o con una sincronización manual | |
+| | Tu propio servidor | Render | Railway | PikaPods |
+|---|---|---|---|---|
+| Cómo | [Script de instalación](/es/docs/self-hosting/install) o [chart de Helm](/es/docs/self-hosting/kubernetes) | El botón "Deploy to Render" | Instalación manual (abajo); plantilla de despliegue pendiente | Aún no disponible |
+| Coste | La máquina que ya tienes, o un VPS pequeño | Cinco recursos de pago de Render, facturados cada mes: [precios de Render](https://render.com/pricing) | Según el uso: [precios de Railway](https://railway.com/pricing) | |
+| Dónde quedan tus datos | Donde esté la máquina | En la región de Render que indica el Blueprint (Fráncfort), más la región de tu bucket de almacenamiento | La región que elijas para el servicio y el volumen | |
+| Quién gestiona las máquinas | Tú, o tu proveedor de VPS | Render, Inc., una empresa de EE. UU. | Railway | |
+| Copias de seguridad | El servicio de copias de seguridad incluido | Las copias y exportaciones de la base de datos de Render, en los planes de pago | Exportación de la base de datos, archivos y secretos generados; snapshots del volumen | |
+| Actualizaciones | Las haces tú | Automáticas con Auto Sync, o con una sincronización manual | Actualizas la etiqueta de la imagen y vuelves a desplegar | |
 
 ## Render
 
@@ -93,6 +93,32 @@ El Blueprint ejecuta una versión de WonderMoney, y cada versión nueva lo pasa 
 
 Para elegir cuándo actualizar, pon Auto Sync en **No** en la página de ajustes del Blueprint. Después, en cada versión, lee sus [notas de la versión](/es/docs/whats-new), haz una copia de seguridad (**Create export** en la página Recovery de la base de datos) y pulsa **Manual Sync** en la página del Blueprint. Las bases de datos de pago de Render también guardan copias continuas que puedes restaurar a un momento concreto: consulta la [guía de copias de seguridad de Render](https://render.com/docs/postgresql-backups). Una base de datos restaurada necesita la misma `CREDENTIAL_ENCRYPTION_KEY_V1`.
 
+## Railway
+
+[Railway](https://railway.com) puede ejecutar la imagen todo en uno publicada como un servicio con un volumen persistente. Incluye la base de datos, el almacenamiento de archivos, la API, el worker y la aplicación web. **Aún no hay una plantilla pública de WonderMoney en Railway**, por lo que esta instalación es manual, sin botón de despliegue.
+
+1. Añade un servicio desde `ghcr.io/wondermoney/wondermoney-aio:1.26.8`.
+2. Conecta un volumen persistente en `/config` **antes del primer despliegue**. La base de datos, los archivos subidos y los secretos generados se guardan ahí.
+3. Genera un dominio HTTPS público con el puerto de destino `3000`. Añade estas variables al servicio:
+
+   ```dotenv
+   APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+   WM_PORT=3000
+   PORT=3000
+   SIGNUP_MODE=invite
+   RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
+   RAILWAY_HEALTHCHECK_TIMEOUT_SEC=900
+   ```
+
+4. Define el healthcheck como `/v1/health`, con un tiempo límite de `900` segundos para las migraciones iniciales. Mantén una réplica, desactiva la suspensión y deja el comando de inicio de la imagen sin cambios. Reserva unos 2 GB de memoria para empezar.
+5. Despliega, abre enseguida la dirección asignada y crea tu cuenta. La primera cuenta se convierte en administradora de la instancia; después, `invite` limita las nuevas cuentas a invitaciones al hogar.
+
+Railway cobra por los recursos que usas; consulta los [precios actuales](https://railway.com/pricing). Elige la región del servicio y del volumen antes del despliegue: tu base de datos y tus archivos se guardan ahí. Para un dominio propio, completa la configuración DNS en Railway y sustituye `APP_URL` por esa dirección HTTPS exacta. La aplicación móvil usa la misma dirección.
+
+Conserva el volumen `/config` al actualizar y haz copias de seguridad de la base de datos, los archivos y `secrets.env`. Necesitas la clave de cifrado original para restaurar las credenciales bancarias. Fija una etiqueta de imagen publicada, lee las notas de la versión y haz una copia de seguridad antes de actualizar la imagen del servicio. Las plantillas de Railway basadas en imágenes no actualizan automáticamente las instancias existentes.
+
+La [guía de Railway](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) del repositorio incluye un archivo Compose para importar en el editor de plantillas, todos los ajustes y las comprobaciones de una instalación nueva. La [guía de plantillas de Railway](https://docs.railway.com/templates/create) explica cómo un responsable del proyecto crea el enlace compartido necesario para un botón de despliegue.
+
 ## PikaPods
 
-[PikaPods](https://www.pikapods.com) ejecuta aplicaciones de código abierto de su catálogo por una cuota mensual. WonderMoney aún no está en el catálogo; la solicitud se sigue en la [issue #128](https://github.com/wondermoney/wondermoney/issues/128). Hasta entonces, usa Render o tu propio servidor.
+[PikaPods](https://www.pikapods.com) ejecuta aplicaciones de código abierto de su catálogo por una cuota mensual. WonderMoney aún no está en el catálogo, por lo que no hay botón de despliegue en PikaPods. Primero, PikaPods debe aceptar y probar la aplicación mediante su [proceso para nuevas aplicaciones](https://help.pikapods.com/faq/apps). El repositorio incluye los [detalles de preparación de la solicitud](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); esto no significa que se haya aceptado una solicitud. Hasta entonces, usa Render, la instalación manual en Railway o tu propio servidor.

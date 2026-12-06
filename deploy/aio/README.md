@@ -23,6 +23,33 @@ Docker's stop timeout cuts it short, so the Unraid template sets `--stop-timeout
 The secrets the compose install keeps in `.env` are generated on the first start into
 `/config/secrets.env` and read from there afterwards; a value set on the container wins.
 
+## Run a released image
+
+For a local install, with Docker running:
+
+```sh
+docker run -d --name wondermoney --restart unless-stopped --stop-timeout 30 \
+  -p 127.0.0.1:3000:3000 \
+  -e APP_URL=http://localhost:3000 -e SIGNUP_MODE=invite \
+  -v wondermoney-config:/config \
+  ghcr.io/wondermoney/wondermoney-aio:1.26.8
+```
+
+Allow a few minutes for the first start, then open http://localhost:3000 and create the first
+account, which becomes the instance admin. The port is available only on this machine. For
+another address, set `APP_URL` to that exact address and configure the port binding and
+[HTTPS](https://docs.wonder.money/en/docs/self-hosting/https-and-domains) for your network.
+
+The named volume keeps the database, uploaded files and generated secrets across container
+replacements. Back up all three: a restored database needs its original
+`CREDENTIAL_ENCRYPTION_KEY_V1` in `secrets.env`. Stop the container before copying the whole
+volume. Never delete the volume to upgrade; replace the container using the same volume and
+the new release's image tag. Read the release notes and take a backup first.
+
+For Railway's service and volume settings, see [`deploy/railway`](../railway/README.md).
+
+## Build locally
+
 It is assembled from the published api and web images of the same version, not built from
 source; `publish-images.yml` builds it after them. To try a change locally:
 

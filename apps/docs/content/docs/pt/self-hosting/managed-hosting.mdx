@@ -5,14 +5,14 @@ description: Corre o WonderMoney num fornecedor de alojamento em vez de no teu p
 
 Se não queres tratar de um servidor, um fornecedor de alojamento pode correr a tua instância por ti. Continua a ser a tua instância, com a tua própria base de dados, mas é o fornecedor que gere as máquinas, e pagas-lhe por isso.
 
-| | O teu próprio servidor | Render | PikaPods |
-|---|---|---|---|
-| Como | [Script de instalação](/pt/docs/self-hosting/install) ou [chart Helm](/pt/docs/self-hosting/kubernetes) | O botão "Deploy to Render" | Ainda não disponível |
-| Custo | A máquina que já tens, ou um VPS pequeno | Cinco recursos pagos da Render, cobrados todos os meses: [preços da Render](https://render.com/pricing) | |
-| Onde ficam os teus dados | Onde estiver a máquina | Na região da Render indicada no Blueprint (Frankfurt), mais a região do teu bucket de armazenamento | |
-| Quem gere as máquinas | Tu, ou o teu fornecedor de VPS | A Render, Inc., uma empresa dos EUA | |
-| Cópias de segurança | O serviço de cópias de segurança incluído | As cópias e exportações da base de dados da Render, nos planos pagos | |
-| Atualizações | Corres tu | Automáticas com o Auto Sync, ou com uma sincronização manual | |
+| | O teu próprio servidor | Render | Railway | PikaPods |
+|---|---|---|---|---|
+| Como | [Script de instalação](/pt/docs/self-hosting/install) ou [chart Helm](/pt/docs/self-hosting/kubernetes) | O botão "Deploy to Render" | Instalação manual (abaixo); template de deploy pendente | Ainda não disponível |
+| Custo | A máquina que já tens, ou um VPS pequeno | Cinco recursos pagos da Render, cobrados todos os meses: [preços da Render](https://render.com/pricing) | Conforme o uso: [preços da Railway](https://railway.com/pricing) | |
+| Onde ficam os teus dados | Onde estiver a máquina | Na região da Render indicada no Blueprint (Frankfurt), mais a região do teu bucket de armazenamento | A região que escolheres para o serviço e o volume | |
+| Quem gere as máquinas | Tu, ou o teu fornecedor de VPS | A Render, Inc., uma empresa dos EUA | A Railway | |
+| Cópias de segurança | O serviço de cópias de segurança incluído | As cópias e exportações da base de dados da Render, nos planos pagos | Exportação da base de dados, ficheiros e segredos gerados; snapshots do volume | |
+| Atualizações | Corres tu | Automáticas com o Auto Sync, ou com uma sincronização manual | Atualizas a etiqueta da imagem e fazes o deploy | |
 
 ## Render
 
@@ -93,6 +93,32 @@ O Blueprint corre uma versão do WonderMoney, e cada versão nova passa-o para a
 
 Para escolheres quando atualizar, põe o Auto Sync em **No** na página de definições do Blueprint. Depois, em cada versão, lê as [notas da versão](/pt/docs/whats-new), faz uma cópia de segurança (**Create export** na página Recovery da base de dados) e carrega em **Manual Sync** na página do Blueprint. As bases de dados pagas da Render também guardam cópias contínuas que podes restaurar para um momento no tempo: consulta o [guia de cópias de segurança da Render](https://render.com/docs/postgresql-backups). Uma base de dados restaurada precisa da mesma `CREDENTIAL_ENCRYPTION_KEY_V1`.
 
+## Railway
+
+A [Railway](https://railway.com) pode correr a imagem tudo-em-um publicada como um serviço com um volume persistente. Inclui a base de dados, o armazenamento de ficheiros, a API, o worker e a aplicação web. **Ainda não há um template público do WonderMoney na Railway**, por isso esta instalação é manual, sem botão de deploy.
+
+1. Adiciona um serviço a partir de `ghcr.io/wondermoney/wondermoney-aio:1.26.8`.
+2. Liga um volume persistente em `/config` **antes do primeiro deploy**. A base de dados, os ficheiros carregados e os segredos gerados ficam todos aí.
+3. Gera um domínio HTTPS público com a porta de destino `3000`. Adiciona estas variáveis ao serviço:
+
+   ```dotenv
+   APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}
+   WM_PORT=3000
+   PORT=3000
+   SIGNUP_MODE=invite
+   RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
+   RAILWAY_HEALTHCHECK_TIMEOUT_SEC=900
+   ```
+
+4. Define o healthcheck como `/v1/health`, com um tempo limite de `900` segundos para as migrações iniciais. Mantém uma réplica, desativa a suspensão e deixa o comando de arranque da imagem como está. Reserva cerca de 2 GB de memória para começar.
+5. Faz o deploy, abre logo o endereço atribuído e cria a tua conta. A primeira conta torna-se administradora da instância; depois, `invite` limita as novas contas a convites para o agregado.
+
+A Railway cobra pelos recursos que usas; consulta os [preços atuais](https://railway.com/pricing). Escolhe a região do serviço e do volume antes do deploy: a tua base de dados e os teus ficheiros ficam aí. Para um domínio próprio, conclui a configuração DNS na Railway e substitui `APP_URL` por esse endereço HTTPS exato. A aplicação móvel usa o mesmo endereço.
+
+Mantém o volume `/config` ao atualizar e faz cópias de segurança da base de dados, dos ficheiros e de `secrets.env`. Precisas da chave de encriptação original para restaurar as credenciais bancárias. Fixa uma etiqueta de imagem publicada, lê as notas da versão e faz uma cópia de segurança antes de atualizar a imagem do serviço. Os templates da Railway baseados em imagens não atualizam automaticamente as instâncias existentes.
+
+O [guia da Railway](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) no repositório inclui um ficheiro Compose para importar no editor de templates, todas as definições e as verificações de uma instalação nova. O [guia de templates da Railway](https://docs.railway.com/templates/create) explica como um responsável pelo projeto cria a ligação de partilha necessária para um botão de deploy.
+
 ## PikaPods
 
-A [PikaPods](https://www.pikapods.com) corre aplicações de código aberto do seu catálogo por uma mensalidade. O WonderMoney ainda não está no catálogo; o pedido é acompanhado na [issue #128](https://github.com/wondermoney/wondermoney/issues/128). Até lá, usa a Render ou o teu próprio servidor.
+A [PikaPods](https://www.pikapods.com) corre aplicações de código aberto do seu catálogo por uma mensalidade. O WonderMoney ainda não está no catálogo, por isso não há botão de deploy na PikaPods. Primeiro, a PikaPods tem de aceitar e testar a aplicação através do seu [processo para novas aplicações](https://help.pikapods.com/faq/apps). O repositório tem os [detalhes de preparação da candidatura](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); isto não significa que uma candidatura tenha sido aceite. Até lá, usa a Render, a instalação manual na Railway ou o teu próprio servidor.
