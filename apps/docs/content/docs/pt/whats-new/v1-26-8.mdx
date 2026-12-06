@@ -1,0 +1,26 @@
+---
+title: WonderMoney 1.26.8
+description: Desligar um banco solicita a eliminação da sessão na Enable Banking, e os termos do serviço alojado esclarecem o acesso gratuito e o tratamento das credenciais.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.8)
+
+## Atualizar
+
+Sem migrações nem novas definições. Atualiza a API e o worker ao mesmo tempo; o worker existente regista a limpeza automaticamente.
+
+A limpeza pode encerrar sessões da Enable Banking de ligações que removeste anteriormente. Para voltar a importar de um banco desligado, liga-o novamente e aprova o acesso no teu banco.
+
+## Correções
+
+- **Desligar um banco.** O WonderMoney interrompe a sincronização local e solicita a eliminação da sessão na Enable Banking. Se o fornecedor estiver indisponível, o pedido é tentado novamente em segundo plano. A mesma limpeza trata as ligações bancárias removidas quando alguém sai de um agregado ou elimina a conta. A limpeza só trata ligações removidas.
+
+## Termos e privacidade
+
+- **Serviço alojado gratuito.** Os termos descrevem agora explicitamente o serviço alojado como gratuito, «tal como está» e «conforme disponível», incluindo os limites de disponibilidade, exatidão dos dados, suporte, recuperação e continuidade do alojamento. O alojamento próprio e as licenças do software são explicados separadamente.
+- **Credenciais bancárias e consentimento.** Os termos, a política de privacidade e os guias bancários explicam as chaves geradas, o modelo BYOK, as credenciais opcionais da instância em alojamento próprio, o acesso só de leitura e a revogação do consentimento, com ligações para os termos e o aviso de privacidade da API da Enable Banking. As descrições desatualizadas de subscrições e faturação distinguem agora as compras históricas.
+- **Direitos existentes.** Mantêm-se os direitos imperativos dos consumidores, os direitos de proteção de dados e os direitos de acordos pagos anteriores. As alterações relevantes para utilizadores existentes continuam a exigir os avisos ou consentimentos previstos nos termos anteriores ou na lei aplicável; a publicação, por si só, não elimina direitos existentes.
+
+## Agradecimentos
+
+- @nip10

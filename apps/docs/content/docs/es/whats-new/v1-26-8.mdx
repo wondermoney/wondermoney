@@ -1,0 +1,26 @@
+---
+title: WonderMoney 1.26.8
+description: Desconectar un banco solicita la eliminación de la sesión en Enable Banking, y los términos del servicio alojado aclaran el acceso gratuito y el tratamiento de credenciales.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.8)
+
+## Actualizar
+
+Sin migraciones ni nuevos ajustes. Actualiza la API y el worker a la vez; el worker existente registra la limpieza automáticamente.
+
+La limpieza puede cerrar sesiones de Enable Banking de conexiones que eliminaste anteriormente. Para volver a importar desde un banco desconectado, conéctalo de nuevo y aprueba el acceso en tu banco.
+
+## Correcciones
+
+- **Desconectar un banco.** WonderMoney detiene la sincronización local y solicita la eliminación de la sesión de Enable Banking. Si el proveedor no está disponible, la solicitud se vuelve a intentar en segundo plano. La misma limpieza gestiona las conexiones bancarias eliminadas cuando alguien abandona un hogar o elimina su cuenta. La limpieza solo actúa sobre conexiones eliminadas.
+
+## Términos y privacidad
+
+- **Servicio alojado gratuito.** Los términos describen ahora explícitamente el servicio alojado como gratuito, «tal cual» y «según disponibilidad», incluidos los límites de disponibilidad, exactitud de los datos, soporte, recuperación y continuidad del alojamiento. El autoalojamiento y las licencias del software se explican por separado.
+- **Credenciales bancarias y consentimiento.** Los términos, la política de privacidad y las guías bancarias explican las claves generadas, el modelo BYOK, las credenciales opcionales de la instancia autoalojada, el acceso de solo lectura y la revocación del consentimiento, con enlaces a los términos y el aviso de privacidad de la API de Enable Banking. Las descripciones obsoletas de suscripciones y facturación distinguen ahora las compras históricas.
+- **Derechos existentes.** Se mantienen los derechos imperativos de los consumidores, los derechos de protección de datos y los derechos de acuerdos de pago anteriores. Los cambios sustanciales para usuarios existentes siguen requiriendo los avisos o consentimientos previstos por los términos anteriores o la ley aplicable; la publicación por sí sola no elimina derechos existentes.
+
+## Agradecimientos
+
+- @nip10

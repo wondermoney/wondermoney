@@ -1,0 +1,26 @@
+---
+title: WonderMoney 1.26.8
+description: Bank disconnects request Enable Banking session deletion, and the hosted terms clarify free access and credential handling.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.8)
+
+## Upgrading
+
+No migrations or new settings. Update the API and worker together; the existing worker registers the cleanup automatically.
+
+The cleanup can close Enable Banking sessions for connections you previously removed. To start importing from a disconnected bank again, reconnect and approve access at your bank.
+
+## Fixes
+
+- **Disconnecting a bank.** WonderMoney stops local syncing and requests deletion of the Enable Banking session. If the provider is unavailable, the request is retried in the background. The same cleanup handles bank connections removed when someone leaves a household or deletes their account. The cleanup only targets removed connections.
+
+## Terms and privacy
+
+- **Free hosted service.** The terms now explicitly describe the hosted service as free, “as is” and “as available”, including limits on availability, data accuracy, support, recovery and continued hosting. Self-hosting and its software licences are explained separately.
+- **Bank credentials and consent.** The terms, privacy policy and bank guides explain generated keys, BYOK, optional self-hosted instance credentials, read-only access and consent revocation, with links to Enable Banking's API terms and privacy notice. Obsolete subscription and billing descriptions now distinguish historical purchases.
+- **Existing rights.** Mandatory consumer and data-protection rights and rights from previous paid agreements are preserved. Material changes for existing users still require any notice or consent required by the previous terms or applicable law; publication alone does not remove existing rights.
+
+## Thanks to
+
+- @nip10

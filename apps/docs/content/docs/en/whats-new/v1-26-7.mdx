@@ -1,0 +1,22 @@
+---
+title: WonderMoney 1.26.7
+description: Optional bot protection on sign-up, with reCAPTCHA on the web and device attestation in the app.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.7)
+
+## Upgrading
+
+Nothing to do: there are no migrations, and the new sign-up protection settings are all off until you set them. To turn them on, see [Bot protection on sign-up](/en/docs/self-hosting/configure).
+
+## Security
+
+- **Bot protection on sign-up.** Instances can now require a reCAPTCHA check on the server for password sign-ups. The mobile app proves it's the real app with Apple App Attest or Google Play Integrity. Limits and alerts keep the checks from being abused.
+
+## App
+
+- **Version 1.0.15** adds the device check to password sign-up. It comes through the App Store and Google Play.
+
+## Thanks to
+
+- @nip10
