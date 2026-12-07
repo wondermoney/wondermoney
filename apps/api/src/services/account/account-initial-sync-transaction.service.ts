@@ -593,7 +593,7 @@ class AccountInitialSyncTransactionService {
     const originalAmount = instructedAmount?.amount != null
       ? Number(instructedAmount.amount)
       : settlementExchangeRate && tx.currencyExchange?.sourceCurrency && tx.currencyExchange.sourceCurrency !== currency.code
-        ? Number(settlementAmountRaw) * settlementExchangeRate
+        ? convertMoney(settlementAmountRaw, tx.currencyExchange.exchangeRate ?? settlementExchangeRate)
         : Number(settlementAmountRaw);
     const appuserSettlementAmount = toAppuserCurrency(amount);
     const appuserCurrencyKey = appuser.currencyKey;
@@ -1021,7 +1021,9 @@ function isSameEnableBankingTransaction(stored: Transaction, row: BankSyncTransa
   if (!syncedTransactionDates(row, { card }).some((date) => Math.abs(storedAt - date.getTime()) <= LEGACY_MATCH_WINDOW_DAYS * MS_PER_DAY)) return false;
   const amount = Number(row.transactionAmount?.amount ?? row.amount);
   const rate = row.currencyExchange?.exchangeRate != null ? Number(row.currencyExchange.exchangeRate) : undefined;
-  const incoming = [amount, Number(row.currencyExchange?.instructedAmount?.amount), rate ? amount * rate : Number.NaN].filter(Number.isFinite).map((value) => Math.abs(roundMoney(value, 2)));
+  // Converted as the stored original amount was (`convertMoney`, four decimals), so the two round alike.
+  const converted = rate && Number.isFinite(amount) ? convertMoney(row.transactionAmount?.amount ?? row.amount ?? amount, row.currencyExchange?.exchangeRate ?? rate) : Number.NaN;
+  const incoming = [amount, Number(row.currencyExchange?.instructedAmount?.amount), converted].filter(Number.isFinite).map((value) => Math.abs(roundMoney(value, 2)));
   const kept = [stored.originalAmount, stored.settlementAmount].filter((value) => value != null).map((value) => Math.abs(roundMoney(toNumber(value), 2)));
   return kept.some((value) => incoming.includes(value));
 }

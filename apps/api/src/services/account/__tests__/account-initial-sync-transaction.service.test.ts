@@ -298,6 +298,26 @@ describe('account initial sync transaction service', () => {
     expect(created).toMatchObject({ originalAmount: 11, originalCurrencyKey: { code: 'USD' }, settlementAmount: 10, settlementExchangeRate: 1.1 });
   });
 
+  it('derives the original amount exactly, rounded once to four decimals, when the rate has more decimals than a float carries', async () => {
+    const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
+    em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
+      const name = (entity as { name?: string }).name;
+      if (name === 'Currency' && where['code'] === 'USD') return { code: 'USD', currencyKey: 2 };
+      if (name === 'Currency') return { code: 'EUR', currencyKey: 1 };
+      if (name === 'AppuserTenant') return tenant;
+      if (name === 'ExchangeRate') return null;
+      if (name === 'TransactionStatus') return { name: String(where['name']), transactionStatusKey: 1 };
+      if (name === 'TransactionType') return { name: String(where['name']), transactionTypeKey: 1 };
+      if (name === 'Transaction') return null;
+      if (name === 'Account') return accounts;
+      return null;
+    });
+    await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '0.70', bookingDate: '2026-01-01', currency: 'EUR', currencyExchange: { exchangeRate: '1.2345', sourceCurrency: 'USD' }, transactionId: 'fx-1' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
+    const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
+    // 0.70 × 1.2345 is exactly 0.86415; the float product is 0.86414999…
+    expect(created).toMatchObject({ originalAmount: 0.8642, originalCurrencyKey: { code: 'USD' }, settlementAmount: 0.7, settlementExchangeRate: 1.2345 });
+  });
+
   it('stores no user-currency amount when no exchange rate exists', async () => {
     const em = createEm({ currency: { code: 'EUR', currencyKey: 1 }, exchangeRate: null, tenant: { appuserKey: { appuserKey: 9, currencyKey: { code: 'USD', currencyKey: 2 } }, tenantKey: { tenantKey: 3 } } });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'fx-2' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
