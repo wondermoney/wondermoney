@@ -4,7 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { type Kysely, sql } from 'kysely';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
-import { type SqlDatabase, sqlQuery } from '@app/database/sql';
+import { roundHalfEven, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
@@ -1344,12 +1344,13 @@ class HouseholdRestore {
     await insertRows(this.db, 'certificado_aforro_subscription_detail', details);
 
     // Trades in another currency, in the member's: at the latest rate on or before each trade, as
-    // `portfolio-transaction-conversion.ts` stores them. Without a rate holdings read the settlement amounts.
+    // `portfolio-transaction-conversion.ts` stores them (rounded half to even, to four decimals and
+    // eight for the unit amount). Without a rate holdings read the settlement amounts.
     const memberCurrency = this.currency(this.memberCurrency);
     if (memberCurrency !== null) {
       await sql`
         update financial_transaction ft
-        set appuser_currency_exchange_rate = r.rate, appuser_settlement_amount = ft.settlement_amount * r.rate, appuser_unit_amount = ft.settlement_unit_amount * r.rate
+        set appuser_currency_exchange_rate = r.rate, appuser_settlement_amount = ${roundHalfEven(sql`ft.settlement_amount * r.rate`, 4)}, appuser_unit_amount = ${roundHalfEven(sql`ft.settlement_unit_amount * r.rate`, 8)}
         from (
           select f.transaction_key, (select er.rate from exchange_rate er
             where er.from_currency_key = f.settlement_currency_key and er.to_currency_key = ${memberCurrency} and er.date <= f.transaction_date

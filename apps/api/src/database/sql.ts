@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { type Expression, type Kysely, sql, type SqlBool } from 'kysely';
+import { type Expression, type Kysely, type RawBuilder, sql, type SqlBool } from 'kysely';
 
 /**
  * The schema hand-written queries are typed against. They name tables and columns in SQL rather
@@ -33,4 +33,18 @@ export function toDate(value: Date | string): Date {
  */
 export function anyOf(column: string, values: readonly (number | string)[]): Expression<SqlBool> {
   return sql<SqlBool>`${sql.ref(column)} = any(${[...values]})`;
+}
+
+/**
+ * A `numeric` expression rounded to `scale` decimals half to even, as `utils/money.ts` rounds
+ * money: Postgres's `round` takes a tie away from zero, so a value converted in SQL could differ
+ * by one in its last decimal from the same value converted by the API. `value` is written out more
+ * than once, so it must be deterministic (a column expression, never `random()` or a volatile call).
+ */
+export function roundHalfEven(value: Expression<unknown> | RawBuilder<unknown>, scale: number): RawBuilder<number> {
+  const factor = sql.lit(10 ** scale);
+  const scaled = sql`abs(${value}) * ${factor}`;
+  return sql<number>`(case when ${scaled} - floor(${scaled}) = 0.5 and mod(floor(${scaled}), 2) = 0
+    then sign(${value}) * floor(${scaled}) / ${factor}
+    else round(${value}, ${sql.lit(scale)}) end)`;
 }

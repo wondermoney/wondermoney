@@ -4,6 +4,7 @@ import { decimalSeparatorForLocale, detectDecimalSeparator, transactionImport } 
 import { parse } from 'csv-parse/sync';
 
 import { CsvLimitError, DEFAULT_CSV_UPLOAD_LIMITS, isSpreadsheetUpload, parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
+import { big } from '@utils/money';
 
 import type { StatementColumnField, StatementColumns, StatementDateFormat, StatementMapping } from './account-statement-mapping.schema';
 
@@ -19,7 +20,7 @@ export interface AppliedStatement {
   rows: StatementRow[];
 }
 
-export type StatementGrid = string[][];
+export type StatementGrid = StatementCell[][];
 
 export interface StatementRow {
   amount: number;
@@ -44,6 +45,8 @@ export interface StatementColumnProfile {
   numberShare: number;
 }
 
+type StatementCell = number | string;
+
 const HEADER_SCAN_ROWS = 40;
 const DATA_SCAN_ROWS = 60;
 
@@ -56,7 +59,7 @@ export async function readStatementGrid(buffer: Buffer): Promise<StatementGrid> 
   const grid = isSpreadsheetUpload(buffer) ? normalizeSpreadsheetRows(await parseSpreadsheetRows(buffer, DEFAULT_CSV_UPLOAD_LIMITS)) : parseDelimitedText(decodeText(buffer));
   if (grid.length > DEFAULT_CSV_UPLOAD_LIMITS.maxRows) throw new CsvLimitError(`CSV exceeds max row count of ${DEFAULT_CSV_UPLOAD_LIMITS.maxRows}`);
   if (grid.some((row) => row.length > DEFAULT_CSV_UPLOAD_LIMITS.maxColumns)) throw new CsvLimitError(`CSV exceeds max column count of ${DEFAULT_CSV_UPLOAD_LIMITS.maxColumns}`);
-  return grid.map((row) => row.map((cell) => cell.slice(0, DEFAULT_CSV_UPLOAD_LIMITS.maxFieldLength).trim()));
+  return grid.map((row) => row.map((cell) => (typeof cell === 'string' ? cell.slice(0, DEFAULT_CSV_UPLOAD_LIMITS.maxFieldLength).trim() : cell)));
 }
 
 /** UTF-8 when the bytes are valid UTF-8, otherwise Windows-1252, which Portuguese and Spanish banks still export. */
@@ -102,10 +105,12 @@ function normalizeSpreadsheetRows(rows: unknown[][]): StatementGrid {
   return rows.map((row) => row.map((cell) => {
     if (cell === null || cell === undefined) return '';
     if (cell instanceof Date) return `${cell.getFullYear()}-${pad(cell.getMonth() + 1)}-${pad(cell.getDate())}`;
+    if (typeof cell === 'number') return Number.isFinite(cell) ? cell : '';
     return String(cell);
   }));
 }
 
+const cellText = (cell: StatementCell | undefined) => String(cell ?? '');
 const pad = (value: number) => String(value).padStart(2, '0');
 
 // ---------------------------------------------------------------------------------------------
@@ -115,8 +120,8 @@ const pad = (value: number) => String(value).padStart(2, '0');
 const DATE_PATTERN = /^(\d{1,4})[./\-\s](\d{1,2})[./\-\s](\d{1,4})(?:[ T].*)?$/;
 const COMPACT_DATE_PATTERN = /^(\d{4})(\d{2})(\d{2})$/;
 
-export function isDateLike(value: string) {
-  return (['DMY', 'MDY'] as const).some((format) => parseStatementDate(value, format) !== undefined);
+export function isDateLike(value: StatementCell) {
+  return (['DMY', 'MDY'] as const).some((format) => parseStatementDate(cellText(value), format) !== undefined);
 }
 
 export function parseStatementDate(value: string, format: StatementDateFormat): Date | undefined {
@@ -177,6 +182,17 @@ export function parseStatementAmount(value: string, decimalSeparator: ',' | '.')
   return transactionImport.roundImportAmount(`${negative ? '-' : ''}${text}`);
 }
 
+function isNumericCell(value: StatementCell) {
+  return typeof value === 'number' ? Number.isFinite(value) : isNumberLike(value);
+}
+
+function parseAmountCell(value: StatementCell, decimalSeparator: ',' | '.'): number | undefined {
+  if (typeof value === 'string') return parseStatementAmount(value, decimalSeparator);
+  // Large values that previously arrived in scientific notation still fall outside the import range.
+  if (!Number.isFinite(value) || Math.abs(value) >= 1e21) return undefined;
+  return transactionImport.roundImportAmount(big(value).toFixed());
+}
+
 function stripCurrency(value: string) {
   return value.replace(/[€$£¥]|(?<![a-z])[a-z]{3}(?![a-z])/gi, '').trim();
 }
@@ -188,8 +204,16 @@ function stripCurrency(value: string) {
  * language, English by default).
  */
 export function inferDecimalSeparator(values: string[], language = 'EN'): ',' | '.' {
-  const amounts = values.map((raw) => stripCurrency(raw).replace(/-$|^\(|\)$/g, ''));
-  return detectDecimalSeparator(amounts) ?? decimalSeparatorForLocale(language);
+  return detectDecimalSeparator(values.map(bareNumber)) ?? decimalSeparatorForLocale(language);
+}
+
+function inferCellDecimalSeparator(cells: StatementCell[], language?: string): ',' | '.' {
+  return inferDecimalSeparator(cells.filter((cell) => typeof cell === 'string'), language);
+}
+
+/** An amount without its currency, a trailing minus or brackets, as the decimal module reads it. */
+function bareNumber(raw: string): string {
+  return stripCurrency(raw).replace(/-$|^\(|\)$/g, '');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -233,18 +257,18 @@ export function findHeaderRow(grid: StatementGrid): number {
   let best = { index: -1, score: 0 };
   for (let index = 0; index < Math.min(HEADER_SCAN_ROWS, grid.length); index++) {
     const row = grid[index]!;
-    if (row.some((cell) => isDateLike(cell) || isNumberLike(cell))) continue;
+    if (row.some((cell) => isDateLike(cell) || isNumericCell(cell))) continue;
     const fields = new Set<string>();
     for (const cell of row) {
-      for (const field of Object.keys(HEADER_NAMES) as (keyof typeof HEADER_NAMES)[]) if (headerScore(cell, field) > 0) fields.add(field);
+      for (const field of Object.keys(HEADER_NAMES) as (keyof typeof HEADER_NAMES)[]) if (headerScore(cellText(cell), field) > 0) fields.add(field);
     }
     if (fields.size > best.score) best = { index, score: fields.size };
   }
   if (best.score >= 2) return best.index;
 
   // No recognisable names: the text-only row just above the first transaction-looking row.
-  const firstData = grid.findIndex((row) => row.some(isDateLike) && row.some((cell) => !isDateLike(cell) && isNumberLike(cell)));
-  if (firstData > 0 && grid[firstData - 1]!.filter((cell) => cell !== '').length >= 2 && !grid[firstData - 1]!.some(isNumberLike)) return firstData - 1;
+  const firstData = grid.findIndex((row) => row.some(isDateLike) && row.some((cell) => !isDateLike(cell) && isNumericCell(cell)));
+  if (firstData > 0 && grid[firstData - 1]!.filter((cell) => cell !== '').length >= 2 && !grid[firstData - 1]!.some(isNumericCell)) return firstData - 1;
   return -1;
 }
 
@@ -253,17 +277,17 @@ export function profileColumns(grid: StatementGrid, headerRowIndex: number): Sta
   return statementHeaders(grid, headerRowIndex).map((header, index) => {
     const values = rows.map((row) => row[index] ?? '');
     const filled = values.filter((value) => value !== '');
-    const share = (predicate: (value: string) => boolean) => (filled.length ? filled.filter(predicate).length / filled.length : 0);
+    const share = (predicate: (value: StatementCell) => boolean) => (filled.length ? filled.filter(predicate).length / filled.length : 0);
     const distinct = [...new Set(filled)];
     const profile: StatementColumnProfile = {
       dateShare: round(share(isDateLike)),
       emptyShare: round(values.length ? 1 - filled.length / values.length : 1),
       header,
       index,
-      negativeShare: round(share((value) => isNumberLike(value) && /^\s*-|-\s*$|^\(/.test(stripCurrency(value)))),
-      numberShare: round(share((value) => !isDateLike(value) && isNumberLike(value))),
+      negativeShare: round(share((value) => (typeof value === 'number' ? value < 0 : isNumberLike(value) && /^\s*-|-\s*$|^\(/.test(stripCurrency(value))))),
+      numberShare: round(share((value) => !isDateLike(value) && isNumericCell(value))),
     };
-    if (distinct.length > 0 && distinct.length <= 4 && filled.length >= 4 && distinct.every((value) => value.length <= 12 && !isNumberLike(value) && !isDateLike(value))) profile.distinctValues = distinct;
+    if (distinct.length > 0 && distinct.length <= 4 && filled.length >= 4 && distinct.every((value): value is string => typeof value === 'string' && value.length <= 12 && !isNumberLike(value) && !isDateLike(value))) profile.distinctValues = distinct;
     return profile;
   });
 }
@@ -271,7 +295,7 @@ export function profileColumns(grid: StatementGrid, headerRowIndex: number): Sta
 export function statementHeaders(grid: StatementGrid, headerRowIndex: number): string[] {
   const width = Math.max(0, ...grid.slice(Math.max(0, headerRowIndex), Math.max(0, headerRowIndex) + DATA_SCAN_ROWS).map((row) => row.length));
   const names = headerRowIndex >= 0 ? grid[headerRowIndex] ?? [] : [];
-  return Array.from({ length: width }, (_, index) => names[index]?.trim() || `Column ${index + 1}`);
+  return Array.from({ length: width }, (_, index) => cellText(names[index]).trim() || `Column ${index + 1}`);
 }
 
 function dataRows(grid: StatementGrid, headerRowIndex: number) {
@@ -301,7 +325,7 @@ function fillColumnsByValues(grid: StatementGrid, headerRowIndex: number, profil
   if (columns.description === undefined) {
     const rows = dataRows(grid, headerRowIndex).slice(0, DATA_SCAN_ROWS);
     const candidates = profiles.filter((profile) => !taken.has(profile.index) && fitsKind(profile, 'description') && profile.emptyShare < 0.5 && !profile.distinctValues);
-    const averageLength = (index: number) => rows.reduce((sum, row) => sum + (row[index]?.length ?? 0), 0) / Math.max(1, rows.length);
+    const averageLength = (index: number) => rows.reduce((sum, row) => sum + cellText(row[index]).length, 0) / Math.max(1, rows.length);
     const longest = candidates.sort((a, b) => averageLength(b.index) - averageLength(a.index))[0];
     if (longest) { columns.description = longest.index; taken.add(longest.index); }
   }
@@ -321,8 +345,8 @@ function fitsKind(profile: StatementColumnProfile, field: StatementColumnField) 
 }
 
 function runningBalancePair(rows: StatementGrid, first: number, second: number, language?: string): undefined | { amount: number; balance: number } {
-  const decimalSeparator = inferDecimalSeparator(rows.flatMap((row) => [row[first] ?? '', row[second] ?? '']), language);
-  const read = (index: number) => rows.map((row) => parseStatementAmount(row[index] ?? '', decimalSeparator));
+  const decimalSeparator = inferCellDecimalSeparator(rows.flatMap((row) => [row[first] ?? '', row[second] ?? '']), language);
+  const read = (index: number) => rows.map((row) => parseAmountCell(row[index] ?? '', decimalSeparator));
   const matches = (amounts: (number | undefined)[], balances: (number | undefined)[]) => {
     let hits = 0;
     for (let i = 1; i < rows.length; i++) {
@@ -421,9 +445,9 @@ export function suggestColumnsByName(grid: StatementGrid, headerRowIndex: number
 export function inferFormats(grid: StatementGrid, headerRowIndex: number, columns: Partial<StatementColumns>, language?: string) {
   const rows = dataRows(grid, headerRowIndex);
   const values = (index: number | undefined) => (index === undefined ? [] : rows.map((row) => row[index] ?? '').filter((value) => value !== ''));
-  const dates = inferDateFormat(values(columns.date));
+  const dates = inferDateFormat(values(columns.date).map(cellText));
   const amounts = [...values(columns.amount), ...values(columns.debit), ...values(columns.credit), ...values(columns.balance)];
-  return { ambiguousDateFormat: dates.ambiguous, dateFormat: dates.format, decimalSeparator: inferDecimalSeparator(amounts, language) };
+  return { ambiguousDateFormat: dates.ambiguous, dateFormat: dates.format, decimalSeparator: inferCellDecimalSeparator(amounts, language) };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -440,7 +464,10 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
   const rows: StatementRow[] = [];
   const invalid: { reason: string; row: number }[] = [];
   // The reference identifies a line only when every transaction has one and no two share it.
-  const references = columns.reference === undefined ? undefined : grid.slice(mapping.headerRowIndex + 1).filter((row) => row.some((cell) => cell !== '') && parseStatementDate(row[columns.date] ?? '', mapping.dateFormat)).map((row) => row[columns.reference!] ?? '');
+  const referenceColumn = columns.reference;
+  const references = referenceColumn === undefined ? undefined : grid.slice(mapping.headerRowIndex + 1)
+    .filter((row) => parseStatementDate(cellText(row[columns.date]), mapping.dateFormat))
+    .map((row) => cellText(row[referenceColumn]));
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
   const occurrences = new Map<string, number>();
 
@@ -448,7 +475,7 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     const cells = grid[index]!;
     if (cells.every((cell) => cell === '')) continue;
     const cell = (column: number | undefined) => (column === undefined ? '' : cells[column] ?? '');
-    const date = parseStatementDate(cell(columns.date), mapping.dateFormat);
+    const date = parseStatementDate(cellText(cell(columns.date)), mapping.dateFormat);
     const amount = readAmount(cell, mapping);
     const sourceRow = index + 1;
     if (!date && amount === undefined) continue;
@@ -456,9 +483,9 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
       invalid.push({ reason: !date ? 'Unreadable date' : 'Unreadable amount', row: sourceRow });
       continue;
     }
-    const description = cell(columns.description).replace(/\s+/g, ' ').trim() || (amount < 0 ? 'Payment' : 'Deposit');
-    const currencyCell = cell(columns.currency).toUpperCase();
-    const reference = referencesUnique ? cell(columns.reference) : '';
+    const description = cellText(cell(columns.description)).replace(/\s+/g, ' ').trim() || (amount < 0 ? 'Payment' : 'Deposit');
+    const currencyCell = cellText(cell(columns.currency)).toUpperCase();
+    const reference = referencesUnique ? cellText(cell(columns.reference)) : '';
     const fingerprint = `${date.toISOString().slice(0, 10)}|${amount.toFixed(2)}|${description.toLowerCase()}`;
     const occurrence = occurrences.get(fingerprint) ?? 0;
     occurrences.set(fingerprint, occurrence + 1);
@@ -477,16 +504,16 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
   return { invalid: invalid.filter((entry) => entry.row < lastRow), rows };
 }
 
-function readAmount(cell: (column: number | undefined) => string, mapping: StatementMapping): number | undefined {
+function readAmount(cell: (column: number | undefined) => StatementCell, mapping: StatementMapping): number | undefined {
   const { columns, decimalSeparator, invertAmounts } = mapping;
   let amount: number | undefined;
   if (columns.amount !== undefined) {
-    amount = parseStatementAmount(cell(columns.amount), decimalSeparator);
-    const direction = columns.direction === undefined ? undefined : directionOf(cell(columns.direction));
+    amount = parseAmountCell(cell(columns.amount), decimalSeparator);
+    const direction = columns.direction === undefined ? undefined : directionOf(cellText(cell(columns.direction)));
     if (amount !== undefined && direction !== undefined) amount = Math.abs(amount) * direction;
   } else {
-    const debit = parseStatementAmount(cell(columns.debit), decimalSeparator);
-    const credit = parseStatementAmount(cell(columns.credit), decimalSeparator);
+    const debit = parseAmountCell(cell(columns.debit), decimalSeparator);
+    const credit = parseAmountCell(cell(columns.credit), decimalSeparator);
     if (debit === undefined && credit === undefined) return undefined;
     amount = Math.abs(credit ?? 0) - Math.abs(debit ?? 0);
   }
@@ -496,7 +523,7 @@ function readAmount(cell: (column: number | undefined) => string, mapping: State
 
 /** The first rows as one letter per cell (D date, N number, T text, _ empty): their shape without their content. */
 export function statementRowShapes(grid: StatementGrid, count = 15): string[] {
-  return grid.slice(0, count).map((row) => row.map((cell) => (cell === '' ? '_' : isDateLike(cell) ? 'D' : isNumberLike(cell) ? 'N' : 'T')).join(''));
+  return grid.slice(0, count).map((row) => row.map((cell) => (cell === '' ? '_' : isDateLike(cell) ? 'D' : isNumericCell(cell) ? 'N' : 'T')).join(''));
 }
 
 /**

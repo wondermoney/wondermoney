@@ -8,6 +8,8 @@ import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { Budget } from '@entity/Budget';
 import { Category } from '@entity/Category';
+import { Currency } from '@entity/Currency';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Goal } from '@entity/Goal';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 
@@ -142,6 +144,22 @@ describe('household restore', () => {
       };
       expect(await holdings(scopeOf(target))).toEqual(await holdings(scopeOf(owner)));
     });
+  });
+
+  it('converts a restored dollar trade at the latest rate, rounded half to even as the API rounds it', async () => {
+    const { owner } = await richHousehold(db.em());
+    const em = db.em();
+    const [usd, eur] = await Promise.all([em.findOneOrFail(Currency, { code: 'USD' }), em.findOneOrFail(Currency, { code: 'EUR' })]);
+    // $450.75 at 1.003 is exactly 452.10225: half to even is 452.1022, a tie taken away from zero 452.1023.
+    em.create(ExchangeRate, { date: new Date('2026-03-01T00:00:00Z'), fromCurrency: usd, rate: 1.003, toCurrency: eur }, { partial: true });
+    await em.flush();
+    const target = await emptyHousehold(db.em());
+
+    await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+    const [trade] = await db.em().getConnection().execute<{ amount: string }[]>(
+      'select appuser_settlement_amount::text as amount from financial_transaction where tenant_key = ? and settlement_amount = 450.75', [target.tenant.tenantKey]);
+    expect(trade?.amount).toBe('452.1022');
   });
 
   describe('the target household', () => {

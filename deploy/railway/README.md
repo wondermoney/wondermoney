@@ -5,9 +5,10 @@ It includes Postgres 16, file storage, the API, worker and web app. A persistent
 the database, files and generated secrets. No separate database or bucket is needed.
 
 **Experimental: this configuration has not been deployed on Railway.** The released image
-passed local setup, sign-in, health and persistence checks. The configuration below prepares
-a template and describes manual setup, but there is no public WonderMoney Railway template
-yet. A deploy button needs a real template share URL.
+passed local setup, sign-in, health and persistence checks. Review the template's service,
+persistent volume and settings below before deploying.
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/Kd9DQ7?referralCode=mg3O-_&utm_medium=integration&utm_source=template&utm_campaign=generic)
 
 Use a paid Railway plan that supports always-on services and about 2 GB of memory. Railway's
 [Free plan](https://docs.railway.com/pricing/free-plan) requires sleeping when idle and caps
@@ -16,7 +17,10 @@ each service at 0.5 GB RAM, so it does not fit this configuration. Check
 
 ## Create an instance
 
-In a Railway project, add a service from this public Docker image:
+The shared template follows `ghcr.io/wondermoney/wondermoney-aio:latest`, so new instances
+use the image currently published under that tag. Review its settings before deploying.
+To configure an instance manually with a specific release, add a service in a Railway project
+from this public Docker image:
 
 ```text
 ghcr.io/wondermoney/wondermoney-aio:1.26.10
@@ -90,10 +94,16 @@ addresses for your deployment.
 
 ## Updates and backups
 
-Pin the service and template to a released image tag. After the image has been published,
-update `docker-compose.yml` and the template to the new version. Existing image-based installs
-need their image tag updated and redeployed separately; publishing a template update does not
-upgrade them. Read release notes and take a backup before updating.
+The shared template follows `latest`; the Compose example pins a specific release. With
+`latest`, redeploy the service to pull the image currently published under that tag. For
+automatic updates, use **Settings → Source → Configure Auto Updates** in the deployed service
+and choose a maintenance window. Railway supports these updates for GHCR images and checks
+for a changed image digest. See [Image Auto Updates](https://docs.railway.com/deployments/image-auto-updates).
+
+For manual version control, set the service to a released version tag and update that tag
+when you choose to upgrade. Keep automatic image updates disabled for that workflow. Updating
+the shared template does not change existing instances. Read release notes and take a backup
+before manual upgrades; arrange backups before enabling unattended updates.
 
 Keep the `/config` volume attached to the same service when replacing the image. Never delete
 or recreate it as an upgrade step. Back up the database, `/config/storage` and

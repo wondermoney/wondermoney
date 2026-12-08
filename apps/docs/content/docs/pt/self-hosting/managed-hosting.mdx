@@ -7,12 +7,12 @@ Se não queres tratar de um servidor, um fornecedor de alojamento pode correr a 
 
 | | O teu próprio servidor | Render | Railway | PikaPods |
 |---|---|---|---|---|
-| Como | [Script de instalação](/pt/docs/self-hosting/install) ou [chart Helm](/pt/docs/self-hosting/kubernetes) | O botão "Deploy to Render" | Instalação manual (abaixo); template de deploy pendente | Ainda não disponível |
+| Como | [Script de instalação](/pt/docs/self-hosting/install) ou [chart Helm](/pt/docs/self-hosting/kubernetes) | O botão "Deploy to Render" | Template de deploy (experimental) | Ainda não disponível |
 | Custo | A máquina que já tens, ou um VPS pequeno | Cinco recursos pagos da Render, cobrados todos os meses: [preços da Render](https://render.com/pricing) | Conforme o uso: [preços da Railway](https://railway.com/pricing) | |
 | Onde ficam os teus dados | Onde estiver a máquina | Na região da Render indicada no Blueprint (Frankfurt), mais a região do teu bucket de armazenamento | A região que escolheres para o serviço e o volume | |
 | Quem gere as máquinas | Tu, ou o teu fornecedor de VPS | A Render, Inc., uma empresa dos EUA | A Railway | |
 | Cópias de segurança | O serviço de cópias de segurança incluído | As cópias e exportações da base de dados da Render, nos planos pagos | Exportação da base de dados, ficheiros e segredos gerados; snapshots do volume | |
-| Atualizações | Corres tu | Automáticas com o Auto Sync, ou com uma sincronização manual | Atualizas a etiqueta da imagem e fazes o deploy | |
+| Atualizações | Corres tu | Automáticas com o Auto Sync, ou com uma sincronização manual | Novo deploy ou atualizações automáticas da imagem | |
 
 ## Render
 
@@ -95,7 +95,7 @@ Para escolheres quando atualizar, põe o Auto Sync em **No** na página de defin
 
 ## Railway
 
-A [Railway](https://railway.com) pode correr a imagem tudo-em-um publicada como um serviço com um volume persistente. Inclui a base de dados, o armazenamento de ficheiros, a API, o worker e a aplicação web. **Ainda não há um template público do WonderMoney na Railway**, por isso esta instalação é manual, sem botão de deploy.
+A [Railway](https://railway.com) pode correr a imagem tudo-em-um publicada como um serviço com um volume persistente. Inclui a base de dados, o armazenamento de ficheiros, a API, o worker e a aplicação web. Abre o [template de deploy experimental](https://railway.com/deploy/Kd9DQ7?referralCode=mg3O-_&utm_medium=integration&utm_source=template&utm_campaign=generic) e revê as definições antes do deploy. Os passos abaixo também descrevem a instalação manual.
 
 **Experimental:** a imagem passou as verificações locais de configuração inicial, início de sessão, estado do serviço e persistência de dados, mas esta configuração ainda não foi instalada na Railway.
 
@@ -119,10 +119,10 @@ Esta configuração precisa de um plano pago que permita serviços sempre ativos
 
 A Railway cobra pelos recursos que usas; consulta os [preços atuais](https://railway.com/pricing). Escolhe a região do serviço e do volume antes do deploy: a tua base de dados e os teus ficheiros ficam aí. Para um domínio próprio, conclui a configuração DNS na Railway e substitui `APP_URL` por esse endereço HTTPS exato. A aplicação móvel usa o mesmo endereço.
 
-Mantém o volume `/config` ao atualizar e faz cópias de segurança da base de dados, dos ficheiros e de `secrets.env`. Precisas da chave de encriptação original para restaurar as credenciais bancárias. Fixa uma etiqueta de imagem publicada, lê as notas da versão e faz uma cópia de segurança antes de atualizar a imagem do serviço. Os templates da Railway baseados em imagens não atualizam automaticamente as instâncias existentes.
+Mantém o volume `/config` ao atualizar e faz cópias de segurança da base de dados, dos ficheiros e de `secrets.env`. Precisas da chave de encriptação original para restaurar as credenciais bancárias. O template partilhado segue `latest`; faz um novo deploy para obteres a imagem atual ou ativa [Image Auto Updates](https://docs.railway.com/deployments/image-auto-updates) em **Settings → Source → Configure Auto Updates** e escolhe uma janela de manutenção. Para controlares as versões manualmente, usa uma etiqueta de versão específica e mantém as atualizações automáticas desativadas. Lê as notas da versão e faz uma cópia de segurança antes das atualizações manuais; prepara as cópias de segurança antes de ativares atualizações sem intervenção. Alterar o template partilhado não altera as instâncias existentes.
 
-O [guia da Railway](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) no repositório inclui um ficheiro Compose para importar no editor de templates, todas as definições e as verificações de uma instalação nova. O [guia de templates da Railway](https://docs.railway.com/templates/create) explica como um responsável pelo projeto cria a ligação de partilha necessária para um botão de deploy.
+O [guia da Railway](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) no repositório inclui um ficheiro Compose para importar no editor de templates, todas as definições e as verificações de uma instalação nova.
 
 ## PikaPods
 
-A [PikaPods](https://www.pikapods.com) corre aplicações de código aberto do seu catálogo por uma mensalidade. O WonderMoney ainda não está no catálogo, por isso não há botão de deploy na PikaPods. Primeiro, a PikaPods tem de aceitar e testar a aplicação através do seu [processo para novas aplicações](https://help.pikapods.com/faq/apps). O repositório tem os [detalhes de preparação da candidatura](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); isto não significa que uma candidatura tenha sido aceite. Até lá, usa a Render, a instalação manual na Railway ou o teu próprio servidor.
+A [PikaPods](https://www.pikapods.com) corre aplicações de código aberto do seu catálogo por uma mensalidade. O WonderMoney ainda não está no catálogo, por isso não há botão de deploy na PikaPods. Primeiro, a PikaPods tem de aceitar e testar a aplicação através do seu [processo para novas aplicações](https://help.pikapods.com/faq/apps). O repositório tem os [detalhes de preparação da candidatura](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); isto não significa que uma candidatura tenha sido aceite. Até lá, usa a Render, o template experimental da Railway ou o teu próprio servidor.

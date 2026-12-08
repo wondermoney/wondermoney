@@ -42,8 +42,12 @@ export function generatePortfolioImportInternalTransactionId(input: {
   return `portfolio-import:row-hash:${createHash('sha256').update(canonical).digest('hex').slice(0, 32)}`;
 }
 
-export function parseMappedNumber(value: string, transformations: PortfolioColumnMappingTransformations): number {
+export function parseMappedNumber(value: number | string, transformations: PortfolioColumnMappingTransformations): number {
   if (transformations.decimalSeparator && transformations.thousandsSeparator && transformations.thousandsSeparator !== 'none' && transformations.decimalSeparator === transformations.thousandsSeparator) throw new Error('decimalSeparator and thousandsSeparator must differ unless thousandsSeparator is none');
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error(`invalid mapped number: ${value}`);
+    return value;
+  }
   const trimmed = value.trim(); if (!trimmed) throw new Error('mapped number is empty');
   let normalized = trimmed; const thousands = transformations.thousandsSeparator; const decimalSeparator = transformations.decimalSeparator;
   if (thousands && thousands !== 'none') normalized = thousands === ' ' ? normalized.replace(/\s+/g, '') : normalized.split(thousands).join('');

@@ -63,6 +63,9 @@ export interface SuggestPortfolioColumnMappingResult {
   warning?: string;
 }
 
+type PortfolioImportCell = number | string;
+type PortfolioImportRecord = Record<string, PortfolioImportCell>;
+
 class PortfolioCsvColumnMappingService {
   async confirmColumnMapping(input: ConfirmPortfolioColumnMappingInput, deps: ConfirmPortfolioColumnMappingDeps = {}) {
     const session = await portfolioImportSessionService.getOwnedSession({ appuser: input.appuser, importSessionId: input.importSessionId, tenant: input.tenant });
@@ -79,7 +82,7 @@ class PortfolioCsvColumnMappingService {
       if (error instanceof BadRequestError) throw error;
       throw new BadRequestError(error instanceof Error ? error.message : 'Invalid column mapping');
     }
-    let parsed: { rawRows?: string[][]; rows: Record<string, string>[] };
+    let parsed: Awaited<ReturnType<typeof parseColumnMappingRows>>;
     try {
       parsed = await parseColumnMappingRows({ bucket: session.s3Bucket, key: session.s3Key, layout: input.layout }, deps);
     } catch (error) {
@@ -268,28 +271,28 @@ class PortfolioCsvColumnMappingService {
     }
   }
 
-  private collectDateSamples(rows: Record<string, string>[], dateColumn?: string) {
+  private collectDateSamples(rows: PortfolioImportRecord[], dateColumn?: string) {
     if (!dateColumn) return [];
-    return rows.map((row) => row[dateColumn]?.trim()).filter((value): value is string => Boolean(value));
+    return rows.map((row) => this.trimCell(row[dateColumn])).filter((value): value is string => Boolean(value));
   }
 
   private dateFormatParsesAllSamples(dateFormat: string, samples: string[]) {
     return samples.every((sample) => this.parseDateSample(sample, dateFormat));
   }
 
-  private normalizeConfirmedRow(row: Record<string, string>, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, derivedValues: PortfolioImportDerivedValues = {}) {
+  private normalizeConfirmedRow(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, derivedValues: PortfolioImportDerivedValues = {}) {
     const get = (key: keyof PortfolioColumnMapping) => columnMapping[key] ? row[columnMapping[key]] : undefined;
-    const transactionDate = get('transactionDate');
+    const transactionDate = get('transactionDate')?.toString();
     const quantityRaw = get('quantity');
     const totalAmountRaw = get('totalAmount');
     const unitPriceRaw = get('unitPrice');
     const feeAmountRaw = get('feeAmount');
     const externalTransactionId = this.trimCell(get('externalTransactionId'));
-    const transactionTypeRaw = get('transactionType');
+    const transactionTypeRaw = get('transactionType')?.toString();
     const normalized: Record<string, unknown> = {};
     if (!transactionDate) throw new Error('Missing required transactionDate');
     normalized['date'] = this.parseDate(transactionDate, transformations.dateFormat);
-    if (!quantityRaw) throw new Error('Missing required quantity');
+    if (quantityRaw === undefined || quantityRaw === '') throw new Error('Missing required quantity');
     const quantity = parseMappedNumber(quantityRaw, transformations);
     const totalAmount = this.parseOptionalMappedNumber(totalAmountRaw, transformations);
     if (totalAmount !== undefined) normalized['totalAmount'] = totalAmount;
@@ -349,7 +352,7 @@ class PortfolioCsvColumnMappingService {
    * One positions row as an opening BUY: on its acquisition date, or on `asOfDate` when the row
    * has none, at the average unit cost (the unit cost column, else total cost over quantity).
    */
-  private normalizeConfirmedPositionRow(row: Record<string, string>, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, asOfDate?: string) {
+  private normalizeConfirmedPositionRow(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, asOfDate?: string) {
     const get = (key: keyof PortfolioColumnMapping) => columnMapping[key] ? row[columnMapping[key]] : undefined;
     const dateCell = this.trimCell(get('transactionDate'));
     let date: string;
@@ -358,9 +361,8 @@ class PortfolioCsvColumnMappingService {
     else throw new Error('Missing acquisition date');
     if (new Date(date).getTime() > Date.now() + 86_400_000) throw new Error('Acquisition date is in the future');
 
-    const quantityRaw = this.trimCell(get('quantity'));
-    if (!quantityRaw) throw new Error('Missing required quantity');
-    const quantity = parseMappedNumber(quantityRaw, transformations);
+    const quantity = this.parseOptionalMappedNumber(get('quantity'), transformations);
+    if (quantity === undefined) throw new Error('Missing required quantity');
     if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Quantity must be greater than zero');
 
     const unitCost = this.parseOptionalMappedNumber(get('unitPrice'), transformations);
@@ -417,7 +419,7 @@ class PortfolioCsvColumnMappingService {
     return normalized;
   }
 
-  private normalizeTransactionType(transactionTypeRaw: string | undefined, transformations: PortfolioColumnMappingTransformations, totalAmount: string | undefined, quantity: number, fixedTransactionType?: 'BUY' | 'SELL', derivedTransactionType?: 'quantitySign' | 'totalAmountSign') {
+  private normalizeTransactionType(transactionTypeRaw: string | undefined, transformations: PortfolioColumnMappingTransformations, totalAmount: PortfolioImportCell | undefined, quantity: number, fixedTransactionType?: 'BUY' | 'SELL', derivedTransactionType?: 'quantitySign' | 'totalAmountSign') {
     if (fixedTransactionType) return fixedTransactionType;
     const normalized = transactionTypeRaw?.trim().toUpperCase();
     if (normalized === 'BUY' || normalized === 'B' || normalized === 'PURCHASE' || normalized === 'MARKET BUY' || normalized === 'LIMIT BUY') return 'BUY';
@@ -477,10 +479,10 @@ class PortfolioCsvColumnMappingService {
     return undefined;
   }
 
-  private parseOptionalMappedNumber(value: string | undefined, transformations: PortfolioColumnMappingTransformations) {
-    const trimmed = value?.trim();
-    if (!trimmed) return undefined;
-    return parseMappedNumber(trimmed, transformations);
+  private parseOptionalMappedNumber(value: PortfolioImportCell | undefined, transformations: PortfolioColumnMappingTransformations) {
+    const cell = typeof value === 'string' ? value.trim() : value;
+    if (cell === undefined || cell === '') return undefined;
+    return parseMappedNumber(cell, transformations);
   }
 
   private parseSeparatedDate(trimmed: string, format: 'dd/MM/yyyy' | 'MM/dd/yyyy' | 'yyyy-MM-dd') {
@@ -495,7 +497,7 @@ class PortfolioCsvColumnMappingService {
     return this.buildUtcDate(year, month, day);
   }
 
-  private resolveCurrencyValue(currencyCell: string | undefined, currencyHeader: string | undefined, fixedCurrency?: string) {
+  private resolveCurrencyValue(currencyCell: PortfolioImportCell | undefined, currencyHeader: string | undefined, fixedCurrency?: string) {
     if (fixedCurrency) return fixedCurrency;
     const trimmed = this.trimCell(currencyCell);
     if (trimmed) return trimmed;
@@ -503,7 +505,7 @@ class PortfolioCsvColumnMappingService {
     return inferred?.currencyCode;
   }
 
-  private resolveDateFormatForRows(rows: Record<string, string>[], columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations) {
+  private resolveDateFormatForRows(rows: PortfolioImportRecord[], columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations) {
     const configured = this.normalizeDateFormat(transformations.dateFormat);
     const samples = this.collectDateSamples(rows, columnMapping.transactionDate);
     const orderedCandidates = this.buildDateFormatCandidates(configured, samples);
@@ -513,12 +515,12 @@ class PortfolioCsvColumnMappingService {
     return { ...transformations, dateFormat: 'dd/MM/yyyy' };
   }
 
-  private async saveConfirmedParserSpecIfPossible(input: { appuser: Appuser; confirmed: { columnMapping: PortfolioColumnMapping; derivedValues: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }; confirmedInput: ConfirmPortfolioColumnMappingInput; invalidRows: number; positions?: boolean; rawRows: string[][] | undefined; readyRows: number; rows: Record<string, string>[]; session: { columnMappingJson?: Record<string, unknown>; financialBrokerKey?: { financialBrokerKey: number } }; suggestionSource: 'llm' | 'spec' | 'user' }) {
+  private async saveConfirmedParserSpecIfPossible(input: { appuser: Appuser; confirmed: { columnMapping: PortfolioColumnMapping; derivedValues: PortfolioImportDerivedValues; fixedValues: PortfolioImportFixedValues; transformations: PortfolioColumnMappingTransformations }; confirmedInput: ConfirmPortfolioColumnMappingInput; invalidRows: number; positions?: boolean; rawRows: PortfolioImportCell[][] | undefined; readyRows: number; rows: PortfolioImportRecord[]; session: { columnMappingJson?: Record<string, unknown>; financialBrokerKey?: { financialBrokerKey: number } }; suggestionSource: 'llm' | 'spec' | 'user' }) {
     if (input.readyRows <= 0 && input.invalidRows <= 0) return;
     // A saved spec is a trade-history layout; a positions mapping must never be offered for one.
     if (input.positions) return;
     try {
-      const headers = input.rawRows ? (input.rawRows[input.confirmedInput.layout.headerRowIndex ?? 0] ?? []) : Object.keys(input.rows[0] ?? {});
+      const headers = input.rawRows ? (input.rawRows[input.confirmedInput.layout.headerRowIndex ?? 0] ?? []).map(String) : Object.keys(input.rows[0] ?? {});
       const payload = buildPortfolioImportParserSpecPayload({ columnMapping: input.confirmed.columnMapping, derivedValues: input.confirmed.derivedValues, fixedValues: input.confirmed.fixedValues, headers, layout: input.confirmedInput.layout, transformations: input.confirmed.transformations });
       const confirmedContentHash = hashPortfolioImportParserSpecPayload(payload);
       const appliedParserSpecKey = input.session.columnMappingJson?.['appliedParserSpecKey'];
@@ -537,7 +539,7 @@ class PortfolioCsvColumnMappingService {
     }
   }
 
-  private trimCell(value: string | undefined) { const trimmed = value?.trim(); return trimmed ? trimmed : undefined; }
+  private trimCell(value: PortfolioImportCell | undefined) { const trimmed = value?.toString().trim(); return trimmed ? trimmed : undefined; }
 }
 
 function buildCandidateLayouts(rawRows: string[][], headers: string[]) {
@@ -584,9 +586,9 @@ function buildLocalHeuristicSuggestion(headers: string[]): PortfolioColumnMappin
 
 function candidateKey(headers: string[], headerRowIndex: number, dataStartRowIndex: number) { return `${headerRowIndex}:${dataStartRowIndex}:${headers.join('\u001f')}`; }
 
-function csvRowsToRecords(rows: string[][]): Record<string, string>[] {
+function csvRowsToRecords<Cell extends PortfolioImportCell>(rows: Cell[][]): Record<string, '' | Cell>[] {
   const header = rows[0] ?? [];
-  return rows.slice(1).map((row) => Object.fromEntries(header.map((cell, index) => [cell, row[index] ?? ''])));
+  return rows.slice(1).map((row) => Object.fromEntries(header.map((cell, index) => [String(cell), row[index] ?? ''])));
 }
 
 async function defaultResolveImportSessionAssets(input: { importSessionId: number }) {
@@ -607,11 +609,11 @@ function isPlainDefaultLayout(layout: PortfolioCsvLayout) {
   return layout.headerRowIndex === 0 && layout.dataStartRowIndex === 1 && layout.footerRowCount === undefined && layout.footerMatchers === undefined;
 }
 
-function normalizeSpreadsheetRows(rows: unknown[][]): string[][] {
-  return rows.map((row) => row.map((cell) => cell === null || cell === undefined ? '' : String(cell)));
+function normalizeSpreadsheetRows(rows: unknown[][]): PortfolioImportCell[][] {
+  return rows.map((row) => row.map((cell) => typeof cell === 'number' && Number.isFinite(cell) ? cell : String(cell ?? '')));
 }
 
-async function parseColumnMappingRows(input: { bucket: string; key: string; layout: PortfolioCsvLayout }, deps: ConfirmPortfolioColumnMappingDeps): Promise<{ rawRows?: string[][]; rows: Record<string, string>[] }> {
+async function parseColumnMappingRows(input: { bucket: string; key: string; layout: PortfolioCsvLayout }, deps: ConfirmPortfolioColumnMappingDeps): Promise<{ rawRows?: PortfolioImportCell[][]; rows: PortfolioImportRecord[] }> {
   const useDefaultParseRows = isPlainDefaultLayout(input.layout);
   try {
     const csvText = await getLimitedCsvObjectText({ bucket: input.bucket, key: input.key }, { getObjectSize: deps.getObjectSize, getObjectText: deps.getObjectText });
@@ -634,7 +636,7 @@ async function parseColumnMappingSuggestionRows(input: { bucket: string; key: st
     return { rawRows, rows };
   } catch (textError) {
     if (deps.parseCsvRows || deps.getObjectText && !deps.getObjectBuffer) throw textError;
-    const rawRows = await parseSpreadsheetObjectRows(input, deps, textError);
+    const rawRows = (await parseSpreadsheetObjectRows(input, deps, textError)).map((row) => row.map(String));
     let rows: Record<string, string>[];
     try { rows = csvRowsToRecords(rawRows); } catch { rows = []; }
     return { rawRows, rows };
@@ -646,7 +648,7 @@ async function parseColumnMappingSuggestionRows(input: { bucket: string; key: st
  * not a spreadsheet keeps the text's error; one past the limits, or in a format the import does not
  * read, is a bad request.
  */
-async function parseSpreadsheetObjectRows(input: { bucket: string; key: string }, deps: { getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>; getObjectSize?: (bucket: string, key: string) => Promise<number | undefined> }, textError: unknown): Promise<string[][]> {
+async function parseSpreadsheetObjectRows(input: { bucket: string; key: string }, deps: { getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>; getObjectSize?: (bucket: string, key: string) => Promise<number | undefined> }, textError: unknown): Promise<PortfolioImportCell[][]> {
   const buffer = await getLimitedCsvObjectBuffer({ bucket: input.bucket, key: input.key }, { getObjectBuffer: deps.getObjectBuffer, getObjectSize: deps.getObjectSize });
   if (!isSpreadsheetUpload(buffer)) throw isRefusedUpload(textError) ? new BadRequestError(textError.message) : textError;
   try {

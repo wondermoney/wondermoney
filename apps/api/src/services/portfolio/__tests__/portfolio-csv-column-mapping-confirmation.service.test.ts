@@ -1,6 +1,8 @@
 import { parse as parseCsv } from 'csv-parse/sync';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { handWrittenXlsx } from '@app/__tests__/__helpers__/xlsx-fixtures';
+
 import type { PortfolioColumnMappingTransformations } from '../portfolio-csv-column-mapping.schema';
 import type { ConfirmPortfolioColumnMappingInput } from '../portfolio-csv-column-mapping.service';
 
@@ -56,6 +58,32 @@ describe('portfolio csv column mapping confirmation service', () => {
   const session = (overrides: Record<string, unknown> = {}) => ({ columnMappingJson: { suggestion: { confidence: 0.9 } }, financialBrokerKey: { financialBrokerKey: 7 }, portfolioImportSessionKey: 11, portfolioKey: { portfolioKey: 12 }, s3Bucket: 'bucket', s3Key: 'key.csv', status: 'needs_column_mapping', summaryJson: {}, tenantKey: { tenantKey: 2 }, ...overrides });
   const transformations: PortfolioColumnMappingTransformations = { dateFormat: 'yyyy-MM-dd', decimalSeparator: ',', negativeAmountMeansBuy: true, thousandsSeparator: '.' };
   const input = { appuser: { appuserKey: 1 } as unknown as ConfirmPortfolioColumnMappingInput['appuser'], columnMapping: { assetName: 'Asset', currency: 'Currency', externalTransactionId: 'ExtId', quantity: 'Qty', totalAmount: 'Total', transactionDate: 'Date' }, importSessionId: 11, layout: { dataStartRowIndex: 1, headerRowIndex: 0 }, tenant: { tenantKey: 2 }, transformations };
+
+  it('uses the confirmed decimal convention only for spreadsheet text cells', async () => {
+    const upload = handWrittenXlsx({
+      cells: {
+        A1: 'Date', A2: '2026-01-01', B1: 'Asset', B2: 'ACME', C1: 'Currency', C2: 'EUR',
+        D1: 'Qty', D2: 1.234, E1: 'Total', E2: '-12,34', F1: 'ExtId', F2: 'trade-1',
+      },
+    });
+    const boundary = await vi.importActual<typeof import('@service/account/csv-upload-boundary.service')>('@service/account/csv-upload-boundary.service');
+    mocked.getLimitedCsvObjectText.mockImplementationOnce(boundary.getLimitedCsvObjectText);
+    mocked.parseCsvRows.mockImplementationOnce(boundary.parseCsvRows);
+    mocked.getOwnedSession.mockResolvedValue(session());
+    mocked.find.mockResolvedValue([]);
+    mocked.findOne.mockResolvedValue(null);
+    const { default: service } = await import('../portfolio-csv-column-mapping.service');
+
+    const result = await service.confirmColumnMapping(input, {
+      getObjectBuffer: () => Promise.resolve(upload),
+      getObjectSize: () => Promise.resolve(upload.length),
+      getObjectText: () => Promise.resolve(upload.toString('utf8')),
+    });
+
+    expect(result).toMatchObject({ invalidRows: 0, readyRows: 1 });
+    const savedRow = mocked.persist.mock.calls[0]?.[0]?.[1];
+    expect(savedRow?.normalizedJson).toMatchObject({ quantity: 1.234, totalAmount: -12.34, unitPrice: 10 });
+  });
 
   it('keeps broker dividends as income even when sign-based trade derivation is enabled', async () => {
     mocked.getOwnedSession.mockResolvedValue(session());

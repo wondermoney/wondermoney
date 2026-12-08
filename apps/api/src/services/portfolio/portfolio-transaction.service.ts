@@ -22,6 +22,7 @@ import { Portfolio } from '@entity/Portfolio';
 import type { Enqueue } from '@service/queue/enqueue';
 import { BadRequestError, ConflictError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
+import { convertMoney } from '@utils/money';
 
 import assetPriceService from './asset-price.service.js';
 import { CERTIFICADO_AFORRO_SERIES_CONSTANTS } from './certificado-aforro-calculation.service.js';
@@ -668,7 +669,7 @@ class PortfolioTransactionService {
     const normalizedQuantity = normalizePortfolioTransactionQuantity(financialTransactionType.name, quantity);
     financialTransaction.quantity = normalizedQuantity;
     financialTransaction.settlementUnitAmount = unitPrice;
-    const settlementAmount = unitPrice * normalizedQuantity;
+    const settlementAmount = convertMoney(unitPrice, normalizedQuantity);
     financialTransaction.settlementAmount = settlementAmount;
     financialTransaction.settlementCurrencyKey = settlementCurrency;
     financialTransaction.notes = notes;
@@ -683,7 +684,7 @@ class PortfolioTransactionService {
       }
       financialTransaction.originalCurrencyKey = originalCurrency;
       financialTransaction.originalUnitAmount = originalUnitPrice;
-      financialTransaction.originalAmount = originalUnitPrice * normalizedQuantity;
+      financialTransaction.originalAmount = convertMoney(originalUnitPrice, normalizedQuantity);
       financialTransaction.settlementExchangeRate = unitPrice / originalUnitPrice;
     }
 
@@ -838,7 +839,7 @@ class PortfolioTransactionService {
 
     // Recalculate settlement amount if quantity or price changed
     if (params.quantity !== undefined || params.unitPrice !== undefined || params.financialTransactionTypeId !== undefined) {
-      transaction.settlementAmount = transaction.settlementUnitAmount * transaction.quantity;
+      transaction.settlementAmount = convertMoney(transaction.settlementUnitAmount, transaction.quantity);
     }
 
     if (params.settlementCurrencyId !== undefined) {
@@ -872,7 +873,7 @@ class PortfolioTransactionService {
     if (params.originalUnitPrice !== undefined) {
       transaction.originalUnitAmount = params.originalUnitPrice ?? undefined;
       if (transaction.originalUnitAmount && transaction.quantity) {
-        transaction.originalAmount = transaction.originalUnitAmount * transaction.quantity;
+        transaction.originalAmount = convertMoney(transaction.originalUnitAmount, transaction.quantity);
       } else {
         transaction.originalAmount = undefined;
       }

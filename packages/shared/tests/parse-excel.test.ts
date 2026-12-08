@@ -96,9 +96,11 @@ describe('parseExcel', () => {
     },
   );
 
-  // Text cells are typed by SheetJS's guesses, quirks included: ambiguous dates
-  // are month first, and "-2,40" is read as -240.
-  it('reads an HTML-table "xls" the way 0.18 did', async () => {
+  // Text-cell dates are typed by SheetJS 0.18's guesses, quirks included:
+  // ambiguous dates are month first. Numbers stay as the file wrote them, for
+  // the importer to read with the file's decimal separator: SheetJS's own
+  // guess read "-2,40" as -240 and "1.997,60" as 1.9976.
+  it('reads an HTML-table "xls": dates the way 0.18 did, numbers as written', async () => {
     await expect(parse('statement-html.xls')).resolves.toEqual([
       ['Extrato de conta', null, null, null, null],
       ['Data mov.', 'Data valor', 'Descrição', 'Montante', 'Saldo'],
@@ -106,12 +108,12 @@ describe('parseExcel', () => {
         new Date(2026, 0, 9),
         new Date(2026, 0, 9),
         'COMPRA CAFE & CIA',
-        -240,
-        1.9976,
+        '-2,40',
+        '1.997,60',
       ],
-      ['13-09-2026', '13/09/2026', 'TRF SALARIO', 1.2345, 3.2321],
-      [new Date('2026-09-30'), '30.09.2026', 'ANUIDADE CARTAO', -0.01, '#N/A'],
-      [null, '12:30', 'TOTAL', null, 3.23209],
+      ['13-09-2026', '13/09/2026', 'TRF SALARIO', '1.234,50', '3.232,10'],
+      [new Date('2026-09-30'), '30.09.2026', 'ANUIDADE CARTAO', '-0.01', '#N/A'],
+      [null, '12:30', 'TOTAL', null, '3.232,09'],
     ]);
   });
 
@@ -684,7 +686,7 @@ describe('parseExcel', () => {
         );
         const unclosed = rawZip(parts(sheetXml('<c '.repeat(1_000_000))));
 
-        await expect(parseExcel(comments)).resolves.toEqual([[1]]);
+        await expect(parseExcel(comments)).resolves.toEqual([['1']]);
         expect(await refusal(unclosed)).toMatchObject({ limit: 'columns' });
       });
 

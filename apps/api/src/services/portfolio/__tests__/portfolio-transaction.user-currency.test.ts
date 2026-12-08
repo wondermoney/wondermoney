@@ -54,6 +54,33 @@ describe('portfolio cost basis in the user currency', () => {
     await expect(averageBuyPrice()).resolves.toBe(90);
   });
 
+  it('stores a fractional purchase\'s amount exactly, rounded once to four decimals', async () => {
+    const { appuser, asset, em, household, portfolio } = await setup();
+
+    await portfolioTransactionService.createPortfolioTransaction(appuser, {
+      assetSymbol: asset.symbol, financialAsset: asset, financialTransactionTypeId: FINANCIAL_TRANSACTION_TYPES.BUY, portfolioId: portfolio.portfolioKey,
+      quantity: 0.7, settlementCurrencyId: household.currency.currencyKey, skipMaintenance: true, transactionDate: new Date('2026-07-17T00:00:00Z'), unitPrice: 1.2345,
+    }, em);
+
+    // 0.7 × 1.2345 is exactly 0.86415; the float product is 0.86414999…
+    const [stored] = await db.em().find(FinancialTransaction, {}, { filters: false });
+    expect(stored?.settlementAmount).toBe(0.8642);
+  });
+
+  it('converts a purchase to the user currency exactly, rounded once to each column', async () => {
+    const { appuser, asset, em, household, portfolio, usd } = await setup();
+    await addExchangeRate(em, usd, household.currency, '2026-07-20', 1.0825);
+
+    await portfolioTransactionService.createPortfolioTransaction(appuser, {
+      assetSymbol: asset.symbol, financialAsset: asset, financialTransactionTypeId: FINANCIAL_TRANSACTION_TYPES.BUY, portfolioId: portfolio.portfolioKey,
+      quantity: 1, settlementCurrencyId: usd.currencyKey, skipMaintenance: true, transactionDate: new Date('2026-07-20T00:00:00Z'), unitPrice: 10.5,
+    }, em);
+
+    // $10.50 at 1.0825 is exactly 11.36625: four decimals for the amount (half-even), eight for the unit.
+    const [stored] = await db.em().find(FinancialTransaction, {}, { filters: false });
+    expect(stored).toMatchObject({ appuserSettlementAmount: 11.3662, appuserUnitAmount: 11.36625 });
+  });
+
   it('stops converting a purchase whose settlement currency is changed to the user currency', async () => {
     const { appuser, averageBuyPrice, buy, em, household, portfolio } = await setup();
     await buy(new Date('2026-07-17T00:00:00Z'));

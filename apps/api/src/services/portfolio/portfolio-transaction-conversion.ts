@@ -2,6 +2,10 @@ import { type EntityManager, QueryOrder } from '@mikro-orm/core';
 
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { convertMoney } from '@utils/money';
+
+/** The scale of the unit-amount columns (`numeric(18,8)`). */
+const UNIT_AMOUNT_SCALE = 8;
 
 export interface ConvertibleTrade {
   settlementAmount: number;
@@ -41,8 +45,9 @@ export async function resolveUserCurrencyConversion(em: EntityManager, trade: Co
   if (!exchangeRate) return {};
   return {
     appuserCurrencyExchangeRate: exchangeRate.rate,
-    appuserSettlementAmount: trade.settlementAmount * exchangeRate.rate,
-    appuserUnitAmount: trade.settlementUnitAmount * exchangeRate.rate,
+    // Exact, rounded once to each column's scale: amounts keep four decimals, unit amounts eight.
+    appuserSettlementAmount: convertMoney(trade.settlementAmount, exchangeRate.rate),
+    appuserUnitAmount: convertMoney(trade.settlementUnitAmount, exchangeRate.rate, UNIT_AMOUNT_SCALE),
   };
 }
 

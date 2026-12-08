@@ -7,12 +7,12 @@ If you don't want to look after a server, a hosting provider can run your instan
 
 | | Your own server | Render | Railway | PikaPods |
 |---|---|---|---|---|
-| How | [Install script](/en/docs/self-hosting/install) or [Helm chart](/en/docs/self-hosting/kubernetes) | The "Deploy to Render" button | Manual setup (below); deploy template pending | Not available yet |
+| How | [Install script](/en/docs/self-hosting/install) or [Helm chart](/en/docs/self-hosting/kubernetes) | The "Deploy to Render" button | Deploy template (experimental) | Not available yet |
 | Cost | The machine you already have, or a small VPS | Five paid Render resources, billed monthly: [Render pricing](https://render.com/pricing) | Usage-based: [Railway pricing](https://railway.com/pricing) | |
 | Where your data lives | Wherever the machine is | The Render region in the Blueprint (Frankfurt), plus your storage bucket's region | Your chosen service and volume region | |
 | Who runs the machines | You, or your VPS provider | Render, Inc., a US company | Railway | |
 | Backups | The bundled backup service | Render's database backups and exports, on paid plans | Database dump, files and generated secrets; volume snapshots | |
-| Upgrades | You run them | Automatic with Auto Sync, or a manual sync | You update the image tag and redeploy | |
+| Upgrades | You run them | Automatic with Auto Sync, or a manual sync | Redeploy, or enable image auto updates | |
 
 ## Render
 
@@ -95,7 +95,7 @@ To choose when you upgrade, set Auto Sync to **No** on the Blueprint's settings 
 
 ## Railway
 
-[Railway](https://railway.com) can run the released all-in-one image as one service with a persistent volume. It includes the database, file storage, API, worker and web app. **A public WonderMoney Railway template is not available yet**, so this is a manual setup rather than a deploy button.
+[Railway](https://railway.com) can run the released all-in-one image as one service with a persistent volume. It includes the database, file storage, API, worker and web app. Open the [experimental deploy template](https://railway.com/deploy/Kd9DQ7?referralCode=mg3O-_&utm_medium=integration&utm_source=template&utm_campaign=generic) and review its settings before deploying. The steps below also describe manual setup.
 
 **Experimental:** the image passed local setup, sign-in, health and persistence checks, but this configuration has not been deployed on Railway.
 
@@ -119,10 +119,10 @@ This configuration needs a paid plan that supports always-on services and about 
 
 Railway charges for the resources you use; see [current pricing](https://railway.com/pricing). Choose the service and volume region before deploying: your database and files live there. For a custom domain, complete Railway's DNS setup and replace `APP_URL` with that exact HTTPS address. The mobile app uses the same address.
 
-Keep the `/config` volume when upgrading and back up the database, files and `secrets.env`. The original encryption key is needed to restore bank credentials. Pin a released image tag, read its release notes and take a backup before updating the service's image. Image-based Railway templates do not automatically update existing instances.
+Keep the `/config` volume when upgrading and back up the database, files and `secrets.env`. The original encryption key is needed to restore bank credentials. The shared template follows `latest`; redeploy to pull a new image, or enable [Image Auto Updates](https://docs.railway.com/deployments/image-auto-updates) under **Settings → Source → Configure Auto Updates** and choose a maintenance window. For manual version control, use a specific release tag with automatic updates disabled. Read release notes and take a backup before manual upgrades; arrange backups before enabling unattended updates. Changing the shared template does not change existing instances.
 
-The repository's [Railway guide](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) includes a Compose file for importing into the template editor, the full settings and fresh-deployment checks. [Railway's template guide](https://docs.railway.com/templates/create) explains how a maintainer creates the share URL needed for a deploy button.
+The repository's [Railway guide](https://github.com/wondermoney/wondermoney/tree/develop/deploy/railway) includes a Compose file for importing into the template editor, the full settings and fresh-deployment checks.
 
 ## PikaPods
 
-[PikaPods](https://www.pikapods.com) runs open-source apps from its catalogue for a monthly fee. WonderMoney is not in the catalogue yet, so there is no PikaPods deploy button. PikaPods must accept and test the app through its [new-app process](https://help.pikapods.com/faq/apps) first. The repository has [listing preparation details](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); this does not mean a submission has been accepted. Until then, use Render, the manual Railway setup or your own server.
+[PikaPods](https://www.pikapods.com) runs open-source apps from its catalogue for a monthly fee. WonderMoney is not in the catalogue yet, so there is no PikaPods deploy button. PikaPods must accept and test the app through its [new-app process](https://help.pikapods.com/faq/apps) first. The repository has [listing preparation details](https://github.com/wondermoney/wondermoney/tree/develop/deploy/pikapods); this does not mean a submission has been accepted. Until then, use Render, the experimental Railway template or your own server.

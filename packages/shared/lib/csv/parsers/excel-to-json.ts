@@ -75,7 +75,10 @@ const parseExcel = (
         ),
       );
     }
-    if (workBook.bookType === 'html') retypeTextDates(firstSheet);
+    if (workBook.bookType === 'html') {
+      retypeTextDates(firstSheet);
+      keepNumberText(firstSheet);
+    }
     const conversionOpts: XLSX.Sheet2JSONOpts = {
       header: 1,
       range: 0,
@@ -145,8 +148,8 @@ function rangeOverLimit(
  *
  * So for HTML, every cell SheetJS left as text, a date or an error is
  * re-read from its source text (`w`) with 0.18's rule, which keeps imports of
- * the same file unchanged. Numbers and booleans are decided the same way by
- * both versions and are left alone.
+ * the same file unchanged. Numbers are handed back as text (`keepNumberText`)
+ * and booleans are left alone.
  */
 
 function retypeTextDates(sheet: XLSX.WorkSheet) {
@@ -180,6 +183,29 @@ function retypeTextDates(sheet: XLSX.WorkSheet) {
       // A date format on a text cell makes sheet_to_json read it as a serial.
       delete cell.z;
     }
+  }
+}
+
+/*
+ * Text-cell numbers, kept as the file wrote them.
+ *
+ * An HTML table holds text, and SheetJS reads any text that looks like a
+ * number with US conventions: "-12,50" becomes -1250, "1.234,00" becomes
+ * 1.234 and "-1.200,00" becomes -1.2, so a Portuguese or Spanish bank's
+ * export read a hundred or a thousand times off. Each such cell is handed back
+ * as its source text (`w`), as a CSV of the same table would be, for the
+ * importer to read with the file's own decimal separator.
+ */
+function keepNumberText(sheet: XLSX.WorkSheet) {
+  for (const [address, cell] of Object.entries(sheet) as [
+    string,
+    XLSX.CellObject,
+  ][]) {
+    if (address.startsWith('!') || cell.t !== 'n') continue;
+    if (typeof cell.w !== 'string') continue;
+    cell.t = 's';
+    cell.v = cell.w;
+    delete cell.z;
   }
 }
 
