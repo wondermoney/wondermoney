@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.26.11
+description: Correcciones en los importes de hojas de cálculo y el redondeo de la cartera, con una plantilla de despliegue en Railway.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.11)
+
+## Actualizar
+
+Sin migraciones, nuevos ajustes obligatorios ni comandos adicionales. Si ya importaste una hoja de cálculo con importes incorrectos, revisa esas transacciones antes de volver a importar el archivo. Una fila con el importe corregido puede añadirse junto a la original.
+
+## Correcciones
+
+- **Extractos bancarios.** Las exportaciones en Excel y los extractos guardados como tablas HTML conservan los importes originales, incluso en archivos que mezclan celdas numéricas con importes escritos con coma decimal.
+- **Importaciones de cartera.** Las cantidades y los precios guardados como números en hojas de cálculo conservan sus valores cuando la asignación de importación usa coma decimal.
+- **Redondeo de la cartera.** Las operaciones nuevas, editadas y restauradas desde una copia de seguridad del hogar usan el mismo redondeo en las conversiones de moneda.
+
+## Alojamiento propio
+
+- El README y la [guía de alojamiento gestionado](/es/docs/self-hosting/managed-hosting#railway) enlazan a una plantilla experimental de despliegue en Railway y explican cómo elegir entre actualizaciones automáticas y manuales de las imágenes.
+
+## Agradecimientos
+
+- @nip10
