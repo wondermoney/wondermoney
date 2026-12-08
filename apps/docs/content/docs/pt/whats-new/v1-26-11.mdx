@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.26.11
+description: Correções nos valores das folhas de cálculo e no arredondamento do portefólio, e um modelo de instalação na Railway.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.11)
+
+## Atualizar
+
+Sem migrações, novas definições obrigatórias ou comandos adicionais. Se já importaste uma folha de cálculo com montantes incorretos, revê essas transações antes de voltares a importar o ficheiro. Uma linha com o montante corrigido pode ser adicionada ao lado da original.
+
+## Correções
+
+- **Extratos bancários.** As exportações em Excel e os extratos guardados como tabelas HTML conservam os montantes originais, incluindo ficheiros que misturam células numéricas com montantes escritos com vírgula decimal.
+- **Importações de portefólio.** As quantidades e os preços guardados como números em folhas de cálculo mantêm os seus valores quando o mapeamento da importação usa vírgula decimal.
+- **Arredondamento no portefólio.** As operações novas, editadas e restauradas a partir de uma cópia de segurança do agregado usam o mesmo arredondamento nas conversões de moeda.
+
+## Alojamento próprio
+
+- O README e o [guia de alojamento gerido](/pt/docs/self-hosting/managed-hosting#railway) incluem uma ligação para um modelo experimental de instalação na Railway e explicam como escolher entre atualizações automáticas e manuais das imagens.
+
+## Agradecimentos
+
+- @nip10
