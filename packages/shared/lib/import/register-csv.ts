@@ -12,11 +12,14 @@
  * digits after one to three leading digits) is a decimal, as `@wondermoney/shared/decimal` reads
  * them. A separator before exactly three digits is a thousands separator unless the rest of the
  * file says it is the decimal. The file is refused if its unambiguous amounts disagree about
- * the decimal mark. A minus sign or brackets make a cell negative. An amount keeps the decimals
- * it states, up to four (`lib/import/amount.ts`).
+ * the decimal mark. A cell with malformed dot or comma grouping is unreadable and does not
+ * supply evidence about the mark. A minus sign or brackets make a cell negative. An amount keeps
+ * the decimals it states, up to four (`lib/import/amount.ts`).
  */
 
-import { fileDecimalSeparator, roundImportAmount } from './amount';
+import { detectDecimalSeparator, parseDecimal } from '../decimal';
+
+import { roundImportAmount } from './amount';
 
 export class MixedRegisterAmountFormatsError extends Error {
   readonly code = 'mixed_number_formats';
@@ -52,9 +55,9 @@ export function headerCellsOf(input: Uint8Array): string[] {
 
 export type DecimalSeparator = ',' | '.';
 
-/** The digits and separators of a cell, with the symbol, spaces and apostrophes gone. */
+/** The cell's digits and separators, without currency decoration, leading zero padding or a lone trailing separator. */
 function numberPart(value: string): string {
-  return value.replace(/[^\d.,]/g, '');
+  return value.replace(/[^\d.,]/g, '').replace(/^0+(?=\d)/, '').replace(/^(\d+)[.,]$/, '$1');
 }
 
 /**
@@ -65,26 +68,21 @@ function numberPart(value: string): string {
 export function decimalSeparatorOf(cells: readonly string[]): DecimalSeparator {
   let separator: DecimalSeparator | undefined;
   for (const cell of cells) {
-    const stated = fileDecimalSeparator([numberPart(cell)], undefined);
-    if (stated === undefined) continue;
+    const stated = detectDecimalSeparator([numberPart(cell)]);
+    if (stated === null) continue;
     if (separator !== undefined && separator !== stated) throw new MixedRegisterAmountFormatsError();
     separator = stated;
   }
   return separator ?? '.';
 }
 
-/** A cell as a number in the file's format; an empty cell is zero, one with no digits is unreadable. */
+/** A cell as a number in the file's format; an empty cell is zero, an invalid number is unreadable. */
 export function parseRegisterAmount(value: string, decimal: DecimalSeparator): number | undefined {
   const text = value.trim();
   if (text === '') return 0;
+  const magnitude = parseDecimal(numberPart(text), { decimalSeparator: decimal });
+  if (magnitude === null) return undefined;
   const negative = /^\(.*\)$/.test(text) || /[-−]/.test(text);
-  let digits = numberPart(text);
-  if (!/\d/.test(digits)) return undefined;
-  const thousands = decimal === ',' ? '.' : ',';
-  digits = digits.split(thousands).join('');
-  // A decimal separator that repeats is a thousands separator after all.
-  if (digits.split(decimal).length > 2) digits = digits.split(decimal).join('');
-  const [integer = '', fraction = ''] = digits.split(decimal);
-  return roundImportAmount(`${negative ? '-' : ''}${integer || '0'}.${fraction || '0'}`);
+  return roundImportAmount(negative ? `-${magnitude}` : magnitude);
 }
 

@@ -270,15 +270,17 @@ function rowFor(line: ActualLine, parts: readonly ActualLine[], context: RowCont
 
 /**
  * The row's amount: a split parent's `Split_Amount` (Actual writes the parent's `Amount` as 0), or
- * the sum of its parts when the file has no total; any other row's `Amount`. An empty cell does
- * not read.
+ * the sum of its parts when the file has no total; any other row's `Amount`. A malformed total
+ * is unreadable.
  */
 function amountOf(line: ActualLine, parts: readonly ActualLine[], decimal: DecimalSeparator): number | undefined {
   if (line.split?.kind === 'parent') {
-    const total = line.splitAmount === '' ? undefined : parseRegisterAmount(line.splitAmount, decimal);
-    if (total !== undefined && total !== 0) return roundAmount(total);
-    const own = line.amount === '' ? undefined : parseRegisterAmount(line.amount, decimal);
-    if (own !== undefined && own !== 0) return roundAmount(own);
+    const total = parseRegisterAmount(line.splitAmount, decimal);
+    if (total === undefined) return undefined;
+    if (total !== 0) return roundAmount(total);
+    const own = parseRegisterAmount(line.amount, decimal);
+    if (own === undefined) return undefined;
+    if (own !== 0) return roundAmount(own);
     let sum = 0;
     for (const part of parts) {
       const value = part.amount === '' ? undefined : parseRegisterAmount(part.amount, decimal);

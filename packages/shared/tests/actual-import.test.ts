@@ -77,6 +77,18 @@ describe('the Actual Budget export', () => {
 });
 
 describe('splits', () => {
+  it('flags a malformed split total as unreadable and keeps the other transactions', async () => {
+    const file = csv([
+      HEADER,
+      'Checking,2026-03-02,Market,(SPLIT INTO 1) ,,0,"-1,234,56",Cleared',
+      'Checking,2026-03-02,Market,(SPLIT 1 OF 1) ,Groceries,-20,0,Cleared',
+      'Checking,2026-03-03,Coffee,,, -12.50,0,Cleared',
+    ]);
+
+    const result = await actualImportAdapter.parse(file, {});
+    expect(result.rows.map((row) => row.normalized?.amount ?? row.error)).toEqual(['Unreadable amount', -12.5]);
+  });
+
   it('takes the parent total from Split_Amount, and the one category every part shares', async () => {
     const result = await actualImportAdapter.parse(csv([
       HEADER,
