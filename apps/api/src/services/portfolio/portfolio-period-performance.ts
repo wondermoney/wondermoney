@@ -437,6 +437,10 @@ export function combineReturnSeries(series: ReturnSeries[], startDay: string): R
   return { flows, snapshots };
 }
 
+function hasCompleteReturnValuations({ snapshots }: ReturnSeries): boolean {
+  return [snapshots[0], snapshots.at(-1)].every((snapshot) => snapshot?.value != null);
+}
+
 /**
  * The time- and money-weighted returns of one or more portfolios over a period. Each series opens
  * at the period's start (its latest snapshot before it, or 0 for a portfolio that held nothing)
@@ -445,8 +449,9 @@ export function combineReturnSeries(series: ReturnSeries[], startDay: string): R
  */
 export function periodReturnsOf(series: ReturnSeries[]): PeriodReturns {
   const unknown: PeriodReturns = { missingSnapshotDates: [], moneyWeighted: null, moneyWeightedAnnualized: false, timeWeighted: null };
+  // A trade cannot establish a position's value when its closing snapshot is unknown.
+  if (series.length === 0 || !series.every(hasCompleteReturnValuations)) return unknown;
   const startDays = series.map((entry) => entry.snapshots[0]?.day);
-  if (series.length === 0 || startDays.some((day) => day === undefined)) return unknown;
   const startDay = startDays.reduce<string>((latest, day = '') => (day > latest ? day : latest), '');
   const endDay = series.reduce((latest, entry) => {
     const day = entry.snapshots.at(-1)?.day ?? '';
