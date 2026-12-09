@@ -1,6 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
-import { addQuarters } from 'date-fns';
 
 import { DI } from '@app/app';
 import { anyOf, sqlQuery, toDate } from '@app/database/sql';
@@ -8,6 +7,7 @@ import logger from '@utils/logger';
 
 import {
   CERTIFICADO_AFORRO_SERIES_CONSTANTS,
+  certificateCapitalizationDate,
   computeCertificateLotValue,
   type PremiumBracket,
   type PremiumScheduleRow,
@@ -199,8 +199,7 @@ export async function enrichSavingsCertificateHoldings(
       try {
         const taxExempt = taxExemptByTransactionKey.get(lot.transaction_key) ?? false;
         const premiumBrackets = resolvePremiumBrackets(schedules, lot.transaction_date);
-        const maturityDate = new Date(lot.transaction_date);
-        maturityDate.setFullYear(maturityDate.getFullYear() + seriesConstants.termYears);
+        const maturityDate = certificateCapitalizationDate(lot.transaction_date, seriesConstants.termYears * 4);
 
         const { accruedValue, currentQuarter, quarters } = computeCertificateLotValue({
           asOfDate,
@@ -250,8 +249,7 @@ export async function enrichSavingsCertificateHoldings(
           // current one (matured lot / no rate data), never in the ordinary case.
           currentRateBps = currentQuarter?.rateBps ?? lastQuarter?.rateBps ?? 0;
           premiumTierBps = currentQuarter?.premiumBps ?? findPremiumBpsForYear(premiumBrackets, yearsHeld);
-          nextCapitalizationDate =
-            currentQuarter?.quarterEnd ?? addQuarters(lastQuarter ? lastQuarter.quarterEnd : lot.transaction_date, 1);
+          nextCapitalizationDate = currentQuarter?.quarterEnd ?? certificateCapitalizationDate(lot.transaction_date, quarters.length + 1);
         }
       } catch (error) {
         logger.warn(

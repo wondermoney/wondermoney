@@ -179,6 +179,16 @@ interface WarnLogger {
 }
 
 /**
+ * IGCP's term sheets anchor capitalization to the original subscription day. If that day is
+ * missing in the due month, interest falls due on the first day of the following month.
+ */
+export function certificateCapitalizationDate(subscriptionDate: Date, quarter: number): Date {
+  const due = addQuarters(subscriptionDate, quarter);
+  if (due.getDate() !== subscriptionDate.getDate()) due.setDate(due.getDate() + 1);
+  return due;
+}
+
+/**
  * `yearsHeld` is 1-based: the first four quarters are holding year 1. Brackets are published
  * against those holding years ("+0.25% from year 2 to 5"), so year 1 typically matches nothing
  * — which correctly means "no premium yet", not "misconfigured".
@@ -227,8 +237,8 @@ function resolveCurrentQuarter(
 ): CurrentQuarterState | null {
   const { maturityDate, premiumBrackets, rateCapBps, rateFloorBps, subscriptionDate } = input;
 
-  const quarterStart = addQuarters(subscriptionDate, completedQuarters);
-  const quarterEnd = addQuarters(subscriptionDate, completedQuarters + 1);
+  const quarterStart = certificateCapitalizationDate(subscriptionDate, completedQuarters);
+  const quarterEnd = certificateCapitalizationDate(subscriptionDate, completedQuarters + 1);
   // A matured lot has stopped accruing entirely — there is no "current" rate to report.
   if (!isBefore(quarterStart, maturityDate)) return null;
 
@@ -260,9 +270,8 @@ export function computeCertificateLotValue(input: ComputeCertificateLotValueInpu
   const warn = (msg: string) => { (input.logger ?? logger).warn({ ...input.logContext, subscriptionDate }, msg); };
 
   const effectiveEndDate = isBefore(maturityDate, asOfDate) ? maturityDate : asOfDate;
-  // Calendar-quarter distance is always >= the number of whole elapsed quarters (adding N quarters
-  // shifts the calendar-quarter index by exactly N), so it is a safe upper bound for the loop; the
-  // `isAfter` guard below is what actually decides whether a quarter has closed.
+  // Capitalization can roll forward into the next month, so calendar-quarter distance still
+  // bounds the number of due quarters. The guard checks each actual due date.
   const maxQuarters = Math.max(0, differenceInCalendarQuarters(effectiveEndDate, subscriptionDate));
 
   let balance = principal;
@@ -271,8 +280,8 @@ export function computeCertificateLotValue(input: ComputeCertificateLotValueInpu
   const quarters: QuarterResult[] = [];
 
   for (let quarterIndex = 0; quarterIndex < maxQuarters; quarterIndex++) {
-    const quarterStart = addQuarters(subscriptionDate, quarterIndex);
-    const quarterEnd = addQuarters(subscriptionDate, quarterIndex + 1);
+    const quarterStart = certificateCapitalizationDate(subscriptionDate, quarterIndex);
+    const quarterEnd = certificateCapitalizationDate(subscriptionDate, quarterIndex + 1);
     if (isAfter(quarterEnd, effectiveEndDate)) break;
 
     const yearsHeld = Math.floor(quarterIndex / 4) + 1;

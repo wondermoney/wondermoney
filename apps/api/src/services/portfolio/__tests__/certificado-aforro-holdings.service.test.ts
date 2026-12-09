@@ -250,6 +250,32 @@ describe('enrichSavingsCertificateHoldings', () => {
       { cohort_start_date: null, financial_asset_key: 100, premium_bps: 100, year_from: 6, year_to: 10 },
     ];
 
+    it('credits a January 31 subscription on May 1 and uses the rate of the new quarter', async () => {
+      Object.assign(DI.em, {
+        getKysely: makeDatabaseMock({
+          premiumRows: tieredPremiumRows,
+          rateRows: [
+            { base_rate_bps: 250, effective_month: '2024-01-01', financial_asset_key: 100 },
+            { base_rate_bps: 190, effective_month: '2024-04-01', financial_asset_key: 100 },
+            { base_rate_bps: 210, effective_month: '2024-05-01', financial_asset_key: 100 },
+          ],
+        }),
+      });
+      const batches = [makeBatch({ transaction_date: new Date(2024, 0, 31) })];
+
+      const [before] = await enrichSavingsCertificateHoldings(batches, 'EUR', new Date(2024, 3, 30));
+      const [after] = await enrichSavingsCertificateHoldings(batches, 'EUR', new Date(2024, 4, 1));
+
+      expect(before).toMatchObject({
+        certificadoAforroDetail: { currentRateBps: 250, nextCapitalizationDate: new Date(2024, 4, 1).toISOString() },
+        currentValue: 1000,
+      });
+      expect(after).toMatchObject({
+        certificadoAforroDetail: { currentRateBps: 210, nextCapitalizationDate: new Date(2024, 6, 31).toISOString() },
+        currentValue: 1004.5,
+      });
+    });
+
     it('reports a real current rate for a brand-new lot with zero completed quarters', async () => {
       Object.assign(DI.em, {
         getKysely: makeDatabaseMock({
