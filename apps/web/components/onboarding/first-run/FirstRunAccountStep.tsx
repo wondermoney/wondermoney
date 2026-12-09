@@ -230,7 +230,6 @@ export default function FirstRunAccountStep() {
                   key: "manual",
                   icon: Pencil,
                   label: t("account.manualCta"),
-                  hint: t("noBank.manualHint"),
                   onSelect: () => {
                     setManualFrom("list");
                     setMode("manual");
