@@ -1,5 +1,8 @@
 import { csvEscape, neutralizeCsvFormula, toCsv } from '@wondermoney/shared';
+import { Big } from 'big.js';
 import type { Response } from 'express';
+
+import { DISPLAY_SCALE } from '@utils/money';
 
 /**
  * Shared report CSV formatting.
@@ -16,7 +19,8 @@ export function formatAmount(value: number): string {
 }
 
 export function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  if (!Number.isFinite(value)) return value;
+  return Number(new Big(value).toFixed(DISPLAY_SCALE, Big.roundHalfUp));
 }
 
 export function sendCsv(res: Response, filename: string, csv: string): Response {
