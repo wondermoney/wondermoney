@@ -15,6 +15,7 @@ dashboard in the hosted PostHog project, in the same order:
 | Bank syncs per week | Syncs that succeeded, were retried, or ended partial or failed with no retry left | [`bank-sync-incidents.sql`](bank-sync-incidents.sql) |
 | Bank sync incidents by cause | Why syncs end in an incident, by kind and code | [`bank-sync-failures.sql`](bank-sync-failures.sql) |
 | Imports | Each import step and failure, by kind and format | [`imports.sql`](imports.sql) |
+| Statement import failure diagnostics | Failed request phase and allowlisted reason, by surface, kind and format | [`import-failures.sql`](import-failures.sql) |
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
 
@@ -74,6 +75,18 @@ events WonderMoney never sent; they are kept for their history and nothing new l
   server's `platform` on them (#737), appear once those releases reach production.
 - Events renamed by the catalogue are in the legacy tables at the end of
   `docs/analytics-events.md`, for an insight that reaches back before #625 and #626.
+- **Statement diagnostics (December 2026 catalogue revision)** add optional `phase` and `reason`
+  to `import_failed`; event names, counts and legacy `step` values stay compatible. Web statement
+  and PDF imports and mobile statement imports distinguish `presign` (including PDF session
+  creation), `file_put`, and `import_start`. PDF start failures still carry `step: upload`;
+  non-PDF session-start failures still carry `step: read`. Older app versions and other producers
+  omit these properties: the breakdown keeps them as `legacy_or_other` / `unavailable`, never
+  retroactively attributes them. `unknown` means a new producer could not classify the failure.
+  A rejected PUT is `storage` when its HTTP status is known; opaque native failures remain
+  `unknown`, since they do not prove a network cause. API 5xx responses also remain `unknown`.
+  The new fields reach production only with the web deployment and installed mobile version;
+  no historical backfill or new server events are implied. These opt-out-aware client counts
+  measure failed attempts, not distinct imports or people; no session identifier is sent.
 
 ## Changing it
 

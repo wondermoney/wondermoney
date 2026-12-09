@@ -17,6 +17,7 @@ import { FormControl, FormLabel, FormMessage } from "@/components/ui/Form";
 import { writableAccounts } from "@/lib/account/account-access";
 import type { AccountCsvImportSuccessCallback } from "@/lib/account/account-csv-import-completion";
 import { isStatementMappingComplete } from "@/lib/account/statement-mapping";
+import { importFailureReason } from "@/lib/analytics/import-failure";
 import { track } from "@/lib/analytics/track";
 import { Account } from "@/lib/api/account/useAccounts";
 import useCreateAccountTransactionsCsvUrl from "@/lib/api/account/useCreateAccountTransactionsCsvUrl";
@@ -280,7 +281,7 @@ const AccountTransactionImportModal: React.FC<
                         : "text/csv",
               },
             });
-          } catch {
+          } catch (error) {
             if (sequence !== readSequenceRef.current) return;
             setIsReading(false);
             setFileFormat(null);
@@ -289,6 +290,8 @@ const AccountTransactionImportModal: React.FC<
               kind: "transactions",
               format: kind ?? "statement",
               step: "upload",
+              phase: "file_put",
+              reason: importFailureReason(error, "file_put"),
             });
             return;
           }
@@ -311,6 +314,8 @@ const AccountTransactionImportModal: React.FC<
             kind: "transactions",
             format: kind ?? "statement",
             step: "upload",
+            phase: "presign",
+            reason: importFailureReason(error, "presign"),
           });
         },
       },
@@ -370,6 +375,8 @@ const AccountTransactionImportModal: React.FC<
         kind: "transactions",
         format: "pdf",
         step: "upload",
+        phase: "presign",
+        reason: importFailureReason(error, "presign"),
       });
       if (notifyIfRateLimited(error)) return;
       if (isEmailVerificationRequiredError(error)) setBlockedBy("verification");
@@ -379,13 +386,16 @@ const AccountTransactionImportModal: React.FC<
       else setReadError(t("toast-import-transactions-error"));
       return;
     }
+    let phase: "file_put" | "import_start" = "file_put";
+    const missingUpload = !session.upload;
     try {
       if (!session.upload) throw new Error("No upload link");
       await axios.put(session.upload.url, file, {
         headers: { "Content-Type": "application/pdf" },
       });
+      phase = "import_start";
       await startRead.mutateAsync(session.id);
-    } catch {
+    } catch (error) {
       // Nothing was read: close the import rather than leave it waiting.
       void cancelImport
         .mutateAsync({ id: session.id, input: undefined })
@@ -395,6 +405,8 @@ const AccountTransactionImportModal: React.FC<
         kind: "transactions",
         format: "pdf",
         step: "upload",
+        phase,
+        reason: missingUpload ? "storage" : importFailureReason(error, phase),
       });
       return;
     }
@@ -447,6 +459,8 @@ const AccountTransactionImportModal: React.FC<
         kind: "transactions",
         format: fileFormat ?? "statement",
         step: "read",
+        phase: "import_start",
+        reason: importFailureReason(error, "import_start"),
       });
     } finally {
       setIsSubmitButtonLoading(false);
