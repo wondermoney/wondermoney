@@ -32,8 +32,13 @@ function withoutPadding(text: string): string {
 
 /** An amount read with the file's separator, or undefined when it is not a number or is ambiguous. */
 export function parseImportAmount(text: string, separator: DecimalSeparator | undefined): number | undefined {
-  const decimal = parseDecimal(withoutPadding(text), separator ? { decimalSeparator: separator } : {});
+  const decimal = parseImportDecimal(text, separator);
   return decimal === null ? undefined : roundImportAmount(decimal);
+}
+
+/** An imported amount's canonical decimal text, before rounding or conversion to a number. */
+export function parseImportDecimal(text: string, separator: DecimalSeparator | undefined): string | null {
+  return parseDecimal(withoutPadding(text), separator ? { decimalSeparator: separator } : {});
 }
 
 /**
@@ -41,12 +46,21 @@ export function parseImportAmount(text: string, separator: DecimalSeparator | un
  * decimals, half away from zero, when it has more.
  */
 export function roundImportAmount(decimal: string): number {
+  return importAmountFromUnits(roundImportAmountUnits(decimal));
+}
+
+/** Round the canonical decimal to an exact number of ten-thousandths. */
+export function roundImportAmountUnits(decimal: string): bigint {
   const negative = decimal.startsWith('-');
   const [integer, fraction = ''] = (negative ? decimal.slice(1) : decimal).split('.');
   let scaled = BigInt(`${integer}${fraction.slice(0, IMPORT_AMOUNT_SCALE).padEnd(IMPORT_AMOUNT_SCALE, '0')}`);
   if ((fraction[IMPORT_AMOUNT_SCALE] ?? '0') >= '5') scaled += BigInt(1);
-  // A BigInt has no -0, so an amount that rounds to zero reads back as 0.
-  return Number(`${negative ? -scaled : scaled}e-${IMPORT_AMOUNT_SCALE}`);
+  return negative ? -scaled : scaled;
+}
+
+/** Convert to a JS number only after any comparisons that need exact units. */
+export function importAmountFromUnits(units: bigint): number {
+  return Number(`${units}e-${IMPORT_AMOUNT_SCALE}`);
 }
 
 /**
