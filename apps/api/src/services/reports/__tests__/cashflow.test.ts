@@ -71,6 +71,17 @@ describe('getCashflowReport month bucketing', () => {
     mocks.find.mockResolvedValue([]);
   });
 
+  it('rounds exact half-cent totals consistently in the report and its CSV', async () => {
+    givenTransactions(
+      makeTransaction('2026-01-03T00:00:00.000Z', 10.075),
+      makeTransaction('2026-01-04T00:00:00.000Z', -1.005),
+    );
+
+    const { data } = await getCashflowReport(makeInput());
+    expect(data[0]).toMatchObject({ expenses: 1.01, income: 10.08, net: 9.07 });
+    expect(await getCashflowCsv(makeInput())).toBe('\uFEFFmonth,income,expenses,net\n2026-01-01T00:00:00.000Z,10.08,1.01,9.07\n');
+  });
+
   it('keeps a UTC+1 transaction in the first hour of the period inside the selected month', async () => {
     // Europe/Lisbon, August 2026 (UTC+1): local 1 Aug 00:30 is 31 Jul 23:30 UTC.
     givenTransactions(makeTransaction('2026-07-31T23:30:00.000Z', 1000));
