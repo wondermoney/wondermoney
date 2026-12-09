@@ -39,7 +39,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
 
   const givenPoints = (...dates: string[]) => {
     mocks.getNetWorthHistory.mockResolvedValue({
-      points: dates.map((date) => ({ accountsTotal: 100, date, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 100 })),
+      points: dates.map((date) => ({ accountsTotal: 100, date, isComplete: true, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 100 })),
     });
   };
 
@@ -106,11 +106,11 @@ describe('getNetWorthHistoryReport period filtering', () => {
     // point is its closing net worth.
     mocks.getNetWorthHistory.mockResolvedValue({
       points: [
-        { accountsTotal: 900, date: '2026-07-31', loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 900 },
-        { accountsTotal: 1000, date: '2026-08-03', loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1000 },
-        { accountsTotal: 1100, date: '2026-08-14', loansTotal: 50, portfoliosTotal: 200, totalNetWorth: 1250 },
-        { accountsTotal: 1300, date: '2026-08-31', loansTotal: 100, portfoliosTotal: 300, totalNetWorth: 1500 },
-        { accountsTotal: 1400, date: '2026-09-02', loansTotal: 100, portfoliosTotal: 300, totalNetWorth: 1600 },
+        { accountsTotal: 900, date: '2026-07-31', isComplete: true, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 900 },
+        { accountsTotal: 1000, date: '2026-08-03', isComplete: true, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1000 },
+        { accountsTotal: 1100, date: '2026-08-14', isComplete: true, loansTotal: 50, portfoliosTotal: 200, totalNetWorth: 1250 },
+        { accountsTotal: 1300, date: '2026-08-31', isComplete: true, loansTotal: 100, portfoliosTotal: 300, totalNetWorth: 1500 },
+        { accountsTotal: 1400, date: '2026-09-02', isComplete: true, loansTotal: 100, portfoliosTotal: 300, totalNetWorth: 1600 },
       ],
     });
 
@@ -126,8 +126,8 @@ describe('getNetWorthHistoryReport period filtering', () => {
   it('takes the latest point of a month even when points arrive out of order', async () => {
     mocks.getNetWorthHistory.mockResolvedValue({
       points: [
-        { accountsTotal: 1500, date: '2026-08-31', loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1500 },
-        { accountsTotal: 1000, date: '2026-08-03', loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1000 },
+        { accountsTotal: 1500, date: '2026-08-31', isComplete: true, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1500 },
+        { accountsTotal: 1000, date: '2026-08-03', isComplete: true, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1000 },
       ],
     });
 
@@ -139,8 +139,8 @@ describe('getNetWorthHistoryReport period filtering', () => {
   it('closes a month on its latest complete point when the final point is incomplete', async () => {
     mocks.getNetWorthHistory.mockResolvedValue({
       points: [
-        { accountsTotal: 1000, date: '2026-08-03', loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1000 },
-        { accountsTotal: null, date: '2026-08-31', loansTotal: 0, portfoliosTotal: 0, totalNetWorth: null },
+        { accountsTotal: 1000, date: '2026-08-03', isComplete: true, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: 1000 },
+        { accountsTotal: null, date: '2026-08-31', isComplete: false, loansTotal: 0, portfoliosTotal: 0, totalNetWorth: null },
       ],
     });
 

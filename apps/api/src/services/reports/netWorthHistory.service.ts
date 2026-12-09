@@ -1,5 +1,5 @@
 import { parseMemberFilter } from '@service/household/member-attribution';
-import netWorthService from '@service/net-worth/net-worth.service';
+import netWorthService, { type NetWorthHistoryPoint } from '@service/net-worth/net-worth.service';
 
 import { round2, toCsv } from './csv';
 import type { ReportServiceInput } from './report-filters';
@@ -44,12 +44,12 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
     ? getMonthKey(new Date(input.filters.fromDate), resolveReportTimeZone(input.filters.timezone))
     : null;
 
-  const completePoints = summary.points
+  const periodPoints = summary.points
     .filter((point) => point.totalNetWorth != null)
     // Both keys are zero-padded `YYYY-MM`, so string ordering is chronological.
     .filter((point) => fromMonthKey === null || point.date.slice(0, 7) >= fromMonthKey);
 
-  return closingPointPerMonth(completePoints)
+  return closingPointPerMonth(periodPoints)
     .map((point) => {
       const assets = (point.accountsTotal ?? 0) + (point.portfoliosTotal ?? 0) + (point.manualAssetsTotal ?? 0);
       const liabilities = point.loansTotal ?? 0;
@@ -61,8 +61,7 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
         date: monthStartOf(point.date).toISOString(),
         netWorth: round2(point.totalNetWorth ?? 0),
       };
-    })
-    .sort((a, b) => a.date.localeCompare(b.date));
+    });
 }
 
 function monthStartOf(date: string): Date {
@@ -73,15 +72,16 @@ function monthStartOf(date: string): Date {
 /**
  * The history service adds a point on every transaction day as well as each
  * month end, so a busy month carries many points. The report is month by month:
- * keep each month's latest complete point, its closing net worth. `point.date`
- * is a floating zero-padded `YYYY-MM-DD`, so string order is chronological.
+ * keep each month's latest complete point, its closing net worth. Visit dates in
+ * order so a later complete point replaces an earlier one in the same month.
  */
-function closingPointPerMonth<T extends { date: string }>(points: T[]): T[] {
-  const byMonth = new Map<string, T>();
-  for (const point of points) {
+function closingPointPerMonth(points: NetWorthHistoryPoint[]): NetWorthHistoryPoint[] {
+  const byMonth = new Map<string, NetWorthHistoryPoint>();
+  for (const point of points.toSorted((a, b) => a.date.localeCompare(b.date))) {
+    // The live point can carry a numeric subtotal when some positions or balances are unknown.
+    if (!point.isComplete) continue;
     const monthKey = point.date.slice(0, 7);
-    const current = byMonth.get(monthKey);
-    if (!current || point.date > current.date) byMonth.set(monthKey, point);
+    byMonth.set(monthKey, point);
   }
   return [...byMonth.values()];
 }
