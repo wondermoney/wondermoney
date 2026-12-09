@@ -1,5 +1,6 @@
-import { Big } from 'big.js';
+import { annualCashFlows, type DiscountedCashFlow, netCashFlows } from './portfolio-cashflows.utils';
 
+export { MIN_ANNUALIZED_RETURN_DAYS } from './portfolio-cashflows.utils';
 export {
   calculateMaxDrawdown,
   calculateVolatility,
@@ -8,23 +9,6 @@ export {
   MIN_VOLATILITY_HISTORY_SNAPSHOTS,
   type PortfolioValueSnapshot,
 } from './portfolio-risk.utils';
-
-/**
- * Days held before a return is annualised. Compounding a sub-year return up to a
- * year extrapolates it (35 days at +39.7% "annualises" to ~3,000%), so — as GIPS
- * requires — periods under a year are never annualised; the cumulative
- * `totalReturn` is the honest figure until then.
- */
-export const MIN_ANNUALIZED_RETURN_DAYS = 365;
-
-/**
- * Calendar days in a year, for annualising calendar-day figures. Snapshots carry the last price
- * forward over weekends and holidays rather than skipping them, so a year of daily returns is 365
- * of them (with the non-trading ones flat), not 252.
- */
-const CALENDAR_DAYS_PER_YEAR = 365;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Money moving between the investor and their portfolios, in the user's currency and from the
@@ -43,7 +27,7 @@ export interface InvestmentCashFlow {
  * The investor's annual yield: the money-weighted return (XIRR) of every buy, sale and dividend,
  * with what is held now as a final inflow. Unlike compounding the cost-basis return from the first
  * buy, it weights each contribution by how long it was invested, so money added late does not dilute
- * the rate. Null until the flows span a year (see MIN_ANNUALIZED_RETURN_DAYS), when nothing ever came
+ * the rate. Null until the net flows span a year, when nothing ever came
  * back to the investor, or when no rate solves the flows.
  */
 export function calculateMoneyWeightedAnnualYield(
@@ -53,13 +37,7 @@ export function calculateMoneyWeightedAnnualYield(
 ): null | number {
   const flows = cashFlows.map(({ amount, date }) => ({ amount, time: date.getTime() }));
   if (currentValue > 0) flows.push({ amount: currentValue, time: asOf.getTime() });
-  if (flows.length === 0) return null;
-
-  const firstTime = Math.min(...flows.map((flow) => flow.time));
-  const lastTime = Math.max(...flows.map((flow) => flow.time));
-  if ((lastTime - firstTime) / DAY_MS < MIN_ANNUALIZED_RETURN_DAYS) return null;
-
-  const rate = solveXirr(flows.map((flow) => ({ amount: flow.amount, periods: (flow.time - firstTime) / DAY_MS / CALENDAR_DAYS_PER_YEAR })));
+  const rate = solveNetXirr(annualCashFlows(flows));
   return rate === null ? null : rate * 100;
 }
 
@@ -77,14 +55,12 @@ export function calculateTotalReturn(currentValue: number, costBasis: number): n
  * or stalls. Flows at the same time share a discount factor. A return needs
  * both an outflow and an inflow after those flows are netted.
  */
-export function solveXirr(flows: { amount: number; periods: number }[]): null | number {
-  const amounts = new Map<number, Big>();
-  for (const { amount, periods } of flows) {
-    if (!Number.isFinite(amount) || !Number.isFinite(periods)) return null;
-    amounts.set(periods, (amounts.get(periods) ?? new Big(0)).plus(amount));
-  }
-  const netFlows = Array.from(amounts, ([periods, amount]) => ({ amount: Number(amount), periods }))
-    .filter(({ amount }) => amount !== 0);
+export function solveXirr(flows: DiscountedCashFlow[]): null | number {
+  const netFlows = netCashFlows(flows.map(({ amount, periods }) => ({ amount, time: periods })));
+  return solveNetXirr(netFlows.map(({ amount, time }) => ({ amount, periods: time })));
+}
+
+function solveNetXirr(netFlows: DiscountedCashFlow[]): null | number {
   if (!netFlows.some((flow) => flow.amount < 0) || !netFlows.some((flow) => flow.amount > 0)) return null;
 
   // Two flows give a closed-form rate. In particular, a small first purchase
