@@ -13,6 +13,7 @@ import { type PeriodReturns, periodReturnsOf } from '../portfolio-period-perform
 
 interface History {
   closing: null | number;
+  earlierOpening: boolean;
   opening: 'no history' | null | number;
   trade: number;
 }
@@ -39,15 +40,19 @@ oracleProperty<History, PeriodReturns>({
   ],
   check: (_history, seen, expected) =>
     differs('household returns', VALUATIONS, seen.find((item) => item.checkpoint === 'household returns')?.value, expected) ?? pass,
-  driver: ({ closing, opening, trade }, observe) => {
+  driver: ({ closing, earlierOpening, opening, trade }, observe) => {
     const from = '2026-03-01';
     const to = '2026-04-01';
+    const openingValue = opening === 'no history' ? null : opening;
+    const openingSnapshots = earlierOpening
+      ? [{ day: '2026-02-25', value: openingValue }, { day: '2026-02-28', value: openingValue ?? 1000 }]
+      : [{ day: from, value: openingValue }];
     try {
       observe('household returns', periodReturnsOf([
         { flows: [], snapshots: [{ day: from, value: 1000 }, { day: to, value: 1000 }] },
         {
           flows: [{ amount: trade, date: new Date(to), kind: trade < 0 ? 'BUY' : 'SELL' }],
-          snapshots: opening === 'no history' ? [] : [{ day: from, value: opening }, { day: to, value: closing }],
+          snapshots: opening === 'no history' ? [] : [...openingSnapshots, { day: to, value: closing }],
         },
       ]));
     } catch (error) {
@@ -57,16 +62,17 @@ oracleProperty<History, PeriodReturns>({
   histories: {
     arbitrary: fc.record({
       closing: fc.option(fc.integer({ max: 2000, min: 0 })),
+      earlierOpening: fc.boolean(),
       opening: fc.constantFrom<History['opening']>(null, 0, 1000, 1500, 'no history'),
       trade: fc.integer({ max: 500, min: -500 }),
     }),
     constructed: [
-      { build: () => ({ closing: null, opening: 1000, trade: 500 }), enters: ['missing close'], name: 'a sale with an unknown closing valuation' },
-      { build: () => ({ closing: null, opening: 0, trade: -500 }), enters: ['missing close'], name: 'a purchase with an unknown closing valuation' },
-      { build: () => ({ closing: 1000, opening: null, trade: 500 }), enters: ['missing opening'], name: 'a portfolio has no opening valuation' },
-      { build: (): History => ({ closing: 1000, opening: 'no history', trade: 500 }), enters: ['missing opening'], name: 'a portfolio has no recorded valuations' },
-      { build: () => ({ closing: 0, opening: 1000, trade: 500 }), enters: ['complete', 'zero valuation'], name: 'a valuation confirms that a portfolio closed at zero' },
-      { build: () => ({ closing: 250, opening: 0, trade: -300 }), enters: ['complete', 'zero valuation'], name: 'an empty portfolio receives a purchase' },
+      { build: () => ({ closing: null, earlierOpening: false, opening: 1000, trade: 500 }), enters: ['missing close'], name: 'a sale with an unknown closing valuation' },
+      { build: () => ({ closing: null, earlierOpening: false, opening: 0, trade: -500 }), enters: ['missing close'], name: 'a purchase with an unknown closing valuation' },
+      { build: () => ({ closing: 1000, earlierOpening: true, opening: null, trade: 500 }), enters: ['missing opening'], name: 'the opening valuation was unavailable before a later recovery' },
+      { build: (): History => ({ closing: 1000, earlierOpening: false, opening: 'no history', trade: 500 }), enters: ['missing opening'], name: 'a portfolio has no recorded valuations' },
+      { build: () => ({ closing: 0, earlierOpening: false, opening: 1000, trade: 500 }), enters: ['complete', 'zero valuation'], name: 'a valuation confirms that a portfolio closed at zero' },
+      { build: () => ({ closing: 250, earlierOpening: false, opening: 0, trade: -300 }), enters: ['complete', 'zero valuation'], name: 'an empty portfolio receives a purchase' },
     ],
     fixedSeeds: [1, 2, 3],
     runs: 100,
@@ -88,7 +94,10 @@ oracleProperty<History, PeriodReturns>({
       timeWeighted: value,
     };
   },
-  owns: ['src/services/portfolio/portfolio-period-performance.ts#hasCompleteReturnValuations'],
+  owns: [
+    'src/services/portfolio/portfolio-period-performance.ts#hasOpeningValuation',
+    'src/services/portfolio/portfolio-period-performance.ts#dailyValue',
+  ],
   reached: ({ closing, opening }) => [
     ...(opening === null || opening === 'no history' ? ['missing opening'] : []),
     ...(closing === null ? ['missing close'] : []),
