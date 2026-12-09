@@ -83,7 +83,7 @@ export function AccountsRoute() {
       onConnectBank={() => router.push(connectBankHref('add_account'))}
       onCreateAccount={() => router.push('/accounts/create' as Href)}
       onCreateTransaction={() => router.push('/accounts/transactions/create' as Href)}
-      onImportTransactions={importAvailable ? () => router.push('/accounts/transactions/import' as Href) : undefined}
+      onImportTransactions={importAvailable ? () => router.push((query.data?.accounts.length === 0 ? '/accounts/create?then=import' : '/accounts/transactions/import') as Href) : undefined}
       onEditAccount={(accountId) => router.push({ pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountId) } } as unknown as Href)}
       onLogout={signOut}
       onRefresh={async () => { await Promise.all([query.refetch(), ...insightQueries.map((item) => item.refetch())]) }}

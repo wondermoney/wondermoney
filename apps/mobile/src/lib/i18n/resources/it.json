@@ -533,7 +533,7 @@
       "import": "Importa un estratto conto",
       "importHint": "Un file esportato dalla tua banca",
       "manual": "Aggiungi un conto a mano",
-      "manualHint": "Un nome e un saldo"
+      "manualHint": "Un nome e un saldo facoltativo"
     }
   },
   "netWorthHistory": {
@@ -617,6 +617,9 @@
     "institutionUnnamed": "Nome dell'istituto non disponibile",
     "none": "Nessuno",
     "balance": "Saldo iniziale/attuale",
+    "defaultName": "Il mio account",
+    "openingBalanceHelper": "Facoltativo. Lascia vuoto per iniziare da zero. Usa un saldo negativo per i debiti.",
+    "openingBalanceError": "Inserisci un saldo entro il limite supportato.",
     "balanceHelper": "Inserisci un saldo attuale positivo. Imposta il saldo del conto manuale; non crea una transazione reale né sposta denaro.",
     "review": "Rivedi il conto",
     "reviewTitle": "Rivedi i dettagli del conto",
@@ -4281,7 +4284,7 @@
         "import": "Importa un estratto conto",
         "importHint": "Un file esportato dalla tua banca",
         "manual": "Aggiungi un conto a mano",
-        "manualHint": "Un nome e un saldo",
+        "manualHint": "Un nome e un saldo facoltativo",
         "skip": "Salta per ora"
       }
     },

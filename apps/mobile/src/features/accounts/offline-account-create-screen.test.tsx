@@ -150,3 +150,28 @@ describe('OfflineAccountCreateScreen', () => {
     expect(view.getByRole('radio', { name: 'EUR · Euro' }).props.accessibilityState).toEqual({ checked: false, selected: false })
   })
 })
+
+  it('reviews a quick first account immediately with the established name, EUR and zero balance', async () => {
+    const { view, props } = await setup({ quickAdd: true })
+    expect(view.getByLabelText('Account name').props.value).toBe('My account')
+    expect(view.getByRole('button', { name: 'Currency, EUR · Euro' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+    expect(view.getByLabelText('Opening/current balance: €0.00')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(props.onConfirm).toHaveBeenCalledWith({ name: 'My account', currentBalance: 0, currencyId: 151 })
+  })
+
+  it('does not guess a quick-account currency when the established default is unavailable', async () => {
+    const { view } = await setup({ quickAdd: true, currencies: [currencies[1]!] })
+    expect(view.getByRole('button', { name: 'Review account' })).toBeDisabled()
+  })
+
+  it('quick add accepts debt and rejects an unreadable opening balance before review', async () => {
+    const { view, props } = await setup({ quickAdd: true })
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '1.2.3')
+    expect(view.getByRole('button', { name: 'Review account' })).toBeDisabled()
+    await fireEvent.changeText(view.getByLabelText('Opening/current balance'), '-25.50')
+    await fireEvent.press(view.getByRole('button', { name: 'Review account' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Create manual account' }))
+    expect(props.onConfirm).toHaveBeenCalledWith({ name: 'My account', currentBalance: -25.5, currencyId: 151 })
+  })

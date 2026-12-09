@@ -71,6 +71,7 @@ export function OnboardingCreateAccountRoute() {
   }
 
   return <OfflineAccountCreateScreen
+    quickAdd
     currencies={options.currencies.data?.currencies ?? []}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={create.isPending || completion.isPending}

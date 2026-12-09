@@ -112,10 +112,11 @@ export function NoAccountsCard() {
           <NoAccountOptionList
             options={[
               {
-                key: "connect",
-                icon: Landmark,
-                label: t("connect"),
-                onSelect: () => setConnectRequested(true),
+                key: "manual",
+                icon: Pencil,
+                label: t("manual"),
+                hint: t("manualHint"),
+                onSelect: () => setManualOpen(true),
               },
               ...(importAvailable
                 ? [
@@ -129,11 +130,10 @@ export function NoAccountsCard() {
                   ]
                 : []),
               {
-                key: "manual",
-                icon: Pencil,
-                label: t("manual"),
-                hint: t("manualHint"),
-                onSelect: () => setManualOpen(true),
+                key: "connect",
+                icon: Landmark,
+                label: t("connect"),
+                onSelect: () => setConnectRequested(true),
               },
             ]}
           />
@@ -162,6 +162,7 @@ export function NoAccountsCard() {
       />
       <AccountAddOfflineModal
         isOpen={manualOpen}
+        quickAdd
         closeModal={() => setManualOpen(false)}
         onSuccess={openCreatedAccount}
       />

@@ -4,9 +4,11 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   CreditCard,
+  FileText,
   Landmark,
   Lock,
   MoveUpRight,
+  Pencil,
   PiggyBank,
   Plus,
   TrendingDown,
@@ -20,6 +22,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
+import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { Button } from "@/components/ui/button";
 import { HelpHint } from "@/components/ui/help-hint";
 import { PreviewBadge } from "@/components/ui/PreviewBadge";
@@ -28,6 +31,7 @@ import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { Account } from "@/lib/api/account/useAccounts";
 import { useUser } from "@/lib/auth/user-context";
 import { getDocsLink } from "@/lib/docs-links";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import {
   cancelFirstRunHandoff,
   completeFirstRunHandoff,
@@ -53,6 +57,8 @@ export default function AccountsEmptyStateV2({
   const openCreatedAccount = useOpenCreatedAccount();
   const searchParams = useSearchParams();
   const user = useUser();
+  const importAvailable = useStatementImportAvailable();
+  const viewer = useIsHouseholdViewer();
   const firstRunMode = searchParams.get("firstRun");
   const shouldOpenAdd = searchParams.get("add") === "true";
 
@@ -106,7 +112,11 @@ export default function AccountsEmptyStateV2({
   // (which icon, which tint) belongs to this surface.
   const ACCOUNT_PRESENTATION = [
     { icon: Landmark, iconBg: "bg-info/10", iconColor: "text-info-text" },
-    { icon: PiggyBank, iconBg: "bg-success/10", iconColor: "text-success-text" },
+    {
+      icon: PiggyBank,
+      iconBg: "bg-success/10",
+      iconColor: "text-success-text",
+    },
     { icon: CreditCard, iconBg: "bg-primary/10", iconColor: "text-primary" },
   ];
   const sampleAccounts = PREVIEW_ACCOUNTS.map((account, index) => ({
@@ -161,16 +171,38 @@ export default function AccountsEmptyStateV2({
       {recoveryState}
 
       {/* Primary CTA */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        {!viewer ? (
+          <>
+            <Button
+              size="lg"
+              className="min-h-11 gap-2"
+              onClick={onAddOfflineAccountClick}
+            >
+              <Pencil className="size-4" aria-hidden />
+              {t("homeOverview.noAccounts.manual")}
+            </Button>
+            {importAvailable ? (
+              <Button
+                variant="outline"
+                className="min-h-11 gap-2"
+                onClick={() => router.push("/?start=import")}
+              >
+                <FileText className="size-4" aria-hidden />
+                {t("homeOverview.noAccounts.import")}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
         <AccountAddModal
           isOpen={accountAddModalIsOpen}
           setOpen={setAccountAddModalIsOpen}
           onAddSyncAccountClick={onAddSyncAccountClick}
           onAddOfflineAccountClick={onAddOfflineAccountClick}
           trigger={
-            <Button size="lg" className="gap-2">
+            <Button size="lg" variant="outline" className="min-h-11 gap-2">
               <Plus className="size-4" />
-              {t("add-account")}
+              {t("homeOverview.noAccounts.connect")}
             </Button>
           }
         />
@@ -514,6 +546,7 @@ export default function AccountsEmptyStateV2({
       />
       <AccountAddOfflineModal
         isOpen={accountAddOfflineModalIsOpen}
+        quickAdd
         closeModal={() => setAccountAddOfflineModalIsOpen(false)}
         onCancel={handleFirstRunAccountCancel}
         onSuccess={handleOfflineAccountSuccess}

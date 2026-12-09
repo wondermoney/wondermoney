@@ -22,6 +22,7 @@ import {
   invalidOfflineAccountFields,
   offlineAccountPayloadSchema,
   parsePositiveDecimal,
+  parseOpeningBalance,
   type AccountCurrencyDto,
   type AccountFinancialInstitutionDto,
   type OfflineAccountPayload,
@@ -33,6 +34,7 @@ export type OfflineAccountCreateScreenProps = {
   currencies: readonly AccountCurrencyDto[]
   institutions: readonly AccountFinancialInstitutionDto[]
   pending: boolean
+  quickAdd?: boolean
   unknownGuard: OfflineAccountUnknownGuard | null
   onBack: () => void
   onConfirm: (payload: OfflineAccountPayload) => Promise<OfflineAccountCreateFailure | null>
@@ -44,6 +46,7 @@ export function OfflineAccountCreateScreen({
   currencies,
   institutions,
   pending,
+  quickAdd = false,
   unknownGuard,
   onBack,
   onConfirm,
@@ -55,9 +58,11 @@ export function OfflineAccountCreateScreen({
   const palette = usePalette()
   const initial = unknownGuard?.payload
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
-  const [name, setName] = useState(initial?.name ?? '')
+  const defaultName = quickAdd ? t('offlineAccount.defaultName') : ''
+  const defaultCurrencyId = quickAdd ? currencies.find((item) => item.currencyKey === 151)?.currencyKey ?? null : null
+  const [name, setName] = useState(initial?.name ?? defaultName)
   const [balance, setBalance] = useState(initial ? formatNumberInput(initial.currentBalance, locale) : '')
-  const [currencyId, setCurrencyId] = useState<number | null>(initial?.currencyId ?? null)
+  const [currencyId, setCurrencyId] = useState<number | null>(initial?.currencyId ?? defaultCurrencyId)
   const [institutionId, setInstitutionId] = useState<number | null>(initial?.financialInstitutionId ?? null)
   const [reviewed, setReviewed] = useState<OfflineAccountPayload | null>(initial ?? null)
   const [phase, setPhase] = useState<'form' | 'review' | 'unknown'>(initial ? 'unknown' : 'form')
@@ -78,7 +83,7 @@ export function OfflineAccountCreateScreen({
 
   // Re-derived on every render (not stored) so a field's error clears the
   // moment it's fixed.
-  const shownInvalid = invalidOfflineAccountFields(name, balance, currencyId, currencies, locale)
+  const shownInvalid = invalidOfflineAccountFields(name, balance, currencyId, currencies, locale, quickAdd)
   // The institution list is a fixed, UI-constrained choice — not covered by
   // invalidOfflineAccountFields — so a stale reference (e.g. from a resumed
   // unknownGuard payload whose institution no longer exists) has nowhere
@@ -87,7 +92,7 @@ export function OfflineAccountCreateScreen({
   const showInstitutionError = !institutionExists
 
   const stageReview = () => {
-    const amount = parsePositiveDecimal(balance, locale)
+    const amount = quickAdd ? parseOpeningBalance(balance, locale) : parsePositiveDecimal(balance, locale)
     if (shownInvalid.size > 0 || !institutionExists) return
     const result = offlineAccountPayloadSchema.safeParse({
       name,
@@ -111,9 +116,9 @@ export function OfflineAccountCreateScreen({
 
   const createAnother = () => {
     onCreateAnother()
-    setName('')
+    setName(defaultName)
     setBalance('')
-    setCurrencyId(null)
+    setCurrencyId(defaultCurrencyId)
     setInstitutionId(null)
     setInstitutionQuery('')
     setReviewed(null)
@@ -125,7 +130,7 @@ export function OfflineAccountCreateScreen({
   // Errors show for what was entered and is wrong; a field not filled yet only
   // keeps the ✓ disabled.
   const nameError = name.length > 0 && shownInvalid.has('name') ? t('offlineAccount.fieldErrors.name') : null
-  const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t('offlineAccount.fieldErrors.balance') : null
+  const balanceError = balance.trim() !== '' && shownInvalid.has('balance') ? t(quickAdd ? 'offlineAccount.openingBalanceError' : 'offlineAccount.fieldErrors.balance') : null
   const currencyError = currencyId !== null && shownInvalid.has('currency') ? t('offlineAccount.fieldErrors.currency') : null
   const editing = phase === 'form'
 
@@ -174,7 +179,7 @@ export function OfflineAccountCreateScreen({
                 accessibilityLabel={t('offlineAccount.balance')}
                 editable={!pending}
                 error={balanceError}
-                hint={t('offlineAccount.balanceHelper')}
+                hint={t(quickAdd ? 'offlineAccount.openingBalanceHelper' : 'offlineAccount.balanceHelper')}
                 keyboardType="decimal-pad"
                 label={t('offlineAccount.balance')}
                 onChangeText={setBalance}

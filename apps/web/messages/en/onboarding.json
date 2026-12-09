@@ -69,7 +69,7 @@
         "retry": "Try again",
         "connectErrorBanner": "Connection wasn't completed. Try again or pick another bank.",
         "manualTitle": "Add an account manually",
-        "manualBody": "No connection needed. Enter a balance to start. You can connect it for automatic updates later.",
+        "manualBody": "No connection needed. Start with an optional opening balance. You can connect it for automatic updates later.",
         "manualNameLabel": "Account name",
         "manualBalanceLabel": "Current balance",
         "manualSubmit": "Add account",
@@ -317,7 +317,7 @@
         "import": "Import a statement",
         "importHint": "A file exported from your bank",
         "manual": "Add an account by hand",
-        "manualHint": "A name and a balance",
+        "manualHint": "A name and an optional balance",
         "skip": "Skip for now",
         "connectInstead": "Connect a bank instead"
       }

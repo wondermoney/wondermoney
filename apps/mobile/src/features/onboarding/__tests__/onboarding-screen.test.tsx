@@ -296,7 +296,7 @@ describe('OnboardingScreen after skipping the bank', () => {
 
     await waitFor(() => expect(view.getByText('Start without a bank')).toBeTruthy())
     expect(view.getByLabelText('Import a statement, A file exported from your bank')).toBeTruthy()
-    expect(view.getByLabelText('Add an account by hand, A name and a balance')).toBeTruthy()
+    expect(view.getByLabelText('Add an account by hand, A name and an optional balance')).toBeTruthy()
     expect(view.queryByLabelText('Skip setup')).toBeNull()
     expect(props.onSkip).not.toHaveBeenCalled()
   })
@@ -394,4 +394,18 @@ describe('OnboardingScreen after skipping the bank', () => {
     expect(account.getByLabelText('Add account manually')).toBeTruthy()
     expect(account.queryByTestId('onboarding-no-bank')).toBeNull()
   })
+
+  it('offers statement import alongside manual add before skipping the bank', async () => {
+    const { view, props } = await reachAccountStep({ importAvailable: true })
+    await fireEvent.press(view.getByTestId('no-account-option-import'))
+    expect(props.onImportStatement).toHaveBeenCalledWith('account')
+    expect(props.onSkip).not.toHaveBeenCalled()
+  })
+
+  it('hides initial statement import when file storage is unavailable', async () => {
+    const { view } = await reachAccountStep({ importAvailable: false })
+    expect(view.queryByTestId('no-account-option-import')).toBeNull()
+    expect(view.getByLabelText('Add account manually')).toBeTruthy()
+  })
+
 })

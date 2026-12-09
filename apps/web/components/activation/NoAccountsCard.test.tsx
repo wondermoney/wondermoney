@@ -27,16 +27,25 @@ const h = vi.hoisted(() => ({
   instanceKnown: true,
   wizard: null as null | { entry?: string; onChooseBank: () => void },
   search: "",
-  manualModal: null as null | { onSuccess?: (account: { accountKey: number } | null) => void },
+  manualModal: null as null | {
+    quickAdd?: boolean;
+    onSuccess?: (account: { accountKey: number } | null) => void;
+  },
   pushed: [] as string[],
 }));
 
-vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: (href: string) => h.pushed.push(href) }) }));
+vi.mock("@/i18n/navigation", () => ({
+  useRouter: () => ({ push: (href: string) => h.pushed.push(href) }),
+}));
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.search) }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(h.search),
+}));
 
 vi.mock("@/lib/api/account/useAccounts", () => ({ default: () => h.accounts }));
-vi.mock("@/lib/household/useIsHouseholdViewer", () => ({ useIsHouseholdViewer: () => h.viewer }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => h.viewer,
+}));
 vi.mock("@/components/account/AccountCreateModal", () => ({
   default: (props: Open & { onAddSyncAccountClick: () => void }) => {
     h.addModal = props;
@@ -44,10 +53,16 @@ vi.mock("@/components/account/AccountCreateModal", () => ({
   },
 }));
 vi.mock("@/components/account/AccountCreateSyncModal", () => ({
-  default: (props: Open) => (props.isOpen ? <div data-testid="connect-bank" /> : null),
+  default: (props: Open) =>
+    props.isOpen ? <div data-testid="connect-bank" /> : null,
 }));
 vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
-  default: (props: Open & { onSuccess?: (account: { accountKey: number } | null) => void }) => {
+  default: (
+    props: Open & {
+      quickAdd?: boolean;
+      onSuccess?: (account: { accountKey: number } | null) => void;
+    },
+  ) => {
     h.manualModal = props;
     return props.isOpen ? <div data-testid="manual-account" /> : null;
   },
@@ -58,8 +73,13 @@ vi.mock("@/lib/api/user/useBankLinkCredential", () => ({
     return { credentialRequired: h.credentialRequired };
   },
 }));
-vi.mock("@/lib/api/instance/useInstance", () => ({ useFeature: () => true, useInstanceKnown: () => h.instanceKnown }));
-vi.mock("@/components/settings/Connections/SimplefinConnectButton", () => ({ useSimplefinAvailable: () => h.simplefin }));
+vi.mock("@/lib/api/instance/useInstance", () => ({
+  useFeature: () => true,
+  useInstanceKnown: () => h.instanceKnown,
+}));
+vi.mock("@/components/settings/Connections/SimplefinConnectButton", () => ({
+  useSimplefinAvailable: () => h.simplefin,
+}));
 vi.mock("@/components/settings/BankProvider/EnableBankingSetupWizard", () => ({
   default: (props: Open & { entry: string; onChooseBank: () => void }) => {
     h.wizard = props;
@@ -68,7 +88,8 @@ vi.mock("@/components/settings/BankProvider/EnableBankingSetupWizard", () => ({
 }));
 vi.mock("@/components/account/StatementImportFlow", () => ({
   useStatementImportAvailable: () => h.importAvailable,
-  default: (props: Open) => (props.open ? <div data-testid="statement-import" /> : null),
+  default: (props: Open) =>
+    props.open ? <div data-testid="statement-import" /> : null,
 }));
 
 afterEach(() => {
@@ -95,7 +116,8 @@ function renderCard() {
   );
 }
 
-const option = (label: string) => screen.getByRole("button", { name: new RegExp(label) });
+const option = (label: string) =>
+  screen.getByRole("button", { name: new RegExp(label) });
 
 test("a household with no accounts sees the three ways in", () => {
   renderCard();
@@ -104,6 +126,7 @@ test("a household with no accounts sees the three ways in", () => {
   option(copy.connect);
   option(copy.import);
   option(copy.manual);
+  assert.equal(screen.getAllByRole("button")[0], option(copy.manual));
 });
 
 test("it is not there once any account exists, nor while the list loads", () => {
@@ -130,6 +153,7 @@ test("each option opens the flow the app already has", async () => {
 
   await userEvent.click(option(copy.manual));
   screen.getByTestId("manual-account");
+  assert.equal(h.manualModal?.quickAdd, true);
 });
 
 test("without a key, Connect a bank opens the setup wizard, which goes on to the bank list", async () => {
@@ -201,7 +225,10 @@ test("a server that takes no statement files does not offer the import", () => {
   h.importAvailable = false;
   renderCard();
 
-  assert.equal(screen.queryByRole("button", { name: new RegExp(copy.import) }), null);
+  assert.equal(
+    screen.queryByRole("button", { name: new RegExp(copy.import) }),
+    null,
+  );
   option(copy.connect);
   option(copy.manual);
 });
@@ -214,7 +241,11 @@ test("a household viewer, who cannot add an account, is not offered one", () => 
 });
 
 test("a link opens the way in it names, once the card shows, and leaves the address", () => {
-  for (const [start, flow] of [["connect", "add-account"], ["import", "statement-import"], ["manual", "manual-account"]] as const) {
+  for (const [start, flow] of [
+    ["connect", "add-account"],
+    ["import", "statement-import"],
+    ["manual", "manual-account"],
+  ] as const) {
     h.search = `start=${start}`;
     window.history.replaceState(null, "", `/en?start=${start}`);
     const view = renderCard();
