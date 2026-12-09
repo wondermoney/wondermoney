@@ -193,17 +193,19 @@ export function measurePortfolioPeriod({ end, flows, fromDate, startSnapshot }: 
   const periodFlows = flows.filter((flow) => afterStart(flow) && beforeEnd(flow));
   // A buy is money in (negative from the investor's side), a sale money out.
   const trades = sumKnown(periodFlows.filter(isTrade));
-  const netContributions = trades == null ? null : roundDisplay(big(trades).times(-1));
+  const netContributions = trades === null ? null : roundDisplay(big(trades).times(-1));
   const paidOut = sumKnown(periodFlows.filter((flow) => flow.kind === 'DIVIDEND'));
-  const dividends = paidOut == null ? null : roundDisplay(paidOut);
+  const dividends = paidOut === null ? null : roundDisplay(paidOut);
+  const displayedStart = startValue == null ? null : roundDisplay(startValue);
+  const displayedEnd = endValue == null ? null : roundDisplay(endValue);
 
   return {
-    ...changeOf(startValue, netContributions, endValue),
+    ...changeOf(displayedStart, netContributions, displayedEnd),
     dividends,
-    endValue: endValue == null ? null : roundDisplay(endValue),
+    endValue: displayedEnd,
     hadActivity: periodFlows.length > 0,
     netContributions,
-    startValue: startValue == null ? null : roundDisplay(startValue),
+    startValue: displayedStart,
   };
 }
 
