@@ -49,16 +49,17 @@ export type ImportFormat =
 
 /**
  * Whether a PDF statement's balances add up: its opening balance plus its rows is its closing
- * balance (`matched`), or not (`mismatch`, with the `difference` the rows are missing), or it prints
- * no balances to check (`unavailable`).
+ * balance (`matched`), or there is a discrepancy (`mismatch`). Missing balances or different
+ * currencies make the check `unavailable`.
  */
 export interface StatementReconciliation {
   closingBalance: number | null;
   currency: string | null;
   difference: number | null;
   openingBalance: number | null;
-  rowsTotal: number;
+  rowsTotal: number | null;
   status: "matched" | "mismatch" | "unavailable";
+  unavailableReason?: "mixed_currencies";
 }
 
 /** A PDF statement's read: its pages, how many are read, and once all are, its balance check. */

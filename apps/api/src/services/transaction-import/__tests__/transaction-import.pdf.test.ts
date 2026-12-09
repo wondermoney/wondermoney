@@ -162,6 +162,25 @@ describe('staged PDF statement import', () => {
     expect(await stored()).toHaveLength(3);
   });
 
+  it('requires acknowledgement of a fractional difference and commits the exact reviewed amount', async () => {
+    const readPage: ReadStatementPage = () => Promise.resolve({
+      closingBalance: 87.9985,
+      currency: 'EUR',
+      openingBalance: 100,
+      rows: [{ amount: -12.0005, balance: null, currency: null, date: '2026-09-02', description: 'Payment' }],
+    });
+    const ctx = setup({ readPage });
+    const { view } = await ctx.importPdf(syntheticPdf([['Payment -12.0005', 'Closing balance 87.9985']]));
+
+    expect(view.session.statementExtraction?.reconciliation).toMatchObject({ difference: -0.001, status: 'mismatch' });
+    await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toMatchObject({ code: ERROR_CODE.STATEMENT_RECONCILIATION_UNACKNOWLEDGED });
+    await ctx.commitAndRun(view.session.id, { acknowledgeMismatch: true });
+    expect(await stored()).toEqual([{ amount: -12.0005, date: '2026-09-02' }]);
+
+    const repeated = await ctx.importPdf(syntheticPdf([['Payment -12.0005', 'Closing balance 87.9985']]));
+    expect(repeated.view.rows.items[0]?.status).toBe('duplicate');
+  });
+
   it('commits a statement that prints no balances without asking, since there is nothing to check', async () => {
     const ctx = setup({ readPage: ({ pageNumber }) => Promise.resolve({ closingBalance: null, currency: null, openingBalance: null, rows: ROWS[pageNumber as 1 | 2] }) });
     const { view } = await ctx.importPdf();

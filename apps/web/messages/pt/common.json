@@ -2939,6 +2939,7 @@
   "import-review-reconcile-matched": "O saldo inicial e os movimentos lidos somam o saldo final.",
   "import-review-reconcile-mismatch": "Os saldos não batem certo: pode faltar um movimento ou ter sido mal lido. Compara as linhas com o extrato antes de as importar.",
   "import-review-reconcile-acknowledge": "Verifiquei as linhas e quero importá-las mesmo assim",
+  "import-review-reconcile-mixed-currencies": "O extrato usa mais do que uma moeda, por isso não foi possível verificar os movimentos com os saldos. Compara os valores com o extrato.",
   "import-review-reconcile-unavailable": "O extrato não mostra o saldo inicial e o saldo final, por isso não foi possível verificar os movimentos lidos. Compara as linhas com o extrato.",
   "import-review-pdf-currency-differs": "Alguns movimentos estão em {currency}, não na moeda da conta.",
   "import-review-pdf-failed-too_large": "Este extrato é maior do que este servidor aceita.",

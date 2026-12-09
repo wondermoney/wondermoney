@@ -538,6 +538,7 @@ function ReviewRow({
             <Amount
               value={row.normalized.amount}
               currency={row.normalized.currency}
+              maximumFractionDigits={4}
               tone="delta"
             />
           ) : null}
@@ -623,6 +624,7 @@ function PossibleDuplicate({
                 <Amount
                   value={side.amount}
                   currency={row.normalized?.currency}
+                  maximumFractionDigits={4}
                   tone="delta"
                 />
               )}
@@ -810,7 +812,11 @@ function BalanceCheck({
           ? t("import-review-reconcile-mismatch")
           : reconciliation.status === "matched"
             ? t("import-review-reconcile-matched")
-            : t("import-review-reconcile-unavailable")}
+            : t(
+                reconciliation.unavailableReason === "mixed_currencies"
+                  ? "import-review-reconcile-mixed-currencies"
+                  : "import-review-reconcile-unavailable",
+              )}
       </p>
       {reconciliation.status !== "unavailable" ? (
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
@@ -825,7 +831,7 @@ function BalanceCheck({
                     : undefined
                 }
               >
-                <Amount value={line.value} currency={currency} />
+                <Amount value={line.value} currency={currency} maximumFractionDigits={4} />
               </dd>
             </div>
           ))}
