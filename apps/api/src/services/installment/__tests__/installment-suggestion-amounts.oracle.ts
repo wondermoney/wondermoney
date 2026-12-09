@@ -49,7 +49,7 @@ oracleProperty<History, Amounts>({
       lastDelta: fc.option(fc.integer({ max: 100, min: -100 })),
       units: fc.oneof(
         fc.integer({ max: 10_000_000, min: 10_000 }),
-        fc.integer({ max: 99_999, min: 100 }).map((cents) => cents * 100 + 50, (units) => (units - 50) / 100),
+        fc.integer({ max: 99_999, min: 100 }).map((cents) => cents * 100 + 50),
       ),
     }),
     constructed: [
