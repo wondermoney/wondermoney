@@ -171,6 +171,30 @@ describe('staged YNAB import', () => {
     expect(Number(reloaded.openingBalance)).toBe(0);
   });
 
+  it('preserves four decimals in new account balances and opens them at zero', async () => {
+    const ctx = setup();
+    const file = ynabFile('web', [
+      { account: 'Savings', date: '01/15/2026', inflow: '12.3456', payee: 'Deposit' },
+      { account: 'Savings', date: '01/16/2026', outflow: '2.3451', payee: 'Fee' },
+      { account: 'Card', date: '01/15/2026', outflow: '4.7501', payee: 'Purchase' },
+    ]);
+    const view = await staged(ctx, file);
+
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, {}, { create: ['Savings', 'Card'] });
+    const readBalance = async (name: string) => {
+      const account = await accountNamed(name);
+      return { balance: Number(account.balance), openingBalance: Number(account.openingBalance) };
+    };
+
+    expect(await readBalance('Savings')).toEqual({ balance: 10.0005, openingBalance: 0 });
+    expect(await readBalance('Card')).toEqual({ balance: -4.7501, openingBalance: 0 });
+
+    await commitAndRun(ctx, view.session.id);
+
+    expect(await readBalance('Savings')).toEqual({ balance: 10.0005, openingBalance: 0 });
+    expect(await readBalance('Card')).toEqual({ balance: -4.7501, openingBalance: 0 });
+  });
+
   it('refuses to create an account for a label the file does not have, or one already mapped', async () => {
     const ctx = setup();
     const view = await staged(ctx, budget());
