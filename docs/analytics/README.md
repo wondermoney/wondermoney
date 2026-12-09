@@ -6,7 +6,7 @@ dashboard in the hosted PostHog project, in the same order:
 
 | Insight | Question | Query |
 |---|---|---|
-| Activation | Of last 90 days' signups, how many added an account, then a budget or goal, then came back in week 2, by platform and website page | [`activation.sql`](activation.sql) |
+| Activation | Of last 90 days' signups, onboarding completion, first account within 24h among eligible signups, then a budget or goal and a return in week 2, by platform and website page | [`activation.sql`](activation.sql) |
 | Weekly active users | People active each week, by client | [`weekly-active-users.sql`](weekly-active-users.sql) |
 | Retention by signup week | Share of each signup week active in its 4th and 12th week | [`retention.sql`](retention.sql) |
 | Bank connections per week | Started, abandoned, completed and failed connections per week and provider | [`bank-connections.sql`](bank-connections.sql) |
@@ -18,6 +18,11 @@ dashboard in the hosted PostHog project, in the same order:
 | Landing attribution | Per website tool or list: visits to signups and activations | [`landing-funnel.sql`](landing-funnel.sql) ([how it works](../landing-attribution.md)) |
 | Signups by referrer class | Per kind of source a website visit came from (AI assistant, search, social, direct, other): visits to signups and activations | [`referrer-class.sql`](referrer-class.sql) ([how it works](../landing-attribution.md#signups-from-ai-assistants)) |
 
+The separate [durable first-activation report](activation-reporting.md) uses the read-only
+PostgreSQL query [`activation-postgres.sql`](activation-postgres.sql) for a signup cohort's
+onboarding, first financial account and first actual transaction, with 24-hour age eligibility.
+It is an operator database report, not a PostHog insight.
+
 The dashboard is **Product analytics** in the hosted PostHog project:
 <https://eu.posthog.com/project/3621/dashboard/1142647>. Its tiles are grouped by question.
 
@@ -28,8 +33,10 @@ catalogue events, not from SQL here:
   sign-ins per week by method, daily active people by client, daily over monthly active people,
   and accounts, budgets and goals created per week. Service events only.
 - **Onboarding and feature usage** (<https://eu.posthog.com/project/3621/dashboard/1142762>): the
-  web signup form and its failures, onboarding steps reached and skipped (counts per step, since
-  web keeps no identity across page loads), the most viewed screens, and feedback by category.
+  web signup form and its failures, onboarding steps reached and skipped, the most viewed
+  screens, and feedback by category. Signed-in web events use the service-event identity once
+  account consent and SDK readiness resolve; historical anonymous onboarding cannot be reliably
+  joined back to signups ([details](activation-reporting.md)).
   Behavioural events only.
 
 Dashboards prefixed `[ARCHIVED]` were built on event names from before the catalogue, or on

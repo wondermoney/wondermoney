@@ -168,7 +168,7 @@ export function syncTelemetryFromAccount(account: {
     notify();
 }
 
-function subscribe(listener: () => void) {
+export function subscribeToTelemetryChoices(listener: () => void) {
   window.addEventListener(CHANGE_EVENT, listener);
   window.addEventListener("storage", listener);
   return () => {
@@ -179,15 +179,15 @@ function subscribe(listener: () => void) {
 
 /** `null` while rendering on the server, where nothing loads. */
 export function useAnalyticsConsent(): AnalyticsConsent {
-  return useSyncExternalStore(subscribe, getAnalyticsConsent, () => null);
+  return useSyncExternalStore(subscribeToTelemetryChoices, getAnalyticsConsent, () => null);
 }
 
 export function useCrashReportsConsent(): AnalyticsConsent {
-  return useSyncExternalStore(subscribe, getCrashReportsConsent, () => null);
+  return useSyncExternalStore(subscribeToTelemetryChoices, getCrashReportsConsent, () => null);
 }
 
 export function useGoogleTagsConsent(): AnalyticsConsent {
-  return useSyncExternalStore(subscribe, getGoogleTagsConsent, () => null);
+  return useSyncExternalStore(subscribeToTelemetryChoices, getGoogleTagsConsent, () => null);
 }
 
 const choicesKnown = () =>
@@ -195,7 +195,7 @@ const choicesKnown = () =>
 
 /** Whether this browser holds an analytics and a crash report choice, as `"true,false"`; `null` on the server. */
 export function useStoredChoices(): { analytics: boolean; crashReports: boolean } | null {
-  const value = useSyncExternalStore(subscribe, choicesKnown, () => null);
+  const value = useSyncExternalStore(subscribeToTelemetryChoices, choicesKnown, () => null);
   if (value === null) return null;
   const [analytics, crashReports] = value.split(",");
   return { analytics: analytics === "true", crashReports: crashReports === "true" };

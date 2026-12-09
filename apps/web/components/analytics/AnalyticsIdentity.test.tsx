@@ -48,7 +48,10 @@ const mocked = vi.hoisted(() => ({
 
 vi.mock("@/lib/utils/env", () => ({ env: mocked.env }));
 vi.mock("posthog-js", () => ({ default: mocked.posthog }));
-vi.mock("@/lib/auth/user-context", () => ({ useUser: () => mocked.user }));
+vi.mock("@/lib/auth/user-context", () => ({
+  useUser: () => mocked.user,
+  useSessionStatus: () => mocked.user ? "signed-in" : "signed-out",
+}));
 vi.mock("@/lib/api/service-analytics/useServiceAnalytics", () => ({
   useServiceAnalytics: (options: { enabled?: boolean }) => {
     mocked.serviceAnalytics.enabled = options.enabled;
