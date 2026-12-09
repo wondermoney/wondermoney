@@ -21,7 +21,10 @@ export function setAnalyticsCaptureContext(
   nextScope: string | undefined,
   nextState: CaptureState,
 ) {
-  if (scope !== nextScope || nextState === "suppressed") pending = [];
+  // Resolving a session check as signed out keeps the same anonymous visitor.
+  const resolvedAsSignedOut = scope === "pending" && nextScope === "signed-out";
+  if (nextState === "suppressed" || (scope !== nextScope && !resolvedAsSignedOut))
+    pending = [];
   scope = nextScope;
   state = nextState;
   if (state !== "ready") return;

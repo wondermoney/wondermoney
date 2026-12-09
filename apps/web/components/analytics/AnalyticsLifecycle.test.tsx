@@ -8,6 +8,10 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 
 import { setAnalyticsConsent } from "@/lib/analytics/consent";
 import { identifyNewAccount } from "@/lib/analytics/identify-new-account";
+import {
+  captureSignupFunnelEvent,
+  SIGNUP_FUNNEL_EVENTS,
+} from "@/lib/analytics/signup";
 import { track } from "@/lib/analytics/track";
 import type { ServiceAnalytics } from "@/lib/api/service-analytics/useServiceAnalytics";
 
@@ -114,12 +118,25 @@ function Onboarding({ completed = false }: { completed?: boolean }) {
   return null;
 }
 
-function App({ completed = false }: { completed?: boolean }) {
+function SignupEntry() {
+  useEffect(() => {
+    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started);
+  }, []);
+  return null;
+}
+
+function App({
+  completed = false,
+  signup = false,
+}: {
+  completed?: boolean;
+  signup?: boolean;
+}) {
   return (
     <QueryClientProvider client={client}>
       <AnalyticsInit />
       <AnalyticsIdentity />
-      <Onboarding completed={completed} />
+      {signup ? <SignupEntry /> : <Onboarding completed={completed} />}
     </QueryClientProvider>
   );
 }
@@ -215,6 +232,44 @@ test("self-hosting without a tracker key never buffers events for a later opt-in
   delete h.env.NEXT_PUBLIC_POSTHOG_KEY;
   render(<App />);
   assert.equal(h.posthog.init.mock.calls.length, 0);
+  assert.deepEqual(h.captured, []);
+});
+
+test("signup analytics wait for the session check and then send as the anonymous visitor", async () => {
+  h.user = null;
+  h.pending = true;
+  const view = render(<App signup />);
+  captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitFailed, {
+    failure_category: "recaptcha",
+  });
+  assert.deepEqual(h.captured, []);
+
+  h.pending = false;
+  view.rerender(<App signup />);
+
+  await waitFor(() =>
+    assert.deepEqual(h.captured, [
+      { event: "signup_started", id: "anonymous-signup", properties: {} },
+      {
+        event: "signup_failed",
+        id: "anonymous-signup",
+        properties: { reason: "recaptcha" },
+      },
+    ]),
+  );
+});
+
+test("signup analytics waiting on the session check are discarded when an account is found", async () => {
+  h.user = null;
+  h.pending = true;
+  const view = render(<App signup />);
+
+  h.user = { id: "auth-a" };
+  h.pending = false;
+  view.rerender(<App signup />);
+  await accountAnswers();
+
+  await waitFor(() => assert.equal(h.posthog.get_distinct_id(), ACCOUNT_ID));
   assert.deepEqual(h.captured, []);
 });
 

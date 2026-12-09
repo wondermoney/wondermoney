@@ -57,7 +57,7 @@ export const LANDING_SUPER_PROPERTIES = {
   environment: landingAnalyticsEnvironment(import.meta.env.PUBLIC_VERCEL_ENV, import.meta.env.PROD),
 } as const;
 
-type PostHogClient = {
+type PostHogClient = Pick<typeof import("posthog-js").default, "getFeatureFlag" | "onFeatureFlags"> & {
   init: (key: string, options: Record<string, unknown>) => void;
   capture: (event: string, properties?: Record<string, unknown>) => void;
   get_distinct_id: () => string;
@@ -69,6 +69,7 @@ type PostHogClient = {
 
 let client: PostHogClient | null = null;
 let loading: Promise<void> | null = null;
+const clientReady = new Set<(instance: PostHogClient) => void>();
 
 /**
  * Events fired between the page loading and the module finishing its network
@@ -216,6 +217,8 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
       });
       client = posthog as unknown as PostHogClient;
       flushPending();
+      for (const connect of clientReady) connect(client);
+      clientReady.clear();
     })
     .catch(() => {
       // Blocked by an extension, offline, or the CDN is down. Analytics is not
@@ -253,5 +256,38 @@ export function getPostHogVisitorId(): string | undefined {
     return client.get_distinct_id() || undefined;
   } catch {
     return undefined;
+  }
+}
+
+/** Watches a flag without reporting exposure before its variant is rendered. */
+export function subscribeToPostHogVariant(
+  key: string,
+  onVariant: (variant: string | undefined) => void,
+): () => void {
+  let unsubscribe: (() => void) | undefined;
+  const connect = (instance: PostHogClient) => {
+    unsubscribe = instance.onFeatureFlags((_flags, variants, context) => {
+      const variant = variants[key];
+      onVariant(
+        !context?.errorsLoading &&
+        readConsentDecision(window.localStorage).purposes.analytics &&
+        typeof variant === "string"
+          ? variant
+          : undefined,
+      );
+    });
+  };
+  if (client) connect(client);
+  else clientReady.add(connect);
+  return () => {
+    clientReady.delete(connect);
+    unsubscribe?.();
+  };
+}
+
+export function recordPostHogVariantExposure(key: string, variant: string): void {
+  if (!client || !readConsentDecision(window.localStorage).purposes.analytics) return;
+  if (client.getFeatureFlag(key, { send_event: false }) === variant) {
+    client.getFeatureFlag(key);
   }
 }

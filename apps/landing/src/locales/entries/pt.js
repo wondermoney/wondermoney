@@ -123,7 +123,9 @@ self.__WM_TRANSLATIONS__.pt = {
       "subheadline": "Liga-se ao teu banco, organiza tudo e dá-te a visão completa das tuas finanças. Automático e seguro.",
       "newHeadline": "Bancos, orçamentos e investimentos. Num só lugar.",
       "newSubheadline": "Liga o teu banco com Open Banking só de leitura. O WonderMoney organiza o resto.",
-      "newCta": "Começa grátis"
+      "newCta": "Começa grátis",
+      "signupTestCta": "Criar conta grátis",
+      "signupTestNextStep": "Cria o teu primeiro orçamento sem precisares de ligar um banco."
     },
     "howItWorksSteps": {
       "title": "Como funciona",
