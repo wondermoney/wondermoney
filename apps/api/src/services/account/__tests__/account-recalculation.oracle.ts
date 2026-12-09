@@ -19,7 +19,7 @@
  * in date order, at four decimals. A row changed when its stored balance differs from its exact
  * one at that scale.
  *
- * The law:
+ * The laws:
  *
  * - Every correction is reported and audited. For every manual account with an opening balance
  *   and booked rows whose stored running balances (or owner-currency balances) are off by any amount
@@ -30,6 +30,9 @@
  *   `numeric(18, 4)`, and `moved` compares "the canonical numbers of four-decimal values".
  *   Decision by nip10 (GitHub nip10), 2026-12-04: a change at the columns' four
  *   decimals counts, compared exactly.
+ * - A corrected conversion counts as a changed row even if both running balances and the FX
+ *   status stay the same. The conversion has its own audit entry. The authority is
+ *   `AccountRecalculationResult.rowsChanged` and the audit contract in `fx-reconvert.service.ts`.
  *
  * The model sums the amounts in integer ten-thousandths. Histories are accounts of one to six
  * booked rows in the owner's currency, amounts and the opening balance up to ±500 with four
@@ -39,9 +42,10 @@
  * driver seeds each account on the in-process database, runs `recalculateAccount`, and reads the
  * rows, the account and the audit log back.
  *
- * Limits. Manual accounts in the owner's currency: bank-linked accounts (anchored on the bank's
- * balance), currency conversion and the chain-rebuild counts in `balance-chain.service.ts` are
- * outside.
+ * For the conversion law, a manual USD account with one booked row has correct running balances
+ * but can have an outdated provisional conversion to EUR. The model calculates the amount from
+ * the supplied rate and compares the stored amount, balances, status, counts and audit events.
+ * Bank-linked accounts, other FX scenarios and the chain-rebuild counts are outside.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
@@ -50,11 +54,12 @@ import { vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { addAccount, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
-import { Transaction } from '@entity/Transaction';
-import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
+import { FxStatus, Transaction } from '@entity/Transaction';
+import { TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { recalculateAccount } from '@service/account/account-recalculation.service';
 
 interface Expected { accountBalance: number; audits: number; balances: number[]; rowsChanged: number }
@@ -220,4 +225,110 @@ oracleProperty<RecalcHistory, Expected>({
     return states;
   },
   timeout: 300_000,
+});
+
+interface ConversionHistory {
+  amount: number;
+  opening: number;
+  storedRate: number;
+}
+
+interface ConversionObservation {
+  accountBalance: null | number;
+  accountOwnerBalance: null | number;
+  auditEvents: TransactionAuditEventType[];
+  balance: number;
+  converted: number;
+  fxStatus: FxStatus;
+  ownerBalance: number;
+  reconverted: number;
+  rowsChanged: number;
+}
+
+const CONVERSION_CORRECTION = 'a corrected conversion counts as a changed row';
+const AVAILABLE_RATE = 0.5;
+
+oracleProperty<ConversionHistory, ConversionObservation>({
+  calibrations: [
+    {
+      corrupt: (trace) => trace.map((o) => ({ ...o, value: { ...Object(o.value), rowsChanged: 0 } })),
+      history: { constructed: 'only converted amount changes' },
+      law: CONVERSION_CORRECTION,
+      name: 'a converted amount is changed but the row is not counted',
+    },
+  ],
+  check: (_h, observations, expected) =>
+    differs('result', CONVERSION_CORRECTION, observations.find((o) => o.checkpoint === 'result')?.value, expected) ?? pass,
+  driver: async (h, observe) => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    const balance = h.opening + h.amount;
+    const account = await addAccount(em, household, { appuserCurrencyBalance: balance / 2, balance, currency: usd });
+    account.openingBalance = h.opening;
+    account.fxStatus = FxStatus.PROVISIONAL;
+    const row = await addTransaction(em, household, { account, amount: h.amount, appuserCurrencyBalance: balance / 2, date: day(20), status: 'BOOKED' });
+    row.balance = balance;
+    row.settlementCurrencyKey = usd;
+    row.appuserSettlementAmount = h.amount * h.storedRate;
+    row.appuserCurrencyExchangeRate = h.storedRate;
+    row.fxStatus = FxStatus.PROVISIONAL;
+    em.create(ExchangeRateOverride, { date: day(1), fromCurrency: usd, rate: AVAILABLE_RATE, tenantKey: household.tenant, toCurrency: household.currency }, { partial: true });
+    await em.flush();
+
+    const result = await recalculateAccount(db.em(), account.accountKey, { now: day(25) });
+    const reader = db.em();
+    const stored = await reader.findOneOrFail(Transaction, { transactionKey: row.transactionKey }, { filters: false });
+    const audits = await reader.find(TransactionAuditLog, { transactionKey: row }, { filters: false });
+    observe('result', {
+      accountBalance: result?.balanceAfter,
+      accountOwnerBalance: result?.appuserCurrencyBalanceAfter,
+      auditEvents: audits.map((audit) => audit.eventType),
+      balance: stored.balance,
+      converted: stored.appuserSettlementAmount,
+      fxStatus: stored.fxStatus,
+      ownerBalance: stored.appuserCurrencyBalance,
+      reconverted: result?.amountsReconverted,
+      rowsChanged: result?.rowsChanged,
+    });
+  },
+  histories: {
+    arbitrary: fc.record({
+      amount: fc.integer({ max: 500, min: -500 }),
+      opening: fc.integer({ max: 1000, min: 0 }),
+      storedRate: fc.constantFrom(0.25, AVAILABLE_RATE, 0.75),
+    }),
+    constructed: [
+      { build: (h) => ({ ...h, amount: 1 + Math.abs(h.amount), storedRate: 0.25 }), enters: ['converted amount changes'], name: 'only converted amount changes' },
+      { build: (h) => ({ ...h, storedRate: AVAILABLE_RATE }), enters: ['conversion is current'], name: 'conversion is current' },
+      { build: (h) => ({ ...h, amount: 0, storedRate: 0.75 }), enters: ['rate changes with zero amount'], name: 'rate changes with zero amount' },
+    ],
+    fixedSeeds: [1, 2],
+    runs: 10,
+    states: ['converted amount changes', 'conversion is current', 'rate changes with zero amount'],
+  },
+  id: 'account recalculation: a corrected conversion counts as a changed row',
+  law: {
+    authority: 'AccountRecalculationResult.rowsChanged: "Chain rows whose stored balance or converted amount changed." fx-reconvert.service.ts reconvertAccountRows: audits each change as a system edit.',
+    limits: 'One booked transaction in a manual foreign-currency account. Both running balances already agree with the ledger, and the available rate is still provisional.',
+    statement: 'For every manual foreign-currency account in this scenario, recalculation updates an amount when a better rate changes it, reports that row as changed even with both balances and FX status unchanged, and writes a system edit audit. An already correct conversion needs no change or audit.',
+  },
+  model: (h) => {
+    const balance = h.opening + h.amount;
+    const converted = h.amount / 2;
+    const reconverted = h.storedRate === AVAILABLE_RATE ? 0 : 1;
+    return {
+      accountBalance: balance,
+      accountOwnerBalance: balance / 2,
+      auditEvents: reconverted ? [TransactionAuditEventType.SYSTEM_EDIT] : [],
+      balance,
+      converted,
+      fxStatus: FxStatus.PROVISIONAL,
+      ownerBalance: balance / 2,
+      reconverted,
+      rowsChanged: converted === h.amount * h.storedRate ? 0 : 1,
+    };
+  },
+  owns: ['src/services/account/account-recalculation.service.ts#changed'],
+  reached: (h) => [h.storedRate === AVAILABLE_RATE ? 'conversion is current' : h.amount === 0 ? 'rate changes with zero amount' : 'converted amount changes'],
 });

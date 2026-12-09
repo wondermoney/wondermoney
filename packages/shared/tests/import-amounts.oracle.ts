@@ -10,6 +10,7 @@
  * actualImportAdapter.parse(file)  // -0.123456                                                          → -0.1235
  * ynabImportAdapter.parse(file)    // Outflow 1,234.50, Inflow empty                                       → -1234.5
  * actualImportAdapter.parse(file)  // 1,234,567 and 0,50                                                 → mixed_number_formats
+ * ynabImportAdapter.parse(file)    // Outflow 1,234,56 beside valid amounts                             → unreadable row
  * ```
  *
  * `1.250,00` is twelve hundred and fifty in every convention, and `1.000` is one or one
@@ -46,6 +47,9 @@
  * - Conflicting register amounts. For every Actual or YNAB register whose unambiguous amounts
  *   indicate different decimal marks, parsing refuses the file with a `mixed_number_formats`
  *   error. Decision by nip10 (GitHub nip10), 2026-12-09.
+ * - Malformed register grouping. A row with malformed comma or dot grouping is unreadable.
+ *   It supplies no evidence about the file's decimal mark, and valid rows remain importable.
+ *   Decision by nip10 (GitHub nip10), 2026-12-09.
  *
  * The model reads each generated amount text with the file's decided mark into an exact
  * decimal and rounds it with integers, never floats; it never calls production. Histories
@@ -58,8 +62,8 @@
  * For the conflict law, two amounts carry their own source conventions. The model compares the
  * declared marks and the driver observes the rejection code or the complete parsed amounts.
  *
- * Limits. Conflicting conventions are covered for Actual and YNAB. Malformed grouping within a
- * single register cell is outside these laws. CAMT.053 entries carry no transaction details here,
+ * Limits. Conflicting conventions and malformed comma or dot grouping are covered for Actual and
+ * YNAB. CAMT.053 entries carry no transaction details here,
  * so the rule that details add up to their entry is not judged. The generic CSV importer, Actual's splits and
  * every other field of a row are outside this oracle.
  */
@@ -554,6 +558,85 @@ oracleProperty<RegisterFormats, RegisterFormatResult>({
       law: CONFLICTING_FORMATS,
       history: { constructed: 'consistent comma' },
       corrupt: (trace) => trace.map((o) => ({ ...o, value: { errorCode: 'mixed_number_formats' } })),
+    },
+  ],
+});
+
+type MalformedGrouping = 'short group' | 'short group before decimals' | 'trailing group mark' | 'trailing opposite mark' | 'repeated decimal mark';
+type GroupingHistory = {
+  comma: boolean;
+  first: number;
+  format: 'actual' | 'ynab';
+  last: number;
+  malformed: MalformedGrouping;
+  middle: number;
+  negative: boolean;
+};
+type GroupingResult = (number | 'Unreadable amount')[];
+
+const MALFORMED_GROUPING = 'malformed register grouping is unreadable';
+
+function registerWithMalformedGrouping(h: GroupingHistory): Uint8Array {
+  const { decimal, group } = marks(h.comma);
+  const grouped = `${h.first}${group}${String(h.middle).padStart(3, '0')}${group}${h.last}`;
+  const malformed = {
+    'short group': `${h.first}${group}${h.middle}${group}${h.last}`,
+    'short group before decimals': `${h.first}${group}${h.middle}${decimal}50`,
+    'trailing group mark': `${grouped}${group}`,
+    'trailing opposite mark': `${grouped.split(group).join(decimal)}${decimal}`,
+    'repeated decimal mark': `${h.first}${group}${h.last}${decimal}5${decimal}0`,
+  }[h.malformed];
+  return fileBytes({
+    amounts: [amount(0, '', h.negative, false), amount(0, '', false, false), amount(0, '', false, false), amount(0, '', false, false)],
+    comma: h.comma,
+    format: h.format,
+    texts: [malformed, `00${grouped}`, `0${decimal}50`, `$0007${decimal}`],
+  });
+}
+
+oracleProperty<GroupingHistory, GroupingResult>({
+  id: 'import amounts: malformed register grouping is unreadable',
+  law: {
+    statement: 'For every Actual or YNAB register with a malformed dot or comma group in a transaction amount beside valid amounts in one convention, that row has an unreadable amount. It cannot determine the convention, and the valid rows retain their stated amounts.',
+    authority: 'Decision by nip10 (GitHub nip10), 2026-12-09: flag the row as unreadable and let valid rows import. lib/decimal/index.ts: thousands groups must be well formed.',
+    limits: 'Grouping by dots or commas in Actual and YNAB transaction amounts. This property excludes split transactions and grouping by spaces or apostrophes.',
+  },
+  owns: ['lib/import/register-csv.ts#parseRegisterAmount', 'lib/import/register-csv.ts#decimalSeparatorOf', 'lib/import/register-csv.ts#numberPart'],
+  histories: {
+    arbitrary: fc.record({
+      comma: fc.boolean(),
+      first: fc.integer({ min: 1, max: 9 }),
+      format: fc.constantFrom<GroupingHistory['format']>('actual', 'ynab'),
+      last: fc.integer({ min: 100, max: 999 }),
+      malformed: fc.constantFrom<MalformedGrouping>('short group', 'short group before decimals', 'trailing group mark', 'trailing opposite mark', 'repeated decimal mark'),
+      middle: fc.integer({ min: 10, max: 99 }),
+      negative: fc.boolean(),
+    }),
+    constructed: [
+      { name: 'malformed Actual outflow', enters: ['actual', 'short group'], build: (h) => ({ ...h, comma: true, format: 'actual', malformed: 'short group', negative: true }) },
+      { name: 'malformed YNAB outflow', enters: ['ynab', 'short group before decimals'], build: (h) => ({ ...h, comma: false, format: 'ynab', malformed: 'short group before decimals', negative: true }) },
+      { name: 'empty group at end of amount', enters: ['trailing group mark'], build: (h) => ({ ...h, malformed: 'trailing group mark' }) },
+      { name: 'bad trailing mark cannot decide the file', enters: ['trailing opposite mark'], build: (h) => ({ ...h, malformed: 'trailing opposite mark' }) },
+      { name: 'two decimal marks', enters: ['repeated decimal mark'], build: (h) => ({ ...h, malformed: 'repeated decimal mark' }) },
+    ],
+    fixedSeeds: [1, 2, 3],
+    runs: 40,
+    states: ['actual', 'ynab', 'short group', 'short group before decimals', 'trailing group mark', 'trailing opposite mark', 'repeated decimal mark'],
+  },
+  reached: (h) => [h.format, h.malformed],
+  model: (h) => ['Unreadable amount', h.first * 1_000_000 + h.middle * 1000 + h.last, 0.5, 7],
+  driver: async (h, observe) => {
+    const result = await ADAPTERS[h.format].parse(registerWithMalformedGrouping(h), {});
+    observe('rows', result.rows.map((row) => row.normalized?.amount ?? row.error));
+  },
+  check: (_h, observations, expected) =>
+    differs('rows', MALFORMED_GROUPING, observations.find((o) => o.checkpoint === 'rows')?.value, expected) ?? pass,
+  calibrations: [
+    {
+      name: 'turns an unreadable amount into a payment',
+      law: MALFORMED_GROUPING,
+      history: { constructed: 'malformed Actual outflow' },
+      corrupt: (trace, h) => trace.map((o) => Array.isArray(o.value) ? { ...o, value: [-Number(`${h.first}${h.middle}${h.last}`), ...o.value.slice(1)] } : o),
     },
   ],
 });

@@ -115,6 +115,22 @@ describe('staged YNAB import', () => {
     await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toBeInstanceOf(ConflictError);
   });
 
+  it('marks malformed amounts unreadable and imports the valid rows', async () => {
+    const ctx = setup();
+    const file = ynabFile('web', [
+      { account: 'Checking', date: '01/15/2026', outflow: '1,234,56', payee: 'Malformed' },
+      { account: 'Checking', date: '01/16/2026', outflow: '12.50', payee: 'Coffee' },
+    ]);
+
+    const view = await staged(ctx, file);
+    expect(view.session.counts).toMatchObject({ invalid: 1, new: 1 });
+    expect(view.rows.items).toContainEqual(expect.objectContaining({ error: 'Unreadable amount', sourceRow: 2 }));
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, { Checking: household.account.accountKey });
+    await commitAndRun(ctx, view.session.id);
+
+    expect(await storedTransactions(household.account)).toEqual([expect.objectContaining({ amount: -12.5, merchant: 'Coffee' })]);
+  });
+
   it('lists every YNAB account for mapping, suggesting the account of the same name', async () => {
     const ctx = setup();
     const checking = await addAccount(db.em(), household, { name: 'CHECKING' });
