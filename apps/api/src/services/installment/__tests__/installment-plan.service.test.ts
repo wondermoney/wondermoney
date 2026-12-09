@@ -112,6 +112,18 @@ describe('installment plans', () => {
     await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(0);
   });
 
+  it('uses the exact rounded amount at the automatic linking tolerance', async () => {
+    const { em, owner } = await household();
+    const created = await plan(em, owner, { count: 2, total: 2.06 });
+    const first = await charge(em, owner, 'LOJAS X PARC 01/02', -1.005, '2026-01-10');
+    await charge(em, owner, 'LOJAS X PARC 02/02', -1.0049, '2026-02-10');
+
+    await expect(linkPostedInstallments(em, { tenantKey: owner.tenant.tenantKey })).resolves.toBe(1);
+
+    const described = await describePlan(em, created, utc('2026-02-20'));
+    expect(described.installments.map((row) => row.transactionKey)).toEqual([first.transactionKey, null]);
+  });
+
   it('links the installments a bank already posted when the plan is created', async () => {
     const { em, owner } = await household();
     await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
