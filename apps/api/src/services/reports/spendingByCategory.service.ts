@@ -3,9 +3,9 @@ import { Transaction } from '@entity/Transaction';
 import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
-import { addMoney } from '@utils/money';
+import { addMoney, sumMoney } from '@utils/money';
 
-import { round2, toCsv } from './csv';
+import { reportPercentage, round2, toCsv } from './csv';
 import { isMoneyOut, loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
 import { buildTransactionWhere, lineMatchesCategoryKeys, type ReportServiceInput, transactionMatchesCategoryKeys } from './report-filters';
 
@@ -91,7 +91,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   }
 
   const rows = [...byCategory.values()];
-  const grandTotal = rows.reduce((sum, row) => sum + row.totalAmount, 0);
+  const grandTotal = sumMoney(rows.map((row) => row.totalAmount));
   rows.sort((a, b) => b.totalAmount - a.totalAmount);
 
   return result(rows.map((row) => ({
@@ -99,7 +99,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
     color: row.color,
     name: row.name,
     parentKey: row.parentKey,
-    percentOfTotal: grandTotal > 0 ? round2((row.totalAmount / grandTotal) * 100) : 0,
+    percentOfTotal: grandTotal > 0 ? reportPercentage(row.totalAmount, grandTotal) : 0,
     totalAmount: round2(row.totalAmount),
     transactionCount: row.transactionCount,
   })));

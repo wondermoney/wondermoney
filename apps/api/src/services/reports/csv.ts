@@ -23,6 +23,15 @@ export function round2(value: number): number {
   return Number(new Big(value).toFixed(DISPLAY_SCALE, Big.roundHalfUp));
 }
 
+/** Report percentage of a positive baseline, rounded once at the final division. */
+export function reportPercentage(numerator: number, baseline: number): number {
+  // Use a separate constructor so neither setting affects ledger arithmetic.
+  const PercentageDecimal = Big();
+  PercentageDecimal.DP = DISPLAY_SCALE;
+  PercentageDecimal.RM = Big.roundHalfUp;
+  return Number(new PercentageDecimal(numerator).times(100).div(baseline));
+}
+
 export function sendCsv(res: Response, filename: string, csv: string): Response {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
