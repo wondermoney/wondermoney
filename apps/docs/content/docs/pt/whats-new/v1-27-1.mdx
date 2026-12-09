@@ -1,0 +1,28 @@
+---
+title: WonderMoney 1.27.1
+description: Mais precisão nas importações, nos Certificados de Aforro, no fluxo de caixa e nas projeções de empréstimos.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.27.1)
+
+## Atualizar
+
+Faz uma cópia de segurança da base de dados antes de atualizares. Ao arrancar, a API aplica uma migração que guarda as taxas dos Certificados de Aforro com uma casa decimal em pontos base. Inicia a nova API antes de reiniciares o worker. Não há novas definições obrigatórias.
+
+## Corrigido
+
+- As importações do Actual Budget e do YNAB assinalam montantes mal formatados, explicam quando há formatos decimais diferentes e preservam quatro casas decimais nos saldos das novas contas.
+- As importações em PDF preservam quatro casas decimais e explicam por que não é possível conferir o saldo de um extrato com várias moedas. As importações CAMT.053 verificam os totais agrupados com exatidão.
+- Os Certificados de Aforro usam as taxas e os valores unitários publicados. Os juros são creditados na data prevista no contrato.
+- As projeções de empréstimos incluem os juros até à liquidação e mantêm os pagamentos visíveis no dia do vencimento. As sugestões de prestações e os relatórios de fluxo de caixa arredondam os montantes de forma consistente.
+- As estimativas de pagamentos recorrentes preservam mais precisão. As ligações do diagrama de fluxo de caixa preservam os cêntimos apresentados nas receitas, despesas e contas.
+- Os relatórios de despesas, de orçamento e de comparação mensal arredondam as percentagens a partir dos valores exatos.
+
+## Aplicação móvel
+
+- O portefólio atualiza-se depois de guardares uma transação e a aplicação volta à atividade.
+- A revisão da importação explica como corrigir um ficheiro com formatos decimais diferentes.
+
+## Agradecimentos
+
+- @nip10

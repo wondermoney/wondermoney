@@ -1,0 +1,28 @@
+---
+title: WonderMoney 1.27.1
+description: More precise imports, savings certificate rates, cash-flow reports and loan projections.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.27.1)
+
+## Upgrading
+
+Back up your database before updating. The API applies a migration on startup to store savings certificate rates with one decimal place in basis points. Start the new API before restarting the worker. There are no new required settings.
+
+## Fixed
+
+- Actual Budget and YNAB imports flag malformed amounts, explain mixed decimal formats and keep four decimal places in new account balances.
+- PDF imports keep four decimal places and explain why a mixed-currency statement cannot be reconciled. CAMT.053 imports verify grouped totals exactly.
+- Savings certificates use published rates and unit values. Interest is credited on the contractual due date.
+- Loan projections account for payoff interest and keep payments visible on their due date. Instalment suggestions and cash-flow reports round amounts consistently.
+- Recurring payment estimates retain more precision. The links in the cash-flow diagram preserve the cents shown for income, expenses and accounts.
+- Spending, budget and month-comparison reports round percentages from exact values.
+
+## Mobile
+
+- The portfolio refreshes after saving a transaction, and the app returns to activity.
+- The import review explains how to recover from mixed decimal formats.
+
+## Thanks to
+
+- @nip10
