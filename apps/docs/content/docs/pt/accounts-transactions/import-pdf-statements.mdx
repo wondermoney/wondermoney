@@ -29,11 +29,11 @@ O PDF e as imagens das páginas são eliminados assim que o extrato é lido, que
 
 ## A verificação do saldo
 
-Um extrato traz a sua própria verificação: o saldo inicial mais todas as transações dá o saldo final. O WonderMoney soma as linhas que o modelo leu, ao cêntimo, e mostra o resultado:
+Um extrato traz a sua própria verificação: o saldo inicial mais todas as transações dá o saldo final. O WonderMoney compara os saldos e as linhas lidas pelo modelo com até quatro casas decimais.
 
 - **Os saldos batem certo.** O saldo inicial e as linhas lidas somam o saldo final.
 - **Os saldos não batem certo.** A revisão mostra o saldo inicial, as linhas lidas, o saldo final e a diferença. Uma diferença quer normalmente dizer que uma transação ficou de fora, foi lida duas vezes ou foi mal lida. Compara as linhas com o extrato: desmarca uma linha errada, e adiciona à mão uma que falte depois da importação. O botão de importar fica desligado até marcares **Verifiquei as linhas e quero importá-las mesmo assim**.
-- **Nada para verificar.** O extrato não mostra o saldo inicial e o saldo final, por isso não foi possível verificar as linhas. Compara-as com o extrato antes de importar.
+- **Nada para verificar.** Falta um saldo ou o extrato usa mais do que uma moeda. Compara-as com o extrato antes de importar.
 
 As linhas que ignoras não mudam a verificação: ela diz respeito ao que o extrato diz, não ao que importas.
 

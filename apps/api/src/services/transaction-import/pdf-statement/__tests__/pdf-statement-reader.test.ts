@@ -124,6 +124,32 @@ describe('readPdfStatement', () => {
     expect(reading.result.warnings).toEqual([{ code: 'pdf_currency_differs', detail: 'USD' }]);
   });
 
+  it('keeps the legacy fingerprint for a fractional amount that previously rounded to zero', async () => {
+    const reading = await readPdfStatement(syntheticPdf([['Fee -0.003']]), {
+      accountCurrency: 'KWD',
+      maxPages: 20,
+      readPage: modelAnswering({ 1: { ...page([row('2026-09-01', 'Fee', -0.003)]), currency: 'KWD' } }),
+      sleep: noWait,
+    });
+    if (reading === 'cancelled') throw new Error('not cancelled');
+    expect(reading.result.rows[0]?.normalized).toMatchObject({ amount: -0.003, externalId: 'pdf-fp:2026-09-01|0.00|0' });
+  });
+
+  it('uses the printed currency on each page and cannot reconcile across currencies', async () => {
+    const reading = await readPdfStatement(syntheticPdf([['EUR opening balance 100'], ['USD fee -10']]), {
+      accountCurrency: 'EUR',
+      maxPages: 20,
+      readPage: modelAnswering({
+        1: page([], { openingBalance: 100 }),
+        2: { ...page([row('2026-09-01', 'Fee', -10)], { closingBalance: 90 }), currency: 'USD' },
+      }),
+      sleep: noWait,
+    });
+    if (reading === 'cancelled') throw new Error('not cancelled');
+    expect(reading.result.rows[0]?.normalized?.currency).toBe('USD');
+    expect(reading.reconciliation).toMatchObject({ difference: null, rowsTotal: null, status: 'unavailable', unavailableReason: 'mixed_currencies' });
+  });
+
   it('closes the document however the read ends', async () => {
     const close = vi.fn(() => Promise.resolve());
     const source: PdfPageSource = { close, page: () => Promise.resolve(Buffer.from('png')), pageCount: 1 };

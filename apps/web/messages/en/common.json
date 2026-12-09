@@ -2939,6 +2939,7 @@
   "import-review-reconcile-matched": "The opening balance and the transactions read add up to the closing balance.",
   "import-review-reconcile-mismatch": "The balances don't add up: a transaction may be missing or misread. Check the rows against your statement before you import them.",
   "import-review-reconcile-acknowledge": "I've checked the rows and want to import them anyway",
+  "import-review-reconcile-mixed-currencies": "The statement uses more than one currency, so the transactions could not be checked against the balances. Check the amounts against your statement.",
   "import-review-reconcile-unavailable": "The statement doesn't show both an opening and a closing balance, so the transactions read could not be checked against them. Check the rows against your statement.",
   "import-review-pdf-currency-differs": "Some transactions are in {currency}, not in the account's currency.",
   "import-review-pdf-failed-too_large": "This statement is larger than this server accepts.",
