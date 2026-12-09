@@ -101,7 +101,7 @@ A [Railway](https://railway.com) pode correr a imagem tudo-em-um publicada como 
 
 Esta configuração precisa de um plano pago que permita serviços sempre ativos e cerca de 2 GB de memória. O [plano Free](https://docs.railway.com/pricing/free-plan) da Railway exige a suspensão quando o serviço está inativo e limita cada serviço a 0,5 GB de RAM, por isso não serve para estas definições.
 
-1. Adiciona um serviço a partir de `ghcr.io/wondermoney/wondermoney-aio:1.27.0`.
+1. Adiciona um serviço a partir de `ghcr.io/wondermoney/wondermoney-aio:1.27.1`.
 2. Liga um volume persistente em `/config` **antes do primeiro deploy**. A base de dados, os ficheiros carregados e os segredos gerados ficam todos aí.
 3. Gera um domínio HTTPS público com a porta de destino `3000`. Adiciona estas variáveis ao serviço:
 

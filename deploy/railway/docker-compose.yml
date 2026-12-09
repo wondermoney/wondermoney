@@ -3,7 +3,7 @@
 # Railway's editor must set APP_URL=https://${{RAILWAY_PUBLIC_DOMAIN}} and enable HTTP networking.
 services:
   wondermoney:
-    image: ghcr.io/wondermoney/wondermoney-aio:1.27.0
+    image: ghcr.io/wondermoney/wondermoney-aio:1.27.1
     restart: unless-stopped
     stop_grace_period: 30s
     ports:

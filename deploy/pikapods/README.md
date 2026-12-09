@@ -16,7 +16,7 @@ submission; it does not mean a submission has been sent or accepted.
 | Website | https://wonder.money |
 | Source | https://github.com/wondermoney/wondermoney |
 | License | AGPL-3.0; free, open source and self-hostable |
-| Official image | `ghcr.io/wondermoney/wondermoney-aio:1.27.0` (amd64 and arm64) |
+| Official image | `ghcr.io/wondermoney/wondermoney-aio:1.27.1` (amd64 and arm64) |
 | HTTP port | `3000`; one hostname serves web, API, authentication and uploads |
 | Persistent mount | `/config`: Postgres data, file storage and generated secrets |
 | Required environment | `APP_URL`, the instance's exact external HTTPS address |
