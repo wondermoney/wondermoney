@@ -1,6 +1,8 @@
+import type { Big } from 'big.js';
 import { addQuarters, differenceInCalendarQuarters, isAfter, isBefore, isSameMonth } from 'date-fns';
 
 import logger from '@utils/logger';
+import { big } from '@utils/money';
 
 /**
  * Certificados de Aforro accrual engine.
@@ -51,6 +53,10 @@ export const CERTIFICADO_AFORRO_SERIES_CONSTANTS: Record<string, CertificateSeri
 
 /** 28% flat PT capital-income withholding -- VERIFY against current IRS code before launch. */
 export const IRS_WITHHOLDING_RATE_BPS = 2800;
+
+/** IGCP publishes the redemption value of one EUR unit to five decimal places. */
+const UNIT_QUOTE_SCALE = 5;
+const AFTER_WITHHOLDING = big(10_000 - IRS_WITHHOLDING_RATE_BPS).div(10_000);
 
 /** One `certificado_aforro_premium_schedule` row, as loaded from the DB. */
 export interface PremiumScheduleRow {
@@ -262,7 +268,8 @@ function resolveCurrentQuarter(
  * `min(asOfDate, maturityDate)`. Only *whole* elapsed quarters are credited — a lot valued on
  * its subscription date, or part-way through a quarter, has accrued nothing yet.
  *
- * Pure: no DB, no clock, no rounding. Callers round to currency precision at the edge.
+ * This engine rounds the unit quote at each capitalization. Callers round the lot value to
+ * the portfolio currency's precision for display.
  */
 export function computeCertificateLotValue(input: ComputeCertificateLotValueInput): ComputeCertificateLotValueResult {
   const { asOfDate, maturityDate, premiumBrackets, principal, rateCapBps, rateFloorBps, ratePeriods, subscriptionDate, taxExempt } = input;
@@ -274,9 +281,9 @@ export function computeCertificateLotValue(input: ComputeCertificateLotValueInpu
   // bounds the number of due quarters. The guard checks each actual due date.
   const maxQuarters = Math.max(0, differenceInCalendarQuarters(effectiveEndDate, subscriptionDate));
 
-  let balance = principal;
-  let grossInterestTotal = 0;
-  let netInterestTotal = 0;
+  const units = big(principal); // Each of the accruing series has a nominal value of EUR 1.
+  let unitQuote = big(1);
+  let grossInterestTotal = big(0);
   const quarters: QuarterResult[] = [];
 
   for (let quarterIndex = 0; quarterIndex < maxQuarters; quarterIndex++) {
@@ -298,20 +305,37 @@ export function computeCertificateLotValue(input: ComputeCertificateLotValueInpu
 
     const rateBps = baseRateBps + findPremiumBps(premiumBrackets, yearsHeld);
 
-    const grossInterest = (balance * rateBps) / 10_000 / 4;
-    const netInterest = taxExempt ? grossInterest : grossInterest * (1 - IRS_WITHHOLDING_RATE_BPS / 10_000);
-    balance += netInterest;
-    grossInterestTotal += grossInterest;
-    netInterestTotal += netInterest;
+    const { grossQuote, nextQuote } = capitalizeCertificateQuarter(unitQuote, rateBps, taxExempt);
+    const grossInterest = grossQuote.minus(unitQuote).times(units);
+    const netInterest = nextQuote.minus(unitQuote).times(units);
+    unitQuote = nextQuote;
+    grossInterestTotal = grossInterestTotal.plus(grossInterest);
 
-    quarters.push({ balance, grossInterest, netInterest, quarterEnd, rateBps });
+    quarters.push({
+      balance: unitQuote.times(units).toNumber(),
+      grossInterest: grossInterest.toNumber(),
+      netInterest: netInterest.toNumber(),
+      quarterEnd,
+      rateBps,
+    });
   }
 
+  const accruedValue = unitQuote.times(units);
   return {
-    accruedValue: balance,
+    accruedValue: accruedValue.toNumber(),
     currentQuarter: resolveCurrentQuarter(input, quarters.length, sortedRatePeriods, warn),
-    grossInterest: grossInterestTotal,
-    netInterest: netInterestTotal,
+    grossInterest: grossInterestTotal.toNumber(),
+    netInterest: accruedValue.minus(units).toNumber(),
     quarters,
   };
+}
+
+/** Each credit is the change in the unit quote. Only the net quote compounds. */
+function capitalizeCertificateQuarter(openingQuote: Big, rateBps: number, taxExempt: boolean) {
+  const interest = openingQuote.times(rateBps).div(40_000);
+  const grossQuote = openingQuote.plus(interest).round(UNIT_QUOTE_SCALE);
+  const nextQuote = taxExempt
+    ? grossQuote
+    : openingQuote.plus(interest.times(AFTER_WITHHOLDING)).round(UNIT_QUOTE_SCALE);
+  return { grossQuote, nextQuote };
 }

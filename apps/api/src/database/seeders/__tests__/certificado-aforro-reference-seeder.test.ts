@@ -14,7 +14,6 @@ import { Currency } from '@entity/Currency';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetType } from '@entity/FinancialAssetType';
 import { enrichSavingsCertificateHoldings, SAVINGS_CERTIFICATE_TYPE_NAME } from '@service/portfolio/certificado-aforro-holdings.service';
-import { roundCurrency } from '@service/portfolio/portfolio-currency.utils';
 import type { HoldingBatch } from '@service/portfolio/portfolio-holdings.utils';
 
 import { ensureCertificadoAforroReferenceData } from '../CertificadoAforroReferenceSeeder';
@@ -181,9 +180,8 @@ describe('certificado de aforro reference data', () => {
       // Quarters start in August and November 2016 and February and May 2017; IGCP announced
       // Série D's new-subscription rate for those months as 0,704%, 0,688%, 0,672% and 0,669%.
       // Year 1 earns no loyalty premium.
-      const quarterlyBps = [70, 69, 67, 67];
-      const expected = quarterlyBps.reduce((balance, bps) => balance * (1 + (bps / 10_000 / 4) * 0.72), 10_000);
-      expect(holding?.currentValue).toBe(roundCurrency(expected));
+      // With the seeded whole-bps rates, the capitalized unit quote is €1.00492.
+      expect(holding?.currentValue).toBe(10_049.20);
       expect(holding?.certificadoAforroDetail?.lots).toHaveLength(1);
     });
 
@@ -196,9 +194,8 @@ describe('certificado de aforro reference data', () => {
       // Quarters start in March, June, September and December 2015 and March 2016, when IGCP's base
       // rate was 1,047%, 0,989%, 0,971%, 0,907% and 0,809%. The fifth quarter is in holding year 2,
       // which adds the 0.5pp premium. A month off either way changes every one of these rates.
-      const quarterlyBps = [105, 99, 97, 91, 81 + 50];
-      const expected = quarterlyBps.reduce((balance, bps) => balance * (1 + (bps / 10_000 / 4) * 0.72), 10_000);
-      expect(holding?.currentValue).toBe(roundCurrency(expected));
+      // With the seeded whole-bps rates, the capitalized unit quote is €1.00945.
+      expect(holding?.currentValue).toBe(10_094.50);
     });
 
     it('values a lot bought before 2026-08 through to the present, on the year 6-10 premium', async () => {

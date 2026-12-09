@@ -107,6 +107,24 @@ describe('enrichSavingsCertificateHoldings', () => {
     expect(holding.certificadoAforroDetail!.lots.map((l) => l.taxExempt)).toEqual([true, false]);
   });
 
+  it('reports the published Series F valuation for a June 2023 subscription', async () => {
+    Object.assign(DI.em, {
+      getKysely: makeDatabaseMock({
+        premiumRows: [{ cohort_start_date: null, financial_asset_key: 100, premium_bps: 25, year_from: 2, year_to: 5 }],
+        rateRows: [{ base_rate_bps: 250, effective_month: '2023-06-01', financial_asset_key: 100 }],
+      }),
+    });
+    const batch = makeBatch({ remaining_batch: 10_000, transaction_date: new Date(2023, 5, 12) });
+
+    const [holding] = await enrichSavingsCertificateHoldings([batch], 'EUR', new Date(2024, 11, 31));
+
+    // IGCP's December 2024 Series F table values a June 2023 unit at 1.02822 EUR.
+    expect(holding).toMatchObject({
+      certificadoAforroDetail: { lots: [expect.objectContaining({ accruedValue: 10282.2 })] },
+      currentValue: 10282.2,
+    });
+  });
+
   it('skips a lot with no matching series constants, warns, and does not throw', async () => {
     Object.assign(DI.em, { getKysely: makeDatabaseMock({ premiumRows: standardPremiumRows, rateRows: wideRateRows }) });
 
@@ -456,9 +474,9 @@ describe('enrichSavingsCertificateHoldings', () => {
     expect(result).toHaveLength(1);
     const holding = result[0]!;
 
-    // Principal (1000 EUR) is tax-exempt: one quarter at (250+25)bps/4 = 0.6875% -> accrued
-    // 1006.875 EUR gross-equals-net (tax exempt), converted at 1.1 = 1107.5625, rounded to 1107.56.
-    const expectedAccruedUsd = 1107.56;
+    // A tax-exempt quarter at (250 + 25) bps gives a unit quote of 1.00688.
+    // The 1,000 units are worth EUR 1006.88, or USD 1107.57 at 1.1 after display rounding.
+    const expectedAccruedUsd = 1107.57;
     const expectedPrincipalUsd = 1100; // 1000 * 1.1, already a round number
 
     // Aggregate holding-level fields (already covered by roundCurrency before this fix).
