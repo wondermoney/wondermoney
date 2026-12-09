@@ -33,6 +33,7 @@ export function OfflineAccountCreateRoute() {
   }
 
   return <OfflineAccountCreateScreen
+    quickAdd={created.snapshot()?.length === 0}
     currencies={options.currencies.data?.currencies ?? []}
     institutions={options.institutions.data?.accountFinancialInstitutions ?? []}
     pending={create.isPending}

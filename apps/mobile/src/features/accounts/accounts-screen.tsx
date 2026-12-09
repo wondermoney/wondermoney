@@ -37,6 +37,7 @@ import type { CashflowRow, CategoryRow } from '@/features/account-insights/insig
 import { MetricsStats, type MetricsSectionState } from '@/features/account-insights/metrics-stats'
 import type { TransactionViewModel } from '@/features/transactions/transactions-view-model'
 
+import { NoAccountOptionList } from './no-account-options'
 import { canWriteAccount } from './account-access'
 import { aggregateFreshness } from './account-freshness'
 import { FirstTransactionsActions } from './first-transactions-actions'
@@ -307,6 +308,10 @@ export function AccountsScreen({
             <View style={styles.page}>
               {header}
               {stale}
+              {!members.readOnly ? <NoAccountOptionList options={[
+                { key: 'manual', icon: 'pencil', label: t('home.noAccounts.manual'), hint: t('home.noAccounts.manualHint'), onPress: onCreateAccount },
+                ...(onImportTransactions ? [{ key: 'import', icon: 'file-text' as const, label: t('home.noAccounts.import'), hint: t('home.noAccounts.importHint'), onPress: onImportTransactions }] : []),
+              ]} /> : null}
               <EmptyState preview={<AccountPreview locale={locale} />} title={t('accounts.empty')} />
             </View>
           </ScrollView>

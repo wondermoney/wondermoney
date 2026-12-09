@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { ComboBox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Spinner } from "@/components/ui/Spinner";
 import { useRouter } from "@/i18n/navigation";
 import { writableAccounts } from "@/lib/account/account-access";
@@ -31,6 +32,7 @@ import useAccounts, {
   type GetAccountsResponse,
 } from "@/lib/api/account/useAccounts";
 import useCreateOfflineAccount from "@/lib/api/account/useCreateOfflineAccount";
+import useCurrencies from "@/lib/api/account/useCurrencies";
 import useBankList from "@/lib/api/banking/useBankList";
 import useCreateRequisition from "@/lib/api/banking/useCreateRequisition";
 import { useFeature } from "@/lib/api/instance/useInstance";
@@ -44,7 +46,10 @@ import {
 import { getCountryCodeClient } from "@/lib/utils/countries";
 import { SUPPORTED_BANK_COUNTRY_CODES } from "@/lib/utils/countries/bank-countries";
 import { countryFlags } from "@/lib/utils/countries/country-flag";
-import { useAmountPlaceholder } from "@/lib/utils/currency-field";
+import {
+  buildCurrencyOptions,
+  useAmountPlaceholder,
+} from "@/lib/utils/currency-field";
 import { parseLocaleNumber } from "@/lib/utils/number";
 
 import FirstRunIconTile from "./FirstRunIconTile";
@@ -73,6 +78,8 @@ export default function FirstRunAccountStep() {
   const [bankId, setBankId] = useState<string | null>(null);
   const [simplefinOpen, setSimplefinOpen] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const importAvailable = useStatementImportAvailable();
+  const [importOpen, setImportOpen] = useState(false);
   const [country, setCountry] = useState<string>(
     () => getCountryCodeClient() || "PT",
   );
@@ -217,29 +224,30 @@ export default function FirstRunAccountStep() {
               </div>
             ) : null}
 
-            {/* Parallel path, same visual weight as bank connect: a user who doesn't
-                want to link a bank should see this before scrolling the bank list. */}
-            <div className="border-border bg-card flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-foreground text-sm font-medium">
-                  {t("connect.manualTitle")}
-                </p>
-                <p className="text-muted-foreground text-[13px] leading-5">
-                  {t("connect.manualBody")}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-11 shrink-0"
-                onClick={() => {
-                  setManualFrom("list");
-                  setMode("manual");
-                }}
-              >
-                {t("account.manualCta")}
-              </Button>
-            </div>
+            <NoAccountOptionList
+              options={[
+                {
+                  key: "manual",
+                  icon: Pencil,
+                  label: t("account.manualCta"),
+                  onSelect: () => {
+                    setManualFrom("list");
+                    setMode("manual");
+                  },
+                },
+                ...(importAvailable
+                  ? [
+                      {
+                        key: "import",
+                        icon: FileText,
+                        label: t("noBank.import"),
+                        hint: t("noBank.importHint"),
+                        onSelect: () => setImportOpen(true),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
 
             {enableBankingAvailable || simplefinAvailable ? (
               <div className="flex items-center gap-3">
@@ -351,6 +359,25 @@ export default function FirstRunAccountStep() {
         }
         preview={null}
       />
+      {importAvailable ? (
+        <StatementImportFlow
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          onImported={() => {
+            setImportOpen(false);
+            if (user?.id)
+              patchFirstRunState(
+                {
+                  accountStep: "manual_added",
+                  currentStep: "sync_value",
+                  manualAccountKey: undefined,
+                },
+                user.id,
+              );
+            router.push(getFirstRunStepRoute("sync_value"));
+          }}
+        />
+      ) : null}
       <SimplefinConnectDialog
         open={simplefinOpen}
         onOpenChange={setSimplefinOpen}
@@ -362,6 +389,11 @@ export default function FirstRunAccountStep() {
         open={wizardOpen}
         onOpenChange={setWizardOpen}
         onChooseBank={() => {}}
+        onChooseManual={() => {
+          setWizardOpen(false);
+          setManualFrom("list");
+          setMode("manual");
+        }}
       />
     </>
   );
@@ -447,8 +479,10 @@ function ManualPanel({
   // Observed here, so the create's refresh refetches the list the new account is read from.
   useAccounts();
   const createOffline = useCreateOfflineAccount();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(() => tCommon("my-account"));
   const [balance, setBalance] = useState("");
+  const [currencyId, setCurrencyId] = useState("151");
+  const { data: currenciesData } = useCurrencies();
   const [balanceInvalid, setBalanceInvalid] = useState(false);
   const amountPlaceholder = useAmountPlaceholder();
 
@@ -458,7 +492,7 @@ function ManualPanel({
     const currentBalance = balance.trim()
       ? parseLocaleNumber(balance, locale)
       : 0;
-    if (currentBalance === null) {
+    if (currentBalance === null || Math.abs(currentBalance) > 999999999999) {
       setBalanceInvalid(true);
       return;
     }
@@ -468,11 +502,11 @@ function ManualPanel({
     const accountsBefore = accountsOf();
     createOffline.mutate(
       {
-        name: name || tCommon("my-account"),
+        name: name.trim() || tCommon("my-account"),
         currentBalance,
         // 151 is the app-default currency key (matches AccountCreateOfflineModal's default);
         // currencyId is a numeric currency key, not an ISO code.
-        currencyId: "151",
+        currencyId,
       },
       {
         onSuccess: () => {
@@ -507,6 +541,7 @@ function ManualPanel({
           <Input
             id="fr-manual-account-name"
             value={name}
+            maxLength={100}
             onChange={(e) => setName(e.target.value)}
             placeholder={tCommon("account-name")}
           />
@@ -515,7 +550,15 @@ function ManualPanel({
           <Label htmlFor="fr-manual-account-balance">
             {t("connect.manualBalanceLabel")}
           </Label>
-          <Input
+          <MoneyInput
+            currencyPicker={{
+              value: currencyId,
+              onChange: setCurrencyId,
+              label: tCommon("currency"),
+              options: buildCurrencyOptions(currenciesData?.currencies) ?? [
+                { value: "151", label: "EUR", shortLabel: "EUR" },
+              ],
+            }}
             id="fr-manual-account-balance"
             value={balance}
             onChange={(e) => {
@@ -526,9 +569,17 @@ function ManualPanel({
             placeholder={amountPlaceholder}
             aria-invalid={balanceInvalid}
             aria-describedby={
-              balanceInvalid ? "fr-manual-account-balance-error" : undefined
+              balanceInvalid
+                ? "fr-manual-account-balance-hint fr-manual-account-balance-error"
+                : "fr-manual-account-balance-hint"
             }
           />
+          <p
+            id="fr-manual-account-balance-hint"
+            className="text-muted-foreground text-xs"
+          >
+            {tCommon("opening-balance-optional-hint")}
+          </p>
           {balanceInvalid && (
             <p
               id="fr-manual-account-balance-error"

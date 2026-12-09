@@ -1630,6 +1630,7 @@
   "budget-advanced-category-editing-description": "Revê primeiro as categorias sugeridas. Abre isto apenas se precisares de adicionar uma categoria personalizada agora.",
   "budget-show-advanced-category-options": "Mostrar opções avançadas",
   "budget-hide-advanced-category-options": "Ocultar opções avançadas",
+  "opening-balance-optional-hint": "Opcional. Deixa em branco para começar a zero. Usa um saldo negativo para dívidas.",
   "my-account": "A minha conta",
   "search-financial-institution": "Seleciona ou procura a tua instituição financeira",
   "account-type": "Tipo de conta",

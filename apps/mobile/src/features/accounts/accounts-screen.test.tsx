@@ -296,3 +296,27 @@ describe('AccountsScreen with values this build does not know', () => {
     expect(view.getByText('Imported account')).toBeOnTheScreen()
   })
 })
+
+  it('offers manual add and statement import directly on the empty account screen', async () => {
+    const onImportTransactions = jest.fn()
+    const { view, createAccount } = await renderScreen({ status: 'loaded', data: { accounts: [] } }, { onImportTransactions })
+    await fireEvent.press(view.getByTestId('no-account-option-manual'))
+    expect(createAccount).toHaveBeenCalledTimes(1)
+    await fireEvent.press(view.getByTestId('no-account-option-import'))
+    expect(onImportTransactions).toHaveBeenCalledTimes(1)
+  })
+
+  it('hides empty-account import when unavailable and the choices for read-only households', async () => {
+    const hiddenImport = await renderScreen({ status: 'loaded', data: { accounts: [] } })
+    expect(hiddenImport.view.queryByTestId('no-account-option-import')).toBeNull()
+    expect(hiddenImport.view.getByTestId('no-account-option-manual')).toBeOnTheScreen()
+    hiddenImport.view.unmount()
+    const readOnly = await renderScreen({ status: 'loaded', data: { accounts: [] } }, { members: { readOnly: true, members: [], multiMember: false, viewerAppuserKey: 1, viewerRole: 'viewer' } })
+    expect(readOnly.view.queryByTestId('no-account-option-manual')).toBeNull()
+  })
+
+  it('does not add first-account choices for people with existing accounts', async () => {
+    const { view } = await renderScreen({ status: 'loaded', data: complete })
+    expect(view.queryByTestId('no-account-option-manual')).toBeNull()
+    expect(view.queryByTestId('no-account-option-import')).toBeNull()
+  })

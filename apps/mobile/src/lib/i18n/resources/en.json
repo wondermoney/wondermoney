@@ -533,7 +533,7 @@
       "import": "Import a statement",
       "importHint": "A file exported from your bank",
       "manual": "Add an account by hand",
-      "manualHint": "A name and a balance"
+      "manualHint": "A name and an optional balance"
     }
   },
   "netWorthHistory": {
@@ -617,6 +617,9 @@
     "institutionUnnamed": "Institution name unavailable",
     "none": "None",
     "balance": "Opening/current balance",
+    "defaultName": "My account",
+    "openingBalanceHelper": "Optional. Leave blank to start at zero. Use a negative balance for debt.",
+    "openingBalanceError": "Enter a balance within the supported limit.",
     "balanceHelper": "Enter a positive current balance. This sets the manual account balance; it does not create a real transaction or move money.",
     "review": "Review account",
     "reviewTitle": "Review account details",
@@ -4281,7 +4284,7 @@
         "import": "Import a statement",
         "importHint": "A file exported from your bank",
         "manual": "Add an account by hand",
-        "manualHint": "A name and a balance",
+        "manualHint": "A name and an optional balance",
         "skip": "Skip for now"
       }
     },

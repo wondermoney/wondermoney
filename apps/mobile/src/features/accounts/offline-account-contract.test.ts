@@ -8,6 +8,7 @@ import {
   OFFLINE_ACCOUNT_BALANCE_MAX,
   offlineAccountPayloadSchema,
   parsePositiveDecimal,
+  parseOpeningBalance,
 } from './offline-account-contract'
 
 describe('manual account contracts', () => {
@@ -35,13 +36,11 @@ describe('manual account contracts', () => {
     expect(accountFinancialInstitutionsResponseSchema.safeParse({ accountFinancialInstitutions: [{ accountFinancialInstitutionKey: 1, logoUrl: 'not-a-url' }] }).success).toBe(false)
   })
 
-  it('trims names and permits only a positive bounded balance and positive selected ids', () => {
+  it('trims names and permits a signed bounded balance and positive selected ids', () => {
     expect(offlineAccountPayloadSchema.parse({ name: '  Cash  ', currentBalance: 1.25, currencyId: 151, financialInstitutionId: 8 })).toEqual({ name: 'Cash', currentBalance: 1.25, currencyId: 151, financialInstitutionId: 8 })
     for (const value of [
       { name: '', currentBalance: 1, currencyId: 151 },
       { name: 'x'.repeat(101), currentBalance: 1, currencyId: 151 },
-      { name: 'Cash', currentBalance: 0, currencyId: 151 },
-      { name: 'Cash', currentBalance: -1, currencyId: 151 },
       { name: 'Cash', currentBalance: OFFLINE_ACCOUNT_BALANCE_MAX + 1, currencyId: 151 },
       { name: 'Cash', currentBalance: 1, currencyId: 0 },
       { name: 'Cash', currentBalance: 1, currencyId: 151, financialInstitutionId: 0 },
@@ -69,3 +68,14 @@ describe('manual account contracts', () => {
     expect(invalidOfflineAccountFields('Cash', '12,3,4', 151, [{ currencyKey: 151 } as never], 'pt-PT').has('balance')).toBe(true)
   })
 })
+
+  it('allows a blank, zero or debt opening balance only through quick-add validation', () => {
+    const currencies = [{ currencyKey: 151, code: 'EUR', description: 'Euro' }]
+    for (const input of ['', '0', '-5']) {
+      expect(invalidOfflineAccountFields('My account', input, 151, currencies, 'en', true).size).toBe(0)
+      expect(invalidOfflineAccountFields('My account', input, 151, currencies, 'en').has('balance')).toBe(true)
+      expect(offlineAccountPayloadSchema.safeParse({ name: 'My account', currentBalance: parseOpeningBalance(input, 'en'), currencyId: 151 }).success).toBe(true)
+    }
+    expect(parseOpeningBalance('-1.234,56', 'pt-PT')).toBe(-1234.56)
+    for (const input of ['1.2.3', '1000000000000', '-1000000000000']) expect(parseOpeningBalance(input, 'en')).toBeNull()
+  })

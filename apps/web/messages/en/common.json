@@ -1530,6 +1530,7 @@
   "budget-advanced-category-editing-description": "Review the suggested categories first. Open this only if you need to add a custom category now.",
   "budget-show-advanced-category-options": "Show advanced options",
   "budget-hide-advanced-category-options": "Hide advanced options",
+  "opening-balance-optional-hint": "Optional. Leave blank to start at zero. Use a negative balance for debt.",
   "my-account": "My account",
   "search-financial-institution": "Select or search for your financial institution",
   "account-type": "Account type",

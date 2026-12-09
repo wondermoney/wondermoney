@@ -63,11 +63,11 @@ jest.mock('./use-has-writable-account', () => ({
 }))
 
 let capturedOnCreateAccount: ((from: 'account' | 'no-bank') => void) | undefined
-let capturedOnImportStatement: (() => void | Promise<void>) | undefined
+let capturedOnImportStatement: ((from?: 'account' | 'no-bank') => void | Promise<void>) | undefined
 let capturedOnConnectBank: (() => void | Promise<void>) | undefined
 let capturedScreen: { resumeAt?: string; importAvailable?: boolean } = {}
 jest.mock('./onboarding-screen', () => ({
-  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean }) => {
+  OnboardingScreen: (props: { onCreateAccount: (from: 'account' | 'no-bank') => void; onImportStatement: (from?: 'account' | 'no-bank') => void | Promise<void>; onConnectBank: () => void | Promise<void>; resumeAt?: string; importAvailable?: boolean }) => {
     capturedOnCreateAccount = props.onCreateAccount
     capturedOnImportStatement = props.onImportStatement
     capturedOnConnectBank = props.onConnectBank
@@ -187,6 +187,13 @@ describe('OnboardingRoute — create-account navigation', () => {
     await capturedOnImportStatement?.()
 
     expect(mockPush).toHaveBeenCalledWith('/onboarding/create-account?version=7&then=import&from=no-bank')
+    expect(mockCompleteOnboarding).not.toHaveBeenCalled()
+  })
+
+  it('returns an initial statement import to the account choice if account creation is cancelled', async () => {
+    await render(<OnboardingRoute />)
+    await capturedOnImportStatement?.('account')
+    expect(mockPush).toHaveBeenCalledWith('/onboarding/create-account?version=7&then=import&from=account')
     expect(mockCompleteOnboarding).not.toHaveBeenCalled()
   })
 

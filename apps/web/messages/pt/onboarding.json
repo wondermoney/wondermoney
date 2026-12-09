@@ -69,7 +69,7 @@
         "retry": "Tentar novamente",
         "connectErrorBanner": "A ligação não foi concluída. Tenta novamente ou escolhe outro banco.",
         "manualTitle": "Adicionar uma conta manualmente",
-        "manualBody": "Sem ligação necessária. Introduz um saldo para começar. Podes ligá-la para atualizações automáticas mais tarde.",
+        "manualBody": "Sem ligação ao banco. Começa com um saldo inicial opcional. Podes ligar a conta mais tarde para atualizações automáticas.",
         "manualNameLabel": "Nome da conta",
         "manualBalanceLabel": "Saldo atual",
         "manualSubmit": "Adicionar conta",
@@ -317,7 +317,7 @@
         "import": "Importar um extrato",
         "importHint": "Um ficheiro exportado do teu banco",
         "manual": "Adicionar uma conta à mão",
-        "manualHint": "Um nome e um saldo",
+        "manualHint": "Um nome e um saldo opcional",
         "skip": "Saltar por agora",
         "connectInstead": "Ligar um banco em vez disso"
       }
