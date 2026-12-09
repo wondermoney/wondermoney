@@ -19,19 +19,9 @@ export function calculateLoanProgress(input: {
 }
 
 export function calculateNextPaymentDate(referenceDate: Date, paymentDayOfMonth: number): Date {
-  const year = referenceDate.getUTCFullYear();
-  const month = referenceDate.getUTCMonth();
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const targetDay = Math.min(paymentDayOfMonth, lastDay);
-  const sameMonthDate = new Date(Date.UTC(year, month, targetDay));
-
-  if (sameMonthDate < referenceDate) {
-    const nextMonthLastDay = new Date(Date.UTC(year, month + 2, 0)).getUTCDate();
-    const nextMonthDay = Math.min(paymentDayOfMonth, nextMonthLastDay);
-    return new Date(Date.UTC(year, month + 1, nextMonthDay));
-  }
-
-  return sameMonthDate;
+  const today = Date.UTC(referenceDate.getUTCFullYear(), referenceDate.getUTCMonth(), referenceDate.getUTCDate());
+  const due = addMonthsClamped(referenceDate, 0, paymentDayOfMonth);
+  return due.getTime() < today ? addMonthsClamped(referenceDate, 1, paymentDayOfMonth) : due;
 }
 
 export function calculateOutstandingPrincipal(input: {
