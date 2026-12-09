@@ -9,9 +9,9 @@ import { HOUSEHOLD_BUDGETS_FIRST } from '@service/budget/budget-visibility';
 import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
-import { addMoney } from '@utils/money';
+import { addMoney, subtractMoney } from '@utils/money';
 
-import { round2, toCsv } from './csv';
+import { reportPercentage, round2, toCsv } from './csv';
 import { isMoneyOut, loadLoanRepaymentLinks, loadReportCurrencyAmounts, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
 import { buildTransactionWhere, lineMatchesCategoryKeys, type ReportServiceInput } from './report-filters';
 import { resolveReportTimeZone } from './report-months';
@@ -59,7 +59,7 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
     if (!coveredMonths.has(monthKey(template.year, template.month))) continue;
     budgetedByCategory.set(
       template.categoryKey.categoryKey,
-      (budgetedByCategory.get(template.categoryKey.categoryKey) ?? 0) + (template.amountBudgeted ?? 0),
+      addMoney(budgetedByCategory.get(template.categoryKey.categoryKey), template.amountBudgeted),
     );
     categoryInfo.set(template.categoryKey.categoryKey, {
       color: template.categoryKey.bgColor,
@@ -112,8 +112,8 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
         categoryKey: String(categoryKey),
         color: info?.color ?? '#000000',
         name: info?.name ?? 'Uncategorized',
-        percentUsed: budgetedRounded > 0 ? round2((actual / budgetedRounded) * 100) : 0,
-        variance: round2(budgetedRounded - actual),
+        percentUsed: budgetedRounded > 0 ? reportPercentage(actual, budgetedRounded) : 0,
+        variance: subtractMoney(budgetedRounded, actual),
       };
     })
     .sort((a, b) => b.budgeted - a.budgeted);

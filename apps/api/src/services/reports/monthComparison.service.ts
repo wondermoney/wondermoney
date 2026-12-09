@@ -1,5 +1,7 @@
+import { subtractMoney } from '@utils/money';
+
 import { type CashflowRow, getCashflowReport } from './cashflow.service';
-import { round2, toCsv } from './csv';
+import { reportPercentage, toCsv } from './csv';
 import type { ReportCompleteness, ReportResult } from './report-currency';
 import type { ReportServiceInput } from './report-filters';
 import { monthRange, resolveReportTimeZone } from './report-months';
@@ -150,7 +152,7 @@ function compareCategories(baseRows: SpendingByCategoryRow[], compareRows: Spend
     const compareRow = compareByKey.get(categoryKey);
     const base = baseRow?.totalAmount ?? 0;
     const compare = compareRow?.totalAmount ?? 0;
-    const delta = round2(base - compare);
+    const delta = subtractMoney(base, compare);
     rows.push({
       base,
       categoryKey,
@@ -158,7 +160,7 @@ function compareCategories(baseRows: SpendingByCategoryRow[], compareRows: Spend
       compare,
       delta,
       // A percentage of nothing is not a measurement: a category new this month has no baseline.
-      deltaPct: compare === 0 ? null : round2((delta / compare) * 100),
+      deltaPct: compare === 0 ? null : reportPercentage(delta, compare),
       name: baseRow?.name ?? compareRow?.name ?? '',
     });
   }
