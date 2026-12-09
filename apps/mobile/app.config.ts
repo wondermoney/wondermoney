@@ -119,7 +119,7 @@ const APP_ATTEST_ENVIRONMENT = process.env.WONDERMONEY_APP_ATTEST_ENVIRONMENT ==
 const config: ExpoConfig = {
   name: 'WonderMoney',
   slug: 'wondermoney',
-  version: '1.0.16',
+  version: '1.0.17',
   ...(EAS_PROJECT_ID ? {
     runtimeVersion: { policy: 'fingerprint' },
     updates: {
