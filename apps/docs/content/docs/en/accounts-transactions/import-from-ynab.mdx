@@ -27,7 +27,7 @@ In the mobile app, a YNAB export stops before importing anything, because its ca
 
 ## How YNAB rows import
 
-- **Amounts.** Each row's amount is its inflow minus its outflow, so money out is negative and money in positive. The currency symbol and the thousands separator are read in the budget's own number format (`$1,234.56`, `1.234,56 €`, `CHF 1'234.50`).
+- **Amounts.** Each row's amount is its inflow minus its outflow, so money out is negative and money in positive. The currency symbol and the thousands separator are read in the budget's own number format (`$1,234.56`, `1.234,56 €`, `CHF 1'234.50`). Use the same decimal separator throughout the file. If WonderMoney reports mixed number formats, export the register again with a single number format.
 - **Dates.** YNAB writes dates in the budget's date format. WonderMoney reads every date in the file to tell day first from month first, and when the file cannot say (every day and month is 12 or less) it asks you to choose before importing.
 - **Transfers.** A row whose payee is `Transfer : <Account>` is one side of a transfer. Both sides import as transfers, and when both accounts are imported the two rows are linked as one transfer, which reports leave out of income and spending.
 - **Ready to Assign.** Inflows to Ready to Assign (To be Budgeted in older budgets, Income in YNAB 4) import as income with no category.
