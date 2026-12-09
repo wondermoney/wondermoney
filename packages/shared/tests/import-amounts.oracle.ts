@@ -63,9 +63,8 @@
  * declared marks and the driver observes the rejection code or the complete parsed amounts.
  *
  * Limits. Conflicting conventions and malformed comma or dot grouping are covered for Actual and
- * YNAB. CAMT.053 entries carry no transaction details here,
- * so the rule that details add up to their entry is not judged. The generic CSV importer, Actual's splits and
- * every other field of a row are outside this oracle.
+ * YNAB. CAMT.053 batch reconciliation is covered in camt-batch-amounts.oracle.ts. The generic
+ * CSV importer, Actual's splits and every other field of a row are outside this oracle.
  */
 
 import fc from 'fast-check';
