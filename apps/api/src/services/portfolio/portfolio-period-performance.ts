@@ -74,8 +74,8 @@ export interface SnapshotPoint {
 
 const isTrade = (flow: PeriodCashFlow) => flow.kind === 'BUY' || flow.kind === 'SELL';
 
-export function utcDay(value: Date | string): string {
-  return typeof value === 'string' ? value.slice(0, 10) : value.toISOString().slice(0, 10);
+export function utcDay(value: Date): string {
+  return value.toISOString().slice(0, 10);
 }
 
 /**
@@ -363,18 +363,22 @@ export function calculatePeriodMoneyWeightedReturn(start: SnapshotPoint, end: Sn
   const unknown = { annualized, value: null };
   if (start.value == null || end.value == null || days <= 0) return unknown;
 
-  const inSpan = flows.filter((flow) => utcDay(flow.date) > start.day && utcDay(flow.date) <= end.day);
-  if (inSpan.some((flow) => flow.amount == null)) return unknown;
-  const years = (day: string) => daysBetween(start.day, day) / XIRR_DAYS_PER_YEAR;
+  // Solve in the units of the reported rate. For short spans a loss can make
+  // the annual rate indistinguishable from -100% before it is converted back.
+  const daysPerPeriod = annualized ? XIRR_DAYS_PER_YEAR : days;
   const cashFlows = [
-    { amount: -start.value, years: 0 },
-    ...inSpan.map((flow) => ({ amount: flow.amount ?? 0, years: years(utcDay(flow.date)) })),
-    { amount: end.value, years: years(end.day) },
-  ].filter((flow) => flow.amount !== 0);
+    { amount: -start.value, periods: 0 },
+    { amount: end.value, periods: days / daysPerPeriod },
+  ];
+  for (const flow of flows) {
+    const day = utcDay(flow.date);
+    if (day <= start.day || day > end.day) continue;
+    if (flow.amount == null) return unknown;
+    cashFlows.push({ amount: flow.amount, periods: daysBetween(start.day, day) / daysPerPeriod });
+  }
 
   const rate = solveXirr(cashFlows);
-  if (rate == null) return unknown;
-  return { annualized, value: (annualized ? rate : Math.pow(1 + rate, days / XIRR_DAYS_PER_YEAR) - 1) * 100 };
+  return { annualized, value: rate == null ? null : rate * 100 };
 }
 
 /**

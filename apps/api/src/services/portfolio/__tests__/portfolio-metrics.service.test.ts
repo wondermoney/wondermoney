@@ -156,6 +156,21 @@ describe('portfolio metrics calculations', () => {
       // Every flow is a buy and nothing is left: no rate solves it.
       expect(calculateMoneyWeightedAnnualYield([buy(1000, 0), buy(500, 200)], 0, day(730))).toBeNull();
     });
+
+    it('has no annual yield when the cash flows at every date cancel', () => {
+      const flows = [
+        buy(1000, 0),
+        { amount: 1000, date: day(0), kind: 'SELL' as const },
+        buy(2000, 365),
+        { amount: 2000, date: day(365), kind: 'SELL' as const },
+      ];
+      expect(calculateMoneyWeightedAnnualYield(flows, 0, day(365))).toBeNull();
+    });
+
+    it('retains the gain when offsetting trades dwarf the portfolio value', () => {
+      const flows = [buy(1, 0), buy(1e12, 365), { amount: 1e12, date: day(365), kind: 'SELL' as const }];
+      expect(calculateMoneyWeightedAnnualYield(flows, 2, day(365))).toBeCloseTo(100, 8);
+    });
   });
 
   describe('calculateVolatility', () => {
