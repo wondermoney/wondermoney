@@ -704,15 +704,21 @@ function Outcome({
   }
   // A file that could not be read ends the session with a code; a commit whose rows failed does not.
   if (status === "failed" && session.errorCode) {
-    const pdfFailure =
-      PDF_FAILURES.find((code) => code === session.errorCode) ?? "unreadable";
+    let message: string;
+    if (session.errorCode === ACCOUNT_ACCESS_ERROR) {
+      message = t("import-review-access-lost");
+    } else if (session.errorCode === "mixed_number_formats") {
+      message = t("import-review-mixed-number-formats");
+    } else if (session.format === "pdf") {
+      const pdfFailure =
+        PDF_FAILURES.find((code) => code === session.errorCode) ?? "unreadable";
+      message = t(`import-review-pdf-failed-${pdfFailure}`);
+    } else {
+      message = t("import-review-read-failed");
+    }
     return (
       <p className="text-destructive-text text-sm" role="alert">
-        {session.errorCode === ACCOUNT_ACCESS_ERROR
-          ? t("import-review-access-lost")
-          : session.format === "pdf"
-            ? t(`import-review-pdf-failed-${pdfFailure}`)
-            : t("import-review-read-failed")}
+        {message}
       </p>
     );
   }

@@ -11,11 +11,21 @@
  * repeats is a thousands separator, and one that cannot group thousands (it is not exactly three
  * digits after one to three leading digits) is a decimal, as `@wondermoney/shared/decimal` reads
  * them. A separator before exactly three digits is a thousands separator unless the rest of the
- * file says it is the decimal. A minus sign or brackets make a cell negative. An amount keeps the
- * decimals it states, up to four (`lib/import/amount.ts`).
+ * file says it is the decimal. The file is refused if its unambiguous amounts disagree about
+ * the decimal mark. A minus sign or brackets make a cell negative. An amount keeps the decimals
+ * it states, up to four (`lib/import/amount.ts`).
  */
 
 import { fileDecimalSeparator, roundImportAmount } from './amount';
+
+export class MixedRegisterAmountFormatsError extends Error {
+  readonly code = 'mixed_number_formats';
+
+  constructor() {
+    super('The file uses conflicting number formats. Export it with one decimal separator and try again.');
+    this.name = 'MixedRegisterAmountFormatsError';
+  }
+}
 
 /** UTF-8 (without its byte-order mark); a file that is not valid UTF-8 (an older YNAB 4 on Windows) is read as Windows-1252. */
 export function decodeRegister(input: Uint8Array): string {
@@ -50,10 +60,17 @@ function numberPart(value: string): string {
 /**
  * The decimal separator the file's amounts use: the one its unambiguous amounts state (both
  * separators, a repeated one, or one that cannot group thousands), by the decimal module's
- * rules; when none states one, `.`, so a separator before three digits groups thousands.
+ * rules; when none states one, `.`. Conflicting marks make the file unreadable.
  */
 export function decimalSeparatorOf(cells: readonly string[]): DecimalSeparator {
-  return fileDecimalSeparator(cells.map(numberPart), '.');
+  let separator: DecimalSeparator | undefined;
+  for (const cell of cells) {
+    const stated = fileDecimalSeparator([numberPart(cell)], undefined);
+    if (stated === undefined) continue;
+    if (separator !== undefined && separator !== stated) throw new MixedRegisterAmountFormatsError();
+    separator = stated;
+  }
+  return separator ?? '.';
 }
 
 /** A cell as a number in the file's format; an empty cell is zero, one with no digits is unreadable. */

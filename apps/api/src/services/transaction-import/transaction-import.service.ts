@@ -635,7 +635,13 @@ export class TransactionImportService {
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
       session.status = SESSION_STATUS.FAILED;
-      session.errorCode = error instanceof StatementUnreadableError || error instanceof transactionImport.QifUnreadableError || error instanceof transactionImport.Camt053UnreadableError || error instanceof transactionImport.YnabUnreadableError || error instanceof transactionImport.ActualUnreadableError ? error.code : 'unreadable';
+      const readError = error instanceof StatementUnreadableError
+        || error instanceof transactionImport.QifUnreadableError
+        || error instanceof transactionImport.Camt053UnreadableError
+        || error instanceof transactionImport.YnabUnreadableError
+        || error instanceof transactionImport.ActualUnreadableError
+        || error instanceof transactionImport.MixedRegisterAmountFormatsError;
+      session.errorCode = readError ? error.code : 'unreadable';
       await this.em.flush();
       return null;
     }

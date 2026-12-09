@@ -1343,6 +1343,7 @@
       "stalled": "The import stopped before it finished. Try again to carry on from where it stopped; nothing is imported twice.",
       "accessLost": "You can no longer import into this account, so nothing was imported.",
       "accessLostPartway": "You can no longer import into this account, so the rest of the file wasn't imported.",
+      "mixedNumberFormats": "The file mixes number formats. Export it with one decimal separator and try again.",
       "readFailed": "We couldn't read this file. Choose a CSV or Excel export of your statement.",
       "expired": "This import expired before it was finished. Start again with the file.",
       "unsupported": "This version of the app can't show this import. Update the app, or finish it on the web.",
