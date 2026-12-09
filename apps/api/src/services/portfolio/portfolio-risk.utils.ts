@@ -97,16 +97,16 @@ function flowAdjustedDailyReturns(snapshots: PortfolioValueSnapshot[], cashFlows
   }
 
   const dailyReturns: number[] = [];
-  for (let i = 1; i < snapshots.length; i++) {
-    const previous = snapshots[i - 1]!;
-    const current = snapshots[i]!;
-    if (Date.parse(current.day) - Date.parse(previous.day) !== DAY_MS) continue;
-    if (previous.totalValue > 0) {
-      const contribution = contributionsByDay.get(current.day) ?? 0;
-      // Subtract at snapshot precision so an unchanged valuation gives a daily return of zero.
-      const change = roundMoney(new Big(current.totalValue).minus(contribution).minus(previous.totalValue));
-      dailyReturns.push(change / previous.totalValue);
-    }
+  let previous: PortfolioValueSnapshot | undefined;
+  for (const current of snapshots) {
+    const opening = previous;
+    previous = current;
+    if (!opening || opening.totalValue <= 0 || Date.parse(current.day) - Date.parse(opening.day) !== DAY_MS) continue;
+
+    const contribution = contributionsByDay.get(current.day) ?? 0;
+    // Subtract at snapshot precision so an unchanged valuation gives a daily return of zero.
+    const change = roundMoney(new Big(current.totalValue).minus(contribution).minus(opening.totalValue));
+    dailyReturns.push(change / opening.totalValue);
   }
   return dailyReturns;
 }
