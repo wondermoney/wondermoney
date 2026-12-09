@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { cleanup, render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterAll, afterEach, beforeAll, test } from "vitest";
+import { afterAll, afterEach, beforeAll, test, vi } from "vitest";
 
 import { useChartFormatters } from "@/components/ui/charts/useChartFormatters";
 import {
@@ -18,6 +18,8 @@ const originalResizeObserver = globalThis.ResizeObserver;
 
 beforeAll(() => {
   // jsdom has no layout; ResponsiveContainer renders nothing at zero size.
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(600);
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(300);
   HTMLElement.prototype.getBoundingClientRect = () =>
     ({
       bottom: 300,
@@ -49,6 +51,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
+  vi.restoreAllMocks();
   HTMLElement.prototype.getBoundingClientRect = originalRect;
   globalThis.ResizeObserver = originalResizeObserver;
 });
