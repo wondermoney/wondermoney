@@ -2939,6 +2939,7 @@
   "import-review-reconcile-matched": "Il saldo iniziale più le transazioni lette corrisponde al saldo finale.",
   "import-review-reconcile-mismatch": "I saldi non tornano: potrebbe mancare una transazione o essere stata letta male. Confronta le righe con il tuo estratto conto prima di importarle.",
   "import-review-reconcile-acknowledge": "Ho controllato le righe e voglio importarle comunque",
+  "import-review-reconcile-mixed-currencies": "L'estratto conto usa più di una valuta, quindi non è stato possibile verificare le transazioni rispetto ai saldi. Confronta gli importi con il tuo estratto conto.",
   "import-review-reconcile-unavailable": "L'estratto conto non riporta sia il saldo iniziale sia quello finale, quindi non è stato possibile verificare le transazioni lette. Confronta le righe con il tuo estratto conto.",
   "import-review-pdf-currency-differs": "Alcune transazioni sono in {currency}, non nella valuta del conto.",
   "import-review-pdf-failed-too_large": "Questo estratto conto supera la dimensione accettata da questo server.",
