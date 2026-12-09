@@ -2,13 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
+import { createFetchTransport } from '@/lib/api/fetch-transport'
+import { createSessionOperationScope } from '@/lib/auth/session-operation-scope'
 
 import { classifyCreatePortfolioTransactionFailure, useCreatePortfolioTransaction } from './use-create-portfolio-transaction'
 
 const mockWrite = jest.fn()
 const mockBlockAccess = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 8, apiClient: { write: mockWrite } }, blockAccess: mockBlockAccess }) }))
+jest.mock('@/lib/telemetry/error-reporting', () => ({ captureError: jest.fn() }))
 
 const draft = { assetSymbol: 'AAPL', financialTransactionTypeId: 3, notes: '', quantity: '10', settlementCurrencyId: 2, transactionDate: '2026-08-01', unitPrice: '150.25' }
 
@@ -20,13 +24,23 @@ const setup = () => {
 describe('useCreatePortfolioTransaction', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
-  it('writes the frozen payload to the 201 endpoint and invalidates every current-epoch portfolio-content family', async () => {
+  it('saves the transaction with a plain-text 201 and refreshes the current portfolio', async () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
-    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return { transactionId: 99 } })
+    const fetchImpl = jest.fn(async () => new Response('Created', { status: 201 }))
+    const apiClient = createApiClient({
+      transport: createFetchTransport({ baseUrl: 'https://example.test', fetchImpl }),
+      operationScope: createSessionOperationScope(),
+      authRecovery: {
+        getTokenSnapshot: async () => ({ status: 'available', snapshot: { accessToken: 'test-token', tokenGeneration: 0 } }),
+        refreshAfterUnauthorized: async () => ({ status: 'unavailable' }),
+        recoverTrustedUnauthorized: async () => ({ status: 'auth-session' }),
+      },
+    })
+    mockWrite.mockImplementation(apiClient.write)
     const hook = await renderHook(() => useCreatePortfolioTransaction(7), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync(draft) })
-    expect(mockWrite).toHaveBeenCalledTimes(1)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/portfolio/7/transaction', successStatuses: [201] })
     expect(mockWrite.mock.calls[0][1].body).toEqual({
       assetSymbol: 'AAPL', financialTransactionTypeId: 3, quantity: '10', settlementCurrencyId: 2, transactionDate: '2026-08-01T12:00:00.000Z', unitPrice: '150.25',
