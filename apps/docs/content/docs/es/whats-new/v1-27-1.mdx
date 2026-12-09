@@ -1,0 +1,28 @@
+---
+title: WonderMoney 1.27.1
+description: Importaciones, certificados de ahorro, flujos de caja y proyecciones de préstamos más precisos.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.27.1)
+
+## Actualizar
+
+Haz una copia de seguridad de la base de datos antes de actualizar. Al arrancar, la API aplica una migración que guarda las tasas de los certificados de ahorro con un decimal en puntos básicos. Inicia la nueva API antes de reiniciar el proceso de tareas. No hay nuevos ajustes obligatorios.
+
+## Correcciones
+
+- Las importaciones de Actual Budget y YNAB señalan importes con formato incorrecto, explican cuándo hay formatos decimales distintos y conservan cuatro decimales en los saldos de cuentas nuevas.
+- Las importaciones en PDF conservan cuatro decimales y explican por qué no se puede conciliar un extracto con varias monedas. Las importaciones CAMT.053 comprueban los totales agrupados con exactitud.
+- Los certificados de ahorro usan las tasas y los valores unitarios publicados. Los intereses se abonan en la fecha acordada.
+- Las proyecciones de préstamos incluyen los intereses hasta la liquidación y mantienen visibles los pagos el día del vencimiento. Las sugerencias de cuotas y los informes de flujo de caja redondean los importes de forma coherente.
+- Las estimaciones de pagos recurrentes conservan más precisión. Las conexiones del diagrama de flujo de caja conservan los céntimos que se muestran en ingresos, gastos y cuentas.
+- Los informes de gastos, presupuesto y comparación mensual redondean los porcentajes a partir de valores exactos.
+
+## Aplicación móvil
+
+- La cartera se actualiza al guardar una transacción y la aplicación vuelve a la actividad.
+- La revisión de la importación explica cómo corregir un archivo con formatos decimales distintos.
+
+## Agradecimientos
+
+- @nip10
