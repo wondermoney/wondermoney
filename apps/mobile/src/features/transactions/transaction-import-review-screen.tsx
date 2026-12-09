@@ -77,6 +77,12 @@ export type TransactionImportReviewScreenProps = Readonly<{
   onBack: () => void
 }>
 
+const READ_FAILURE_MESSAGES = {
+  access: 'transactionImport.review.accessLost',
+  'mixed-number-formats': 'transactionImport.review.mixedNumberFormats',
+  unreadable: 'transactionImport.review.readFailed',
+} as const
+
 /** A row date (an ISO timestamp) as its calendar day, wherever the reader is, with the year (web's review). */
 function formatDay(iso: string, locale: string): string {
   const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
@@ -139,7 +145,9 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
           {stage?.kind === 'read-failed' || stage?.kind === 'expired' || stage?.kind === 'unsupported' ? (
             <View style={styles.block}>
               <FormNotice tone={stage.kind === 'read-failed' ? 'destructive' : 'default'}>
-                {t(stage.kind === 'read-failed' ? (stage.reason === 'access' ? 'transactionImport.review.accessLost' : 'transactionImport.review.readFailed') : stage.kind === 'expired' ? 'transactionImport.review.expired' : 'transactionImport.review.unsupported')}
+                {t(stage.kind === 'read-failed'
+                  ? READ_FAILURE_MESSAGES[stage.reason ?? 'unreadable']
+                  : stage.kind === 'expired' ? 'transactionImport.review.expired' : 'transactionImport.review.unsupported')}
               </FormNotice>
               <View style={styles.actions}>
                 {stage.kind === 'unsupported' ? null : <Button block label={t('transactionImport.importAnother')} onPress={props.onImportAnother} />}

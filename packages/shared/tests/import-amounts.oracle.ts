@@ -9,6 +9,7 @@
  * qifImportAdapter.parse(file)     // T1.000, and nothing in the file says which mark is decimal          → refused
  * actualImportAdapter.parse(file)  // -0.123456                                                          → -0.1235
  * ynabImportAdapter.parse(file)    // Outflow 1,234.50, Inflow empty                                       → -1234.5
+ * actualImportAdapter.parse(file)  // 1,234,567 and 0,50                                                 → mixed_number_formats
  * ```
  *
  * `1.250,00` is twelve hundred and fifty in every convention, and `1.000` is one or one
@@ -42,20 +43,24 @@
  *   module: "Only '1,234' / '1.234' … is ambiguous … Without either, it is rejected." Decision
  *   by nip10 (GitHub nip10), 2026-12-04: importers read amounts with those rules, deciding
  *   the separator once per file.
+ * - Conflicting register amounts. For every Actual or YNAB register whose unambiguous amounts
+ *   indicate different decimal marks, parsing refuses the file with a `mixed_number_formats`
+ *   error. Decision by nip10 (GitHub nip10), 2026-12-09.
  *
  * The model reads each generated amount text with the file's decided mark into an exact
  * decimal and rounds it with integers, never floats; it never calls production. Histories
- * are whole files in one of the four formats, in one convention, with one to eight amounts
+ * are whole files in one of the five formats, in one convention, with one to eight amounts
  * that vary in size, grouping, decimals (none to six) and sign. Constructed histories reach a
  * European OFX file, a three-decimal CAMT.053 amount, a QIF file of whole thousands with
  * nothing deciding, an ambiguous amount the rest of the file settles, and an amount past four
  * decimals. The driver records each row's amount (with -0 read as 0) or its refusal, in file
  * order. Register amounts (Actual and YNAB) are sometimes in brackets or have no digits.
+ * For the conflict law, two amounts carry their own source conventions. The model compares the
+ * declared marks and the driver observes the rejection code or the complete parsed amounts.
  *
- * Limits. Files are consistent: a file whose amounts state different marks is not generated,
- * so `parseRegisterAmount`'s rule for a decimal mark that repeats (it groups thousands after
- * all) is not judged. CAMT.053 entries carry no transaction details here, so the rule that
- * details add up to their entry is not judged. The generic CSV importer, Actual's splits and
+ * Limits. Conflicting conventions are covered for Actual and YNAB. Malformed grouping within a
+ * single register cell is outside these laws. CAMT.053 entries carry no transaction details here,
+ * so the rule that details add up to their entry is not judged. The generic CSV importer, Actual's splits and
  * every other field of a row are outside this oracle.
  */
 
@@ -451,6 +456,104 @@ oracleProperty<FileHistory, Expected, FilePlan>({
       law: SEPARATOR,
       history: { constructed: 'plain two-decimal amounts' },
       corrupt: (trace) => trace.map((o) => (Array.isArray(o.value) ? { ...o, value: o.value.map(() => 'refused') } : o)),
+    },
+  ],
+});
+
+const CONFLICTING_FORMATS = 'conflicting register formats are refused';
+type RegisterFormats = {
+  firstComma: boolean;
+  format: 'actual' | 'ynab';
+  groupedWhole: boolean;
+  major: number;
+  minor: number;
+  secondComma: boolean;
+};
+type RegisterFormatResult = (number | undefined)[] | { errorCode: string };
+
+function renderRegisterAmounts(history: RegisterFormats): Uint8Array {
+  // Even the smallest grouped whole has two separators and states its convention.
+  const first = amount(history.major, history.groupedWhole ? '' : '25', false, history.groupedWhole);
+  const second = amount(0, String(history.minor).padStart(2, '0'), false, false);
+  const texts = [magnitudeText(first, history.firstComma), magnitudeText(second, history.secondComma)];
+  return fileBytes({ amounts: [first, second], comma: history.firstComma, format: history.format, texts });
+}
+
+oracleProperty<RegisterFormats, RegisterFormatResult>({
+  id: 'import amounts: conflicting register formats are refused',
+  law: {
+    statement: 'For every Actual or YNAB register whose unambiguous amounts indicate different decimal marks, parsing refuses the file with a mixed_number_formats error. A register whose amounts agree about the mark imports its stated values.',
+    authority: 'Decision by nip10 (GitHub nip10), 2026-12-09: reject a register with conflicting amount formats and explain why. The existing amount-as-written law applies to consistent registers.',
+    limits: 'Actual and YNAB registers. Amounts state a decimal mark with two fractional digits or a grouping mark with two thousands separators. Malformed cells and split transactions are outside this property.',
+  },
+  owns: ['lib/import/register-csv.ts#decimalSeparatorOf'],
+  histories: {
+    arbitrary: fc.record({
+      firstComma: fc.boolean(),
+      format: fc.constantFrom<RegisterFormats['format']>('actual', 'ynab'),
+      groupedWhole: fc.boolean(),
+      major: fc.integer({ min: 1_000_000, max: 999_999_999 }),
+      minor: fc.integer({ min: 1, max: 99 }),
+      secondComma: fc.boolean(),
+    }),
+    runs: 40,
+    fixedSeeds: [1, 2, 3],
+    states: ['conflicting Actual amounts', 'conflicting YNAB amounts', 'conflicting grouping mark', 'consistent comma', 'consistent point'],
+    constructed: [
+      {
+        name: 'conflicting Actual amounts',
+        enters: ['conflicting Actual amounts', 'conflicting grouping mark'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: false, format: 'actual', groupedWhole: true, secondComma: true }),
+      },
+      {
+        name: 'conflicting YNAB amounts',
+        enters: ['conflicting YNAB amounts'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: true, format: 'ynab', groupedWhole: false, secondComma: false }),
+      },
+      {
+        name: 'consistent comma',
+        enters: ['consistent comma'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: true, secondComma: true }),
+      },
+      {
+        name: 'consistent point',
+        enters: ['consistent point'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: false, secondComma: false }),
+      },
+    ],
+  },
+  // Use the source conventions and amounts, independent of how production reads their text.
+  model: (plan) => plan.firstComma === plan.secondComma
+    ? [plan.major + (plan.groupedWhole ? 0 : 0.25), plan.minor / 100]
+    : { errorCode: 'mixed_number_formats' },
+  reached: (plan) => {
+    if (plan.firstComma === plan.secondComma) return [plan.firstComma ? 'consistent comma' : 'consistent point'];
+    const format = plan.format === 'actual' ? 'conflicting Actual amounts' : 'conflicting YNAB amounts';
+    return plan.groupedWhole ? [format, 'conflicting grouping mark'] : [format];
+  },
+  driver: async (plan, observe) => {
+    try {
+      const result = await ADAPTERS[plan.format].parse(renderRegisterAmounts(plan), {});
+      observe('file result', result.rows.map((row) => row.normalized?.amount));
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? String(error.code) : 'unrecognized error';
+      observe('file result', { errorCode: code });
+    }
+  },
+  check: (_plan, observations, expected) =>
+    differs('file result', CONFLICTING_FORMATS, observations.find((o) => o.checkpoint === 'file result')?.value, expected) ?? pass,
+  calibrations: [
+    {
+      name: 'falls back to point on a conflicting file',
+      law: CONFLICTING_FORMATS,
+      history: { constructed: 'conflicting Actual amounts' },
+      corrupt: (trace, plan) => trace.map((o) => ({ ...o, value: [plan.major, plan.minor] })),
+    },
+    {
+      name: 'rejects a consistent file',
+      law: CONFLICTING_FORMATS,
+      history: { constructed: 'consistent comma' },
+      corrupt: (trace) => trace.map((o) => ({ ...o, value: { errorCode: 'mixed_number_formats' } })),
     },
   ],
 });

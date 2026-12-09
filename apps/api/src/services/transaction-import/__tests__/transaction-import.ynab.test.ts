@@ -101,6 +101,20 @@ describe('staged YNAB import', () => {
     expect(view.session.counts).toMatchObject({ invalid: 0, new: 7 });
   });
 
+  it('explains why a register with conflicting number formats cannot be imported', async () => {
+    const ctx = setup();
+    const file = ynabFile('web', [
+      { account: 'Checking', date: '01/15/2026', inflow: '1,234,567', payee: 'Opening balance' },
+      { account: 'Checking', date: '01/16/2026', outflow: '0,50', payee: 'Coffee' },
+    ]);
+
+    const view = await staged(ctx, file, 'statement');
+
+    expect(view.session).toMatchObject({ errorCode: 'mixed_number_formats', format: 'ynab', status: 'failed' });
+    expect(view.rows.items).toHaveLength(0);
+    await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toBeInstanceOf(ConflictError);
+  });
+
   it('lists every YNAB account for mapping, suggesting the account of the same name', async () => {
     const ctx = setup();
     const checking = await addAccount(db.em(), household, { name: 'CHECKING' });

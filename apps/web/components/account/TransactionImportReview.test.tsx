@@ -999,3 +999,15 @@ test("a PDF statement that could not be read says why", () => {
     screen.getByText(messages["import-review-pdf-failed-too_many_pages"]),
   );
 });
+
+test("a register with conflicting number formats asks for a consistent export", () => {
+  renderReview({
+    rows: { ...rows, items: [], total: 0 },
+    session: session({
+      errorCode: "mixed_number_formats",
+      format: "actual",
+      status: "failed",
+    }),
+  });
+  assert.ok(screen.getByText(/Export it with one decimal separator/));
+});
