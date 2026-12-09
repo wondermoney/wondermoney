@@ -4,6 +4,7 @@ import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { accountNameOrNull } from '@utils/account-name';
+import { DISPLAY_SCALE, Money } from '@utils/money';
 
 import { round2, toCsv } from './csv';
 import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
@@ -174,20 +175,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
     })),
   ];
 
-  const links: SankeyLink[] = [];
-
-  // income → expense: allocate each expense category across income sources
-  // proportionally to the income source's share of total income.
-  const totalIncome = incomeBuckets.reduce((sum, bucket) => sum + bucket.value, 0);
-  if (totalIncome > 0) {
-    for (const incomeBucket of incomeBuckets) {
-      for (const expenseBucket of expenseBuckets) {
-        const value = round2((expenseBucket.value * incomeBucket.value) / totalIncome);
-        if (value <= 0) continue;
-        links.push({ source: incomeBucket.id, target: expenseBucket.id, value });
-      }
-    }
-  }
+  const links = allocateIncomeLinks(incomeBuckets, expenseBuckets, amounts.currencyCode);
 
   // expense → account: aggregate the per-(category, account) spend into buckets.
   for (const pair of expenseByCategoryAccount.values()) {
@@ -203,6 +191,20 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   }
 
   return { completeness: amounts.completeness(), data: { links, nodes } };
+}
+
+/** Attribute each displayed expense to its income sources without losing any cents. */
+function allocateIncomeLinks(incomeBuckets: CategoryBucket[], expenseBuckets: CategoryBucket[], currency: string): SankeyLink[] {
+  if (incomeBuckets.length === 0) return [];
+  const weights = incomeBuckets.map((bucket) => bucket.value);
+  const expenses = expenseBuckets.map(({ id, value }) => ({
+    id,
+    parts: Money.allocate(Money.of(round2(value), currency), weights, DISPLAY_SCALE),
+  }));
+  return incomeBuckets.flatMap((income, index) => expenses.flatMap(({ id, parts }) => {
+    const value = Money.toNumber(parts[index]!, DISPLAY_SCALE);
+    return value > 0 ? [{ source: income.id, target: id, value }] : [];
+  }));
 }
 
 function bucketAccounts(entries: [string, { label: string; value: number }][], limit: number): CategoryBucket[] {
