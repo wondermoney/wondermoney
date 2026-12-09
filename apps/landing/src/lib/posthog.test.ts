@@ -16,6 +16,8 @@ const mocked = vi.hoisted(() => ({
     opt_out_capturing: vi.fn(),
     reset: vi.fn(),
     set_config: vi.fn(),
+    getFeatureFlag: vi.fn(),
+    onFeatureFlags: vi.fn(),
   },
 }));
 
@@ -151,6 +153,45 @@ describe("analytics on by default", () => {
 
     expect(mocked.options).toBeUndefined();
     expect(mocked.client.capture).not.toHaveBeenCalled();
+  });
+
+  it("observes a flag after startup and records exposure only for the rendered variant", async () => {
+    vi.resetModules();
+    const posthog = await import("./posthog");
+    const variantChanged = vi.fn();
+    const unsubscribe = vi.fn();
+    mocked.client.onFeatureFlags.mockReturnValueOnce(unsubscribe);
+
+    const disconnect = posthog.subscribeToPostHogVariant("homepage-test", variantChanged);
+    posthog.applyPostHogConsent({ analytics: true });
+
+    await vi.waitFor(() => expect(mocked.client.onFeatureFlags).toHaveBeenCalledOnce());
+    const flagsChanged = mocked.client.onFeatureFlags.mock.calls[0]![0];
+    flagsChanged(["homepage-test"], { "homepage-test": "test" }, {});
+    expect(variantChanged).toHaveBeenLastCalledWith("test");
+    expect(mocked.client.getFeatureFlag).not.toHaveBeenCalled();
+
+    mocked.client.getFeatureFlag.mockReturnValueOnce("control");
+    posthog.recordPostHogVariantExposure("homepage-test", "test");
+    expect(mocked.client.getFeatureFlag.mock.calls).toEqual([
+      ["homepage-test", { send_event: false }],
+    ]);
+
+    mocked.client.getFeatureFlag.mockClear().mockReturnValueOnce("test");
+    posthog.recordPostHogVariantExposure("homepage-test", "test");
+    expect(mocked.client.getFeatureFlag.mock.calls).toEqual([
+      ["homepage-test", { send_event: false }],
+      ["homepage-test"],
+    ]);
+
+    allowAnalytics(false);
+    flagsChanged(["homepage-test"], { "homepage-test": "test" }, {});
+    expect(variantChanged).toHaveBeenLastCalledWith(undefined);
+    posthog.recordPostHogVariantExposure("homepage-test", "test");
+    expect(mocked.client.getFeatureFlag).toHaveBeenCalledTimes(2);
+
+    disconnect();
+    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 });
 

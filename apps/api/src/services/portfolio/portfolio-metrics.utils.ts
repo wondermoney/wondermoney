@@ -1,3 +1,5 @@
+import { Big } from 'big.js';
+
 /** Daily snapshots before any history-based metric (e.g. max drawdown) is shown. */
 export const MIN_METRICS_HISTORY_SNAPSHOTS = 30;
 
@@ -66,7 +68,7 @@ export function calculateMoneyWeightedAnnualYield(
   const lastTime = Math.max(...flows.map((flow) => flow.time));
   if ((lastTime - firstTime) / DAY_MS < MIN_ANNUALIZED_RETURN_DAYS) return null;
 
-  const rate = solveXirr(flows.map((flow) => ({ amount: flow.amount, years: (flow.time - firstTime) / DAY_MS / CALENDAR_DAYS_PER_YEAR })));
+  const rate = solveXirr(flows.map((flow) => ({ amount: flow.amount, periods: (flow.time - firstTime) / DAY_MS / CALENDAR_DAYS_PER_YEAR })));
   return rate === null ? null : rate * 100;
 }
 
@@ -78,25 +80,47 @@ export function calculateTotalReturn(currentValue: number, costBasis: number): n
 }
 
 /**
- * The annual rate r at which the flows' present value is zero: sum(amount / (1 + r)^years) = 0.
+ * The rate r at which the flows' present value is zero: sum(amount / (1 + r)^periods) = 0.
+ * Use years for an annual rate or fractions of the selected span for its period rate.
  * Newton's method from 10%, as spreadsheets do, falling back to bisection when it leaves (-100%, inf)
- * or stalls. Null without both an outflow and an inflow, since then no rate solves it.
+ * or stalls. Flows at the same time share a discount factor. A return needs
+ * both an outflow and an inflow after those flows are netted.
  */
-export function solveXirr(flows: { amount: number; years: number }[]): null | number {
-  if (!flows.some((flow) => flow.amount < 0) || !flows.some((flow) => flow.amount > 0)) return null;
+export function solveXirr(flows: { amount: number; periods: number }[]): null | number {
+  const amounts = new Map<number, Big>();
+  for (const { amount, periods } of flows) {
+    if (!Number.isFinite(amount) || !Number.isFinite(periods)) return null;
+    amounts.set(periods, (amounts.get(periods) ?? new Big(0)).plus(amount));
+  }
+  const netFlows = Array.from(amounts, ([periods, amount]) => ({ amount: Number(amount), periods }))
+    .filter(({ amount }) => amount !== 0);
+  if (!netFlows.some((flow) => flow.amount < 0) || !netFlows.some((flow) => flow.amount > 0)) return null;
 
-  const presentValue = (rate: number) => flows.reduce((sum, flow) => sum + flow.amount / Math.pow(1 + rate, flow.years), 0);
-  const scale = flows.reduce((sum, flow) => sum + Math.abs(flow.amount), 0);
-  const tolerance = 1e-10;
+  // Two flows give a closed-form rate. In particular, a small first purchase
+  // late in the period can imply a large rate with a very flat slope.
+  if (netFlows.length === 2) {
+    const [opening, closing] = netFlows as [typeof netFlows[number], typeof netFlows[number]];
+    const rate = Math.expm1(Math.log(-closing.amount / opening.amount) / (closing.periods - opening.periods));
+    return Number.isFinite(rate) && rate > -1 ? rate : null;
+  }
+
+  // Anchor the equation to the first nonzero flow. An empty opening value
+  // otherwise discounts every term and can make a large rate look like a root.
+  const firstPeriod = netFlows.reduce((first, flow) => Math.min(first, flow.periods), Infinity);
+  const presentValue = (rate: number) => netFlows.reduce((sum, flow) => sum + flow.amount / Math.pow(1 + rate, flow.periods - firstPeriod), 0);
+  const tolerance = 1e-12;
 
   let rate = 0.1;
   for (let i = 0; i < 100; i++) {
     const value = presentValue(rate);
-    if (Math.abs(value) < tolerance * scale) return rate;
-    const slope = flows.reduce((sum, flow) => sum - (flow.years * flow.amount) / Math.pow(1 + rate, flow.years + 1), 0);
+    if (value === 0) return rate;
+    const slope = netFlows.reduce((sum, flow) => {
+      const periods = flow.periods - firstPeriod;
+      return sum - (periods * flow.amount) / Math.pow(1 + rate, periods + 1);
+    }, 0);
     const next = rate - value / slope;
     if (!Number.isFinite(next) || next <= -1) break;
-    if (Math.abs(next - rate) < tolerance) return next;
+    if (Math.abs(next - rate) < tolerance * (1 + rate)) return next;
     rate = next;
   }
 
@@ -109,7 +133,7 @@ export function solveXirr(flows: { amount: number; years: number }[]): null | nu
   for (let i = 0; i < 300; i++) {
     const mid = (low + high) / 2;
     const midValue = presentValue(mid);
-    if (Math.abs(midValue) < tolerance * scale || high - low < tolerance) return mid;
+    if (midValue === 0 || high - low < tolerance * (1 + mid) || mid === low || mid === high) return mid;
     if (Math.sign(midValue) === Math.sign(lowValue)) {
       low = mid;
       lowValue = midValue;
