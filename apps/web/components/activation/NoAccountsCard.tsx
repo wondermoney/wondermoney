@@ -159,6 +159,10 @@ export function NoAccountsCard() {
         open={wizardOpen}
         onOpenChange={setWizardOpen}
         onChooseBank={() => setSyncOpen(true)}
+        onChooseManual={() => {
+          setWizardOpen(false);
+          setManualOpen(true);
+        }}
       />
       <AccountAddOfflineModal
         isOpen={manualOpen}

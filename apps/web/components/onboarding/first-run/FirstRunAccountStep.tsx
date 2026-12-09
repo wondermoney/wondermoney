@@ -389,6 +389,11 @@ export default function FirstRunAccountStep() {
         open={wizardOpen}
         onOpenChange={setWizardOpen}
         onChooseBank={() => {}}
+        onChooseManual={() => {
+          setWizardOpen(false);
+          setManualFrom("list");
+          setMode("manual");
+        }}
       />
     </>
   );

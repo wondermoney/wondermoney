@@ -283,6 +283,16 @@ test("first run: without a key, the setup wizard runs from the account step and 
   );
 });
 
+test("first run: the bank wizard switches to the onboarding manual form", async () => {
+  renderWith(<FirstRunAccountStep />, { household: "user", instance: "user" });
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: enCommon.bankProviderCredentialRequired.cta }));
+  await user.click(screen.getByRole("button", { name: wizard.manual.action }));
+  assert.ok(screen.getByRole("heading", { name: onboarding.connect.manualTitle }));
+  assert.equal((screen.getByLabelText(onboarding.connect.manualNameLabel) as HTMLInputElement).value, enCommon["my-account"]);
+  assert.equal(screen.queryByRole("dialog"), null);
+});
+
 test("the add-account chooser's linked option opens the setup wizard, which goes on to the bank list", async () => {
   answerSetupRequests();
   const onAddSyncAccountClick = vi.fn();

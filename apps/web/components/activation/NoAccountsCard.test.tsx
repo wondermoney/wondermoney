@@ -25,7 +25,7 @@ const h = vi.hoisted(() => ({
   credentialEnabled: undefined as boolean | undefined,
   simplefin: false,
   instanceKnown: true,
-  wizard: null as null | { entry?: string; onChooseBank: () => void },
+  wizard: null as null | { entry?: string; onChooseBank: () => void; onChooseManual: () => void },
   search: "",
   manualModal: null as null | {
     quickAdd?: boolean;
@@ -81,7 +81,7 @@ vi.mock("@/components/settings/Connections/SimplefinConnectButton", () => ({
   useSimplefinAvailable: () => h.simplefin,
 }));
 vi.mock("@/components/settings/BankProvider/EnableBankingSetupWizard", () => ({
-  default: (props: Open & { entry: string; onChooseBank: () => void }) => {
+  default: (props: Open & { entry: string; onChooseBank: () => void; onChooseManual: () => void }) => {
     h.wizard = props;
     return props.open ? <div data-testid="setup-wizard" /> : null;
   },
@@ -280,4 +280,15 @@ test("an account added by hand opens on its own page, where its first transactio
   // Should the list not show it, the person stays where they are.
   act(() => h.manualModal!.onSuccess!(null));
   assert.deepEqual(h.pushed, ["/accounts/12"]);
+});
+
+test("the bank wizard returns Home to its quick manual account flow", async () => {
+  h.credentialRequired = true;
+  renderCard();
+  await userEvent.click(option(copy.connect));
+  screen.getByTestId("setup-wizard");
+  act(() => h.wizard!.onChooseManual());
+  assert.equal(screen.queryByTestId("setup-wizard"), null);
+  screen.getByTestId("manual-account");
+  assert.equal(h.manualModal?.quickAdd, true);
 });
