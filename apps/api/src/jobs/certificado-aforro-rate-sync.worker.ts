@@ -94,11 +94,8 @@ import logger from '@utils/logger';
  *
  * === Precision ===
  *
- * IGCP publishes three decimal places ("2,474%"), i.e. tenths of a basis point, but
- * `base_rate_bps` is a plain INTEGER column of whole basis points. Rates are therefore carried as
- * *tenths of a basis point* (2.474% -> 2474), so that comparisons are exact, and rounded half-up to
- * whole bps only when written. Rounding (not truncating) is deliberate: truncation is a systematic
- * downward bias of up to 1bp a month; rounding is unbiased and bounded at 0.5bp.
+ * IGCP publishes three decimal places ("2,474%"). The sync compares integer tenths of a basis
+ * point (2474) and stores the full rate in basis points (247.4).
  */
 
 const JOB_NAME = 'certificado-aforro-rate-sync';
@@ -307,9 +304,9 @@ export function extractSerieFRateTenthBps(html: string, targetMonth: Date): null
 // Precision helpers
 // ---------------------------------------------------------------------------
 
-/** Tenths of a basis point to whole basis points, rounded half-up. */
+/** Convert integer tenths of a basis point to basis points for storage. */
 export function tenthBpsToBps(tenthBps: number): number {
-  return Math.round(tenthBps / TENTH_BPS_PER_BPS);
+  return tenthBps / TENTH_BPS_PER_BPS;
 }
 
 function isSaneRateBps(rateBps: number, maxBps: number): boolean {

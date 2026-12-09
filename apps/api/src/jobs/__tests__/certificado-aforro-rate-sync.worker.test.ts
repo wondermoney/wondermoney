@@ -91,8 +91,8 @@ const NOW = () => new Date(Date.UTC(2026, 7, 6));
 const AUGUST_2026 = new Date(Date.UTC(2026, 7, 1));
 
 /** August 2026 in whole bps: Série F's published 2.474%, and D/E's 2.474% + the 1.00pp formula offset. */
-const SERIE_F_BPS = 247;
-const SERIE_DE_BPS = 347;
+const SERIE_F_BPS = 247.4;
+const SERIE_DE_BPS = 347.4;
 
 const ASSET_KEYS: Record<string, number> = { 'CA-SERIE-C': 11, 'CA-SERIE-D': 12, 'CA-SERIE-E': 13, 'CA-SERIE-F': 14 };
 const WRITTEN_SERIES = ['CA-SERIE-F', 'CA-SERIE-D', 'CA-SERIE-E'];
@@ -348,10 +348,9 @@ describe('Série F HTML extraction', () => {
     expect(extractSerieFRateTenthBps(AUGUST_2026_HTML, new Date(Date.UTC(2026, 8, 1)))).toBeNull();
   });
 
-  it('rounds tenths of a basis point half-up rather than truncating', () => {
-    // 2,474% -> 247.4bp -> 247; 2,356% -> 235.6bp -> 236 (truncation would bias every month down).
-    expect(tenthBpsToBps(2474)).toBe(247);
-    expect(tenthBpsToBps(2356)).toBe(236);
+  it('preserves tenths of a basis point when converting to stored rates', () => {
+    expect(tenthBpsToBps(2474)).toBe(247.4);
+    expect(tenthBpsToBps(2356)).toBe(235.6);
   });
 });
 
@@ -397,12 +396,12 @@ describe("IGCP's Euribor figures", () => {
     // Série F as published in each month's announcement, and D/E as recorded in the reference
     // data (F + 1.00pp), in whole bps: March to August uncapped, September on at the caps.
     const announced: Record<string, { de: number; f: number }> = {
-      '2026-03-01': { de: 301, f: 201 },
-      '2026-04-01': { de: 314, f: 214 },
-      '2026-05-01': { de: 320, f: 220 },
-      '2026-06-01': { de: 322, f: 222 },
-      '2026-07-01': { de: 336, f: 236 },
-      '2026-08-01': { de: 347, f: 247 },
+      '2026-03-01': { de: 301.2, f: 201.2 },
+      '2026-04-01': { de: 313.8, f: 213.8 },
+      '2026-05-01': { de: 319.5, f: 219.5 },
+      '2026-06-01': { de: 321.5, f: 221.5 },
+      '2026-07-01': { de: 335.6, f: 235.6 },
+      '2026-08-01': { de: 347.4, f: 247.4 },
       '2026-09-01': { de: 350, f: 250 },
       '2026-10-01': { de: 350, f: 250 },
       '2026-11-01': { de: 350, f: 250 },
@@ -456,7 +455,7 @@ describe('rate upsert SQL', () => {
   it('never overwrites a MANUAL_OVERRIDE row', () => {
     const query = buildRateUpsertQuery(
       db,
-      { baseRateBps: 247, effectiveMonth: '2026-08-01', financialAssetKey: 42 },
+      { baseRateBps: 247.4, effectiveMonth: '2026-08-01', financialAssetKey: 42 },
       new Date(Date.UTC(2026, 7, 6)),
     ).compile();
 
@@ -466,13 +465,13 @@ describe('rate upsert SQL', () => {
     expect(query.parameters[Number(overrideParameter) - 1]).toBe('MANUAL_OVERRIDE');
     expect(query.sql).toMatch(/"base_rate_bps" = \$(\d+)/);
     const [, rateParameter] = /"base_rate_bps" = \$(\d+)/.exec(query.sql) ?? [];
-    expect(query.parameters[Number(rateParameter) - 1]).toBe(247);
+    expect(query.parameters[Number(rateParameter) - 1]).toBe(247.4);
   });
 
   it('stamps the row as read from IGCP on insert and update', () => {
     const query = buildRateUpsertQuery(
       db,
-      { baseRateBps: 247, effectiveMonth: '2026-08-01', financialAssetKey: 42 },
+      { baseRateBps: 247.4, effectiveMonth: '2026-08-01', financialAssetKey: 42 },
       new Date(Date.UTC(2026, 7, 6)),
     ).compile();
 
@@ -632,7 +631,7 @@ describe('handleCertificadoAforroRateSyncAutoJob', () => {
     const result = await handleCertificadoAforroRateSyncAutoJob(JOB, { ...deps, now: () => new Date(Date.UTC(2026, 1, 6)) });
 
     expect(result.euriborChecks).toEqual({ 'CA-SERIE-D': 'no-figure', 'CA-SERIE-E': 'no-figure', 'CA-SERIE-F': 'no-figure' });
-    expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': 305, 'CA-SERIE-E': 305, 'CA-SERIE-F': 205 });
+    expect(writtenRates(upsert)).toEqual({ 'CA-SERIE-D': 304.7, 'CA-SERIE-E': 304.7, 'CA-SERIE-F': 204.7 });
     expect(euriborWarnings()).toEqual([expect.objectContaining({ months: ['2026-02-01'] })]);
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });
@@ -655,7 +654,7 @@ describe('handleCertificadoAforroRateSyncAutoJob', () => {
       ['2026-01-01', 'no-figure'],
       ['2026-02-01', 'no-figure'],
     ]);
-    expect(writtenRates(upsert, '2026-01-01')).toEqual({ 'CA-SERIE-D': 303, 'CA-SERIE-E': 303, 'CA-SERIE-F': 203 });
+    expect(writtenRates(upsert, '2026-01-01')).toEqual({ 'CA-SERIE-D': 302.7, 'CA-SERIE-E': 302.7, 'CA-SERIE-F': 202.7 });
     expect(euriborWarnings()).toEqual([expect.objectContaining({ months: BEFORE_MARCH })]);
     expect(sentry.captureMessage).not.toHaveBeenCalled();
   });

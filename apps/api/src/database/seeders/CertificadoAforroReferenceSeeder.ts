@@ -22,13 +22,11 @@ export interface CertificadoAforroReferenceDataResult {
  * Without these rows every lot of a series throws inside the accrual engine and the holding is
  * dropped from the portfolio.
  *
- * It must also reach databases seeded before a series or a month was added, so it only ever adds
- * what is missing and changes nothing that is there, and `migrate.ts` runs it on every start; a
- * fresh install gets the same rows through `ReferenceDataSeeder`:
+ * `migrate.ts` runs it on every start to bring existing databases up to date. A fresh install
+ * gets the same reference data through `ReferenceDataSeeder`:
  *
- * - A rate month that already has a row for the series, live or soft-deleted, is left as it is.
- *   That keeps a `MANUAL_OVERRIDE`, a month the rate sync wrote, and a month someone deliberately
- *   deleted.
+ * - Missing rate months are inserted. For verified months, a live automatic row with the old
+ *   rounded value is updated to the published precision.
  * - A series' premium brackets are added only when the series has no premium row at all, so a
  *   schedule entered or removed by hand is never added to.
  *
@@ -84,11 +82,30 @@ export async function ensureCertificadoAforroReferenceData(em: EntityManager, no
       // the unique key still takes a sequence value, and this runs on every start.
       const present = await db
         .selectFrom('certificado_aforro_rate_period')
-        .select(sql<string>`to_char(effective_month, 'YYYY-MM-DD')`.as('effective_month'))
+        .select(['base_rate_bps', 'deleted_at', 'source', sql<string>`to_char(effective_month, 'YYYY-MM-DD')`.as('effective_month')])
         .where('financial_asset_key', '=', financialAssetKey)
-        .execute() as { effective_month: string }[];
-      const presentMonths = new Set(present.map((row) => row.effective_month));
-      const missing = periods.filter((period) => !presentMonths.has(period.effectiveMonth));
+        .execute();
+      const byMonth = new Map(present.map((row) => [row.effective_month, row]));
+      const corrections = periods.flatMap(({ baseRateBps, effectiveMonth }) => {
+        const row = byMonth.get(effectiveMonth);
+        const legacyRate = Math.round(baseRateBps);
+        if (!row || row.deleted_at !== null || row.source === CertificadoAforroRateSource.MANUAL_OVERRIDE
+          || baseRateBps === legacyRate || Number(row.base_rate_bps) !== legacyRate) return [];
+        return [sql`(${effectiveMonth}::date, ${baseRateBps}::numeric, ${legacyRate}::numeric)`];
+      });
+      if (corrections.length > 0) {
+        await sql`
+          update certificado_aforro_rate_period as stored
+          set base_rate_bps = verified.rate, updated_at = ${now}
+          from (values ${sql.join(corrections)}) as verified(month, rate, legacy_rate)
+          where stored.financial_asset_key = ${financialAssetKey}
+            and stored.effective_month = verified.month
+            and stored.base_rate_bps = verified.legacy_rate
+            and stored.deleted_at is null
+            and stored.source <> ${CertificadoAforroRateSource.MANUAL_OVERRIDE}
+        `.execute(db);
+      }
+      const missing = periods.filter((period) => !byMonth.has(period.effectiveMonth));
       if (missing.length === 0) continue;
       const [result] = await db
         .insertInto('certificado_aforro_rate_period')

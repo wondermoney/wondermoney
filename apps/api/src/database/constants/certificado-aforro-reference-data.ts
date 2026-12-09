@@ -90,16 +90,19 @@
  * 4,000% for 2020-2023 cohorts. The technical sheet's year 6-10 premium is 1,00pp, and its year
  * 2-5 premium is 0,50pp: 450 - 100 = 400 - 50 = 350 whole bps for each quarter's start month.
  *
+ * Série F's 2024-10 and 2024-11 base rate appears in IGCP's December 2024 annual rate table
+ * (https://www.igcp.pt/sites/default/files/2024-12/Taxa_Anual_F_PP.pdf). For both months the
+ * 2024 cohorts earned 2,500% and the 2023 cohorts earned 2,750% with the 0,25pp premium.
+ *
  * KNOWN GAPS — 2024-06 and 2024-08 remain missing for D, E and F: no verifiable announcement or
- * rate table covers them. F also still lacks 2024-10 and 2024-11; the recoveries above add only E.
+ * rate table covers them.
  * Missing months are left out rather than guessed. The accrual engine carries the most recent
  * earlier rate forward across a missing month and logs a warning, so a lot spanning one of these
  * quarters is valued with a stale-but-real rate rather than failing — the resulting error is bounded and diagnosable. If an
  * exact figure is ever needed, insert it as a `MANUAL_OVERRIDE` rate-period row.
  *
- * Precision: IGCP publishes three decimals (tenths of a bp); `base_rate_bps` is whole bps, so each
- * figure is rounded half-up at the last step — matching the sync worker's rounding exactly, so a
- * month backfilled here and the same month re-scraped later produce the identical integer.
+ * Precision: IGCP publishes three decimal places in percentage points. Rates here preserve
+ * the equivalent precision of one tenth of a basis point.
  *
  * ─────────────────────────────────────────────────────────────────────────────────────────────
  * SÉRIE D RATE HISTORY — source, derivation and gaps
@@ -178,70 +181,70 @@ export const CERTIFICADO_AFORRO_PREMIUM_SCHEDULES: Record<string, CertificadoAfo
 
 /** Série E's base rate, oldest first. See the module docblock for source, derivation and gaps. */
 const SERIE_E_RATE_HISTORY: CertificadoAforroRatePeriodSeed[] = [
-  { baseRateBps: 67, effectiveMonth: '2017-11-01' }, // 0.671%
-  { baseRateBps: 67, effectiveMonth: '2017-12-01' }, // 0.671%
-  { baseRateBps: 67, effectiveMonth: '2018-01-01' }, // 0.671%
-  { baseRateBps: 67, effectiveMonth: '2018-02-01' }, // 0.672%
-  { baseRateBps: 67, effectiveMonth: '2018-03-01' }, // 0.672%
-  { baseRateBps: 67, effectiveMonth: '2018-04-01' }, // 0.672%
-  { baseRateBps: 67, effectiveMonth: '2018-05-01' }, // 0.672%
-  { baseRateBps: 68, effectiveMonth: '2018-06-01' }, // 0.675%
-  { baseRateBps: 68, effectiveMonth: '2018-07-01' }, // 0.678%
-  { baseRateBps: 68, effectiveMonth: '2018-08-01' }, // 0.679%
-  { baseRateBps: 68, effectiveMonth: '2018-09-01' }, // 0.681%
-  { baseRateBps: 68, effectiveMonth: '2018-10-01' }, // 0.681%
-  { baseRateBps: 68, effectiveMonth: '2018-11-01' }, // 0.683%
-  { baseRateBps: 68, effectiveMonth: '2018-12-01' }, // 0.684%
-  { baseRateBps: 69, effectiveMonth: '2019-01-01' }, // 0.689%
-  { baseRateBps: 69, effectiveMonth: '2019-02-01' }, // 0.692%
-  { baseRateBps: 69, effectiveMonth: '2019-03-01' }, // 0.692%
-  { baseRateBps: 69, effectiveMonth: '2019-04-01' }, // 0.691%
-  { baseRateBps: 69, effectiveMonth: '2019-05-01' }, // 0.689%
-  { baseRateBps: 69, effectiveMonth: '2019-06-01' }, // 0.688%
+  { baseRateBps: 67.1, effectiveMonth: '2017-11-01' }, // 0.671%
+  { baseRateBps: 67.1, effectiveMonth: '2017-12-01' }, // 0.671%
+  { baseRateBps: 67.1, effectiveMonth: '2018-01-01' }, // 0.671%
+  { baseRateBps: 67.2, effectiveMonth: '2018-02-01' }, // 0.672%
+  { baseRateBps: 67.2, effectiveMonth: '2018-03-01' }, // 0.672%
+  { baseRateBps: 67.2, effectiveMonth: '2018-04-01' }, // 0.672%
+  { baseRateBps: 67.2, effectiveMonth: '2018-05-01' }, // 0.672%
+  { baseRateBps: 67.5, effectiveMonth: '2018-06-01' }, // 0.675%
+  { baseRateBps: 67.8, effectiveMonth: '2018-07-01' }, // 0.678%
+  { baseRateBps: 67.9, effectiveMonth: '2018-08-01' }, // 0.679%
+  { baseRateBps: 68.1, effectiveMonth: '2018-09-01' }, // 0.681%
+  { baseRateBps: 68.1, effectiveMonth: '2018-10-01' }, // 0.681%
+  { baseRateBps: 68.3, effectiveMonth: '2018-11-01' }, // 0.683%
+  { baseRateBps: 68.4, effectiveMonth: '2018-12-01' }, // 0.684%
+  { baseRateBps: 68.9, effectiveMonth: '2019-01-01' }, // 0.689%
+  { baseRateBps: 69.2, effectiveMonth: '2019-02-01' }, // 0.692%
+  { baseRateBps: 69.2, effectiveMonth: '2019-03-01' }, // 0.692%
+  { baseRateBps: 69.1, effectiveMonth: '2019-04-01' }, // 0.691%
+  { baseRateBps: 68.9, effectiveMonth: '2019-05-01' }, // 0.689%
+  { baseRateBps: 68.8, effectiveMonth: '2019-06-01' }, // 0.688%
   { baseRateBps: 67, effectiveMonth: '2019-07-01' }, // 0.67%
-  { baseRateBps: 63, effectiveMonth: '2019-08-01' }, // 0.629%
-  { baseRateBps: 58, effectiveMonth: '2019-09-01' }, // 0.584%
-  { baseRateBps: 60, effectiveMonth: '2019-10-01' }, // 0.598%
-  { baseRateBps: 59, effectiveMonth: '2019-11-01' }, // 0.592%
-  { baseRateBps: 60, effectiveMonth: '2019-12-01' }, // 0.596%
-  { baseRateBps: 60, effectiveMonth: '2020-01-01' }, // 0.603%
-  { baseRateBps: 61, effectiveMonth: '2020-02-01' }, // 0.608%
-  { baseRateBps: 59, effectiveMonth: '2020-03-01' }, // 0.589%
-  { baseRateBps: 61, effectiveMonth: '2020-04-01' }, // 0.612%
-  { baseRateBps: 78, effectiveMonth: '2020-05-01' }, // 0.779%
-  { baseRateBps: 73, effectiveMonth: '2020-06-01' }, // 0.729%
-  { baseRateBps: 61, effectiveMonth: '2020-07-01' }, // 0.611%
+  { baseRateBps: 62.9, effectiveMonth: '2019-08-01' }, // 0.629%
+  { baseRateBps: 58.4, effectiveMonth: '2019-09-01' }, // 0.584%
+  { baseRateBps: 59.8, effectiveMonth: '2019-10-01' }, // 0.598%
+  { baseRateBps: 59.2, effectiveMonth: '2019-11-01' }, // 0.592%
+  { baseRateBps: 59.6, effectiveMonth: '2019-12-01' }, // 0.596%
+  { baseRateBps: 60.3, effectiveMonth: '2020-01-01' }, // 0.603%
+  { baseRateBps: 60.8, effectiveMonth: '2020-02-01' }, // 0.608%
+  { baseRateBps: 58.9, effectiveMonth: '2020-03-01' }, // 0.589%
+  { baseRateBps: 61.2, effectiveMonth: '2020-04-01' }, // 0.612%
+  { baseRateBps: 77.9, effectiveMonth: '2020-05-01' }, // 0.779%
+  { baseRateBps: 72.9, effectiveMonth: '2020-06-01' }, // 0.729%
+  { baseRateBps: 61.1, effectiveMonth: '2020-07-01' }, // 0.611%
   { baseRateBps: 55, effectiveMonth: '2020-08-01' }, // 0.55%
-  { baseRateBps: 52, effectiveMonth: '2020-09-01' }, // 0.516%
-  { baseRateBps: 50, effectiveMonth: '2020-10-01' }, // 0.503%
-  { baseRateBps: 49, effectiveMonth: '2020-11-01' }, // 0.491%
-  { baseRateBps: 48, effectiveMonth: '2020-12-01' }, // 0.478%
+  { baseRateBps: 51.6, effectiveMonth: '2020-09-01' }, // 0.516%
+  { baseRateBps: 50.3, effectiveMonth: '2020-10-01' }, // 0.503%
+  { baseRateBps: 49.1, effectiveMonth: '2020-11-01' }, // 0.491%
+  { baseRateBps: 47.8, effectiveMonth: '2020-12-01' }, // 0.478%
   { baseRateBps: 46, effectiveMonth: '2021-01-01' }, // 0.46%
-  { baseRateBps: 45, effectiveMonth: '2021-02-01' }, // 0.454%
-  { baseRateBps: 46, effectiveMonth: '2021-03-01' }, // 0.457%
-  { baseRateBps: 46, effectiveMonth: '2021-04-01' }, // 0.461%
-  { baseRateBps: 46, effectiveMonth: '2021-05-01' }, // 0.463%
-  { baseRateBps: 46, effectiveMonth: '2021-06-01' }, // 0.455%
-  { baseRateBps: 46, effectiveMonth: '2021-07-01' }, // 0.458%
-  { baseRateBps: 45, effectiveMonth: '2021-08-01' }, // 0.454%
+  { baseRateBps: 45.4, effectiveMonth: '2021-02-01' }, // 0.454%
+  { baseRateBps: 45.7, effectiveMonth: '2021-03-01' }, // 0.457%
+  { baseRateBps: 46.1, effectiveMonth: '2021-04-01' }, // 0.461%
+  { baseRateBps: 46.3, effectiveMonth: '2021-05-01' }, // 0.463%
+  { baseRateBps: 45.5, effectiveMonth: '2021-06-01' }, // 0.455%
+  { baseRateBps: 45.8, effectiveMonth: '2021-07-01' }, // 0.458%
+  { baseRateBps: 45.4, effectiveMonth: '2021-08-01' }, // 0.454%
   { baseRateBps: 45, effectiveMonth: '2021-09-01' }, // 0.45%
-  { baseRateBps: 46, effectiveMonth: '2021-10-01' }, // 0.455%
-  { baseRateBps: 45, effectiveMonth: '2021-11-01' }, // 0.452%
-  { baseRateBps: 43, effectiveMonth: '2021-12-01' }, // 0.434%
-  { baseRateBps: 41, effectiveMonth: '2022-01-01' }, // 0.411%
-  { baseRateBps: 44, effectiveMonth: '2022-02-01' }, // 0.444%
-  { baseRateBps: 48, effectiveMonth: '2022-03-01' }, // 0.475%
-  { baseRateBps: 51, effectiveMonth: '2022-04-01' }, // 0.511%
-  { baseRateBps: 56, effectiveMonth: '2022-05-01' }, // 0.555%
-  { baseRateBps: 63, effectiveMonth: '2022-06-01' }, // 0.633%
+  { baseRateBps: 45.5, effectiveMonth: '2021-10-01' }, // 0.455%
+  { baseRateBps: 45.2, effectiveMonth: '2021-11-01' }, // 0.452%
+  { baseRateBps: 43.4, effectiveMonth: '2021-12-01' }, // 0.434%
+  { baseRateBps: 41.1, effectiveMonth: '2022-01-01' }, // 0.411%
+  { baseRateBps: 44.4, effectiveMonth: '2022-02-01' }, // 0.444%
+  { baseRateBps: 47.5, effectiveMonth: '2022-03-01' }, // 0.475%
+  { baseRateBps: 51.1, effectiveMonth: '2022-04-01' }, // 0.511%
+  { baseRateBps: 55.5, effectiveMonth: '2022-05-01' }, // 0.555%
+  { baseRateBps: 63.3, effectiveMonth: '2022-06-01' }, // 0.633%
   { baseRateBps: 81, effectiveMonth: '2022-07-01' }, // 0.81%
-  { baseRateBps: 110, effectiveMonth: '2022-08-01' }, // 1.103%
-  { baseRateBps: 143, effectiveMonth: '2022-09-01' }, // 1.432%
-  { baseRateBps: 211, effectiveMonth: '2022-10-01' }, // 2.106%
-  { baseRateBps: 249, effectiveMonth: '2022-11-01' }, // 2.492%
-  { baseRateBps: 284, effectiveMonth: '2022-12-01' }, // 2.842%
-  { baseRateBps: 309, effectiveMonth: '2023-01-01' }, // 3.088%
-  { baseRateBps: 340, effectiveMonth: '2023-02-01' }, // 3.403%
+  { baseRateBps: 110.3, effectiveMonth: '2022-08-01' }, // 1.103%
+  { baseRateBps: 143.2, effectiveMonth: '2022-09-01' }, // 1.432%
+  { baseRateBps: 210.6, effectiveMonth: '2022-10-01' }, // 2.106%
+  { baseRateBps: 249.2, effectiveMonth: '2022-11-01' }, // 2.492%
+  { baseRateBps: 284.2, effectiveMonth: '2022-12-01' }, // 2.842%
+  { baseRateBps: 308.8, effectiveMonth: '2023-01-01' }, // 3.088%
+  { baseRateBps: 340.3, effectiveMonth: '2023-02-01' }, // 3.403%
   { baseRateBps: 350, effectiveMonth: '2023-03-01' }, // 3.5%
   { baseRateBps: 350, effectiveMonth: '2023-04-01' }, // 3.5%
   { baseRateBps: 350, effectiveMonth: '2023-05-01' }, // 3.5%
@@ -265,23 +268,23 @@ const SERIE_E_RATE_HISTORY: CertificadoAforroRatePeriodSeed[] = [
   { baseRateBps: 350, effectiveMonth: '2025-01-01' }, // Série F 2.5% + 1.00pp
   { baseRateBps: 350, effectiveMonth: '2025-02-01' }, // Série F 2.5% + 1.00pp
   { baseRateBps: 350, effectiveMonth: '2025-03-01' }, // Série F 2.5% + 1.00pp
-  { baseRateBps: 342, effectiveMonth: '2025-04-01' }, // Série F 2.415% + 1.00pp
-  { baseRateBps: 322, effectiveMonth: '2025-05-01' }, // Série F 2.216% + 1.00pp
+  { baseRateBps: 341.5, effectiveMonth: '2025-04-01' }, // Série F 2.415% + 1.00pp
+  { baseRateBps: 321.6, effectiveMonth: '2025-05-01' }, // Série F 2.216% + 1.00pp
   { baseRateBps: 307, effectiveMonth: '2025-06-01' }, // Série F 2.07% + 1.00pp
-  { baseRateBps: 301, effectiveMonth: '2025-07-01' }, // Série F 2.011% + 1.00pp
-  { baseRateBps: 299, effectiveMonth: '2025-08-01' }, // Série F 1.987% + 1.00pp
-  { baseRateBps: 303, effectiveMonth: '2025-09-01' }, // Série F 2.028% + 1.00pp
-  { baseRateBps: 301, effectiveMonth: '2025-10-01' }, // Série F 2.009% + 1.00pp
-  { baseRateBps: 304, effectiveMonth: '2025-11-01' }, // Série F 2.044% + 1.00pp
-  { baseRateBps: 306, effectiveMonth: '2025-12-01' }, // Série F 2.057% + 1.00pp
-  { baseRateBps: 305, effectiveMonth: '2026-01-01' }, // Série F 2.046% + 1.00pp
-  { baseRateBps: 303, effectiveMonth: '2026-02-01' }, // Série F 2.031% + 1.00pp
-  { baseRateBps: 301, effectiveMonth: '2026-03-01' }, // Série F 2.012% + 1.00pp
-  { baseRateBps: 314, effectiveMonth: '2026-04-01' }, // Série F 2.138% + 1.00pp
-  { baseRateBps: 320, effectiveMonth: '2026-05-01' }, // Série F 2.195% + 1.00pp
-  { baseRateBps: 322, effectiveMonth: '2026-06-01' }, // Série F 2.215% + 1.00pp
-  { baseRateBps: 336, effectiveMonth: '2026-07-01' }, // Série F 2.356% + 1.00pp
-  { baseRateBps: 347, effectiveMonth: '2026-08-01' }, // Série F 2.474% + 1.00pp
+  { baseRateBps: 301.1, effectiveMonth: '2025-07-01' }, // Série F 2.011% + 1.00pp
+  { baseRateBps: 298.7, effectiveMonth: '2025-08-01' }, // Série F 1.987% + 1.00pp
+  { baseRateBps: 302.8, effectiveMonth: '2025-09-01' }, // Série F 2.028% + 1.00pp
+  { baseRateBps: 300.9, effectiveMonth: '2025-10-01' }, // Série F 2.009% + 1.00pp
+  { baseRateBps: 304.4, effectiveMonth: '2025-11-01' }, // Série F 2.044% + 1.00pp
+  { baseRateBps: 305.7, effectiveMonth: '2025-12-01' }, // Série F 2.057% + 1.00pp
+  { baseRateBps: 304.6, effectiveMonth: '2026-01-01' }, // Série F 2.046% + 1.00pp
+  { baseRateBps: 303.1, effectiveMonth: '2026-02-01' }, // Série F 2.031% + 1.00pp
+  { baseRateBps: 301.2, effectiveMonth: '2026-03-01' }, // Série F 2.012% + 1.00pp
+  { baseRateBps: 313.8, effectiveMonth: '2026-04-01' }, // Série F 2.138% + 1.00pp
+  { baseRateBps: 319.5, effectiveMonth: '2026-05-01' }, // Série F 2.195% + 1.00pp
+  { baseRateBps: 321.5, effectiveMonth: '2026-06-01' }, // Série F 2.215% + 1.00pp
+  { baseRateBps: 335.6, effectiveMonth: '2026-07-01' }, // Série F 2.356% + 1.00pp
+  { baseRateBps: 347.4, effectiveMonth: '2026-08-01' }, // Série F 2.474% + 1.00pp
 ];
 
 /**
@@ -292,39 +295,39 @@ const SERIE_E_RATE_HISTORY: CertificadoAforroRatePeriodSeed[] = [
  * `www.igcp.pt/fotos/editor2/<ano>/…/` files and captures they were read from.
  */
 const SERIE_D_WHILE_OPEN: CertificadoAforroRatePeriodSeed[] = [
-  { baseRateBps: 106, effectiveMonth: '2015-02-01' }, // 1,058% tables 03_Taxa_Anual_D.pdf@20150319184840, 04_Taxa_Anual_D.pdf@20150423170052, 2_Taxa_Anual_D.pdf@20161018184915
-  { baseRateBps: 105, effectiveMonth: '2015-03-01' }, // 1,047% announcement, capture 20170808133713 = table
-  { baseRateBps: 102, effectiveMonth: '2015-04-01' }, // 1,023% announcement, capture 20170808133142 = table
-  { baseRateBps: 100, effectiveMonth: '2015-05-01' }, // 1,001% tables 05_Taxa_Anual_D.pdf@20150913133805, 06_Taxa_Anual_D.pdf@20150616051707, 07_Taxa_Anual_D.pdf@20150913132933
-  { baseRateBps: 99, effectiveMonth: '2015-06-01' }, // 0,989% announcement, capture 20170808132004 = table
-  { baseRateBps: 99, effectiveMonth: '2015-07-01' }, // 0,986% announcement, capture 20170808131653 = table
-  { baseRateBps: 98, effectiveMonth: '2015-08-01' }, // 0,981% announcement, capture 20170808131056 = table
-  { baseRateBps: 97, effectiveMonth: '2015-09-01' }, // 0,971% announcement, capture 20170808130821 = table
-  { baseRateBps: 96, effectiveMonth: '2015-10-01' }, // 0,962% announcement, capture 20170808130430 = table
-  { baseRateBps: 94, effectiveMonth: '2015-11-01' }, // 0,944% announcement, capture 20170808130011 = table
-  { baseRateBps: 91, effectiveMonth: '2015-12-01' }, // 0,907% announcement, capture 20180416132100 = table
-  { baseRateBps: 87, effectiveMonth: '2016-01-01' }, // 0,869% announcement, capture 20170808125419 = table
-  { baseRateBps: 85, effectiveMonth: '2016-02-01' }, // 0,853% announcement, capture 20170808124833 = table
-  { baseRateBps: 81, effectiveMonth: '2016-03-01' }, // 0,809% tables 03_Taxa_Anual_DPP.pdf@20160409003119, 04_Taxa_Anual_DPP.pdf@20160606122559, 05_Taxa_Anual_DPP.pdf@20160606122231
-  { baseRateBps: 77, effectiveMonth: '2016-04-01' }, // 0,766% announcement, capture 20170808123750 = table
+  { baseRateBps: 105.8, effectiveMonth: '2015-02-01' }, // 1,058% tables 03_Taxa_Anual_D.pdf@20150319184840, 04_Taxa_Anual_D.pdf@20150423170052, 2_Taxa_Anual_D.pdf@20161018184915
+  { baseRateBps: 104.7, effectiveMonth: '2015-03-01' }, // 1,047% announcement, capture 20170808133713 = table
+  { baseRateBps: 102.3, effectiveMonth: '2015-04-01' }, // 1,023% announcement, capture 20170808133142 = table
+  { baseRateBps: 100.1, effectiveMonth: '2015-05-01' }, // 1,001% tables 05_Taxa_Anual_D.pdf@20150913133805, 06_Taxa_Anual_D.pdf@20150616051707, 07_Taxa_Anual_D.pdf@20150913132933
+  { baseRateBps: 98.9, effectiveMonth: '2015-06-01' }, // 0,989% announcement, capture 20170808132004 = table
+  { baseRateBps: 98.6, effectiveMonth: '2015-07-01' }, // 0,986% announcement, capture 20170808131653 = table
+  { baseRateBps: 98.1, effectiveMonth: '2015-08-01' }, // 0,981% announcement, capture 20170808131056 = table
+  { baseRateBps: 97.1, effectiveMonth: '2015-09-01' }, // 0,971% announcement, capture 20170808130821 = table
+  { baseRateBps: 96.2, effectiveMonth: '2015-10-01' }, // 0,962% announcement, capture 20170808130430 = table
+  { baseRateBps: 94.4, effectiveMonth: '2015-11-01' }, // 0,944% announcement, capture 20170808130011 = table
+  { baseRateBps: 90.7, effectiveMonth: '2015-12-01' }, // 0,907% announcement, capture 20180416132100 = table
+  { baseRateBps: 86.9, effectiveMonth: '2016-01-01' }, // 0,869% announcement, capture 20170808125419 = table
+  { baseRateBps: 85.3, effectiveMonth: '2016-02-01' }, // 0,853% announcement, capture 20170808124833 = table
+  { baseRateBps: 80.9, effectiveMonth: '2016-03-01' }, // 0,809% tables 03_Taxa_Anual_DPP.pdf@20160409003119, 04_Taxa_Anual_DPP.pdf@20160606122559, 05_Taxa_Anual_DPP.pdf@20160606122231
+  { baseRateBps: 76.6, effectiveMonth: '2016-04-01' }, // 0,766% announcement, capture 20170808123750 = table
   { baseRateBps: 75, effectiveMonth: '2016-05-01' }, // 0,750% announcement, capture 20170808123324 = table
-  { baseRateBps: 74, effectiveMonth: '2016-06-01' }, // 0,742% announcement, capture 20170808122730 = table
-  { baseRateBps: 73, effectiveMonth: '2016-07-01' }, // 0,731% announcement, capture 20170808122339 = table
-  { baseRateBps: 70, effectiveMonth: '2016-08-01' }, // 0,704% announcement, capture 20170808121500 = table
-  { baseRateBps: 70, effectiveMonth: '2016-09-01' }, // 0,702% announcement, capture 20170808121036 = table
-  { baseRateBps: 70, effectiveMonth: '2016-10-01' }, // 0,699% announcement, capture 20170808120604 = table
-  { baseRateBps: 69, effectiveMonth: '2016-11-01' }, // 0,688% announcement, capture 20170808120143 = table
-  { baseRateBps: 69, effectiveMonth: '2016-12-01' }, // 0,687% announcement, capture 20170808115551 = table
-  { baseRateBps: 69, effectiveMonth: '2017-01-01' }, // 0,685% announcement, capture 20170808115320 (no archived table)
-  { baseRateBps: 67, effectiveMonth: '2017-02-01' }, // 0,672% announcement, capture 20170808114721 (no archived table)
-  { baseRateBps: 67, effectiveMonth: '2017-03-01' }, // 0,671% announcement, capture 20170808114319 = table
-  { baseRateBps: 67, effectiveMonth: '2017-04-01' }, // 0,671% announcement, capture 20170808113851 = table
-  { baseRateBps: 67, effectiveMonth: '2017-05-01' }, // 0,669% announcement, capture 20170808113225 = table
+  { baseRateBps: 74.2, effectiveMonth: '2016-06-01' }, // 0,742% announcement, capture 20170808122730 = table
+  { baseRateBps: 73.1, effectiveMonth: '2016-07-01' }, // 0,731% announcement, capture 20170808122339 = table
+  { baseRateBps: 70.4, effectiveMonth: '2016-08-01' }, // 0,704% announcement, capture 20170808121500 = table
+  { baseRateBps: 70.2, effectiveMonth: '2016-09-01' }, // 0,702% announcement, capture 20170808121036 = table
+  { baseRateBps: 69.9, effectiveMonth: '2016-10-01' }, // 0,699% announcement, capture 20170808120604 = table
+  { baseRateBps: 68.8, effectiveMonth: '2016-11-01' }, // 0,688% announcement, capture 20170808120143 = table
+  { baseRateBps: 68.7, effectiveMonth: '2016-12-01' }, // 0,687% announcement, capture 20170808115551 = table
+  { baseRateBps: 68.5, effectiveMonth: '2017-01-01' }, // 0,685% announcement, capture 20170808115320 (no archived table)
+  { baseRateBps: 67.2, effectiveMonth: '2017-02-01' }, // 0,672% announcement, capture 20170808114721 (no archived table)
+  { baseRateBps: 67.1, effectiveMonth: '2017-03-01' }, // 0,671% announcement, capture 20170808114319 = table
+  { baseRateBps: 67.1, effectiveMonth: '2017-04-01' }, // 0,671% announcement, capture 20170808113851 = table
+  { baseRateBps: 66.9, effectiveMonth: '2017-05-01' }, // 0,669% announcement, capture 20170808113225 = table
   { baseRateBps: 67, effectiveMonth: '2017-06-01' }, // 0,670% announcement, capture 20170808112911 = table
   { baseRateBps: 67, effectiveMonth: '2017-07-01' }, // 0,670% announcement, capture 20170808112408 = table
-  { baseRateBps: 67, effectiveMonth: '2017-08-01' }, // 0,669% announcement, capture 20170808111443 = table
-  { baseRateBps: 67, effectiveMonth: '2017-09-01' }, // 0,671% announcement, capture 20171218221136 = table
-  { baseRateBps: 67, effectiveMonth: '2017-10-01' }, // 0,671% announcement, capture 20171218220353 = table
+  { baseRateBps: 66.9, effectiveMonth: '2017-08-01' }, // 0,669% announcement, capture 20170808111443 = table
+  { baseRateBps: 67.1, effectiveMonth: '2017-09-01' }, // 0,671% announcement, capture 20171218221136 = table
+  { baseRateBps: 67.1, effectiveMonth: '2017-10-01' }, // 0,671% announcement, capture 20171218220353 = table
 ];
 
 /**
@@ -355,26 +358,28 @@ export const CERTIFICADO_AFORRO_RATE_HISTORY: Record<string, CertificadoAforroRa
     { baseRateBps: 250, effectiveMonth: '2024-05-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2024-07-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2024-09-01' }, // 2.5%
+    { baseRateBps: 250, effectiveMonth: '2024-10-01' }, // 2.5% in IGCP's December 2024 annual rate table
+    { baseRateBps: 250, effectiveMonth: '2024-11-01' }, // 2.5% in IGCP's December 2024 annual rate table
     { baseRateBps: 250, effectiveMonth: '2024-12-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2025-01-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2025-02-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2025-03-01' }, // 2.5%
-    { baseRateBps: 242, effectiveMonth: '2025-04-01' }, // 2.415%
-    { baseRateBps: 222, effectiveMonth: '2025-05-01' }, // 2.216%
+    { baseRateBps: 241.5, effectiveMonth: '2025-04-01' }, // 2.415%
+    { baseRateBps: 221.6, effectiveMonth: '2025-05-01' }, // 2.216%
     { baseRateBps: 207, effectiveMonth: '2025-06-01' }, // 2.07%
-    { baseRateBps: 201, effectiveMonth: '2025-07-01' }, // 2.011%
-    { baseRateBps: 199, effectiveMonth: '2025-08-01' }, // 1.987%
-    { baseRateBps: 203, effectiveMonth: '2025-09-01' }, // 2.028%
-    { baseRateBps: 201, effectiveMonth: '2025-10-01' }, // 2.009%
-    { baseRateBps: 204, effectiveMonth: '2025-11-01' }, // 2.044%
-    { baseRateBps: 206, effectiveMonth: '2025-12-01' }, // 2.057%
-    { baseRateBps: 205, effectiveMonth: '2026-01-01' }, // 2.046%
-    { baseRateBps: 203, effectiveMonth: '2026-02-01' }, // 2.031%
-    { baseRateBps: 201, effectiveMonth: '2026-03-01' }, // 2.012%
-    { baseRateBps: 214, effectiveMonth: '2026-04-01' }, // 2.138%
-    { baseRateBps: 220, effectiveMonth: '2026-05-01' }, // 2.195%
-    { baseRateBps: 222, effectiveMonth: '2026-06-01' }, // 2.215%
-    { baseRateBps: 236, effectiveMonth: '2026-07-01' }, // 2.356%
-    { baseRateBps: 247, effectiveMonth: '2026-08-01' }, // 2.474%
+    { baseRateBps: 201.1, effectiveMonth: '2025-07-01' }, // 2.011%
+    { baseRateBps: 198.7, effectiveMonth: '2025-08-01' }, // 1.987%
+    { baseRateBps: 202.8, effectiveMonth: '2025-09-01' }, // 2.028%
+    { baseRateBps: 200.9, effectiveMonth: '2025-10-01' }, // 2.009%
+    { baseRateBps: 204.4, effectiveMonth: '2025-11-01' }, // 2.044%
+    { baseRateBps: 205.7, effectiveMonth: '2025-12-01' }, // 2.057%
+    { baseRateBps: 204.6, effectiveMonth: '2026-01-01' }, // 2.046%
+    { baseRateBps: 203.1, effectiveMonth: '2026-02-01' }, // 2.031%
+    { baseRateBps: 201.2, effectiveMonth: '2026-03-01' }, // 2.012%
+    { baseRateBps: 213.8, effectiveMonth: '2026-04-01' }, // 2.138%
+    { baseRateBps: 219.5, effectiveMonth: '2026-05-01' }, // 2.195%
+    { baseRateBps: 221.5, effectiveMonth: '2026-06-01' }, // 2.215%
+    { baseRateBps: 235.6, effectiveMonth: '2026-07-01' }, // 2.356%
+    { baseRateBps: 247.4, effectiveMonth: '2026-08-01' }, // 2.474%
   ],
 };
