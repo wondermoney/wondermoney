@@ -101,7 +101,7 @@ To choose when you upgrade, set Auto Sync to **No** on the Blueprint's settings 
 
 This configuration needs a paid plan that supports always-on services and about 2 GB of memory. Railway's [Free plan](https://docs.railway.com/pricing/free-plan) requires sleeping when idle and limits each service to 0.5 GB RAM, so it does not fit these settings.
 
-1. Add a service from `ghcr.io/wondermoney/wondermoney-aio:1.26.11`.
+1. Add a service from `ghcr.io/wondermoney/wondermoney-aio:1.27.0`.
 2. Attach a persistent volume at `/config` **before the first deploy**. The database, uploaded files and generated secrets all live there.
 3. Generate a public HTTPS domain with target port `3000`. Add these service variables:
 

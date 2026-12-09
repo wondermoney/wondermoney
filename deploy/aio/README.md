@@ -32,7 +32,7 @@ docker run -d --name wondermoney --restart unless-stopped --stop-timeout 30 \
   -p 127.0.0.1:3000:3000 \
   -e APP_URL=http://localhost:3000 -e SIGNUP_MODE=invite \
   -v wondermoney-config:/config \
-  ghcr.io/wondermoney/wondermoney-aio:1.26.11
+  ghcr.io/wondermoney/wondermoney-aio:1.27.0
 ```
 
 Allow a few minutes for the first start, then open http://localhost:3000 and create the first
@@ -54,7 +54,7 @@ It is assembled from the published api and web images of the same version, not b
 source; `publish-images.yml` builds it after them. To try a change locally:
 
 ```sh
-docker build -f deploy/aio/Dockerfile --build-arg WM_VERSION=1.26.11 -t wondermoney-aio:dev .
+docker build -f deploy/aio/Dockerfile --build-arg WM_VERSION=1.27.0 -t wondermoney-aio:dev .
 docker run --rm -p 3000:3000 -e APP_URL=http://localhost:3000 -v "$PWD/aio-config:/config" wondermoney-aio:dev
 ```
 
