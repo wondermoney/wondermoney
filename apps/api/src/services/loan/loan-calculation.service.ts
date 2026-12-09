@@ -1,6 +1,6 @@
 import { big, DISPLAY_SCALE, moneyEquals, roundDisplay, subtractMoney, sumMoney } from '@utils/money';
 
-import { addMonthsClamped } from './amortization-schedule';
+import { addMonthsClamped, monthlyLoanInterest } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
 type ProgressBasis = 'OPENING_BALANCE' | 'ORIGINAL_PRINCIPAL';
 
@@ -19,19 +19,9 @@ export function calculateLoanProgress(input: {
 }
 
 export function calculateNextPaymentDate(referenceDate: Date, paymentDayOfMonth: number): Date {
-  const year = referenceDate.getUTCFullYear();
-  const month = referenceDate.getUTCMonth();
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const targetDay = Math.min(paymentDayOfMonth, lastDay);
-  const sameMonthDate = new Date(Date.UTC(year, month, targetDay));
-
-  if (sameMonthDate < referenceDate) {
-    const nextMonthLastDay = new Date(Date.UTC(year, month + 2, 0)).getUTCDate();
-    const nextMonthDay = Math.min(paymentDayOfMonth, nextMonthLastDay);
-    return new Date(Date.UTC(year, month + 1, nextMonthDay));
-  }
-
-  return sameMonthDate;
+  const today = Date.UTC(referenceDate.getUTCFullYear(), referenceDate.getUTCMonth(), referenceDate.getUTCDate());
+  const due = addMonthsClamped(referenceDate, 0, paymentDayOfMonth);
+  return due.getTime() < today ? addMonthsClamped(referenceDate, 1, paymentDayOfMonth) : due;
 }
 
 export function calculateOutstandingPrincipal(input: {
@@ -140,9 +130,7 @@ export function estimateRepaymentAllocation(input: {
   const rate = periodOpeningDate
     ? resolveLoanRate(input.ratePeriods ?? [], periodOpeningDate, input.annualInterestRateBps)
     : input.annualInterestRateBps;
-  const interestAmount = roundDisplay(
-    big(input.outstandingPrincipal).times(big(rate).div(10_000)).div(12),
-  );
+  const interestAmount = monthlyLoanInterest(big(input.outstandingPrincipal), rate);
   const principalAmount = subtractMoney(input.totalPaymentAmount, interestAmount, DISPLAY_SCALE);
   const negativeAmortization = principalAmount < 0;
   const cappedInterestAmount = negativeAmortization ? input.totalPaymentAmount : interestAmount;

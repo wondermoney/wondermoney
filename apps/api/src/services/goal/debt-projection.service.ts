@@ -1,4 +1,5 @@
-import { roundDisplay } from '@utils/money';
+import { monthlyLoanInterest } from '@service/loan/amortization-schedule';
+import { big, roundDisplay } from '@utils/money';
 
 /**
  * Debt payoff strategy comparison for debt-paydown goals.
@@ -32,17 +33,13 @@ interface DebtInput {
 }
 
 interface SimDebt {
+  annualInterestRateBps: number;
   balance: number;
   cleared: boolean;
   id: number;
   minimumPayment: number;
   months: null | number;
-  rate: number;
   totalInterest: number;
-}
-
-function monthlyRate(annualInterestRateBps: number): number {
-  return annualInterestRateBps / 10000 / 12;
 }
 
 function round2(value: number): number {
@@ -59,12 +56,12 @@ function round2(value: number): number {
  */
 function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
   const debts: SimDebt[] = order.map((debt) => ({
+    annualInterestRateBps: debt.annualInterestRateBps,
     balance: debt.balance,
     cleared: debt.balance <= 0,
     id: debt.id,
     minimumPayment: debt.minimumPayment,
     months: debt.balance <= 0 ? 0 : null,
-    rate: monthlyRate(debt.annualInterestRateBps),
     totalInterest: 0,
   }));
 
@@ -75,7 +72,7 @@ function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
     // Accrue interest on every active debt.
     for (const debt of debts) {
       if (debt.cleared) continue;
-      const interest = round2(debt.balance * debt.rate);
+      const interest = monthlyLoanInterest(big(debt.balance), debt.annualInterestRateBps);
       debt.balance = round2(debt.balance + interest);
       debt.totalInterest = round2(debt.totalInterest + interest);
     }

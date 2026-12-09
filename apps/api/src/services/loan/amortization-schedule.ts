@@ -116,7 +116,7 @@ function powPrec(base: Big, exponent: number): Big {
  * pre-dividing the rate: a 40-digit monthly rate still drifts by a couple of
  * cents over 360 rows.
  */
-function monthlyInterest(balance: Big, annualInterestRateBps: number): number {
+export function monthlyLoanInterest(balance: Big, annualInterestRateBps: number): number {
   return roundDisplay(balance.times(big(annualInterestRateBps)).div(MONTHLY_RATE_DIVISOR));
 }
 
@@ -225,7 +225,7 @@ function walkConstantPrincipal(input: AmortizationScheduleInput): WalkResult {
 
   for (let number = 1; number <= input.termMonths; number += 1) {
     const periodOpen = addMonthsClamped(input.firstPaymentDate, number - 2, firstDay);
-    const interest = monthlyInterest(balance, resolveLoanRate(input.ratePeriods ?? [], periodOpen, input.annualInterestRateBps));
+    const interest = monthlyLoanInterest(balance, resolveLoanRate(input.ratePeriods ?? [], periodOpen, input.annualInterestRateBps));
     const isLast = number === input.termMonths;
     // The last row takes the remaining balance, which is the residue of
     // rounding the constant principal to 2dp.
@@ -264,7 +264,7 @@ function walkFrench(input: AmortizationScheduleInput, firstLevelPayment: number)
     const date = addMonthsClamped(input.firstPaymentDate, number - 1, firstDay);
     const periodOpen = addMonthsClamped(input.firstPaymentDate, number - 2, firstDay);
     const openingRate = resolveLoanRate(periods, periodOpen, input.annualInterestRateBps);
-    const interest = monthlyInterest(balance, openingRate);
+    const interest = monthlyLoanInterest(balance, openingRate);
     // The payment changes only when the rate in force on a due date actually changes: a
     // repeated rate, or one dated after maturity, leaves every row as the fixed-rate schedule.
     const paymentRate = resolveLoanRate(periods, date, input.annualInterestRateBps);
