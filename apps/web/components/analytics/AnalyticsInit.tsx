@@ -11,6 +11,7 @@ import {
   useAnalyticsConsent,
   useGoogleTagsConsent,
 } from "@/lib/analytics/consent";
+import { notifyAnalyticsReady } from "@/lib/analytics/readiness";
 import { scrubEventProperties } from "@/lib/analytics/scrub-properties";
 import { webAnalyticsSuperProperties } from "@/lib/analytics/super-properties";
 import { useTelemetryHold } from "@/lib/analytics/telemetry-hold";
@@ -83,6 +84,7 @@ export function AnalyticsInit() {
       });
     }
     posthog.opt_in_capturing({ captureEventName: false });
+    notifyAnalyticsReady();
   }, [consent, held]);
 
   useEffect(() => {

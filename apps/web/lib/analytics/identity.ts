@@ -42,5 +42,9 @@ export function applyAnalyticsIdentity(
     if (posthog.get_property("$user_state") === "identified") posthog.reset();
     return;
   }
-  if (posthog.get_distinct_id() !== target) posthog.identify(target);
+  if (posthog.get_distinct_id() !== target) {
+    // Keep an anonymous first signup's attribution, but never merge two signed-in accounts.
+    if (posthog.get_property("$user_state") === "identified") posthog.reset();
+    posthog.identify(target);
+  }
 }

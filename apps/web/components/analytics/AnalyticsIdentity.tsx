@@ -4,7 +4,12 @@ import posthog from "posthog-js";
 import { useEffect, useRef } from "react";
 
 import {
+  setAnalyticsCaptureContext,
+  subscribeToCaptureConsent,
+} from "@/lib/analytics/capture-lifecycle";
+import {
   clearUnsaved,
+  getAnalyticsConsent,
   getUnsaved,
   syncTelemetryFromAccount,
   useAnalyticsConsent,
@@ -13,12 +18,13 @@ import {
   analyticsIdentityFor,
   applyAnalyticsIdentity,
 } from "@/lib/analytics/identity";
+import { useAnalyticsReady } from "@/lib/analytics/readiness";
 import { useTelemetryHold } from "@/lib/analytics/telemetry-hold";
 import {
   useServiceAnalytics,
   useUpdateServiceAnalytics,
 } from "@/lib/api/service-analytics/useServiceAnalytics";
-import { useUser } from "@/lib/auth/user-context";
+import { useSessionStatus, useUser } from "@/lib/auth/user-context";
 import { isAnalyticsEnabled } from "@/lib/utils/analytics-enabled";
 import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
 
@@ -29,16 +35,22 @@ import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
  * distinct id while analytics are on. Sign-out, analytics turned off or an objection make the events
  * anonymous again (`lib/analytics/identity.ts`). The shared demo account's switches are this
  * browser's own: nothing is copied from it. A switch turned off here whose save failed is saved
- * again, once per page, when the account answers. Mounted beside AnalyticsInit, after it, so
- * PostHog is loaded first.
+ * again, once per page, when the account answers. SDK readiness is observed separately: an
+ * account answer can change the identity target while AnalyticsInit is still held.
  */
 export function AnalyticsIdentity() {
-  const signedIn = useUser() !== null;
+  const userId = useUser()?.id;
+  const session = useSessionStatus();
+  const signedIn = userId !== undefined;
   const asks = signedIn && (isAnalyticsEnabled() || SENTRY_CLIENT_ENABLED);
   const { data } = useServiceAnalytics({ enabled: asks });
-  const demo = useTelemetryHold()?.demo ?? false;
+  const hold = useTelemetryHold();
+  const demo = hold?.demo ?? false;
   const update = useUpdateServiceAnalytics();
   const retried = useRef(false);
+  const previousUser = useRef(userId);
+  const ready = useAnalyticsReady();
+  const held = hold?.analytics ?? true;
 
   useEffect(() => {
     if (!asks || demo || typeof data?.enabled !== "boolean") return;
@@ -47,13 +59,16 @@ export function AnalyticsIdentity() {
     if (unsaved.length === 0 || retried.current) return;
     retried.current = true;
     for (const which of unsaved) {
-      const saved = which === "analytics" ? data.enabled : data.crashReportsEnabled;
+      const saved =
+        which === "analytics" ? data.enabled : data.crashReportsEnabled;
       if (saved === false) {
         clearUnsaved(which);
         continue;
       }
       update.mutate(
-        which === "analytics" ? { enabled: false } : { crashReportsEnabled: false },
+        which === "analytics"
+          ? { enabled: false }
+          : { crashReportsEnabled: false },
         { onSuccess: () => clearUnsaved(which) },
       );
     }
@@ -69,9 +84,32 @@ export function AnalyticsIdentity() {
   });
 
   useEffect(() => {
-    if (!isAnalyticsEnabled() || !posthog.__loaded) return;
-    applyAnalyticsIdentity(posthog, target);
-  }, [target, consent]);
+    if (previousUser.current !== userId) {
+      // The new account must never inherit the old one's identity while its answer is pending.
+      if (previousUser.current !== undefined && posthog.__loaded)
+        posthog.reset();
+      previousUser.current = userId;
+    }
+    const scope = session === "pending" ? "pending" : (userId ?? "signed-out");
+    const suppressed =
+      !isAnalyticsEnabled() ||
+      getAnalyticsConsent() !== "granted" ||
+      (!demo && data?.enabled === false);
+    if (posthog.__loaded)
+      applyAnalyticsIdentity(posthog, suppressed || demo ? null : target);
+    const waiting =
+      !ready || held || session === "pending" || target === undefined;
+    setAnalyticsCaptureContext(
+      scope,
+      suppressed ? "suppressed" : waiting ? "waiting" : "ready",
+    );
+  }, [target, consent, ready, held, userId, session, demo, data?.enabled]);
+
+  useEffect(
+    () => () => setAnalyticsCaptureContext(undefined, "suppressed"),
+    [],
+  );
+  useEffect(subscribeToCaptureConsent, []);
 
   return null;
 }
