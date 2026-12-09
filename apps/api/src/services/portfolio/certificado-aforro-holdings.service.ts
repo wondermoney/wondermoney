@@ -34,7 +34,7 @@ async function loadRateAndPremiumData(assetKeys: number[], transactionKeys: numb
 
   const [rateRows, premiumRows, taxExemptRows] = await Promise.all([
     db.selectFrom('certificado_aforro_rate_period').selectAll().where(anyOf('financial_asset_key', assetKeys)).where('deleted_at', 'is', null).execute() as Promise<
-      { base_rate_bps: number; effective_month: Date | string; financial_asset_key: number }[]
+      { base_rate_bps: number | string; effective_month: Date | string; financial_asset_key: number }[]
     >,
     db.selectFrom('certificado_aforro_premium_schedule').selectAll().where(anyOf('financial_asset_key', assetKeys)).where('deleted_at', 'is', null).execute() as Promise<
       { cohort_start_date: Date | null | string; financial_asset_key: number; premium_bps: number; year_from: number; year_to: null | number }[]
@@ -47,7 +47,7 @@ async function loadRateAndPremiumData(assetKeys: number[], transactionKeys: numb
   const ratePeriodsByAsset = new Map<number, RatePeriod[]>();
   for (const row of rateRows) {
     const list = ratePeriodsByAsset.get(row.financial_asset_key) ?? [];
-    list.push({ baseRateBps: row.base_rate_bps, effectiveMonth: toDate(row.effective_month) });
+    list.push({ baseRateBps: Number(row.base_rate_bps), effectiveMonth: toDate(row.effective_month) });
     ratePeriodsByAsset.set(row.financial_asset_key, list);
   }
 
