@@ -530,7 +530,7 @@ export async function linkPostedInstallments(em: EntityManager, input: { account
   for (const candidate of candidates) {
     const marker = parseInstallmentMarker(candidate.description);
     if (!marker || !candidate.transactionDate) continue;
-    const amountCents = Math.round(Math.abs(toNumber(candidate.settlementAmount)) * 100);
+    const amountCents = totalInCents(Math.abs(toNumber(candidate.settlementAmount)));
     const time = candidate.transactionDate.getTime();
     const fitting = plans.filter((plan) => {
       if (plan.accountKey.accountKey !== candidate.accountKey?.accountKey) return false;
@@ -539,7 +539,7 @@ export async function linkPostedInstallments(em: EntityManager, input: { account
       if (taken.has(`${plan.installmentPlanKey}:${marker.installmentNumber}`)) return false;
       const row = rowsByPlan.get(plan.installmentPlanKey)?.get(marker.installmentNumber);
       if (!row) return false;
-      if (Math.abs(Math.round(toNumber(row.amount) * 100) - amountCents) > plan.installmentCount) return false;
+      if (Math.abs(totalInCents(row.amount) - amountCents) > plan.installmentCount) return false;
       const window = windows.get(plan.installmentPlanKey);
       return window !== undefined && time >= window.from && time < window.to;
     });
