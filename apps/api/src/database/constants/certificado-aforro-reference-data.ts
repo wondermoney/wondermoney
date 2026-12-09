@@ -90,8 +90,12 @@
  * 4,000% for 2020-2023 cohorts. The technical sheet's year 6-10 premium is 1,00pp, and its year
  * 2-5 premium is 0,50pp: 450 - 100 = 400 - 50 = 350 whole bps for each quarter's start month.
  *
+ * Série F's 2024-10 and 2024-11 base rate appears in IGCP's December 2024 annual rate table
+ * (https://www.igcp.pt/sites/default/files/2024-12/Taxa_Anual_F_PP.pdf). For both months the
+ * 2024 cohorts earned 2,500% and the 2023 cohorts earned 2,750% with the 0,25pp premium.
+ *
  * KNOWN GAPS — 2024-06 and 2024-08 remain missing for D, E and F: no verifiable announcement or
- * rate table covers them. F also still lacks 2024-10 and 2024-11; the recoveries above add only E.
+ * rate table covers them.
  * Missing months are left out rather than guessed. The accrual engine carries the most recent
  * earlier rate forward across a missing month and logs a warning, so a lot spanning one of these
  * quarters is valued with a stale-but-real rate rather than failing — the resulting error is bounded and diagnosable. If an
@@ -354,6 +358,8 @@ export const CERTIFICADO_AFORRO_RATE_HISTORY: Record<string, CertificadoAforroRa
     { baseRateBps: 250, effectiveMonth: '2024-05-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2024-07-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2024-09-01' }, // 2.5%
+    { baseRateBps: 250, effectiveMonth: '2024-10-01' }, // 2.5% in IGCP's December 2024 annual rate table
+    { baseRateBps: 250, effectiveMonth: '2024-11-01' }, // 2.5% in IGCP's December 2024 annual rate table
     { baseRateBps: 250, effectiveMonth: '2024-12-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2025-01-01' }, // 2.5%
     { baseRateBps: 250, effectiveMonth: '2025-02-01' }, // 2.5%
