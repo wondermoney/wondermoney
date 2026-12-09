@@ -130,7 +130,7 @@ describe('the analytics event catalogue', () => {
       bank_key_setup_step_viewed: ['step'],
       feature_screen_viewed: ['screen'],
       feedback_submitted: ['category'],
-      import_failed: ['kind', 'format', 'step'],
+      import_failed: ['kind', 'format', 'step', 'phase', 'reason'],
       import_mapped: ['kind', 'format'],
       import_reviewed: ['kind', 'format'],
       import_started: ['kind', 'format'],

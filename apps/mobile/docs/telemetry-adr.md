@@ -98,6 +98,15 @@ each `reset()`), so the SDK's own `$identify` carries them too. That is the one 
 these three fixed values, never anything about the person. Nothing is sent while analytics is off.
 They let the shared PostHog project tell this app's events, and staging's, from any other sender's.
 
+**Record (2026-12-09, statement diagnostics):** `import_failed` gains optional `phase`
+(`presign`, `file_put`, `import_start`) and `reason` (`verification_required`, `size_limit`,
+`allowance_exhausted`, `rate_limited`, `storage`, `network`, `unknown`), shared with web. The
+statement import producer preserves its legacy `step` and sends only these classifications,
+using `unknown` when the error gives no safe evidence. File names, bytes, URLs, financial data,
+raw messages/codes and identifiers never enter these properties. Existing cancellation,
+error/retry behavior and the Usage analytics gate stay in place. Older installed versions and
+other import producers omit the optional fields; absence is not evidence of a particular cause.
+
 ## Why this exists
 
 Earlier mobile tickets, and this document's own companion Sentry work, all cite the same

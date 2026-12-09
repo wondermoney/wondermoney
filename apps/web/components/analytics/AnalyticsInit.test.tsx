@@ -107,8 +107,30 @@ test("a first session starts usage analytics with no prompt, without replay or p
   assert.equal("$set" in sent, false);
   assert.equal("$set_once" in sent, false);
 
+  const importFailure = {
+    event: "import_failed",
+    properties: {
+      kind: "transactions",
+      format: "pdf",
+      step: "upload",
+      phase: "presign",
+      reason: "verification_required",
+    },
+  };
+  assert.deepEqual(options.before_send(importFailure).properties, {
+    kind: "transactions",
+    format: "pdf",
+    step: "upload",
+    phase: "presign",
+    reason: "verification_required",
+    app: "wondermoney",
+    environment: "production",
+    surface: "web",
+  });
+
   act(() => setAnalyticsConsent("denied"));
   assert.equal(options.before_send(event), null);
+  assert.equal(options.before_send(importFailure), null);
   assert.equal(mocked.posthog.opt_out_capturing.mock.calls.length, 1);
   // The next events, if turned on again, start from a new random id.
   assert.equal(mocked.posthog.reset.mock.calls.length, 1);
