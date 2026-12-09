@@ -41,6 +41,7 @@ import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
 
 import { assertOpenForImport } from './import-account';
+import { importAccountBalances } from './import-account-balances';
 import { importFileName } from './import-file-name';
 import { importedAccountName } from './imported-account-name';
 import { findLikelyDuplicateCandidates } from './likely-duplicate-candidates';
@@ -635,7 +636,13 @@ export class TransactionImportService {
       return await (adapter as transactionImport.ImportAdapter<typeof options>).parse(bytes, options);
     } catch (error) {
       session.status = SESSION_STATUS.FAILED;
-      session.errorCode = error instanceof StatementUnreadableError || error instanceof transactionImport.QifUnreadableError || error instanceof transactionImport.Camt053UnreadableError || error instanceof transactionImport.YnabUnreadableError || error instanceof transactionImport.ActualUnreadableError ? error.code : 'unreadable';
+      const readError = error instanceof StatementUnreadableError
+        || error instanceof transactionImport.QifUnreadableError
+        || error instanceof transactionImport.Camt053UnreadableError
+        || error instanceof transactionImport.YnabUnreadableError
+        || error instanceof transactionImport.ActualUnreadableError
+        || error instanceof transactionImport.MixedRegisterAmountFormatsError;
+      session.errorCode = readError ? error.code : 'unreadable';
       await this.em.flush();
       return null;
     }
@@ -772,16 +779,11 @@ export class TransactionImportService {
     const started = await this.em.findOneOrFail(Account, { accountKey: keyOf(session.accountKey, 'accountKey')! }, { populate: ['currencyKey'] });
     const owner = await this.em.findOneOrFail(Appuser, { appuserKey: scope.appuserKey }, { populate: ['currencyKey'] });
     const rows = await this.em.find(TransactionImportRow, { normalized: { $ne: null }, transactionImportSessionKey: bySession(session.transactionImportSessionKey) }, { fields: ['normalized'] });
-    const balances = new Map<string, number>();
-    for (const row of rows) {
-      const label = row.normalized?.sourceAccountLabel;
-      const amount = row.normalized?.amount;
-      if (label !== undefined && amount !== undefined && labels.includes(label)) balances.set(label, (balances.get(label) ?? 0) + amount);
-    }
+    const balances = importAccountBalances(rows, labels);
     const now = this.now;
     const created: Record<string, number> = {};
     for (const label of labels) {
-      const balance = Math.round((balances.get(label) ?? 0) * 100) / 100;
+      const balance = balances.get(label) ?? 0;
       const account = new Account();
       account.accountName = importedAccountName(label, { fileName: session.fileName, language: owner.language });
       account.accountOwnerAppuserKey = owner;

@@ -29,11 +29,11 @@ El PDF y las imágenes de las páginas se eliminan en cuanto se lee el extracto,
 
 ## La comprobación del saldo
 
-Un extracto trae su propia comprobación: el saldo inicial más todas sus transacciones es el saldo final. WonderMoney suma las filas que leyó el modelo, al céntimo, y muestra el resultado:
+Un extracto trae su propia comprobación: el saldo inicial más todas sus transacciones es el saldo final. WonderMoney compara los saldos y las filas que leyó el modelo con hasta cuatro decimales.
 
 - **Los saldos cuadran.** El saldo inicial y las filas leídas suman el saldo final.
 - **Los saldos no cuadran.** La revisión muestra el saldo inicial, las filas leídas, el saldo final y la diferencia. Una diferencia suele significar que una transacción se quedó fuera, se leyó dos veces o se leyó mal. Compara las filas con el extracto: desmarca una fila que esté mal, y añade a mano una que falte después de la importación. El botón de importar queda desactivado hasta que marques **He revisado las filas y quiero importarlas de todos modos**.
-- **Nada que comprobar.** El extracto no muestra un saldo inicial y un saldo final, así que no se pudieron comprobar las filas. Compáralas con el extracto antes de importar.
+- **Nada que comprobar.** Falta un saldo o el extracto usa más de una moneda. Compáralas con el extracto antes de importar.
 
 Las filas que omites no cambian la comprobación: se refiere a lo que dice el extracto, no a lo que importas.
 

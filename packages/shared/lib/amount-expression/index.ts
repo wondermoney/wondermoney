@@ -29,9 +29,8 @@ export const MAX_AMOUNT_EXPRESSION_LENGTH = 64;
 
 /**
  * An exact rational number. Operands are decimals, so denominators start as
- * powers of ten; division can make one negative, and `roundToCents` settles the
- * sign. The 64-character limit keeps every intermediate small, so the fractions
- * are never reduced.
+ * powers of ten. Division can make a denominator negative. The 64-character
+ * limit keeps every intermediate small, so the fractions are never reduced.
  */
 type Fraction = { n: bigint; d: bigint };
 
@@ -193,15 +192,14 @@ class Parser {
  * those cents; zero cents is `0`, never `-0`.
  */
 function roundToCents(value: Fraction): number {
-  // n/d is (n·d)/(d·d), and d·d is positive, so the numerator alone carries the sign.
-  const n = value.n * value.d;
-  const d = value.d * value.d;
-  const negative = n < ZERO;
-  const magnitude = negative ? -n : n;
-  // floor(|value| * 100 + 1/2), in integers.
-  const cents = (magnitude * HUNDRED * TWO + d) / (TWO * d);
+  const scaledNumerator = value.n * HUNDRED;
+  const wholeCents = scaledNumerator / value.d;
+  const remainder = scaledNumerator % value.d;
+  // BigInt division truncates toward zero. Doubling the fractional cent adds
+  // one cent in the value's direction exactly when its magnitude reaches a half.
+  const cents = wholeCents + (TWO * remainder) / value.d;
   // A BigInt has no -0, so zero cents read back as 0.
-  return Number(`${negative ? -cents : cents}e-2`);
+  return Number(`${cents}e-2`);
 }
 
 /**

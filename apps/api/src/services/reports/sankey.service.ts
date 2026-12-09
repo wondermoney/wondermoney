@@ -4,6 +4,7 @@ import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { accountNameOrNull } from '@utils/account-name';
+import { addMoney, DISPLAY_SCALE, Money, sumMoney } from '@utils/money';
 
 import { round2, toCsv } from './csv';
 import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
@@ -46,6 +47,12 @@ interface CategoryBucket {
   value: number;
 }
 
+interface ExpenseAccountSpend {
+  accountKey: string;
+  categoryKey: string;
+  value: number;
+}
+
 const CATEGORY_POPULATE = [...CATEGORY_LINE_POPULATE, 'accountKey', ...REPORT_CURRENCY_POPULATE] as const;
 
 export function buildSankeyCsv(data: SankeyData): string {
@@ -78,7 +85,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
 
   const incomeByCategory = new Map<string, { color?: string; label: string; value: number }>();
   const expenseByCategory = new Map<string, { color?: string; label: string; value: number }>();
-  const expenseByCategoryAccount = new Map<string, { accountKey: string; accountLabel: string; categoryKey: string; value: number }>();
+  const expenseByCategoryAccount = new Map<string, ExpenseAccountSpend>();
   const accountTotals = new Map<string, { label: string; value: number }>();
 
   // One flow per category line: a split transaction feeds each of its lines' categories. A line in a
@@ -101,7 +108,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
       const key = categoryKey ?? UNCATEGORIZED_KEY;
       const current = incomeByCategory.get(key);
       if (current) {
-        current.value += amount;
+        current.value = addMoney(current.value, amount);
       } else {
         incomeByCategory.set(key, {
           color: assignedCategory?.bgColor,
@@ -116,7 +123,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
     const key = categoryKey ?? UNCATEGORIZED_KEY;
     const current = expenseByCategory.get(key);
     if (current) {
-      current.value += expenseAmount;
+      current.value = addMoney(current.value, expenseAmount);
     } else {
       expenseByCategory.set(key, {
         color: assignedCategory?.bgColor,
@@ -130,18 +137,17 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
     const pairKey = `${key}|${accountKey}`;
     const pair = expenseByCategoryAccount.get(pairKey);
     if (pair) {
-      pair.value += expenseAmount;
+      pair.value = addMoney(pair.value, expenseAmount);
     } else {
       expenseByCategoryAccount.set(pairKey, {
         accountKey,
-        accountLabel,
         categoryKey: key,
         value: expenseAmount,
       });
     }
     const accountTotal = accountTotals.get(accountKey);
     if (accountTotal) {
-      accountTotal.value += expenseAmount;
+      accountTotal.value = addMoney(accountTotal.value, expenseAmount);
     } else {
       accountTotals.set(accountKey, { label: accountLabel, value: expenseAmount });
     }
@@ -150,6 +156,7 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   const incomeBuckets = bucketCategories([...incomeByCategory.entries()], DEFAULT_INCOME_LIMIT, 'income');
   const expenseBuckets = bucketCategories([...expenseByCategory.entries()], DEFAULT_EXPENSE_LIMIT, 'expense');
   const accountBuckets = bucketAccounts([...accountTotals.entries()], DEFAULT_ACCOUNT_LIMIT);
+  const accountFlow = allocateAccountLinks(expenseBuckets, accountBuckets, expenseByCategoryAccount.values(), amounts.currencyCode);
 
   const nodes: SankeyNode[] = [
     ...incomeBuckets.map((bucket) => ({
@@ -170,39 +177,56 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
       id: bucket.id,
       kind: 'account' as const,
       label: bucket.label,
-      value: round2(bucket.value),
+      value: accountFlow.totals.get(bucket.id) ?? 0,
     })),
   ];
 
-  const links: SankeyLink[] = [];
-
-  // income → expense: allocate each expense category across income sources
-  // proportionally to the income source's share of total income.
-  const totalIncome = incomeBuckets.reduce((sum, bucket) => sum + bucket.value, 0);
-  if (totalIncome > 0) {
-    for (const incomeBucket of incomeBuckets) {
-      for (const expenseBucket of expenseBuckets) {
-        const value = round2((expenseBucket.value * incomeBucket.value) / totalIncome);
-        if (value <= 0) continue;
-        links.push({ source: incomeBucket.id, target: expenseBucket.id, value });
-      }
-    }
-  }
-
-  // expense → account: aggregate the per-(category, account) spend into buckets.
-  for (const pair of expenseByCategoryAccount.values()) {
-    const expenseBucket = expenseBuckets.find((bucket) => bucket.includes.has(pair.categoryKey));
-    const accountBucket = accountBuckets.find((bucket) => bucket.includes.has(pair.accountKey));
-    if (!expenseBucket || !accountBucket) continue;
-    const existing = links.find((link) => link.source === expenseBucket.id && link.target === accountBucket.id);
-    if (existing) {
-      existing.value = round2(existing.value + pair.value);
-    } else {
-      links.push({ source: expenseBucket.id, target: accountBucket.id, value: round2(pair.value) });
-    }
-  }
-
+  const links = [...allocateIncomeLinks(incomeBuckets, expenseBuckets, amounts.currencyCode), ...accountFlow.links];
   return { completeness: amounts.completeness(), data: { links, nodes } };
+}
+
+/** Attribute each displayed expense to its income sources without losing any cents. */
+function allocateIncomeLinks(incomeBuckets: CategoryBucket[], expenseBuckets: CategoryBucket[], currency: string): SankeyLink[] {
+  if (incomeBuckets.length === 0) return [];
+  const weights = incomeBuckets.map((bucket) => bucket.value);
+  const expenses = expenseBuckets.map(({ id, value }) => ({
+    id,
+    parts: Money.allocate(Money.of(round2(value), currency), weights, DISPLAY_SCALE),
+  }));
+  return incomeBuckets.flatMap((income, index) => expenses.flatMap(({ id, parts }) => {
+    const value = Money.toNumber(parts[index]!, DISPLAY_SCALE);
+    return value > 0 ? [{ source: income.id, target: id, value }] : [];
+  }));
+}
+
+/** Allocate the account-linked portion of each expense and total what each account receives. */
+function allocateAccountLinks(expenseBuckets: CategoryBucket[], accountBuckets: CategoryBucket[], pairs: Iterable<ExpenseAccountSpend>, currency: string) {
+  const expenseIds = new Map(expenseBuckets.flatMap(({ id, includes }) => [...includes].map((key) => [key, id])));
+  const accountIds = new Map(accountBuckets.flatMap(({ id, includes }) => [...includes].map((key) => [key, id])));
+  const byExpense = new Map<string, Map<string, number>>();
+  for (const pair of pairs) {
+    // Both sets of buckets retain every key, including those grouped under Other.
+    const source = expenseIds.get(pair.categoryKey)!;
+    const target = accountIds.get(pair.accountKey)!;
+    const amounts = byExpense.get(source) ?? new Map<string, number>();
+    amounts.set(target, addMoney(amounts.get(target), pair.value));
+    byExpense.set(source, amounts);
+  }
+
+  const links: SankeyLink[] = [];
+  const totals = new Map<string, number>();
+  for (const [source, amounts] of byExpense) {
+    const weights = accountBuckets.map(({ id }) => amounts.get(id) ?? 0);
+    const total = round2(sumMoney(weights));
+    const shares = Money.allocate(Money.of(total, currency), weights, DISPLAY_SCALE);
+    for (const [index, account] of accountBuckets.entries()) {
+      const value = Money.toNumber(shares[index]!, DISPLAY_SCALE);
+      if (value <= 0) continue;
+      links.push({ source, target: account.id, value });
+      totals.set(account.id, addMoney(totals.get(account.id), value, DISPLAY_SCALE));
+    }
+  }
+  return { links, totals };
 }
 
 function bucketAccounts(entries: [string, { label: string; value: number }][], limit: number): CategoryBucket[] {
@@ -215,7 +239,7 @@ function bucketAccounts(entries: [string, { label: string; value: number }][], l
       buckets.push({ id: `account-${key}`, includes: new Set([key]), label: info.label, value: info.value });
     } else {
       overflowKeys.add(key);
-      overflowValue += info.value;
+      overflowValue = addMoney(overflowValue, info.value);
     }
   });
   if (overflowValue > 0) {
@@ -238,7 +262,7 @@ function bucketCategories(
       buckets.push({ id: `${kind}-${key}`, includes: new Set([key]), label: info.label, ...(info.color ? { color: info.color } : {}), value: info.value });
     } else {
       overflowKeys.add(key);
-      overflowValue += info.value;
+      overflowValue = addMoney(overflowValue, info.value);
     }
   });
   if (overflowValue > 0) {

@@ -590,9 +590,10 @@ export function freezePortfolioTransactionCreate(draft: PortfolioTransactionCrea
   })
 }
 
+// The API's plain-text 201 Created has no JSON body after transport parsing.
 export const createPortfolioTransactionResponseSchema = z.object({
   transaction: z.object({ transactionKey: positiveSafeId }).passthrough(),
-}).transform(({ transaction }) => ({ transactionId: transaction.transactionKey }))
+}).transform(({ transaction }) => ({ transactionId: transaction.transactionKey })).optional()
 
 export const createCreatePortfolioTransactionEndpoint = (portfolioId: number) => writeEndpoint({
   method: 'POST' as const, path: portfolioPath(portfolioId, '/transaction'), schema: createPortfolioTransactionResponseSchema, successStatuses: [201],

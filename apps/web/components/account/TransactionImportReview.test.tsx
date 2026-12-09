@@ -937,6 +937,41 @@ test("a PDF statement whose balances do not add up shows the difference, and com
   ]);
 });
 
+test("shows a PDF statement discrepancy smaller than a cent in full", () => {
+  renderReview({
+    rows,
+    session: pdfSession({ statementExtraction: reconciled("mismatch", -0.001) }),
+  });
+  assert.match(
+    screen.getByTestId("statement-difference").textContent ?? "",
+    /0\.001/,
+  );
+});
+
+test("explains why a PDF with multiple currencies could not be reconciled", () => {
+  const { reconciliation, ...extraction } = reconciled("unavailable", null);
+  renderReview({
+    rows,
+    session: pdfSession({
+      statementExtraction: {
+        ...extraction,
+        reconciliation: {
+          ...reconciliation,
+          closingBalance: 90,
+          openingBalance: 100,
+          rowsTotal: null,
+          unavailableReason: "mixed_currencies",
+        },
+      },
+    }),
+  });
+  assert.match(
+    screen.getByTestId("statement-balance-check").textContent ?? "",
+    /more than one currency/,
+  );
+  assert.equal(screen.queryByTestId("statement-difference"), null);
+});
+
 test("a PDF statement with no balances to check says so, and commits without asking", () => {
   renderReview({
     rows,
@@ -998,4 +1033,16 @@ test("a PDF statement that could not be read says why", () => {
   assert.ok(
     screen.getByText(messages["import-review-pdf-failed-too_many_pages"]),
   );
+});
+
+test("a register with conflicting number formats asks for a consistent export", () => {
+  renderReview({
+    rows: { ...rows, items: [], total: 0 },
+    session: session({
+      errorCode: "mixed_number_formats",
+      format: "actual",
+      status: "failed",
+    }),
+  });
+  assert.ok(screen.getByText(/Export it with one decimal separator/));
 });

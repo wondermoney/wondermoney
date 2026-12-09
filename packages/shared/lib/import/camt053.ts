@@ -2,7 +2,7 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 
 import type { DecimalSeparator } from '../decimal';
 
-import { fileDecimalSeparator, IMPORT_AMOUNT_SCALE, parseImportAmount } from './amount';
+import { fileDecimalSeparator, importAmountFromUnits, parseImportDecimal, roundImportAmountUnits } from './amount';
 import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarning, NormalizedImportRow, ParsedImportRow } from './types';
 
 /**
@@ -18,7 +18,7 @@ import type { ImportAdapter, ImportParseResult, ImportSourceAccount, ImportWarni
  * `Sts` is not `BOOK` is skipped with a warning.
  *
  * A batch booking (several `TxDtls` under one `Ntry`) imports as one row per detail when the
- * details add up to the entry's amount, and as the single entry otherwise.
+ * details add up to the entry's amount in its booked currency, and as the single entry otherwise.
  *
  * The external id is the entry's (or detail's) `AcctSvcrRef`, then `NtryRef`, then a date+amount
  * fingerprint marked `externalIdTrusted: false`. A reference repeated inside its statement is a
@@ -377,15 +377,14 @@ function groupStatements(statements: CamtStatement[]): StatementGroup[] {
 /** One entry, as its details when they add up, else as itself. */
 function draftsOf(entry: CamtEntry, statementCurrency: string | undefined, decimal: DecimalSeparator | undefined): RowDraft[] {
   const date = parseCamtDate(entry.bookingDate ?? entry.valueDate);
-  const amount = parseImportAmount(entry.amount ?? '', decimal);
+  const amount = camtAmountUnits(entry.amount, entry.creditDebit, decimal);
   if (!date || amount === undefined) return [{ raw: rawOf(entry, undefined), sourceRow: entry.line }];
-  const signed = signOf(amount, entry.creditDebit);
   const currency = entry.currency ?? statementCurrency;
-  const details = splitDetails(entry, signed, decimal);
+  const details = splitDetails(entry, amount, currency, decimal);
   if (details) {
     return details.map((detail) => ({
-      amount: detail.signedAmount,
-      currency: detail.currency ?? currency,
+      amount: importAmountFromUnits(detail.amountUnits),
+      currency,
       date,
       idCandidate: detail.acctSvcrRef,
       merchant: clean(detail.counterparty, 255),
@@ -397,7 +396,7 @@ function draftsOf(entry: CamtEntry, statementCurrency: string | undefined, decim
   const first = entry.details[0];
   return [
     {
-      amount: signed,
+      amount: importAmountFromUnits(amount),
       currency,
       date,
       idCandidate: entry.acctSvcrRef ?? entry.ntryRef,
@@ -411,32 +410,22 @@ function draftsOf(entry: CamtEntry, statementCurrency: string | undefined, decim
 
 /** A detail with its signed amount, ready to be a row of its own. */
 interface SignedDetail extends CamtDetail {
-  signedAmount: number;
+  amountUnits: bigint;
 }
 
 /** The entry's details, signed, when there are several and they add up to the entry; else undefined. */
-function splitDetails(entry: CamtEntry, entryAmount: number, decimal: DecimalSeparator | undefined): SignedDetail[] | undefined {
+function splitDetails(entry: CamtEntry, entryAmount: bigint, currency: string | undefined, decimal: DecimalSeparator | undefined): SignedDetail[] | undefined {
   if (entry.details.length < 2) return undefined;
   const signed: SignedDetail[] = [];
+  let total = BigInt(0);
   for (const detail of entry.details) {
-    const amount = parseImportAmount(detail.amount ?? '', decimal);
-    if (amount === undefined) return undefined;
-    signed.push({ ...detail, signedAmount: signOf(amount, detail.creditDebit ?? entry.creditDebit) });
+    if (detail.currency !== undefined && detail.currency !== currency) return undefined;
+    const amountUnits = camtAmountUnits(detail.amount, detail.creditDebit ?? entry.creditDebit, decimal);
+    if (amountUnits === undefined) return undefined;
+    signed.push({ ...detail, amountUnits });
+    total += amountUnits;
   }
-  // Exactly, in ten-thousandths: details a fraction of a cent off the entry do not add up to it.
-  const total = signed.reduce((sum, detail) => sum + tenThousandths(detail.signedAmount), BigInt(0));
-  return total === tenThousandths(entryAmount) ? signed : undefined;
-}
-
-/**
- * An amount read by `parseImportAmount` (at most four decimals) as a whole number of
- * ten-thousandths, from its decimal digits: multiplying the float can be a unit off for large
- * amounts (14826312386680.83).
- */
-function tenThousandths(amount: number): bigint {
-  const [integer = '0', fraction = ''] = Math.abs(amount).toString().split('.');
-  const units = BigInt(`${integer}${fraction.padEnd(IMPORT_AMOUNT_SCALE, '0')}`);
-  return amount < 0 ? -units : units;
+  return total === entryAmount ? signed : undefined;
 }
 
 function rowsOf(drafts: RowDraft[], label: string | undefined): ParsedImportRow[] {
@@ -505,11 +494,13 @@ function readAmount(value: unknown): { currency?: string; value: string } | unde
   return { ...(currency ? { currency } : {}), value: text };
 }
 
-/** The entry states the direction; an amount that already carries a sign keeps it when it states none. */
-function signOf(amount: number, creditDebit: string | undefined): number {
-  if (creditDebit === 'DBIT') return -Math.abs(amount);
-  if (creditDebit === 'CRDT') return Math.abs(amount);
-  return amount;
+/** Apply the explicit direction when present, preserving exact units for the batch check. */
+function camtAmountUnits(text: string | undefined, creditDebit: string | undefined, decimal: DecimalSeparator | undefined): bigint | undefined {
+  const amount = parseImportDecimal(text ?? '', decimal);
+  if (amount === null) return undefined;
+  if (creditDebit === 'DBIT') return roundImportAmountUnits(`-${amount.replace(/^-/, '')}`);
+  if (creditDebit === 'CRDT') return roundImportAmountUnits(amount.replace(/^-/, ''));
+  return roundImportAmountUnits(amount);
 }
 
 /** `Dt` is `YYYY-MM-DD`; `DtTm` adds a time and a zone. The calendar day is the date. */

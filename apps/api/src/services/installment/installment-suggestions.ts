@@ -2,6 +2,7 @@ import { toCalendarDate, utcDayNumber } from '@service/account/credit-card-cycle
 
 import { normalizeInstallmentStem, parseInstallmentMarker } from './installment-description';
 import { addMonthsClamped, startOfUtcDay } from './installment-schedule';
+import { totalInCents } from './installment-split';
 
 /**
  * Suggested installment plans, from posted rows whose descriptions carry an "n/N" marker.
@@ -44,9 +45,8 @@ interface MarkedRow {
   transactionKey: number;
 }
 
-const cents = (amount: number) => Math.round(amount * 100);
+const cents = (amount: number) => totalInCents(amount);
 
-/** The most common amount in cents, the smallest on a tie. */
 export function buildInstallmentSuggestions(transactions: readonly SuggestionTransaction[]): InstallmentSuggestion[] {
   const groups = new Map<string, { accountKey: number; rows: MarkedRow[] }>();
   for (const transaction of transactions) {
@@ -90,6 +90,7 @@ export function buildInstallmentSuggestions(transactions: readonly SuggestionTra
   return suggestions.sort((a, b) => b.purchaseDate.localeCompare(a.purchaseDate) || a.key.localeCompare(b.key));
 }
 
+/** The most common amount in cents, the smallest on a tie. */
 function modalCents(values: number[]): number {
   const counts = new Map<number, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);

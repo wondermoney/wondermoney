@@ -34,8 +34,9 @@ export interface StatementExtraction {
     currency: null | string;
     difference: null | number;
     openingBalance: null | number;
-    rowsTotal: number;
+    rowsTotal: null | number;
     status: 'matched' | 'mismatch' | 'unavailable';
+    unavailableReason?: 'mixed_currencies';
   };
 }
 

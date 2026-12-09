@@ -45,9 +45,8 @@ export type TransactionImportStage =
   | Readonly<{ kind: 'importing'; stalled: boolean; imported: number; total: number }>
   /** `accessLost`: the commit stopped part way, the person no longer writing to its account; what it imported stays. */
   | Readonly<{ kind: 'done'; outcome: 'succeeded' | 'partial' | 'failed'; imported: number; skipped: number; failed: number; detailsDeleted: boolean; accessLost: boolean }>
-  /** The file could not be read (the session ended with a code). */
-  /** `access`: the job refused it, the person no longer writing to its account; else the file did not read. */
-  | Readonly<{ kind: 'read-failed'; reason?: 'access' }>
+  /** The session ended with a file or account access error. */
+  | Readonly<{ kind: 'read-failed'; reason?: 'access' | 'mixed-number-formats' }>
   /** Closed without a commit: it expired (after seven days) or was cancelled. */
   | Readonly<{ kind: 'expired' }>
   /**
@@ -80,6 +79,7 @@ export function importStage(session: TransactionImportSessionDto): TransactionIm
     case 'failed':
       // A file that could not be read ends the session with a code; a commit whose rows failed does not.
       if (session.errorCode === ACCOUNT_ACCESS_ERROR) return { kind: 'read-failed', reason: 'access' }
+      if (session.errorCode === 'mixed_number_formats') return { kind: 'read-failed', reason: 'mixed-number-formats' }
       if (session.errorCode) return { kind: 'read-failed' }
       return doneStage(session, 'failed')
     case 'succeeded':

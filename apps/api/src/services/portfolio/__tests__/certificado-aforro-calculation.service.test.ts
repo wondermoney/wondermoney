@@ -151,22 +151,19 @@ describe('computeCertificateLotValue', () => {
       subscriptionDate: d(2024, 1, 1),
       taxExempt: false,
     });
-    // Hand-worked (0.75%/quarter gross, 72% of it capitalised):
-    // Q1: gross 1000       * 0.0075 = 7.5,        net 5.4,             balance 1005.4
-    // Q2: gross 1005.4     * 0.0075 = 7.5405,     net 5.42916,         balance 1010.82916
-    // Q3: gross 1010.82916 * 0.0075 = 7.5812187,  net 5.458477464,     balance 1016.287637464
-    // Q4: gross 1016.28763 * 0.0075 = 7.62215728, net 5.487953242,     balance 1021.775590706
+    // The net unit quote progresses 1.00540 → 1.01083 → 1.01629 → 1.02178.
+    // The unrounded second-quarter net quote is 1.01082916, which credits 5.43 for 1,000 units.
     expect(result.quarters).toHaveLength(4);
     expect(result.quarters[0]?.rateBps).toBe(300);
     expect(result.quarters[0]?.quarterEnd).toEqual(d(2024, 4, 1));
-    expect(result.quarters[0]?.grossInterest).toBeCloseTo(7.5, 10);
-    expect(result.quarters[0]?.netInterest).toBeCloseTo(5.4, 10);
-    expect(result.quarters[0]?.balance).toBeCloseTo(1005.4, 10);
-    expect(result.quarters[1]?.grossInterest).toBeCloseTo(7.5405, 10);
-    expect(result.quarters[1]?.balance).toBeCloseTo(1010.82916, 10);
-    expect(result.accruedValue).toBeCloseTo(1021.775590706, 8);
-    expect(result.grossInterest).toBeCloseTo(30.24387598, 7);
-    expect(result.netInterest).toBeCloseTo(result.accruedValue - 1000, 10);
+    expect(result.quarters[0]?.grossInterest).toBe(7.5);
+    expect(result.quarters[0]?.netInterest).toBe(5.4);
+    expect(result.quarters[0]?.balance).toBe(1005.4);
+    expect(result.quarters[1]?.grossInterest).toBe(7.54);
+    expect(result.quarters[1]?.balance).toBe(1010.83);
+    expect(result.accruedValue).toBe(1021.78);
+    expect(result.grossInterest).toBe(30.24);
+    expect(result.netInterest).toBe(21.78);
     expect(result.grossInterest).toBeGreaterThan(result.netInterest);
   });
 
@@ -290,10 +287,10 @@ describe('computeCertificateLotValue', () => {
     expect(result.quarters[0]?.rateBps).toBe(300);
     expect(result.quarters[0]?.grossInterest).toBeCloseTo(7.5, 10);
     // Q2 starts in April -> 400bps (NOT January's 300, and not an average of the two):
-    // 1007.5 * 400 / 10000 / 4 = 1007.5 * 0.01 = 10.075, balance 1017.575
+    // The next unit quote is 1.0075 × 1.01 = 1.017575, rounded to 1.01758.
     expect(result.quarters[1]?.rateBps).toBe(400);
-    expect(result.quarters[1]?.grossInterest).toBeCloseTo(10.075, 10);
-    expect(result.accruedValue).toBeCloseTo(1017.575, 10);
+    expect(result.quarters[1]?.grossInterest).toBe(10.08);
+    expect(result.accruedValue).toBe(1017.58);
   });
 
   it('floors the base rate at the series floor when the base rate is negative', () => {

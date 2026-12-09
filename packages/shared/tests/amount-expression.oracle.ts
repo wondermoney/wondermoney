@@ -55,9 +55,9 @@
  * currency, no-break spaces and U+2212), damaged in one named way for the third, and as
  * arbitrary strings with lone surrogates and invalid locale tags, and values that are not
  * strings, for the fourth. Constructed
- * histories reach the half cent on both signs, a value a hair from a half cent, a negative
- * value that rounds to zero, exactly 64 characters, trillions, and each refusal. The driver
- * records what the call returns, whether it is -0, and anything it throws.
+ * histories reach the half cent on both signs, including division by a negative number, a value
+ * a hair from a half cent, a negative value that rounds to zero, exactly 64 characters, trillions,
+ * and each refusal. The driver records the return value, whether it is -0, and any thrown error.
  *
  * Limits. Inside an expression, parentheses group: `(12.50)*2` is 25, while a field
  * holding only `(12.50)` is read as -12.50 by the plain-amount reader before this function
@@ -365,6 +365,12 @@ function sixtyFour(base: Num): Node {
   return bin('+', bin('+', first, sized(30)), sized(room - 30));
 }
 
+/** An odd number of cents halved is exactly half a cent. */
+function halfCentDividend(base: Num): Num {
+  const oddCents = String((base.int % 50) * 2 + 1).padStart(2, '0');
+  return num(base.int % 100_000, oddCents);
+}
+
 oracleProperty<ValueHistory, Outcome, ValuePlan>({
   id: 'amount-expression: exact value, rounded once',
   law: {
@@ -376,7 +382,7 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
       'Operands are plain en digits here; the locale forms are the next law. Parentheses group. Division by an exactly-zero divisor and texts over 64 characters are the refusals law.',
   },
   owns: ['lib/amount-expression/index.ts#evaluateAmountExpression'],
-  // Zero needs no sign: rounding settles it without negating anything.
+  // Guard the parser's short paths as well as the returned amount.
   work: { ratio: 1 },
   histories: {
     arbitrary: valueHistory,
@@ -385,6 +391,8 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
     states: [
       'half cent, income',
       'half cent, expense',
+      'half cent, negative divisor, income',
+      'half cent, negative divisor, expense',
       'a hair from a half cent',
       'negative rounds to zero',
       'exactly 64 characters',
@@ -396,21 +404,22 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
       {
         name: 'half cent, income',
         enters: ['half cent, income'],
-        // An odd number of cents halved is always exactly half a cent: 33.35/2 is 16.675.
-        build: (g): ValueHistory => {
-          const base = firstNum(g.tree);
-          const odd = String((base.int % 50) * 2 + 1).padStart(2, '0');
-          return { ...g, tree: bin('/', num(base.int % 100_000, odd), num(2)) };
-        },
+        build: (g): ValueHistory => ({ ...g, tree: bin('/', halfCentDividend(firstNum(g.tree)), num(2)) }),
       },
       {
         name: 'half cent, expense',
         enters: ['half cent, expense'],
-        build: (g): ValueHistory => {
-          const base = firstNum(g.tree);
-          const odd = String((base.int % 50) * 2 + 1).padStart(2, '0');
-          return { ...g, tree: bin('/', unary('-', num(base.int % 100_000, odd)), num(2)) };
-        },
+        build: (g): ValueHistory => ({ ...g, tree: bin('/', unary('-', halfCentDividend(firstNum(g.tree))), num(2)) }),
+      },
+      {
+        name: 'half cent, negative divisor, income',
+        enters: ['half cent, negative divisor, income'],
+        build: (g): ValueHistory => ({ ...g, tree: bin('/', unary('-', halfCentDividend(firstNum(g.tree))), unary('-', num(2))) }),
+      },
+      {
+        name: 'half cent, negative divisor, expense',
+        enters: ['half cent, negative divisor, expense'],
+        build: (g): ValueHistory => ({ ...g, tree: bin('/', halfCentDividend(firstNum(g.tree)), unary('-', num(2))) }),
       },
       {
         name: 'a hair from a half cent',
@@ -469,7 +478,11 @@ oracleProperty<ValueHistory, Outcome, ValuePlan>({
     const value = exact(plan.tree);
     const states: string[] = [];
     if (value === 'divides by zero') return states;
-    if (onHalfCent(value)) states.push(value.n > B0 ? 'half cent, income' : 'half cent, expense');
+    if (onHalfCent(value)) {
+      const direction = value.n > B0 ? 'income' : 'expense';
+      states.push(`half cent, ${direction}`);
+      if (plan.text.includes('/-')) states.push(`half cent, negative divisor, ${direction}`);
+    }
     if (nearHalfCent(value)) states.push('a hair from a half cent');
     if (value.n < B0 && cents(value) === B0) states.push('negative rounds to zero');
     if (plan.text.trim().length === 64) states.push('exactly 64 characters');

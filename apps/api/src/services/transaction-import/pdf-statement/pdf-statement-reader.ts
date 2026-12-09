@@ -2,7 +2,7 @@ import type { transactionImport } from '@wondermoney/shared';
 
 import { completeJson } from '@service/ai/complete-json';
 
-import { reconcileStatement, type StatementReconciliation } from './reconcile';
+import { reconcileStatement, roundStatementAmount, type StatementReconciliation } from './reconcile';
 import { STATEMENT_PAGE_INSTRUCTIONS, STATEMENT_PAGE_RESPONSE_SCHEMA, type StatementPage, statementPagePrompt, statementPageSchema, type StatementRow, statementRowSchema } from './statement-page';
 
 /**
@@ -154,8 +154,11 @@ function stage(pages: { page: StatementPage; pageNumber: number }[], accountCurr
   const amounts: number[] = [];
   const occurrences = new Map<string, number>();
   const otherCurrencies = new Set<string>();
+  const reconciliationCurrencies = new Set([defaultCurrency]);
   let sourceRow = 0;
   for (const { page, pageNumber } of pages) {
+    const pageCurrency = page.currency ?? defaultCurrency;
+    reconciliationCurrencies.add(pageCurrency);
     for (const candidate of page.rows) {
       sourceRow += 1;
       const parsed = statementRowSchema.safeParse(candidate);
@@ -164,10 +167,13 @@ function stage(pages: { page: StatementPage; pageNumber: number }[], accountCurr
         continue;
       }
       const row = parsed.data;
-      const amount = Math.round(row.amount * 100) / 100;
-      const currency = row.currency ?? defaultCurrency;
+      const amount = Number(roundStatementAmount(row.amount).toString());
+      const currency = row.currency ?? pageCurrency;
+      reconciliationCurrencies.add(currency);
       if (currency !== accountCurrency) otherCurrencies.add(currency);
-      const key = `${row.date}|${amount.toFixed(2)}`;
+      // Earlier imports used a cent-based fingerprint. Keep it so re-imports find stored rows.
+      const fingerprintAmount = Math.round(row.amount * 100) / 100;
+      const key = `${row.date}|${fingerprintAmount.toFixed(2)}`;
       const occurrence = occurrences.get(key) ?? 0;
       occurrences.set(key, occurrence + 1);
       amounts.push(amount);
@@ -177,7 +183,7 @@ function stage(pages: { page: StatementPage; pageNumber: number }[], accountCurr
   if (rows.length === 0) throw new PdfStatementError('no_rows');
   const warnings: transactionImport.ImportWarning[] = [...otherCurrencies].map((currency) => ({ code: 'pdf_currency_differs', detail: currency }));
   return {
-    reconciliation: reconcileStatement({ amounts, closingBalance, currency: statementCurrency, openingBalance }),
+    reconciliation: reconcileStatement({ amounts, closingBalance, currency: statementCurrency, mixedCurrencies: reconciliationCurrencies.size > 1, openingBalance }),
     result: { rows, sourceAccounts: [], warnings },
   };
 }

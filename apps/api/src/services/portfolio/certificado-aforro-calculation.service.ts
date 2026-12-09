@@ -1,6 +1,8 @@
+import type { Big } from 'big.js';
 import { addQuarters, differenceInCalendarQuarters, isAfter, isBefore, isSameMonth } from 'date-fns';
 
 import logger from '@utils/logger';
+import { big } from '@utils/money';
 
 /**
  * Certificados de Aforro accrual engine.
@@ -51,6 +53,10 @@ export const CERTIFICADO_AFORRO_SERIES_CONSTANTS: Record<string, CertificateSeri
 
 /** 28% flat PT capital-income withholding -- VERIFY against current IRS code before launch. */
 export const IRS_WITHHOLDING_RATE_BPS = 2800;
+
+/** IGCP publishes the redemption value of one EUR unit to five decimal places. */
+const UNIT_QUOTE_SCALE = 5;
+const AFTER_WITHHOLDING = big(10_000 - IRS_WITHHOLDING_RATE_BPS).div(10_000);
 
 /** One `certificado_aforro_premium_schedule` row, as loaded from the DB. */
 export interface PremiumScheduleRow {
@@ -179,6 +185,16 @@ interface WarnLogger {
 }
 
 /**
+ * IGCP's term sheets anchor capitalization to the original subscription day. If that day is
+ * missing in the due month, interest falls due on the first day of the following month.
+ */
+export function certificateCapitalizationDate(subscriptionDate: Date, quarter: number): Date {
+  const due = addQuarters(subscriptionDate, quarter);
+  if (due.getDate() !== subscriptionDate.getDate()) due.setDate(due.getDate() + 1);
+  return due;
+}
+
+/**
  * `yearsHeld` is 1-based: the first four quarters are holding year 1. Brackets are published
  * against those holding years ("+0.25% from year 2 to 5"), so year 1 typically matches nothing
  * — which correctly means "no premium yet", not "misconfigured".
@@ -227,8 +243,8 @@ function resolveCurrentQuarter(
 ): CurrentQuarterState | null {
   const { maturityDate, premiumBrackets, rateCapBps, rateFloorBps, subscriptionDate } = input;
 
-  const quarterStart = addQuarters(subscriptionDate, completedQuarters);
-  const quarterEnd = addQuarters(subscriptionDate, completedQuarters + 1);
+  const quarterStart = certificateCapitalizationDate(subscriptionDate, completedQuarters);
+  const quarterEnd = certificateCapitalizationDate(subscriptionDate, completedQuarters + 1);
   // A matured lot has stopped accruing entirely — there is no "current" rate to report.
   if (!isBefore(quarterStart, maturityDate)) return null;
 
@@ -252,7 +268,8 @@ function resolveCurrentQuarter(
  * `min(asOfDate, maturityDate)`. Only *whole* elapsed quarters are credited — a lot valued on
  * its subscription date, or part-way through a quarter, has accrued nothing yet.
  *
- * Pure: no DB, no clock, no rounding. Callers round to currency precision at the edge.
+ * This engine rounds the unit quote at each capitalization. Callers round the lot value to
+ * the portfolio currency's precision for display.
  */
 export function computeCertificateLotValue(input: ComputeCertificateLotValueInput): ComputeCertificateLotValueResult {
   const { asOfDate, maturityDate, premiumBrackets, principal, rateCapBps, rateFloorBps, ratePeriods, subscriptionDate, taxExempt } = input;
@@ -260,19 +277,18 @@ export function computeCertificateLotValue(input: ComputeCertificateLotValueInpu
   const warn = (msg: string) => { (input.logger ?? logger).warn({ ...input.logContext, subscriptionDate }, msg); };
 
   const effectiveEndDate = isBefore(maturityDate, asOfDate) ? maturityDate : asOfDate;
-  // Calendar-quarter distance is always >= the number of whole elapsed quarters (adding N quarters
-  // shifts the calendar-quarter index by exactly N), so it is a safe upper bound for the loop; the
-  // `isAfter` guard below is what actually decides whether a quarter has closed.
+  // Capitalization can roll forward into the next month, so calendar-quarter distance still
+  // bounds the number of due quarters. The guard checks each actual due date.
   const maxQuarters = Math.max(0, differenceInCalendarQuarters(effectiveEndDate, subscriptionDate));
 
-  let balance = principal;
-  let grossInterestTotal = 0;
-  let netInterestTotal = 0;
+  const units = big(principal); // Each of the accruing series has a nominal value of EUR 1.
+  let unitQuote = big(1);
+  let grossInterestTotal = big(0);
   const quarters: QuarterResult[] = [];
 
   for (let quarterIndex = 0; quarterIndex < maxQuarters; quarterIndex++) {
-    const quarterStart = addQuarters(subscriptionDate, quarterIndex);
-    const quarterEnd = addQuarters(subscriptionDate, quarterIndex + 1);
+    const quarterStart = certificateCapitalizationDate(subscriptionDate, quarterIndex);
+    const quarterEnd = certificateCapitalizationDate(subscriptionDate, quarterIndex + 1);
     if (isAfter(quarterEnd, effectiveEndDate)) break;
 
     const yearsHeld = Math.floor(quarterIndex / 4) + 1;
@@ -289,20 +305,37 @@ export function computeCertificateLotValue(input: ComputeCertificateLotValueInpu
 
     const rateBps = baseRateBps + findPremiumBps(premiumBrackets, yearsHeld);
 
-    const grossInterest = (balance * rateBps) / 10_000 / 4;
-    const netInterest = taxExempt ? grossInterest : grossInterest * (1 - IRS_WITHHOLDING_RATE_BPS / 10_000);
-    balance += netInterest;
-    grossInterestTotal += grossInterest;
-    netInterestTotal += netInterest;
+    const { grossQuote, nextQuote } = capitalizeCertificateQuarter(unitQuote, rateBps, taxExempt);
+    const grossInterest = grossQuote.minus(unitQuote).times(units);
+    const netInterest = nextQuote.minus(unitQuote).times(units);
+    unitQuote = nextQuote;
+    grossInterestTotal = grossInterestTotal.plus(grossInterest);
 
-    quarters.push({ balance, grossInterest, netInterest, quarterEnd, rateBps });
+    quarters.push({
+      balance: unitQuote.times(units).toNumber(),
+      grossInterest: grossInterest.toNumber(),
+      netInterest: netInterest.toNumber(),
+      quarterEnd,
+      rateBps,
+    });
   }
 
+  const accruedValue = unitQuote.times(units);
   return {
-    accruedValue: balance,
+    accruedValue: accruedValue.toNumber(),
     currentQuarter: resolveCurrentQuarter(input, quarters.length, sortedRatePeriods, warn),
-    grossInterest: grossInterestTotal,
-    netInterest: netInterestTotal,
+    grossInterest: grossInterestTotal.toNumber(),
+    netInterest: accruedValue.minus(units).toNumber(),
     quarters,
   };
+}
+
+/** Each credit is the change in the unit quote. Only the net quote compounds. */
+function capitalizeCertificateQuarter(openingQuote: Big, rateBps: number, taxExempt: boolean) {
+  const interest = openingQuote.times(rateBps).div(40_000);
+  const grossQuote = openingQuote.plus(interest).round(UNIT_QUOTE_SCALE);
+  const nextQuote = taxExempt
+    ? grossQuote
+    : openingQuote.plus(interest.times(AFTER_WITHHOLDING)).round(UNIT_QUOTE_SCALE);
+  return { grossQuote, nextQuote };
 }

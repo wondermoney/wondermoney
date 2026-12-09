@@ -27,7 +27,7 @@ Na app móvel, uma exportação do YNAB para antes de importar o que quer que se
 
 ## Como são importadas as linhas do YNAB
 
-- **Valores.** O valor de cada linha é a entrada menos a saída, por isso o dinheiro que sai é negativo e o que entra é positivo. O símbolo da moeda e o separador de milhares são lidos no formato de números do próprio orçamento (`$1,234.56`, `1.234,56 €`, `CHF 1'234.50`).
+- **Valores.** O valor de cada linha é a entrada menos a saída, por isso o dinheiro que sai é negativo e o que entra é positivo. O símbolo da moeda e o separador de milhares são lidos no formato de números do próprio orçamento (`$1,234.56`, `1.234,56 €`, `CHF 1'234.50`). Usa o mesmo separador decimal em todo o ficheiro. Se o WonderMoney indicar que o ficheiro tem formatos numéricos diferentes, volta a exportar os movimentos com um só formato.
 - **Datas.** O YNAB escreve as datas no formato de data do orçamento. O WonderMoney lê todas as datas do ficheiro para saber se o dia vem primeiro ou o mês, e quando o ficheiro não o diz (todos os dias e meses são 12 ou menos) pede-te que escolhas antes de importar.
 - **Transferências.** Uma linha cujo beneficiário é `Transfer : <Conta>` é um dos lados de uma transferência. Os dois lados são importados como transferências e, quando as duas contas são importadas, as duas linhas ficam ligadas como uma só transferência, que os relatórios deixam de fora das receitas e despesas.
 - **Ready to Assign.** As entradas em Ready to Assign (To be Budgeted nos orçamentos mais antigos, Income no YNAB 4) são importadas como receita sem categoria.

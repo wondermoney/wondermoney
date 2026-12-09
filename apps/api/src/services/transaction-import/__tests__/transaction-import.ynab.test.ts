@@ -101,6 +101,36 @@ describe('staged YNAB import', () => {
     expect(view.session.counts).toMatchObject({ invalid: 0, new: 7 });
   });
 
+  it('explains why a register with conflicting number formats cannot be imported', async () => {
+    const ctx = setup();
+    const file = ynabFile('web', [
+      { account: 'Checking', date: '01/15/2026', inflow: '1,234,567', payee: 'Opening balance' },
+      { account: 'Checking', date: '01/16/2026', outflow: '0,50', payee: 'Coffee' },
+    ]);
+
+    const view = await staged(ctx, file, 'statement');
+
+    expect(view.session).toMatchObject({ errorCode: 'mixed_number_formats', format: 'ynab', status: 'failed' });
+    expect(view.rows.items).toHaveLength(0);
+    await expect(ctx.service().commit(ownerScope(), view.session.id)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('marks malformed amounts unreadable and imports the valid rows', async () => {
+    const ctx = setup();
+    const file = ynabFile('web', [
+      { account: 'Checking', date: '01/15/2026', outflow: '1,234,56', payee: 'Malformed' },
+      { account: 'Checking', date: '01/16/2026', outflow: '12.50', payee: 'Coffee' },
+    ]);
+
+    const view = await staged(ctx, file);
+    expect(view.session.counts).toMatchObject({ invalid: 1, new: 1 });
+    expect(view.rows.items).toContainEqual(expect.objectContaining({ error: 'Unreadable amount', sourceRow: 2 }));
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, { Checking: household.account.accountKey });
+    await commitAndRun(ctx, view.session.id);
+
+    expect(await storedTransactions(household.account)).toEqual([expect.objectContaining({ amount: -12.5, merchant: 'Coffee' })]);
+  });
+
   it('lists every YNAB account for mapping, suggesting the account of the same name', async () => {
     const ctx = setup();
     const checking = await addAccount(db.em(), household, { name: 'CHECKING' });
@@ -139,6 +169,30 @@ describe('staged YNAB import', () => {
     const reloaded = await db.em().findOneOrFail(Account, { accountKey: savings.accountKey }, { filters: false });
     expect(Number(reloaded.balance)).toBe(2400);
     expect(Number(reloaded.openingBalance)).toBe(0);
+  });
+
+  it('preserves four decimals in new account balances and opens them at zero', async () => {
+    const ctx = setup();
+    const file = ynabFile('web', [
+      { account: 'Savings', date: '01/15/2026', inflow: '12.3456', payee: 'Deposit' },
+      { account: 'Savings', date: '01/16/2026', outflow: '2.3451', payee: 'Fee' },
+      { account: 'Card', date: '01/15/2026', outflow: '4.7501', payee: 'Purchase' },
+    ]);
+    const view = await staged(ctx, file);
+
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, {}, { create: ['Savings', 'Card'] });
+    const readBalance = async (name: string) => {
+      const account = await accountNamed(name);
+      return { balance: Number(account.balance), openingBalance: Number(account.openingBalance) };
+    };
+
+    expect(await readBalance('Savings')).toEqual({ balance: 10.0005, openingBalance: 0 });
+    expect(await readBalance('Card')).toEqual({ balance: -4.7501, openingBalance: 0 });
+
+    await commitAndRun(ctx, view.session.id);
+
+    expect(await readBalance('Savings')).toEqual({ balance: 10.0005, openingBalance: 0 });
+    expect(await readBalance('Card')).toEqual({ balance: -4.7501, openingBalance: 0 });
   });
 
   it('refuses to create an account for a label the file does not have, or one already mapped', async () => {

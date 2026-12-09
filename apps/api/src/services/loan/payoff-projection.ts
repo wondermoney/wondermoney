@@ -1,7 +1,6 @@
-import { calculateRemainingTermMonths } from '@service/loan/loan-calculation.service';
-import { roundDisplay } from '@utils/money';
+import { addMoney, big, DISPLAY_SCALE, roundDisplay, subtractMoney } from '@utils/money';
 
-import { addMonthsClamped, MAX_LOAN_TERM_MONTHS } from './amortization-schedule';
+import { addMonthsClamped, MAX_LOAN_TERM_MONTHS, monthlyLoanInterest } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
 
 /**
@@ -28,17 +27,6 @@ export interface PayoffScheduleEntry {
   month: number;
   principal: number;
   startingBalance: number;
-}
-
-function monthlyRate(annualInterestRateBps: number): number {
-  return annualInterestRateBps / 10000 / 12;
-}
-
-function round2(value: number): number {
-  // Not `Math.round((value + Number.EPSILON) * 100) / 100`: the EPSILON term fixes nothing at
-  // realistic money magnitudes, and Math.round is asymmetric for negatives. Delegates to the
-  // shared half-even helper.
-  return roundDisplay(value);
 }
 
 /**
@@ -68,7 +56,7 @@ export interface PayoffCalendar {
  *
  * With a `calendar` (loans) each month's rate and payment come from its dates, so a payment
  * below one month's interest need not be final: a later rate cut or a resized payment can still
- * clear the debt. `paysOff: false` then means the balance is not cleared within 100 years.
+ * clear the debt. Both projections require the balance to reach zero within 100 years.
  */
 export function projectPayoff(input: {
   annualInterestRateBps: number;
@@ -76,27 +64,22 @@ export function projectPayoff(input: {
   calendar?: PayoffCalendar;
   monthlyPayment: number;
 }): PayoffProjection {
-  if (input.balance <= 0) return { months: 0, paysOff: true, schedule: [], totalInterest: 0 };
+  let balance = roundDisplay(input.balance);
+  if (balance <= 0) return { months: 0, paysOff: true, schedule: [], totalInterest: 0 };
   const { calendar } = input;
 
-  if (!calendar) {
-    const termMonths = calculateRemainingTermMonths({
-      annualInterestRateBps: input.annualInterestRateBps,
-      outstandingPrincipal: input.balance,
-      regularPaymentAmount: input.monthlyPayment,
-    });
-    if (termMonths === null) return { months: null, paysOff: false, schedule: [], totalInterest: 0 };
+  if (!calendar && input.monthlyPayment <= monthlyLoanInterest(big(balance), input.annualInterestRateBps)) {
+    return { months: null, paysOff: false, schedule: [], totalInterest: 0 };
   }
 
   const dayOfMonth = calendar?.dayOfMonth ?? calendar?.firstPaymentDate.getUTCDate() ?? 1;
   const schedule: PayoffScheduleEntry[] = [];
-  let balance = input.balance;
   let totalInterest = 0;
   let month = 0;
 
   while (balance > 0 && month < MAX_MONTHS) {
     month += 1;
-    const startingBalance = round2(balance);
+    const startingBalance = balance;
     let rate = input.annualInterestRateBps;
     let monthlyPayment = input.monthlyPayment;
     if (calendar) {
@@ -105,17 +88,17 @@ export function projectPayoff(input: {
       const due = addMonthsClamped(calendar.firstPaymentDate, month - 1, dayOfMonth);
       monthlyPayment = calendar.paymentOn?.(due, startingBalance) ?? input.monthlyPayment;
     }
-    const interest = round2(startingBalance * monthlyRate(rate));
+    const interest = monthlyLoanInterest(big(startingBalance), rate);
     // Final payment clamps to whatever is left so the balance lands exactly on zero.
-    const payment = Math.min(monthlyPayment, startingBalance + interest);
-    const principal = round2(payment - interest);
-    const endingBalance = round2(startingBalance - principal);
+    const payment = Math.min(monthlyPayment, addMoney(startingBalance, interest, DISPLAY_SCALE));
+    const principal = subtractMoney(payment, interest, DISPLAY_SCALE);
+    const endingBalance = subtractMoney(startingBalance, principal, DISPLAY_SCALE);
 
     schedule.push({ endingBalance, interest, month, principal, startingBalance });
-    totalInterest = round2(totalInterest + interest);
+    totalInterest = addMoney(totalInterest, interest, DISPLAY_SCALE);
     balance = endingBalance;
   }
 
-  if (balance > 0 && calendar) return { months: null, paysOff: false, schedule: [], totalInterest: 0 };
-  return { months: schedule.length, paysOff: true, schedule, totalInterest: round2(totalInterest) };
+  if (balance > 0) return { months: null, paysOff: false, schedule: [], totalInterest: 0 };
+  return { months: schedule.length, paysOff: true, schedule, totalInterest };
 }

@@ -35,7 +35,7 @@ export enum CertificadoAforroRateSource {
 @Entity({ tableName: 'certificado_aforro_rate_period' })
 @Unique({ name: 'certificado_aforro_rate_period_unique', properties: ['financialAssetKey', 'effectiveMonth'] })
 export class CertificadoAforroRatePeriod extends Base {
-  @Property({ fieldName: 'base_rate_bps' })
+  @Property({ columnType: 'numeric(12, 1)', fieldName: 'base_rate_bps' })
   baseRateBps!: number;
 
   @PrimaryKey()

@@ -9,6 +9,8 @@
  * qifImportAdapter.parse(file)     // T1.000, and nothing in the file says which mark is decimal          → refused
  * actualImportAdapter.parse(file)  // -0.123456                                                          → -0.1235
  * ynabImportAdapter.parse(file)    // Outflow 1,234.50, Inflow empty                                       → -1234.5
+ * actualImportAdapter.parse(file)  // 1,234,567 and 0,50                                                 → mixed_number_formats
+ * ynabImportAdapter.parse(file)    // Outflow 1,234,56 beside valid amounts                             → unreadable row
  * ```
  *
  * `1.250,00` is twelve hundred and fifty in every convention, and `1.000` is one or one
@@ -42,21 +44,27 @@
  *   module: "Only '1,234' / '1.234' … is ambiguous … Without either, it is rejected." Decision
  *   by nip10 (GitHub nip10), 2026-12-04: importers read amounts with those rules, deciding
  *   the separator once per file.
+ * - Conflicting register amounts. For every Actual or YNAB register whose unambiguous amounts
+ *   indicate different decimal marks, parsing refuses the file with a `mixed_number_formats`
+ *   error. Decision by nip10 (GitHub nip10), 2026-12-09.
+ * - Malformed register grouping. A row with malformed comma or dot grouping is unreadable.
+ *   It supplies no evidence about the file's decimal mark, and valid rows remain importable.
+ *   Decision by nip10 (GitHub nip10), 2026-12-09.
  *
  * The model reads each generated amount text with the file's decided mark into an exact
  * decimal and rounds it with integers, never floats; it never calls production. Histories
- * are whole files in one of the four formats, in one convention, with one to eight amounts
+ * are whole files in one of the five formats, in one convention, with one to eight amounts
  * that vary in size, grouping, decimals (none to six) and sign. Constructed histories reach a
  * European OFX file, a three-decimal CAMT.053 amount, a QIF file of whole thousands with
  * nothing deciding, an ambiguous amount the rest of the file settles, and an amount past four
  * decimals. The driver records each row's amount (with -0 read as 0) or its refusal, in file
  * order. Register amounts (Actual and YNAB) are sometimes in brackets or have no digits.
+ * For the conflict law, two amounts carry their own source conventions. The model compares the
+ * declared marks and the driver observes the rejection code or the complete parsed amounts.
  *
- * Limits. Files are consistent: a file whose amounts state different marks is not generated,
- * so `parseRegisterAmount`'s rule for a decimal mark that repeats (it groups thousands after
- * all) is not judged. CAMT.053 entries carry no transaction details here, so the rule that
- * details add up to their entry is not judged. The generic CSV importer, Actual's splits and
- * every other field of a row are outside this oracle.
+ * Limits. Conflicting conventions and malformed comma or dot grouping are covered for Actual and
+ * YNAB. CAMT.053 batch reconciliation is covered in camt-batch-amounts.oracle.ts. The generic
+ * CSV importer, Actual's splits and every other field of a row are outside this oracle.
  */
 
 import fc from 'fast-check';
@@ -451,6 +459,183 @@ oracleProperty<FileHistory, Expected, FilePlan>({
       law: SEPARATOR,
       history: { constructed: 'plain two-decimal amounts' },
       corrupt: (trace) => trace.map((o) => (Array.isArray(o.value) ? { ...o, value: o.value.map(() => 'refused') } : o)),
+    },
+  ],
+});
+
+const CONFLICTING_FORMATS = 'conflicting register formats are refused';
+type RegisterFormats = {
+  firstComma: boolean;
+  format: 'actual' | 'ynab';
+  groupedWhole: boolean;
+  major: number;
+  minor: number;
+  secondComma: boolean;
+};
+type RegisterFormatResult = (number | undefined)[] | { errorCode: string };
+
+function renderRegisterAmounts(history: RegisterFormats): Uint8Array {
+  // Even the smallest grouped whole has two separators and states its convention.
+  const first = amount(history.major, history.groupedWhole ? '' : '25', false, history.groupedWhole);
+  const second = amount(0, String(history.minor).padStart(2, '0'), false, false);
+  const texts = [magnitudeText(first, history.firstComma), magnitudeText(second, history.secondComma)];
+  return fileBytes({ amounts: [first, second], comma: history.firstComma, format: history.format, texts });
+}
+
+oracleProperty<RegisterFormats, RegisterFormatResult>({
+  id: 'import amounts: conflicting register formats are refused',
+  law: {
+    statement: 'For every Actual or YNAB register whose unambiguous amounts indicate different decimal marks, parsing refuses the file with a mixed_number_formats error. A register whose amounts agree about the mark imports its stated values.',
+    authority: 'Decision by nip10 (GitHub nip10), 2026-12-09: reject a register with conflicting amount formats and explain why. The existing amount-as-written law applies to consistent registers.',
+    limits: 'Actual and YNAB registers. Amounts state a decimal mark with two fractional digits or a grouping mark with two thousands separators. Malformed cells and split transactions are outside this property.',
+  },
+  owns: ['lib/import/register-csv.ts#decimalSeparatorOf'],
+  histories: {
+    arbitrary: fc.record({
+      firstComma: fc.boolean(),
+      format: fc.constantFrom<RegisterFormats['format']>('actual', 'ynab'),
+      groupedWhole: fc.boolean(),
+      major: fc.integer({ min: 1_000_000, max: 999_999_999 }),
+      minor: fc.integer({ min: 1, max: 99 }),
+      secondComma: fc.boolean(),
+    }),
+    runs: 40,
+    fixedSeeds: [1, 2, 3],
+    states: ['conflicting Actual amounts', 'conflicting YNAB amounts', 'conflicting grouping mark', 'consistent comma', 'consistent point'],
+    constructed: [
+      {
+        name: 'conflicting Actual amounts',
+        enters: ['conflicting Actual amounts', 'conflicting grouping mark'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: false, format: 'actual', groupedWhole: true, secondComma: true }),
+      },
+      {
+        name: 'conflicting YNAB amounts',
+        enters: ['conflicting YNAB amounts'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: true, format: 'ynab', groupedWhole: false, secondComma: false }),
+      },
+      {
+        name: 'consistent comma',
+        enters: ['consistent comma'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: true, secondComma: true }),
+      },
+      {
+        name: 'consistent point',
+        enters: ['consistent point'],
+        build: (base): RegisterFormats => ({ ...base, firstComma: false, secondComma: false }),
+      },
+    ],
+  },
+  // Use the source conventions and amounts, independent of how production reads their text.
+  model: (plan) => plan.firstComma === plan.secondComma
+    ? [plan.major + (plan.groupedWhole ? 0 : 0.25), plan.minor / 100]
+    : { errorCode: 'mixed_number_formats' },
+  reached: (plan) => {
+    if (plan.firstComma === plan.secondComma) return [plan.firstComma ? 'consistent comma' : 'consistent point'];
+    const format = plan.format === 'actual' ? 'conflicting Actual amounts' : 'conflicting YNAB amounts';
+    return plan.groupedWhole ? [format, 'conflicting grouping mark'] : [format];
+  },
+  driver: async (plan, observe) => {
+    try {
+      const result = await ADAPTERS[plan.format].parse(renderRegisterAmounts(plan), {});
+      observe('file result', result.rows.map((row) => row.normalized?.amount));
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? String(error.code) : 'unrecognized error';
+      observe('file result', { errorCode: code });
+    }
+  },
+  check: (_plan, observations, expected) =>
+    differs('file result', CONFLICTING_FORMATS, observations.find((o) => o.checkpoint === 'file result')?.value, expected) ?? pass,
+  calibrations: [
+    {
+      name: 'falls back to point on a conflicting file',
+      law: CONFLICTING_FORMATS,
+      history: { constructed: 'conflicting Actual amounts' },
+      corrupt: (trace, plan) => trace.map((o) => ({ ...o, value: [plan.major, plan.minor] })),
+    },
+    {
+      name: 'rejects a consistent file',
+      law: CONFLICTING_FORMATS,
+      history: { constructed: 'consistent comma' },
+      corrupt: (trace) => trace.map((o) => ({ ...o, value: { errorCode: 'mixed_number_formats' } })),
+    },
+  ],
+});
+
+type MalformedGrouping = 'short group' | 'short group before decimals' | 'trailing group mark' | 'trailing opposite mark' | 'repeated decimal mark';
+type GroupingHistory = {
+  comma: boolean;
+  first: number;
+  format: 'actual' | 'ynab';
+  last: number;
+  malformed: MalformedGrouping;
+  middle: number;
+  negative: boolean;
+};
+type GroupingResult = (number | 'Unreadable amount')[];
+
+const MALFORMED_GROUPING = 'malformed register grouping is unreadable';
+
+function registerWithMalformedGrouping(h: GroupingHistory): Uint8Array {
+  const { decimal, group } = marks(h.comma);
+  const grouped = `${h.first}${group}${String(h.middle).padStart(3, '0')}${group}${h.last}`;
+  const malformed = {
+    'short group': `${h.first}${group}${h.middle}${group}${h.last}`,
+    'short group before decimals': `${h.first}${group}${h.middle}${decimal}50`,
+    'trailing group mark': `${grouped}${group}`,
+    'trailing opposite mark': `${grouped.split(group).join(decimal)}${decimal}`,
+    'repeated decimal mark': `${h.first}${group}${h.last}${decimal}5${decimal}0`,
+  }[h.malformed];
+  return fileBytes({
+    amounts: [amount(0, '', h.negative, false), amount(0, '', false, false), amount(0, '', false, false), amount(0, '', false, false)],
+    comma: h.comma,
+    format: h.format,
+    texts: [malformed, `00${grouped}`, `0${decimal}50`, `$0007${decimal}`],
+  });
+}
+
+oracleProperty<GroupingHistory, GroupingResult>({
+  id: 'import amounts: malformed register grouping is unreadable',
+  law: {
+    statement: 'For every Actual or YNAB register with a malformed dot or comma group in a transaction amount beside valid amounts in one convention, that row has an unreadable amount. It cannot determine the convention, and the valid rows retain their stated amounts.',
+    authority: 'Decision by nip10 (GitHub nip10), 2026-12-09: flag the row as unreadable and let valid rows import. lib/decimal/index.ts: thousands groups must be well formed.',
+    limits: 'Grouping by dots or commas in Actual and YNAB transaction amounts. This property excludes split transactions and grouping by spaces or apostrophes.',
+  },
+  owns: ['lib/import/register-csv.ts#parseRegisterAmount', 'lib/import/register-csv.ts#decimalSeparatorOf', 'lib/import/register-csv.ts#numberPart'],
+  histories: {
+    arbitrary: fc.record({
+      comma: fc.boolean(),
+      first: fc.integer({ min: 1, max: 9 }),
+      format: fc.constantFrom<GroupingHistory['format']>('actual', 'ynab'),
+      last: fc.integer({ min: 100, max: 999 }),
+      malformed: fc.constantFrom<MalformedGrouping>('short group', 'short group before decimals', 'trailing group mark', 'trailing opposite mark', 'repeated decimal mark'),
+      middle: fc.integer({ min: 10, max: 99 }),
+      negative: fc.boolean(),
+    }),
+    constructed: [
+      { name: 'malformed Actual outflow', enters: ['actual', 'short group'], build: (h) => ({ ...h, comma: true, format: 'actual', malformed: 'short group', negative: true }) },
+      { name: 'malformed YNAB outflow', enters: ['ynab', 'short group before decimals'], build: (h) => ({ ...h, comma: false, format: 'ynab', malformed: 'short group before decimals', negative: true }) },
+      { name: 'empty group at end of amount', enters: ['trailing group mark'], build: (h) => ({ ...h, malformed: 'trailing group mark' }) },
+      { name: 'bad trailing mark cannot decide the file', enters: ['trailing opposite mark'], build: (h) => ({ ...h, malformed: 'trailing opposite mark' }) },
+      { name: 'two decimal marks', enters: ['repeated decimal mark'], build: (h) => ({ ...h, malformed: 'repeated decimal mark' }) },
+    ],
+    fixedSeeds: [1, 2, 3],
+    runs: 40,
+    states: ['actual', 'ynab', 'short group', 'short group before decimals', 'trailing group mark', 'trailing opposite mark', 'repeated decimal mark'],
+  },
+  reached: (h) => [h.format, h.malformed],
+  model: (h) => ['Unreadable amount', h.first * 1_000_000 + h.middle * 1000 + h.last, 0.5, 7],
+  driver: async (h, observe) => {
+    const result = await ADAPTERS[h.format].parse(registerWithMalformedGrouping(h), {});
+    observe('rows', result.rows.map((row) => row.normalized?.amount ?? row.error));
+  },
+  check: (_h, observations, expected) =>
+    differs('rows', MALFORMED_GROUPING, observations.find((o) => o.checkpoint === 'rows')?.value, expected) ?? pass,
+  calibrations: [
+    {
+      name: 'turns an unreadable amount into a payment',
+      law: MALFORMED_GROUPING,
+      history: { constructed: 'malformed Actual outflow' },
+      corrupt: (trace, h) => trace.map((o) => Array.isArray(o.value) ? { ...o, value: [-Number(`${h.first}${h.middle}${h.last}`), ...o.value.slice(1)] } : o),
     },
   ],
 });

@@ -14,15 +14,14 @@ import { Currency } from '@entity/Currency';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetType } from '@entity/FinancialAssetType';
 import { enrichSavingsCertificateHoldings, SAVINGS_CERTIFICATE_TYPE_NAME } from '@service/portfolio/certificado-aforro-holdings.service';
-import { roundCurrency } from '@service/portfolio/portfolio-currency.utils';
 import type { HoldingBatch } from '@service/portfolio/portfolio-holdings.utils';
 
 import { ensureCertificadoAforroReferenceData } from '../CertificadoAforroReferenceSeeder';
 
 /*
  * The certificado de aforro rates and premiums every instance needs to value a holding. A database
- * gets them on its next start, once; whatever is already there (a hand-entered override, a month
- * the rate sync wrote, a deleted month, a schedule entered by hand) stays exactly as it was.
+ * gets them on its next start. A verified older rate stored at whole-basis-point precision can be
+ * corrected. Manual and deleted rows keep their data.
  */
 describe('certificado de aforro reference data', () => {
   const db = useTestDatabase();
@@ -47,7 +46,7 @@ describe('certificado de aforro reference data', () => {
       .orderBy('rate.effective_month')
       .execute() as { base_rate_bps: number; deleted_at: null | string; effective_month: string; source: string; symbol: string; updated_at: string }[];
     const bySymbol: Record<string, typeof rows> = {};
-    for (const row of rows) (bySymbol[row.symbol] ??= []).push(row);
+    for (const row of rows) (bySymbol[row.symbol] ??= []).push({ ...row, base_rate_bps: Number(row.base_rate_bps) });
     return bySymbol;
   }
 
@@ -136,6 +135,33 @@ describe('certificado de aforro reference data', () => {
     expect((await premiumsBySymbol())['CA-SERIE-D']).toEqual([{ premiumBps: 40, yearFrom: 3, yearTo: 10 }]);
   });
 
+  it('restores verified published precision on old automatic rates and preserves manual and deleted rows', async () => {
+    const assets = await seedSeriesAssets();
+    const em = db.em();
+    const june = new Date('2026-06-01T00:00:00Z');
+    const august = new Date('2026-08-01T00:00:00Z');
+    for (const rate of [
+      { baseRateBps: 322, effectiveMonth: june, financialAssetKey: assets.D, source: CertificadoAforroRateSource.IGCP_PDF_SCRAPE },
+      { baseRateBps: 322, effectiveMonth: june, financialAssetKey: assets.E, source: CertificadoAforroRateSource.MANUAL_OVERRIDE },
+      { baseRateBps: 222, effectiveMonth: june, financialAssetKey: assets.F, source: CertificadoAforroRateSource.IGCP_PDF_SCRAPE },
+      { baseRateBps: 247, deletedAt: august, effectiveMonth: august, financialAssetKey: assets.F, source: CertificadoAforroRateSource.IGCP_PDF_SCRAPE },
+    ]) em.create(CertificadoAforroRatePeriod, rate, { partial: true });
+    await em.flush();
+
+    await ensureCertificadoAforroReferenceData(db.em(), new Date('2026-12-08T10:00:00Z'));
+
+    const rates = await ratesBySymbol();
+    const rateFor = (series: string, month: string) => rates[`CA-SERIE-${series}`]?.find((row) => row.effective_month === month);
+    expect(rateFor('D', '2026-06-01')).toMatchObject({ base_rate_bps: 321.5, source: 'IGCP_PDF_SCRAPE' });
+    expect(rateFor('E', '2026-06-01')).toMatchObject({ base_rate_bps: 322, source: 'MANUAL_OVERRIDE' });
+    expect(rateFor('F', '2026-06-01')).toMatchObject({ base_rate_bps: 221.5, source: 'IGCP_PDF_SCRAPE' });
+    expect(rateFor('F', '2026-08-01')?.deleted_at).not.toBeNull();
+    expect(rateFor('F', '2026-08-01')?.base_rate_bps).toBe(247);
+
+    await ensureCertificadoAforroReferenceData(db.em(), new Date('2026-12-09T10:00:00Z'));
+    expect(await ratesBySymbol()).toEqual(rates);
+  });
+
   it.each([
     ['2024-10-01', '2024-11-01'],
     ['2024-11-01', '2024-10-01'],
@@ -181,9 +207,8 @@ describe('certificado de aforro reference data', () => {
       // Quarters start in August and November 2016 and February and May 2017; IGCP announced
       // Série D's new-subscription rate for those months as 0,704%, 0,688%, 0,672% and 0,669%.
       // Year 1 earns no loyalty premium.
-      const quarterlyBps = [70, 69, 67, 67];
-      const expected = quarterlyBps.reduce((balance, bps) => balance * (1 + (bps / 10_000 / 4) * 0.72), 10_000);
-      expect(holding?.currentValue).toBe(roundCurrency(expected));
+      // At the full published rates, the capitalized unit quote is €1.00493.
+      expect(holding?.currentValue).toBe(10_049.30);
       expect(holding?.certificadoAforroDetail?.lots).toHaveLength(1);
     });
 
@@ -196,9 +221,8 @@ describe('certificado de aforro reference data', () => {
       // Quarters start in March, June, September and December 2015 and March 2016, when IGCP's base
       // rate was 1,047%, 0,989%, 0,971%, 0,907% and 0,809%. The fifth quarter is in holding year 2,
       // which adds the 0.5pp premium. A month off either way changes every one of these rates.
-      const quarterlyBps = [105, 99, 97, 91, 81 + 50];
-      const expected = quarterlyBps.reduce((balance, bps) => balance * (1 + (bps / 10_000 / 4) * 0.72), 10_000);
-      expect(holding?.currentValue).toBe(roundCurrency(expected));
+      // At the full published rates, the capitalized unit quote is €1.00942.
+      expect(holding?.currentValue).toBe(10_094.20);
     });
 
     it('values a lot bought before 2026-08 through to the present, on the year 6-10 premium', async () => {
@@ -209,9 +233,9 @@ describe('certificado de aforro reference data', () => {
 
       expect(holding?.quantity).toBe(5000);
       expect(holding?.currentValue).toBeGreaterThan(5000);
-      // The quarter that began on 2026-06-20 uses June 2026's base rate (3.215%, 322 bps) plus the
+      // The quarter that began on 2026-06-20 uses June 2026's base rate (3.215%, 321.5 bps) plus the
       // 1.0pp premium of years 6 to 10.
-      expect(holding?.certificadoAforroDetail).toMatchObject({ currentRateBps: 322 + 100, premiumTierBps: 100 });
+      expect(holding?.certificadoAforroDetail).toMatchObject({ currentRateBps: 321.5 + 100, premiumTierBps: 100 });
     });
   });
 });

@@ -7,6 +7,7 @@ export * from './generic-csv';
 export * from './name-match';
 export * from './ofx';
 export * from './qif';
+export { MixedRegisterAmountFormatsError } from './register-csv';
 export * from './review';
 export * from './types';
 export * from './ynab';

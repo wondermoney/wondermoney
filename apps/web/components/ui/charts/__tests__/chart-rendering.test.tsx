@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
-import { afterAll, afterEach, beforeAll, test } from "vitest";
+import { afterAll, afterEach, beforeAll, test, vi } from "vitest";
 
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
 import { BarChartBase } from "@/components/ui/charts/bar-chart-base";
@@ -23,9 +23,14 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect;
 const originalResizeObserver = globalThis.ResizeObserver;
 
 beforeAll(() => {
-  // jsdom has no layout. Give the chart's containers a fixed box (and report
-  // it to ResponsiveContainer's ResizeObserver straight away); everything
-  // else, such as the legend, measures as empty so it takes no plot space.
+  // jsdom has no layout. Recharts measures ResponsiveContainer's content box
+  // through clientWidth/clientHeight, and reads the wrapper's rect on hover.
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function (this: Element) {
+    return this.classList.contains("recharts-responsive-container") ? WIDTH : 0;
+  });
+  vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+    return this.classList.contains("recharts-responsive-container") ? HEIGHT : 0;
+  });
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
     const isChartBox =
       this.classList.contains("recharts-responsive-container") ||
@@ -63,6 +68,7 @@ beforeAll(() => {
 });
 
 afterAll(() => {
+  vi.restoreAllMocks();
   HTMLElement.prototype.getBoundingClientRect = originalRect;
   globalThis.ResizeObserver = originalResizeObserver;
 });

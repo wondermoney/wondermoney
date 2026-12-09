@@ -1343,6 +1343,7 @@
       "stalled": "La importación se detuvo antes de terminar. Vuelve a intentarlo para seguir donde se quedó; nada se importa dos veces.",
       "accessLost": "Ya no puedes importar en esta cuenta, así que no se importó nada.",
       "accessLostPartway": "Ya no puedes importar en esta cuenta, así que el resto del archivo no se importó.",
+      "mixedNumberFormats": "El archivo mezcla formatos numéricos. Expórtalo con un único separador decimal y vuelve a intentarlo.",
       "readFailed": "No pudimos leer este archivo. Elige una exportación del extracto en CSV o Excel.",
       "expired": "Esta importación caducó antes de terminar. Empieza de nuevo con el archivo.",
       "unsupported": "Esta versión de la app no puede mostrar esta importación. Actualiza la app o termínala en la web.",

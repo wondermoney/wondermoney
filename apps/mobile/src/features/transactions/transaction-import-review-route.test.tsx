@@ -109,6 +109,16 @@ const transactionInvalidations = (invalidate: jest.SpyInstance) => invalidate.mo
 describe('TransactionImportReviewRoute', () => {
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset(); mockBlockAccess.mockReset(); captured.mockReset() })
 
+  it('explains why a YNAB register with conflicting number formats failed', async () => {
+    const server = fakeServer({ status: 'failed', format: 'ynab' })
+    server.state.errorCode = 'mixed_number_formats'
+    server.state.rows = []
+
+    const { view } = await renderReview()
+
+    expect(await view.findByText(/Export it with one decimal separator/)).toBeOnTheScreen()
+  })
+
   it('writes nothing until the person taps the commit, then commits the rows they chose', async () => {
     const server = fakeServer()
     const { view, props, invalidate, client } = await renderReview()

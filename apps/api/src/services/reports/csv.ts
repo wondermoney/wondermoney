@@ -1,5 +1,8 @@
 import { csvEscape, neutralizeCsvFormula, toCsv } from '@wondermoney/shared';
+import { Big } from 'big.js';
 import type { Response } from 'express';
+
+import { DISPLAY_SCALE } from '@utils/money';
 
 /**
  * Shared report CSV formatting.
@@ -16,7 +19,17 @@ export function formatAmount(value: number): string {
 }
 
 export function round2(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  if (!Number.isFinite(value)) return value;
+  return Number(new Big(value).toFixed(DISPLAY_SCALE, Big.roundHalfUp));
+}
+
+/** Report percentage of a positive baseline, rounded once at the final division. */
+export function reportPercentage(numerator: number, baseline: number): number {
+  // Use a separate constructor so neither setting affects ledger arithmetic.
+  const PercentageDecimal = Big();
+  PercentageDecimal.DP = DISPLAY_SCALE;
+  PercentageDecimal.RM = Big.roundHalfUp;
+  return Number(new PercentageDecimal(numerator).times(100).div(baseline));
 }
 
 export function sendCsv(res: Response, filename: string, csv: string): Response {

@@ -538,6 +538,7 @@ function ReviewRow({
             <Amount
               value={row.normalized.amount}
               currency={row.normalized.currency}
+              maximumFractionDigits={4}
               tone="delta"
             />
           ) : null}
@@ -623,6 +624,7 @@ function PossibleDuplicate({
                 <Amount
                   value={side.amount}
                   currency={row.normalized?.currency}
+                  maximumFractionDigits={4}
                   tone="delta"
                 />
               )}
@@ -704,15 +706,21 @@ function Outcome({
   }
   // A file that could not be read ends the session with a code; a commit whose rows failed does not.
   if (status === "failed" && session.errorCode) {
-    const pdfFailure =
-      PDF_FAILURES.find((code) => code === session.errorCode) ?? "unreadable";
+    let message: string;
+    if (session.errorCode === ACCOUNT_ACCESS_ERROR) {
+      message = t("import-review-access-lost");
+    } else if (session.errorCode === "mixed_number_formats") {
+      message = t("import-review-mixed-number-formats");
+    } else if (session.format === "pdf") {
+      const pdfFailure =
+        PDF_FAILURES.find((code) => code === session.errorCode) ?? "unreadable";
+      message = t(`import-review-pdf-failed-${pdfFailure}`);
+    } else {
+      message = t("import-review-read-failed");
+    }
     return (
       <p className="text-destructive-text text-sm" role="alert">
-        {session.errorCode === ACCOUNT_ACCESS_ERROR
-          ? t("import-review-access-lost")
-          : session.format === "pdf"
-            ? t(`import-review-pdf-failed-${pdfFailure}`)
-            : t("import-review-read-failed")}
+        {message}
       </p>
     );
   }
@@ -804,7 +812,11 @@ function BalanceCheck({
           ? t("import-review-reconcile-mismatch")
           : reconciliation.status === "matched"
             ? t("import-review-reconcile-matched")
-            : t("import-review-reconcile-unavailable")}
+            : t(
+                reconciliation.unavailableReason === "mixed_currencies"
+                  ? "import-review-reconcile-mixed-currencies"
+                  : "import-review-reconcile-unavailable",
+              )}
       </p>
       {reconciliation.status !== "unavailable" ? (
         <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
@@ -819,7 +831,7 @@ function BalanceCheck({
                     : undefined
                 }
               >
-                <Amount value={line.value} currency={currency} />
+                <Amount value={line.value} currency={currency} maximumFractionDigits={4} />
               </dd>
             </div>
           ))}

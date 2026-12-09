@@ -10,6 +10,7 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { isDateOnlyTransactionDate } from '@service/transaction/transaction-date-range';
 import { excludeExpired } from '@service/transaction/transaction-status';
+import { big, roundMoney, toNumber } from '@utils/money';
 
 import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate } from './recurring-detection.utils';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from './recurring-types';
@@ -139,37 +140,10 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
       transactionKeys,
     };
 
-    if (amountType === RecurringAmountType.fixed) {
-      const expectedAmount = Math.round((amounts.at(-1) ?? 0) * 100) / 100;
-      const averageAmount = Number((amounts.reduce((sum, amount) => sum + amount, 0) / amounts.length).toFixed(2));
-      const lastAmount = Number((amounts.at(-1) ?? 0).toFixed(2));
-      candidates.push({
-        ...candidateBase,
-        amountType,
-        averageAmount,
-        expectedAmount,
-        expectedAmountMax: undefined,
-        expectedAmountMin: undefined,
-        lastAmount,
-        nextExpectedAt: getNextExpectedAt(lastSeenAt, cadenceMatch.cadence, referenceDate),
-        type,
-      });
-      continue;
-    }
-
-    const expectedAmountMin = Number(Math.min(...amounts).toFixed(2));
-    const expectedAmountMax = Number(Math.max(...amounts).toFixed(2));
-    const averageAmount = Number((amounts.reduce((sum, amount) => sum + amount, 0) / amounts.length).toFixed(2));
-    const lastAmount = Number((amounts.at(-1) ?? 0).toFixed(2));
-
     candidates.push({
       ...candidateBase,
       amountType,
-      averageAmount,
-      expectedAmount: undefined,
-      expectedAmountMax,
-      expectedAmountMin,
-      lastAmount,
+      ...summarizeRecurringAmounts(amounts, amountType),
       nextExpectedAt: getNextExpectedAt(lastSeenAt, cadenceMatch.cadence, referenceDate),
       type,
     });
@@ -178,6 +152,7 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
   return candidates;
 }
 
+/** Summarize the booked charge magnitudes at the recurring-series columns' scale. */
 export async function detectRecurringCandidatesForTenant(tenantKey: number, options: BuildRecurringCandidatesOptions = {}): Promise<{ created: number; skipped: number; updated: number }> {
   return DI.em.transactional(async (em) => {
     await acquireRecurringDetectionLock(tenantKey, em);
@@ -312,6 +287,21 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     await em.flush();
     return { created, skipped, updated };
   });
+}
+
+function summarizeRecurringAmounts(amounts: readonly number[], amountType: RecurringAmountType) {
+  const total = amounts.reduce((sum, amount) => sum.plus(amount), big(0));
+  const averageAmount = toNumber(total.div(amounts.length));
+  const lastAmount = roundMoney(amounts.at(-1));
+  if (amountType === RecurringAmountType.fixed) {
+    return { averageAmount, expectedAmount: lastAmount, lastAmount };
+  }
+  return {
+    averageAmount,
+    expectedAmountMax: roundMoney(Math.max(...amounts)),
+    expectedAmountMin: roundMoney(Math.min(...amounts)),
+    lastAmount,
+  };
 }
 
 /*
