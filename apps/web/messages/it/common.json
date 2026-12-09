@@ -1530,6 +1530,7 @@
   "budget-advanced-category-editing-description": "Rivedi prima le categorie suggerite. Apri questa sezione solo se ti serve aggiungere ora una categoria personalizzata.",
   "budget-show-advanced-category-options": "Mostra opzioni avanzate",
   "budget-hide-advanced-category-options": "Nascondi opzioni avanzate",
+  "opening-balance-optional-hint": "Facoltativo. Lascia vuoto per iniziare da zero. Usa un saldo negativo per i debiti.",
   "my-account": "Il mio account",
   "search-financial-institution": "Seleziona o cerca il tuo istituto finanziario",
   "account-type": "Tipo di conto",
@@ -2777,7 +2778,7 @@
       "next": "Avanti",
       "signIn": {
         "title": "Accedi a Enable Banking",
-        "why": "Le banche condividono i dati solo con le app registrate. Enable Banking registra la tua gratuitamente, per uso personale.",
+        "why": "Prima di collegare una banca, crea un account gratuito su Enable Banking, separato dal tuo account WonderMoney, e un'applicazione per uso personale. Le banche condividono i dati solo con applicazioni registrate.",
         "body": "Inserisci la tua email nella pagina di accesso e apri il link che ti invia. Non serve una password.",
         "open": "Apri Enable Banking"
       },
@@ -2839,6 +2840,18 @@
         "title": "Accedi di nuovo prima",
         "body": "Per sicurezza, configurare la sincronizzazione bancaria richiede un accesso recente. Tornerai subito qui.",
         "action": "Accedi di nuovo"
+      },
+      "handoff": {
+        "openControlPanel": "Apri il pannello di controllo",
+        "signInReturn": "Enable Banking si apre fuori da WonderMoney. Dopo aver aperto il link di accesso ricevuto via email, torna a questa configurazione e continua con Crea l'applicazione.",
+        "createReturn": "Crea l'applicazione su Enable Banking, poi torna qui e continua con l'attivazione. Tieni aperta questa configurazione per copiare i valori e il certificato.",
+        "activateReturn": "Completa il collegamento del tuo conto su Enable Banking per attivare l'applicazione. Poi torna su WonderMoney, continua con ID applicazione e incolla l'ID dalla pagina dell'applicazione.",
+        "applicationIdReturn": "Torna da Enable Banking con l'ID applicazione. Incollalo qui per completare la configurazione, poi scegli la tua banca su WonderMoney.",
+        "resume": "Puoi chiudere questa configurazione e riaprire Collega una banca per continuare. Un certificato salvato resta disponibile fino alla scadenza."
+      },
+      "manual": {
+        "action": "Aggiungi un conto manualmente",
+        "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
       }
     }
   },

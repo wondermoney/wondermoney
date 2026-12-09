@@ -780,6 +780,28 @@ export const ANALYTICS_EVENTS = {
         description:
           'The step that failed: sending the file, reading it, matching its columns, saving review choices, or importing.',
       },
+      phase: {
+        type: 'enum',
+        values: ['presign', 'file_put', 'import_start'],
+        optional: true,
+        description:
+          'Statement import request that failed: obtaining the upload link (including PDF session creation), putting the file in storage, or starting the import/read after upload. The legacy step is preserved. Absent on older clients and other producers; never infer a phase from their step.',
+      },
+      reason: {
+        type: 'enum',
+        values: [
+          'verification_required',
+          'size_limit',
+          'allowance_exhausted',
+          'rate_limited',
+          'storage',
+          'network',
+          'unknown',
+        ],
+        optional: true,
+        description:
+          'Allowlisted classification only when known; otherwise unknown. Storage means a rejected file PUT or a missing PDF upload link, not an inferred API failure. No raw error code, message, filename, file content, URL, financial value or identifier. Absent on older clients and other producers.',
+      },
     },
   },
   feedback_submitted: {

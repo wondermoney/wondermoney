@@ -27,10 +27,12 @@ jest.mock('./use-create-offline-account', () => ({
   useCreateOfflineAccount: () => ({ isPending: mockPending, unknownGuard: null, mutateAsync: mockMutate, reconcile: mockReconcile, clearUnknownGuard: mockClear }),
   classifyOfflineAccountCreateFailure: () => 'general',
 }))
+const mockScreen = jest.fn()
 const mockSnapshot = jest.fn()
 const mockFindCreated = jest.fn()
 jest.mock('./use-created-account', () => ({ useCreatedAccount: () => ({ snapshot: mockSnapshot, find: mockFindCreated }) }))
-jest.mock('./offline-account-create-screen', () => ({ OfflineAccountCreateScreen: (props: { onConfirm: (payload: unknown) => Promise<unknown>; onCheckAccounts: () => Promise<void> }) => {
+jest.mock('./offline-account-create-screen', () => ({ OfflineAccountCreateScreen: (props: { quickAdd?: boolean; onConfirm: (payload: unknown) => Promise<unknown>; onCheckAccounts: () => Promise<void> }) => {
+  mockScreen(props)
   const Native = jest.requireActual<typeof import('react-native')>('react-native')
   return <><Native.Pressable accessibilityRole="button" accessibilityLabel="Confirm" onPress={() => void props.onConfirm({ name: 'Cash', currentBalance: 1, currencyId: 151 })}><Native.Text>Confirm</Native.Text></Native.Pressable><Native.Pressable accessibilityRole="button" accessibilityLabel="Check" onPress={() => void props.onCheckAccounts()}><Native.Text>Check</Native.Text></Native.Pressable></>
 } }))
@@ -38,7 +40,7 @@ jest.mock('./offline-account-create-screen', () => ({ OfflineAccountCreateScreen
 describe('manual account creation route', () => {
   beforeEach(() => {
     mockReplace.mockReset(); mockUsePreventRemove.mockClear(); mockMutate.mockReset(); mockReconcile.mockReset(); mockClear.mockReset(); mockPending = false; mockSearchParams = {}
-    mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
+    mockScreen.mockClear(); mockSnapshot.mockReset(); mockFindCreated.mockReset(); mockFindCreated.mockResolvedValue(null)
   })
 
   it('goes on to the statement import when the account was added to import one', async () => {
@@ -91,3 +93,17 @@ describe('manual account creation route', () => {
     expect(mockUsePreventRemove.mock.lastCall?.[0]).toBe(true)
   })
 })
+
+  it('uses quick defaults only when the known account list is empty', async () => {
+    mockSnapshot.mockReturnValue([])
+    const empty = await render(<OfflineAccountCreateRoute />)
+    expect(mockScreen.mock.lastCall?.[0].quickAdd).toBe(true)
+    empty.unmount()
+    mockSnapshot.mockReturnValue([{ accountKey: 3 }])
+    const existing = await render(<OfflineAccountCreateRoute />)
+    expect(mockScreen.mock.lastCall?.[0].quickAdd).toBe(false)
+    existing.unmount()
+    mockSnapshot.mockReturnValue(undefined)
+    await render(<OfflineAccountCreateRoute />)
+    expect(mockScreen.mock.lastCall?.[0].quickAdd).toBe(false)
+  })

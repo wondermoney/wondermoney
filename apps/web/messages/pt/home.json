@@ -173,7 +173,7 @@
       "import": "Importar um extrato",
       "importHint": "Um ficheiro exportado do teu banco",
       "manual": "Adicionar uma conta à mão",
-      "manualHint": "Um nome e um saldo"
+      "manualHint": "Um nome e um saldo opcional"
     }
   }
 }

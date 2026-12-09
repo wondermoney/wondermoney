@@ -125,12 +125,12 @@ export function OnboardingRoute() {
         if (state.status !== 'loaded') return
         router.push(`/onboarding/create-account?version=${state.view.version}&from=${from}` as Href)
       }}
-      onImportStatement={async () => {
+      onImportStatement={async (from = 'no-bank') => {
         if (state.status !== 'loaded') return
         if (!hasWritableAccount) {
           // A statement goes into an account: the same manual-account screen first, which then
           // opens the import on it (`then=import`) instead of going home.
-          router.push(`/onboarding/create-account?version=${state.view.version}&then=import&from=no-bank` as Href)
+          router.push(`/onboarding/create-account?version=${state.view.version}&then=import&from=${from}` as Href)
           return
         }
         // An account to import into is already there (a shared one, say): choosing to import

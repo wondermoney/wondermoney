@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useUser } from "@/lib/auth/user-context";
+
 import api from "../api";
 
 /**
@@ -29,29 +31,33 @@ export const serviceAnalyticsQueryKey = [
 const PATH = "/v1/user/me/service-analytics";
 
 export function useServiceAnalytics(options: { enabled?: boolean } = {}) {
+  const userId = useUser()?.id;
   return useQuery({
-    enabled: options.enabled,
-    queryKey: serviceAnalyticsQueryKey,
-    queryFn: async () => (await api.get<ServiceAnalytics>(PATH)).data,
+    enabled: !!userId && options.enabled !== false,
+    queryKey: [...serviceAnalyticsQueryKey, userId],
+    queryFn: async ({ signal }) =>
+      (await api.get<ServiceAnalytics>(PATH, { signal })).data,
   });
 }
 
 export type ServiceAnalyticsUpdate =
-  | { crashReportsEnabled: boolean }
-  | { enabled: boolean };
+  { crashReportsEnabled: boolean } | { enabled: boolean };
 
 export function useUpdateServiceAnalytics() {
   const queryClient = useQueryClient();
+  const userId = useUser()?.id;
+  const queryKey = [...serviceAnalyticsQueryKey, userId];
   return useMutation({
     mutationFn: async (update: ServiceAnalyticsUpdate) =>
       (await api.put<ServiceAnalytics>(PATH, update)).data,
+    onMutate: () => ({ queryKey }),
     scope: { id: "service-analytics" },
-    onSuccess: (data) => {
-      queryClient.setQueryData(serviceAnalyticsQueryKey, data);
+    onSuccess: (data, _update, context) => {
+      queryClient.setQueryData(context?.queryKey ?? queryKey, data);
     },
-    onError: () =>
+    onError: (_error, _update, context) =>
       queryClient.invalidateQueries({
-        queryKey: serviceAnalyticsQueryKey,
+        queryKey: context?.queryKey ?? queryKey,
         exact: true,
       }),
   });

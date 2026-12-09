@@ -231,6 +231,20 @@ describe('the usage analytics switch', () => {
   afterEach(() => resetAnalytics())
   const config = { environment: 'production', apiKey: 'phc_key' }
 
+  it('gates statement failure diagnostics with the same usage analytics choice', () => {
+    const { port, capture } = fakeClient()
+    initAnalytics({ config, createClient: () => port, enabled: false })
+    const failure = { kind: 'transactions', format: 'statement', step: 'upload', phase: 'presign', reason: 'verification_required' } as const
+    captureAnalyticsEvent('import_failed', failure)
+    expect(capture).not.toHaveBeenCalled()
+    setAnalyticsEnabled(true)
+    captureAnalyticsEvent('import_failed', failure)
+    expect(capture.mock.calls).toEqual([['import_failed', { ...failure, app: 'wondermoney', environment: 'production', surface: 'mobile' }]])
+    setAnalyticsEnabled(false)
+    captureAnalyticsEvent('import_failed', failure)
+    expect(capture).toHaveBeenCalledTimes(1)
+  })
+
   it('never constructs a client at launch when the device has analytics turned off', () => {
     const createClient = jest.fn(() => fakeClient().port)
 

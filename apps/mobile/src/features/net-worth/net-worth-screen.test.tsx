@@ -209,7 +209,7 @@ describe('NetWorthScreen (Home)', () => {
     expect(props.onNavigate).toHaveBeenLastCalledWith('/more/banking/connect?entry=home_card')
     await fireEvent.press(view.getByRole('button', { name: 'Import a statement, A file exported from your bank' }))
     expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create?then=import')
-    await fireEvent.press(view.getByRole('button', { name: 'Add an account by hand, A name and a balance' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Add an account by hand, A name and an optional balance' }))
     expect(props.onNavigate).toHaveBeenLastCalledWith('/accounts/create')
 
     // The card asks for the account; the checklist does not ask again.

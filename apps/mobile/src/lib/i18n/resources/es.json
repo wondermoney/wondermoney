@@ -533,7 +533,7 @@
       "import": "Importar un extracto",
       "importHint": "Un archivo exportado de tu banco",
       "manual": "Añadir una cuenta a mano",
-      "manualHint": "Un nombre y un saldo"
+      "manualHint": "Un nombre y un saldo opcional"
     }
   },
   "netWorthHistory": {
@@ -617,6 +617,9 @@
     "institutionUnnamed": "Nombre de entidad no disponible",
     "none": "Ninguna",
     "balance": "Saldo inicial/actual",
+    "defaultName": "Mi cuenta",
+    "openingBalanceHelper": "Opcional. Déjalo en blanco para empezar en cero. Usa un saldo negativo para deudas.",
+    "openingBalanceError": "Introduce un saldo dentro del límite admitido.",
     "balanceHelper": "Introduce un saldo actual positivo. Esto establece el saldo de la cuenta manual; no crea una transacción real ni mueve dinero.",
     "review": "Revisar cuenta",
     "reviewTitle": "Revisar datos de la cuenta",
@@ -4281,7 +4284,7 @@
         "import": "Importar un extracto",
         "importHint": "Un archivo exportado de tu banco",
         "manual": "Añadir una cuenta a mano",
-        "manualHint": "Un nombre y un saldo",
+        "manualHint": "Un nombre y un saldo opcional",
         "skip": "Saltar por ahora"
       }
     },
@@ -4511,7 +4514,7 @@
       },
       "signIn": {
         "body": "Enable Banking conecta tu banco con WonderMoney, solo en lectura. Introduce allí tu email: te envía un enlace para iniciar sesión, sin contraseña que crear.",
-        "why": "Los bancos solo comparten datos con aplicaciones registradas. Enable Banking registra la tuya gratis, para uso personal.",
+        "why": "Antes de conectar un banco, crea una cuenta gratuita en Enable Banking, separada de tu cuenta de WonderMoney, y una aplicación para uso personal. Los bancos solo comparten datos con aplicaciones registradas.",
         "mailHint": "Abre el enlace del email en este teléfono y vuelve aquí.",
         "open": "Abrir Enable Banking"
       },
@@ -4609,6 +4612,16 @@
         "loading": "Cargando los valores que hay que introducir en Enable Banking…",
         "failed": "No se pudieron cargar los valores que hay que introducir en Enable Banking. Revisa tu conexión y vuelve a intentarlo.",
         "missing": "Este servidor no envió los valores que hay que introducir en Enable Banking. Vuelve a intentarlo o pregunta a quien lo administra."
+      },
+      "handoff": {
+        "signInReturn": "Enable Banking se abre fuera de WonderMoney. Tras abrir el enlace de inicio de sesión enviado por correo en este teléfono, vuelve a esta configuración y continúa a Crear la aplicación.",
+        "createReturn": "Crea la aplicación en Enable Banking, luego vuelve aquí y continúa a la activación. Mantén esta configuración abierta para copiar los valores y el certificado.",
+        "activateReturn": "Termina de vincular tu propia cuenta en Enable Banking para activar la aplicación. Después vuelve a WonderMoney, continúa a ID de la aplicación y pega el ID de la página de la aplicación.",
+        "resume": "Puedes cerrar esta configuración y volver a abrir Conectar un banco para continuar. Un certificado guardado sigue disponible hasta que caduque."
+      },
+      "manual": {
+        "action": "Añadir una cuenta manualmente",
+        "hint": "Empieza con un saldo que actualices tú, luego importa un extracto o añade transacciones. Puedes conectar un banco más adelante."
       }
     }
   },

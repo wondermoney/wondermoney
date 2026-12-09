@@ -135,6 +135,13 @@ describe('accounts route adapters', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/accounts/[accountId]/edit', params: { accountId: '42' } })
   })
 
+  it('creates the first account before opening an empty household statement import', async () => {
+    mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [] }, refetch: jest.fn() })
+    const view = await render(<AccountsRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Import' }))
+    expect(mockPush).toHaveBeenCalledWith('/accounts/create?then=import')
+  })
+
   it('opens the statement import from Accounts, and offers none on a server without file storage', async () => {
     mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     const view = await render(<AccountsRoute />)

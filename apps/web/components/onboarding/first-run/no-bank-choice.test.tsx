@@ -40,33 +40,57 @@ const h = vi.hoisted(() => ({
   footer: null as ReactNode,
   importAvailable: true,
   importFlow: null as null | ImportFlowProps,
-  accounts: [] as { accountKey: number; myAccess?: "owner" | "read" | "write" }[],
+  accounts: [] as {
+    accountKey: number;
+    myAccess?: "owner" | "read" | "write";
+  }[],
   createMutate: vi.fn(),
   client: null as null | import("@tanstack/react-query").QueryClient,
 }));
 
 vi.mock("@/lib/analytics/track", () => ({ track: h.capture }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/onboarding/account",
   useRouter: () => ({ push: h.push, replace: vi.fn(), refresh: () => {} }),
 }));
-vi.mock("@/lib/auth/user-context", () => ({ useUser: () => ({ id: "user-1" }) }));
+vi.mock("@/lib/auth/user-context", () => ({
+  useUser: () => ({ id: "user-1" }),
+}));
 vi.mock("./FirstRunOnboardingRouteShell", () => ({
   useFirstRunOnboardingFooter: () => (footer: ReactNode) => {
     h.footer = footer;
   },
 }));
 vi.mock("@/lib/api/user/useBankLinkCredential", () => ({
-  default: () => ({ canLink: true, credentialRequired: false, loading: false, sharedCredentialUnavailable: false }),
+  default: () => ({
+    canLink: true,
+    credentialRequired: false,
+    loading: false,
+    sharedCredentialUnavailable: false,
+  }),
 }));
-vi.mock("@/lib/api/banking/useBankList", () => ({ default: () => ({ data: [], isLoading: false }) }));
+vi.mock("@/lib/api/banking/useBankList", () => ({
+  default: () => ({ data: [], isLoading: false }),
+}));
 vi.mock("@/components/account/BankList", () => ({ default: () => null }));
 vi.mock("@/lib/api/banking/useCreateRequisition", () => ({
   default: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: h.accounts }, isSuccess: true }),
+}));
+vi.mock("@/lib/api/account/useCurrencies", () => ({
+  default: () => ({
+    data: {
+      currencies: [
+        { currencyKey: 151, code: "EUR", description: "Euro" },
+        { currencyKey: 152, code: "USD", description: "US Dollar" },
+      ],
+    },
+  }),
 }));
 vi.mock("@/lib/api/account/useCreateOfflineAccount", () => ({
   default: () => ({ mutate: h.createMutate, isPending: false }),
@@ -110,8 +134,14 @@ function memoryStorage(): Storage {
 }
 
 beforeEach(() => {
-  Object.defineProperty(window, "localStorage", { configurable: true, value: memoryStorage() });
-  Object.defineProperty(window, "sessionStorage", { configurable: true, value: memoryStorage() });
+  Object.defineProperty(window, "localStorage", {
+    configurable: true,
+    value: memoryStorage(),
+  });
+  Object.defineProperty(window, "sessionStorage", {
+    configurable: true,
+    value: memoryStorage(),
+  });
 });
 
 afterEach(() => {
@@ -163,14 +193,18 @@ test("going on from the choice records the skip and moves to the sync step", asy
   await skipTheBank();
   await pressFooter(copy.noBank.skip);
 
-  assert.deepEqual(h.capture.mock.calls, [["onboarding_step_skipped", { step: "account" }]]);
+  assert.deepEqual(h.capture.mock.calls, [
+    ["onboarding_step_skipped", { step: "account" }],
+  ]);
   assert.equal(getFirstRunState("user-1").accountStep, "skipped");
   assert.deepEqual(h.push.mock.calls, [["/onboarding/sync"]]);
 });
 
 test("adding an account by hand opens the manual form, and Back returns to the choice", async () => {
   await skipTheBank();
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(copy.noBank.manual) }));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.manual) }),
+  );
 
   screen.getByLabelText(copy.connect.manualNameLabel);
   await userEvent.click(screen.getByRole("button", { name: copy.back }));
@@ -180,7 +214,9 @@ test("adding an account by hand opens the manual form, and Back returns to the c
 
 test("importing a statement opens the import flow and comes back to the sync step once it imported", async () => {
   await skipTheBank();
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(copy.noBank.import) }));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.import) }),
+  );
   screen.getByTestId("statement-import");
 
   h.accounts = [{ accountKey: 1, myAccess: "owner" }];
@@ -193,7 +229,9 @@ test("importing a statement opens the import flow and comes back to the sync ste
 
 test("leaving the import after it added the account goes on with that account, not a skip", async () => {
   await skipTheBank();
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(copy.noBank.import) }));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.import) }),
+  );
   h.accounts = [{ accountKey: 1, myAccess: "owner" }];
   act(() => h.importFlow!.onClose());
   assert.equal(screen.queryByTestId("statement-import"), null);
@@ -209,24 +247,33 @@ test("a server that takes no statement files offers only the manual account", as
   h.importAvailable = false;
   await skipTheBank();
 
-  assert.equal(screen.queryByRole("button", { name: new RegExp(copy.noBank.import) }), null);
+  assert.equal(
+    screen.queryByRole("button", { name: new RegExp(copy.noBank.import) }),
+    null,
+  );
   screen.getByRole("button", { name: new RegExp(copy.noBank.manual) });
 });
 
 test("the choice can go back to the bank list", async () => {
   await skipTheBank();
-  await userEvent.click(screen.getByRole("button", { name: copy.noBank.connectInstead }));
+  await userEvent.click(
+    screen.getByRole("button", { name: copy.noBank.connectInstead }),
+  );
 
   screen.getByRole("heading", { name: copy.account.headline });
 });
 
 test("an account the import added still counts after going back to the banks and skipping again", async () => {
   await skipTheBank();
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(copy.noBank.import) }));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.import) }),
+  );
   h.accounts = [{ accountKey: 1, myAccess: "owner" }];
   act(() => h.importFlow!.onClose());
 
-  await userEvent.click(screen.getByRole("button", { name: copy.noBank.connectInstead }));
+  await userEvent.click(
+    screen.getByRole("button", { name: copy.noBank.connectInstead }),
+  );
   screen.getByRole("heading", { name: copy.account.headline });
   await pressFooter(copy.skipStep);
   await pressFooter(copy.noBank.skip);
@@ -241,19 +288,29 @@ test("an account shared only to view is not one of the person's own: going on is
   await skipTheBank();
   await pressFooter(copy.noBank.skip);
 
-  assert.deepEqual(h.capture.mock.calls, [["onboarding_step_skipped", { step: "account" }]]);
+  assert.deepEqual(h.capture.mock.calls, [
+    ["onboarding_step_skipped", { step: "account" }],
+  ]);
 });
 
 test("an account added by hand is kept, so the completion can open it on its first transactions", async () => {
   await skipTheBank();
   h.client!.setQueryData(["accounts"], { accounts: [{ accountKey: 4 }] });
   // The create refreshes the list before its success runs: the new account is the one not there before.
-  h.createMutate.mockImplementation((_input, { onSuccess }: { onSuccess: () => void }) => {
-    h.client!.setQueryData(["accounts"], { accounts: [{ accountKey: 4 }, { accountKey: 9 }] });
-    onSuccess();
-  });
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(copy.noBank.manual) }));
-  await userEvent.click(screen.getByRole("button", { name: copy.connect.manualSubmit }));
+  h.createMutate.mockImplementation(
+    (_input, { onSuccess }: { onSuccess: () => void }) => {
+      h.client!.setQueryData(["accounts"], {
+        accounts: [{ accountKey: 4 }, { accountKey: 9 }],
+      });
+      onSuccess();
+    },
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.manual) }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: copy.connect.manualSubmit }),
+  );
 
   const state = getFirstRunState("user-1");
   assert.equal(state.accountStep, "manual_added");
@@ -264,9 +321,17 @@ test("an account added by hand is kept, so the completion can open it on its fir
 test("an import after an account added by hand keeps no account to open: completion has none to show empty", async () => {
   await skipTheBank();
   // A manual account added earlier, then Back to the choice and a statement imported.
-  patchFirstRunState({ accountStep: "manual_added", manualAccountKey: 9 }, "user-1");
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(copy.noBank.import) }));
-  h.accounts = [{ accountKey: 9, myAccess: "owner" }, { accountKey: 10, myAccess: "owner" }];
+  patchFirstRunState(
+    { accountStep: "manual_added", manualAccountKey: 9 },
+    "user-1",
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.import) }),
+  );
+  h.accounts = [
+    { accountKey: 9, myAccess: "owner" },
+    { accountKey: 10, myAccess: "owner" },
+  ];
   act(() => h.importFlow!.onImported());
 
   assert.equal(getFirstRunState("user-1").manualAccountKey, undefined);
@@ -275,10 +340,76 @@ test("an import after an account added by hand keeps no account to open: complet
 test("going on from the choice with an account keeps no stale account to open", async () => {
   h.accounts = [{ accountKey: 9, myAccess: "owner" }];
   await skipTheBank();
-  patchFirstRunState({ accountStep: "manual_added", manualAccountKey: 9 }, "user-1");
+  patchFirstRunState(
+    { accountStep: "manual_added", manualAccountKey: 9 },
+    "user-1",
+  );
   await pressFooter(copy.noBank.skip);
 
   const state = getFirstRunState("user-1");
   assert.equal(state.accountStep, "manual_added");
   assert.equal(state.manualAccountKey, undefined);
+});
+
+test("statement import and quick manual add are available before skipping the bank", async () => {
+  render(withProviders(<FirstRunAccountStep />));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.import) }),
+  );
+  screen.getByTestId("statement-import");
+  act(() => h.importFlow!.onClose());
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.account.manualCta) }),
+  );
+  assert.equal(
+    (screen.getByLabelText(copy.connect.manualNameLabel) as HTMLInputElement)
+      .value,
+    commonMessages["my-account"],
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: copy.connect.manualSubmit }),
+  );
+  assert.deepEqual(h.createMutate.mock.calls[0]?.[0], {
+    name: commonMessages["my-account"],
+    currentBalance: 0,
+    currencyId: "151",
+  });
+  assert.deepEqual(h.capture.mock.calls, []);
+});
+
+test("the first account step hides statement import when file storage is unavailable", () => {
+  h.importAvailable = false;
+  render(withProviders(<FirstRunAccountStep />));
+  assert.equal(
+    screen.queryByRole("button", { name: new RegExp(copy.noBank.import) }),
+    null,
+  );
+  screen.getByRole("button", { name: new RegExp(copy.account.manualCta) });
+});
+
+test("importing directly from the first account step continues with the imported account", async () => {
+  render(withProviders(<FirstRunAccountStep />));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.noBank.import) }),
+  );
+  act(() => h.importFlow!.onImported());
+  assert.equal(getFirstRunState("user-1").accountStep, "manual_added");
+  assert.deepEqual(h.push.mock.calls, [["/onboarding/sync"]]);
+});
+
+test("quick manual add lets the person change the default currency before saving", async () => {
+  render(withProviders(<FirstRunAccountStep />));
+  await userEvent.click(
+    screen.getByRole("button", { name: new RegExp(copy.account.manualCta) }),
+  );
+  await userEvent.click(
+    screen.getByRole("combobox", { name: commonMessages.currency }),
+  );
+  await userEvent.click(
+    screen.getByRole("option", { name: "USD (US Dollar)" }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: copy.connect.manualSubmit }),
+  );
+  assert.equal(h.createMutate.mock.calls[0]?.[0].currencyId, "152");
 });

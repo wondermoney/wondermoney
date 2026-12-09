@@ -11,6 +11,7 @@ import type { EnableBankingCredentialResponse } from "@/lib/api/user/useEnableBa
 
 import enCommon from "../../../messages/en/common.json";
 import EnableBankingSetupWizard, {
+  ENABLE_BANKING_APPLICATIONS_URL,
   ENABLE_BANKING_SIGN_IN_URL,
 } from "./EnableBankingSetupWizard";
 
@@ -65,6 +66,12 @@ vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
 vi.mock("@/lib/api/instance/useInstance", () => ({ useEnableBankingSetup: () => SETUP }));
 vi.mock("@/lib/api/useRateLimitToast", () => ({ useRateLimitToast: () => () => false }));
+vi.mock("@/lib/account/useOpenCreatedAccount", () => ({ useOpenCreatedAccount: () => vi.fn() }));
+vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
+  default: ({ closeModal }: { closeModal: () => void }) => (
+    <div data-testid="manual-account-form"><button onClick={closeModal}>Cancel manual account</button></div>
+  ),
+}));
 vi.mock("@/lib/auth/client", () => ({ authClient: { signOut: h.signOut, useSession: () => ({ data: h.session }) } }));
 vi.mock("./EnableBankingKeySetupDialog", () => ({
   default: (props: { isUpdate?: boolean; open?: boolean; onSaved?: () => void }) => {
@@ -122,23 +129,23 @@ const apiError = (code: string) => ({
 });
 
 /** A caller as the entry points are: a button that opens the wizard, and the bank list after it. */
-function Host({ onChooseBank }: { onChooseBank: () => void }) {
+function Host({ onChooseBank, onChooseManual }: { onChooseBank: () => void; onChooseManual?: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}>
         Open wizard
       </button>
-      <EnableBankingSetupWizard entry="add_account" open={open} onOpenChange={setOpen} onChooseBank={onChooseBank} />
+      <EnableBankingSetupWizard entry="add_account" open={open} onOpenChange={setOpen} onChooseBank={onChooseBank} onChooseManual={onChooseManual} />
     </>
   );
 }
 
-async function openWizard(onChooseBank = vi.fn()) {
+async function openWizard(onChooseBank = vi.fn(), onChooseManual?: () => void) {
   const user = userEvent.setup();
   render(
     <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
-      <Host onChooseBank={onChooseBank} />
+      <Host onChooseBank={onChooseBank} onChooseManual={onChooseManual} />
     </NextIntlClientProvider>,
   );
   await user.click(screen.getByRole("button", { name: "Open wizard" }));
@@ -693,4 +700,79 @@ test("analytics: nothing is sent while the wizard is closed", () => {
   );
 
   assert.deepEqual(tracked(), []);
+});
+
+test.each(["sign_in", "create_application", "activate", "application_id"])(
+  "offers the host's manual form from %s without changing the saved certificate",
+  async (step) => {
+    if (step !== "sign_in") h.credential = PENDING_WITH_CERTIFICATE;
+    window.localStorage.setItem(STORAGE_KEY, step);
+    const onChooseManual = vi.fn();
+    const { user, onChooseBank } = await openWizard(vi.fn(), onChooseManual);
+    assert.ok(screen.getByText(enCommon.bankProvider.wizard.handoff.resume));
+    await user.click(
+      screen.getByRole("button", { name: "Add an account manually instead" }),
+    );
+    assert.equal(onChooseManual.mock.calls.length, 1);
+    assert.equal(onChooseBank.mock.calls.length, 0);
+    assert.equal(screen.queryByRole("dialog"), null);
+    assert.equal(h.create.mock.calls.length, 0);
+    assert.equal(h.activate.mock.calls.length, 0);
+    if (step !== "sign_in") {
+      assert.equal(window.localStorage.getItem(STORAGE_KEY), step);
+      assert.equal(h.credential, PENDING_WITH_CERTIFICATE);
+    }
+  },
+);
+
+test("the default manual escape opens the existing account dialog and leaves setup resumable", async () => {
+  h.credential = PENDING_WITH_CERTIFICATE;
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  const { user } = await openWizard();
+  await user.click(
+    screen.getByRole("button", { name: "Add an account manually instead" }),
+  );
+  assert.ok(screen.getByTestId("manual-account-form"));
+  await user.click(
+    screen.getByRole("button", { name: "Cancel manual account" }),
+  );
+  await user.click(screen.getByRole("button", { name: "Open wizard" }));
+  heading("Paste the application ID");
+  assert.equal(
+    h.credential.pending?.certificatePem,
+    CERTIFICATE.certificatePem,
+  );
+  assert.equal(h.create.mock.calls.length, 0);
+  assert.equal(h.activate.mock.calls.length, 0);
+});
+
+test.each(["create_application", "activate", "application_id"])(
+  "%s links directly to the provider Control Panel and explains returning",
+  async (step) => {
+    h.credential = PENDING_WITH_CERTIFICATE;
+    window.localStorage.setItem(STORAGE_KEY, step);
+    await openWizard();
+    const link = screen.getByRole("link", { name: "Open Control Panel" });
+    assert.equal(link.getAttribute("href"), ENABLE_BANKING_APPLICATIONS_URL);
+    assert.equal(link.getAttribute("target"), "_blank");
+    assert.ok(screen.getByText(/return|Return/));
+  },
+);
+
+test("manual setup remains available before sensitive-session reauthentication", async () => {
+  h.session = {
+    user: { id: "user-1", twoFactorEnabled: false },
+    session: {
+      createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+    },
+  };
+  const onChooseManual = vi.fn();
+  const { user } = await openWizard(vi.fn(), onChooseManual);
+  heading("Sign in again first");
+  await user.click(
+    screen.getByRole("button", { name: "Add an account manually instead" }),
+  );
+  assert.equal(onChooseManual.mock.calls.length, 1);
+  assert.equal(h.signOut.mock.calls.length, 0);
+  assert.equal(h.create.mock.calls.length, 0);
 });

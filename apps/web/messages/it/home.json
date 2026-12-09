@@ -173,7 +173,7 @@
       "import": "Importa un estratto conto",
       "importHint": "Un file esportato dalla tua banca",
       "manual": "Aggiungi un conto a mano",
-      "manualHint": "Un nome e un saldo"
+      "manualHint": "Un nome e un saldo facoltativo"
     }
   }
 }

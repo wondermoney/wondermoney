@@ -17,14 +17,20 @@ const mocks = vi.hoisted(() => ({
   preview: vi.fn(),
   put: vi.fn(async () => ({ status: 200 })),
   createImport: vi.fn(async () => ({ id: "import-1", status: "parsing" })),
-  createPdfImport: vi.fn(async () => ({
-    id: "pdf-1",
-    status: "waiting_for_upload",
-    upload: {
-      key: "account-3-statement-1.pdf",
-      url: "https://storage.test/pdf",
-    },
-  })),
+  createPdfImport: vi.fn(
+    async (): Promise<{
+      id: string;
+      status: string;
+      upload: { key: string; url: string } | null;
+    }> => ({
+      id: "pdf-1",
+      status: "waiting_for_upload",
+      upload: {
+        key: "account-3-statement-1.pdf",
+        url: "https://storage.test/pdf",
+      },
+    }),
+  ),
   startRead: vi.fn(async () => ({ id: "pdf-1", status: "parsing" })),
   cancelImport: vi.fn(async () => ({})),
   toastError: vi.fn(),
@@ -644,6 +650,10 @@ test("a PDF statement names the provider its pages go to, uploads only on import
   assert.deepEqual(mocks.startRead.mock.calls[0], ["pdf-1"]);
   assert.equal(screen.getByTestId("review").textContent, "pdf-1");
   assert.equal(mocks.createImport.mock.calls.length, 0);
+  assert.deepEqual(mocks.track.mock.calls, [
+    ["import_started", { kind: "transactions", format: "pdf" }],
+    ["import_mapped", { kind: "transactions", format: "pdf" }],
+  ]);
 });
 
 test("a PDF statement the upload fails for closes its import and says so", async () => {
@@ -667,9 +677,179 @@ test("a PDF statement the upload fails for closes its import and says so", async
   assert.equal(screen.queryByTestId("review"), null);
   assert.deepEqual(mocks.track.mock.calls, [
     ["import_started", { kind: "transactions", format: "pdf" }],
-    ["import_failed", { kind: "transactions", format: "pdf", step: "upload" }],
+    [
+      "import_failed",
+      {
+        kind: "transactions",
+        format: "pdf",
+        step: "upload",
+        phase: "file_put",
+        reason: "unknown",
+      },
+    ],
   ]);
 });
+
+test("a PDF session without an upload link reports storage without uploading or starting its read", async () => {
+  mocks.statementImport = STATEMENT_IMPORT;
+  mocks.createPdfImport.mockResolvedValueOnce({
+    id: "pdf-1",
+    status: "waiting_for_upload",
+    upload: null,
+  });
+  renderModal(manualAccount);
+  const user = userEvent.setup();
+  await user.click(pdfEntry()!);
+  await pickPdf(user);
+  await user.click(
+    screen.getByRole("button", { name: messages["import-review-start"] }),
+  );
+  await screen.findByText(messages["import-pdf-upload-failed"]);
+  assert.deepEqual(mocks.track.mock.calls[1], [
+    "import_failed",
+    {
+      kind: "transactions",
+      format: "pdf",
+      step: "upload",
+      phase: "file_put",
+      reason: "storage",
+    },
+  ]);
+  assert.equal(mocks.put.mock.calls.length, 0);
+  assert.equal(mocks.startRead.mock.calls.length, 0);
+  assert.deepEqual(mocks.cancelImport.mock.calls, [
+    [{ id: "pdf-1", input: undefined }],
+  ]);
+});
+
+test.each([
+  ["email_verification_required", 403, "verification_required"],
+  ["ai_allowance_exhausted", 403, "allowance_exhausted"],
+  ["statement_too_large", 400, "size_limit"],
+  ["RATE_LIMITED", 429, "rate_limited"],
+  ["private-file.pdf", 500, "unknown"],
+])(
+  "PDF presign failures classify %s without sending response or file data",
+  async (code, status, reason) => {
+    mocks.statementImport = STATEMENT_IMPORT;
+    mocks.createPdfImport.mockRejectedValueOnce({
+      message: "private account balance 100",
+      config: { url: "https://storage.example/private" },
+      response: {
+        status,
+        data: { code, message: "September.pdf", id: "private-id" },
+      },
+    });
+    renderModal(manualAccount);
+    const user = userEvent.setup();
+    await user.click(pdfEntry()!);
+    await pickPdf(user);
+    await user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+    await waitFor(() => assert.equal(mocks.track.mock.calls.length, 2));
+    assert.deepEqual(mocks.track.mock.calls, [
+      ["import_started", { kind: "transactions", format: "pdf" }],
+      [
+        "import_failed",
+        {
+          kind: "transactions",
+          format: "pdf",
+          step: "upload",
+          phase: "presign",
+          reason,
+        },
+      ],
+    ]);
+    assert.equal(mocks.put.mock.calls.length, 0);
+    assert.equal(mocks.startRead.mock.calls.length, 0);
+    assert.equal(mocks.cancelImport.mock.calls.length, 0);
+  },
+);
+
+test.each([
+  ["file_put", "storage"],
+  ["import_start", "unknown"],
+])(
+  "PDF %s failures stay distinct and preserve cancellation and the visible error",
+  async (phase, reason) => {
+    mocks.statementImport = STATEMENT_IMPORT;
+    const error = {
+      response: {
+        status: 503,
+        data: { message: "September.pdf private balance" },
+      },
+    };
+    if (phase === "file_put") mocks.put.mockRejectedValueOnce(error);
+    else mocks.startRead.mockRejectedValueOnce(error);
+    renderModal(manualAccount);
+    const user = userEvent.setup();
+    await user.click(pdfEntry()!);
+    await pickPdf(user);
+    await user.click(
+      screen.getByRole("button", { name: messages["import-review-start"] }),
+    );
+    await screen.findByText(messages["import-pdf-upload-failed"]);
+    assert.deepEqual(mocks.track.mock.calls, [
+      ["import_started", { kind: "transactions", format: "pdf" }],
+      [
+        "import_failed",
+        { kind: "transactions", format: "pdf", step: "upload", phase, reason },
+      ],
+    ]);
+    assert.deepEqual(mocks.cancelImport.mock.calls, [
+      [{ id: "pdf-1", input: undefined }],
+    ]);
+    assert.equal(
+      mocks.startRead.mock.calls.length,
+      phase === "file_put" ? 0 : 1,
+    );
+    assert.equal(screen.queryByTestId("review"), null);
+  },
+);
+
+test.each(["presign", "file_put", "import_start"])(
+  "statement %s failures preserve their legacy step and scrub private details",
+  async (phase) => {
+    const error = {
+      response: {
+        status: 429,
+        data: { message: "private.csv balance 100", code: "RATE_LIMITED" },
+      },
+    };
+    if (phase === "presign") {
+      mocks.presign.mockImplementation((_input, callbacks) =>
+        callbacks.onError(error),
+      );
+    } else {
+      presignAnswers(false);
+      if (phase === "file_put") mocks.put.mockRejectedValueOnce(error);
+      else mocks.createImport.mockRejectedValueOnce(error);
+    }
+    renderModal(manualAccount);
+    const user = await pickFile("private.ofx");
+    if (phase === "import_start") {
+      await screen.findByText(messages["import-ofx-ready"]);
+      await user.click(
+        screen.getByRole("button", { name: messages["import-review-start"] }),
+      );
+    }
+    await waitFor(() => assert.equal(mocks.track.mock.calls.length, 2));
+    assert.deepEqual(mocks.track.mock.calls, [
+      ["import_started", { kind: "transactions", format: "ofx" }],
+      [
+        "import_failed",
+        {
+          kind: "transactions",
+          format: "ofx",
+          step: phase === "import_start" ? "read" : "upload",
+          phase,
+          reason: "rate_limited",
+        },
+      ],
+    ]);
+  },
+);
 
 test("a household that used today's statement imports is told when they come back", async () => {
   mocks.statementImport = STATEMENT_IMPORT;

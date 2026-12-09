@@ -72,14 +72,21 @@ describe('useTransactionImport', () => {
     })
 
     it.each([
-      ['the upload', 'upload', () => { mockWrite.mockResolvedValueOnce(supportedUpload); mockUpload.mockRejectedValue(new Error('network blip')) }],
-      ['staging', 'read', () => { mockWrite.mockResolvedValueOnce(supportedUpload).mockRejectedValueOnce(new ApiError('network')); mockUpload.mockResolvedValue(undefined) }],
-    ])('records a failure in %s with its step', async (_case, step, given) => {
+      ['presigning', 'upload', 'presign', 'network', () => { mockWrite.mockRejectedValueOnce(new ApiError('network')) }],
+      ['the upload', 'upload', 'file_put', 'unknown', () => { mockWrite.mockResolvedValueOnce(supportedUpload); mockUpload.mockRejectedValue(new Error('private file.csv https://storage.example/secret balance=100')) }],
+      ['storage rejection', 'upload', 'file_put', 'storage', () => { mockWrite.mockResolvedValueOnce(supportedUpload); mockUpload.mockRejectedValue(new ApiError('http', 403)) }],
+      ['staging', 'read', 'import_start', 'network', () => { mockWrite.mockResolvedValueOnce(supportedUpload).mockRejectedValueOnce(new ApiError('network')); mockUpload.mockResolvedValue(undefined) }],
+      ['verification', 'upload', 'presign', 'verification_required', () => { mockWrite.mockRejectedValueOnce(new ApiError('email-verification-required', 403)) }],
+      ['allowance', 'upload', 'presign', 'allowance_exhausted', () => { mockWrite.mockRejectedValueOnce(new ApiError('ai-allowance-exhausted', 403)) }],
+      ['size', 'upload', 'presign', 'size_limit', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 400, { serverCode: 'statement_too_large' })) }],
+      ['rate limit', 'upload', 'presign', 'rate_limited', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 429)) }],
+      ['unknown code', 'upload', 'presign', 'unknown', () => { mockWrite.mockRejectedValueOnce(new ApiError('http', 500, { serverCode: 'private.csv', serverMessage: 'private balance 100' })) }],
+    ])('records a failure in %s with its legacy step and safe diagnostics', async (_case, step, phase, reason, given) => {
       given()
       await run()
       expect(captured.mock.calls).toEqual([
         ['import_started', { kind: 'transactions', format: 'statement' }],
-        ['import_failed', { kind: 'transactions', format: 'statement', step }],
+        ['import_failed', { kind: 'transactions', format: 'statement', step, phase, reason }],
       ])
     })
 

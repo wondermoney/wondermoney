@@ -17,6 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/Form";
+import { createOfflineAccountFormSchema } from "@/lib/account/offline-account-form";
 import {
   completeOfflineAccountCreation,
   findCreatedAccount,
@@ -35,7 +36,6 @@ import {
   buildCurrencyOptions,
   CURRENCY_TRIGGER_CLASS,
 } from "@/lib/utils/currency-field";
-import { zLocaleNumber } from "@/lib/utils/number";
 import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import { Button } from "../ui/button";
@@ -54,6 +54,7 @@ import {
 
 interface AccountAddOfflineModalProps {
   isOpen: boolean;
+  quickAdd?: boolean;
   closeModal: () => void;
   onCancel?: () => void;
   /**
@@ -63,37 +64,11 @@ interface AccountAddOfflineModalProps {
   onSuccess?: (account: Account | null) => void | Promise<void>;
 }
 
-const createFormSchema = (t: (key: string) => string, locale: string) =>
-  z.object({
-    name: z.string().min(1, t("invalid-account-name")),
-    currencyId: z.string().default("151"),
-    // There is no account-type field (checking/savings/credit
-    // card/loan) in this form, so a negative balance is the only way a debt
-    // account (credit card, loan) can be represented at all — it's what
-    // makes Net Worth subtract it instead of adding it as an asset. Zero is
-    // still rejected as almost certainly a mistyped/empty entry; the API
-    // itself has no positivity constraint (`currentBalance` there is just
-    // a finite `z.number().max(999999999999)`), so this mirrors the
-    // server's own bound rather than inventing a stricter one.
-    currentBalance: zLocaleNumber(locale, t("invalid-current-balance")).pipe(
-      z
-        .number({ error: t("invalid-current-balance") })
-        .max(999999999999, t("invalid-current-balance"))
-        .min(-999999999999, t("invalid-current-balance"))
-        .refine((value) => value !== 0, {
-          message: t("invalid-current-balance"),
-        }),
-    ),
-    financialInstitutionId: z.coerce.number<number>().optional(),
-    // Optional: leaving it unset records no type, and the API accepts the
-    // create request without accountTypeId.
-    accountTypeId: z.coerce.number<number>().optional(),
-  });
-
-type FormSchema = z.infer<ReturnType<typeof createFormSchema>>;
+type FormSchema = z.infer<ReturnType<typeof createOfflineAccountFormSchema>>;
 
 const AccountAddOfflineModal = ({
   isOpen,
+  quickAdd = false,
   closeModal,
   onCancel,
   onSuccess,
@@ -101,7 +76,10 @@ const AccountAddOfflineModal = ({
   const t = useTranslations();
   const notifyIfRateLimited = useRateLimitToast();
   const locale = useLocale();
-  const formSchema = useMemo(() => createFormSchema(t, locale), [t, locale]);
+  const formSchema = useMemo(
+    () => createOfflineAccountFormSchema(t, locale, quickAdd),
+    [t, locale, quickAdd],
+  );
   const methods = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -144,7 +122,8 @@ const AccountAddOfflineModal = ({
             invalidateAccounts: () => invalidateAccounts(queryClient),
             closeModal,
             resetForm: reset,
-            notifySuccess: () => toast.success(t("toast-create-account-success")),
+            notifySuccess: () =>
+              toast.success(t("toast-create-account-success")),
             onSuccess: () =>
               onSuccess?.(
                 findCreatedAccount(
@@ -256,12 +235,16 @@ const AccountAddOfflineModal = ({
               <FormItem>
                 <FormLabel>{t("account-type")}</FormLabel>
                 <Select
-                  value={field.value !== undefined ? String(field.value) : undefined}
+                  value={
+                    field.value !== undefined ? String(field.value) : undefined
+                  }
                   onValueChange={(value) => field.onChange(Number(value))}
                 >
                   <FormControl>
                     <SelectTrigger>
-                      <SelectValue placeholder={t("account-type-placeholder")} />
+                      <SelectValue
+                        placeholder={t("account-type-placeholder")}
+                      />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -284,7 +267,9 @@ const AccountAddOfflineModal = ({
             name="currentBalance"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>{t("current-balance")}</FormLabel>
+                <FormLabel required={!quickAdd}>
+                  {t("current-balance")}
+                </FormLabel>
                 <FormControl>
                   <MoneyInput
                     type="tel"
@@ -304,7 +289,11 @@ const AccountAddOfflineModal = ({
                   />
                 </FormControl>
                 <FormDescription>
-                  {t("current-balance-debt-hint")}
+                  {t(
+                    quickAdd
+                      ? "opening-balance-optional-hint"
+                      : "current-balance-debt-hint",
+                  )}
                 </FormDescription>
                 <FormMessage />
               </FormItem>

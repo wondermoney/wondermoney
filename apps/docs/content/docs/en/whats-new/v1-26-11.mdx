@@ -1,0 +1,24 @@
+---
+title: WonderMoney 1.26.11
+description: Correct spreadsheet amounts and portfolio rounding, plus a Railway deploy template.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.26.11)
+
+## Upgrading
+
+No migrations, new required settings or one-off commands. If you previously imported a spreadsheet with incorrect amounts, review those transactions before importing the file again. A row with a corrected amount may be added alongside the original.
+
+## Fixes
+
+- **Bank statements.** Excel exports and statements saved as HTML tables preserve the original amounts, including files that mix numeric cells with amounts written using decimal commas.
+- **Portfolio imports.** Quantities and prices stored as numbers in spreadsheets keep their values when the import mapping uses a decimal comma.
+- **Portfolio rounding.** New and edited trades and trades restored from a household backup use consistent rounding for currency conversions.
+
+## Self-hosting
+
+- The README and [managed hosting guide](/en/docs/self-hosting/managed-hosting#railway) link to an experimental Railway deploy template and explain how to choose automatic or manual image updates.
+
+## Thanks to
+
+- @nip10

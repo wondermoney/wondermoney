@@ -33,7 +33,7 @@ export type OnboardingScreenProps = Readonly<{
   /** Opens the manual-account screen, saying which view its Back returns to. */
   onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>
   /** "Import a statement" after skipping the bank: an account to import into, then the import. */
-  onImportStatement: () => void | Promise<void>
+  onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>
   onRetry: () => void | Promise<void>
   /** Where the journey opens when coming back from the manual-account screen; absent, at the start. */
   resumeAt?: OnboardingAccountOrigin
@@ -103,7 +103,7 @@ const WELCOME_FACTS: readonly { key: 'connected' | 'readOnly' | 'netWorth'; icon
   { key: 'netWorth', icon: 'trending-up', tone: 'green' },
 ]
 
-function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: () => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean }) {
+function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, onConnectBank, onCreateAccount, onImportStatement, resumeAt, importAvailable, afterIntro }: { palette: Palette; view: OnboardingJourneyView; pending: boolean; completionFailure: OnboardingCompletionFailure | null; onSkip: () => void | Promise<void>; onConnectBank: () => void | Promise<void>; onCreateAccount: (from: OnboardingAccountOrigin) => void | Promise<void>; onImportStatement: (from?: OnboardingAccountOrigin) => void | Promise<void>; resumeAt?: OnboardingAccountOrigin; importAvailable: boolean; afterIntro: boolean }) {
   const { t } = useTranslation()
   const STEPS = afterIntro ? AFTER_INTRO : ALL_STEPS
   const [step, setStep] = useState<Step>(resumeAt || afterIntro ? 'account' : 'welcome')
@@ -185,7 +185,7 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
         <NoAccountOptionList
           options={[
             // Without file storage the upload fails, after the account it goes into was created.
-            ...(importAvailable ? [{ key: 'import', icon: 'file-text' as const, label: t('onboarding.firstRun.noBank.import'), hint: t('onboarding.firstRun.noBank.importHint'), disabled: pending, onPress: () => void onImportStatement() }] : []),
+            ...(importAvailable ? [{ key: 'import', icon: 'file-text' as const, label: t('onboarding.firstRun.noBank.import'), hint: t('onboarding.firstRun.noBank.importHint'), disabled: pending, onPress: () => void onImportStatement('no-bank') }] : []),
             { key: 'manual', icon: 'pencil', label: t('onboarding.firstRun.noBank.manual'), hint: t('onboarding.firstRun.noBank.manualHint'), disabled: pending, onPress: () => void onCreateAccount('no-bank') },
           ]}
           testID="onboarding-no-bank"
@@ -193,13 +193,11 @@ function OnboardingJourney({ palette, view, pending, completionFailure, onSkip, 
       ) : null}
 
       {accountStep && !noBank ? (
-        <Button
-          accessibilityLabel={t('onboarding.firstRun.account.manualCta')}
-          block
-          disabled={pending || !view.createAccountActionAvailable}
-          label={t('onboarding.firstRun.account.manualCta')}
-          onPress={() => void onCreateAccount('account')}
-          variant="outline"
+        <NoAccountOptionList
+          options={[
+            { key: 'manual', icon: 'pencil', label: t('onboarding.firstRun.account.manualCta'), disabled: pending || !view.createAccountActionAvailable, onPress: () => void onCreateAccount('account') },
+            ...(importAvailable && view.createAccountActionAvailable ? [{ key: 'import', icon: 'file-text' as const, label: t('onboarding.firstRun.noBank.import'), hint: t('onboarding.firstRun.noBank.importHint'), disabled: pending, onPress: () => void onImportStatement('account') }] : []),
+          ]}
         />
       ) : null}
     </View></ScrollView>

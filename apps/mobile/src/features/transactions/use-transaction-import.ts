@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-import { analyticsImportFormat } from '@wondermoney/shared/analytics'
+import { analyticsImportFormat, type AnalyticsEventProperties } from '@wondermoney/shared/analytics'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
@@ -15,6 +15,7 @@ import {
 } from './transaction-import-contract'
 import { decideUpload, isCamtFileName, isCsvFileName, isOfxFileName, isQifFileName } from './generic-csv-format'
 import { uploadTransactionImportFile } from './transaction-import-upload'
+import { importFailureReason } from './import-failure-analytics'
 
 export type TransactionImportFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'conflict' | 'upload-failed' | 'unsupported-bank' | 'unknown-format' | 'csv-only' | 'general'
 
@@ -68,8 +69,9 @@ export function useTransactionImport() {
   const start = useCallback(async (accountId: number, file: TransactionImportFile): Promise<TransactionImportSessionDto | null> => {
     const format = importFormatForFileName(file.name)
     let step: 'read' | 'upload' = 'upload'
-    const stop = (reason: TransactionImportFailure) => {
-      if (reason !== 'cancelled') captureAnalyticsEvent('import_failed', { kind: 'transactions', format, step })
+    let phase: NonNullable<AnalyticsEventProperties<'import_failed'>['phase']> = 'presign'
+    const stop = (reason: TransactionImportFailure, error?: unknown) => {
+      if (reason !== 'cancelled') captureAnalyticsEvent('import_failed', { kind: 'transactions', format, step, phase, reason: importFailureReason(error, phase) })
     }
     captureAnalyticsEvent('import_started', { kind: 'transactions', format })
     setState({ phase: 'uploading' })
@@ -86,16 +88,18 @@ export function useTransactionImport() {
         stop('csv-only')
         return null
       }
+      phase = 'file_put'
       try {
         await uploadTransactionImportFile(file.uri, upload.presignedUrl)
-      } catch {
+      } catch (error) {
         setState({ phase: 'error', reason: 'upload-failed' })
-        stop('upload-failed')
+        stop('upload-failed', error)
         return null
       }
 
       setState({ phase: 'starting' })
       step = 'read'
+      phase = 'import_start'
       const { session } = await runtime.apiClient.write(createTransactionImportSessionEndpoint, {
         body: buildCreateTransactionImportSessionBody({ accountId, fileName: file.name, key: upload.key }),
         commit: () => undefined,
@@ -105,7 +109,7 @@ export function useTransactionImport() {
       return session
     } catch (error) {
       fail(error)
-      stop(classifyTransactionImportFailure(error))
+      stop(classifyTransactionImportFailure(error), error)
       return null
     }
   }, [fail, runtime])
