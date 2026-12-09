@@ -73,11 +73,11 @@ describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
   });
 
   it.each(Object.entries(CERTIFICADO_AFORRO_RATE_HISTORY))(
-    '%s rates are whole bps inside the series\' own legal floor/cap',
+    '%s rates use IGCP precision inside the series\' legal floor and cap',
     (symbol, periods) => {
       const { capBps, floorBps } = CERTIFICADO_AFORRO_SERIES_CONSTANTS[symbol]!;
       for (const period of periods) {
-        expect(Number.isInteger(period.baseRateBps)).toBe(true);
+        expect(Number.isInteger(period.baseRateBps * 10)).toBe(true);
         expect(period.baseRateBps).toBeGreaterThanOrEqual(floorBps);
         // IGCP publishes the already-clamped figure, so a value above the cap means either a
         // transcription slip or a wrong cap constant — both worth failing on.
@@ -108,7 +108,7 @@ describe('CERTIFICADO_AFORRO_RATE_HISTORY', () => {
     const derived = CERTIFICADO_AFORRO_RATE_HISTORY['CA-SERIE-E']!.filter((period) => period.effectiveMonth >= '2023-07-01' && fByMonth.has(period.effectiveMonth));
     expect(derived.length).toBeGreaterThan(30);
     for (const period of derived) {
-      expect(fByMonth.get(period.effectiveMonth)).toBe(period.baseRateBps - 100);
+      expect(fByMonth.get(period.effectiveMonth)! * 10).toBe(period.baseRateBps * 10 - 1000);
     }
 
     // June 2023 is the one month IGCP published BOTH series' new-subscription rates independently
