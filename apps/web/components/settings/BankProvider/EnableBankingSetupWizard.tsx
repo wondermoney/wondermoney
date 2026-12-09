@@ -15,6 +15,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type ClipboardEvent, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import { Alert } from "@/components/ui/Alert";
 import {
   AlertDialog,
@@ -31,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
+import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import { track } from "@/lib/analytics/track";
 import { API_ERROR_CODE, getApiErrorCode } from "@/lib/api/errors";
 import { useEnableBankingSetup } from "@/lib/api/instance/useInstance";
@@ -68,6 +70,8 @@ import {
 
 const CERTIFICATE_FILE_NAME = "wondermoney-enable-banking.crt";
 export const ENABLE_BANKING_SIGN_IN_URL = "https://enablebanking.com/sign-in/";
+export const ENABLE_BANKING_APPLICATIONS_URL =
+  "https://enablebanking.com/cp/applications";
 
 /** The message key, under `bankProvider.wizard`, of each step's title. */
 const TITLE_KEY = {
@@ -99,6 +103,8 @@ interface Props {
    * has closed itself by then.
    */
   onChooseBank: () => void;
+  /** First run can use its own manual form; other entries reuse the account dialog. */
+  onChooseManual?: () => void;
 }
 
 /**
@@ -118,6 +124,7 @@ export default function EnableBankingSetupWizard({
   open,
   onOpenChange,
   onChooseBank,
+  onChooseManual,
 }: Props) {
   const t = useTranslations("bankProvider.wizard");
   const tGenerated = useTranslations("bankProvider.generated");
@@ -159,6 +166,7 @@ export default function EnableBankingSetupWizard({
   } | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   // Replacing a waiting certificate is confirmed first: the one already uploaded stops working.
   const [replaceOpen, setReplaceOpen] = useState(false);
 
@@ -409,6 +417,19 @@ export default function EnableBankingSetupWizard({
     </a>
   );
 
+  const controlPanelLink = (
+    <Button asChild variant="secondary" className="min-h-11 self-start">
+      <a
+        href={ENABLE_BANKING_APPLICATIONS_URL}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <ExternalLink className="size-4" aria-hidden />
+        {t("handoff.openControlPanel")}
+      </a>
+    </Button>
+  );
+
   const certificateButtons = (pem: string, again: boolean) => (
     <div className="flex flex-wrap gap-2">
       <Button
@@ -500,6 +521,9 @@ export default function EnableBankingSetupWizard({
             {t("signIn.open")}
           </a>
         </Button>
+        <Text variant="mutedText" className="text-sm">
+          {t("handoff.signInReturn")}
+        </Text>
         {guideLink}
       </div>
     );
@@ -510,6 +534,10 @@ export default function EnableBankingSetupWizard({
       <div className="flex flex-col gap-6">
         <Text variant="mutedText" className="text-sm">
           {t("create.body")}
+        </Text>
+        {controlPanelLink}
+        <Text variant="mutedText" className="text-sm">
+          {t("handoff.createReturn")}
         </Text>
 
         <Alert variant="warning" role="note">
@@ -635,6 +663,10 @@ export default function EnableBankingSetupWizard({
         <Text variant="mutedText" className="text-sm">
           {t("activate.body")}
         </Text>
+        {controlPanelLink}
+        <Text variant="mutedText" className="text-sm">
+          {t("handoff.activateReturn")}
+        </Text>
         {/* The two buttons the application's page shows, drawn with our own parts: the one to
             press, and the one to skip. */}
         <ul className="divide-border divide-y">
@@ -693,6 +725,10 @@ export default function EnableBankingSetupWizard({
           onActivate();
         }}
       >
+        <Text variant="mutedText" className="text-sm">
+          {t("handoff.applicationIdReturn")}
+        </Text>
+        {controlPanelLink}
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${id}-application-id`}>
             {t("applicationId.label")}
@@ -830,8 +866,36 @@ export default function EnableBankingSetupWizard({
         }
         footer={footer}
       >
-        {body}
+        <div className="flex flex-col gap-6">
+          {body}
+          {step !== STEP.done ? (
+            <section className="border-border flex flex-col gap-2 border-t pt-4">
+              <Text variant="mutedText" className="text-sm">
+                {t("handoff.resume")}
+              </Text>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11 self-start"
+                disabled={createCertificate.isPending || activate.isPending}
+                onClick={() => {
+                  handleOpenChange(false);
+                  if (onChooseManual) onChooseManual();
+                  else setManualOpen(true);
+                }}
+              >
+                {t("manual.action")}
+              </Button>
+              <Text variant="mutedText" className="text-xs">
+                {t("manual.hint")}
+              </Text>
+            </section>
+          ) : null}
+        </div>
       </DrawerDialog>
+      {manualOpen ? (
+        <ManualAccountFallback onClose={() => setManualOpen(false)} />
+      ) : null}
       <AlertDialog
         open={replaceOpen}
         onOpenChange={(next) => {
@@ -885,5 +949,17 @@ export default function EnableBankingSetupWizard({
         }}
       />
     </>
+  );
+}
+
+/** Mount the existing manual flow only after it is chosen, with its usual post-create route. */
+function ManualAccountFallback({ onClose }: { onClose: () => void }) {
+  const openCreatedAccount = useOpenCreatedAccount();
+  return (
+    <AccountAddOfflineModal
+      isOpen
+      closeModal={onClose}
+      onSuccess={openCreatedAccount}
+    />
   );
 }

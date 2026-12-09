@@ -388,3 +388,33 @@ describe('EnableBankingSetupScreen', () => {
     })
   })
 })
+
+describe('manual setup escape', () => {
+  it.each(['sign_in', 'create_application', 'activate', 'application_id'] as const)(
+    'is reachable from %s without changing the credential',
+    async (initialStep) => {
+      const onChooseManual = jest.fn()
+      const { view, props } = await setup({ initialStep, onChooseManual, certificatePem: CERTIFICATE, pendingExpiresAt: '2026-12-03T10:00:00.000Z' })
+      expect(view.getByText(/A saved certificate stays available until its expiry/)).toBeOnTheScreen()
+      await press(view, 'Add an account manually instead')
+      expect(onChooseManual).toHaveBeenCalledTimes(1)
+      expect(props.onCreateCertificate).not.toHaveBeenCalled()
+      expect(props.onActivate).not.toHaveBeenCalled()
+    },
+  )
+
+  it('is available before reauthentication and hidden for a household viewer', async () => {
+    const onChooseManual = jest.fn()
+    const { view } = await setup({ gate: 'sign-in-again', onChooseManual })
+    await press(view, 'Add an account manually instead')
+    expect(onChooseManual).toHaveBeenCalledTimes(1)
+    await view.unmount()
+    const viewer = await setup({ gate: 'read-only', onChooseManual })
+    expect(viewer.view.queryByRole('button', { name: 'Add an account manually instead' })).not.toBeOnTheScreen()
+  })
+
+  it('waits for a credential mutation before allowing navigation away', async () => {
+    const { view } = await setup({ activating: true, onChooseManual: jest.fn() })
+    expect(view.getByRole('button', { name: 'Add an account manually instead' })).toBeDisabled()
+  })
+})

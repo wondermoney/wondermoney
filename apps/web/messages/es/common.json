@@ -2777,7 +2777,7 @@
       "next": "Siguiente",
       "signIn": {
         "title": "Iniciar sesión en Enable Banking",
-        "why": "Los bancos solo comparten datos con aplicaciones registradas. Enable Banking registra la tuya gratis, para uso personal.",
+        "why": "Antes de conectar un banco, crea una cuenta gratuita en Enable Banking, separada de tu cuenta de WonderMoney, y una aplicación para uso personal. Los bancos solo comparten datos con aplicaciones registradas.",
         "body": "Introduce tu email en su página de inicio de sesión y abre el enlace que te envía. No hay contraseña.",
         "open": "Abrir Enable Banking"
       },
@@ -2839,6 +2839,18 @@
         "title": "Vuelve a iniciar sesión primero",
         "body": "Por seguridad, configurar la sincronización bancaria requiere un inicio de sesión reciente. Volverás aquí enseguida.",
         "action": "Volver a iniciar sesión"
+      },
+      "handoff": {
+        "openControlPanel": "Abrir Panel de Control",
+        "signInReturn": "Enable Banking se abre fuera de WonderMoney. Tras abrir el enlace de inicio de sesión enviado por correo, vuelve a esta configuración y continúa a Crear la aplicación.",
+        "createReturn": "Crea la aplicación en Enable Banking, luego vuelve aquí y continúa a la activación. Mantén esta configuración abierta para copiar los valores y el certificado.",
+        "activateReturn": "Termina de vincular tu propia cuenta en Enable Banking para activar la aplicación. Después vuelve a WonderMoney, continúa a ID de la aplicación y pega el ID de la página de la aplicación.",
+        "applicationIdReturn": "Vuelve de Enable Banking con el ID de la aplicación. Pégalo aquí para completar la configuración y luego elige tu banco en WonderMoney.",
+        "resume": "Puedes cerrar esta configuración y volver a abrir Conectar un banco para continuar. Un certificado guardado sigue disponible hasta que caduque."
+      },
+      "manual": {
+        "action": "Añadir una cuenta manualmente",
+        "hint": "Empieza con un saldo que actualices tú, luego importa un extracto o añade transacciones. Puedes conectar un banco más adelante."
       }
     }
   },

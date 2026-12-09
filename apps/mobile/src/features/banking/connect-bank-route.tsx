@@ -82,6 +82,9 @@ export function ConnectBankRoute() {
           ? `/more/banking/connect?entry=${entry}`
           : `/more/banking/connect?onboarding=${onboardingVersion}`}
         onBack={leave}
+        onChooseManual={() => router.replace((onboardingVersion === null
+          ? '/accounts/create'
+          : `/onboarding/create-account?version=${onboardingVersion}&from=account`) as Href)}
         onStepShown={reportSetupStep}
         onActivated={() => setActivated(true)}
       />

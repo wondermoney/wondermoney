@@ -49,7 +49,7 @@ jest.mock('@/features/onboarding/use-complete-onboarding', () => ({
   useCompleteOnboarding: () => ({ mutateAsync: mockCompleteOnboarding }),
 }))
 jest.mock('../enable-banking-setup-route', () => ({
-  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; returnHref: string; onStepShown: (step: string | null) => void; onActivated: () => void }) => {
+  EnableBankingSetupRoute: (props: { sharedUnavailable: boolean; returnHref: string; onChooseManual: () => void; onStepShown: (step: string | null) => void; onActivated: () => void }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
       <>
@@ -60,6 +60,7 @@ jest.mock('../enable-banking-setup-route', () => ({
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Step sign_in shown" onPress={() => props.onStepShown('sign_in')}><Native.Text>-</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Step activate shown" onPress={() => props.onStepShown('activate')}><Native.Text>-</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Activated" onPress={props.onActivated}><Native.Text>Activated</Native.Text></Native.Pressable>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Add manually" onPress={props.onChooseManual}><Native.Text>Add manually</Native.Text></Native.Pressable>
       </>
     )
   },
@@ -126,6 +127,20 @@ describe('ConnectBankRoute', () => {
 
     expect(view.getByTestId('state').props.children).toBe('loaded')
     expect(view.getByTestId('keyActivated').props.children).toBe('true')
+  })
+
+  it.each([
+    [{}, '/accounts/create'],
+    [{ onboarding: '3' }, '/onboarding/create-account?version=3&from=account'],
+  ])('opens the existing manual flow from setup with entry %j, without completing onboarding', async (params, destination) => {
+    mockCredential = { sharedUnavailable: false, status: 'credential-required' }
+    mockSearchParams = params
+    const view = await render(<ConnectBankRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Add manually' }))
+    expect(mockReplace).toHaveBeenCalledWith(destination)
+    expect(mockCompleteOnboarding).not.toHaveBeenCalled()
+    expect(mockMutate).not.toHaveBeenCalled()
+    expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled()
   })
 
   it('hands the setup the picker as it was opened, to come back to after signing in again', async () => {
