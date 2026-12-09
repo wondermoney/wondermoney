@@ -56,9 +56,9 @@
     "@tanstack/eslint-plugin-oracles": "^0.0.1",
     "@tanstack/oracles": "^0.0.1",
     "@types/big.js": "^7.0.0",
-    "@types/node": "^26.6.6",
-    "@vitest/ui": "5.1.1",
-    "eslint": "10.15.0",
+    "@types/node": "^24.19.4",
+    "@vitest/ui": "5.1.2",
+    "eslint": "10.16.0",
     "eslint-config-prettier": "^10.1.8",
     "fast-check": "^4.11.0",
     "globals": "^17.13.0",
@@ -66,6 +66,6 @@
     "tsup": "9.0.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

@@ -36,16 +36,16 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
     "@types/mdx": "^2.0.13",
-    "@types/node": "^26.6.6",
+    "@types/node": "^24.19.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "eslint": "^10.14.0",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "jsdom": "^31.0.0",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript": "^6.0.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
