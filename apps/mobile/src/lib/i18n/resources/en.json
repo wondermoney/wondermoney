@@ -4511,7 +4511,7 @@
       },
       "signIn": {
         "body": "Enable Banking connects your bank to WonderMoney, read-only. Enter your email there: it emails you a sign-in link, with no password to create.",
-        "why": "Banks only share data with registered apps. Enable Banking registers yours for free, for personal use.",
+        "why": "Before linking a bank, create a separate, free Enable Banking account and a provider application for personal use. Banks only share data with registered apps.",
         "mailHint": "Open the emailed link on this phone, then come back here.",
         "open": "Open Enable Banking"
       },
@@ -4609,6 +4609,16 @@
         "loading": "Loading the values to enter in Enable Banking…",
         "failed": "Couldn't load the values to enter in Enable Banking. Check your connection and try again.",
         "missing": "This server didn't send the values to enter in Enable Banking. Try again, or ask the person who runs it."
+      },
+      "handoff": {
+        "signInReturn": "Enable Banking opens outside WonderMoney. After opening its emailed sign-in link on this phone, switch back to this setup and continue to Create the application.",
+        "createReturn": "Create the application in Enable Banking, then return here and continue to activation. Keep this setup open to copy the values and certificate.",
+        "activateReturn": "Finish linking your own account in Enable Banking to activate the application. Then return to WonderMoney, continue to Application ID, and paste the ID from the application's page.",
+        "resume": "You can close this setup and reopen Connect a bank to continue. A saved certificate stays available until its expiry."
+      },
+      "manual": {
+        "action": "Add an account manually instead",
+        "hint": "Start with a balance you update yourself, then import a statement or add transactions. You can connect a bank later."
       }
     }
   },

@@ -2777,7 +2777,7 @@
       "next": "Seguinte",
       "signIn": {
         "title": "Iniciar sessão na Enable Banking",
-        "why": "Os bancos só partilham dados com aplicações registadas. A Enable Banking regista a tua gratuitamente, para uso pessoal.",
+        "why": "Antes de ligares um banco, cria uma conta gratuita na Enable Banking, separada da tua conta do WonderMoney, e uma aplicação para uso pessoal. Os bancos só partilham dados com aplicações registadas.",
         "body": "Introduz o teu email na página de início de sessão e abre a ligação que recebes por email. Não há palavra-passe.",
         "open": "Abrir a Enable Banking"
       },
@@ -2839,6 +2839,18 @@
         "title": "Inicia sessão novamente primeiro",
         "body": "Por segurança, configurar a sincronização bancária exige um início de sessão recente. Voltas logo aqui a seguir.",
         "action": "Iniciar sessão novamente"
+      },
+      "handoff": {
+        "openControlPanel": "Abrir Painel de Controlo",
+        "signInReturn": "A Enable Banking abre fora do WonderMoney. Depois de abrires a ligação de início de sessão enviada por email, volta a esta configuração e avança para Criar a aplicação.",
+        "createReturn": "Cria a aplicação na Enable Banking, depois volta aqui e avança para a ativação. Mantém esta configuração aberta para copiares os valores e o certificado.",
+        "activateReturn": "Conclui a ligação da tua própria conta na Enable Banking para ativares a aplicação. Depois volta ao WonderMoney, avança para ID da aplicação e cola o ID da página da aplicação.",
+        "applicationIdReturn": "Volta da Enable Banking com o ID da aplicação. Cola-o aqui para concluíres a configuração e depois escolhe o teu banco no WonderMoney.",
+        "resume": "Podes fechar esta configuração e voltar a abrir Ligar um banco para continuar. Um certificado guardado mantém-se disponível até expirar."
+      },
+      "manual": {
+        "action": "Adicionar uma conta manualmente",
+        "hint": "Começa com um saldo que atualizas manualmente e depois importa um extrato ou adiciona transações. Podes ligar um banco mais tarde."
       }
     }
   },

@@ -36,6 +36,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
   /** The bank picker as it was opened, to come back to after signing in again. */
   returnHref: ReturnAfterSignInHref
   onBack: () => void
+  onChooseManual?: () => void
   /** The step shown, or null behind the "sign in again" notice (`useBankKeySetupAnalytics`). */
   onStepShown: (step: EnableBankingSetupScreenStepId | null) => void
   /** The key is active: the connect screen moves on to the bank list. */
@@ -49,7 +50,7 @@ export type EnableBankingSetupRouteProps = Readonly<{
  * credential, sends the authenticator code when the server asks for it, and on a stale session
  * signs out and comes back here afterwards.
  */
-export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
+export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack, onChooseManual, onStepShown, onActivated }: EnableBankingSetupRouteProps) {
   const { t } = useTranslation()
   const { runtime, signOut, sessionStartedAt } = useProductRuntime()
   const server = useServerSwitch()?.apiBaseUrl ?? null
@@ -110,6 +111,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       failure={failure}
       askForCode={askForCode}
       onBack={onBack}
+      onChooseManual={onChooseManual}
       onStepShown={onStepShown}
       onOpenUrl={openControlPanel}
       onCreateCertificate={(totpCode) => {

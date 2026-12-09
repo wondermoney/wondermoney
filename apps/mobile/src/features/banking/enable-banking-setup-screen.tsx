@@ -66,6 +66,7 @@ export type EnableBankingSetupScreenProps = Readonly<{
   /** Two-factor is on: the server asked for the code, so each sensitive step shows the field. */
   askForCode: boolean
   onBack: () => void
+  onChooseManual?: () => void
   /**
    * Reports what the setup shows, for analytics: the step, or null while the "sign in again"
    * notice stands in front of the steps. Not called for the read-only notice.
@@ -318,6 +319,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                   variant="outline"
                 />
                 {openFailedNotice}
+                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.signInReturn')}</Text>
                 {navigation(continueButton())}
               </>
             ) : null}
@@ -400,6 +402,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                 <Text variant="body">{t('banking.keySetup.create.keyChoice')}</Text>
                 {openControlPanel}
                 <Text tone="muted" variant="meta">{t(`banking.keySetup.create.switchHint.${browser}`)}</Text>
+                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.createReturn')}</Text>
                 {navigation(props.certificatePem || props.pendingExpiresAt ? continueButton() : null)}
               </>
             ) : null}
@@ -415,6 +418,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                 ) : null}
                 {failureNotice}
                 {openControlPanel}
+                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.activateReturn')}</Text>
                 {navigation(continueButton())}
               </>
             ) : null}
@@ -422,6 +426,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
             {props.gate === 'steps' && step === ENABLE_BANKING_SETUP_STEP.applicationId ? (
               <>
                 <Text variant="body">{t('banking.keySetup.applicationId.body')}</Text>
+                {openControlPanel}
                 {props.pendingExpiresAt ? (
                   <Text tone="muted" variant="meta">{t('banking.keySetup.applicationId.waiting', { date: formatDate(props.pendingExpiresAt) })}</Text>
                 ) : null}
@@ -501,6 +506,13 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                   />,
                 )}
               </>
+            ) : null}
+            {props.gate !== 'read-only' && props.onChooseManual ? (
+              <View style={[styles.group, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: palette.border, paddingTop: themeTokens.spacing[4] }]}>
+                <Text tone="muted" variant="meta">{t('banking.keySetup.handoff.resume')}</Text>
+                <Button disabled={busy} label={t('banking.keySetup.manual.action')} onPress={props.onChooseManual} variant="ghost" />
+                <Text tone="muted" variant="meta">{t('banking.keySetup.manual.hint')}</Text>
+              </View>
             ) : null}
           </View>
         </ScrollView>

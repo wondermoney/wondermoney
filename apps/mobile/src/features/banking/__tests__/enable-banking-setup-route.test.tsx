@@ -66,19 +66,19 @@ jest.mock('../enable-banking-setup-device', () => ({
 
 const PENDING = { applicationId: null, status: 'pending', pending: { expiresAt: '2026-12-03T10:00:00.000Z' } }
 
-async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, returnHref = '/more/banking/connect?entry=settings' as ReturnAfterSignInHref, onStepShown = jest.fn() } = {}) {
+async function renderRoute(onActivated = jest.fn(), { waitForScreen = true, returnHref = '/more/banking/connect?entry=settings' as ReturnAfterSignInHref, onStepShown = jest.fn(), onChooseManual = jest.fn() } = {}) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const view = await render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <EnableBankingSetupRoute sharedUnavailable={false} returnHref={returnHref} onBack={jest.fn()} onStepShown={onStepShown} onActivated={onActivated} />
+        <EnableBankingSetupRoute sharedUnavailable={false} returnHref={returnHref} onBack={jest.fn()} onChooseManual={onChooseManual} onStepShown={onStepShown} onActivated={onActivated} />
       </I18nextProvider>
     </QueryClientProvider>,
   )
   // The session's age arrives asynchronously; the screen shows once it has.
   if (waitForScreen) await view.findByText('Set up bank sync')
-  return { view, onActivated }
+  return { view, onActivated, onChooseManual }
 }
 
 const press = async (view: Awaited<ReturnType<typeof renderRoute>>['view'], name: string) => {
@@ -114,6 +114,19 @@ describe('EnableBankingSetupRoute', () => {
     mockCredential = { data: PENDING, isLoading: false }
     const { view } = await renderRoute()
     expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+  })
+
+  it('lets the connect route open manual setup while retaining the pending certificate', async () => {
+    const saved = { ...PENDING, pending: { ...PENDING.pending, certificatePem: CERTIFICATE } }
+    mockCredential = { data: saved, isLoading: false }
+    const { view, onChooseManual, onActivated } = await renderRoute()
+    await press(view, 'Add an account manually instead')
+    expect(onChooseManual).toHaveBeenCalledTimes(1)
+    expect(mockCredential.data).toBe(saved)
+    expect(mockCreate).not.toHaveBeenCalled()
+    expect(mockActivate).not.toHaveBeenCalled()
+    expect(mockCreateReset).not.toHaveBeenCalled()
+    expect(onActivated).not.toHaveBeenCalled()
   })
 
   it("reopened with a key waiting, copies and shares the server's certificate again, without making a new one", async () => {
