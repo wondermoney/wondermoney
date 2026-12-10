@@ -4,6 +4,8 @@
 -- First account within 24h is independent of onboarding and plans, for signups at least 24h old.
 -- The first signup across all history fixes attribution and the clock before cohort filtering.
 -- Production WonderMoney events only; legacy events without deployment tags are retained.
+-- First portfolio sits beside the steps, not in them: a portfolio is not a plan. It counts only
+-- from the release that added `first_portfolio_created` (#1293); earlier portfolios are not in it.
 -- Week 2 is a `user_active` day 7 to 13 days after signup, counted only for people whose whole
 -- week 2 is past and fell after `user_active` began on 2026-11-22 (`week_2_eligible`). Platform
 -- is `unknown` for signups before that day too.
@@ -39,10 +41,11 @@ WITH
       countIf(e.event = 'first_account_created') > 0 AS has_account,
       countIf(e.event = 'first_account_created'
         AND e.timestamp < s.signed_up_at + INTERVAL 24 HOUR) > 0 AS account_within_24h,
-      countIf(e.event IN ('first_budget_created', 'first_goal_created')) > 0 AS has_plan
+      countIf(e.event IN ('first_budget_created', 'first_goal_created')) > 0 AS has_plan,
+      countIf(e.event = 'first_portfolio_created') > 0 AS has_portfolio
     FROM events AS e
     INNER JOIN signups AS s ON e.distinct_id = s.distinct_id
-    WHERE e.event IN ('user_active', 'onboarding_completed', 'first_account_created', 'first_budget_created', 'first_goal_created')
+    WHERE e.event IN ('user_active', 'onboarding_completed', 'first_account_created', 'first_budget_created', 'first_goal_created', 'first_portfolio_created')
       AND e.timestamp >= s.signed_up_at
       AND e.timestamp <= now()
       AND coalesce(e.properties.app, 'wondermoney') = 'wondermoney'
@@ -69,6 +72,7 @@ SELECT
   countIf(s.account_24h_eligible) AS account_24h_eligible,
   countIf(s.account_24h_eligible AND r.account_within_24h) AS first_account_within_24h,
   countIf(r.has_account AND r.has_plan) AS first_budget_or_goal,
+  countIf(r.has_portfolio) AS first_portfolio,
   countIf(s.week_2_eligible) AS week_2_eligible,
   countIf(s.week_2_eligible AND r.has_account AND r.has_plan
     AND s.distinct_id IN (SELECT distinct_id FROM week_two)) AS back_in_week_2

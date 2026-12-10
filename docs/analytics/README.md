@@ -6,7 +6,7 @@ dashboard in the hosted PostHog project, in the same order:
 
 | Insight | Question | Query |
 |---|---|---|
-| Activation | Of last 90 days' signups, onboarding completion, first account within 24h among eligible signups, then a budget or goal and a return in week 2, by platform and website page | [`activation.sql`](activation.sql) |
+| Activation | Of last 90 days' signups, onboarding completion, first account within 24h among eligible signups, then a budget or goal and a return in week 2, and a first portfolio beside them, by platform and website page | [`activation.sql`](activation.sql) |
 | Weekly active users | People active each week, by client | [`weekly-active-users.sql`](weekly-active-users.sql) |
 | Retention by signup week | Share of each signup week active in its 4th and 12th week | [`retention.sql`](retention.sql) |
 | Bank connections per week | Started, abandoned, completed and failed connections per week and provider | [`bank-connections.sql`](bank-connections.sql) |
