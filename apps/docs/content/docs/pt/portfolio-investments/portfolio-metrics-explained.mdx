@@ -171,7 +171,7 @@ Tens 10 000 no início do ano. Os preços ficam estáveis até juntares mais 10 
 - Retorno ponderado pelo dinheiro: mais de +10%, porque o dobro do dinheiro estava investido durante a subida.
 
 ### Dias em falta
-Os dois retornos são medidos a partir do histórico diário do portefólio. Um dia sem valor registado (por exemplo enquanto o histórico é reconstruído, ou quando nenhuma taxa de câmbio o converte para a tua moeda) nunca é lido como zero: o último valor é mantido nesse dia, e o resumo indica quantos dias faltaram. Os dias em que o portefólio não tinha nada, antes da primeira compra ou depois de vender tudo, não contam como em falta.
+Os dois retornos precisam de um valor registado no início e no fim do período. Nos dias em falta dentro desse período, o resumo mantém o último valor disponível e conta os dias em falta. A Comparação com o Índice de Referência deixa lacunas onde não é possível medir o retorno. Um zero registado é um valor válido.
 
 ### O que o pode alterar
 Movimentos de preço, dividendos, comissões, efeitos cambiais e o período escolhido. Uma compra ou venda altera o retorno ponderado pelo dinheiro; só altera o retorno ponderado pelo tempo através do que o dinheiro faz depois.
@@ -195,9 +195,9 @@ Na secção **Métricas avançadas** da página Portefólios, na web e na app m�
 ### Quando falta um valor
 Um valor que não pode ser calculado mostra um motivo curto em vez de um número. Nunca aparece como zero.
 
-- **Precisa de um ano de histórico**: o rendimento anual, e o índice de Sharpe que depende dele, precisam de pelo menos 365 dias entre a tua primeira transação registada e hoje (ou a tua última transação, quando já não tens nenhuma posição).
+- **Precisa de um ano de histórico**. O rendimento anual e o índice de Sharpe precisam de pelo menos 365 dias entre o primeiro e o último fluxo de caixa líquido diferente de zero. As transações do mesmo momento que se anulam não acrescentam histórico.
 - **Precisa de 3 meses de histórico de preços** e **Precisa de 3 meses de histórico para calcular o risco**: a volatilidade e o nível de risco precisam de pelo menos 90 valores diários. Na web, um período mais curto do que isso, como 1 mês, mostra esta mensagem por mais antigo que seja o portefólio.
-- **Precisa de uma janela de drawdown maior**: o drawdown máximo precisa de pelo menos 30 valores diários.
+- **Precisa de uma janela de drawdown maior**. O drawdown máximo precisa de pelo menos 30 valores diários e de pelo menos um par de dias consecutivos com um valor inicial positivo.
 - Com entre 1 e 29 dias de histórico no que é lido, a secção acrescenta a nota **O histórico de desempenho precisa de cerca de um mês de snapshots diários.** Sem histórico nenhum, a web não acrescenta nota e a aplicação móvel diz **As métricas de risco precisam de mais histórico de preços.**
 
 Os valores também ficam de fora, com as mesmas mensagens, quando não podem ser medidos na tua moeda: uma transação sem taxa de câmbio para a sua data deixa de fora os valores que a leem, e um dia do histórico que não pode ser convertido deixa de fora a volatilidade, o nível de risco e o drawdown máximo. Uma posição com mais unidades vendidas do que compradas deixa os cinco de fora até as transações serem corrigidas.
@@ -208,13 +208,13 @@ Estes valores descrevem o passado. Não são uma previsão nem uma classificaç�
 ## Rendimento anual
 
 ### O que significa
-A taxa anual que o teu dinheiro rendeu em todos os teus portefólios desde a tua primeira transação. É um retorno ponderado pelo dinheiro: o mesmo cálculo `XIRR` descrito em [Retorno ponderado pelo tempo e pelo dinheiro](#retorno-ponderado-pelo-tempo-e-pelo-dinheiro), feito sobre o histórico todo e não sobre o período escolhido.
+A taxa anual que o teu dinheiro rendeu em todos os teus portefólios ao longo do histórico de investimento disponível. É um retorno ponderado pelo dinheiro: o mesmo cálculo `XIRR` descrito em [Retorno ponderado pelo tempo e pelo dinheiro](#retorno-ponderado-pelo-tempo-e-pelo-dinheiro), feito sobre o histórico todo e não sobre o período escolhido.
 
 ### Como é calculado
 Cada compra (com a sua comissão) conta como dinheiro que entrou, cada venda (líquida da sua comissão) e cada dividendo como dinheiro recebido, e o que tens hoje como um último valor recebido hoje. O rendimento anual é a taxa `r` que os equilibra:
 
 ```text
-soma de valor / (1 + r)^(dias desde a primeira transação / 365) = 0
+soma de valor / (1 + r)^(dias desde o primeiro fluxo de caixa líquido / 365) = 0
 ```
 
 Os valores são convertidos para a tua moeda à taxa de câmbio da data de cada transação.

@@ -171,7 +171,7 @@ You hold 10,000 at the start of the year. Prices stay flat until you add another
 - Money-weighted return: more than +10%, because twice the money was invested during the rise.
 
 ### Missing days
-Both returns are measured from the portfolio's daily history. A day with no recorded value (for example while the history is rebuilt, or when no exchange rate converts it into your currency) is never read as zero: the last value is carried over it, and the summary says how many days were missing. Days when the portfolio held nothing, before its first buy or after everything was sold, are not missing.
+Both returns need a recorded value at the start and end of the period. For missing days within that period, the summary carries forward the last available value and counts the missing days. Benchmark Comparison leaves gaps where a return cannot be measured. A recorded zero is a valid value.
 
 ### What can make it change
 Price moves, dividends, fees, currency effects and the selected period. A buy or a sale changes the money-weighted return; it changes the time-weighted return only through what the money does afterwards.
@@ -195,9 +195,9 @@ The **Advanced metrics** section of the Portfolios page, on the web and in the m
 ### When a figure is missing
 A figure that cannot be calculated shows a short reason in place of a number. It is never shown as zero.
 
-- **Needs a year of history**: the annual yield, and the Sharpe ratio that depends on it, need at least 365 days between your first recorded transaction and today (or your last transaction, when you no longer hold anything).
+- **Needs a year of history**. Annual yield and the Sharpe ratio need at least 365 days between the first and last nonzero net cash flows. Transactions at the same time that cancel each other add no history.
 - **Needs 3 months of price history** and **Needs 3 months of history to score risk**: volatility and the risk level need at least 90 daily values. On the web, a period shorter than that, such as 1 Month, shows this message however old the portfolio is.
-- **Needs a longer drawdown window**: max drawdown needs at least 30 daily values.
+- **Needs a longer drawdown window**. Max drawdown needs at least 30 daily values and at least one pair of consecutive days with a positive opening value.
 - With between 1 and 29 days of history in what it reads, the section adds the note **Performance history needs about a month of daily snapshots.** With no history at all, the web adds no note and the mobile app says **Risk metrics need more price history.**
 
 The figures are also left out, with the same messages, when they cannot be measured in your currency: a transaction with no exchange rate for its date leaves out the figures that read it, and a day of history that cannot be converted leaves out volatility, risk level and max drawdown. A holding with more units sold than bought leaves all five out until its transactions are corrected.
@@ -208,13 +208,13 @@ These figures describe the past. They are not a forecast or a rating, and Wonder
 ## Annual yield
 
 ### What it means
-The yearly rate your money has earned across all your portfolios since your first transaction. It is a money-weighted return: the same `XIRR` calculation described in [Time-weighted and money-weighted return](#time-weighted-and-money-weighted-return), run over the whole history and not over the selected period.
+The yearly rate your money has earned across all your portfolios over the available investment history. It is a money-weighted return: the same `XIRR` calculation described in [Time-weighted and money-weighted return](#time-weighted-and-money-weighted-return), run over the whole history and not over the selected period.
 
 ### How it is calculated
 Every buy (with its fee) counts as money put in, every sale (net of its fee) and every dividend as money received, and what you hold today as a final amount received today. The annual yield is the rate `r` that balances them:
 
 ```text
-sum of amount / (1 + r)^(days since the first transaction / 365) = 0
+sum of amount / (1 + r)^(days since the first net cash flow / 365) = 0
 ```
 
 Amounts are converted into your currency at the exchange rate of each transaction's date.
