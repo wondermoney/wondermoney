@@ -422,7 +422,9 @@ class PortfolioCsvColumnMappingService {
 
   private normalizeTransactionType(transactionTypeRaw: string | undefined, transformations: PortfolioColumnMappingTransformations, totalAmount: PortfolioImportCell | undefined, quantity: number, fixedTransactionType?: 'BUY' | 'SELL', derivedTransactionType?: 'quantitySign' | 'totalAmountSign') {
     if (fixedTransactionType) return fixedTransactionType;
-    const normalized = transactionTypeRaw?.trim().toUpperCase();
+    const label = transactionTypeRaw?.trim().toUpperCase();
+    // Revolut names a trade by its side and then its order type: `BUY - MARKET`, `SELL - LIMIT`.
+    const normalized = label?.replace(/^(BUY|SELL) - (?:MARKET|LIMIT|STOP|STOP[ -]LIMIT|TRAILING STOP)$/, '$1');
     if (normalized === 'BUY' || normalized === 'B' || normalized === 'PURCHASE' || normalized === 'MARKET BUY' || normalized === 'LIMIT BUY') return 'BUY';
     if (normalized === 'SELL' || normalized === 'S' || normalized === 'SALE' || normalized === 'MARKET SELL' || normalized === 'LIMIT SELL') return 'SELL';
     if (normalized === 'DIVIDEND' || normalized === 'DIV' || normalized === 'CASH DIVIDEND' || normalized === 'DIVIDEND (ORDINARY)' || normalized === 'DIVIDEND (RETURN OF CAPITAL)') return 'DIVIDEND';
