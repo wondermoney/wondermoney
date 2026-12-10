@@ -663,8 +663,27 @@ describe('a server-generated Enable Banking key', () => {
         { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, platform: 'web', provider_code: 'ACCESS_DENIED', reason: 'credential_refused' } },
         { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, platform: 'web', provider_code: '422', reason: 'credential_refused' } },
         { distinctId: person, eventName: 'bank_key_activation_failed', properties: { $insert_id: expect.any(String) as unknown, platform: 'web', reason: 'application_not_found' } },
-        { distinctId: person, eventName: 'bank_key_activated', properties: { $insert_id: expect.any(String) as unknown, platform: 'web' } },
+        { distinctId: person, eventName: 'bank_key_activated', properties: { $insert_id: expect.any(String) as unknown, method: 'generated', platform: 'web' } },
       ]);
+    });
+
+    it('records a key pasted by hand as activated, once per key, and a refused one as nothing', async () => {
+      const household = await seedHousehold(db.em());
+      const person = household.appuser.externalUserId;
+      const first = await generateEnableBankingKeyPair();
+      const second = await generateEnableBankingKeyPair();
+
+      expect((await paste(household, randomUUID(), first.privateKeyPem)).status).toBe(400);
+      expect((await paste(household, register(first.certificatePem), first.privateKeyPem)).status).toBe(200);
+      expect((await paste(household, register(second.certificatePem), second.privateKeyPem)).status).toBe(200);
+
+      const events = await keySetupEvents();
+      expect(events.map(({ distinctId, eventName, properties }) => ({ distinctId, eventName, properties }))).toEqual([
+        { distinctId: person, eventName: 'bank_key_activated', properties: { $insert_id: expect.any(String) as unknown, method: 'pasted', platform: 'web' } },
+        { distinctId: person, eventName: 'bank_key_activated', properties: { $insert_id: expect.any(String) as unknown, method: 'pasted', platform: 'web' } },
+      ]);
+      // Each pasted key is its own row, so the second is not taken for a repeat of the first.
+      expect(new Set(events.map((event) => event.eventId)).size).toBe(2);
     });
 
     it('names the mobile app as the platform when the request carries its session bearer token', async () => {
@@ -719,7 +738,7 @@ describe('a server-generated Enable Banking key', () => {
       ]);
       for (const event of events) {
         // Only the catalogue's fixed values: the reason, Enable Banking's code and the client, never anything the person typed.
-        expect(Object.keys(event.properties).filter((key) => !['$insert_id', 'platform', 'provider_code', 'reason'].includes(key))).toEqual([]);
+        expect(Object.keys(event.properties).filter((key) => !['$insert_id', 'method', 'platform', 'provider_code', 'reason'].includes(key))).toEqual([]);
         expect(event.eventId).toMatch(/^bank_key_[a-z_]+\.v1:[0-9a-f]{64}$|^bank_key_[a-z_]+\.v1:[0-9a-f-]{36}$/u);
       }
       const sent = JSON.stringify(events);
