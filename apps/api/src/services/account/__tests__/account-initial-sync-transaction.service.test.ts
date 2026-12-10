@@ -10,7 +10,7 @@ const { applyBayesCategorization, prepareBayesCategorization } = vi.hoisted(() =
 }));
 const { triggerRecurringDetectionAfterTransactionIngestion } = vi.hoisted(() => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
-vi.mock('@app/database/di', () => ({ DI: { em: {} } }));
+vi.mock('@app/database/di', () => ({ DI: { em: { findOne: vi.fn().mockResolvedValue(null), getReference: vi.fn() } } }));
 vi.mock('@sentry/node', () => ({ captureException: sentry.captureException }));
 vi.mock('@service/operations/background-operation.service', () => ({ default: { finishJob: vi.fn(), heartbeatJob } }));
 vi.mock('@service/transaction/transaction-deterministic-categorization.service', () => ({ default: { categorizeTransactionDeterministically } }));
@@ -22,6 +22,7 @@ vi.mock('@service/transaction/transfer-matching.service', () => ({ reconcileTran
 import { BankConnectionStatus } from '@entity/BankConnection';
 import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
 import { ProviderTimeoutError, UserActionRequiredError } from '@service/bank-providers/errors';
 import { SCHEDULED_SYNC_WINDOW, SyncDeadlineReachedError, TransactionPageLimitError } from '@service/bank-sync/sync-window';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
@@ -412,6 +413,34 @@ describe('account initial sync transaction service', () => {
     const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(createEm()), provider: bankSyncFactory(undefined, ['acc-2']) });
     expect(result.status).toBe('partial');
     expect(result.failedAccountIds).toEqual(['acc-2']);
+  });
+
+  it('stops trying accounts when the local Enable Banking connection is missing', async () => {
+    const provider = new EnableBankingProvider();
+    const fetchTransactions = vi.spyOn(provider, 'getTransactions');
+
+    await expect(service.syncTransactionsForRequisition({ connection: conn(1) }, {
+      em: asEm(createEm()),
+      provider,
+    })).rejects.toMatchObject({ status: 404 });
+
+    expect(fetchTransactions).toHaveBeenCalledTimes(1);
+    expect(sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('records a completed account before reporting that the connection disappeared', async () => {
+    const syncedAccount = { accountId: 'acc-1', accountKey: 11, transactionsRefreshedAt: undefined };
+    const em = createEm({ accounts: [syncedAccount, { accountId: 'acc-2', accountKey: 12 }] });
+    const provider = new EnableBankingProvider();
+    vi.spyOn(provider, 'getTransactions').mockResolvedValueOnce({ booked: [], pending: [] });
+
+    await expect(service.syncTransactionsForRequisition({ connection: conn(1) }, {
+      em: asEm(em),
+      provider,
+    })).rejects.toMatchObject({ status: 404 });
+
+    expect(syncedAccount.transactionsRefreshedAt).toBeInstanceOf(Date);
+    expect(em.persist).toHaveBeenCalledWith([syncedAccount]);
   });
 
   it('reports a per-account transaction fetch failure to Sentry instead of only logging it', async () => {

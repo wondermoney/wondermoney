@@ -1,3 +1,5 @@
+import { NotFoundError } from '@utils/errors';
+
 /**
  * Typed provider failures. A provider implementation throws one of these instead of leaking
  * its SDK's error shape, so the sync path and the incident record (issue #27's error codes)
@@ -43,6 +45,9 @@ export class BankProviderError extends Error {
     Error.captureStackTrace(this, new.target);
   }
 }
+
+/** The local connection detail is gone, so every remaining account in the sync would fail. */
+export class BankConnectionNotFoundError extends NotFoundError {}
 
 /** The provider refused the call because a quota was exhausted. */
 export class RateLimitedError extends BankProviderError {
