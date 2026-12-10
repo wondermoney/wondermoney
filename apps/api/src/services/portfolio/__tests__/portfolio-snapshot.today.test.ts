@@ -35,13 +35,13 @@ describe('today\'s portfolio snapshot in net worth', () => {
   const db = useTestDatabase();
   const ymd = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
 
-  async function dollarPortfolio(rateDay: string) {
+  async function dollarPortfolio(rateDay: string, price = 110) {
     const household = await seedHousehold(db.em());
     const { appuser, asset, em, portfolio, usd } = await seedPortfolio(DI.em, household, { portfolioCurrency: 'USD' });
     await em.nativeUpdate(Account, { accountKey: household.account.accountKey }, { appuserCurrencyBalance: 0, balance: 0 });
     await addExchangeRate(em, usd, household.currency, '2026-07-17', 0.9);
     if (rateDay !== '2026-07-17') await addExchangeRate(em, usd, household.currency, rateDay, 0.9);
-    await addAssetPrice(em, asset, ymd(-1), 110);
+    await addAssetPrice(em, asset, ymd(-1), price);
     await portfolioTransactionService.createPortfolioTransaction(appuser, {
       assetSymbol: asset.symbol, financialAsset: asset, financialTransactionTypeId: FINANCIAL_TRANSACTION_TYPES.BUY, portfolioId: portfolio.portfolioKey,
       quantity: 10, settlementCurrencyId: usd.currencyKey, skipMaintenance: true, transactionDate: new Date('2026-07-17T00:00:00Z'), unitPrice: 100,
@@ -69,6 +69,16 @@ describe('today\'s portfolio snapshot in net worth', () => {
     await portfolioSnapshotService.updateSnapshotForToday(portfolio.portfolioKey);
 
     await expect(netWorthPortfolios(household.appuser.appuserKey)).resolves.toBe(990);
+  });
+
+  it('uses the full converted unit quote in the snapshot read by net worth', async () => {
+    const { household, portfolio } = await dollarPortfolio(ymd(0), 1.0049);
+
+    const snapshot = await portfolioSnapshotService.updateSnapshotForToday(portfolio.portfolioKey);
+
+    // Ten shares at $1.0049 and a rate of 0.9 are worth €9.0441 before rounding.
+    expect(Number(snapshot.appuserCurrencyTotalValue)).toBe(9.04);
+    await expect(netWorthPortfolios(household.appuser.appuserKey)).resolves.toBe(9.04);
   });
 
   /*

@@ -1,4 +1,4 @@
-import { convertMoney, roundDisplay } from '@utils/money';
+import { big, roundDisplay } from '@utils/money';
 interface HoldingCurrentMetricsInput {
   assetType: string;
   averageBuyPrice: number;
@@ -31,21 +31,28 @@ export function resolveHoldingCurrentMetrics({
 }: HoldingCurrentMetricsInput) {
   const effectiveRawPrice = assetType.toLowerCase() === 'cash' ? 1 : rawCurrentPrice;
   // No rate means no price in the target currency: never an implied rate of 1.
-  const currentPrice = effectiveRawPrice != null && conversionRate != null
-    ? roundCurrency(convertMoney(effectiveRawPrice, conversionRate))
-    : null;
-  const currentValue = currentPrice != null ? roundCurrency(currentPrice * quantity) : null;
-  const initialInvestment = averageBuyPrice * quantity;
-  const unrealizedGains = currentValue != null ? roundCurrency(currentValue - initialInvestment) : null;
-  const unrealizedGainsPercentage =
-    unrealizedGains != null && initialInvestment !== 0 ? (unrealizedGains / initialInvestment) * 100 : null;
+  if (effectiveRawPrice === null || conversionRate == null) {
+    return {
+      currentPrice: null,
+      currentPriceInAssetCurrency: effectiveRawPrice,
+      currentValue: null,
+      unrealizedGains: null,
+      unrealizedGainsPercentage: null,
+    };
+  }
+
+  const units = big(quantity);
+  const convertedPrice = big(effectiveRawPrice).times(big(conversionRate));
+  const currentValue = roundDisplay(convertedPrice.times(units));
+  const initialInvestment = big(averageBuyPrice).times(units);
+  const unrealizedGains = roundDisplay(big(currentValue).minus(initialInvestment));
 
   return {
-    currentPrice,
+    currentPrice: roundDisplay(convertedPrice),
     currentPriceInAssetCurrency: effectiveRawPrice,
     currentValue,
     unrealizedGains,
-    unrealizedGainsPercentage,
+    unrealizedGainsPercentage: initialInvestment.eq(0) ? null : Number(big(unrealizedGains).times(100).div(initialInvestment)),
   };
 }
 
