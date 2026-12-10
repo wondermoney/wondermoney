@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import type { i18n } from 'i18next'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 
 import { BootstrapScreen } from '@/features/bootstrap/bootstrap-screen'
 import type { SessionLifecycleState } from '@/lib/auth/session-lifecycle'
@@ -158,7 +158,9 @@ export function AppProviders<Session>({
     <I18nextProvider i18n={i18nInstance}>
       <QueryClientProvider client={queryClient}>
         <View style={{ flex: 1 }}>
+          {/* Keep the native parent through Android Fabric's startup visibility changes. */}
           <View
+            collapsable={Platform.OS !== 'android'}
             style={{ flex: 1, display: productVisible ? 'flex' : 'none' }}
             pointerEvents={productVisible ? 'auto' : 'none'}
             accessibilityElementsHidden={!productVisible}
