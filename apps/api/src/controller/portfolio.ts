@@ -45,6 +45,7 @@ import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 import { authedContext } from '@middleware/authed-context';
+import { analyticsPortfolioTransactionType, recordPortfolioCreated, recordServiceEvent, requestPlatform } from '@service/analytics/service-events.service';
 import { dividendsInRange } from '@service/market-data/market-data-memo';
 import { loadVisiblePortfolioAccountLinks, setPortfolioAccountLink } from '@service/portfolio/portfolio-account-link';
 import { latestImportBrokers } from '@service/portfolio/portfolio-brokers';
@@ -84,6 +85,7 @@ export async function createPortfolio(req: Request, res: Response) {
   portfolio.tenantKey = appUserTenant.tenantKey;
   if (accountLink) await setPortfolioAccountLink(DI.em, { link: accountLink, portfolio, tenantKey, viewerAppuserKey: user.appuserKey });
   await DI.em.persist(portfolio).flush();
+  await recordPortfolioCreated(DI.em, user, { platform: requestPlatform(req) });
 
   return res.status(201).json({
     portfolio: {
@@ -158,7 +160,7 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
     params: { portfolioId },
   } = await zParse(createPortfolioTransactionRequestSchema, req);
 
-  await portfolioTransactionService.createPortfolioTransaction(user, {
+  const transaction = await portfolioTransactionService.createPortfolioTransaction(user, {
     assetSymbol,
     brokerId,
     feeAmount,
@@ -176,6 +178,11 @@ export async function createPortfolioTransaction(req: Request, res: Response) {
     transactionDate,
     unitPrice,
   }, undefined, { enqueue: req.enqueue });
+  // Only this route: rows an import writes are counted by its `import_committed`.
+  await recordServiceEvent(DI.em, user, 'portfolio_transaction_created', {
+    platform: requestPlatform(req),
+    type: analyticsPortfolioTransactionType(transaction.financialTransactionTypeKey?.name ?? ''),
+  });
 
   return res.sendStatus(201);
 }

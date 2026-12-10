@@ -42,6 +42,22 @@ export function analyticsImportFormat(value: unknown): AnalyticsImportFormat | u
 const BANK_PROVIDERS = ['enable_banking', 'simplefin'] as const;
 
 /**
+ * The API's portfolio transaction types (`financial_transaction_type.name`, lower-cased), and
+ * `other` for one a server adds later.
+ */
+export const ANALYTICS_PORTFOLIO_TRANSACTION_TYPES = [
+  'buy',
+  'sell',
+  'dividend',
+  'deposit',
+  'withdrawal',
+  'offer',
+  'other',
+] as const;
+
+export type AnalyticsPortfolioTransactionType = (typeof ANALYTICS_PORTFOLIO_TRANSACTION_TYPES)[number];
+
+/**
  * Where a visitor to the wonder.money website came from, in five coarse classes: an AI assistant
  * (ChatGPT, Perplexity, Gemini, Copilot, Claude), a search engine, a social network, no referrer
  * at all, or anything else. The website classifies the referrer and `utm_source` itself
@@ -384,6 +400,37 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ['save_up', 'debt_paydown'],
         description: 'As on goal_created.',
+      },
+      platform,
+    },
+  },
+  portfolio_created: {
+    description: 'An investment portfolio was created.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: { platform },
+  },
+  first_portfolio_created: {
+    description:
+      'The first portfolio_created of this person; later ones repeat its event id.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: { platform },
+  },
+  portfolio_transaction_created: {
+    description:
+      'A trade, dividend or cash movement was added to a portfolio by hand. Rows an import writes are import_committed instead.',
+    surfaces: ['server'],
+    tier: 'service',
+    question: 'activation',
+    properties: {
+      type: {
+        type: 'enum',
+        values: ANALYTICS_PORTFOLIO_TRANSACTION_TYPES,
+        description:
+          'The kind of transaction; `other` for a type added after this list.',
       },
       platform,
     },

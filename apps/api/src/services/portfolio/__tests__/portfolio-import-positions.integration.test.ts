@@ -6,6 +6,7 @@ import { addExchangeRate, type PortfolioSetup, seedPortfolio } from '@app/__test
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { DI } from '@app/database/di';
+import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { Appuser } from '@entity/Appuser';
 import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetType } from '@entity/FinancialAssetType';
@@ -165,6 +166,22 @@ describe('positions import', () => {
       await expect(portfolioHoldingsService.getRealizedGains(setup.appuser.appuserKey, setup.portfolio.portfolioKey, household.tenant.tenantKey)).resolves.toMatchObject({ totalCostBasisOfSold: 400, totalRealizedGains: 200 });
       await expect(lotsOf(asset)).resolves.toMatchObject({ openQuantity: 6, realizedCostBasis: 400 });
     });
+  });
+
+  it('counts the import as one import_committed, never as transactions added by hand', async () => {
+    vi.stubEnv('ANALYTICS_OUTBOX_MODE', 'live');
+    try {
+      await addAsset('EVT', 'US0000000066');
+      await addAsset('EVU', 'US0000000067');
+
+      const { result } = await importPositions(csvOf(['Symbol', 'ISIN', 'Quantity', 'Average cost', 'Currency', 'Acquired'], [['EVT', 'US0000000066', 1, 10, 'USD', '2024-01-02'], ['EVU', 'US0000000067', 2, 20, 'USD', '2024-01-02']]));
+
+      expect(result).toMatchObject({ importedRows: 2 });
+      const outbox = await DI.em.fork().find(AnalyticsOutbox, {});
+      expect(outbox.map((row) => row.eventName)).toEqual(['import_committed']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('derives the unit cost from a total-cost column', async () => {

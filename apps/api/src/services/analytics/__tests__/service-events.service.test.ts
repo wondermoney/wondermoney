@@ -4,11 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppuserAccountType } from '@entity/Appuser';
 import {
   analyticsAiClient,
+  analyticsPortfolioTransactionType,
   importCommittedEventId,
   loginEventId,
   recordAccountCreated,
   recordBudgetCreated,
   recordGoalCreated,
+  recordPortfolioCreated,
   recordServiceEvent,
   recordUserActive,
   requestPlatform,
@@ -34,15 +36,17 @@ function fakeOutbox() {
 describe('service events', () => {
   afterEach(() => { resetRecordedActiveDays(); });
 
-  it('records every account, budget and goal, and the first of each once per person', async () => {
+  it('records every account, budget, goal and portfolio, and the first of each once per person', async () => {
     const outbox = fakeOutbox();
 
     for (let index = 0; index < 2; index += 1) {
       await recordAccountCreated(outbox.em, PERSON, { method: 'manual', platform: 'web' }, LIVE);
       await recordBudgetCreated(outbox.em, PERSON, { platform: 'mobile' }, LIVE);
       await recordGoalCreated(outbox.em, PERSON, { platform: 'api', type: 'debt_paydown' }, LIVE);
+      await recordPortfolioCreated(outbox.em, PERSON, { platform: 'web' }, LIVE);
     }
     await recordAccountCreated(outbox.em, OTHER, { method: 'bank_connection' }, LIVE);
+    await recordPortfolioCreated(outbox.em, OTHER, { platform: 'mobile' }, LIVE);
 
     expect(outbox.events().sort()).toEqual([
       'account_created', 'account_created', 'account_created',
@@ -50,7 +54,9 @@ describe('service events', () => {
       'first_account_created', 'first_account_created',
       'first_budget_created',
       'first_goal_created',
+      'first_portfolio_created', 'first_portfolio_created',
       'goal_created', 'goal_created',
+      'portfolio_created', 'portfolio_created', 'portfolio_created',
     ]);
     const firstGoal = [...outbox.rows.values()].find((row) => row.eventName === 'first_goal_created');
     expect(firstGoal?.properties).toEqual({ $insert_id: expect.any(String), platform: 'api', type: 'debt_paydown' });
@@ -87,6 +93,12 @@ describe('service events', () => {
     const untyped = recordServiceEvent as unknown as (...args: unknown[]) => Promise<void>;
     await expect(untyped(outbox.em, PERSON, 'budget_created', { amount: 120 }, { env: LIVE })).resolves.toBeUndefined();
     expect(outbox.upsert).not.toHaveBeenCalled();
+  });
+
+  it('names a portfolio transaction type by the fixed list, and any other as other', () => {
+    expect(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'SPLIT', ''].map(analyticsPortfolioTransactionType)).toEqual([
+      'buy', 'sell', 'dividend', 'deposit', 'withdrawal', 'offer', 'other', 'other',
+    ]);
   });
 
   it('keys a login by a hash of its session, never the session id itself', () => {

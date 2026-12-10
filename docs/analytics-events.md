@@ -46,6 +46,7 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `first_account_created` | server | service | Activation | The first account_created of this person; later ones repeat its event id, so the outbox keeps only the first.<br>`method`: `manual`, `bank_connection`, `import`. As on account_created.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `first_budget_created` | server | service | Activation | The first budget_created of this person; later ones repeat its event id.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `first_goal_created` | server | service | Activation | The first goal_created of this person; later ones repeat its event id.<br>`type`: `save_up`, `debt_paydown`. As on goal_created.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
+| `first_portfolio_created` | server | service | Activation | The first portfolio_created of this person; later ones repeat its event id.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `goal_created` | server | service | Activation | A goal was created.<br>`type`: `save_up`, `debt_paydown`. Saving towards an amount, or paying down a debt.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `household_invite_accepted` | server | service | Activation | Someone joined a household with an invite, as the person who joined: a new account signing up with it, or an existing one confirming it.<br>`role`: `admin`, `member`, `viewer`. The role they joined with.<br>`via`: `signup`, `existing_account`. A new account signing up with the invite, or an existing account confirming it.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `household_invite_sent` | server | service | Activation | An owner or admin invited someone into their household. Sending the same invite again sends nothing.<br>`role`: `admin`, `member`, `viewer`. The role the invite is for.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
@@ -59,6 +60,8 @@ offline at sign-up (`signup-country.ts` in the API), when it is known.
 | `onboarding_started` | web | behavioural | Activation | The person began onboarding, once per browser (the progress is kept in browser storage).<br>none |
 | `onboarding_step_skipped` | web | behavioural | Activation | The person skipped a step of onboarding.<br>`step`: `welcome`, `goals`, `privacy`, `account`, `sync_value`, `completion`. The onboarding step. |
 | `onboarding_step_viewed` | web | behavioural | Activation | A step of onboarding was shown, once per step and visit.<br>`step`: `welcome`, `goals`, `privacy`, `account`, `sync_value`, `completion`. The onboarding step. |
+| `portfolio_created` | server | service | Activation | An investment portfolio was created.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
+| `portfolio_transaction_created` | server | service | Activation | A trade, dividend or cash movement was added to a portfolio by hand. Rows an import writes are import_committed instead.<br>`type`: `buy`, `sell`, `dividend`, `deposit`, `withdrawal`, `offer`, `other`. The kind of transaction; `other` for a type added after this list.<br>`platform` (optional): `web`, `mobile`, `api`. Which client sent the request: the web app, the mobile app, or a personal API token or MCP client. |
 | `signup` | server | service | Activation | A new account was created.<br>`method`: `email`, `google`, `apple`, `oidc`, `other`. How the person signed up.<br>`locale`: `EN`, `PT`, `ES`, `IT`. The language of the account.<br>`platform` (optional): `web`, `mobile`, `api`. Which app the person signed in from: the web app or the mobile app.<br>`landing_source` (optional): a code matching `^[a-z][A-Za-z0-9]{1,63}$`. The route id of the website's free tool or resource list the signup came from, sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`).<br>`referrer_class` (optional): `ai_assistant`, `search`, `social`, `direct`, `other`. Where the visitor came to the website from before signing up (an AI assistant, search, social, direct or other), sent only with analytics consent on both the website and the app (`docs/landing-attribution.md`). |
 | `signup_failed` | web | behavioural | Activation | A signup did not go through: the form was refused, or the account was made but the app could not finish signing in. A signup that succeeds is the service event `signup`.<br>`reason`: `recaptcha`, `auth_provider`, `missing_user`, `app_callback`, `unknown`. Where it failed: the bot check, the sign-in provider, a response without an account, or finishing sign-in in the app. |
 | `signup_started` | web | behavioural | Activation | The signup form was shown.<br>none |
@@ -453,7 +456,7 @@ event counted only browsers with analytics consent.
 | `onboarding_step_completed` | removed | The next `onboarding_step_viewed` shows the step was passed. |
 | `onboarding_step_viewed` | `onboarding_step_viewed` | Repeated on every render of a step; count `first_run_onboarding_step_viewed` instead. |
 | `portfolio_create_modal` | removed |  |
-| `portfolio_created` | removed |  |
+| `portfolio_created` | `portfolio_created` | Nothing counted it between the catalogue (#625) and the server event. |
 | `portfolio_holding_details_opened` | removed |  |
 | `portfolio_holdings_table_row_clicked` | removed |  |
 | `portfolio_import_asset_review_saved` | removed | A failed save is `import_failed` with `step: review`. |
@@ -468,7 +471,7 @@ event counted only browsers with analytics consent.
 | `portfolio_import_upload_failed` | `import_failed` |  |
 | `portfolio_import_upload_succeeded` | removed |  |
 | `portfolio_transaction_add_manual_transaction` | removed |  |
-| `portfolio_transaction_added` | removed |  |
+| `portfolio_transaction_added` | `portfolio_transaction_created` | Nothing counted it between the catalogue (#625) and the server event. `transaction_type` was the numeric id of the type; `type` is now its name. |
 | `portfolio_transaction_table_add_manual_transaction` | removed |  |
 | `portfolio_transaction_table_filter` | removed |  |
 | `portfolio_transaction_table_import_transaction` | removed |  |
