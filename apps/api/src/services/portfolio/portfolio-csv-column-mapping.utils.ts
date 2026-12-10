@@ -56,6 +56,39 @@ export function parseMappedNumber(value: number | string, transformations: Portf
   const parsed = Number(normalized); if (!Number.isFinite(parsed)) throw new Error(`invalid mapped number: ${value}`); return parsed;
 }
 
+/**
+ * An amount cell that names its currency before the number, as Revolut writes them (`EUR 12.5`,
+ * `USD -10`): the number, and the code when there is one. Any other cell comes back as it is.
+ */
+export function splitCurrencyPrefixedAmount(value: number | string): { amount: number | string; currencyCode?: string } {
+  if (typeof value === 'number') return { amount: value };
+  const [, currencyCode, amount] = /^([A-Z]{3})\s*([-+]?\d.*)$/.exec(value.trim()) ?? [];
+  return currencyCode && amount ? { amount, currencyCode } : { amount: value };
+}
+
+/**
+ * Broker rows that are not trades: money moved in or out, fees and their refunds, withheld tax,
+ * stock splits and transfers between accounts. A portfolio import writes only buys, sales and
+ * dividends, so these are left out with a reason instead of counted as invalid. Splits come from
+ * the market data (`stock-split-sync.service`), so applying a broker's split row too would count
+ * it twice. Each reason is about the kind of row, never its values.
+ */
+const NON_TRADE_ROWS: readonly { label: RegExp; onlyWithoutShares?: boolean; reason: string }[] = [
+  { label: /^CASH (?:TOP-UP|WITHDRAWAL)$/, reason: 'Cash movement, not a trade' },
+  { label: /^(?:COMMISSION REFUND|CUSTODY FEE)$/, reason: 'Fee or fee refund, not a trade' },
+  { label: /^DIVIDEND TAX\b/, reason: 'Withheld tax, not a trade' },
+  { label: /^STOCK SPLIT$/, reason: 'Stock split, not a trade' },
+  // A transfer that carries shares moves a holding, so it stays in the import to be seen.
+  { label: /^TRANSFER\b/, onlyWithoutShares: true, reason: 'Transfer between accounts, not a trade' },
+];
+
+/** Why a row with this transaction type label is left out of the import; undefined for any other label. */
+export function nonTradeRowSkipReason(transactionTypeLabel: string | undefined, { movesShares = false } = {}): string | undefined {
+  const label = transactionTypeLabel?.trim().toUpperCase().replace(/\s+/g, ' ');
+  if (!label) return undefined;
+  return NON_TRADE_ROWS.find((row) => row.label.test(label) && !(row.onlyWithoutShares && movesShares))?.reason;
+}
+
 function canonicalizeCanonicalFields(input: { assetIdentity?: { assetName?: string; assetSymbol?: string; isin?: string; ticker?: string }; brokerId?: number | string; feeAmount?: number | string; feeCurrency?: number | string; portfolioId: number | string; quantity?: number | string; rawRowFingerprint?: string; settlementCurrency?: number | string; tenantId: number | string; totalAmount?: number | string; transactionDate?: Date | string; transactionType?: string; unitPrice?: number | string }) {
   /* eslint-disable perfectionist/sort-objects -- Preserve row-hash canonical JSON key order for backwards-compatible internalTransactionId generation. */
   const normalized = {

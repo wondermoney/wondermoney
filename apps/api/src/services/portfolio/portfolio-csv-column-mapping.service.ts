@@ -13,7 +13,8 @@ import logger from '@utils/logger';
 import { requestPortfolioColumnMappingSuggestion, sanitizePortfolioColumnMappingPromptInput } from './portfolio-csv-column-mapping-openai';
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
 import { type PortfolioColumnMapping, portfolioColumnMappingFields, type PortfolioColumnMappingSuggestion, portfolioColumnMappingSuggestionSchema, type PortfolioColumnMappingTransformations, type PortfolioCsvLayout, type PortfolioImportDerivedValues, type PortfolioImportFixedValues, validateConfirmedPortfolioColumnMapping } from './portfolio-csv-column-mapping.schema';
-import { buildPortfolioColumnMappingPromptInput, generatePortfolioImportInternalTransactionId, inferEmbeddedCurrency, normalizePortfolioColumnMappingSuggestion, parseMappedNumber } from './portfolio-csv-column-mapping.utils';
+import { buildPortfolioColumnMappingPromptInput, generatePortfolioImportInternalTransactionId, inferEmbeddedCurrency, nonTradeRowSkipReason, normalizePortfolioColumnMappingSuggestion, parseMappedNumber, splitCurrencyPrefixedAmount } from './portfolio-csv-column-mapping.utils';
+import { knownBrokerLayoutSuggestion } from './portfolio-csv-known-layouts';
 import { applyPortfolioCsvLayout, normalizeCsvHeader, parseRawCsvRowsForLayout } from './portfolio-csv-layout.utils';
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
 import portfolioImportParserSpecService, { buildPortfolioImportParserSpecPayload, hashPortfolioImportParserSpecPayload, parsePortfolioImportParserSpecPayload, portfolioImportSpecSuggestionValues, resolveSpecColumnMapping } from './portfolio-import-parser-spec.service';
@@ -99,11 +100,19 @@ class PortfolioCsvColumnMappingService {
     const persistedRows: PortfolioImportRow[] = [];
     const invalidRowSummaries: { failureReason: string; rowNumber: number }[] = [];
     const seenInternalTransactionIds = new Set<string>();
-    let readyRows = 0; let duplicateRows = 0; let invalidRows = 0;
+    let readyRows = 0; let duplicateRows = 0; let invalidRows = 0; let skippedRows = 0;
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
     for (const [index, rawRow] of rows.entries()) {
       const rowNumber = index + 1;
       const normalizedJson = { ...rawRow } as Record<string, unknown>;
+      // A cash, fee, tax, split or transfer row is left out, as a duplicate is: it is not a trade, so
+      // it is neither read nor counted as invalid, and it carries nothing to asset matching.
+      const skipReason = positions ? undefined : this.nonTradeSkipReason(rawRow, confirmed.columnMapping);
+      if (skipReason) {
+        skippedRows++;
+        persistedRows.push(Object.assign(new PortfolioImportRow(), { portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, skipReason, status: PortfolioImportRowStatus.SKIPPED }));
+        continue;
+      }
       try {
         const normalized = positions
           ? this.normalizeConfirmedPositionRow(rawRow, confirmed.columnMapping, effectiveTransformations, context, confirmed.fixedValues, input.asOfDate)
@@ -137,12 +146,13 @@ class PortfolioCsvColumnMappingService {
     const appliedParserSpecContentHash = session.columnMappingJson?.['parserSpecContentHash'];
     session.columnMappingJson = { ...(typeof appliedParserSpecKey === 'number' ? { appliedParserSpecKey } : {}), ...(typeof appliedParserSpecContentHash === 'string' ? { appliedParserSpecContentHash } : {}), confirmed: { ...(positions && input.asOfDate ? { asOfDate: input.asOfDate } : {}), columnMapping: confirmed.columnMapping, confirmedAt: new Date().toISOString(), derivedValues: confirmed.derivedValues, fixedValues: confirmed.fixedValues, layout: input.layout, transformations: effectiveTransformations }, source: 'user', suggestion: (session.columnMappingJson)?.['suggestion'], version: 1 };
     const userSkippedRows = 0;
-    const blockingRows = duplicateRows + invalidRows;
+    // As the asset resolution counts them: rows left out stop the session being wholly ready, never its confirmation.
+    const blockingRows = duplicateRows + invalidRows + skippedRows;
     // Consolidated: canonical status derivation + transitions confirm rule live in
     // portfolio-import-session-state. This module has no asset groups yet.
     const status = recomputeImportSessionStatus(persistedRows, []);
     session.status = status;
-    session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: false, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows: userSkippedRows, status, totalRows: rows.length, userSkippedRows };
+    session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: false, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status, totalRows: rows.length, userSkippedRows };
     // Compute after the summary is in place so the predicate can read row counts.
     const confirmable = canConfirm(session);
     session.summaryJson = { ...session.summaryJson, canConfirm: confirmable };
@@ -151,24 +161,24 @@ class PortfolioCsvColumnMappingService {
     if (readyRows > 0) {
       try {
         const resolution = await resolveImportSessionAssets({ importSessionId: session.portfolioImportSessionKey });
-        session.status = resolution.status === PortfolioImportSessionStatus.READY_TO_IMPORT && (duplicateRows > 0 || invalidRows > 0) ? PortfolioImportSessionStatus.PARTIAL : resolution.status;
+        session.status = resolution.status === PortfolioImportSessionStatus.READY_TO_IMPORT && (duplicateRows > 0 || invalidRows > 0 || skippedRows > 0) ? PortfolioImportSessionStatus.PARTIAL : resolution.status;
         const resolvedCanConfirm = canConfirm(session);
         session.summaryJson = { ...(session.summaryJson ?? {}), canConfirm: resolvedCanConfirm, status: session.status };
         await DI.em.persist(session).flush();
         await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, invalidRows, positions, rawRows, readyRows, rows, session, suggestionSource });
-        return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows: userSkippedRows, totalRows: rows.length });
+        return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       } catch (error) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         session.status = PortfolioImportSessionStatus.NEEDS_ASSET_REVIEW;
         const resolvedCanConfirm = canConfirm(session);
-        session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows: userSkippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
+        session.summaryJson = { ...(session.summaryJson ?? {}), assetResolutionError: { code: 'ASSET_RESOLUTION_FAILED', message }, blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status: session.status, totalRows: rows.length, userSkippedRows };
         await DI.em.persist(session).flush();
         await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, invalidRows, positions, rawRows, readyRows, rows, session, suggestionSource });
-        return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows: userSkippedRows, totalRows: rows.length });
+        return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: resolvedCanConfirm, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
       }
     }
     if (invalidRows > 0) await this.saveConfirmedParserSpecIfPossible({ appuser: input.appuser, confirmed: { ...confirmed, transformations: effectiveTransformations }, confirmedInput: input, invalidRows, positions, rawRows, readyRows, rows, session, suggestionSource });
-    return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: confirmable, duplicateRows, invalidRows, readyRows, skippedRows: userSkippedRows, totalRows: rows.length });
+    return resolveConfirmColumnMappingResult(session, { blockingRows, canConfirm: confirmable, duplicateRows, invalidRows, readyRows, skippedRows, totalRows: rows.length });
   }
 
   async suggestColumnMapping(input: SuggestPortfolioColumnMappingInput, deps: { getObjectBuffer?: (bucket: string, key: string) => Promise<Buffer>; getObjectSize?: (bucket: string, key: string) => Promise<number | undefined>; getObjectText?: (bucket: string, key: string) => Promise<string>; parseCsvRows?: typeof parseCsvRows } = {}): Promise<SuggestPortfolioColumnMappingResult> {
@@ -180,6 +190,13 @@ class PortfolioCsvColumnMappingService {
     const headers = rows[0] ? Object.keys(rows[0]) : [];
     if (isPositionsSession(session)) return this.suggestPositionsColumnMapping(session, rawRows, headers);
     for (const candidate of buildCandidateLayouts(rawRows, headers)) {
+      // A known broker export is mapped as it is known, ahead of a spec saved from an earlier attempt.
+      const knownLayout = knownBrokerLayoutSuggestion(candidate.headers, candidate.layout);
+      if (knownLayout) {
+        session.columnMappingJson = { source: 'spec', suggestion: knownLayout, version: 1 };
+        await DI.em.persist(session).flush();
+        return { columnMapping: knownLayout, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
+      }
       const activeSpec = await portfolioImportParserSpecService.findActiveSpecForShape({ appuser: input.appuser, broker: session.financialBrokerKey, headers: candidate.headers, layout: candidate.layout, tenant: input.tenant });
       const specSuggestion = await this.buildValidatedSpecSuggestion({ activeSpec, headers: candidate.headers });
       if (specSuggestion) {
@@ -281,23 +298,38 @@ class PortfolioCsvColumnMappingService {
     return samples.every((sample) => this.parseDateSample(sample, dateFormat));
   }
 
+  private isDividendLabel(transactionTypeRaw: string | undefined) {
+    return this.normalizeTransactionType(transactionTypeRaw, {}, undefined, 0) === 'DIVIDEND';
+  }
+
+  private nonTradeSkipReason(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping) {
+    if (!columnMapping.transactionType) return undefined;
+    const quantity = columnMapping.quantity ? row[columnMapping.quantity] : undefined;
+    const movesShares = quantity !== undefined && quantity.toString().trim() !== '';
+    return nonTradeRowSkipReason(row[columnMapping.transactionType]?.toString(), { movesShares });
+  }
+
   private normalizeConfirmedRow(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, derivedValues: PortfolioImportDerivedValues = {}) {
     const get = (key: keyof PortfolioColumnMapping) => columnMapping[key] ? row[columnMapping[key]] : undefined;
     const transactionDate = get('transactionDate')?.toString();
     const quantityRaw = get('quantity');
-    const totalAmountRaw = get('totalAmount');
-    const unitPriceRaw = get('unitPrice');
-    const feeAmountRaw = get('feeAmount');
     const externalTransactionId = this.trimCell(get('externalTransactionId'));
     const transactionTypeRaw = get('transactionType')?.toString();
     const normalized: Record<string, unknown> = {};
     if (!transactionDate) throw new Error('Missing required transactionDate');
     normalized['date'] = this.parseDate(transactionDate, transformations.dateFormat);
-    if (quantityRaw === undefined || quantityRaw === '') throw new Error('Missing required quantity');
-    const quantity = parseMappedNumber(quantityRaw, transformations);
-    const totalAmount = this.parseOptionalMappedNumber(totalAmountRaw, transformations);
+    const currency = this.resolveCurrencyValue(get('currency'), columnMapping.currency, fixedValues.currency);
+    if (!currency) throw new Error('Missing required currency');
+    const totalAmountCell = this.readMappedAmount(row, columnMapping, 'totalAmount', currency);
+    const totalAmount = this.parseOptionalMappedNumber(totalAmountCell, transformations);
     if (totalAmount !== undefined) normalized['totalAmount'] = totalAmount;
-    const unitPrice = this.parseOptionalMappedNumber(unitPriceRaw, transformations);
+    const hasQuantity = quantityRaw !== undefined && quantityRaw.toString().trim() !== '';
+    // A dividend paid without a share count is one payment of its total, as the docs ask for by hand.
+    const paymentOnly = !hasQuantity && totalAmount !== undefined && this.isDividendLabel(transactionTypeRaw);
+    if (!hasQuantity && !paymentOnly) throw new Error('Missing required quantity');
+    const quantity = hasQuantity ? parseMappedNumber(quantityRaw, transformations) : 1;
+    // One payment of its total: a per-share figure beside it would record the dividend at that figure.
+    const unitPrice = paymentOnly ? Math.abs(totalAmount) : this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'unitPrice', currency), transformations);
     if (unitPrice !== undefined) normalized['unitPrice'] = unitPrice;
     else if (totalAmount !== undefined) {
       if (!Number.isFinite(quantity) || quantity === 0) throw new Error('Invalid derived unitPrice');
@@ -305,13 +337,12 @@ class PortfolioCsvColumnMappingService {
       if (!Number.isFinite(derivedUnitPrice)) throw new Error('Invalid derived unitPrice');
       normalized['unitPrice'] = Math.abs(derivedUnitPrice);
     }
-    const feeAmount = this.parseOptionalMappedNumber(feeAmountRaw, transformations);
+    const feeAmount = this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'feeAmount', currency), transformations);
     if (feeAmount !== undefined) normalized['feeAmount'] = feeAmount;
-    const assetName = this.trimCell(get('assetName')); const ticker = this.trimCell(get('ticker')); const isin = this.trimCell(get('isin')); const currency = this.resolveCurrencyValue(get('currency'), columnMapping.currency, fixedValues.currency);
-    if (!currency) throw new Error('Missing required currency');
+    const assetName = this.trimCell(get('assetName')); const ticker = this.trimCell(get('ticker')); const isin = this.trimCell(get('isin'));
     if (!assetName && !ticker && !isin) throw new Error('Missing required asset identity');
     normalized['assetName'] = assetName; normalized['ticker'] = ticker; normalized['isin'] = isin; normalized['settlementCurrencyCode'] = currency; normalized['externalTransactionId'] = externalTransactionId; normalized['assetSymbol'] = ticker ?? isin ?? assetName;
-    const transactionType = this.normalizeTransactionType(transactionTypeRaw, transformations, totalAmountRaw, quantity, fixedValues.transactionType, derivedValues.transactionType);
+    const transactionType = this.normalizeTransactionType(transactionTypeRaw, transformations, totalAmountCell, quantity, fixedValues.transactionType, derivedValues.transactionType);
     if (!transactionType) throw new Error('Unable to derive transaction type');
     normalized['transactionType'] = transactionType;
     normalized['quantity'] = Math.abs(quantity);
@@ -366,16 +397,16 @@ class PortfolioCsvColumnMappingService {
     if (quantity === undefined) throw new Error('Missing required quantity');
     if (!Number.isFinite(quantity) || quantity <= 0) throw new Error('Quantity must be greater than zero');
 
-    const unitCost = this.parseOptionalMappedNumber(get('unitPrice'), transformations);
-    const totalCost = this.parseOptionalMappedNumber(get('totalAmount'), transformations);
+    const currency = this.resolveCurrencyValue(get('currency'), columnMapping.currency, fixedValues.currency);
+    if (!currency) throw new Error('Missing required currency');
+    const unitCost = this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'unitPrice', currency), transformations);
+    const totalCost = this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'totalAmount', currency), transformations);
     // A broker may show what was paid as a negative cash amount; the cost is its size.
     const unitPrice = unitCost === undefined ? (totalCost === undefined ? undefined : Math.abs(totalCost) / quantity) : Math.abs(unitCost);
     if (unitPrice === undefined) throw new Error('Missing required average cost or total cost');
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) throw new Error('Cost must be greater than zero');
 
     const assetName = this.trimCell(get('assetName')); const ticker = this.trimCell(get('ticker')); const isin = this.trimCell(get('isin'));
-    const currency = this.resolveCurrencyValue(get('currency'), columnMapping.currency, fixedValues.currency);
-    if (!currency) throw new Error('Missing required currency');
     if (!assetName && !ticker && !isin) throw new Error('Missing required asset identity');
 
     const normalized: Record<string, unknown> = {
@@ -445,7 +476,7 @@ class PortfolioCsvColumnMappingService {
     const trimmed = value.trim();
     if (!trimmed) throw new Error('Invalid transactionDate');
     const normalizedDateFormat = this.normalizeDateFormat(dateFormat);
-    const parsed = this.parseDateWithConfiguredFormat(trimmed, normalizedDateFormat) ?? this.parseDateInferred(trimmed);
+    const parsed = parseIsoDateTime(trimmed) ?? this.parseDateWithConfiguredFormat(trimmed, normalizedDateFormat) ?? this.parseDateInferred(trimmed);
     if (!parsed || Number.isNaN(parsed.getTime())) throw new Error('Invalid transactionDate');
     return parsed.toISOString();
   }
@@ -498,6 +529,20 @@ class PortfolioCsvColumnMappingService {
 
   private parseSeparatedNumericDate(year: number | undefined, month: number | undefined, day: number | undefined) {
     return this.buildUtcDate(year, month, day);
+  }
+
+  /**
+   * An amount cell without the currency code a broker may write before it (`EUR 12.5`). A code that
+   * is not the row's currency is refused rather than read in the wrong currency; the reason names
+   * the column after a colon, never the cell.
+   */
+  private readMappedAmount(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping, key: 'feeAmount' | 'totalAmount' | 'unitPrice', currency: string): PortfolioImportCell | undefined {
+    const column = columnMapping[key];
+    const cell = column ? row[column] : undefined;
+    if (cell === undefined) return undefined;
+    const { amount, currencyCode } = splitCurrencyPrefixedAmount(cell);
+    if (currencyCode && currencyCode !== currency.toUpperCase()) throw new Error(`Amount currency differs from the currency column: ${column}`);
+    return amount;
   }
 
   private resolveCurrencyValue(currencyCell: PortfolioImportCell | undefined, currencyHeader: string | undefined, fixedCurrency?: string) {
@@ -644,6 +689,26 @@ async function parseColumnMappingSuggestionRows(input: { bucket: string; key: st
     try { rows = csvRowsToRecords(rawRows); } catch { rows = []; }
     return { rawRows, rows };
   }
+}
+
+/**
+ * An ISO 8601 date-time with its time zone (`2024-01-02T10:11:12Z`, `…T10:11:12.345678Z`,
+ * `…T10:11:12+01:00`), as the instant it names. It needs no date format: the year leads and the
+ * `T` and the zone leave nothing to guess. Fractions past milliseconds are dropped, and a time
+ * without a zone is not read, since it could be any of 24 hours.
+ */
+function parseIsoDateTime(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?(Z|[+-]\d{2}:?\d{2})$/i.exec(value);
+  if (!match) return undefined;
+  const [, year, month, day, hours, minutes, seconds = '0', fraction = '', zone = 'Z'] = match;
+  const [y, mo, d, h, mi, s] = [year, month, day, hours, minutes, seconds].map(Number) as [number, number, number, number, number, number];
+  // A day past the end of its month (30 February) would otherwise roll over into the next.
+  if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate() || h > 23 || mi > 59 || s > 59) return undefined;
+  const [offsetHours, offsetMins] = zone.toUpperCase() === 'Z' ? [0, 0] : [Number(zone.slice(1, 3)), Number(zone.slice(-2))];
+  // Offsets in use run from -12:00 to +14:00.
+  if (offsetHours > 14 || offsetMins > 59) return undefined;
+  const offsetMinutes = (zone.startsWith('-') ? -1 : 1) * (offsetHours * 60 + offsetMins);
+  return new Date(Date.UTC(y, mo - 1, d, h, mi, s, Number(fraction.slice(0, 3).padEnd(3, '0'))) - offsetMinutes * 60_000);
 }
 
 /**
