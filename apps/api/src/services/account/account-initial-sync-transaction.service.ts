@@ -15,7 +15,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
-import type { BankReportedErrorCode } from '@service/bank-providers/errors';
+import { type BankReportedErrorCode, ConsentExpiredError } from '@service/bank-providers/errors';
 import type {
   BankConnectionRef,
   BankProvider,
@@ -56,7 +56,7 @@ import { convertMoney, roundMoney, toNumber } from '@utils/money';
 
 /** See the identical note in `account-initial-sync-account.service.ts` — `requisitionId`/
  * `requisitionKey` are provider-agnostic sync-target identity fields. */
-export interface AccountInitialSyncTransactionsResult { accountsFailed: number; accountsProcessed: number; accountsTotal: number; appuserKey: number; everyAccountRejected?: boolean; failedAccountIds: string[]; /** Accounts whose bank refused the asked period, and the first day of the shorter window fetched instead. */ historyShortened?: { accountId: string; fetchedFrom: string }[]; rateLimited?: ProviderRateLimit; /** What the aggregator reported for an account that failed. */ reportedErrorCode?: BankReportedErrorCode; requisitionId: string; requisitionKey: number; status: 'completed' | 'failed' | 'partial'; transactionsCategorized: number; transactionsCreated: number; transactionsFailed: number; transactionsFetched: number; transactionsSkipped: number; /** Accounts the bank no longer gives access to: neither synced nor failed, and never reported as errors. */ unavailableAccountIds?: string[]; }
+export interface AccountInitialSyncTransactionsResult { accountsFailed: number; accountsProcessed: number; accountsTotal: number; appuserKey: number; everyAccountRejected?: boolean; failedAccountIds: string[]; /** Accounts whose bank refused the asked period, and the first day of the shorter window fetched instead. */ historyShortened?: { accountId: string; fetchedFrom: string }[]; rateLimited?: ProviderRateLimit; /** What the aggregator reported for an account that failed. */ reportedErrorCode?: 'consent_expired' | BankReportedErrorCode; requisitionId: string; requisitionKey: number; status: 'completed' | 'failed' | 'partial'; transactionsCategorized: number; transactionsCreated: number; transactionsFailed: number; transactionsFetched: number; transactionsSkipped: number; /** Accounts the bank no longer gives access to: neither synced nor failed, and never reported as errors. */ unavailableAccountIds?: string[]; }
 
 /** One provider transaction row, re-exported under the name the sync services and tests use. */
 export type BankSyncTransaction = BankProviderTransaction;
@@ -168,7 +168,9 @@ class AccountInitialSyncTransactionService {
     const createdTransactions: Transaction[] = [];
     // See `account-initial-sync-account.service.ts`: a rate limit stops the loop, and a 400/401 on
     // every account is reported so the worker can check whether the consent ended.
-    let rateLimited: ProviderRateLimit | undefined; let rejectedCount = 0; let reportedErrorCode: BankReportedErrorCode | undefined;
+    let rateLimited: ProviderRateLimit | undefined; let rejectedCount = 0;
+    let reportedErrorCode: AccountInitialSyncTransactionsResult['reportedErrorCode'];
+    let expiredConsentCount = 0;
     const historyShortened: { accountId: string; fetchedFrom: string }[] = [];
     // The account phase could not refresh these balances, so `account.balance` is the last one the
     // bank gave. Rebuilding a chain backwards from it would shift every older row by whatever this
@@ -297,6 +299,7 @@ class AccountInitialSyncTransactionService {
         }
         failedAccountIds.push(account.accountId ?? String(account.accountKey)); transactionsFailed += 1;
         if (isProviderRejection(error)) rejectedCount += 1;
+        if (error instanceof ConsentExpiredError && error.confirmed) expiredConsentCount += 1;
         const outage = phaseOutageCodeOf(error);
         if (outage) outageByAccount.set(account.accountId ?? String(account.accountKey), outage);
         reportedErrorCode ??= providerReportedCodeOf(error);
@@ -399,6 +402,7 @@ class AccountInitialSyncTransactionService {
     // syncs nothing and must not read as fine. A gone account beside one that synced only keeps the
     // phase from being complete.
     const status = processedAccountIds.size === 0 ? 'failed' : failedAccountIds.length > 0 || unavailableAccountIds.length > 0 ? 'partial' : 'completed';
+    if (expiredConsentCount > 0 && expiredConsentCount === failedAccountIds.length) reportedErrorCode = 'consent_expired';
     reportedErrorCode ??= sharedOutageCodeOf(failedAccountIds, outageByAccount);
     // A gone account counts as a refusal here: when no account answers, the bank may have ended the
     // consent, and the worker asks Enable Banking whether it did.

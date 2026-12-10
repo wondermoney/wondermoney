@@ -55,9 +55,9 @@ export class RateLimitedError extends BankProviderError {
   }
 }
 
-/** The bank ended the consent; the user must reconnect. */
+/** A bank authorization failure. The provider sets `confirmed` when it explicitly reports expiry. */
 export class ConsentExpiredError extends BankProviderError {
-  constructor(message = 'Bank consent has ended') {
+  constructor(message = 'Bank consent has ended', readonly confirmed = false) {
     super(message, 'consent_expired', 401);
   }
 }
