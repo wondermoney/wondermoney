@@ -1,7 +1,7 @@
 import { calculateNextPaymentDate } from '@service/loan/loan-calculation.service';
 import { roundDisplay } from '@utils/money';
 
-import { addMonthsClamped, type AmortizationScheduleRow, buildAmortizationSchedule, resizedLevelPayment } from './amortization-schedule';
+import { addMonthsClamped, type AmortizationScheduleRow, buildAmortizationSchedule, remainingAmortization, resizedLevelPayment } from './amortization-schedule';
 import { LoanAmortizationMethod } from './loan-types';
 import { projectPayoff } from './payoff-projection';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
@@ -99,19 +99,13 @@ export function buildLoanProjection(input: LoanProjectionInput): LoanProjection 
 
   const today = startOfUtcDay(input.now);
   const dayOfMonth = input.firstPaymentDate.getUTCDate();
-  const nextRowIndex = schedule.rows.findIndex((row) => row.date.getTime() >= today.getTime());
-  const fromIndex = nextRowIndex === -1 ? schedule.rows.length - 1 : nextRowIndex;
-  const contractMaturityDate = schedule.rows.at(-1)?.date ?? input.firstPaymentDate;
-  const contractMonths = Math.max(schedule.rows.length - fromIndex, 0);
-  const contractInterest = roundDisplay(schedule.rows.slice(fromIndex).reduce((sum, row) => sum + row.interest, 0));
+  const lastRow = schedule.rows.at(-1);
+  const contractMaturityDate = lastRow?.date ?? input.firstPaymentDate;
+  const { contractInterest, contractMonths, nextRow } = remainingAmortization(schedule.rows, today);
 
   // The projection starts at the next instalment. A loan already past its contract
   // maturity still projects from today's balance, on the next monthly payment date.
-  const nextRow = schedule.rows[fromIndex];
-  const firstProjectedPaymentDate =
-    nextRow && nextRow.date.getTime() >= today.getTime()
-      ? nextRow.date
-      : calculateNextPaymentDate(today, dayOfMonth);
+  const firstProjectedPaymentDate = nextRow?.date ?? calculateNextPaymentDate(today, dayOfMonth);
   const paymentDate = (month: number) => addMonthsClamped(firstProjectedPaymentDate, month - 1, dayOfMonth);
   const plan = { input, rows: schedule.rows, today };
   const calendar = (firstPaymentDate: Date, extra: number) => ({
@@ -121,7 +115,7 @@ export function buildLoanProjection(input: LoanProjectionInput): LoanProjection 
     ratePeriods: input.ratePeriods,
   });
   // `monthlyPayment` only names the opening payment here; the calendar sets every month's.
-  const openingPayment = input.contractPayment ?? nextRow?.payment ?? 0;
+  const openingPayment = input.contractPayment ?? nextRow?.payment ?? lastRow?.payment ?? 0;
 
   const baseline = projectPayoff({
     annualInterestRateBps: input.annualInterestRateBps,
