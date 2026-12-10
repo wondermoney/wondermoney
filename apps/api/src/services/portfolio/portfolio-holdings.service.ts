@@ -14,6 +14,7 @@ import { addMoney, big, convertMoney, roundDisplay, roundMoney, subtractMoney, s
 
 import assetPriceService from './asset-price.service';
 import { enrichSavingsCertificateHoldings, isSavingsCertificateBatch } from './certificado-aforro-holdings.service';
+import { buyCashFlowAmount, saleCashFlowAmount } from './portfolio-cashflows.utils';
 import { resolveHoldingCurrentMetrics } from './portfolio-currency.utils';
 import {
   aggregateBatchesIntoAssets,
@@ -727,12 +728,12 @@ class PortfolioHoldingsService {
         const converted = row['appuser_unit_amount'] != null;
         const unitAmount = converted ? row['appuser_unit_amount'] : row['settlement_unit_amount'];
         const currencyCode = codeOf(converted ? row['appuser_currency_code'] : row['settlement_currency_code']);
-        flows.push({ amount: -(Math.abs(Number(row['quantity'])) * Number(unitAmount) + fee), currencyCode, date, kind: 'BUY' });
+        flows.push({ amount: buyCashFlowAmount(Number(row['quantity']), Number(unitAmount), fee), currencyCode, date, kind: 'BUY' });
       } else {
         const converted = row['appuser_settlement_amount'] != null;
-        const proceeds = Math.abs(Number((converted ? row['appuser_settlement_amount'] : row['settlement_amount']) ?? 0));
+        const proceeds = saleProceedsAmount(row);
         const currencyCode = codeOf(converted ? row['appuser_currency_code'] : row['settlement_currency_code']);
-        flows.push({ amount: proceeds - fee, currencyCode, date, kind: 'SELL' });
+        flows.push({ amount: saleCashFlowAmount(proceeds, fee), currencyCode, date, kind: 'SELL' });
       }
     }
     // A dividend in the currency of the amount it is read at, for the reader to convert or report

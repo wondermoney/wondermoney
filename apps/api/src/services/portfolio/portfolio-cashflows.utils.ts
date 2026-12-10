@@ -16,6 +16,15 @@ interface TimedCashFlow {
   time: number;
 }
 
+// Price the complete trade before converting to number so matching flows can net to zero.
+export function buyCashFlowAmount(quantity: number, unitPrice: number, fee: number): number {
+  return Number(new Big(quantity).abs().times(unitPrice).plus(fee).neg());
+}
+
+export function saleCashFlowAmount(proceeds: number, fee: number): number {
+  return Number(new Big(proceeds).abs().minus(fee));
+}
+
 /** Flows at the same time share a discount factor. Discard times with no net flow. */
 export function netCashFlows(flows: TimedCashFlow[]): TimedCashFlow[] {
   const amounts = new Map<number, Big>();
