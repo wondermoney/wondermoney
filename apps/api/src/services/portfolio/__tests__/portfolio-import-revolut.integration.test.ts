@@ -132,9 +132,10 @@ describe('importing a Revolut stocks statement', () => {
     const first = await upload('first-statement');
     const { columnMapping: known } = await portfolioCsvColumnMappingService.suggestColumnMapping({ allowModel: false, appuser, importSessionId: first, tenant }, file);
     if (!known) throw new Error('expected the known Revolut layout');
-    // The person reads trades from their totals alone, so the price column is unmapped.
+    // The person reads trades from their totals alone, so the price column is unmapped. Their
+    // mapping names no separators, as one saved before the known layout stated them.
     const corrected = { ...known.columnMapping, unitPrice: undefined };
-    await portfolioCsvColumnMappingService.confirmColumnMapping({ appuser, columnMapping: corrected, derivedValues: known.derivedValues, fixedValues: known.fixedValues, importSessionId: first, layout: known.layout, tenant, transformations: known.transformations }, {
+    await portfolioCsvColumnMappingService.confirmColumnMapping({ appuser, columnMapping: corrected, derivedValues: known.derivedValues, fixedValues: known.fixedValues, importSessionId: first, layout: known.layout, tenant, transformations: {} }, {
       ...file,
       resolveImportSessionAssets: (input) => portfolioImportAssetResolutionService.resolveImportSessionAssets(input, { search: () => Promise.resolve([]) }),
     });
@@ -145,5 +146,41 @@ describe('importing a Revolut stocks statement', () => {
     expect(suggested.mappingSource).toBe('saved_spec');
     expect(suggested.columnMapping?.columnMapping.unitPrice).toBeUndefined();
     expect(suggested.columnMapping?.columnMapping.totalAmount).toBe('Total Amount');
+    // The known layout's separators fill in what the saved mapping leaves unset.
+    expect(suggested.columnMapping?.transformations).toMatchObject({ decimalSeparator: '.', thousandsSeparator: ',' });
+  });
+
+  it('keeps offering the known layout to a household that accepted it unchanged, so later fixes to it reach them', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const appuser = await em.findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }, { filters: false, populate: ['currencyKey'] });
+    const portfolio = em.create(Portfolio, { currencyKey: household.currency, name: 'Shares', portfolioOwnerAppuserKey: appuser, tenantKey: household.tenant }, { partial: true });
+    const broker = await em.findOneOrFail(FinancialBroker, { name: 'revolut' });
+    await em.flush();
+    const tenant = { tenantKey: household.tenant.tenantKey };
+    const file = { getObjectSize: () => Promise.resolve(STATEMENT.length), getObjectText: () => Promise.resolve(STATEMENT) };
+    const upload = async (correlationId: string) => {
+      const session = await portfolioImportSessionService.createSession({ appuser, brokerId: broker.financialBrokerKey, correlationId, portfolioId: portfolio.portfolioKey, s3Bucket: 'bucket', s3Key: 'key', tenant });
+      session.status = PortfolioImportSessionStatus.PARSING;
+      await DI.em.flush();
+      await new PortfolioCsvParsePreviewService().parseImportSession({ importSessionId: session.portfolioImportSessionKey }, { ...file, parseCsvRows });
+      return session.portfolioImportSessionKey;
+    };
+
+    const first = await upload('first-statement');
+    const { columnMapping: known } = await portfolioCsvColumnMappingService.suggestColumnMapping({ allowModel: false, appuser, importSessionId: first, tenant }, file);
+    if (!known) throw new Error('expected the known Revolut layout');
+    // The same columns, saved with the settings an earlier version of the layout had.
+    await portfolioCsvColumnMappingService.confirmColumnMapping({ appuser, columnMapping: known.columnMapping, derivedValues: known.derivedValues, fixedValues: known.fixedValues, importSessionId: first, layout: known.layout, tenant, transformations: { dateFormat: 'dd/MM/yyyy' } }, {
+      ...file,
+      resolveImportSessionAssets: (input) => portfolioImportAssetResolutionService.resolveImportSessionAssets(input, { search: () => Promise.resolve([]) }),
+    });
+
+    const second = await upload('second-statement');
+    const suggested = await portfolioCsvColumnMappingService.suggestColumnMapping({ allowModel: false, appuser, importSessionId: second, tenant }, file);
+
+    expect(suggested.mappingSource).toBe('local_heuristic');
+    expect(suggested.columnMapping?.detectedBroker).toBe('Revolut');
+    expect(suggested.columnMapping?.transformations).toEqual({ decimalSeparator: '.', thousandsSeparator: ',' });
   });
 });

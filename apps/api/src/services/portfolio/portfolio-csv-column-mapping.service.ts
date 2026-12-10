@@ -3,7 +3,6 @@ import * as Sentry from '@sentry/node';
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
-import { PortfolioImportParserSpecScope } from '@entity/PortfolioImportParserSpec';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
@@ -196,15 +195,15 @@ class PortfolioCsvColumnMappingService {
     if (isPositionsSession(session)) return this.suggestPositionsColumnMapping(session, rawRows, headers);
     for (const candidate of buildCandidateLayouts(rawRows, headers)) {
       const knownLayout = knownBrokerLayoutSuggestion(candidate.headers, candidate.layout);
-      const activeSpec = await portfolioImportParserSpecService.findActiveSpecForShape({ appuser: input.appuser, broker: session.financialBrokerKey, headers: candidate.headers, layout: candidate.layout, tenant: input.tenant });
-      // The household's own mapping, saved from an import that had no invalid rows, comes first: it
-      // keeps the corrections they made. A known broker export comes before a mapping other
-      // households share.
-      const specToOffer = knownLayout && activeSpec?.scope === PortfolioImportParserSpecScope.GLOBAL ? undefined : activeSpec;
-      const specSuggestion = await this.buildValidatedSpecSuggestion({ activeSpec: specToOffer, headers: candidate.headers });
-      if (specSuggestion) {
-        const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(specSuggestion.suggestion, candidate.headers);
-        session.columnMappingJson = { parserSpecContentHash: specToOffer?.contentHash, parserSpecKey: specSuggestion.parserSpecKey, source: 'spec', suggestion: normalizedSuggestion, version: 1 };
+      // For a known broker export only the household's own mapping can come first, and only when it
+      // differs from the known one: a mapping saved by accepting the known layout as it was would
+      // otherwise freeze it, keeping later fixes to the layout from the household.
+      const activeSpec = await portfolioImportParserSpecService.findActiveSpecForShape({ appuser: input.appuser, broker: session.financialBrokerKey, headers: candidate.headers, layout: candidate.layout, ownOnly: Boolean(knownLayout), tenant: input.tenant });
+      const specSuggestion = await this.buildValidatedSpecSuggestion({ activeSpec, headers: candidate.headers });
+      const offeredSpec = specSuggestion && knownLayout ? correctionOfKnownLayout(specSuggestion.suggestion, knownLayout) : specSuggestion?.suggestion;
+      if (specSuggestion && offeredSpec) {
+        const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(offeredSpec, candidate.headers);
+        session.columnMappingJson = { parserSpecContentHash: activeSpec?.contentHash, parserSpecKey: specSuggestion.parserSpecKey, source: 'spec', suggestion: normalizedSuggestion, version: 1 };
         await DI.em.persist(session).flush();
         return { columnMapping: normalizedSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'saved_spec', status: session.status };
       }
@@ -598,6 +597,11 @@ class PortfolioCsvColumnMappingService {
   private trimCell(value: PortfolioImportCell | undefined) { const trimmed = value?.toString().trim(); return trimmed ? trimmed : undefined; }
 }
 
+/**
+ * A household's saved mapping of a known broker export, as it should be offered: undefined when it
+ * maps the same columns and values as the known layout (nothing was corrected), otherwise the
+ * saved mapping with the layout's number separators wherever it leaves them unset.
+ */
 function buildCandidateLayouts(rawRows: string[][], headers: string[]) {
   const candidates: { headers: string[]; layout: PortfolioCsvLayout }[] = [{ headers, layout: { dataStartRowIndex: 1, headerRowIndex: 0 } }];
   const seen = new Set<string>([candidateKey(headers, 0, 1)]);
@@ -641,6 +645,14 @@ function buildLocalHeuristicSuggestion(headers: string[]): PortfolioColumnMappin
 }
 
 function candidateKey(headers: string[], headerRowIndex: number, dataStartRowIndex: number) { return `${headerRowIndex}:${dataStartRowIndex}:${headers.join('\u001f')}`; }
+
+function correctionOfKnownLayout(saved: PortfolioColumnMappingSuggestion, known: PortfolioColumnMappingSuggestion): PortfolioColumnMappingSuggestion | undefined {
+  const defined = (value: object | undefined) => JSON.stringify(Object.entries(value ?? {}).filter(([, entry]) => entry !== undefined).sort(([a], [b]) => a.localeCompare(b)));
+  const same = defined(saved.columnMapping) === defined(known.columnMapping) && defined(saved.fixedValues) === defined(known.fixedValues) && defined(saved.derivedValues) === defined(known.derivedValues);
+  if (same) return undefined;
+  const { decimalSeparator, thousandsSeparator } = known.transformations;
+  return { ...saved, transformations: { decimalSeparator, thousandsSeparator, ...saved.transformations } };
+}
 
 function csvRowsToRecords<Cell extends PortfolioImportCell>(rows: Cell[][]): Record<string, '' | Cell>[] {
   const header = rows[0] ?? [];

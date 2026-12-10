@@ -132,11 +132,12 @@ describe('portfolio csv column mapping service', () => {
       return { result, spendModelCall };
     };
 
-    it('is recognised by its header and mapped completely, ahead of a saved spec and without the model', async () => {
-      mocked.findActiveSpecForShape.mockResolvedValue({ portfolioImportParserSpecKey: 77, specJson: {} });
-      mocked.resolveSpecColumnMapping.mockReturnValue({ ...revolutMapping, unitPrice: undefined });
+    it('is recognised by its header and mapped completely, without the model or a mapping other households share', async () => {
+      mocked.findActiveSpecForShape.mockResolvedValue(undefined);
 
       const { result, spendModelCall } = await suggestFor(revolutRow);
+
+      expect(mocked.findActiveSpecForShape).toHaveBeenCalledWith(expect.objectContaining({ ownOnly: true }));
 
       expect(result).toMatchObject({ columnMapping: { columnMapping: revolutMapping, detectedBroker: 'Revolut' }, mappingSource: 'local_heuristic' });
       expect(result.columnMapping?.columnMapping).toEqual(revolutMapping);

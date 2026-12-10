@@ -171,6 +171,20 @@ describe('shared broker parser specs', () => {
     await expect(DI.em.fork().findOneOrFail(PortfolioImportParserSpec, { portfolioImportParserSpecKey: global.portfolioImportParserSpecKey })).resolves.toMatchObject({ specJson: { transformations: SWAPPED }, status: PortfolioImportParserSpecStatus.ACTIVE });
   });
 
+  it('suggests a known broker export as it is known, not as other households share it, and leaves their spec unmatched', async () => {
+    const revolutHeaders = ['Date', 'Ticker', 'Type', 'Quantity', 'Price per share', 'Total Amount', 'Currency', 'FX Rate'];
+    const revolutCsv = [revolutHeaders.join(','), '2026-02-10T10:00:00Z,WRLD,BUY - MARKET,2,EUR 100,EUR 200,EUR,1'].join('\n');
+    const { global } = await storeGlobalSpec({ headers: revolutHeaders, mapping: { currency: 'Currency', quantity: 'Quantity', ticker: 'Ticker', totalAmount: 'Total Amount', transactionDate: 'Date', transactionType: 'Type' }, transformations: {} });
+    const other = await seedImporter();
+    const importSessionId = await startSession(other, revolutCsv);
+
+    const { columnMapping: suggestion, mappingSource } = await suggest(other, importSessionId, revolutCsv);
+
+    expect(mappingSource).toBe('local_heuristic');
+    expect(suggestion).toMatchObject({ columnMapping: { unitPrice: 'Price per share' }, detectedBroker: 'Revolut' });
+    await expect(DI.em.fork().findOneOrFail(PortfolioImportParserSpec, { portfolioImportParserSpecKey: global.portfolioImportParserSpecKey })).resolves.toMatchObject({ failureCount: 0, lastMatchedAt: null });
+  });
+
   it('still suggests a household\'s own spec with every rule it confirmed', async () => {
     await storeGlobalSpec({ transformations: {} });
     const own = await seedImporter();
