@@ -303,7 +303,10 @@ class PortfolioCsvColumnMappingService {
   }
 
   private nonTradeSkipReason(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping) {
-    return columnMapping.transactionType ? nonTradeRowSkipReason(row[columnMapping.transactionType]?.toString()) : undefined;
+    if (!columnMapping.transactionType) return undefined;
+    const quantity = columnMapping.quantity ? row[columnMapping.quantity] : undefined;
+    const movesShares = quantity !== undefined && quantity.toString().trim() !== '';
+    return nonTradeRowSkipReason(row[columnMapping.transactionType]?.toString(), { movesShares });
   }
 
   private normalizeConfirmedRow(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, derivedValues: PortfolioImportDerivedValues = {}) {
@@ -325,7 +328,8 @@ class PortfolioCsvColumnMappingService {
     const paymentOnly = !hasQuantity && totalAmount !== undefined && this.isDividendLabel(transactionTypeRaw);
     if (!hasQuantity && !paymentOnly) throw new Error('Missing required quantity');
     const quantity = hasQuantity ? parseMappedNumber(quantityRaw, transformations) : 1;
-    const unitPrice = this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'unitPrice', currency), transformations);
+    // One payment of its total: a per-share figure beside it would record the dividend at that figure.
+    const unitPrice = paymentOnly ? Math.abs(totalAmount) : this.parseOptionalMappedNumber(this.readMappedAmount(row, columnMapping, 'unitPrice', currency), transformations);
     if (unitPrice !== undefined) normalized['unitPrice'] = unitPrice;
     else if (totalAmount !== undefined) {
       if (!Number.isFinite(quantity) || quantity === 0) throw new Error('Invalid derived unitPrice');
@@ -628,12 +632,6 @@ function buildLocalHeuristicSuggestion(headers: string[]): PortfolioColumnMappin
   }
 }
 
-/**
- * An ISO 8601 date-time with its time zone (`2024-01-02T10:11:12Z`, `…T10:11:12.345678Z`,
- * `…T10:11:12+01:00`), as the instant it names. It needs no date format: the year leads and the
- * `T` and the zone leave nothing to guess. Fractions past milliseconds are dropped, and a time
- * without a zone is not read, since it could be any of 24 hours.
- */
 function candidateKey(headers: string[], headerRowIndex: number, dataStartRowIndex: number) { return `${headerRowIndex}:${dataStartRowIndex}:${headers.join('\u001f')}`; }
 
 function csvRowsToRecords<Cell extends PortfolioImportCell>(rows: Cell[][]): Record<string, '' | Cell>[] {
@@ -693,6 +691,12 @@ async function parseColumnMappingSuggestionRows(input: { bucket: string; key: st
   }
 }
 
+/**
+ * An ISO 8601 date-time with its time zone (`2024-01-02T10:11:12Z`, `…T10:11:12.345678Z`,
+ * `…T10:11:12+01:00`), as the instant it names. It needs no date format: the year leads and the
+ * `T` and the zone leave nothing to guess. Fractions past milliseconds are dropped, and a time
+ * without a zone is not read, since it could be any of 24 hours.
+ */
 function parseIsoDateTime(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:[.,](\d+))?)?(Z|[+-]\d{2}:?\d{2})$/i.exec(value);
   if (!match) return undefined;
@@ -700,7 +704,10 @@ function parseIsoDateTime(value: string) {
   const [y, mo, d, h, mi, s] = [year, month, day, hours, minutes, seconds].map(Number) as [number, number, number, number, number, number];
   // A day past the end of its month (30 February) would otherwise roll over into the next.
   if (mo < 1 || mo > 12 || d < 1 || d > new Date(Date.UTC(y, mo, 0)).getUTCDate() || h > 23 || mi > 59 || s > 59) return undefined;
-  const offsetMinutes = zone.toUpperCase() === 'Z' ? 0 : (zone.startsWith('-') ? -1 : 1) * (Number(zone.slice(1, 3)) * 60 + Number(zone.slice(-2)));
+  const [offsetHours, offsetMins] = zone.toUpperCase() === 'Z' ? [0, 0] : [Number(zone.slice(1, 3)), Number(zone.slice(-2))];
+  // Offsets in use run from -12:00 to +14:00.
+  if (offsetHours > 14 || offsetMins > 59) return undefined;
+  const offsetMinutes = (zone.startsWith('-') ? -1 : 1) * (offsetHours * 60 + offsetMins);
   return new Date(Date.UTC(y, mo - 1, d, h, mi, s, Number(fraction.slice(0, 3).padEnd(3, '0'))) - offsetMinutes * 60_000);
 }
 

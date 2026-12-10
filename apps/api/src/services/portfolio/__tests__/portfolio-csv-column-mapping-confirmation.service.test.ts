@@ -182,6 +182,24 @@ describe('portfolio csv column mapping confirmation service', () => {
       expect(persisted[0]?.normalizedJson).toMatchObject({ quantity: 1, transactionType: 'DIVIDEND', unitPrice: 1.5 });
     });
 
+    it('records a dividend without a share count at its total, even when the price column holds a per-share figure', async () => {
+      const { persisted } = await confirmStatement([statementRow({ 'Price per share': 'EUR 0.3', Quantity: '', 'Total Amount': 'EUR 1.5', Type: 'DIVIDEND' })]);
+
+      expect(persisted[0]?.normalizedJson).toMatchObject({ quantity: 1, transactionType: 'DIVIDEND', unitPrice: 1.5 });
+    });
+
+    it('rejects a time zone offset no place on Earth uses', async () => {
+      const { persisted } = await confirmStatement([statementRow({ Date: '2024-01-02T10:11:12+25:00' }), statementRow({ Date: '2024-01-02T10:11:12+01:75' })]);
+
+      expect(persisted.map((row) => row.failureReason)).toEqual(['Invalid transactionDate', 'Invalid transactionDate']);
+    });
+
+    it('does not leave out a transfer that moves shares', async () => {
+      const { persisted } = await confirmStatement([statementRow({ 'Price per share': '', Quantity: '3', 'Total Amount': '', Type: 'TRANSFER IN' })]);
+
+      expect(persisted[0]?.status).not.toBe('skipped');
+    });
+
     it('still needs a share count for a buy or a sale', async () => {
       const { persisted } = await confirmStatement([statementRow({ 'Price per share': '', Quantity: '' })]);
 
