@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/node';
+import { format } from 'date-fns';
 
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
@@ -610,7 +611,12 @@ function isPlainDefaultLayout(layout: PortfolioCsvLayout) {
 }
 
 function normalizeSpreadsheetRows(rows: unknown[][]): PortfolioImportCell[][] {
-  return rows.map((row) => row.map((cell) => typeof cell === 'number' && Number.isFinite(cell) ? cell : String(cell ?? '')));
+  return rows.map((row) => row.map((cell) => {
+    // The spreadsheet reader puts the workbook's calendar day in the local date fields.
+    if (cell instanceof Date && Number.isFinite(cell.getTime())) return format(cell, 'yyyy-MM-dd');
+    if (typeof cell === 'number' && Number.isFinite(cell)) return cell;
+    return String(cell ?? '');
+  }));
 }
 
 async function parseColumnMappingRows(input: { bucket: string; key: string; layout: PortfolioCsvLayout }, deps: ConfirmPortfolioColumnMappingDeps): Promise<{ rawRows?: PortfolioImportCell[][]; rows: PortfolioImportRecord[] }> {

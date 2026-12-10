@@ -85,6 +85,45 @@ describe('portfolio csv column mapping confirmation service', () => {
     expect(savedRow?.normalizedJson).toMatchObject({ quantity: 1.234, totalAmount: -12.34, unitPrice: 10 });
   });
 
+  it('keeps the calendar day of a native spreadsheet date through column mapping', async () => {
+    const upload = handWrittenXlsx({
+      cells: {},
+      sheetData: `<row r="1">
+        <c r="A1" t="inlineStr"><is><t>Date</t></is></c>
+        <c r="B1" t="inlineStr"><is><t>Asset</t></is></c>
+        <c r="C1" t="inlineStr"><is><t>Qty</t></is></c>
+        <c r="D1" t="inlineStr"><is><t>Total</t></is></c>
+      </row><row r="2">
+        <c r="A2" t="d"><v>2026-01-02T00:00:00</v></c>
+        <c r="B2" t="inlineStr"><is><t>ACME</t></is></c>
+        <c r="C2"><v>2</v></c>
+        <c r="D2"><v>-20</v></c>
+      </row>`,
+    });
+    const boundary = await vi.importActual<typeof import('@service/account/csv-upload-boundary.service')>('@service/account/csv-upload-boundary.service');
+    mocked.getLimitedCsvObjectText.mockImplementationOnce(boundary.getLimitedCsvObjectText);
+    mocked.parseCsvRows.mockImplementationOnce(boundary.parseCsvRows);
+    mocked.getOwnedSession.mockResolvedValue(session());
+    mocked.find.mockResolvedValue([]);
+    mocked.findOne.mockResolvedValue(null);
+    const { default: service } = await import('../portfolio-csv-column-mapping.service');
+
+    const result = await service.confirmColumnMapping({
+      ...input,
+      columnMapping: { assetName: 'Asset', quantity: 'Qty', totalAmount: 'Total', transactionDate: 'Date' },
+      fixedValues: { currency: 'EUR' },
+    }, {
+      getObjectBuffer: () => Promise.resolve(upload),
+      getObjectSize: () => Promise.resolve(upload.length),
+      getObjectText: () => Promise.resolve(upload.toString('utf8')),
+    });
+
+    expect(result).toMatchObject({ invalidRows: 0, readyRows: 1 });
+    expect(mocked.persist).toHaveBeenCalledWith(expect.arrayContaining([
+      expect.objectContaining({ normalizedJson: expect.objectContaining({ date: '2026-01-02T00:00:00.000Z' }) }),
+    ]));
+  });
+
   it('keeps broker dividends as income even when sign-based trade derivation is enabled', async () => {
     mocked.getOwnedSession.mockResolvedValue(session());
     mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
