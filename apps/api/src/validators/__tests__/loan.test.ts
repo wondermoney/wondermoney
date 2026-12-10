@@ -4,7 +4,6 @@ vi.mock('../../app.js', () => ({ DI: { em: {} } }));
 
 import { assertAllocationWithinTransactionAmount, assertPrincipalWithinOutstanding, buildLoanUpdatePatch, validateMergedLoanUpdate } from '@controller/loan';
 import type { Loan } from '@entity/Loan';
-import type { Transaction } from '@entity/Transaction';
 
 import { createLoanSchema, linkLoanRepaymentSchema, updateLoanSchema } from '../loan';
 
@@ -245,7 +244,7 @@ describe('loan validators', () => {
 
   it('rejects allocations over transaction amount', () => {
     expect(() =>
-      { assertAllocationWithinTransactionAmount(101, { originalAmount: undefined, settlementAmount: -100 } as unknown as Transaction); },
+      { assertAllocationWithinTransactionAmount(101, { originalAmount: undefined, settlementAmount: -100 }); },
     ).toThrow();
   });
 
