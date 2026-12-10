@@ -49,42 +49,29 @@ describe('portfolio aggregation scenarios', () => {
   it('aggregates multi-currency portfolio values into user currency', () => {
     const holdings = [
       {
+        assetType: 'Stock',
         averageBuyPrice: resolveHoldingUnitAmount({
           unit_appuser_amount: 120,
           unit_settlement_amount: 112.8,
         }),
-        metrics: resolveHoldingCurrentMetrics({
-          assetType: 'Stock',
-          averageBuyPrice: 120,
-          conversionRate: 0.94,
-          quantity: 2,
-          rawCurrentPrice: 130,
-        }),
+        conversionRate: 0.94,
+        quantity: 2,
+        rawCurrentPrice: 130,
       },
       {
+        assetType: 'Cash',
         averageBuyPrice: resolveHoldingUnitAmount({
           unit_appuser_amount: 1.06,
           unit_settlement_amount: 1,
         }),
-        metrics: resolveHoldingCurrentMetrics({
-          assetType: 'Cash',
-          averageBuyPrice: 1.06,
-          conversionRate: 1.06,
-          quantity: 100,
-          rawCurrentPrice: null,
-        }),
+        conversionRate: 1.06,
+        quantity: 100,
+        rawCurrentPrice: null,
       },
     ];
 
-    const totalValue = holdings.reduce((sum, holding) => sum + (holding.metrics.currentValue ?? 0), 0);
-    const costBasis = holdings.reduce((sum, holding) => {
-      const quantity =
-        holding.metrics.currentPrice == null || holding.metrics.currentValue == null
-          ? 0
-          : holding.metrics.currentValue / holding.metrics.currentPrice;
-
-      return sum + holding.averageBuyPrice * quantity;
-    }, 0);
+    const totalValue = holdings.reduce((sum, holding) => sum + (resolveHoldingCurrentMetrics(holding).currentValue ?? 0), 0);
+    const costBasis = holdings.reduce((sum, holding) => sum + holding.averageBuyPrice * holding.quantity, 0);
 
     expect(totalValue).toBe(350.4);
     expect(costBasis).toBe(346);
