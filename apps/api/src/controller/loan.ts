@@ -28,6 +28,7 @@ import {
   calculateOutstandingPrincipalWithAdjustments,
   calculateRemainingTermMonths,
   estimateRepaymentAllocation,
+  exceedsRepaymentLimit,
   validateRepaymentAllocation,
 } from '@service/loan/loan-calculation.service';
 import { buildLoanProjection } from '@service/loan/loan-projection.service';
@@ -58,8 +59,6 @@ import {
 } from '@validators/loan';
 import { zParse } from '@validators/parser';
 
-const TRANSACTION_OUTFLOW_TOLERANCE = 0.01;
-
 interface LoanPatchInput {
   amortizationMethod?: LoanAmortizationMethod;
   annualInterestRateBps?: number;
@@ -81,15 +80,15 @@ interface LoanPatchInput {
   type?: string;
 }
 
-export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Transaction) {
+export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'originalAmount' | 'settlementAmount'>) {
   const transactionAmount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
-  if (totalPaymentAmount > transactionAmount + TRANSACTION_OUTFLOW_TOLERANCE) {
+  if (exceedsRepaymentLimit(totalPaymentAmount, transactionAmount)) {
     throw new BadRequestError('totalPaymentAmount exceeds transaction amount');
   }
 }
 
 export function assertPrincipalWithinOutstanding(principalAmount: number, outstandingPrincipal: number) {
-  if (principalAmount > outstandingPrincipal + TRANSACTION_OUTFLOW_TOLERANCE) {
+  if (exceedsRepaymentLimit(principalAmount, outstandingPrincipal)) {
     throw new BadRequestError('principalAmount exceeds outstanding principal');
   }
 }
@@ -451,9 +450,11 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   return res.json({
     candidates: candidates.map((transaction) => {
       const amount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
+      const currencyCode = transaction.accountKey?.currencyKey.code ?? null;
+      const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount : undefined;
       const merchantName = (transaction.transactionMerchantKey as undefined | { name?: string })?.name;
       const score = scoreLoanRepaymentCandidate({
-        amount,
+        amount: expectedAmount ?? amount,
         candidateAmount: amount,
         loanMerchantName: loan.providerName,
         merchantName,
@@ -471,7 +472,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         transaction: {
           ...summarizeTransaction(transaction),
           accountName: accountNameOrNull(transaction.accountKey?.accountName),
-          currencyCode: transaction.accountKey?.currencyKey.code ?? null,
+          currencyCode,
         },
       };
     }),

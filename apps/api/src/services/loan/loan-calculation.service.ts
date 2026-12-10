@@ -181,6 +181,11 @@ export function estimateRepaymentAllocation(input: {
   };
 }
 
+/** Both the transaction amount and outstanding principal allow a one-cent difference. */
+export function exceedsRepaymentLimit(amount: number, limit: number): boolean {
+  return big(amount).gt(big(limit).plus('0.01'));
+}
+
 export function validateRepaymentAllocation(input: {
   feeAmount: number;
   interestAmount: number;
