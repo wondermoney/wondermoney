@@ -99,6 +99,26 @@ describe('portfolio csv column mapping confirmation service', () => {
     expect(mocked.persist).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ normalizedJson: expect.objectContaining({ quantity: 10, transactionType: 'DIVIDEND', unitPrice: 0.25 }) })]));
   });
 
+  it('reads a side followed by an order type, as Revolut exports trades, and leaves cash rows unread', async () => {
+    mocked.getOwnedSession.mockResolvedValue(session());
+    mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
+    const row = (Action: string, ExtId: string) => ({ Action, Asset: 'ACME', Currency: 'EUR', Date: '2026-01-01', ExtId, Qty: '2', Total: '20' });
+    mocked.parseCsvRows.mockReturnValue([row('BUY - MARKET', 'r1'), row('Sell - Limit', 'r2'), row('BUY - STOP', 'r3'), row('CASH TOP-UP', 'r4')]);
+    mocked.find.mockResolvedValue([]);
+    mocked.findOne.mockResolvedValue(null);
+    const { default: service } = await import('../portfolio-csv-column-mapping.service');
+
+    const result = await service.confirmColumnMapping({ ...input, columnMapping: { ...input.columnMapping, transactionType: 'Action' } });
+
+    expect(result).toMatchObject({ invalidRows: 1, readyRows: 3 });
+    const persisted = mocked.persist.mock.calls.flat(2) as { normalizedJson?: { transactionType?: string }; rawJson?: { Action?: string }; status?: string }[];
+    const typeOf = (action: string) => persisted.find((entry) => entry.rawJson?.Action === action);
+    expect(typeOf('BUY - MARKET')?.normalizedJson?.transactionType).toBe('BUY');
+    expect(typeOf('Sell - Limit')?.normalizedJson?.transactionType).toBe('SELL');
+    expect(typeOf('BUY - STOP')?.normalizedJson?.transactionType).toBe('BUY');
+    expect(typeOf('CASH TOP-UP')?.status).toBe('invalid');
+  });
+
   function withResolver(status = 'partial') {
     return vi.fn().mockResolvedValue({ ambiguousGroups: 0, matchedGroups: 0, providerErrorGroups: 0, status, totalGroups: 1, unmatchedGroups: 0 });
   }
@@ -583,6 +603,29 @@ describe('portfolio csv column mapping confirmation service', () => {
     const { default: service } = await import('../portfolio-csv-column-mapping.service');
     await expect(service.confirmColumnMapping({ ...input, columnMapping: { ...input.columnMapping, externalTransactionId: undefined } })).resolves.toMatchObject({ invalidRows: 1, status: 'partial' });
     expect(mocked.persist).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ failureReason: expect.any(String), status: 'invalid' })]));
+  });
+
+  it('reports why rows were invalid as readable text, without the cell values', async () => {
+    mocked.getOwnedSession.mockResolvedValue(session());
+    mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
+    mocked.parseCsvRows.mockReturnValue([
+      { Asset: 'ACME', Currency: 'EUR', Date: '2025-01-01', Qty: '4711abc', Total: '20' },
+      { Asset: 'ACME', Currency: 'EUR', Date: '2025-01-01', Qty: '9055xyz', Total: '20' },
+      { Asset: 'ACME', Currency: 'EUR', Date: '', Qty: '2', Total: '20' },
+    ]);
+    mocked.find.mockResolvedValue([]);
+    mocked.findOne.mockResolvedValue(null);
+
+    const { default: service } = await import('../portfolio-csv-column-mapping.service');
+    await service.confirmColumnMapping({ ...input, columnMapping: { ...input.columnMapping, externalTransactionId: undefined } });
+
+    const report = mocked.sentryCaptureMessage.mock.calls[0]?.[1] as { extra: Record<string, unknown> };
+    const reasons = report.extra['invalidRowReasons'] as string[];
+    // Sentry cuts nested objects off at depth 3, so each reason is one string.
+    expect(reasons.every((reason) => typeof reason === 'string')).toBe(true);
+    expect(reasons.join('\n')).toMatch(/invalid mapped number/i);
+    expect(reasons.join('\n')).toMatch(/transactionDate/);
+    expect(JSON.stringify(report.extra)).not.toMatch(/4711|9055/);
   });
 
   it('records applied spec failure for unchanged confirmed mapping with invalid rows', async () => {
