@@ -1,0 +1,40 @@
+---
+title: WonderMoney 1.28.0
+description: Los extractos de acciones de Revolut se importan sin editarlos a mano, y las cifras de las carteras y los pagos de préstamos se calculan con exactitud.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.28.0)
+
+## Actualizar
+
+Nada que hacer. No hay migraciones ni ajustes nuevos o modificados.
+
+## Nuevo
+
+- Un extracto de acciones de Revolut se importa en una cartera sin editarlo a mano: WonderMoney lo reconoce por sus columnas y lee etiquetas como "BUY - MARKET" como compras y ventas.
+
+## Mejorado
+
+- La importación de la cartera lista las filas que deja fuera por no ser operaciones, por tipo: efectivo, comisiones, impuestos, desdoblamientos y transferencias. Las filas de efectivo de Trading 212 quedan fuera, y se recuerda el mapeo de columnas de Revolut que tu hogar corrigió.
+- Las filas que una importación de cartera rechaza como no válidas ahora dicen por qué.
+
+## Corregido
+
+- Las rentabilidades de la cartera no se ven afectadas por depósitos y retiradas, los flujos de compras y ventas y la rentabilidad anual son exactos, y las posiciones se valoran antes de redondear el precio unitario.
+- El subtotal de activos del informe de patrimonio ya no varía un céntimo.
+- Las proyecciones de préstamos dan el mes exacto de amortización, cuentan solo las cuotas pendientes y recalculan el saldo desde el extracto inicial.
+- Vincular una transacción a un pago de préstamo sugiere las transacciones correctas y divide capital e intereses a partir del saldo en la fecha del pago.
+- Una sincronización bancaria cuya conexión se eliminó termina sin errores.
+
+## Privacidad
+
+- En el servicio alojado, los eventos de servicio también cuentan la creación de una cartera, las transacciones de cartera añadidas a mano y las claves de Enable Banking pegadas a mano, sin importes ni contenido. Consulta [Datos y privacidad](/es/docs/settings-security-privacy/data-privacy).
+
+## Móvil
+
+- Corregido un fallo en Android al arrancar mientras la app restaura tu sesión.
+- La importación de la cartera muestra las filas que quedan fuera, por tipo.
+
+## Agradecimientos
+
+- @nip10

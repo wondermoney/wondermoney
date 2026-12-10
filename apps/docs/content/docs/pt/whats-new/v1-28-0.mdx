@@ -1,0 +1,40 @@
+---
+title: WonderMoney 1.28.0
+description: Os extratos de ações da Revolut importam sem edições à mão, e os valores das carteiras e os pagamentos de empréstimos são calculados com exatidão.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.28.0)
+
+## Atualizar
+
+Nada a fazer. Sem migrações nem definições novas ou alteradas.
+
+## Novo
+
+- Um extrato de ações da Revolut importa para uma carteira sem edições à mão: o WonderMoney reconhece-o pelas colunas e lê etiquetas como "BUY - MARKET" como compras e vendas.
+
+## Melhorado
+
+- A importação da carteira lista as linhas que deixa de fora por não serem negociações, por tipo: dinheiro, comissões, impostos, desdobramentos e transferências. As linhas de dinheiro da Trading 212 ficam de fora, e o mapeamento de colunas da Revolut que o teu agregado corrigiu é lembrado.
+- As linhas que uma importação de carteira rejeita como inválidas dizem agora porquê.
+
+## Corrigido
+
+- As rentabilidades da carteira não são afetadas por depósitos e levantamentos, os fluxos de compras e vendas e a rentabilidade anual são exatos, e as posições são avaliadas antes de arredondar o preço unitário.
+- O subtotal de ativos do relatório de património deixa de variar um cêntimo.
+- As projeções de empréstimos dão o mês exato de liquidação, contam só as prestações que faltam e recalculam o saldo a partir do extrato inicial.
+- Associar uma transação a um pagamento de empréstimo sugere as transações certas e divide capital e juros a partir do saldo na data do pagamento.
+- Uma sincronização bancária cuja ligação foi removida termina sem erros.
+
+## Privacidade
+
+- No serviço alojado, os eventos de serviço contam também a criação de uma carteira, as transações de carteira adicionadas à mão e as chaves do Enable Banking coladas à mão, sem valores nem conteúdo. Vê [Dados e privacidade](/pt/docs/settings-security-privacy/data-privacy).
+
+## Mobile
+
+- Corrigido um erro no Android ao arrancar, enquanto a app restaura a tua sessão.
+- A importação da carteira mostra as linhas deixadas de fora, por tipo.
+
+## Agradecimentos
+
+- @nip10
