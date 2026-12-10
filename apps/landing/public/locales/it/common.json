@@ -519,6 +519,16 @@
       "carryToGoal": "Porta in un obiettivo",
       "privacyNote": "Le tue cifre vengono inviate in modo privato quando continui e non compaiono mai negli URL né nelle analisi."
     },
+    "feedback": {
+      "question": "Questo strumento ha risposto alla tua domanda?",
+      "up": "Sì, ha risposto alla mia domanda",
+      "down": "No, non ha risposto alla mia domanda",
+      "thanks": "Grazie per il tuo feedback.",
+      "commentLabel": "Cosa mancava? (facoltativo)",
+      "commentHint": "Evita di inserire dati personali o finanziari.",
+      "send": "Invia il commento",
+      "commentThanks": "Grazie per il tuo commento."
+    },
     "resultSignup": {
       "default": "Segui tutto in WonderMoney",
       "budget": "Pianificalo in un budget WonderMoney",

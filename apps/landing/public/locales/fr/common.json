@@ -519,6 +519,16 @@
       "carryToGoal": "Transférer vers un objectif",
       "privacyNote": "Vos chiffres sont transmis de manière privée lorsque vous continuez et n’apparaissent jamais dans les URL ni dans les statistiques."
     },
+    "feedback": {
+      "question": "Cet outil a-t-il répondu à votre question ?",
+      "up": "Oui, il a répondu à ma question",
+      "down": "Non, il n’a pas répondu à ma question",
+      "thanks": "Merci pour votre avis.",
+      "commentLabel": "Qu’est-ce qui vous a manqué ? (facultatif)",
+      "commentHint": "Évitez d’inclure des informations personnelles ou financières.",
+      "send": "Envoyer le commentaire",
+      "commentThanks": "Merci pour votre commentaire."
+    },
     "resultSignup": {
       "default": "Suivez-le dans WonderMoney",
       "budget": "Planifiez-le dans un budget WonderMoney",

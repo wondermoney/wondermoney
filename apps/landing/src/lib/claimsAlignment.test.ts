@@ -15,6 +15,7 @@ describe("public claims alignment", () => {
     expect(classifyMatch("src/lib/resources/curatedLists/page.ts")).toBe("claim");
     expect(classifyMatch("src/locales/en/common.json", "Disconnect your bank immediately.")).toBe("not-claim");
     expect(classifyMatch("src/lib/envelope.ts", 'import { createHmac } from "node:crypto";')).toBe("technical");
+    expect(classifyMatch("src/components/ToolFeedback.tsx", "const feedbackId = window.crypto.randomUUID();")).toBe("technical");
     expect(classifyMatch("src/layouts/Layout.astro", 'crossorigin="anonymous"')).toBe("technical");
     expect(classifyMatch("src/lib/hairline/kernel.js")).toBe("technical");
     expect(classifyMatch("src/lib/hairline/figures/jar.js")).toBe("technical");
