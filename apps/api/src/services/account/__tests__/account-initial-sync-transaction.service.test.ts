@@ -22,9 +22,12 @@ vi.mock('@service/transaction/transfer-matching.service', () => ({ reconcileTran
 import { BankConnectionStatus } from '@entity/BankConnection';
 import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
+import { mapEnableBankingError } from '@service/bank-providers/enable-banking.provider';
 import { ProviderTimeoutError, UserActionRequiredError } from '@service/bank-providers/errors';
+import { runBankSyncPhases } from '@service/bank-sync-run/bank-sync-run';
 import { SCHEDULED_SYNC_WINDOW, SyncDeadlineReachedError, TransactionPageLimitError } from '@service/bank-sync/sync-window';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
+import { markEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
 
@@ -372,6 +375,40 @@ describe('account initial sync transaction service', () => {
       const { factory } = answeringFactory({ 'acc-1': providerError(401), 'acc-2': providerError(400) });
       const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(createEm()), provider: factory });
       expect(result).toMatchObject({ everyAccountRejected: true, status: 'failed' });
+    });
+
+    it.each([
+      { code: 'EXPIRED_SESSION', expectedReason: 'consent_expired', scenario: 'every failure confirms session expiry' },
+      { code: undefined, scenario: 'an unauthorized response gives no reason' },
+      { code: 'EXPIRED_SESSION', mixedFailure: true, scenario: 'another transaction fetch also needs a retry' },
+      { accountPhaseIncomplete: true, code: 'EXPIRED_SESSION', scenario: 'the account phase also needs a retry' },
+    ])('preserves the successful refresh when $scenario', async ({ accountPhaseIncomplete, code, expectedReason, mixedFailure }) => {
+      const before = new Date('2026-01-01T00:00:00Z');
+      const first = { accountId: 'acc-1', accountKey: 11, transactionsRefreshedAt: before };
+      const second = { accountId: 'acc-2', accountKey: 12, transactionsRefreshedAt: before };
+      const third = { accountId: 'acc-3', accountKey: 13, transactionsRefreshedAt: before };
+      const response = providerError(401, { enableBankingError: code ? { code, status: 401 } : { status: 401 } });
+      const failure = mapEnableBankingError(markEnableBankingCallFailure(response));
+      if (!(failure instanceof Error)) throw new Error('Expected the provider to map the failed call');
+      const { factory } = answeringFactory({ 'acc-2': failure, 'acc-3': mixedFailure ? new Error('another account failed') : failure });
+      const em = asEm(createEm({ accounts: [first, second, third] }));
+
+      const result = await runBankSyncPhases({
+        accountService: { syncAccountsForRequisition: () => Promise.resolve({ status: accountPhaseIncomplete ? 'partial' : 'completed' }) },
+        connection: conn(1),
+        correlationId: 'test-correlation',
+        fetchWindowDays: 365,
+        provider: factory,
+        queueJobId: 'test-job',
+        transactionService: { syncTransactionsForRequisition: (input, deps) => service.syncTransactionsForRequisition(input, { ...deps, em }) },
+      });
+
+      expect(result.status).toBe('partial');
+      expect(result.reportedErrorCode).toBe(expectedReason);
+      expect(result.partialRetryable).toBe(expectedReason ? false : undefined);
+      expect(first.transactionsRefreshedAt).not.toBe(before);
+      expect(second.transactionsRefreshedAt).toBe(before);
+      expect(third.transactionsRefreshedAt).toBe(before);
     });
   });
 

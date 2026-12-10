@@ -402,7 +402,9 @@ function mapToProviderError(error: unknown): BankProviderError {
   if (isApplicationInactive(status, enableBankingErrorOf(error))) return new ProviderApplicationInactiveError('Enable Banking says the application is not active');
   if (code && ACCOUNT_GONE_CODES.has(code)) return new AccountUnavailableError('Enable Banking says the bank no longer gives access to this account');
   if (status === 429 || (code && RATE_LIMIT_CODES.has(code))) return new RateLimitedError('Enable Banking rate limit reached', retryAfterOf(error));
-  if (status === 401 || (code && SESSION_ENDED_CODES.has(code))) return new ConsentExpiredError('Enable Banking credential or consent is no longer valid');
+  if (status === 401 || (code && SESSION_ENDED_CODES.has(code))) {
+    return new ConsentExpiredError('Enable Banking credential or consent is no longer valid', code === 'EXPIRED_SESSION');
+  }
   // A slow bank, not Enable Banking being down: either Enable Banking's own call to the bank timed
   // out (it answered `ASPSP_TIMEOUT` or 408), or our request did while Enable Banking waited on the
   // bank (the client's `GatewayTimeoutError`, or a raw socket timeout; an HTTP 5xx from Enable Banking is a `BadGatewayError`).
