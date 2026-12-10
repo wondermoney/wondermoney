@@ -4821,6 +4821,17 @@
     "duplicateRows": "Ya importadas",
     "invalidRows": "No se pudieron leer",
     "needsAssetReviewRows": "Necesitan revisión manual",
+    "notTradesTitle": "Filas que no son operaciones",
+    "notTrades": {
+      "cash_movement": "Dinero que entró o salió",
+      "fee": "Comisiones y reembolsos de comisiones",
+      "withheld_tax": "Impuestos retenidos",
+      "stock_split": "Desdoblamientos de acciones, que vienen de los datos de mercado",
+      "transfer": "Transferencias entre cuentas",
+      "interest": "Intereses",
+      "currency_conversion": "Conversiones de moneda",
+      "card_activity": "Gastos con tarjeta"
+    },
     "needsAssetReview": "Algunas filas necesitan emparejarse manualmente con un activo. Resuélvelas a continuación para continuar.",
     "nothingToImport": "No se pudo importar ninguna fila de este archivo.",
     "startOver": "Empezar de nuevo",

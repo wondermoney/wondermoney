@@ -4821,6 +4821,17 @@
     "duplicateRows": "Already imported",
     "invalidRows": "Could not be read",
     "needsAssetReviewRows": "Need manual review",
+    "notTradesTitle": "Rows that are not trades",
+    "notTrades": {
+      "cash_movement": "Money paid in or out",
+      "fee": "Fees and fee refunds",
+      "withheld_tax": "Withheld tax",
+      "stock_split": "Stock splits, which come from market data",
+      "transfer": "Transfers between accounts",
+      "interest": "Interest",
+      "currency_conversion": "Currency conversions",
+      "card_activity": "Card spending"
+    },
     "needsAssetReview": "Some rows need manual matching to a security. Resolve them below to continue.",
     "nothingToImport": "No rows could be imported from this file.",
     "startOver": "Start over",

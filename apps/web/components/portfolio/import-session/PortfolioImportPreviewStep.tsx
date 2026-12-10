@@ -8,7 +8,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import type { PortfolioImportSessionPreviewResponse } from "@/lib/api/portfolio/importSessionTypes";
+import type {
+  PortfolioImportNotTradeKind,
+  PortfolioImportSessionPreviewResponse,
+} from "@/lib/api/portfolio/importSessionTypes";
 
 import { PortfolioImportRowDetailList } from "./PortfolioImportRowDetailList";
 import { PortfolioImportStatusBadge } from "./PortfolioImportStatusBadge";
@@ -27,6 +30,17 @@ function SummaryMetric({ label, value }: { label: string; value: number }) {
   );
 }
 
+const NOT_TRADE_LABELS: Record<PortfolioImportNotTradeKind, string> = {
+  card_activity: "portfolio-import-not-trade-card-activity",
+  cash_movement: "portfolio-import-not-trade-cash-movement",
+  currency_conversion: "portfolio-import-not-trade-currency-conversion",
+  fee: "portfolio-import-not-trade-fee",
+  interest: "portfolio-import-not-trade-interest",
+  stock_split: "portfolio-import-not-trade-stock-split",
+  transfer: "portfolio-import-not-trade-transfer",
+  withheld_tax: "portfolio-import-not-trade-withheld-tax",
+};
+
 export function PortfolioImportPreviewStep({
   preview,
 }: PortfolioImportPreviewStepProps) {
@@ -38,6 +52,10 @@ export function PortfolioImportPreviewStep({
   // until there is one rather than sitting empty on every preview.
   const failedRows = preview?.rows.failed ?? [];
   const failedCount = summary?.failedRows ?? failedRows.length;
+  // Kinds this client does not know yet are left out rather than shown as a raw code.
+  const notTrades = (summary?.skippedRowReasons ?? []).filter(
+    (entry) => entry.reason in NOT_TRADE_LABELS,
+  );
 
   return (
     <section className="flex flex-col gap-3">
@@ -133,6 +151,36 @@ export function PortfolioImportPreviewStep({
             />
           </AccordionContent>
         </AccordionItem>
+
+        {notTrades.length > 0 ? (
+          <AccordionItem value="not-trades">
+            <AccordionTrigger className="py-3 text-sm no-underline hover:no-underline">
+              <span className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
+                <span>{t("portfolio-import-details-not-trades")}</span>
+                <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                  {notTrades.reduce((total, entry) => total + entry.rows, 0)}
+                </span>
+              </span>
+            </AccordionTrigger>
+            <AccordionContent>
+              <ul className="grid gap-2">
+                {notTrades.map((entry) => (
+                  <li
+                    key={entry.reason}
+                    className="flex items-start justify-between gap-3 text-sm"
+                  >
+                    <span className="text-foreground">
+                      {t(NOT_TRADE_LABELS[entry.reason])}
+                    </span>
+                    <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+                      {entry.rows}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </AccordionContent>
+          </AccordionItem>
+        ) : null}
 
         {failedRows.length > 0 || failedCount > 0 ? (
           <AccordionItem value="failed">

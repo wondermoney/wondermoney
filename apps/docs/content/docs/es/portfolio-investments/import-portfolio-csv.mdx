@@ -35,6 +35,7 @@ El extracto de la cuenta de acciones de Revolut (un CSV con las columnas Date, T
 - Las compras y ventas de cualquier tipo de orden (de mercado, limitada o stop) se importan como compras y ventas, y un dividendo como dividendo. Un dividendo sin número de acciones se registra como un único pago de su total.
 - Los ingresos de fondos, retiradas, reembolsos de comisiones, comisiones de custodia, impuestos sobre dividendos, desdoblamientos de acciones y transferencias no son operaciones. Esas filas se cuentan como omitidas en el resumen y no frenan la importación. Los desdoblamientos de acciones vienen de los datos de mercado.
 - Un importe escrito con su moneda, como `EUR 12.5`, se lee en esa moneda. Si es distinta de la columna Currency de la fila, la fila aparece como inválida. La columna FX Rate no se usa: los importes ya están en la moneda de la columna Currency.
+- Si cambias las columnas completadas y la importación no tiene filas no válidas, tu versión es la que llega completada en tu próximo extracto de Revolut.
 
 ## Importar posiciones actuales
 
@@ -96,6 +97,7 @@ No se añade nada a una cartera hasta que eliges **Confirmar importación**. Ant
 - **Asociación de columnas.** WonderMoney sugiere una asociación a partir de las cabeceras del archivo; revísala y completa lo que falte.
 - **Revisión de activos.** Una fila cuyo activo no se asoció con confianza pasa a la revisión de activos. Elige el valor correcto entre las sugerencias, busca otro símbolo u omite el grupo.
 - **Resumen.** Las filas no válidas (sin cantidad, con una fecha ilegible) o duplicadas de filas ya importadas se cuentan y se dejan fuera.
+- **Filas que no son operaciones.** El dinero que entra o sale, las comisiones, los intereses, los impuestos retenidos, los desdoblamientos de acciones, las transferencias sin acciones, las conversiones de moneda y los gastos con tarjeta, como los depósitos y los intereses sobre el saldo de Trading 212, se dejan fuera sin frenar la importación. El resumen muestra cuántas hay de cada tipo.
 
 ## Para obtener los mejores resultados
 

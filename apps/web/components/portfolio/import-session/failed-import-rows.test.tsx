@@ -132,3 +132,53 @@ test("no failed group when nothing failed, or when the API predates the bucket",
     null,
   );
 });
+
+test("the preview says which kinds of row were left out as not trades, and how many", async () => {
+  const user = userEvent.setup();
+  const base = preview({}, []);
+  render(
+    <NextIntlClientProvider locale="pt" messages={ptMessages}>
+      <PortfolioImportPreviewStep
+        preview={{
+          ...base,
+          summary: {
+            ...base.summary,
+            skippedRowReasons: [
+              { reason: "cash_movement", rows: 612 },
+              { reason: "fee", rows: 3 },
+              // A kind added to the API later is not shown as a raw code.
+              { reason: "future_kind" as "fee", rows: 1 },
+            ],
+            skippedRows: 616,
+          },
+        }}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(ptMessages["portfolio-import-details-not-trades"]),
+    }),
+  );
+
+  assert.ok(screen.getByText(ptMessages["portfolio-import-not-trade-cash-movement"]));
+  assert.ok(screen.getByText("612"));
+  assert.ok(screen.getByText(ptMessages["portfolio-import-not-trade-fee"]));
+  assert.equal(screen.queryByText("future_kind"), null);
+});
+
+test("no not-trades group when nothing was left out", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      <PortfolioImportPreviewStep preview={preview({}, [])} />
+    </NextIntlClientProvider>,
+  );
+
+  assert.equal(
+    screen.queryByRole("button", {
+      name: new RegExp(enMessages["portfolio-import-details-not-trades"]),
+    }),
+    null,
+  );
+});

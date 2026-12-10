@@ -46,14 +46,15 @@ interface PromoteTenantSpecInput { expectedBrokerKey: number; expectedContentHas
 interface PromoteTenantSpecResult { globalParserSpecKey?: number; status: 'conflict' | 'ineligible' | 'promoted' }
 
 class PortfolioImportParserSpecService {
-  async findActiveSpecForShape(input: { appuser: Appuser; broker?: { financialBrokerKey: number }; headers: string[]; layout: PortfolioCsvLayout; tenant: { tenantKey: number } }): Promise<PortfolioImportParserSpec | undefined> {
+  /** With `ownOnly`, a mapping other households share is not looked at, so it is neither offered nor marked as matched. */
+  async findActiveSpecForShape(input: { appuser: Appuser; broker?: { financialBrokerKey: number }; headers: string[]; layout: PortfolioCsvLayout; ownOnly?: boolean; tenant: { tenantKey: number } }): Promise<PortfolioImportParserSpec | undefined> {
     const fingerprint = buildPortfolioCsvShapeFingerprint(input);
     const brokerFilter = input.broker ? { financialBrokerKey: input.broker.financialBrokerKey } : null;
     const scopes = input.broker
       ? [
           { appuserKey: { appuserKey: input.appuser.appuserKey }, financialBrokerKey: brokerFilter, scope: PortfolioImportParserSpecScope.USER, tenantKey: { tenantKey: input.tenant.tenantKey } },
           { financialBrokerKey: brokerFilter, scope: PortfolioImportParserSpecScope.TENANT, tenantKey: { tenantKey: input.tenant.tenantKey } },
-          { financialBrokerKey: brokerFilter, scope: PortfolioImportParserSpecScope.GLOBAL },
+          ...(input.ownOnly ? [] : [{ financialBrokerKey: brokerFilter, scope: PortfolioImportParserSpecScope.GLOBAL }]),
         ]
       : [
           { appuserKey: { appuserKey: input.appuser.appuserKey }, financialBrokerKey: null, scope: PortfolioImportParserSpecScope.USER, tenantKey: { tenantKey: input.tenant.tenantKey } },

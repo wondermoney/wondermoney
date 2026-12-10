@@ -188,6 +188,23 @@ describe('PortfolioImportScreen', () => {
     expect(view.getByLabelText('Row 9: No reason was recorded.')).toBeOnTheScreen()
   })
 
+  it('says which kinds of row were left out as not trades, and how many', async () => {
+    const preview = portfolioImportPreviewResponseSchema.parse({
+      ...readyPreview,
+      summary: { ...readyPreview.summary, skippedRowReasons: [{ reason: 'cash_movement', rows: 612 }, { reason: 'fee', rows: 3 }, { reason: 'future_kind', rows: 1 }], skippedRows: 616 },
+    })
+    const { view } = await renderScreen({ phase: 'review', preview })
+    expect(view.getByText('Rows that are not trades')).toBeOnTheScreen()
+    expect(view.getByLabelText('Money paid in or out: 612')).toBeOnTheScreen()
+    expect(view.getByLabelText('Fees and fee refunds: 3')).toBeOnTheScreen()
+    expect(view.queryByText(/future_kind/)).not.toBeOnTheScreen()
+  })
+
+  it('shows no not-trades card when nothing was left out', async () => {
+    const { view } = await renderScreen({ phase: 'review', preview: readyPreview })
+    expect(view.queryByText('Rows that are not trades')).not.toBeOnTheScreen()
+  })
+
   it('shows no failed-rows list when the API predates the bucket', async () => {
     const { view } = await renderScreen({ phase: 'succeeded', preview: { ...readyPreview, status: 'succeeded' as const, summary: { ...readyPreview.summary, importedRows: 3 } } })
     expect(view.queryByTestId('portfolio-import-failed-row')).not.toBeOnTheScreen()
