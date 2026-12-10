@@ -59,6 +59,7 @@ export function PortfolioImportScreen({ state, onPickFile, onConfirm, onReset, o
           {state.phase === 'review' ? (
             <View style={styles.form}>
               <ImportSummary summary={state.preview.summary} palette={palette} />
+              <NotTradeRows reasons={state.preview.summary.skippedRowReasons ?? []} palette={palette} />
               {reviewGroups.length > 0 ? (
                 <PortfolioImportAssetReviewStep
                   // A new set of open groups (a refetched preview) starts from fresh choices.
@@ -114,6 +115,26 @@ function ImportSummary({ summary, palette }: { summary: { readyRows: number; dup
       <SummaryRow label={t('portfolioImport.duplicateRows')} value={summary.duplicateRows} palette={palette} />
       <SummaryRow label={t('portfolioImport.invalidRows')} value={summary.invalidRows} palette={palette} />
       <SummaryRow label={t('portfolioImport.needsAssetReviewRows')} value={summary.needsAssetReviewRows} palette={palette} />
+    </View>
+  )
+}
+
+const NOT_TRADE_KINDS = ['cash_movement', 'fee', 'withheld_tax', 'stock_split', 'transfer', 'interest', 'currency_conversion', 'card_activity'] as const
+type NotTradeKind = (typeof NOT_TRADE_KINDS)[number]
+const isNotTradeKind = (reason: string): reason is NotTradeKind => (NOT_TRADE_KINDS as readonly string[]).includes(reason)
+
+/** The kinds of row the import left out as not trades, such as money paid in or fees, with how many of each. */
+function NotTradeRows({ reasons, palette }: { reasons: { reason: string; rows: number }[]; palette: PortfolioPalette }) {
+  const { t } = useTranslation()
+  // A kind this app does not know yet is left out rather than shown as a raw code.
+  const known = reasons.flatMap((entry) => (isNotTradeKind(entry.reason) ? [{ reason: entry.reason, rows: entry.rows }] : []))
+  if (known.length === 0) return null
+  return (
+    <View style={[styles.card, { borderColor: palette.border, backgroundColor: palette.muted }]}>
+      <Text accessibilityRole="header" style={[styles.sectionTitle, { color: palette.foreground }]}>{t('portfolioImport.notTradesTitle')}</Text>
+      {known.map((entry) => (
+        <SummaryRow key={entry.reason} label={t(`portfolioImport.notTrades.${entry.reason}`)} value={entry.rows} palette={palette} />
+      ))}
     </View>
   )
 }

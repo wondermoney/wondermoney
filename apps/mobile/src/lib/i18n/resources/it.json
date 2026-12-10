@@ -4821,6 +4821,17 @@
     "duplicateRows": "Già importate",
     "invalidRows": "Non leggibili",
     "needsAssetReviewRows": "Da rivedere a mano",
+    "notTradesTitle": "Righe che non sono operazioni",
+    "notTrades": {
+      "cash_movement": "Denaro entrato o uscito",
+      "fee": "Commissioni e rimborsi di commissioni",
+      "withheld_tax": "Imposte trattenute",
+      "stock_split": "Frazionamenti azionari, che arrivano dai dati di mercato",
+      "transfer": "Trasferimenti tra conti",
+      "interest": "Interessi",
+      "currency_conversion": "Conversioni di valuta",
+      "card_activity": "Spese con carta"
+    },
     "needsAssetReview": "Alcune righe vanno abbinate a mano a un titolo. Risolvile qui sotto per continuare.",
     "nothingToImport": "Nessuna riga di questo file può essere importata.",
     "startOver": "Ricomincia",
