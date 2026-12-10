@@ -146,6 +146,7 @@ export function estimateRepaymentAllocation(input: {
   annualInterestRateBps: number;
   outstandingPrincipal: number;
   paymentDate?: Date;
+  paymentDayOfMonth?: number;
   periodOpeningDate?: Date;
   ratePeriods?: readonly LoanRatePeriodInput[];
   totalPaymentAmount: number;
@@ -161,7 +162,7 @@ export function estimateRepaymentAllocation(input: {
   // upstream rounding error. Computed exactly and rounded once, at display scale (the loan
   // columns are 2dp).
   const periodOpeningDate = input.periodOpeningDate ?? (input.paymentDate
-    ? addMonthsClamped(input.paymentDate, -1, input.paymentDate.getUTCDate())
+    ? previousRepaymentDate(input.paymentDate, input.paymentDayOfMonth)
     : undefined);
   const rate = periodOpeningDate
     ? resolveLoanRate(input.ratePeriods ?? [], periodOpeningDate, input.annualInterestRateBps)
@@ -179,6 +180,13 @@ export function estimateRepaymentAllocation(input: {
     principalAmount: negativeAmortization ? 0 : principalAmount,
     totalPaymentAmount: input.totalPaymentAmount,
   };
+}
+
+function previousRepaymentDate(paymentDate: Date, dueDay?: number): Date {
+  const postingDay = paymentDate.getUTCDate();
+  // A posting on the due date belongs to the contract schedule even in a short month.
+  const isOnSchedule = dueDay !== undefined && addMonthsClamped(paymentDate, 0, dueDay).getUTCDate() === postingDay;
+  return addMonthsClamped(paymentDate, -1, isOnSchedule ? dueDay : postingDay);
 }
 
 /** Both the transaction amount and outstanding principal allow a one-cent difference. */

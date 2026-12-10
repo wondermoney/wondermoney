@@ -669,7 +669,14 @@ function buildLoanDto(loan: Loan, computed: Record<string, unknown> = {}) {
 
 function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outstandingPrincipal: number, ratePeriods: readonly LoanRatePeriodInput[], paymentDate: Date) {
   const annualInterestRateBps = loan.annualInterestRateBps ?? 0;
-  const estimate = estimateRepaymentAllocation({ annualInterestRateBps, outstandingPrincipal, paymentDate, ratePeriods, totalPaymentAmount });
+  const estimate = estimateRepaymentAllocation({
+    annualInterestRateBps,
+    outstandingPrincipal,
+    paymentDate,
+    paymentDayOfMonth: loan.paymentDayOfMonth ?? loan.firstPaymentDate?.getUTCDate(),
+    ratePeriods,
+    totalPaymentAmount,
+  });
   return {
     feeAmount: estimate.feeAmount,
     interestAmount: estimate.interestAmount,
