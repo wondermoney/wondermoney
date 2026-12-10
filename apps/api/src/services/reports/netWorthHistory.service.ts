@@ -1,5 +1,6 @@
 import { parseMemberFilter } from '@service/household/member-attribution';
 import netWorthService, { type NetWorthHistoryPoint } from '@service/net-worth/net-worth.service';
+import { sumMoney } from '@utils/money';
 
 import { round2, toCsv } from './csv';
 import type { ReportServiceInput } from './report-filters';
@@ -49,24 +50,24 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
     // Both keys are zero-padded `YYYY-MM`, so string ordering is chronological.
     .filter((point) => fromMonthKey === null || point.date.slice(0, 7) >= fromMonthKey);
 
-  return closingPointPerMonth(periodPoints)
-    .map((point) => {
-      const assets = (point.accountsTotal ?? 0) + (point.portfoliosTotal ?? 0) + (point.manualAssetsTotal ?? 0);
-      const liabilities = point.loansTotal ?? 0;
-      return {
-        breakdown: {
-          assets: round2(assets),
-          liabilities: round2(liabilities),
-        },
-        date: monthStartOf(point.date).toISOString(),
-        netWorth: round2(point.totalNetWorth ?? 0),
-      };
-    });
+  return closingPointPerMonth(periodPoints).map(summarizeClosingPoint);
 }
 
 function monthStartOf(date: string): Date {
   const parsed = new Date(`${date}T00:00:00.000Z`);
   return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), 1));
+}
+
+function summarizeClosingPoint(point: NetWorthHistoryPoint): NetWorthHistoryRow {
+  const assets = sumMoney([point.accountsTotal, point.portfoliosTotal, point.manualAssetsTotal]);
+  return {
+    breakdown: {
+      assets: round2(assets),
+      liabilities: round2(point.loansTotal ?? 0),
+    },
+    date: monthStartOf(point.date).toISOString(),
+    netWorth: round2(point.totalNetWorth ?? 0),
+  };
 }
 
 /**
