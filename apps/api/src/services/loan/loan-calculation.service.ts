@@ -1,8 +1,12 @@
+import Big from 'big.js';
+
 import { big, DISPLAY_SCALE, moneyEquals, roundDisplay, subtractMoney, sumMoney } from '@utils/money';
 
-import { addMonthsClamped, monthlyLoanInterest } from './amortization-schedule';
+import { addMonthsClamped, monthlyLoanInterest, powPrec } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
 type ProgressBasis = 'OPENING_BALANCE' | 'ORIGINAL_PRINCIPAL';
+
+const MONTHLY_RATE_DENOMINATOR = 120_000n; // 10,000 basis points per unit, spread over 12 months.
 
 export function calculateLoanProgress(input: {
   openingPrincipalBalance: number;
@@ -81,6 +85,10 @@ export function calculateOutstandingPrincipalWithAdjustments(input: {
   return roundDisplay(balance);
 }
 
+function loanAmountUnits(amount: number): bigint {
+  return BigInt(big(amount).toFixed(4).replace('.', ''));
+}
+
 /**
  * Months the balance takes to reach zero at the regular payment, from the annuity formula
  * n = -ln(1 - P·r / M) / ln(1 + r), rounded up (the last payment is a partial one).
@@ -96,14 +104,39 @@ export function calculateRemainingTermMonths(input: {
   outstandingPrincipal: number;
   regularPaymentAmount: number;
 }): null | number {
-  const monthlyRate = input.annualInterestRateBps / 10000 / 12;
-  const interestOnly = input.outstandingPrincipal * monthlyRate;
-  if (input.regularPaymentAmount <= interestOnly) return null;
-  if (monthlyRate === 0) return Math.ceil(input.outstandingPrincipal / input.regularPaymentAmount);
+  const payment = loanAmountUnits(input.regularPaymentAmount);
+  if (payment <= 0n) return null;
+  const principal = loanAmountUnits(input.outstandingPrincipal);
+  if (principal <= 0n) return 0;
+  const rate = BigInt(input.annualInterestRateBps);
+  if (rate === 0n) return Number((principal + payment - 1n) / payment);
 
-  const numerator = Math.log(input.regularPaymentAmount / (input.regularPaymentAmount - input.outstandingPrincipal * monthlyRate));
-  const denominator = Math.log(1 + monthlyRate);
-  return Math.ceil(numerator / denominator);
+  const interest = principal * rate;
+  const scaledPayment = payment * MONTHLY_RATE_DENOMINATOR;
+  const firstPrincipal = scaledPayment - interest;
+  if (firstPrincipal <= 0n) return null;
+
+  const monthlyRate = Number(rate) / Number(MONTHLY_RATE_DENOMINATOR);
+  const months = Math.log1p(Number(interest) / Number(firstPrincipal)) / Math.log1p(monthlyRate);
+  const tolerance = 8 * Number.EPSILON * months;
+  const lower = Math.ceil(months - tolerance);
+  if (lower === Math.ceil(months + tolerance)) return lower;
+
+  // Use bounded-precision powers first, so long terms rarely need large integer powers.
+  const LoanRateDecimal = Big();
+  LoanRateDecimal.DP = 40;
+  const growthFactor = new LoanRateDecimal(rate.toString()).div(MONTHLY_RATE_DENOMINATOR.toString()).plus(1);
+  const target = big(scaledPayment.toString());
+  const difference = powPrec(growthFactor, lower).times(firstPrincipal.toString()).minus(target);
+  // Leave guard digits for rounding that accumulates during exponentiation.
+  const beyondUncertainty = difference.abs().minus(target.times('1e-28'));
+  if (beyondUncertainty.s === 1) return difference.s === 1 ? lower : lower + 1;
+
+  // At a whole-month boundary, compare the annuity's growth factors with integers.
+  const exponent = BigInt(lower);
+  const paymentGrowth = firstPrincipal * (MONTHLY_RATE_DENOMINATOR + rate) ** exponent;
+  const outstandingGrowth = scaledPayment * MONTHLY_RATE_DENOMINATOR ** exponent;
+  return paymentGrowth >= outstandingGrowth ? lower : lower + 1;
 }
 
 export function estimateRepaymentAllocation(input: {

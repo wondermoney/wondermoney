@@ -34,30 +34,6 @@ export const MAX_LOAN_HORIZON_YEAR = 2200;
 /** Significant digits kept during exponentiation (well beyond `Big.DP`'s 20dp monthly rate). */
 const POW_SIGNIFICANT_DIGITS = 40;
 
-export function isLoanDateInRange(date: Date): boolean {
-  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return false;
-  const year = date.getUTCFullYear();
-  return year >= MIN_LOAN_YEAR && year <= MAX_LOAN_HORIZON_YEAR;
-}
-
-export function isLoanTermWithinHorizon(firstPaymentDate: Date, termMonths: number): boolean {
-  if (!isLoanDateInRange(firstPaymentDate) || !isValidLoanTerm(termMonths)) return false;
-  const lastPaymentDate = addMonthsClamped(firstPaymentDate, termMonths - 1, firstPaymentDate.getUTCDate());
-  return isLoanDateInRange(lastPaymentDate);
-}
-
-export function isValidLoanTerm(termMonths: number): boolean {
-  return Number.isInteger(termMonths) && termMonths >= 1 && termMonths <= MAX_LOAN_TERM_MONTHS;
-}
-
-/**
- * Fixed-precision binary exponentiation for `(1 + r)^n`.
- *
- * `Big.prototype.pow(n)` preserves exact digits at every squaring, so a 20dp monthly rate grows
- * to `20 × n` digits and takes quadratic time (hundreds of milliseconds even at `n = 1200`, and
- * seconds past `n = 5000`). Rounding intermediate products to 40 significant digits keeps 20 guard
- * digits beyond the rate's precision while running in microseconds.
- */
 export interface AmortizationSchedule {
   rows: AmortizationScheduleRow[];
   totalInterest: number;
@@ -97,7 +73,31 @@ interface WalkResult {
   totalPaid: number;
 }
 
-function powPrec(base: Big, exponent: number): Big {
+export function isLoanDateInRange(date: Date): boolean {
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) return false;
+  const year = date.getUTCFullYear();
+  return year >= MIN_LOAN_YEAR && year <= MAX_LOAN_HORIZON_YEAR;
+}
+
+export function isLoanTermWithinHorizon(firstPaymentDate: Date, termMonths: number): boolean {
+  if (!isLoanDateInRange(firstPaymentDate) || !isValidLoanTerm(termMonths)) return false;
+  const lastPaymentDate = addMonthsClamped(firstPaymentDate, termMonths - 1, firstPaymentDate.getUTCDate());
+  return isLoanDateInRange(lastPaymentDate);
+}
+
+export function isValidLoanTerm(termMonths: number): boolean {
+  return Number.isInteger(termMonths) && termMonths >= 1 && termMonths <= MAX_LOAN_TERM_MONTHS;
+}
+
+/**
+ * Fixed-precision binary exponentiation for `(1 + r)^n`.
+ *
+ * `Big.prototype.pow(n)` preserves exact digits at every squaring, so a 20dp monthly rate grows
+ * to `20 × n` digits and takes quadratic time (hundreds of milliseconds even at `n = 1200`, and
+ * seconds past `n = 5000`). Rounding intermediate products to 40 significant digits keeps 20 guard
+ * digits beyond the rate's precision while running in microseconds.
+ */
+export function powPrec(base: Big, exponent: number): Big {
   let result = big(1);
   let factor = base;
   let remaining = exponent;
