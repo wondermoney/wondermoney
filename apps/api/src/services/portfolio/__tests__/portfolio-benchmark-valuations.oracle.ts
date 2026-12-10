@@ -1,0 +1,113 @@
+/**
+ * The benchmark's combined daily series requires a value for every portfolio.
+ * The oracle reads that series from combineReturnSeries with one fully priced
+ * portfolio and one with gaps, trades, and independently dated snapshots.
+ *
+ * A snapshot whose value is unavailable leaves a gap through the next usable
+ * valuation. A sale during that gap does not establish a value of zero.
+ */
+import { differs, oracleProperty, pass } from '@tanstack/oracles';
+import fc from 'fast-check';
+
+import { combineReturnSeries, type SnapshotPoint } from '../portfolio-period-performance';
+
+interface History {
+  sales: number[];
+  start: number;
+  valuations: Valuation[];
+}
+
+interface Valuation {
+  day: number;
+  value: null | number;
+}
+
+const DAILY_VALUE = 'the combined daily series preserves unavailable valuations';
+const END = 7;
+const day = (offset: number) => `2026-03-0${offset}`;
+const valuation = (offset: number, value: null | number): Valuation => ({ day: offset, value });
+
+oracleProperty<History, SnapshotPoint[]>({
+  calibrations: [
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'combined valuations'
+        ? { ...item, value: [{ day: day(1), value: 2000 }, { day: day(3), value: 1000 }] }
+        : item),
+      history: { constructed: 'a sale before an unavailable valuation' },
+      law: DAILY_VALUE,
+      name: 'reads an unavailable portfolio as empty after a sale',
+    },
+  ],
+  check: (_history, seen, expected) =>
+    differs('combined valuations', DAILY_VALUE, seen.find((item) => item.checkpoint === 'combined valuations')?.value, expected) ?? pass,
+  driver: ({ sales, start, valuations }, observe) => {
+    try {
+      const { snapshots } = combineReturnSeries([
+        { flows: [], snapshots: Array.from({ length: END - start + 1 }, (_, index) => ({ day: day(start + index), value: 1000 })) },
+        {
+          flows: sales.map((offset) => ({ amount: 100, date: new Date(day(offset)), kind: 'SELL' })),
+          snapshots: valuations.toSorted((a, b) => a.day - b.day).map((point) => ({ day: day(point.day), value: point.value })),
+        },
+      ], day(start));
+      observe('combined valuations', snapshots);
+    } catch (error) {
+      observe('combined valuations', { threw: String(error) });
+    }
+  },
+  histories: {
+    arbitrary: fc.record({
+      sales: fc.uniqueArray(fc.integer({ max: END, min: 1 }), { maxLength: 4 }),
+      start: fc.integer({ max: 4, min: 1 }),
+      valuations: fc.uniqueArray(fc.record({
+        day: fc.integer({ max: END, min: 1 }),
+        value: fc.oneof(fc.constant(0), fc.option(fc.integer({ max: 3000, min: 1 }))),
+      }), { maxLength: END, selector: (point) => point.day }),
+    }),
+    constructed: [
+      { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(3, null)] }), enters: ['unavailable valuation'], name: 'a sale before an unavailable valuation' },
+      { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(3, null), valuation(7, 1000)] }), enters: ['unavailable valuation'], name: 'a valuation recovers after a gap' },
+      { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000), valuation(7, 0)] }), enters: ['confirmed zero'], name: 'a sale before a confirmed zero' },
+      { build: () => ({ sales: [3], start: 1, valuations: [valuation(1, 1000)] }), enters: ['priced valuation'], name: 'the portfolio stops publishing after a sale' },
+      { build: () => ({ sales: [], start: 1, valuations: [] }), enters: ['no opening valuation yet'], name: 'no snapshots have been recorded' },
+      { build: () => ({ sales: [], start: 1, valuations: [valuation(2, 1000)] }), enters: ['no opening valuation yet'], name: 'the portfolio opens after the chart begins' },
+      { build: () => ({ sales: [], start: 3, valuations: [valuation(1, 1000), valuation(7, 1100)] }), enters: ['priced valuation'], name: 'carry an older valuation to the chart opening' },
+    ],
+    fixedSeeds: [1, 2, 3],
+    runs: 100,
+    states: ['confirmed zero', 'no opening valuation yet', 'priced valuation', 'unavailable valuation'],
+  },
+  id: 'portfolio benchmark preserves gaps in constituent valuations',
+  law: {
+    authority: 'Portfolio metrics explained, Missing days, and the daily valuation rules in combineReturnSeries.',
+    limits: 'One fully priced portfolio plus a portfolio with daily snapshots and sales. The oracle observes the input to the benchmark return index.',
+    statement: 'For every date on the combined series, report a total only when both portfolio values can be determined. An explicit unavailable valuation remains unavailable until a newer observation provides a value.',
+  },
+  model: ({ sales, start, valuations }) => {
+    const result: SnapshotPoint[] = [];
+    for (let date = start; date <= END; date++) {
+      // Look up each day afresh. A missing observation can invalidate earlier
+      // knowledge even when the flow history alone looks like a sale to zero.
+      const past = valuations.filter((point) => point.day <= date).toSorted((a, b) => b.day - a.day)[0];
+      if (!past) {
+        result.push({ day: day(date), value: 1000 });
+        continue;
+      }
+      if (past.value === null) continue;
+      if (past.day === date || date === start || past.value === 0) {
+        result.push({ day: day(date), value: 1000 + past.value });
+        continue;
+      }
+      const future = valuations.filter((point) => point.day > date).toSorted((a, b) => a.day - b.day)[0];
+      const saleSinceValuation = sales.some((trade) => trade > past.day && trade <= date);
+      if (saleSinceValuation && (future === undefined || future.value === 0)) result.push({ day: day(date), value: 1000 });
+    }
+    return result;
+  },
+  owns: ['src/services/portfolio/portfolio-period-performance.ts#dailyValue'],
+  reached: ({ start, valuations }) => [
+    ...(valuations.every((point) => point.day > start) ? ['no opening valuation yet'] : []),
+    ...(valuations.some((point) => point.value === null) ? ['unavailable valuation'] : []),
+    ...(valuations.some((point) => point.value === 0) ? ['confirmed zero'] : []),
+    ...(valuations.some((point) => point.value !== null && point.value > 0) ? ['priced valuation'] : []),
+  ],
+});

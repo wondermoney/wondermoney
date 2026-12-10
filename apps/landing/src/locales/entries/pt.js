@@ -523,6 +523,16 @@ self.__WM_TRANSLATIONS__.pt = {
       "carryToGoal": "Levar para um objetivo",
       "privacyNote": "Os teus valores são enviados de forma privada quando continuas e nunca aparecem em URLs nem em analítica."
     },
+    "feedback": {
+      "question": "Esta ferramenta respondeu à tua pergunta?",
+      "up": "Sim, respondeu à minha pergunta",
+      "down": "Não respondeu à minha pergunta",
+      "thanks": "Agradecemos a tua opinião.",
+      "commentLabel": "O que faltou? (opcional)",
+      "commentHint": "Evita incluir dados pessoais ou financeiros.",
+      "send": "Enviar comentário",
+      "commentThanks": "Agradecemos o teu comentário."
+    },
     "resultSignup": {
       "default": "Acompanha isto no WonderMoney",
       "budget": "Planeia isto num orçamento no WonderMoney",

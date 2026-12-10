@@ -193,17 +193,19 @@ export function measurePortfolioPeriod({ end, flows, fromDate, startSnapshot }: 
   const periodFlows = flows.filter((flow) => afterStart(flow) && beforeEnd(flow));
   // A buy is money in (negative from the investor's side), a sale money out.
   const trades = sumKnown(periodFlows.filter(isTrade));
-  const netContributions = trades == null ? null : roundDisplay(big(trades).times(-1));
+  const netContributions = trades === null ? null : roundDisplay(big(trades).times(-1));
   const paidOut = sumKnown(periodFlows.filter((flow) => flow.kind === 'DIVIDEND'));
-  const dividends = paidOut == null ? null : roundDisplay(paidOut);
+  const dividends = paidOut === null ? null : roundDisplay(paidOut);
+  const displayedStart = startValue == null ? null : roundDisplay(startValue);
+  const displayedEnd = endValue == null ? null : roundDisplay(endValue);
 
   return {
-    ...changeOf(startValue, netContributions, endValue),
+    ...changeOf(displayedStart, netContributions, displayedEnd),
     dividends,
-    endValue: endValue == null ? null : roundDisplay(endValue),
+    endValue: displayedEnd,
     hadActivity: periodFlows.length > 0,
     netContributions,
-    startValue: startValue == null ? null : roundDisplay(startValue),
+    startValue: displayedStart,
   };
 }
 
@@ -388,17 +390,24 @@ export function calculatePeriodMoneyWeightedReturn(start: SnapshotPoint, end: Sn
  * household's `startDay`; otherwise undefined (a missing snapshot).
  */
 function dailyValue(series: ReturnSeries, startDay: string): (day: string) => number | undefined {
-  const known = series.snapshots.filter((snapshot): snapshot is { day: string; value: number } => snapshot.value != null);
-  const firstDay = series.snapshots[0]?.day;
+  const { snapshots } = series;
+  const [first] = snapshots;
+  if (!first) return () => 0;
+
   const saleDays = series.flows.filter((flow) => flow.kind === 'SELL').map((flow) => utcDay(flow.date));
-  let cursor = -1;
+  let previous = first;
+  let cursor = 1;
   return (day) => {
-    if (firstDay === undefined || day < firstDay) return 0;
-    while (cursor + 1 < known.length && (known[cursor + 1]?.day ?? '') <= day) cursor++;
-    const previous = known[cursor];
-    if (!previous) return undefined;
+    if (day < first.day) return 0;
+    let next = snapshots[cursor];
+    while (next && next.day <= day) {
+      previous = next;
+      cursor++;
+      next = snapshots[cursor];
+    }
+    // Keep unavailable snapshots in the timeline so they supersede older values.
+    if (previous.value === null) return undefined;
     if (previous.day === day || day <= startDay || previous.value === 0) return previous.value;
-    const next = known[cursor + 1];
     const soldOut = (!next || next.value === 0) && saleDays.some((saleDay) => saleDay > previous.day && saleDay <= day);
     return soldOut ? 0 : undefined;
   };
@@ -437,6 +446,10 @@ export function combineReturnSeries(series: ReturnSeries[], startDay: string): R
   return { flows, snapshots };
 }
 
+function hasOpeningValuation({ snapshots }: ReturnSeries): boolean {
+  return snapshots[0]?.value != null;
+}
+
 /**
  * The time- and money-weighted returns of one or more portfolios over a period. Each series opens
  * at the period's start (its latest snapshot before it, or 0 for a portfolio that held nothing)
@@ -445,8 +458,8 @@ export function combineReturnSeries(series: ReturnSeries[], startDay: string): R
  */
 export function periodReturnsOf(series: ReturnSeries[]): PeriodReturns {
   const unknown: PeriodReturns = { missingSnapshotDates: [], moneyWeighted: null, moneyWeightedAnnualized: false, timeWeighted: null };
+  if (series.length === 0 || !series.every(hasOpeningValuation)) return unknown;
   const startDays = series.map((entry) => entry.snapshots[0]?.day);
-  if (series.length === 0 || startDays.some((day) => day === undefined)) return unknown;
   const startDay = startDays.reduce<string>((latest, day = '') => (day > latest ? day : latest), '');
   const endDay = series.reduce((latest, entry) => {
     const day = entry.snapshots.at(-1)?.day ?? '';

@@ -171,7 +171,7 @@ Tienes 10.000 al inicio del año. Los precios se mantienen hasta que aportas otr
 - Rentabilidad ponderada por dinero: más de +10 %, porque el doble de dinero estaba invertido durante la subida.
 
 ### Días sin datos
-Las dos rentabilidades se miden a partir del historial diario de la cartera. Un día sin valor registrado (por ejemplo mientras se reconstruye el historial, o cuando ningún tipo de cambio lo convierte a tu moneda) nunca se lee como cero: se mantiene el último valor, y el resumen indica cuántos días faltaron. Los días en que la cartera no tenía nada, antes de la primera compra o después de venderlo todo, no cuentan como días sin datos.
+Las dos rentabilidades necesitan un valor registrado al inicio y al final del periodo. Para los días sin datos dentro de ese periodo, el resumen mantiene el último valor disponible y cuenta los días que faltan. La Comparación con el Índice de Referencia deja huecos cuando no se puede medir la rentabilidad. Un cero registrado es un valor válido.
 
 ### Qué puede hacer que cambie
 Los movimientos de precio, los dividendos, las comisiones, los efectos cambiarios y el periodo elegido. Una compra o una venta cambia la rentabilidad ponderada por dinero; solo cambia la ponderada por tiempo a través de lo que hace el dinero después.
@@ -195,9 +195,9 @@ En la sección **Métricas avanzadas** de la página Carteras, en la web y en la
 ### Cuando falta una cifra
 Una cifra que no se puede calcular muestra un motivo breve en lugar de un número. Nunca aparece como cero.
 
-- **Necesita un año de historial**: la rentabilidad anual, y el ratio de Sharpe que depende de ella, necesitan al menos 365 días entre tu primera transacción registrada y hoy (o tu última transacción, cuando ya no tienes ninguna posición).
+- **Necesita un año de historial**. La rentabilidad anual y el ratio de Sharpe necesitan al menos 365 días entre el primer y el último flujo de caja neto distinto de cero. Las transacciones del mismo momento que se compensan entre sí no añaden historial.
 - **Necesita 3 meses de historial de precios** y **Necesita 3 meses de historial para calcular el riesgo**: la volatilidad y el nivel de riesgo necesitan al menos 90 valores diarios. En la web, un periodo más corto que eso, como 1 mes, muestra este mensaje por antigua que sea la cartera.
-- **Necesita una ventana de drawdown más larga**: la caída máxima necesita al menos 30 valores diarios.
+- **Necesita una ventana de drawdown más larga**. La caída máxima necesita al menos 30 valores diarios y al menos un par de días consecutivos con un valor inicial positivo.
 - Con entre 1 y 29 días de historial en lo que se lee, la sección añade la nota **El historial de rendimiento necesita alrededor de un mes de instantáneas diarias.** Sin ningún historial, la web no añade nota y la aplicación móvil dice **Las métricas de riesgo necesitan más historial de precios.**
 
 Las cifras también se omiten, con los mismos mensajes, cuando no se pueden medir en tu moneda: una transacción sin tipo de cambio para su fecha deja fuera las cifras que la leen, y un día del historial que no se puede convertir deja fuera la volatilidad, el nivel de riesgo y la caída máxima. Una posición con más unidades vendidas que compradas deja fuera las cinco hasta que se corrijan sus transacciones.
@@ -208,13 +208,13 @@ Estas cifras describen el pasado. No son una previsión ni una calificación, y 
 ## Rentabilidad anual
 
 ### Qué significa
-La tasa anual que ha obtenido tu dinero en todas tus carteras desde tu primera transacción. Es una rentabilidad ponderada por dinero: el mismo cálculo `XIRR` descrito en [Rentabilidad ponderada por tiempo y por dinero](#rentabilidad-ponderada-por-tiempo-y-por-dinero), hecho sobre todo el historial y no sobre el periodo elegido.
+La tasa anual que ha obtenido tu dinero en todas tus carteras a lo largo del historial de inversión disponible. Es una rentabilidad ponderada por dinero: el mismo cálculo `XIRR` descrito en [Rentabilidad ponderada por tiempo y por dinero](#rentabilidad-ponderada-por-tiempo-y-por-dinero), hecho sobre todo el historial y no sobre el periodo elegido.
 
 ### Cómo se calcula
 Cada compra (con su comisión) cuenta como dinero aportado, cada venta (neta de su comisión) y cada dividendo como dinero recibido, y lo que tienes hoy como un último importe recibido hoy. La rentabilidad anual es la tasa `r` que los equilibra:
 
 ```text
-suma de importe / (1 + r)^(días desde la primera transacción / 365) = 0
+suma de importe / (1 + r)^(días desde el primer flujo de caja neto / 365) = 0
 ```
 
 Los importes se convierten a tu moneda al tipo de cambio de la fecha de cada transacción.

@@ -1,33 +1,14 @@
-import { Big } from 'big.js';
+import { annualCashFlows, type DiscountedCashFlow, netCashFlows } from './portfolio-cashflows.utils';
 
-/** Daily snapshots before any history-based metric (e.g. max drawdown) is shown. */
-export const MIN_METRICS_HISTORY_SNAPSHOTS = 30;
-
-/**
- * Days held before a return is annualised. Compounding a sub-year return up to a
- * year extrapolates it (35 days at +39.7% "annualises" to ~3,000%), so — as GIPS
- * requires — periods under a year are never annualised; the cumulative
- * `totalReturn` is the honest figure until then.
- */
-export const MIN_ANNUALIZED_RETURN_DAYS = 365;
-
-/**
- * Daily snapshots before volatility is annualised. Snapshots are one per calendar day, so 90 of
- * them hold about 63 trading days of real price moves; weekend and holiday returns are zero and
- * add no information. Below a quarter the sample standard deviation is too noisy to annualise:
- * its relative standard error is ~1/sqrt(2n) over the trading days, about 15% at one month versus
- * 9% at three.
- */
-export const MIN_VOLATILITY_HISTORY_SNAPSHOTS = 90;
-
-/**
- * Calendar days in a year, for annualising calendar-day figures. Snapshots carry the last price
- * forward over weekends and holidays rather than skipping them, so a year of daily returns is 365
- * of them (with the non-trading ones flat), not 252.
- */
-const CALENDAR_DAYS_PER_YEAR = 365;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
+export { MIN_ANNUALIZED_RETURN_DAYS } from './portfolio-cashflows.utils';
+export {
+  calculateMaxDrawdown,
+  calculateVolatility,
+  determineRiskLevel,
+  MIN_METRICS_HISTORY_SNAPSHOTS,
+  MIN_VOLATILITY_HISTORY_SNAPSHOTS,
+  type PortfolioValueSnapshot,
+} from './portfolio-risk.utils';
 
 /**
  * Money moving between the investor and their portfolios, in the user's currency and from the
@@ -42,17 +23,11 @@ export interface InvestmentCashFlow {
   kind: 'BUY' | 'DIVIDEND' | 'SELL';
 }
 
-/** One day's aggregate portfolio value; `day` is its `YYYY-MM-DD` calendar date. */
-export interface PortfolioValueSnapshot {
-  day: string;
-  totalValue: number;
-}
-
 /**
  * The investor's annual yield: the money-weighted return (XIRR) of every buy, sale and dividend,
  * with what is held now as a final inflow. Unlike compounding the cost-basis return from the first
  * buy, it weights each contribution by how long it was invested, so money added late does not dilute
- * the rate. Null until the flows span a year (see MIN_ANNUALIZED_RETURN_DAYS), when nothing ever came
+ * the rate. Null until the net flows span a year, when nothing ever came
  * back to the investor, or when no rate solves the flows.
  */
 export function calculateMoneyWeightedAnnualYield(
@@ -62,13 +37,7 @@ export function calculateMoneyWeightedAnnualYield(
 ): null | number {
   const flows = cashFlows.map(({ amount, date }) => ({ amount, time: date.getTime() }));
   if (currentValue > 0) flows.push({ amount: currentValue, time: asOf.getTime() });
-  if (flows.length === 0) return null;
-
-  const firstTime = Math.min(...flows.map((flow) => flow.time));
-  const lastTime = Math.max(...flows.map((flow) => flow.time));
-  if ((lastTime - firstTime) / DAY_MS < MIN_ANNUALIZED_RETURN_DAYS) return null;
-
-  const rate = solveXirr(flows.map((flow) => ({ amount: flow.amount, periods: (flow.time - firstTime) / DAY_MS / CALENDAR_DAYS_PER_YEAR })));
+  const rate = solveNetXirr(annualCashFlows(flows));
   return rate === null ? null : rate * 100;
 }
 
@@ -86,14 +55,12 @@ export function calculateTotalReturn(currentValue: number, costBasis: number): n
  * or stalls. Flows at the same time share a discount factor. A return needs
  * both an outflow and an inflow after those flows are netted.
  */
-export function solveXirr(flows: { amount: number; periods: number }[]): null | number {
-  const amounts = new Map<number, Big>();
-  for (const { amount, periods } of flows) {
-    if (!Number.isFinite(amount) || !Number.isFinite(periods)) return null;
-    amounts.set(periods, (amounts.get(periods) ?? new Big(0)).plus(amount));
-  }
-  const netFlows = Array.from(amounts, ([periods, amount]) => ({ amount: Number(amount), periods }))
-    .filter(({ amount }) => amount !== 0);
+export function solveXirr(flows: DiscountedCashFlow[]): null | number {
+  const netFlows = netCashFlows(flows.map(({ amount, periods }) => ({ amount, time: periods })));
+  return solveNetXirr(netFlows.map(({ amount, time }) => ({ amount, periods: time })));
+}
+
+function solveNetXirr(netFlows: DiscountedCashFlow[]): null | number {
   if (!netFlows.some((flow) => flow.amount < 0) || !netFlows.some((flow) => flow.amount > 0)) return null;
 
   // Two flows give a closed-form rate. In particular, a small first purchase
@@ -142,88 +109,4 @@ export function solveXirr(flows: { amount: number; periods: number }[]): null | 
     }
   }
   return null;
-}
-
-/**
- * Annualised volatility (%) of the portfolio's flow-adjusted daily returns (see
- * flowAdjustedDailyReturns). Returns are per calendar day, so they are annualised by sqrt(365).
- */
-export function calculateVolatility(snapshots: PortfolioValueSnapshot[], cashFlows: InvestmentCashFlow[] = []): null | number {
-  if (snapshots.length < MIN_VOLATILITY_HISTORY_SNAPSHOTS) {
-    return null;
-  }
-
-  const dailyReturns = flowAdjustedDailyReturns(snapshots, cashFlows);
-  if (dailyReturns.length === 0) {
-    return null;
-  }
-
-  const avgReturn = dailyReturns.reduce((sum, r) => sum + r, 0) / dailyReturns.length;
-  const variance =
-    dailyReturns.reduce((sum, r) => sum + Math.pow(r - avgReturn, 2), 0) / dailyReturns.length;
-
-  return Math.sqrt(variance) * Math.sqrt(CALENDAR_DAYS_PER_YEAR) * 100;
-}
-
-/**
- * Maximum drawdown (%): the largest peak-to-trough fall of a flow-neutral index that starts at 100
- * and moves by each flow-adjusted daily return (see flowAdjustedDailyReturns). Measured on the value
- * itself, a sale looked like a loss and a buy partway down hid part of the fall.
- */
-export function calculateMaxDrawdown(snapshots: PortfolioValueSnapshot[], cashFlows: InvestmentCashFlow[] = []): null | number {
-  if (snapshots.length < MIN_METRICS_HISTORY_SNAPSHOTS) return null;
-
-  let index = 100;
-  let peak = index;
-  let maxDrawdown = 0;
-  for (const dailyReturn of flowAdjustedDailyReturns(snapshots, cashFlows)) {
-    index *= 1 + dailyReturn;
-    if (index > peak) peak = index;
-    const drawdown = ((peak - index) / peak) * 100;
-    if (drawdown > maxDrawdown) maxDrawdown = drawdown;
-  }
-
-  return maxDrawdown;
-}
-
-/**
- * The portfolio's daily returns from the market's moves only: a day's buys are taken out of its
- * closing value and its sales added back, so a contribution is not a gain and a sale not a loss.
- * Only consecutive days are compared; a return across a missing snapshot would span several days,
- * and one from a day worth nothing is undefined.
- */
-export function determineRiskLevel(volatility: null | number): 'High' | 'Low' | 'Medium' | null {
-  if (volatility === null) {
-    return null;
-  }
-  if (volatility < 15) {
-    return 'Low';
-  } else if (volatility < 25) {
-    return 'Medium';
-  } else {
-    return 'High';
-  }
-}
-
-function flowAdjustedDailyReturns(snapshots: PortfolioValueSnapshot[], cashFlows: InvestmentCashFlow[]): number[] {
-  // Net money the investor put in on each day: buys in, sales out. Dividends are paid out of the
-  // portfolio's value rather than into it, so they are not a contribution to its snapshots.
-  const contributionsByDay = new Map<string, number>();
-  for (const flow of cashFlows) {
-    if (flow.kind === 'DIVIDEND') continue;
-    const day = flow.date.toISOString().slice(0, 10);
-    contributionsByDay.set(day, (contributionsByDay.get(day) ?? 0) - flow.amount);
-  }
-
-  const dailyReturns: number[] = [];
-  for (let i = 1; i < snapshots.length; i++) {
-    const previous = snapshots[i - 1]!;
-    const current = snapshots[i]!;
-    if (Date.parse(current.day) - Date.parse(previous.day) !== DAY_MS) continue;
-    if (previous.totalValue > 0) {
-      const contribution = contributionsByDay.get(current.day) ?? 0;
-      dailyReturns.push((current.totalValue - contribution) / previous.totalValue - 1);
-    }
-  }
-  return dailyReturns;
 }
