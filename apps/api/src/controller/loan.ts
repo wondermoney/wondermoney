@@ -683,8 +683,9 @@ async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: 
   ]);
 
   return calculateOutstandingPrincipalWithAdjustments({
-    adjustments: adjustments.map((adj) => ({ amount: adj.amount, effectiveDate: adj.effectiveDate, type: adj.type })),
+    adjustments,
     asOfDate,
+    openingBalanceDate: loan.openingBalanceDate,
     openingPrincipalBalance: loan.openingPrincipalBalance,
     principalRepayments: repaymentLinks.map((link) => ({ amount: link.principalAmount, effectiveDate: link.paymentDate })),
   });
