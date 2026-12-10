@@ -1,7 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 import type { EntityManager } from '@mikro-orm/core';
-import type { AnalyticsAiClient, AnalyticsEventNameFor, AnalyticsEventProperties } from '@wondermoney/shared';
+import {
+  ANALYTICS_PORTFOLIO_TRANSACTION_TYPES,
+  type AnalyticsAiClient,
+  type AnalyticsEventNameFor,
+  type AnalyticsEventProperties,
+  type AnalyticsPortfolioTransactionType,
+} from '@wondermoney/shared';
 import type { Request } from 'express';
 
 import { DI } from '@app/database/di';
@@ -120,6 +126,27 @@ export async function recordGoalCreated(
     env,
     eventId: firstEventId('first_goal_created', subject),
   });
+}
+
+export async function recordPortfolioCreated(
+  em: EventEm,
+  subject: Subject,
+  properties: AnalyticsEventProperties<'portfolio_created'>,
+  env?: NodeJS.ProcessEnv,
+): Promise<void> {
+  await recordServiceEvent(em, subject, 'portfolio_created', properties, { env });
+  await recordServiceEvent(em, subject, 'first_portfolio_created', properties, {
+    env,
+    eventId: firstEventId('first_portfolio_created', subject),
+  });
+}
+
+const PORTFOLIO_TRANSACTION_TYPES: ReadonlySet<string> = new Set(ANALYTICS_PORTFOLIO_TRANSACTION_TYPES);
+
+/** A `financial_transaction_type` name as the catalogue's `type`: one it does not list is `other`. */
+export function analyticsPortfolioTransactionType(name: string): AnalyticsPortfolioTransactionType {
+  const type = name.toLowerCase();
+  return PORTFOLIO_TRANSACTION_TYPES.has(type) ? (type as AnalyticsPortfolioTransactionType) : 'other';
 }
 
 /**

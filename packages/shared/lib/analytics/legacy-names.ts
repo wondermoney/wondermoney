@@ -82,6 +82,14 @@ export const LEGACY_WEB_EVENT_NAMES: Readonly<Record<string, LegacyEventName>> =
   account_add_sync_success: { now: 'bank_connection_completed' },
   budget_created: { now: 'budget_created' },
   goal_created: { now: 'goal_created' },
+  portfolio_created: {
+    now: 'portfolio_created',
+    note: 'Nothing counted it between the catalogue (#625) and the server event.',
+  },
+  portfolio_transaction_added: {
+    now: 'portfolio_transaction_created',
+    note: 'Nothing counted it between the catalogue (#625) and the server event. `transaction_type` was the numeric id of the type; `type` is now its name.',
+  },
 
   // Removed: no question needs them
   account_add_modal: { now: null },
@@ -152,7 +160,6 @@ export const LEGACY_WEB_EVENT_NAMES: Readonly<Record<string, LegacyEventName>> =
     note: 'The next `onboarding_step_viewed` shows the step was passed.',
   },
   portfolio_create_modal: { now: null },
-  portfolio_created: { now: null },
   portfolio_holding_details_opened: { now: null },
   portfolio_holdings_table_row_clicked: { now: null },
   portfolio_import_asset_review_saved: {
@@ -164,7 +171,6 @@ export const LEGACY_WEB_EVENT_NAMES: Readonly<Record<string, LegacyEventName>> =
   portfolio_import_parse_succeeded: { now: null },
   portfolio_import_upload_succeeded: { now: null },
   portfolio_transaction_add_manual_transaction: { now: null },
-  portfolio_transaction_added: { now: null },
   portfolio_transaction_table_add_manual_transaction: { now: null },
   portfolio_transaction_table_filter: { now: null },
   portfolio_transaction_table_import_transaction: { now: null },
