@@ -22,11 +22,19 @@ Abre-a a partir de um portefólio: escolhe **Adicionar transação**, depois **I
 ## Importar um histórico de transações
 
 1. Exporta as transações do corretor.
-2. Escolhe **Histórico de transações**, o portefólio e, se quiseres, o corretor. A lista tem Degiro, Interactive Broker, Trading212 e Coinbase. Um ficheiro de qualquer outro corretor importa-se da mesma forma, associando as colunas.
+2. Escolhe **Histórico de transações**, o portefólio e, se quiseres, o corretor. A lista tem Degiro, Interactive Broker, Trading212, Coinbase e Revolut. Um ficheiro de qualquer outro corretor importa-se da mesma forma, associando as colunas.
 3. Carrega o ficheiro e escolhe **Analisar ficheiro**.
 4. Associa as colunas do ficheiro aos campos da transação: data, tipo (compra, venda ou dividendo), quantidade, preço unitário ou montante total, moeda e o ativo (ISIN, ticker ou nome). A comissão e o ID da transação no corretor são opcionais.
 5. Resolve os ativos que o WonderMoney não conseguiu associar (vê [Revisão antes de guardar](#revisão-antes-de-guardar)).
 6. Confere o resumo e escolhe **Confirmar importação**.
+
+### Um extrato de ações da Revolut
+
+O extrato da conta de ações da Revolut (um CSV com as colunas Date, Ticker, Type, Quantity, Price per share, Total Amount, Currency e FX Rate) é reconhecido pelas colunas, por isso o passo 4 já vem preenchido: confere-o e continua.
+
+- Compras e vendas de qualquer tipo de ordem (mercado, limite ou stop) entram como compras e vendas, e um dividendo como dividendo. Um dividendo sem número de ações fica registado como um único pagamento do total.
+- Carregamentos, levantamentos, reembolsos de comissões, comissões de custódia, imposto sobre dividendos, desdobramentos de ações e transferências não são transações. Essas linhas contam como ignoradas no resumo e não impedem a importação. Os desdobramentos de ações vêm dos dados de mercado.
+- Um montante escrito com a moeda, como `EUR 12.5`, é lido nessa moeda. Se for diferente da coluna Currency da linha, a linha aparece como inválida. A coluna FX Rate não é usada: os montantes já estão na moeda da coluna Currency.
 
 ## Importar posições atuais
 
