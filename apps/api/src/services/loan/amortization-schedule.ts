@@ -1,6 +1,6 @@
 import type { Big } from 'big.js';
 
-import { big, roundDisplay } from '@utils/money';
+import { big, DISPLAY_SCALE, roundDisplay, sumMoney } from '@utils/money';
 
 import { LoanAmortizationMethod } from './loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
@@ -248,6 +248,17 @@ function walkConstantPrincipal(input: AmortizationScheduleInput): WalkResult {
   }
 
   return { rows, totalInterest: roundDisplay(totalInterest), totalPaid: roundDisplay(totalPaid) };
+}
+
+/** Contract instalments due on or after the given date. */
+export function remainingAmortization(rows: readonly AmortizationScheduleRow[], asOf: Date) {
+  const cutoff = asOf.getTime();
+  const remaining = rows.filter((row) => row.date.getTime() >= cutoff);
+  return {
+    contractInterest: sumMoney(remaining.map((row) => row.interest), DISPLAY_SCALE),
+    contractMonths: remaining.length,
+    nextRow: remaining.at(0),
+  };
 }
 
 function walkFrench(input: AmortizationScheduleInput, firstLevelPayment: number): WalkResult {
