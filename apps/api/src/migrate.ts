@@ -8,6 +8,7 @@ import { loadConfiguration } from './config/configuration.js';
 import { loadDotenv } from './config/load-dotenv.js';
 import { missingAttachmentKeyIndexWarning } from './database/attachment-key-index-check.js';
 import { ensureCertificadoAforroReferenceData } from './database/seeders/CertificadoAforroReferenceSeeder.js';
+import { ensureFinancialBrokers } from './database/seeders/FinancialBrokerSeeder.js';
 import { ensureInvestmentsAndSavingsCategory } from './database/seeders/InvestmentsAndSavingsCategorySeeder.js';
 import { hasReferenceData, ReferenceDataSeeder } from './database/seeders/ReferenceDataSeeder.js';
 import config from './mikro-orm.config.js';
@@ -276,6 +277,7 @@ async function main() {
       // migration: migrations are DDL only). It needs the current schema.
       if (plan.held.length === 0 && await hasReferenceData(orm.em)) {
         await ensureInvestmentsAndSavingsCategory(orm.em.fork());
+        await ensureFinancialBrokers(orm.em.fork());
         const certificados = await ensureCertificadoAforroReferenceData(orm.em.fork());
         if (certificados.ratePeriodsInserted > 0 || certificados.premiumBracketsInserted > 0) {
           console.log(`[migrate] added ${certificados.ratePeriodsInserted} certificado de aforro rate month(s) and ${certificados.premiumBracketsInserted} premium bracket(s)`);

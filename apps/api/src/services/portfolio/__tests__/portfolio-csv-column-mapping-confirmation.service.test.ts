@@ -99,7 +99,7 @@ describe('portfolio csv column mapping confirmation service', () => {
     expect(mocked.persist).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ normalizedJson: expect.objectContaining({ quantity: 10, transactionType: 'DIVIDEND', unitPrice: 0.25 }) })]));
   });
 
-  it('reads a side followed by an order type, as Revolut exports trades, and leaves cash rows unread', async () => {
+  it('reads a side followed by an order type, as Revolut exports trades, and leaves cash rows out', async () => {
     mocked.getOwnedSession.mockResolvedValue(session());
     mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
     const row = (Action: string, ExtId: string) => ({ Action, Asset: 'ACME', Currency: 'EUR', Date: '2026-01-01', ExtId, Qty: '2', Total: '20' });
@@ -110,13 +110,107 @@ describe('portfolio csv column mapping confirmation service', () => {
 
     const result = await service.confirmColumnMapping({ ...input, columnMapping: { ...input.columnMapping, transactionType: 'Action' } });
 
-    expect(result).toMatchObject({ invalidRows: 1, readyRows: 3 });
+    expect(result).toMatchObject({ invalidRows: 0, readyRows: 3, skippedRows: 1 });
     const persisted = mocked.persist.mock.calls.flat(2) as { normalizedJson?: { transactionType?: string }; rawJson?: { Action?: string }; status?: string }[];
     const typeOf = (action: string) => persisted.find((entry) => entry.rawJson?.Action === action);
     expect(typeOf('BUY - MARKET')?.normalizedJson?.transactionType).toBe('BUY');
     expect(typeOf('Sell - Limit')?.normalizedJson?.transactionType).toBe('SELL');
     expect(typeOf('BUY - STOP')?.normalizedJson?.transactionType).toBe('BUY');
-    expect(typeOf('CASH TOP-UP')?.status).toBe('invalid');
+    expect(typeOf('CASH TOP-UP')?.status).toBe('skipped');
+  });
+
+  describe('a broker statement read through its columns', () => {
+    const statementMapping = { currency: 'Currency', quantity: 'Quantity', ticker: 'Ticker', totalAmount: 'Total Amount', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price per share' };
+    const statementRow = (values: Partial<Record<'Currency' | 'Date' | 'Price per share' | 'Quantity' | 'Ticker' | 'Total Amount' | 'Type', string>>) => ({ Currency: 'EUR', Date: '2024-01-02T10:11:12Z', 'FX Rate': '1.08', 'Price per share': 'EUR 12.5', Quantity: '2', Ticker: 'ACME', 'Total Amount': 'EUR 25', Type: 'BUY - MARKET', ...values });
+    interface PersistedRow { failureReason?: string; normalizedJson?: Record<string, unknown>; rawJson?: Record<string, string>; skipReason?: string; status?: string }
+    const confirmStatement = async (rows: Record<string, string>[]) => {
+      mocked.getOwnedSession.mockResolvedValue(session());
+      mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
+      mocked.parseCsvRows.mockReturnValue(rows);
+      mocked.find.mockResolvedValue([]);
+      mocked.findOne.mockResolvedValue(null);
+      const { default: service } = await import('../portfolio-csv-column-mapping.service');
+      const result = await service.confirmColumnMapping({ ...input, columnMapping: statementMapping, transformations: {} });
+      const persisted = (mocked.persist.mock.calls.flat(2) as PersistedRow[]).filter((entry) => entry.rawJson);
+      return { persisted, result };
+    };
+
+    it('reads an ISO 8601 date-time as the instant it names, whatever its fraction of a second', async () => {
+      const { persisted, result } = await confirmStatement([
+        statementRow({ Date: '2024-01-02T10:11:12.345Z' }),
+        statementRow({ Date: '2024-01-03T10:11:12Z' }),
+        statementRow({ Date: '2024-01-04T10:11:12.345678Z' }),
+        statementRow({ Date: '2024-01-05T10:11:12+01:00' }),
+      ]);
+
+      expect(result).toMatchObject({ invalidRows: 0, readyRows: 4 });
+      expect(persisted.map((row) => row.normalizedJson?.['date'])).toEqual(['2024-01-02T10:11:12.345Z', '2024-01-03T10:11:12.000Z', '2024-01-04T10:11:12.345Z', '2024-01-05T09:11:12.000Z']);
+    });
+
+    it('rejects a date-time that names no time zone or no real day', async () => {
+      const { persisted } = await confirmStatement([statementRow({ Date: '2024-01-02T10:11:12' }), statementRow({ Date: '2024-02-30T10:11:12Z' })]);
+
+      expect(persisted.map((row) => [row.status, row.failureReason])).toEqual([['invalid', 'Invalid transactionDate'], ['invalid', 'Invalid transactionDate']]);
+    });
+
+    it('reads an amount written after its currency code, a negative one included, and keeps every decimal of the quantity', async () => {
+      const { persisted } = await confirmStatement([
+        statementRow({ 'Price per share': 'EUR 12.5', Quantity: '0.12345678', 'Total Amount': 'EUR 100' }),
+        statementRow({ Currency: 'USD', 'Price per share': 'USD 3', 'Total Amount': 'USD -10', Type: 'SELL - LIMIT' }),
+      ]);
+
+      expect(persisted.map((row) => row.normalizedJson && [row.normalizedJson['quantity'], row.normalizedJson['unitPrice'], row.normalizedJson['totalAmount'], row.normalizedJson['settlementCurrencyCode']])).toEqual([
+        [0.12345678, 12.5, 100, 'EUR'],
+        [2, 3, -10, 'USD'],
+      ]);
+    });
+
+    it('rejects an amount in another currency than the currency column, naming the amount column and not its value', async () => {
+      const { persisted, result } = await confirmStatement([statementRow({ 'Price per share': 'USD 12.5' }), statementRow({ 'Total Amount': 'GBP 25' })]);
+
+      expect(result).toMatchObject({ invalidRows: 2, readyRows: 0 });
+      expect(persisted.map((row) => row.failureReason)).toEqual([
+        'Amount currency differs from the currency column: Price per share',
+        'Amount currency differs from the currency column: Total Amount',
+      ]);
+    });
+
+    it('records a dividend without a share count as one payment of its total', async () => {
+      const { persisted, result } = await confirmStatement([statementRow({ Currency: 'USD', 'Price per share': '', Quantity: '', 'Total Amount': 'USD 1.5', Type: 'DIVIDEND' })]);
+
+      expect(result).toMatchObject({ invalidRows: 0, readyRows: 1 });
+      expect(persisted[0]?.normalizedJson).toMatchObject({ quantity: 1, transactionType: 'DIVIDEND', unitPrice: 1.5 });
+    });
+
+    it('still needs a share count for a buy or a sale', async () => {
+      const { persisted } = await confirmStatement([statementRow({ 'Price per share': '', Quantity: '' })]);
+
+      expect(persisted[0]).toMatchObject({ failureReason: 'Missing required quantity', status: 'invalid' });
+    });
+
+    it('leaves out cash, fee, tax, split and transfer rows with a reason, and the trades stay confirmable', async () => {
+      const notTrades = ['CASH TOP-UP', 'CASH WITHDRAWAL', 'COMMISSION REFUND', 'CUSTODY FEE', 'DIVIDEND TAX (CORRECTION)', 'STOCK SPLIT', 'TRANSFER FROM ANOTHER ACCOUNT'];
+      const { persisted, result } = await confirmStatement([
+        statementRow({ Type: 'BUY - MARKET' }),
+        ...notTrades.map((Type) => statementRow({ 'Price per share': '', Quantity: '', Ticker: Type.startsWith('CASH') ? '' : 'ACME', 'Total Amount': 'EUR -1', Type })),
+      ]);
+
+      expect(result).toMatchObject({ canConfirm: true, invalidRows: 0, readyRows: 1, skippedRows: notTrades.length });
+      const skipped = persisted.filter((row) => row.status === 'skipped');
+      expect(skipped.map((row) => row.rawJson?.['Type'])).toEqual(notTrades);
+      for (const row of skipped) {
+        expect(row.skipReason).toEqual(expect.any(String));
+        // Nothing of a skipped row reaches asset matching.
+        expect(row.normalizedJson).toBeUndefined();
+      }
+    });
+
+    it('keeps a row of a type it does not know invalid', async () => {
+      const { persisted, result } = await confirmStatement([statementRow({}), statementRow({ Type: 'SPINOFF' })]);
+
+      expect(result).toMatchObject({ invalidRows: 1, readyRows: 1 });
+      expect(persisted[1]).toMatchObject({ failureReason: 'Unable to derive transaction type', status: 'invalid' });
+    });
   });
 
   function withResolver(status = 'partial') {

@@ -120,6 +120,43 @@ describe('portfolio csv column mapping service', () => {
     expect(spendModelCall).not.toHaveBeenCalled();
   });
 
+  describe('a Revolut stocks statement', () => {
+    const revolutRow = { Currency: 'EUR', Date: '2024-01-02T10:11:12.345Z', 'FX Rate': '1.08', 'Price per share': 'EUR 12.5', Quantity: '2', Ticker: 'ACME', 'Total Amount': 'EUR 25', Type: 'BUY - MARKET' };
+    const revolutMapping = { currency: 'Currency', quantity: 'Quantity', ticker: 'Ticker', totalAmount: 'Total Amount', transactionDate: 'Date', transactionType: 'Type', unitPrice: 'Price per share' };
+    const suggestFor = async (row: Record<string, string>) => {
+      mocked.getOwnedSession.mockResolvedValue(buildSession());
+      mocked.parseCsvRows.mockReturnValue([row]);
+      const spendModelCall = vi.fn().mockResolvedValue(true);
+      const { default: service } = await import('../portfolio-csv-column-mapping.service');
+      const result = await service.suggestColumnMapping({ appuser: { appuserKey: 1 } as Appuser, importSessionId: 11, spendModelCall, tenant: { tenantKey: 2 } }, { getObjectText: () => Promise.resolve('csv'), parseCsvRows: mocked.parseCsvRows });
+      return { result, spendModelCall };
+    };
+
+    it('is recognised by its header and mapped completely, ahead of a saved spec and without the model', async () => {
+      mocked.findActiveSpecForShape.mockResolvedValue({ portfolioImportParserSpecKey: 77, specJson: {} });
+      mocked.resolveSpecColumnMapping.mockReturnValue({ ...revolutMapping, unitPrice: undefined });
+
+      const { result, spendModelCall } = await suggestFor(revolutRow);
+
+      expect(result).toMatchObject({ columnMapping: { columnMapping: revolutMapping, detectedBroker: 'Revolut' }, mappingSource: 'local_heuristic' });
+      expect(result.columnMapping?.columnMapping).toEqual(revolutMapping);
+      expect(spendModelCall).not.toHaveBeenCalled();
+      expect(mocked.requestPortfolioColumnMappingSuggestion).not.toHaveBeenCalled();
+    });
+
+    it('is recognised whatever the case and spacing of its header names', async () => {
+      const { result } = await suggestFor(Object.fromEntries(Object.entries(revolutRow).map(([header, value]) => [` ${header.toUpperCase()}`, value])));
+
+      expect(result.columnMapping).toMatchObject({ columnMapping: { transactionDate: ' DATE', unitPrice: ' PRICE PER SHARE' }, detectedBroker: 'Revolut' });
+    });
+
+    it('is not claimed for a file with other columns', async () => {
+      const { result } = await suggestFor({ ...revolutRow, Notes: '' });
+
+      expect(result.columnMapping?.detectedBroker).toBeNull();
+    });
+  });
+
   it('uses active parser spec without llm after resolving columns', async () => {
     mocked.getOwnedSession.mockResolvedValue(buildSession());
     mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
