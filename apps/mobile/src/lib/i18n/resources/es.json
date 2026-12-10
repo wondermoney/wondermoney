@@ -2048,7 +2048,7 @@
       "LOW": "Candidato de confianza baja",
       "UNKNOWN": "Confianza del candidato no disponible"
     },
-    "outstandingContext": "Principal pendiente actual {{amount}}",
+    "outstandingContext": "Principal pendiente {{amount}}",
     "transactionAmountUnknownCurrency": "Importe registrado {{amount}} · moneda no disponible",
     "allocateLink": "Distribuir pago candidato",
     "allocateEdit": "Editar distribución del pago",

@@ -2048,7 +2048,7 @@
       "LOW": "Low-confidence candidate",
       "UNKNOWN": "Candidate confidence unavailable"
     },
-    "outstandingContext": "Current outstanding principal {{amount}}",
+    "outstandingContext": "Outstanding principal {{amount}}",
     "transactionAmountUnknownCurrency": "Recorded transaction amount {{amount}} · currency unavailable",
     "allocateLink": "Allocate candidate repayment",
     "allocateEdit": "Edit repayment allocation",

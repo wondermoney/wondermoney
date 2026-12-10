@@ -1276,7 +1276,7 @@ export const loanRepaymentCandidateSchema = open('LoanRepaymentCandidate', {
   amount: money.openapi({ description: 'The payment, positive.' }),
   candidateScore: z.number(),
   confidence: z.enum(['HIGH', 'LOW', 'MEDIUM']),
-  outstandingPrincipal: money,
+  outstandingPrincipal: money.openapi({ description: 'Outstanding loan principal on the payment date, or today if the payment has no date.' }),
   reasons: z.array(z.string()),
   suggestedAllocation: z.object({
     feeAmount: money,

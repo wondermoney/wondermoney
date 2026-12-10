@@ -2048,7 +2048,7 @@
       "LOW": "Candidato de confiança baixa",
       "UNKNOWN": "Confiança do candidato indisponível"
     },
-    "outstandingContext": "Capital em dívida atual {{amount}}",
+    "outstandingContext": "Capital em dívida {{amount}}",
     "transactionAmountUnknownCurrency": "Montante registado {{amount}} · moeda indisponível",
     "allocateLink": "Distribuir reembolso candidato",
     "allocateEdit": "Editar distribuição do reembolso",

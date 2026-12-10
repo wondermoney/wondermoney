@@ -445,11 +445,24 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
   } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'accountKey.currencyKey'] });
 
-  const outstandingPrincipal = await currentOutstandingPrincipal(loan, new Date());
-  const ratePeriods = await loadRatePeriods(loan);
+  const now = new Date();
+  const latestPaymentDate = candidates.reduce((latest, { transactionDate }) =>
+    transactionDate && transactionDate > latest ? transactionDate : latest, now);
+  const [balanceHistory, ratePeriods] = await Promise.all([
+    loadLoanBalanceHistory(loan, latestPaymentDate),
+    loadRatePeriods(loan),
+  ]);
+  const balancesByDate = new Map<number, number>();
 
   return res.json({
     candidates: candidates.map((transaction) => {
+      const paymentDate = transaction.transactionDate ?? now;
+      const time = paymentDate.getTime();
+      let outstandingPrincipal = balancesByDate.get(time);
+      if (outstandingPrincipal === undefined) {
+        outstandingPrincipal = calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate: paymentDate });
+        balancesByDate.set(time, outstandingPrincipal);
+      }
       const amount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
       const merchantName = (transaction.transactionMerchantKey as undefined | { name?: string })?.name;
       const score = scoreLoanRepaymentCandidate({
@@ -467,7 +480,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         confidence: score.confidence,
         outstandingPrincipal,
         reasons: score.reasons,
-        suggestedAllocation: buildSuggestedAllocation(amount, loan, outstandingPrincipal, ratePeriods, transaction.transactionDate ?? new Date()),
+        suggestedAllocation: buildSuggestedAllocation(amount, loan, outstandingPrincipal, ratePeriods, paymentDate),
         transaction: {
           ...summarizeTransaction(transaction),
           accountName: accountNameOrNull(transaction.accountKey?.accountName),
@@ -672,23 +685,27 @@ function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outsta
  * the repayment being edited.
  */
 async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: LoanRepaymentLink): Promise<number> {
+  const balanceHistory = await loadLoanBalanceHistory(loan, asOfDate, except);
+  return calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate });
+}
+
+async function loadLoanBalanceHistory(loan: Loan, throughDate: Date, except?: LoanRepaymentLink) {
   const [repaymentLinks, adjustments] = await Promise.all([
     DI.em.find(LoanRepaymentLink, {
       deletedAt: undefined,
       loanKey: loan,
-      paymentDate: { $lte: asOfDate },
+      paymentDate: { $lte: throughDate },
       ...(except ? { loanRepaymentLinkKey: { $ne: except.loanRepaymentLinkKey } } : {}),
     }),
-    DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: asOfDate }, loanKey: loan }),
+    DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey: loan }),
   ]);
 
-  return calculateOutstandingPrincipalWithAdjustments({
+  return {
     adjustments,
-    asOfDate,
     openingBalanceDate: loan.openingBalanceDate,
     openingPrincipalBalance: loan.openingPrincipalBalance,
     principalRepayments: repaymentLinks.map((link) => ({ amount: link.principalAmount, effectiveDate: link.paymentDate })),
-  });
+  };
 }
 
 /** One loan's DTO, with the asset it is secured against. */
