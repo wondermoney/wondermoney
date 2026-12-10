@@ -48,6 +48,14 @@ const buildSchema = (locale: string, invalidAmount: string) => {
     );
 };
 type Schema = ReturnType<typeof buildSchema>;
+type Props = {
+  loan: LoanDetail;
+  onDone: () => void;
+  onBack: () => void;
+} & (
+  | { candidate: LoanRepaymentCandidate; existingRepayment?: never }
+  | { candidate?: never; existingRepayment: LoanRepayment }
+);
 
 export default function RepaymentAllocationForm({
   loan,
@@ -55,13 +63,7 @@ export default function RepaymentAllocationForm({
   existingRepayment,
   onDone,
   onBack,
-}: {
-  loan: LoanDetail;
-  candidate: LoanRepaymentCandidate;
-  existingRepayment?: LoanRepayment | null;
-  onDone: () => void;
-  onBack: () => void;
-}) {
+}: Props) {
   const t = useTranslations("loans");
   const tCommon = useTranslations();
   const locale = useLocale();
@@ -71,26 +73,32 @@ export default function RepaymentAllocationForm({
     () => buildSchema(locale, tCommon("invalid-amount")),
     [locale, tCommon],
   );
+  const defaultValues = useMemo(
+    () =>
+      existingRepayment
+        ? {
+            total: existingRepayment.totalPaymentAmount,
+            principal: existingRepayment.principalAmount,
+            interest: existingRepayment.interestAmount,
+            fees: existingRepayment.feeAmount,
+          }
+        : {
+            total: candidate.amount,
+            principal: candidate.amount,
+            interest: 0,
+            fees: 0,
+          },
+    [candidate, existingRepayment],
+  );
   const form = useForm<z.input<Schema>, undefined, z.output<Schema>>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      total: existingRepayment?.totalPaymentAmount ?? candidate.amount,
-      principal: existingRepayment?.principalAmount ?? candidate.amount,
-      interest: existingRepayment?.interestAmount ?? 0,
-      fees: existingRepayment?.feeAmount ?? 0,
-    },
+    defaultValues,
   });
   useEffect(() => {
-    form.reset({
-      total: existingRepayment?.totalPaymentAmount ?? candidate.amount,
-      principal: existingRepayment?.principalAmount ?? candidate.amount,
-      interest: existingRepayment?.interestAmount ?? 0,
-      fees: existingRepayment?.feeAmount ?? 0,
-    });
-  }, [candidate, existingRepayment, form]);
+    form.reset(defaultValues);
+  }, [defaultValues, form]);
   const submit = async (values: z.output<Schema>) => {
     const payload = {
-      transactionKey: candidate.transaction.transactionKey,
       totalPaymentAmount: values.total,
       principalAmount: values.principal,
       interestAmount: values.interest,
@@ -102,15 +110,16 @@ export default function RepaymentAllocationForm({
         await update.mutateAsync({
           loanId: loan.loanKey,
           repaymentLinkId: existingRepayment.loanRepaymentLinkKey,
-          payload: {
-            totalPaymentAmount: values.total,
-            principalAmount: values.principal,
-            interestAmount: values.interest,
-            feeAmount: values.fees,
-          },
+          payload,
         });
       } else {
-        await link.mutateAsync({ loanId: loan.loanKey, payload });
+        await link.mutateAsync({
+          loanId: loan.loanKey,
+          payload: {
+            ...payload,
+            transactionKey: candidate.transaction.transactionKey,
+          },
+        });
       }
       onDone();
     } catch (error) {

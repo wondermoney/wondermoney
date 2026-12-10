@@ -24,63 +24,53 @@ export default function RepaymentCandidateDrawer({
   const [selectedTransactionKey, setSelectedTransactionKey] = useState<
     number | null
   >(null);
-  const [selectedRepayment, setSelectedRepayment] =
-    useState<LoanRepayment | null>(open ? (initialRepayment ?? null) : null);
-  // Opening (or a new initial repayment while open) loads that repayment;
-  // closing clears the selection. Adjusted during render, not in effects.
-  const [syncedFrom, setSyncedFrom] = useState({ open, initialRepayment });
-  if (
-    syncedFrom.open !== open ||
-    syncedFrom.initialRepayment !== initialRepayment
-  ) {
-    setSyncedFrom({ open, initialRepayment });
-    if (open) {
-      setSelectedRepayment(initialRepayment ?? null);
-    } else if (syncedFrom.open) {
-      setSelectedTransactionKey(null);
-      setSelectedRepayment(null);
-    }
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) setSelectedTransactionKey(null);
   }
   const { data, isLoading } = useLoanRepaymentCandidates(
     loan.loanKey,
     {},
-    { enabled: open },
+    { enabled: open && !initialRepayment },
   );
   const candidate =
     data?.candidates.find(
       (item) => item.transaction.transactionKey === selectedTransactionKey,
     ) ?? null;
-  const selectedCandidate = candidate ?? null;
+  const selection = initialRepayment
+    ? { existingRepayment: initialRepayment }
+    : candidate
+      ? { candidate }
+      : null;
   return (
     <DrawerDialog
       open={open}
       onOpenChange={onOpenChange}
       title={
-        selectedCandidate
+        selection
           ? t("detail.repayments.reviewTitle")
           : t("detail.repayments.candidatesTitle")
       }
       description={
-        selectedCandidate
+        selection
           ? t("detail.repayments.reviewDescription")
           : t("detail.repayments.candidatesDescription")
       }
       closable
     >
       <div className="space-y-4">
-        {selectedCandidate ? (
+        {selection ? (
           <RepaymentAllocationForm
+            {...selection}
             loan={loan}
-            candidate={selectedCandidate}
-            existingRepayment={selectedRepayment}
             onDone={() => {
               setSelectedTransactionKey(null);
-              setSelectedRepayment(null);
               onOpenChange(false);
             }}
             onBack={() => {
               setSelectedTransactionKey(null);
-              setSelectedRepayment(null);
+              if (initialRepayment) onOpenChange(false);
             }}
           />
         ) : (
