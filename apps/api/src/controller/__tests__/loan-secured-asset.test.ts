@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Appuser } from '@entity/Appuser';
@@ -166,6 +166,27 @@ describe('a loan secured against an asset', () => {
   });
 
   describe('equity', () => {
+    it('uses the opening statement for both the loan balance and the secured asset debt', async () => {
+      const { owner } = await households();
+      const home = await createAsset(owner.appuser, owner);
+      const loan = await createLoan(owner.appuser, owner.currency, {
+        openingBalanceDate: isoDaysFromNow(-40),
+        openingPrincipalBalance: 1000,
+        securedAssetKey: home.manualAssetKey,
+      });
+      const api = loans.as(owner.appuser);
+
+      await api.post(`/v1/loan/${loan.loanKey}/adjustments`).send({ amount: 25, effectiveDate: isoDaysFromNow(-45), type: LoanAdjustmentType.FEE }).expect(201);
+      for (const [daysAgo, amount] of [[50, 100], [30, 50]] as const) {
+        const transaction = await addTransaction(db.em(), owner, { amount: -amount, date: new Date(isoDaysFromNow(-daysAgo)), status: 'BOOKED' });
+        await api.post(`/v1/loan/${loan.loanKey}/repayments/link?transactionKey=${transaction.transactionKey}`)
+          .send({ feeAmount: 0, interestAmount: 0, principalAmount: amount, totalPaymentAmount: amount }).expect(201);
+      }
+
+      expect(await loanFor(owner.appuser, loan)).toMatchObject({ outstandingPrincipal: 950 });
+      expect(await assetFor(owner.appuser, home)).toMatchObject({ linkedDebt: 950 });
+    });
+
     it('is the value less every loan secured against the asset', async () => {
       const { owner } = await households();
       const home = await createAsset(owner.appuser, owner);

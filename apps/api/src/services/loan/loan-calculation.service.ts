@@ -8,6 +8,13 @@ type ProgressBasis = 'OPENING_BALANCE' | 'ORIGINAL_PRINCIPAL';
 
 const MONTHLY_RATE_DENOMINATOR = 120_000n; // 10,000 basis points per unit, spread over 12 months.
 
+interface LoanBalanceAdjustment {
+  amount: number;
+  effectiveDate?: Date | null;
+  loanAdjustmentKey?: number;
+  type: 'BALANCE_CORRECTION' | 'CAPITALIZED_INTEREST' | 'FEE' | 'PRINCIPAL_DECREASE' | 'PRINCIPAL_INCREASE' | 'WRITE_OFF';
+}
+
 export function calculateLoanProgress(input: {
   openingPrincipalBalance: number;
   originalPrincipal?: number;
@@ -42,43 +49,39 @@ export function calculateOutstandingPrincipal(input: {
 }
 
 export function calculateOutstandingPrincipalWithAdjustments(input: {
-  adjustments?: { amount: number; effectiveDate?: Date | null; type: 'BALANCE_CORRECTION' | 'CAPITALIZED_INTEREST' | 'FEE' | 'PRINCIPAL_DECREASE' | 'PRINCIPAL_INCREASE' | 'WRITE_OFF' }[];
+  adjustments?: LoanBalanceAdjustment[];
   asOfDate?: Date;
+  openingBalanceDate?: Date;
   openingPrincipalBalance: number;
   principalRepayments?: { amount: number; effectiveDate?: Date | null }[];
 }): number {
-  const isInScope = (event: { effectiveDate?: Date | null }) =>
-    input.asOfDate == null || event.effectiveDate == null || event.effectiveDate <= input.asOfDate;
-  const events = [
-    ...(input.adjustments ?? []).filter(isInScope).map((adjustment) => ({ kind: 'adjustment' as const, ...adjustment })),
-    ...(input.principalRepayments ?? []).filter(isInScope).map((repayment) => ({ kind: 'repayment' as const, ...repayment })),
-  ].sort((a, b) => (a.effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY) - (b.effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY));
+  const start = input.openingBalanceDate?.getTime() ?? Number.NEGATIVE_INFINITY;
+  const end = input.asOfDate?.getTime() ?? Number.POSITIVE_INFINITY;
+  const isInScope = ({ effectiveDate }: { effectiveDate?: Date | null }) =>
+    effectiveDate == null || (effectiveDate.getTime() >= start && effectiveDate.getTime() <= end);
+  const eventTime = ({ effectiveDate }: { effectiveDate?: Date | null }) => effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY;
+  const events: LoanBalanceAdjustment[] = [
+    ...(input.adjustments ?? []).filter(isInScope),
+    ...(input.principalRepayments ?? []).filter(isInScope).map<LoanBalanceAdjustment>((repayment) => ({ ...repayment, type: 'PRINCIPAL_DECREASE' })),
+  ];
+  events.sort((a, b) => eventTime(a) - eventTime(b) || (a.loanAdjustmentKey ?? Infinity) - (b.loanAdjustmentKey ?? Infinity));
 
-  // Accumulated exactly: a float running sum drifts (168382.32999999996 instead of
-  // 168382.33), and that noise reached the DTO and every figure derived from it.
+  // Replay same-date adjustments in creation order, with that day's repayments last.
   let balance = big(input.openingPrincipalBalance);
-  let correctionAppliedAt: null | number = null;
-
   for (const event of events) {
-    const eventTime = event.effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY;
-    if (event.kind === 'adjustment') {
-      switch (event.type) {
-        case 'BALANCE_CORRECTION':
-          balance = big(event.amount);
-          correctionAppliedAt = eventTime;
-          break;
-        case 'CAPITALIZED_INTEREST':
-        case 'FEE':
-        case 'PRINCIPAL_INCREASE':
-          if (correctionAppliedAt == null || eventTime >= correctionAppliedAt) balance = balance.plus(big(event.amount));
-          break;
-        case 'PRINCIPAL_DECREASE':
-        case 'WRITE_OFF':
-          if (correctionAppliedAt == null || eventTime >= correctionAppliedAt) balance = balance.minus(big(event.amount));
-          break;
-      }
-    } else if (correctionAppliedAt == null || eventTime >= correctionAppliedAt) {
-      balance = balance.minus(big(event.amount));
+    switch (event.type) {
+      case 'BALANCE_CORRECTION':
+        balance = big(event.amount);
+        break;
+      case 'CAPITALIZED_INTEREST':
+      case 'FEE':
+      case 'PRINCIPAL_INCREASE':
+        balance = balance.plus(big(event.amount));
+        break;
+      case 'PRINCIPAL_DECREASE':
+      case 'WRITE_OFF':
+        balance = balance.minus(big(event.amount));
+        break;
     }
   }
 
