@@ -585,6 +585,29 @@ describe('portfolio csv column mapping confirmation service', () => {
     expect(mocked.persist).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ failureReason: expect.any(String), status: 'invalid' })]));
   });
 
+  it('reports why rows were invalid as readable text, without the cell values', async () => {
+    mocked.getOwnedSession.mockResolvedValue(session());
+    mocked.getLimitedCsvObjectText.mockResolvedValue('csv');
+    mocked.parseCsvRows.mockReturnValue([
+      { Asset: 'ACME', Currency: 'EUR', Date: '2025-01-01', Qty: '4711abc', Total: '20' },
+      { Asset: 'ACME', Currency: 'EUR', Date: '2025-01-01', Qty: '9055xyz', Total: '20' },
+      { Asset: 'ACME', Currency: 'EUR', Date: '', Qty: '2', Total: '20' },
+    ]);
+    mocked.find.mockResolvedValue([]);
+    mocked.findOne.mockResolvedValue(null);
+
+    const { default: service } = await import('../portfolio-csv-column-mapping.service');
+    await service.confirmColumnMapping({ ...input, columnMapping: { ...input.columnMapping, externalTransactionId: undefined } });
+
+    const report = mocked.sentryCaptureMessage.mock.calls[0]?.[1] as { extra: Record<string, unknown> };
+    const reasons = report.extra['invalidRowReasons'] as string[];
+    // Sentry cuts nested objects off at depth 3, so each reason is one string.
+    expect(reasons.every((reason) => typeof reason === 'string')).toBe(true);
+    expect(reasons.join('\n')).toMatch(/invalid mapped number/i);
+    expect(reasons.join('\n')).toMatch(/transactionDate/);
+    expect(JSON.stringify(report.extra)).not.toMatch(/4711|9055/);
+  });
+
   it('records applied spec failure for unchanged confirmed mapping with invalid rows', async () => {
     mocked.getOwnedSession.mockResolvedValue(session({ columnMappingJson: { parserSpecContentHash: 'confirmed-hash', parserSpecKey: 77, source: 'spec' } }));
     mocked.getLimitedCsvObjectText.mockResolvedValue('csv');

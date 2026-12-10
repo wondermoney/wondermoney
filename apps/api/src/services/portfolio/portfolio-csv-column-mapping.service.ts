@@ -127,9 +127,10 @@ class PortfolioCsvColumnMappingService {
     }
 
     if (invalidRows > 0) {
-      const invalidRowSummary = summarizeInvalidRows(invalidRowSummaries);
-      logger.warn({ dateFormat: confirmed.transformations.dateFormat, importSessionId: session.portfolioImportSessionKey, invalidRows, invalidRowSummary, totalRows: rows.length }, 'Portfolio CSV import produced invalid rows');
-      Sentry.captureMessage('Portfolio CSV import produced invalid rows', { extra: { dateFormat: confirmed.transformations.dateFormat, importSessionId: session.portfolioImportSessionKey, invalidRows, invalidRowSummary, totalRows: rows.length }, level: 'warning' });
+      const { firstInvalidRowNumbers, invalidRowReasons } = summarizeInvalidRows(invalidRowSummaries);
+      const report = { dateFormat: confirmed.transformations.dateFormat, firstInvalidRowNumbers, importSessionId: session.portfolioImportSessionKey, invalidRowReasons, invalidRows, totalRows: rows.length };
+      logger.warn(report, 'Portfolio CSV import produced invalid rows');
+      Sentry.captureMessage('Portfolio CSV import produced invalid rows', { extra: report, level: 'warning' });
     }
 
     const appliedParserSpecKey = session.columnMappingJson?.['parserSpecKey'];
@@ -682,10 +683,21 @@ function resolveConfirmColumnMappingResult(session: { portfolioImportSessionKey:
   };
 }
 
+/**
+ * Why rows failed, for Sentry and the log. A row's reason can quote its cell (`invalid mapped
+ * number: 12,5x`), which is the person's money, so only the text before the first colon is kept.
+ * Each reason is one string: Sentry cuts nested objects off at depth 3, which left `[Object]`.
+ */
 function summarizeInvalidRows(rows: { failureReason: string; rowNumber: number }[]) {
-  const reasons = new Map<string, number>();
-  for (const row of rows) reasons.set(row.failureReason, (reasons.get(row.failureReason) ?? 0) + 1);
-  return { reasons: [...reasons.entries()].slice(0, 5).map(([reason, count]) => ({ count, reason })), rowNumbers: rows.slice(0, 10).map((row) => row.rowNumber) };
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const reason = (row.failureReason.split(':', 1)[0] ?? row.failureReason).trim();
+    counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
+  return {
+    firstInvalidRowNumbers: rows.slice(0, 10).map((row) => row.rowNumber),
+    invalidRowReasons: [...counts.entries()].sort(([, a], [, b]) => b - a).slice(0, 5).map(([reason, count]) => `${reason} (${count} rows)`),
+  };
 }
 
 export default new PortfolioCsvColumnMappingService();
