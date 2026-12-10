@@ -6,12 +6,12 @@ dashboard in the hosted PostHog project, in the same order:
 
 | Insight | Question | Query |
 |---|---|---|
-| Activation | Of last 90 days' signups, onboarding completion, first account within 24h among eligible signups, then a budget or goal and a return in week 2, by platform and website page | [`activation.sql`](activation.sql) |
+| Activation | Of last 90 days' signups, onboarding completion, first account within 24h among eligible signups, then a budget or goal and a return in week 2, and a first portfolio beside them, by platform and website page | [`activation.sql`](activation.sql) |
 | Weekly active users | People active each week, by client | [`weekly-active-users.sql`](weekly-active-users.sql) |
 | Retention by signup week | Share of each signup week active in its 4th and 12th week | [`retention.sql`](retention.sql) |
 | Bank connections per week | Started, abandoned, completed and failed connections per week and provider | [`bank-connections.sql`](bank-connections.sql) |
 | Bank connection failures | Why connections fail, by provider and step | [`bank-connection-failures.sql`](bank-connection-failures.sql) |
-| Bank key setup | Per week: Enable Banking key setup openings and the steps they reached, on web and mobile, then the people who created a certificate, activated it or let it lapse, and why activations failed, with the mobile app's share | [`bank-key-setup-funnel.sql`](bank-key-setup-funnel.sql) |
+| Bank key setup | Per week: Enable Banking key setup openings and the steps they reached, on web and mobile, then the people who created a certificate, activated it or let it lapse, the people who pasted a key of their own instead, and why activations failed, with the mobile app's share | [`bank-key-setup-funnel.sql`](bank-key-setup-funnel.sql) |
 | Bank syncs per week | Syncs that succeeded, were retried, or ended partial or failed with no retry left | [`bank-sync-incidents.sql`](bank-sync-incidents.sql) |
 | Bank sync incidents by cause | Why syncs end in an incident, by kind and code | [`bank-sync-failures.sql`](bank-sync-failures.sql) |
 | Imports | Each import step and failure, by kind and format | [`imports.sql`](imports.sql) |

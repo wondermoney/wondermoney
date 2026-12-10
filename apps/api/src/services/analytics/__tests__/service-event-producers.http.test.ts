@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -14,10 +15,19 @@ vi.mock('@service/auth/better-auth', async () => ({
   revokeMcpOAuthGrant: mocks.revokeMcpOAuthGrant,
 }));
 vi.mock('@service/email/email', () => ({ sendAccountDeletedEmail: vi.fn(() => Promise.resolve()), sendRenderedEmail: vi.fn(() => Promise.resolve()) }));
+// A portfolio transaction's post-write maintenance reaches market data; it is not what these tests cover.
+vi.mock('@service/portfolio/stock-split-sync.service', async (importOriginal) => ({ ...(await importOriginal<object>()), syncStockSplitsForAsset: vi.fn() }));
+vi.mock('@service/portfolio/portfolio-snapshot.service', () => ({ default: { backfillSnapshotsForPortfolio: vi.fn() } }));
+vi.mock('@service/portfolio/asset-price.service', async (importOriginal) => {
+  const original = (await importOriginal<{ default: object }>()).default;
+  return { default: Object.assign(Object.create(original) as object, { ensureRecentAssetPrice: vi.fn() }) };
+});
 
 import { addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { deliverAnalyticsOutboxBatch } from '@app/jobs/analytics-outbox.worker';
 import { Account } from '@entity/Account';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
@@ -27,6 +37,7 @@ import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite'
 import { Tenant } from '@entity/Tenant';
 import goalRoutes from '@route/goal';
 import householdRoutes from '@route/household';
+import portfolioRoutes from '@route/portfolio';
 import userRoutes from '@route/user';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
 import { getRef } from '@utils/em-helpers';
@@ -41,6 +52,14 @@ describe('service event producers', () => {
   useRequestContextEm(db);
   const goals = tenantHttp('/v1/goals', goalRoutes);
   const households = tenantHttp('/v1/household', householdRoutes);
+  // Request paths carry a job transport for the post-write maintenance, stubbed above.
+  const withEnqueue = express.Router();
+  withEnqueue.use((req, _res, next) => {
+    req.enqueue = { send: vi.fn().mockResolvedValue('job'), sendAfter: vi.fn().mockResolvedValue('job') };
+    next();
+  });
+  withEnqueue.use(portfolioRoutes);
+  const portfolios = tenantHttp('/v1/portfolio', withEnqueue);
   const users = tenantHttp('/v1/user', userRoutes);
 
   let household: Household;
@@ -79,6 +98,44 @@ describe('service event producers', () => {
       { distinctId: household.appuser.externalUserId, event: 'goal_created', properties: { platform: 'web', type: 'save_up' } },
       { distinctId: household.appuser.externalUserId, event: 'first_goal_created', properties: { platform: 'web', type: 'save_up' } },
       { distinctId: household.appuser.externalUserId, event: 'goal_created', properties: { platform: 'web', type: 'save_up' } },
+    ]);
+  });
+
+  it('records every portfolio, and the first of each person once, and nothing for one refused', async () => {
+    const create = (body: object) => portfolios.as(household.appuser).post('/v1/portfolio').send(body);
+    for (const name of ['Pension', 'Brokerage']) {
+      expect((await create({ currencyId: household.currency.currencyKey, name })).status).toBe(201);
+    }
+    expect((await create({ currencyId: 999_999, name: 'Unknown currency' })).status).toBeGreaterThanOrEqual(400);
+
+    expect((await events()).filter((row) => row.event.includes('portfolio'))).toEqual([
+      { distinctId: household.appuser.externalUserId, event: 'portfolio_created', properties: { platform: 'web' } },
+      { distinctId: household.appuser.externalUserId, event: 'first_portfolio_created', properties: { platform: 'web' } },
+      { distinctId: household.appuser.externalUserId, event: 'portfolio_created', properties: { platform: 'web' } },
+    ]);
+  });
+
+  it("records a transaction added by hand with its type, as the member who added it, and nothing for one refused or about the trade", async () => {
+    const partner = await addPartner(db.em(), household, { role: HouseholdRole.MEMBER });
+    const { portfolio } = await seedPortfolio(db.em(), household);
+    const trade = (type: number, quantity: number) => ({
+      assetSymbol: 'AAPL',
+      financialTransactionTypeId: type,
+      notes: 'bought after the earnings call',
+      quantity,
+      settlementCurrencyId: household.currency.currencyKey,
+      transactionDate: '2026-07-17',
+      unitPrice: 100,
+    });
+    const add = (body: object) => portfolios.as(partner).post(`/v1/portfolio/${portfolio.portfolioKey}/transaction`).send(body);
+
+    expect((await add(trade(FINANCIAL_TRANSACTION_TYPES.BUY, 2))).status).toBe(201);
+    expect((await add(trade(FINANCIAL_TRANSACTION_TYPES.SELL, 5))).status).toBe(400);
+    expect((await add(trade(FINANCIAL_TRANSACTION_TYPES.SELL, 1))).status).toBe(201);
+
+    expect(await events('portfolio_transaction_created')).toEqual([
+      { distinctId: partner.externalUserId, event: 'portfolio_transaction_created', properties: { platform: 'web', type: 'buy' } },
+      { distinctId: partner.externalUserId, event: 'portfolio_transaction_created', properties: { platform: 'web', type: 'sell' } },
     ]);
   });
 

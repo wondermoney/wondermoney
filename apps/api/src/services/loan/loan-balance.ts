@@ -22,8 +22,9 @@ export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly
     const ownRepayments = repayments.filter((repayment) => repayment.loanKey.loanKey === loan.loanKey);
     const ownAdjustments = adjustments.filter((adjustment) => adjustment.loanKey.loanKey === loan.loanKey);
     result.set(loan.loanKey, calculateOutstandingPrincipalWithAdjustments({
-      adjustments: ownAdjustments.map((adjustment) => ({ amount: adjustment.amount, effectiveDate: adjustment.effectiveDate, type: adjustment.type })),
+      adjustments: ownAdjustments,
       asOfDate,
+      openingBalanceDate: loan.openingBalanceDate,
       openingPrincipalBalance: loan.openingPrincipalBalance,
       principalRepayments: ownRepayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })),
     }));

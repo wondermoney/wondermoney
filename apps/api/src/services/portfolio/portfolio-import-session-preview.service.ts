@@ -6,6 +6,7 @@ import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioI
 import { PortfolioImportSessionStatus, PortfolioImportSessionType } from '@entity/PortfolioImportSession';
 
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
+import { NON_TRADE_ROW_KINDS, type NonTradeRowKind } from './portfolio-csv-column-mapping.utils';
 import { type TerminalKind, toTerminalKind } from './portfolio-import-session-state';
 import portfolioImportSessionService from './portfolio-import-session.service';
 
@@ -101,6 +102,8 @@ export interface PortfolioImportSessionPreviewResponse {
     invalidRows: number;
     needsAssetReviewRows: number;
     readyRows: number;
+    /** The kinds of row left out as not trades (cash movements, fees and so on), most first. */
+    skippedRowReasons?: { reason: NonTradeRowKind; rows: number }[];
     skippedRows: number;
     terminalKind?: TerminalKind;
     totalRows: number;
@@ -438,6 +441,14 @@ function mapRow(row: PortfolioImportRow): PortfolioImportPreviewRow {
   };
 }
 
+function mapSkippedRowReasons(value: unknown) {
+  if (!Array.isArray(value)) return undefined;
+  return value.flatMap((entry) => {
+    if (!isRecord(entry) || !NON_TRADE_ROW_KINDS.includes(entry['reason'] as NonTradeRowKind)) return [];
+    return [{ reason: entry['reason'] as NonTradeRowKind, rows: asNumber(entry['rows']) }];
+  });
+}
+
 function mapSummary(sessionSummary: Record<string, unknown> | undefined) {
   const assetGroups = isRecord(sessionSummary?.['assetGroups']) ? sessionSummary['assetGroups'] : undefined;
   return {
@@ -462,6 +473,7 @@ function mapSummary(sessionSummary: Record<string, unknown> | undefined) {
     invalidRows: asNumber(sessionSummary?.['invalidRows']),
     needsAssetReviewRows: asNumber(sessionSummary?.['needsAssetReviewRows']),
     readyRows: asNumber(sessionSummary?.['readyRows']),
+    skippedRowReasons: mapSkippedRowReasons(sessionSummary?.['skippedRowReasons']),
     skippedRows: asNumber(sessionSummary?.['skippedRows']),
     terminalKind: toTerminalKind(sessionSummary?.['terminalKind']),
     totalRows: asNumber(sessionSummary?.['totalRows']),

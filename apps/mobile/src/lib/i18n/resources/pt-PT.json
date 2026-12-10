@@ -2048,7 +2048,7 @@
       "LOW": "Candidato de confiança baixa",
       "UNKNOWN": "Confiança do candidato indisponível"
     },
-    "outstandingContext": "Capital em dívida atual {{amount}}",
+    "outstandingContext": "Capital em dívida {{amount}}",
     "transactionAmountUnknownCurrency": "Montante registado {{amount}} · moeda indisponível",
     "allocateLink": "Distribuir reembolso candidato",
     "allocateEdit": "Editar distribuição do reembolso",
@@ -4821,6 +4821,17 @@
     "duplicateRows": "Já importadas",
     "invalidRows": "Não foi possível ler",
     "needsAssetReviewRows": "Precisam de revisão manual",
+    "notTradesTitle": "Linhas que não são transações",
+    "notTrades": {
+      "cash_movement": "Dinheiro que entrou ou saiu",
+      "fee": "Comissões e reembolsos de comissões",
+      "withheld_tax": "Impostos retidos",
+      "stock_split": "Desdobramentos de ações, que vêm dos dados de mercado",
+      "transfer": "Transferências entre contas",
+      "interest": "Juros",
+      "currency_conversion": "Conversões de moeda",
+      "card_activity": "Despesas com cartão"
+    },
     "needsAssetReview": "Algumas linhas precisam de associação manual a um ativo. Resolve-as abaixo para continuar.",
     "nothingToImport": "Não foi possível importar nenhuma linha deste ficheiro.",
     "startOver": "Recomeçar",

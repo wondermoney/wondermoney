@@ -537,14 +537,14 @@ class PortfolioTransactionService {
   }
 
   /**
-   * Create a new portfolio transaction
+   * Create a new portfolio transaction, and return it once it is committed (with its type).
    */
   async createPortfolioTransaction(
     appuser: Appuser,
     params: CreateTransactionParams,
     entityManager?: EntityManager,
     deps?: { enqueue: Enqueue },
-  ): Promise<void> {
+  ): Promise<FinancialTransaction> {
     // Maintenance transport is resolved before anything is persisted: when maintenance is
     // enabled the deps are mandatory, and `skipMaintenance` paths (import finalize) are
     // exempt without inventing a transport. The discriminated result keeps `enqueue`
@@ -762,6 +762,7 @@ class PortfolioTransactionService {
         );
       }
     }
+    return financialTransaction;
   }
 
   /**

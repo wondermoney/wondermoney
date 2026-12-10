@@ -1,8 +1,19 @@
+import Big from 'big.js';
+
 import { big, DISPLAY_SCALE, moneyEquals, roundDisplay, subtractMoney, sumMoney } from '@utils/money';
 
-import { addMonthsClamped, monthlyLoanInterest } from './amortization-schedule';
+import { addMonthsClamped, monthlyLoanInterest, powPrec } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
 type ProgressBasis = 'OPENING_BALANCE' | 'ORIGINAL_PRINCIPAL';
+
+const MONTHLY_RATE_DENOMINATOR = 120_000n; // 10,000 basis points per unit, spread over 12 months.
+
+interface LoanBalanceAdjustment {
+  amount: number;
+  effectiveDate?: Date | null;
+  loanAdjustmentKey?: number;
+  type: 'BALANCE_CORRECTION' | 'CAPITALIZED_INTEREST' | 'FEE' | 'PRINCIPAL_DECREASE' | 'PRINCIPAL_INCREASE' | 'WRITE_OFF';
+}
 
 export function calculateLoanProgress(input: {
   openingPrincipalBalance: number;
@@ -38,47 +49,47 @@ export function calculateOutstandingPrincipal(input: {
 }
 
 export function calculateOutstandingPrincipalWithAdjustments(input: {
-  adjustments?: { amount: number; effectiveDate?: Date | null; type: 'BALANCE_CORRECTION' | 'CAPITALIZED_INTEREST' | 'FEE' | 'PRINCIPAL_DECREASE' | 'PRINCIPAL_INCREASE' | 'WRITE_OFF' }[];
+  adjustments?: LoanBalanceAdjustment[];
   asOfDate?: Date;
+  openingBalanceDate?: Date;
   openingPrincipalBalance: number;
   principalRepayments?: { amount: number; effectiveDate?: Date | null }[];
 }): number {
-  const isInScope = (event: { effectiveDate?: Date | null }) =>
-    input.asOfDate == null || event.effectiveDate == null || event.effectiveDate <= input.asOfDate;
-  const events = [
-    ...(input.adjustments ?? []).filter(isInScope).map((adjustment) => ({ kind: 'adjustment' as const, ...adjustment })),
-    ...(input.principalRepayments ?? []).filter(isInScope).map((repayment) => ({ kind: 'repayment' as const, ...repayment })),
-  ].sort((a, b) => (a.effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY) - (b.effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY));
+  const start = input.openingBalanceDate?.getTime() ?? Number.NEGATIVE_INFINITY;
+  const end = input.asOfDate?.getTime() ?? Number.POSITIVE_INFINITY;
+  const isInScope = ({ effectiveDate }: { effectiveDate?: Date | null }) =>
+    effectiveDate == null || (effectiveDate.getTime() >= start && effectiveDate.getTime() <= end);
+  const eventTime = ({ effectiveDate }: { effectiveDate?: Date | null }) => effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY;
+  const events: LoanBalanceAdjustment[] = [
+    ...(input.adjustments ?? []).filter(isInScope),
+    ...(input.principalRepayments ?? []).filter(isInScope).map<LoanBalanceAdjustment>((repayment) => ({ ...repayment, type: 'PRINCIPAL_DECREASE' })),
+  ];
+  events.sort((a, b) => eventTime(a) - eventTime(b) || (a.loanAdjustmentKey ?? Infinity) - (b.loanAdjustmentKey ?? Infinity));
 
-  // Accumulated exactly: a float running sum drifts (168382.32999999996 instead of
-  // 168382.33), and that noise reached the DTO and every figure derived from it.
+  // Replay same-date adjustments in creation order, with that day's repayments last.
   let balance = big(input.openingPrincipalBalance);
-  let correctionAppliedAt: null | number = null;
-
   for (const event of events) {
-    const eventTime = event.effectiveDate?.getTime() ?? Number.POSITIVE_INFINITY;
-    if (event.kind === 'adjustment') {
-      switch (event.type) {
-        case 'BALANCE_CORRECTION':
-          balance = big(event.amount);
-          correctionAppliedAt = eventTime;
-          break;
-        case 'CAPITALIZED_INTEREST':
-        case 'FEE':
-        case 'PRINCIPAL_INCREASE':
-          if (correctionAppliedAt == null || eventTime >= correctionAppliedAt) balance = balance.plus(big(event.amount));
-          break;
-        case 'PRINCIPAL_DECREASE':
-        case 'WRITE_OFF':
-          if (correctionAppliedAt == null || eventTime >= correctionAppliedAt) balance = balance.minus(big(event.amount));
-          break;
-      }
-    } else if (correctionAppliedAt == null || eventTime >= correctionAppliedAt) {
-      balance = balance.minus(big(event.amount));
+    switch (event.type) {
+      case 'BALANCE_CORRECTION':
+        balance = big(event.amount);
+        break;
+      case 'CAPITALIZED_INTEREST':
+      case 'FEE':
+      case 'PRINCIPAL_INCREASE':
+        balance = balance.plus(big(event.amount));
+        break;
+      case 'PRINCIPAL_DECREASE':
+      case 'WRITE_OFF':
+        balance = balance.minus(big(event.amount));
+        break;
     }
   }
 
   return roundDisplay(balance);
+}
+
+function loanAmountUnits(amount: number): bigint {
+  return BigInt(big(amount).toFixed(4).replace('.', ''));
 }
 
 /**
@@ -96,20 +107,46 @@ export function calculateRemainingTermMonths(input: {
   outstandingPrincipal: number;
   regularPaymentAmount: number;
 }): null | number {
-  const monthlyRate = input.annualInterestRateBps / 10000 / 12;
-  const interestOnly = input.outstandingPrincipal * monthlyRate;
-  if (input.regularPaymentAmount <= interestOnly) return null;
-  if (monthlyRate === 0) return Math.ceil(input.outstandingPrincipal / input.regularPaymentAmount);
+  const payment = loanAmountUnits(input.regularPaymentAmount);
+  if (payment <= 0n) return null;
+  const principal = loanAmountUnits(input.outstandingPrincipal);
+  if (principal <= 0n) return 0;
+  const rate = BigInt(input.annualInterestRateBps);
+  if (rate === 0n) return Number((principal + payment - 1n) / payment);
 
-  const numerator = Math.log(input.regularPaymentAmount / (input.regularPaymentAmount - input.outstandingPrincipal * monthlyRate));
-  const denominator = Math.log(1 + monthlyRate);
-  return Math.ceil(numerator / denominator);
+  const interest = principal * rate;
+  const scaledPayment = payment * MONTHLY_RATE_DENOMINATOR;
+  const firstPrincipal = scaledPayment - interest;
+  if (firstPrincipal <= 0n) return null;
+
+  const monthlyRate = Number(rate) / Number(MONTHLY_RATE_DENOMINATOR);
+  const months = Math.log1p(Number(interest) / Number(firstPrincipal)) / Math.log1p(monthlyRate);
+  const tolerance = 8 * Number.EPSILON * months;
+  const lower = Math.ceil(months - tolerance);
+  if (lower === Math.ceil(months + tolerance)) return lower;
+
+  // Use bounded-precision powers first, so long terms rarely need large integer powers.
+  const LoanRateDecimal = Big();
+  LoanRateDecimal.DP = 40;
+  const growthFactor = new LoanRateDecimal(rate.toString()).div(MONTHLY_RATE_DENOMINATOR.toString()).plus(1);
+  const target = big(scaledPayment.toString());
+  const difference = powPrec(growthFactor, lower).times(firstPrincipal.toString()).minus(target);
+  // Leave guard digits for rounding that accumulates during exponentiation.
+  const beyondUncertainty = difference.abs().minus(target.times('1e-28'));
+  if (beyondUncertainty.s === 1) return difference.s === 1 ? lower : lower + 1;
+
+  // At a whole-month boundary, compare the annuity's growth factors with integers.
+  const exponent = BigInt(lower);
+  const paymentGrowth = firstPrincipal * (MONTHLY_RATE_DENOMINATOR + rate) ** exponent;
+  const outstandingGrowth = scaledPayment * MONTHLY_RATE_DENOMINATOR ** exponent;
+  return paymentGrowth >= outstandingGrowth ? lower : lower + 1;
 }
 
 export function estimateRepaymentAllocation(input: {
   annualInterestRateBps: number;
   outstandingPrincipal: number;
   paymentDate?: Date;
+  paymentDayOfMonth?: number;
   periodOpeningDate?: Date;
   ratePeriods?: readonly LoanRatePeriodInput[];
   totalPaymentAmount: number;
@@ -125,7 +162,7 @@ export function estimateRepaymentAllocation(input: {
   // upstream rounding error. Computed exactly and rounded once, at display scale (the loan
   // columns are 2dp).
   const periodOpeningDate = input.periodOpeningDate ?? (input.paymentDate
-    ? addMonthsClamped(input.paymentDate, -1, input.paymentDate.getUTCDate())
+    ? previousRepaymentDate(input.paymentDate, input.paymentDayOfMonth)
     : undefined);
   const rate = periodOpeningDate
     ? resolveLoanRate(input.ratePeriods ?? [], periodOpeningDate, input.annualInterestRateBps)
@@ -143,6 +180,18 @@ export function estimateRepaymentAllocation(input: {
     principalAmount: negativeAmortization ? 0 : principalAmount,
     totalPaymentAmount: input.totalPaymentAmount,
   };
+}
+
+function previousRepaymentDate(paymentDate: Date, dueDay?: number): Date {
+  const postingDay = paymentDate.getUTCDate();
+  // A posting on the due date belongs to the contract schedule even in a short month.
+  const isOnSchedule = dueDay !== undefined && addMonthsClamped(paymentDate, 0, dueDay).getUTCDate() === postingDay;
+  return addMonthsClamped(paymentDate, -1, isOnSchedule ? dueDay : postingDay);
+}
+
+/** Both the transaction amount and outstanding principal allow a one-cent difference. */
+export function exceedsRepaymentLimit(amount: number, limit: number): boolean {
+  return big(amount).gt(big(limit).plus('0.01'));
 }
 
 export function validateRepaymentAllocation(input: {

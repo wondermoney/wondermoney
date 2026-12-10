@@ -315,7 +315,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-05-20T12:34:56Z'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalled();
   });
@@ -425,7 +425,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-05-20T12:34:56Z'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalled();
     expect(persistMock.mock.calls.some(([entity]) => entity instanceof CertificadoAforroSubscriptionDetail)).toBe(false);
@@ -445,7 +445,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-05-20T12:34:56Z'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalled();
     expect(persistMock.mock.calls.some(([entity]) => entity instanceof CertificadoAforroSubscriptionDetail)).toBe(false);
@@ -546,7 +546,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-05-20T12:34:56Z'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalled();
   });
@@ -566,7 +566,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-05-20T12:34:56Z'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalled();
     expect(resolveOrCreateFinancialAssetMock).toHaveBeenCalledWith('AAPL', { skipStockSplitSync: true });
@@ -759,7 +759,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-01-02'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalledTimes(1);
   });
@@ -780,7 +780,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-01-02'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(flushMock).toHaveBeenCalledTimes(1);
   });
@@ -1428,7 +1428,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-01-03'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
 
     expect(findMock).toHaveBeenCalledWith(
       FinancialAssetStockAdjustment,
@@ -1524,7 +1524,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-01-02T01:00:00Z'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
   });
 
   it('allows updating a sell after a split up to adjusted quantity', async () => {
@@ -1678,7 +1678,7 @@ describe('portfolio transaction service', () => {
         transactionDate: new Date('2026-01-03'),
         unitPrice: 100,
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBeInstanceOf(FinancialTransaction);
   });
 
   it('rejects deleting a buy when a later sell depends on it', async () => {

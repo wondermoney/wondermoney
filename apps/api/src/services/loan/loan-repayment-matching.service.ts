@@ -1,3 +1,9 @@
+import { big } from '@utils/money';
+
+import { addMonthsClamped } from './amortization-schedule';
+
+const TWO_DAYS_MS = 2 * 86_400_000;
+
 export interface LoanRepaymentCandidateInput {
   amount: number;
   candidateAmount?: number;
@@ -25,12 +31,12 @@ export function scoreLoanRepaymentCandidate(input: LoanRepaymentCandidateInput):
 
   const reasons: string[] = [];
   let score = 0;
-  const candidateAmount = input.candidateAmount ?? input.amount;
-  const amountDiff = Math.abs(Math.abs(candidateAmount) - Math.abs(input.amount));
-  const amountTolerance = Math.max(1, Math.abs(input.amount) * 0.02);
-  const amountMatch = amountDiff <= amountTolerance;
+  const expectedAmount = big(input.amount).abs();
+  const candidateAmount = big(input.candidateAmount ?? input.amount).abs();
+  const relativeTolerance = expectedAmount.times('0.02');
+  const amountMatch = candidateAmount.minus(expectedAmount).abs().lte(relativeTolerance.gt(1) ? relativeTolerance : 1);
   const merchantMatch = Boolean(input.loanMerchantName && input.merchantName && normalize(input.loanMerchantName) === normalize(input.merchantName));
-  const dateMatch = Boolean(input.transactionDate && input.paymentDayOfMonth != null && isDayOfMonthClose(input.transactionDate.getUTCDate(), input.paymentDayOfMonth));
+  const dateMatch = Boolean(input.transactionDate && input.paymentDayOfMonth != null && isNearLoanPaymentDay(input.transactionDate, input.paymentDayOfMonth));
   const monthlyPatternMatch = Boolean(input.recurringPatternEvidence && input.paymentDayOfMonth != null);
 
   if (amountMatch) {
@@ -61,14 +67,12 @@ export function scoreLoanRepaymentCandidate(input: LoanRepaymentCandidateInput):
   return { confidence, reasons, score };
 }
 
-function isDayOfMonthClose(transactionDayOfMonth: number, paymentDayOfMonth: number, tolerance = 2): boolean {
-  const directDistance = Math.abs(transactionDayOfMonth - paymentDayOfMonth);
-  const wrappedDistance = Math.min(
-    directDistance,
-    Math.abs(transactionDayOfMonth + 31 - paymentDayOfMonth),
-    Math.abs(paymentDayOfMonth + 31 - transactionDayOfMonth),
-  );
-  return wrappedDistance <= tolerance;
+function isNearLoanPaymentDay(transactionDate: Date, paymentDayOfMonth: number): boolean {
+  const postingDay = Date.UTC(transactionDate.getUTCFullYear(), transactionDate.getUTCMonth(), transactionDate.getUTCDate());
+  return [0, -1, 1].some((monthOffset) => {
+    const due = addMonthsClamped(transactionDate, monthOffset, paymentDayOfMonth);
+    return Math.abs(due.getTime() - postingDay) <= TWO_DAYS_MS;
+  });
 }
 
 function normalize(value: string): string {

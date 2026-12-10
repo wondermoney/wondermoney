@@ -269,10 +269,22 @@ export interface PortfolioImportSessionPreviewResponse {
     unsupportedAssets?: Array<{ symbol: string; skippedRows: number }>;
     userSkippedRows?: number;
     readyRows: number;
+    /** The kinds of row left out as not trades, most first. Absent from older APIs. */
+    skippedRowReasons?: Array<{ reason: PortfolioImportNotTradeKind; rows: number }>;
     skippedRows: number;
     totalRows: number;
   };
 }
+
+export type PortfolioImportNotTradeKind =
+  | "cash_movement"
+  | "fee"
+  | "withheld_tax"
+  | "stock_split"
+  | "transfer"
+  | "interest"
+  | "currency_conversion"
+  | "card_activity";
 
 export interface PortfolioImportSessionCreateRequest {
   portfolioId: string | number;

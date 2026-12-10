@@ -61,6 +61,7 @@ function FeaturePortfolioContent({ locale }: { locale: Lang }) {
 		{ icon: Building2, text: t("lp.featurePortfolio.broker1") },
 		{ icon: Building2, text: t("lp.featurePortfolio.broker2") },
 		{ icon: Building2, text: t("lp.featurePortfolio.broker3") },
+		{ icon: Building2, text: t("lp.featurePortfolio.brokerRevolut") },
 		{ icon: FileSpreadsheet, text: t("lp.featurePortfolio.broker4") },
 	];
 

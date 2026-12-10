@@ -308,9 +308,14 @@ export class EnableBankingCredentialService {
    * method never talks to the provider itself). It is a new row: the person's earlier credential
    * is retired, not overwritten (see {@link retireCurrentRows}), so the connections made with it
    * keep the application their sessions belong to. A generated key still waiting for its
-   * application ID is deleted.
+   * application ID is deleted. Answers the new row's key beside its status.
    */
-  async saveValidatedCredential({ applicationId, appuser, privateKeyPem, tenant }: SaveValidatedEnableBankingCredentialParams): Promise<EnableBankingCredentialStatusDto> {
+  async saveValidatedCredential({
+    applicationId,
+    appuser,
+    privateKeyPem,
+    tenant,
+  }: SaveValidatedEnableBankingCredentialParams): Promise<{ credentialKey: number; status: EnableBankingCredentialStatusDto }> {
     const encrypted = encryptSecret(privateKeyPem);
     const now = new Date();
 
@@ -331,7 +336,7 @@ export class EnableBankingCredentialService {
       await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuser.appuserKey), status: EnableBankingCredentialStatus.PENDING });
       tx.persist(credential);
     });
-    return toStatusDto(credential, null);
+    return { credentialKey: credential.enableBankingCredentialKey, status: toStatusDto(credential, null) };
   }
 
   private findActiveCredential(appuserKey: number): Promise<EnableBankingCredential | null> {

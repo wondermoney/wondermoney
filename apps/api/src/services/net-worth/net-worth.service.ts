@@ -172,8 +172,9 @@ export class NetWorthService {
         ]);
 
         const outstandingPrincipal = calculateOutstandingPrincipalWithAdjustments({
-          adjustments: adjustments.map((adj) => ({ amount: adj.amount, effectiveDate: adj.effectiveDate, type: adj.type })),
+          adjustments,
           asOfDate: asOf,
+          openingBalanceDate: loan.openingBalanceDate,
           openingPrincipalBalance: loan.openingPrincipalBalance,
           principalRepayments: repayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })),
         });
@@ -477,6 +478,7 @@ export function resolveLoanHistoryTotal(loans: { adjustments?: NetWorthHistoryLo
     total = addMoney(total, calculateOutstandingPrincipalWithAdjustments({
       adjustments: (loan.adjustments ?? []).filter((item) => item.effectiveDate == null || item.effectiveDate.getTime() <= asOfDate.getTime()).map((item) => ({ amount: item.amount, effectiveDate: item.effectiveDate, type: 'PRINCIPAL_INCREASE' })),
       asOfDate,
+      openingBalanceDate: loan.openingBalanceDate,
       openingPrincipalBalance: loan.openingPrincipalBalance,
       principalRepayments: (loan.repayments ?? []).filter((item) => item.effectiveDate == null || item.effectiveDate.getTime() <= asOfDate.getTime()).map((item) => ({ amount: item.amount, effectiveDate: item.effectiveDate })),
     }));
@@ -618,7 +620,13 @@ async function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, p
       DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lt: nextUtcDay(pointDate) }, loanKey: loan }, { orderBy: { effectiveDate: 'ASC', loanAdjustmentKey: 'ASC' } }),
       DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, paymentDate: { $lt: nextUtcDay(pointDate) } }, { orderBy: { loanRepaymentLinkKey: 'ASC', paymentDate: 'ASC' } }),
     ]);
-    total = addMoney(total, calculateOutstandingPrincipalWithAdjustments({ adjustments: adjustments.map((adj) => ({ amount: adj.amount, effectiveDate: adj.effectiveDate, type: adj.type })), asOfDate, openingPrincipalBalance: loan.openingPrincipalBalance, principalRepayments: repayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })) }));
+    total = addMoney(total, calculateOutstandingPrincipalWithAdjustments({
+      adjustments,
+      asOfDate,
+      openingBalanceDate: loan.openingBalanceDate,
+      openingPrincipalBalance: loan.openingPrincipalBalance,
+      principalRepayments: repayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })),
+    }));
   }
   return [total, true];
 }

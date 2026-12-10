@@ -23,7 +23,7 @@ import { buildEnableBankingInstitutionRecordId, decodeEnableBankingInstitutionId
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, GatewayTimeoutError, InternalServerError, NotFoundError } from '@utils/errors';
 import { isNetworkFailure, isNetworkTimeout } from '@utils/network-failure';
 
-import { AccountUnavailableError, BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderForbiddenError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError, UserActionRequiredError } from './errors';
+import { AccountUnavailableError, BankConnectionNotFoundError, BankProviderError, ConsentExpiredError, InstitutionUnavailableError, ProviderApplicationInactiveError, ProviderForbiddenError, ProviderTimeoutError, RateLimitedError, RequestRejectedError, UnavailableError, UserActionRequiredError } from './errors';
 import type {
   BankAccountsResult,
   BankCompleteConnectionInput,
@@ -164,7 +164,7 @@ export class EnableBankingProvider implements BankProvider {
 
   async getTransactions(connection: BankConnectionRef, accountId: string, input?: BankTransactionsInput): Promise<BankProviderTransactions> {
     const detail = await this.detailOf(connection);
-    if (!detail) throw new NotFoundError('Enable Banking connection not found');
+    if (!detail) throw new BankConnectionNotFoundError('Enable Banking connection not found');
     try {
       const response = await this.adapterFor(detail).account(accountId).getTransactions(input);
       return { ...response.transactions, ...(response.fetchedFrom ? { fetchedFrom: response.fetchedFrom } : {}) };
