@@ -4922,7 +4922,8 @@
             ]
           },
           "outstandingPrincipal": {
-            "type": "number"
+            "type": "number",
+            "description": "Outstanding loan principal on the payment date, or today if the payment has no date."
           },
           "reasons": {
             "type": "array",

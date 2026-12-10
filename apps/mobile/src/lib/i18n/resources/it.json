@@ -2048,7 +2048,7 @@
       "LOW": "Candidato a bassa affidabilità",
       "UNKNOWN": "Affidabilità del candidato non disponibile"
     },
-    "outstandingContext": "Capitale residuo attuale {{amount}}",
+    "outstandingContext": "Capitale residuo {{amount}}",
     "transactionAmountUnknownCurrency": "Importo della transazione registrata {{amount}} · valuta non disponibile",
     "allocateLink": "Ripartisci il rimborso candidato",
     "allocateEdit": "Modifica la ripartizione del rimborso",
