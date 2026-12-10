@@ -6,6 +6,7 @@
 // figure cards. TopLevelPage.astro supplies the document, header and JSON-LD.
 import FireCalculatorComp from "@/components/calculators/FireCalculatorComp";
 import FireGuide from "@/components/calculators/FireGuide.astro";
+import ToolFeedback from "@/components/calculators/ToolFeedback";
 import ArticleHero from "@/components/shared/ArticleHero.astro";
 import CTABanner from "@/components/shared/CTABanner";
 import FigureCards from "@/components/shared/FigureCards.astro";
@@ -68,6 +69,8 @@ const relatedCards: FigureCard[] = [
       <p class="max-w-[40rem] text-lg leading-[1.7] text-ink-2">{t(k("calcBody"))}</p>
       <FireCalculatorComp locale={locale} client:load />
     </section>
+
+    <ToolFeedback locale={locale} tool="fire" client:load />
 
     <div id="guide" class="mt-16 scroll-mt-24 border-t border-border pt-12 lg:mt-20 lg:pt-16">
       <FireGuide locale={locale} />

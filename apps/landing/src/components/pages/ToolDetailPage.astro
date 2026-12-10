@@ -1,6 +1,7 @@
 ---
 import "@/styles/globals.css";
 import ContentLayout from "@/layouts/ContentLayout.astro";
+import ToolFeedback from "@/components/calculators/ToolFeedback";
 import CompoundInterestCalculatorComp from "@/components/calculators/CompoundInterestCalculatorComp";
 import CompoundInterestGuide from "@/components/calculators/CompoundInterestGuide.astro";
 import NetWorthCalculatorComp from "@/components/calculators/NetWorthCalculatorComp";
@@ -134,7 +135,7 @@ import type { OutlineEntry } from "@/lib/articleOutline";
 import { toolRelatedCards } from "@/lib/figureCards";
 import { figureForTool } from "@/lib/hairline/articleFigures";
 import { buildAlternateLinks, type Lang } from "@/lib/routes";
-import { getToolCatalogEntry } from "@/lib/toolsCatalog";
+import { getToolCatalogEntry, toolAnalyticsName } from "@/lib/toolsCatalog";
 import { ogImageFor, toolOgCard } from "@/lib/og/ogImages";
 import { buildToolStructuredData } from "@/lib/structuredData";
 import { getTranslations } from "@/lib/translations";
@@ -591,6 +592,8 @@ const schema = await buildToolStructuredData(routeId, locale);
         {routeId === "toolPorta65" && <Porta65CalculatorComp locale={locale} client:load />}
         {routeId === "toolFamilyAllowance" && <FamilyAllowanceCalculatorComp locale={locale} client:load />}
       </div>
+
+      <ToolFeedback locale={locale} tool={toolAnalyticsName(key)} client:load />
 
       {hasGuide && (
         <div id="guide" class="mt-16 scroll-mt-24 border-t border-border pt-12 lg:mt-20 lg:pt-16">

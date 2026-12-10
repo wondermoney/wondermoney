@@ -32,6 +32,7 @@ export function classifyMatch(file, context = "") {
   if (/(?:^|\/)(?:docs|plans|archive|historical)(?:\/|$)/i.test(file)) return "historical";
   if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file)) return "not-claim";
   if (/\bfrom\s+["']node:crypto["']|crossorigin=["']anonymous["']/iu.test(context)) return "technical";
+  if (/\.[cm]?[jt]sx?$/.test(file) && /^\s*const\s+\w+\s*=\s*window\.crypto\.randomUUID\(\);?\s*$/.test(context)) return "technical";
   if (/\.(?:ts|tsx|js|jsx)$/.test(file) && /(?:adapter|client|schema|type|mock|fixture)/i.test(file)) return "technical";
   // The vendored Hairline kernel and the figure scripts: drawing code, none of it page copy
   // (a figure's accessible label comes from the locale files).
