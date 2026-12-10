@@ -1,4 +1,4 @@
-import { type PortfolioColumnMapping, type PortfolioColumnMappingSuggestion, portfolioColumnMappingSuggestionSchema, type PortfolioCsvLayout } from './portfolio-csv-column-mapping.schema';
+import { type PortfolioColumnMapping, type PortfolioColumnMappingSuggestion, portfolioColumnMappingSuggestionSchema, type PortfolioColumnMappingTransformations, type PortfolioCsvLayout } from './portfolio-csv-column-mapping.schema';
 import { normalizeCsvHeader } from './portfolio-csv-layout.utils';
 
 interface KnownBrokerLayout {
@@ -6,6 +6,7 @@ interface KnownBrokerLayout {
   /** Every column of the export, as `normalizeCsvHeader` spells it; the file must have exactly these. */
   headers: readonly string[];
   mapping: { [field in keyof PortfolioColumnMapping]?: string };
+  transformations: PortfolioColumnMappingTransformations;
 }
 
 /**
@@ -19,6 +20,8 @@ const KNOWN_BROKER_LAYOUTS: readonly KnownBrokerLayout[] = [
     broker: 'Revolut',
     headers: ['date', 'ticker', 'type', 'quantity', 'price per share', 'total amount', 'currency', 'fx rate'],
     mapping: { currency: 'currency', quantity: 'quantity', ticker: 'ticker', totalAmount: 'total amount', transactionDate: 'date', transactionType: 'type', unitPrice: 'price per share' },
+    // Revolut writes `.` for decimals in every language. Stated, so `USD 1,000` is a thousand and not 1.
+    transformations: { decimalSeparator: '.', thousandsSeparator: ',' },
   },
 ];
 
@@ -29,5 +32,5 @@ export function knownBrokerLayoutSuggestion(headers: readonly string[], fileLayo
   const layout = KNOWN_BROKER_LAYOUTS.find((known) => known.headers.length === byNormalized.size && known.headers.every((header) => byNormalized.has(header)));
   if (!layout) return undefined;
   const columnMapping = Object.fromEntries(Object.entries(layout.mapping).map(([field, header]) => [field, byNormalized.get(header)]));
-  return portfolioColumnMappingSuggestionSchema.parse({ columnMapping, confidence: 1, detectedBroker: layout.broker, layout: fileLayout, transformations: {}, warnings: [] });
+  return portfolioColumnMappingSuggestionSchema.parse({ columnMapping, confidence: 1, detectedBroker: layout.broker, layout: fileLayout, transformations: layout.transformations, warnings: [] });
 }

@@ -146,6 +146,18 @@ describe('portfolio import session preview service', () => {
     expect(JSON.stringify(result)).not.toContain('401 secret provider detail');
   });
 
+  it('says which kinds of row were left out as not trades, and how many of each', async () => {
+    getOwnedSession.mockResolvedValueOnce({
+      ...session,
+      summaryJson: { skippedRowReasons: [{ reason: 'cash_movement', rows: 612 }, { reason: 'fee', rows: 3 }, { reason: 'secret text', rows: 1 }, { rows: 2 }] },
+    });
+    mockEmptyRelatedData();
+
+    const result = await service.getPreview({ appuser, importSessionId: 456, limit: 5, tenant });
+
+    expect(result.summary.skippedRowReasons).toEqual([{ reason: 'cash_movement', rows: 612 }, { reason: 'fee', rows: 3 }]);
+  });
+
   it('uses explicit summary failure reason before coded fallback errors', async () => {
     getOwnedSession.mockResolvedValueOnce({
       ...session,

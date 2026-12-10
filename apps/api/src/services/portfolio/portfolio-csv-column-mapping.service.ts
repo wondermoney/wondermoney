@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/node';
 import { DI } from '@app/database/di';
 import type { Appuser } from '@entity/Appuser';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
+import { PortfolioImportParserSpecScope } from '@entity/PortfolioImportParserSpec';
 import { PortfolioImportRow, PortfolioImportRowStatus } from '@entity/PortfolioImportRow';
 import { PortfolioImportSessionStatus } from '@entity/PortfolioImportSession';
 import { getLimitedCsvObjectBuffer, isRefusedUpload, isSpreadsheetUpload, parseSpreadsheetRows, SpreadsheetBusyError } from '@service/account/csv-upload-boundary.service';
@@ -13,7 +14,7 @@ import logger from '@utils/logger';
 import { requestPortfolioColumnMappingSuggestion, sanitizePortfolioColumnMappingPromptInput } from './portfolio-csv-column-mapping-openai';
 import { AUTOMATIC_COLUMN_MAPPING_UNAVAILABLE_WARNING } from './portfolio-csv-column-mapping-warning';
 import { type PortfolioColumnMapping, portfolioColumnMappingFields, type PortfolioColumnMappingSuggestion, portfolioColumnMappingSuggestionSchema, type PortfolioColumnMappingTransformations, type PortfolioCsvLayout, type PortfolioImportDerivedValues, type PortfolioImportFixedValues, validateConfirmedPortfolioColumnMapping } from './portfolio-csv-column-mapping.schema';
-import { buildPortfolioColumnMappingPromptInput, generatePortfolioImportInternalTransactionId, inferEmbeddedCurrency, nonTradeRowSkipReason, normalizePortfolioColumnMappingSuggestion, parseMappedNumber, splitCurrencyPrefixedAmount } from './portfolio-csv-column-mapping.utils';
+import { buildPortfolioColumnMappingPromptInput, generatePortfolioImportInternalTransactionId, inferEmbeddedCurrency, type NonTradeRowKind, nonTradeRowSkip, normalizePortfolioColumnMappingSuggestion, parseMappedNumber, splitCurrencyPrefixedAmount } from './portfolio-csv-column-mapping.utils';
 import { knownBrokerLayoutSuggestion } from './portfolio-csv-known-layouts';
 import { applyPortfolioCsvLayout, normalizeCsvHeader, parseRawCsvRowsForLayout } from './portfolio-csv-layout.utils';
 import type { PortfolioImportAssetResolutionResult } from './portfolio-import-asset-resolution.service';
@@ -101,16 +102,18 @@ class PortfolioCsvColumnMappingService {
     const invalidRowSummaries: { failureReason: string; rowNumber: number }[] = [];
     const seenInternalTransactionIds = new Set<string>();
     let readyRows = 0; let duplicateRows = 0; let invalidRows = 0; let skippedRows = 0;
+    const skippedRowKinds = new Map<NonTradeRowKind, number>();
     const context = { brokerId: session.financialBrokerKey?.financialBrokerKey, portfolioId: session.portfolioKey.portfolioKey, tenantId: session.tenantKey.tenantKey };
     for (const [index, rawRow] of rows.entries()) {
       const rowNumber = index + 1;
       const normalizedJson = { ...rawRow } as Record<string, unknown>;
       // A cash, fee, tax, split or transfer row is left out, as a duplicate is: it is not a trade, so
       // it is neither read nor counted as invalid, and it carries nothing to asset matching.
-      const skipReason = positions ? undefined : this.nonTradeSkipReason(rawRow, confirmed.columnMapping);
-      if (skipReason) {
+      const skip = positions ? undefined : this.nonTradeSkip(rawRow, confirmed.columnMapping);
+      if (skip) {
         skippedRows++;
-        persistedRows.push(Object.assign(new PortfolioImportRow(), { portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, skipReason, status: PortfolioImportRowStatus.SKIPPED }));
+        skippedRowKinds.set(skip.kind, (skippedRowKinds.get(skip.kind) ?? 0) + 1);
+        persistedRows.push(Object.assign(new PortfolioImportRow(), { portfolioImportSessionKey: session, rawJson: rawRow, rowNumber, skipReason: skip.reason, status: PortfolioImportRowStatus.SKIPPED }));
         continue;
       }
       try {
@@ -152,7 +155,9 @@ class PortfolioCsvColumnMappingService {
     // portfolio-import-session-state. This module has no asset groups yet.
     const status = recomputeImportSessionStatus(persistedRows, []);
     session.status = status;
-    session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: false, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRows, status, totalRows: rows.length, userSkippedRows };
+    // The kinds of row left out, most first, so the preview can say what was left out and why.
+    const skippedRowReasons = [...skippedRowKinds].map(([reason, count]) => ({ reason, rows: count })).sort((a, b) => b.rows - a.rows);
+    session.summaryJson = { ...(session.summaryJson ?? {}), blockingRows, canConfirm: false, duplicateRows, importableRows: readyRows, invalidRows, readyRows, skippedRowReasons, skippedRows, status, totalRows: rows.length, userSkippedRows };
     // Compute after the summary is in place so the predicate can read row counts.
     const confirmable = canConfirm(session);
     session.summaryJson = { ...session.summaryJson, canConfirm: confirmable };
@@ -190,20 +195,23 @@ class PortfolioCsvColumnMappingService {
     const headers = rows[0] ? Object.keys(rows[0]) : [];
     if (isPositionsSession(session)) return this.suggestPositionsColumnMapping(session, rawRows, headers);
     for (const candidate of buildCandidateLayouts(rawRows, headers)) {
-      // A known broker export is mapped as it is known, ahead of a spec saved from an earlier attempt.
       const knownLayout = knownBrokerLayoutSuggestion(candidate.headers, candidate.layout);
+      const activeSpec = await portfolioImportParserSpecService.findActiveSpecForShape({ appuser: input.appuser, broker: session.financialBrokerKey, headers: candidate.headers, layout: candidate.layout, tenant: input.tenant });
+      // The household's own mapping, saved from an import that had no invalid rows, comes first: it
+      // keeps the corrections they made. A known broker export comes before a mapping other
+      // households share.
+      const specToOffer = knownLayout && activeSpec?.scope === PortfolioImportParserSpecScope.GLOBAL ? undefined : activeSpec;
+      const specSuggestion = await this.buildValidatedSpecSuggestion({ activeSpec: specToOffer, headers: candidate.headers });
+      if (specSuggestion) {
+        const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(specSuggestion.suggestion, candidate.headers);
+        session.columnMappingJson = { parserSpecContentHash: specToOffer?.contentHash, parserSpecKey: specSuggestion.parserSpecKey, source: 'spec', suggestion: normalizedSuggestion, version: 1 };
+        await DI.em.persist(session).flush();
+        return { columnMapping: normalizedSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'saved_spec', status: session.status };
+      }
       if (knownLayout) {
         session.columnMappingJson = { source: 'spec', suggestion: knownLayout, version: 1 };
         await DI.em.persist(session).flush();
         return { columnMapping: knownLayout, importSessionId: session.portfolioImportSessionKey, mappingSource: 'local_heuristic', status: session.status };
-      }
-      const activeSpec = await portfolioImportParserSpecService.findActiveSpecForShape({ appuser: input.appuser, broker: session.financialBrokerKey, headers: candidate.headers, layout: candidate.layout, tenant: input.tenant });
-      const specSuggestion = await this.buildValidatedSpecSuggestion({ activeSpec, headers: candidate.headers });
-      if (specSuggestion) {
-        const normalizedSuggestion = normalizePortfolioColumnMappingSuggestion(specSuggestion.suggestion, candidate.headers);
-        session.columnMappingJson = { parserSpecContentHash: activeSpec?.contentHash, parserSpecKey: specSuggestion.parserSpecKey, source: 'spec', suggestion: normalizedSuggestion, version: 1 };
-        await DI.em.persist(session).flush();
-        return { columnMapping: normalizedSuggestion, importSessionId: session.portfolioImportSessionKey, mappingSource: 'saved_spec', status: session.status };
       }
       const heuristicSuggestion = buildLocalHeuristicSuggestion(candidate.headers);
       if (heuristicSuggestion) {
@@ -302,11 +310,11 @@ class PortfolioCsvColumnMappingService {
     return this.normalizeTransactionType(transactionTypeRaw, {}, undefined, 0) === 'DIVIDEND';
   }
 
-  private nonTradeSkipReason(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping) {
+  private nonTradeSkip(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping) {
     if (!columnMapping.transactionType) return undefined;
     const quantity = columnMapping.quantity ? row[columnMapping.quantity] : undefined;
     const movesShares = quantity !== undefined && quantity.toString().trim() !== '';
-    return nonTradeRowSkipReason(row[columnMapping.transactionType]?.toString(), { movesShares });
+    return nonTradeRowSkip(row[columnMapping.transactionType]?.toString(), { movesShares });
   }
 
   private normalizeConfirmedRow(row: PortfolioImportRecord, columnMapping: PortfolioColumnMapping, transformations: PortfolioColumnMappingTransformations, context: { brokerId?: number; portfolioId: number; tenantId: number }, fixedValues: PortfolioImportFixedValues = {}, derivedValues: PortfolioImportDerivedValues = {}) {
