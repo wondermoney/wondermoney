@@ -15,7 +15,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
-import type { BankReportedErrorCode } from '@service/bank-providers/errors';
+import { BankConnectionNotFoundError, type BankReportedErrorCode } from '@service/bank-providers/errors';
 import type {
   BankConnectionRef,
   BankProvider,
@@ -169,6 +169,7 @@ class AccountInitialSyncTransactionService {
     // See `account-initial-sync-account.service.ts`: a rate limit stops the loop, and a 400/401 on
     // every account is reported so the worker can check whether the consent ended.
     let rateLimited: ProviderRateLimit | undefined; let rejectedCount = 0; let reportedErrorCode: BankReportedErrorCode | undefined;
+    let missingConnection: BankConnectionNotFoundError | undefined;
     const historyShortened: { accountId: string; fetchedFrom: string }[] = [];
     // The account phase could not refresh these balances, so `account.balance` is the last one the
     // bank gave. Rebuilding a chain backwards from it would shift every older row by whatever this
@@ -281,6 +282,10 @@ class AccountInitialSyncTransactionService {
         if (rows.length === 0) { processedAccountIds.add(account.accountId ?? String(account.accountKey)); continue; }
         if (input.correlationId && input.queueJobId) await bg.heartbeatJob(input.correlationId, input.queueJobId, { progress: { accountsProcessed: processedAccountIds.size, accountsTotal: accounts.length, failedAccountIds, ...(historyShortened.length > 0 ? { historyShortened } : {}), transactionsCategorized, transactionsCreated, transactionsFailed, transactionsFetched, transactionsSkipped }, stage: 'account.initial-sync:syncing-transactions' });
       } catch (error) {
+        if (error instanceof BankConnectionNotFoundError) {
+          missingConnection = error;
+          break;
+        }
         if (isAccountUnavailable(error)) {
           unavailableAccountIds.push(account.accountId ?? String(account.accountKey));
           // Named on the account itself, from the first sync the bank said so; stored below.
@@ -395,6 +400,8 @@ class AccountInitialSyncTransactionService {
     for (const tenantKey of affectedTenantKeys) await triggerRecurringDetectionAfterTransactionIngestion(tenantKey, 'account-initial-sync');
     // Best-effort, fail-open shadow enrichment enqueue. Dormant by default; never blocks sync.
     for (const tenantKey of affectedTenantKeys) await enqueueTransactionEnrichmentForTenant(tenantKey, 'account-initial-sync', { enqueue: deps.enqueue });
+    // Keep the work for accounts already synced before handing the 404 to the worker.
+    if (missingConnection) throw missingConnection;
     // Nothing synced fails the phase, gone accounts included: a connection whose every account is gone
     // syncs nothing and must not read as fine. A gone account beside one that synced only keeps the
     // phase from being complete.
