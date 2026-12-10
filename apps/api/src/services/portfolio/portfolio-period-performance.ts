@@ -1,4 +1,5 @@
 import { QueryOrder } from '@mikro-orm/core';
+import type { Big } from 'big.js';
 import { format } from 'date-fns';
 import { sql } from 'kysely';
 
@@ -291,13 +292,13 @@ function daysBetween(from: string, to: string): number {
  * kept in the portfolio's value, so it is money out too, and counts as return. Null for a day with
  * a flow that has no amount.
  */
-function inflowsByDay(flows: PeriodCashFlow[], after: string, through: string): Map<string, null | number> {
-  const byDay = new Map<string, null | number>();
+function inflowsByDay(flows: PeriodCashFlow[], after: string, through: string): Map<string, Big | null> {
+  const byDay = new Map<string, Big | null>();
   for (const flow of flows) {
     const day = utcDay(flow.date);
     if (day <= after || day > through) continue;
-    const sum = byDay.has(day) ? byDay.get(day) : 0;
-    byDay.set(day, sum == null || flow.amount == null ? null : sum - flow.amount);
+    const sum = byDay.get(day);
+    byDay.set(day, sum === null || flow.amount === null ? null : (sum ?? big(0)).minus(flow.amount));
   }
   return byDay;
 }
@@ -316,39 +317,40 @@ function inflowsByDay(flows: PeriodCashFlow[], after: string, through: string): 
 export function calculateTimeWeightedReturn(snapshots: SnapshotPoint[], flows: PeriodCashFlow[]): TimeWeightedReturn {
   const [start, ...later] = snapshots;
   if (start?.value == null) return { index: [], missingDates: [], value: null };
-  const inflows = inflowsByDay(flows, start.day, snapshots.at(-1)?.day ?? start.day);
+  const inflows = inflowsByDay(flows, start.day, later.at(-1)?.day ?? start.day);
 
   const index: ReturnIndexPoint[] = [{ date: start.day, value: 0 }];
   const missingDates: string[] = [];
-  let growth = 1;
+  let growth = big(1);
   let held = start.value;
   let day = start.day;
-  let pending: null | number = 0;
+  let pending: Big | null = big(0);
   let unseen: string[] = [];
   for (const snapshot of later) {
     if (snapshot.day <= day) continue;
     while (day < snapshot.day) {
       day = addDays(day, 1);
-      const inflow = inflows.has(day) ? inflows.get(day) : 0;
-      pending = pending == null || inflow == null ? null : pending + inflow;
+      const inflow = inflows.get(day);
+      pending = pending === null || inflow === null ? null : pending.plus(inflow ?? 0);
       if (day !== snapshot.day || snapshot.value == null) unseen.push(day);
     }
     if (snapshot.value == null) continue;
     if (pending == null) return { index, missingDates, value: null };
 
-    let dayReturn = 0;
-    if (held > 0) dayReturn = (snapshot.value - pending) / held - 1;
-    else if (pending > 0) dayReturn = snapshot.value / pending - 1;
-    growth *= 1 + dayReturn;
+    let factor = big(1);
+    if (held > 0) factor = big(snapshot.value).minus(pending).div(held);
+    else if (pending.gt(0)) factor = big(snapshot.value).div(pending);
+    // Keep guard digits beyond a JS number without growing the chain's precision each day.
+    growth = growth.times(factor).prec(24);
     if (held > 0 && snapshot.value > 0) missingDates.push(...unseen);
     unseen = [];
     held = snapshot.value;
-    pending = 0;
-    index.push({ date: snapshot.day, value: (growth - 1) * 100 });
+    pending = big(0);
+    index.push({ date: snapshot.day, value: Number(growth.minus(1).times(100)) });
   }
 
-  const ended = later.length === 0 || later.at(-1)?.value != null;
-  return ended ? { index, missingDates, value: (growth - 1) * 100 } : { index, missingDates: [...missingDates, ...unseen], value: null };
+  const ended = later.at(-1)?.value !== null;
+  return ended ? { index, missingDates, value: Number(growth.minus(1).times(100)) } : { index, missingDates: [...missingDates, ...unseen], value: null };
 }
 
 /**
