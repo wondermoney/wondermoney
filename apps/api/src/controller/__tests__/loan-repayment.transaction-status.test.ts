@@ -25,10 +25,10 @@ async function call(handler: (req: Request, res: Response) => Promise<unknown>, 
 describe('loan repayments and transaction status', () => {
   const db = useTestDatabase();
 
-  async function seedLoanAndPayments() {
+  async function seedLoanAndPayments(regularPaymentAmount?: number) {
     const em = db.em();
     const household = await seedHousehold(em);
-    const loan = em.create(Loan, { currencyKey: household.currency, name: 'Car', openingBalanceDate: new Date('2026-01-01'), openingPrincipalBalance: 5000, ownerAppuserKey: household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
+    const loan = em.create(Loan, { currencyKey: household.currency, name: 'Car', openingBalanceDate: new Date('2026-01-01'), openingPrincipalBalance: 5000, ownerAppuserKey: household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, regularPaymentAmount, status: LoanStatus.ACTIVE, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
     await em.flush();
     const keys = {} as Record<'none' | StatusName, number>;
     for (const [index, status] of (['BOOKED', 'PENDING', 'EXPIRED', null] as const).entries()) {
@@ -65,6 +65,18 @@ describe('loan repayments and transaction status', () => {
 
     const offered = (body?.['candidates'] as { transaction: { accountName: null | string; transactionKey: number } }[]).find((candidate) => candidate.transaction.transactionKey === payment.transactionKey);
     expect(offered?.transaction.accountName).toBeNull();
+  });
+
+  it('uses the stated monthly payment as amount evidence for candidates in the loan currency', async () => {
+    const { household, keys, loan } = await seedLoanAndPayments(200);
+    const unrelated = await addTransaction(db.em(), household, { amount: -875, date: new Date('2026-07-12T00:00:00Z'), status: 'BOOKED' });
+
+    const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) } });
+
+    expect(body?.['candidates']).toEqual(expect.arrayContaining([
+      expect.objectContaining({ confidence: 'MEDIUM', reasons: ['amount_match'], transaction: expect.objectContaining({ transactionKey: keys.BOOKED }) }),
+      expect.objectContaining({ confidence: 'LOW', reasons: ['amount_mismatch'], transaction: expect.objectContaining({ transactionKey: unrelated.transactionKey }) }),
+    ]));
   });
 
   it('refuses to link an expired payment as a repayment', async () => {
