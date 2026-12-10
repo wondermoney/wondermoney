@@ -38,7 +38,7 @@ export type BankSyncPhaseStatus = 'failed' | 'full_success' | 'partial';
  * consent), or `account_in_other_household` for a run whose every account stays with a household its
  * owner left (nothing to sync, now or on a retry).
  */
-export type BankSyncRunErrorCode = 'account_in_other_household' | 'account_unavailable' | 'balance_unavailable' | BankReportedErrorCode;
+export type BankSyncRunErrorCode = 'account_in_other_household' | 'account_unavailable' | 'balance_unavailable' | 'consent_expired' | BankReportedErrorCode;
 
 /** The tags and extra that place a failed account: the account, the connection, the phase. */
 export interface AccountFailureContext {
@@ -105,10 +105,10 @@ export function isBankSyncRunOutcome(error: unknown): boolean {
 export const BANK_SYNC_RUN_BUDGET_MS = 50 * 60 * 1000;
 
 /**
- * Run codes a retry cannot change: the run is finished, not retried. An application the provider
- * says is not active refuses the retry too, until the household fixes it there.
+ * Run codes a retry cannot change. An inactive application or confirmed expired consent needs
+ * the household to act before the affected accounts can sync again.
  */
-const FINAL_RUN_ERROR_CODES: ReadonlySet<BankSyncRunErrorCode> = new Set<BankSyncRunErrorCode>(['account_in_other_household', 'provider_application_inactive']);
+const FINAL_RUN_ERROR_CODES: ReadonlySet<BankSyncRunErrorCode> = new Set<BankSyncRunErrorCode>(['account_in_other_household', 'consent_expired', 'provider_application_inactive']);
 
 /**
  * What a phase learned about why its accounts failed, beyond the status:
@@ -411,6 +411,10 @@ async function runPhases(input: RunBankSyncPhasesInput, reportAccountFailure: Ac
     queueJobId: input.queueJobId,
   }, { deadlineAt, enqueue: input.enqueue, provider: input.provider, reportAccountFailure });
   const transaction = toPhaseResult(rawTransaction);
+  // Transaction expiry cannot explain failures from the earlier account phase.
+  if (account.status === 'partial' && transaction.reportedErrorCode === 'consent_expired') {
+    delete transaction.reportedErrorCode;
+  }
   if (transaction.status === 'failed') {
     // No account synced. When every one is gone at the bank, a retry gets the same answer: the run
     // is finished, under the phase's own failure code, and still counts as a failing sync. It is
