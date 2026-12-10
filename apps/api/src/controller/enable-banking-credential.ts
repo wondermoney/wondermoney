@@ -37,7 +37,7 @@ export async function activateEnableBankingCredential(req: Request, res: Respons
     });
     throw error;
   });
-  await recordServiceEvent(DI.em, user, 'bank_key_activated', { platform }, { eventId: bankKeyEventId('bank_key_activated', activated.credentialKey) });
+  await recordServiceEvent(DI.em, user, 'bank_key_activated', { method: 'generated', platform }, { eventId: bankKeyEventId('bank_key_activated', activated.credentialKey) });
   return res.json(activated.status);
 }
 
@@ -80,7 +80,7 @@ export async function getEnableBankingCredential(req: Request, res: Response) {
 
 /**
  * @description Validate-then-save the current user's own Enable Banking application
- * credential (BYOK). The credential is proven against Enable Banking's real API
+ * credential (BYOK), recorded as `bank_key_activated` with `method: 'pasted'`. The credential is proven against Enable Banking's real API
  * (`GET /application`, then `GET /aspsps`) before anything is persisted — a credential that fails validation
  * is never written to the database, encrypted or otherwise, and the raw provider
  * error is never echoed back to the client (it may contain identifying detail we
@@ -95,14 +95,21 @@ export async function saveEnableBankingCredential(req: Request, res: Response) {
 
   await validateCredential({ applicationId, privateKeyPem });
 
-  const status = await enableBankingCredentialService.saveValidatedCredential({
+  const saved = await enableBankingCredentialService.saveValidatedCredential({
     applicationId,
     appuser: user,
     privateKeyPem,
     tenant: req.tenant,
   });
+  await recordServiceEvent(
+    DI.em,
+    user,
+    'bank_key_activated',
+    { method: 'pasted', platform: requestPlatform(req) },
+    { eventId: bankKeyEventId('bank_key_activated', saved.credentialKey) },
+  );
 
-  return res.json(status);
+  return res.json(saved.status);
 }
 
 /** The person's live pending key, checked with the signed test calls, then made their active one. */

@@ -11,6 +11,10 @@
 -- counts on the platform of their first certificate, an abandoned setup with them); the rest is web,
 -- plus the rare personal API token. The apps' own openings and steps carry no platform in the
 -- catalogue, so they are not split. Events from before #737 carry no platform and count as web.
+-- `activated` counts a key that became active either way: activated under its application ID, or
+-- a key pasted in by hand instead (`method = 'pasted'`). `key_pasted` counts, in the week of their
+-- first one, the people who pasted a key, with or without a certificate before it; pasted keys
+-- recorded nothing before the `method` property existed.
 WITH
   weeks AS (
     SELECT DISTINCT toStartOfWeek(timestamp, 1) AS week
@@ -68,6 +72,21 @@ WITH
     LEFT JOIN outcomes ON outcomes.distinct_id = certificates.distinct_id
     GROUP BY week
   ),
+  pasted AS (
+    SELECT
+      toStartOfWeek(first_pasted_at, 1) AS week,
+      count() AS key_pasted,
+      countIf(platform = 'mobile') AS key_pasted_mobile
+    FROM (
+      SELECT distinct_id, min(timestamp) AS first_pasted_at, argMin(coalesce(properties.platform, 'web'), timestamp) AS platform
+      FROM events
+      WHERE event = 'bank_key_activated'
+        AND properties.method = 'pasted'
+        AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
+      GROUP BY distinct_id
+    )
+    GROUP BY week
+  ),
   failures AS (
     SELECT
       toStartOfWeek(timestamp, 1) AS week,
@@ -99,6 +118,8 @@ SELECT
   coalesce(people.failed_at_least_once, 0) AS failed_at_least_once,
   coalesce(people.abandoned, 0) AS abandoned,
   coalesce(people.abandoned_mobile, 0) AS abandoned_mobile,
+  coalesce(pasted.key_pasted, 0) AS key_pasted,
+  coalesce(pasted.key_pasted_mobile, 0) AS key_pasted_mobile,
   coalesce(failures.activation_failures, 0) AS activation_failures,
   coalesce(failures.activation_failures_mobile, 0) AS activation_failures_mobile,
   coalesce(failures.application_not_found, 0) AS application_not_found,
@@ -111,6 +132,7 @@ SELECT
 FROM weeks
 LEFT JOIN wizard ON wizard.week = weeks.week
 LEFT JOIN people ON people.week = weeks.week
+LEFT JOIN pasted ON pasted.week = weeks.week
 LEFT JOIN failures ON failures.week = weeks.week
 ORDER BY week
 LIMIT 1000
