@@ -73,23 +73,21 @@ export default function RepaymentAllocationForm({
     () => buildSchema(locale, tCommon("invalid-amount")),
     [locale, tCommon],
   );
-  const defaultValues = useMemo(
-    () =>
-      existingRepayment
-        ? {
-            total: existingRepayment.totalPaymentAmount,
-            principal: existingRepayment.principalAmount,
-            interest: existingRepayment.interestAmount,
-            fees: existingRepayment.feeAmount,
-          }
-        : {
-            total: candidate.amount,
-            principal: candidate.amount,
-            interest: 0,
-            fees: 0,
-          },
-    [candidate, existingRepayment],
-  );
+  const defaultValues = useMemo(() => {
+    const allocation = existingRepayment ??
+      candidate.suggestedAllocation ?? {
+        feeAmount: 0,
+        interestAmount: 0,
+        principalAmount: candidate.amount,
+        totalPaymentAmount: candidate.amount,
+      };
+    return {
+      total: allocation.totalPaymentAmount,
+      principal: allocation.principalAmount,
+      interest: allocation.interestAmount,
+      fees: allocation.feeAmount,
+    };
+  }, [candidate, existingRepayment]);
   const form = useForm<z.input<Schema>, undefined, z.output<Schema>>({
     resolver: zodResolver(schema),
     defaultValues,
@@ -139,6 +137,11 @@ export default function RepaymentAllocationForm({
       <Button variant="ghost" onClick={onBack}>
         {t("detail.actions.back")}
       </Button>
+      {candidate?.suggestedAllocation?.needsReview ? (
+        <p role="status" className="text-sm font-medium">
+          {t("detail.repayments.needsReview")}
+        </p>
+      ) : null}
       <Form {...form}>
         <FormContent onSubmit={form.handleSubmit(submit)} className="space-y-4">
           <FormField

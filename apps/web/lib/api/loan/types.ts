@@ -190,6 +190,14 @@ export interface LoanRepaymentCandidate {
   confidence: "HIGH" | "MEDIUM" | "LOW" | number | null;
   outstandingPrincipal: number;
   reasons: string[];
+  suggestedAllocation?: {
+    feeAmount: number;
+    interestAmount: number;
+    needsReview: boolean;
+    negativeAmortization: boolean;
+    principalAmount: number;
+    totalPaymentAmount: number;
+  };
   transaction: {
     transactionKey: number;
     description?: string | null;
