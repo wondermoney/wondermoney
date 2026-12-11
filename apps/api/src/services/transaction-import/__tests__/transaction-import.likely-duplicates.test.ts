@@ -108,6 +108,25 @@ describe('likely duplicates on import', () => {
     expect(view.rows.items.map((row) => row.status)).toEqual(['new', 'new']);
   });
 
+  it('imports statement rows that only resemble expired payments', async () => {
+    const ctx = setup();
+    const em = db.em();
+    for (const [amount, merchant] of [[42.5, 'Continente'], [12.3, 'Farmacia Central'], [2.1, 'Cafe Boavista']] as const) {
+      const expired = await synced({ amount: -amount, date: day('2026-09-01'), merchant });
+      await em.nativeUpdate(Transaction, { transactionKey: expired.transactionKey }, { transactionStatusKey: household.statuses.EXPIRED });
+    }
+    const view = await staged(ctx, statement([
+      '02-09-2026;02-09-2026;CONTINENTE;42,50;;957,50',
+      '02-09-2026;02-09-2026;FARMACIA CENTRAL;12,30;;945,20',
+      '02-09-2026;02-09-2026;CAFE BOAVISTA;2,10;;943,10',
+    ]));
+
+    expect(view.rows.items.map((row) => row.status)).toEqual(['new', 'new', 'new']);
+    await commitAndRun(ctx, view.session.id);
+    const committed = await ctx.service().get(ownerScope(), view.session.id, { pageSize: 200 });
+    expect(committed.session.counts).toMatchObject({ imported: 3, skipped: 0 });
+  });
+
   it('finds a transaction stored with three decimals for a row of the same amount, since amounts keep up to four', async () => {
     await synced({ amount: -12.345, date: day('2026-09-02') });
 
