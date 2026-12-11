@@ -11479,6 +11479,36 @@
       "verdict": "Sure et WonderMoney ont beaucoup en commun : tous deux sont gratuits et open source sous AGPL, avec des budgets mensuels, des foyers partagés et un assistant IA. Sure a l'avantage sur la taille de sa communauté, le nombre de banques qu'il synchronise, en Europe et ailleurs, la synchronisation des comptes d'investissement depuis les courtiers, son moteur de règles, les devises qu'il convertit et son API, et convient à qui veut bien gérer un serveur, ou payer un hébergeur, et l'utilise surtout dans un navigateur. WonderMoney convient à qui le veut hébergé gratuitement, avec des applis iOS et Android officielles et la performance de ses portefeuilles face à un indice de référence au même endroit, et la possibilité de passer plus tard sur son propre serveur.",
       "trademark": "Maybe est une marque de Maybe Finance, Inc. WonderMoney n'est ni affilié à Sure ou à Maybe Finance, ni approuvé par eux."
     },
+    "compareLunchMoney": {
+      "metaTitle": "Lunch Money vs WonderMoney : lequel choisir — WonderMoney",
+      "metaDescription": "Lunch Money est une appli de budget payante qui gère plus de 160 devises ; WonderMoney est gratuit et open source. Devises, banques et prix comparés.",
+      "heroTitle": "WonderMoney vs Lunch Money",
+      "heroSubtitle": "Lunch Money est une appli de budget payante, pensée d'abord pour le web, d'une petite entreprise indépendante de Toronto, faite pour ceux dont l'argent est dans plus d'une devise, comme les expatriés et les grands voyageurs. WonderMoney est gratuit et open source, avec la synchronisation des banques européennes et les investissements. Le nombre de devises que vous utilisez, et l'endroit où vous avez votre banque, décident de l'essentiel de cette comparaison.",
+      "rows": {
+        "price": "10 € par mois, ou un prix annuel que vous choisissez entre 60 € et 150 €, après une période d'essai gratuite ; facture aussi en dollars américains ou canadiens, avec les mêmes montants",
+        "openSource": "Non ; la documentation de l'API et les bibliothèques clientes sont open source",
+        "since": "Depuis 2019, par Lunchbag Labs, une petite entreprise indépendante de Toronto financée par ses abonnés",
+        "hosting": "Uniquement le service de Lunch Money",
+        "platforms": "Web, avec des applis compagnons pour iPhone et Android qui demandent un compte Lunch Money ; les nouveautés arrivent d'abord sur le web",
+        "europeanBanks": "Intégrée, via Plaid, pour certaines ou la plupart des banques de 17 pays européens, dont la France, l'Allemagne, l'Italie, les Pays-Bas, le Portugal et l'Espagne",
+        "northAmericanBanks": "Intégrée, via Plaid, pour la plupart des banques américaines et canadiennes",
+        "budgeting": "Budgets par catégorie au mois ou sur une période que vous fixez, par exemple toutes les deux semaines, avec report du solde et une réserve commune de revenus à répartir",
+        "rules": "Les règles définissent la catégorie, le bénéficiaire, les notes ou les étiquettes, scindent une transaction, la marquent comme vérifiée ou vous envoient un e-mail ; changer une catégorie ou un bénéficiaire propose une règle",
+        "reports": "Statistiques, tendances, un calendrier et un outil de requêtes avec tableaux, graphiques en barres, en courbes et en secteurs et un diagramme de Sankey, avec des vues à enregistrer et l'export CSV",
+        "investments": "Les comptes d'investissement d'établissements américains et canadiens se synchronisent via Plaid ; les autres actifs s'ajoutent à la main ; tout compte dans votre patrimoine net",
+        "multiCurrency": "Plus de 160 devises : chaque compte et chaque transaction peut avoir la sienne, convertie dans votre devise principale au taux de sa date, récupéré chaque jour",
+        "household": "Autant de collaborateurs que vous voulez, sans frais supplémentaires, chacun avec son propre accès ; tout le monde voit tous les comptes du budget partagé",
+        "importExport": "Importe des relevés CSV et PDF ; exporte transactions, historique du patrimoine net et rapports en CSV",
+        "api": "Une API de lecture et d'écriture, incluse dans toutes les formules, avec des bibliothèques clientes officielles et de nombreux outils de la communauté construits dessus, dont des serveurs MCP"
+      },
+      "chooseThem1": "Votre argent est dans de nombreuses devises, au-delà des principales, comme le zloty polonais ou le peso mexicain : Lunch Money en convertit plus de 160, WonderMoney 11",
+      "chooseThem2": "Vos banques sont aux États-Unis, au Canada ou dans l'un des 17 pays européens de la liste de Lunch Money, et vous voulez les synchroniser sans rien enregistrer au préalable",
+      "chooseThem3": "Vous faites votre budget sur une autre période que le mois, par exemple toutes les deux semaines, ou vous voulez des rapports personnalisés à enregistrer, et l'abonnement en vaut la peine pour vous",
+      "chooseUs1": "Vous préférez ne pas payer d'abonnement : WonderMoney est gratuit sur wonder.money et sur votre propre serveur",
+      "chooseUs2": "Vous voulez vos investissements sous forme de positions valorisées chaque jour à côté de votre budget, et un foyer où chacun ne partage que les comptes qu'il choisit",
+      "chooseUs3": "Vous voulez un code que vous pouvez lire et faire tourner vous-même, avec des applis officielles qui se connectent aussi à votre propre serveur",
+      "verdict": "Lunch Money est en avance sur plusieurs points qui comptent quand votre argent est dans plus d'un pays : il convertit plus de 160 devises au taux de la date de chaque transaction, synchronise les banques des États-Unis, du Canada et de 17 pays européens sans rien à configurer, vous laisse faire votre budget sur d'autres périodes que le mois, enregistre des rapports personnalisés et compte plus d'outils construits sur son API. Il existe depuis 2019. WonderMoney est gratuit et open source, tourne sur votre propre serveur si vous le souhaitez, suit les positions de vos investissements et permet à chaque personne d'un foyer de garder certains comptes pour elle. Si vous vivez entre de nombreuses devises et que l'abonnement en vaut la peine pour vous, Lunch Money est aujourd'hui le plus proche de vos besoins ; si votre argent est en euros, en livres, en dollars ou dans les autres devises que WonderMoney convertit, et que vous préférez ne pas payer, essayez WonderMoney."
+    },
     "homeFacts": {
       "title": "WonderMoney en chiffres, avec leurs sources",
       "price": {

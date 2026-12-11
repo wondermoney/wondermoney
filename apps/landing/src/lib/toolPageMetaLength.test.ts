@@ -28,6 +28,7 @@ const LP_PAGES = [
 	"compareActualBudget",
 	"compareFinary",
 	"compareFireflyIii",
+	"compareLunchMoney",
 	"compareMonarch",
 	"compareSure",
 	"compareWalletBudgetbakers",

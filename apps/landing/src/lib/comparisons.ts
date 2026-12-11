@@ -339,6 +339,37 @@ export const COMPARISONS = {
 			{ title: "Sure docs: Model Context Protocol", url: "https://docs.sure.am/development/mcp" },
 		],
 	},
+	compareLunchMoney: {
+		ns: "compareLunchMoney",
+		competitor: "Lunch Money",
+		// No offline row: Lunch Money's pages don't say how it behaves without a connection.
+		// Prices are the euro ones /netherlands and /pricing publish; the App Store's one in-app
+		// purchase is the top of the annual range, not the price.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "northAmericanBanks", "budgeting", "reports", "multiCurrency", "api"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "Lunch Money: Pricing", url: "https://lunchmoney.app/pricing" },
+			{ title: "Lunch Money in the Netherlands (euro pricing)", url: "https://lunchmoney.app/netherlands" },
+			{ title: "Lunch Money: About", url: "https://lunchmoney.app/about" },
+			{ title: "Lunch Money: Web-first", url: "https://lunchmoney.app/features/web-first" },
+			{ title: "Lunch Money on the App Store", url: "https://apps.apple.com/us/app/lunch-money/id6739028463" },
+			{ title: "Lunch Money on GitHub", url: "https://github.com/lunch-money" },
+			{ title: "Lunch Money knowledge base: Automatic imports", url: "https://support.lunchmoney.app/guides/automatic-imports" },
+			{ title: "Lunch Money knowledge base: Adding accounts", url: "https://support.lunchmoney.app/setup/accounts/adding-accounts" },
+			{ title: "Lunch Money knowledge base: Migrating to Budgeting v2", url: "https://support.lunchmoney.app/migrating-to-budgeting-v2" },
+			{ title: "Lunch Money knowledge base: Rules", url: "https://support.lunchmoney.app/setup/rules" },
+			{ title: "Lunch Money knowledge base: Analyze", url: "https://support.lunchmoney.app/finances/analyze" },
+			{ title: "Lunch Money knowledge base: Multicurrency", url: "https://support.lunchmoney.app/settings/multicurrency" },
+			{ title: "Lunch Money knowledge base: Collaborators", url: "https://support.lunchmoney.app/settings/collaborators" },
+			{ title: "Lunch Money knowledge base: Transactions, other features (export)", url: "https://support.lunchmoney.app/finances/transactions/other-features" },
+			{ title: "Lunch Money knowledge base: Net Worth Tracker", url: "https://support.lunchmoney.app/home/net-worth" },
+			{ title: "Lunch Money: Developers", url: "https://lunchmoney.app/developers" },
+		],
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {

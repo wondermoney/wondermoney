@@ -11481,6 +11481,36 @@ self.__WM_TRANSLATIONS__.en = {
       "verdict": "Sure and WonderMoney have a lot in common: both are free and open source under the AGPL, with monthly budgets, shared households and an AI assistant. Sure is ahead on the size of its community, on how many banks it syncs, in Europe and beyond, on syncing investment accounts from brokers, on its rules engine, on the currencies it converts and on its API, and suits someone who is happy to run a server, or pay a host, and mostly works in a browser. WonderMoney suits someone who wants it hosted for free, with official iOS and Android apps and portfolio performance against a benchmark in the same place, and the option to move to their own server later.",
       "trademark": "Maybe is a trademark of Maybe Finance, Inc. WonderMoney is not affiliated with or endorsed by Sure or Maybe Finance."
     },
+    "compareLunchMoney": {
+      "metaTitle": "Lunch Money vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Lunch Money is a paid budgeting app that handles more than 160 currencies; WonderMoney is free and open source. Currencies, bank sync and price compared.",
+      "heroTitle": "WonderMoney vs Lunch Money",
+      "heroSubtitle": "Lunch Money is a paid, web-first budgeting app from a small independent company in Toronto, made for people whose money is in more than one currency, such as expats and frequent travellers. WonderMoney is free and open source, with European bank sync and investments. How many currencies you use, and where you bank, decide most of this comparison.",
+      "rows": {
+        "price": "€10 a month, or an annual price you choose from €60 to €150, after a free trial; it also bills in US or Canadian dollars, with the same numbers",
+        "openSource": "No; its API documentation and client libraries are open source",
+        "since": "Since 2019, by Lunchbag Labs, a small independent company in Toronto funded by its subscribers",
+        "hosting": "Lunch Money's own service only",
+        "platforms": "Web, with companion apps for iPhone and Android that need a Lunch Money account; new features come to the web first",
+        "europeanBanks": "Built in, through Plaid, for some or most banks in 17 European countries, including France, Germany, Italy, the Netherlands, Portugal and Spain",
+        "northAmericanBanks": "Built in, through Plaid, for most US and Canadian banks",
+        "budgeting": "Category budgets by month or by a period you set, such as every two weeks, with rollovers and one pool of income to share out",
+        "rules": "Rules set the category, payee, notes or tags, split a transaction, mark it reviewed or email you; changing a category or payee suggests a rule",
+        "reports": "Stats, trends, a calendar and a query tool with tables, bar, line and pie charts and a Sankey diagram, with views you can save and CSV export",
+        "investments": "Investment accounts at US and Canadian institutions sync through Plaid; other assets are added by hand; all count in your net worth",
+        "multiCurrency": "More than 160 currencies: each account and transaction can have its own, converted to your main currency at the rate for its date, fetched daily",
+        "household": "Any number of collaborators at no extra cost, each with their own login; everyone sees every account in the shared budget",
+        "importExport": "Imports CSV and PDF statements; exports transactions, net worth history and reports as CSV",
+        "api": "A read and write developer API, included in every plan, with official client libraries and many community tools built on it, MCP servers among them"
+      },
+      "chooseThem1": "You hold money in many currencies, beyond the main few, such as the Polish złoty or the Mexican peso: Lunch Money converts more than 160, WonderMoney 11",
+      "chooseThem2": "Your banks are in the United States, Canada or one of the 17 European countries Lunch Money lists, and you want them synced with nothing to register first",
+      "chooseThem3": "You budget by a period other than the calendar month, such as every two weeks, or want custom reports you can save, and the subscription is worth it to you",
+      "chooseUs1": "You'd rather not pay a subscription: WonderMoney is free at wonder.money and on your own server",
+      "chooseUs2": "You want your investments as holdings valued daily next to your budget, and a household where each person shares only the accounts they choose",
+      "chooseUs3": "You want code you can read and run yourself, with official apps that also connect to your own server",
+      "verdict": "Lunch Money is ahead on several things that matter when your money is in more than one country: it converts more than 160 currencies at the rate for each transaction's date, syncs banks in the United States, Canada and 17 European countries with nothing to set up, lets you budget by periods other than the month, saves custom reports, and has more tools built on its API. It has been running since 2019. WonderMoney is free and open source, runs on your own server if you want, tracks the holdings in your investments, and lets each person in a household keep some accounts to themselves. If you live across many currencies and the subscription is worth it to you, Lunch Money is the closer fit today; if your money is in euros, pounds, dollars or the other currencies WonderMoney converts, and you'd rather not pay, try WonderMoney."
+    },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",
       "price": {
