@@ -11405,7 +11405,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "hosting": "Só no serviço do próprio YNAB",
         "platforms": "Web no computador, iPhone, iPad, Android e Apple Watch",
         "offline": "As apps do telemóvel abrem sem ligação os planos já descarregados no dispositivo",
-        "europeanBanks": "Incluída, através da Plaid, com pelo menos um banco em cada um de 18 países, entre eles o Reino Unido, a Irlanda, Portugal, Espanha, França, Alemanha e Itália; no Reino Unido, também através da Apple Wallet",
+        "europeanBanks": "Incluída, sem nada para registar: através da Plaid, pelo menos um banco em cada um de 18 países, entre eles o Reino Unido, a Irlanda, Portugal, Espanha, França, Alemanha e Itália; no Reino Unido, também através da Apple Wallet",
         "northAmericanBanks": "Incluída, para bancos dos EUA e do Canadá, através da MX e da Plaid",
         "budgeting": "Base zero: atribuis às categorias o dinheiro que já tens até o Ready to Assign ficar a zero, com objetivos; o que sobra numa categoria fica lá no mês seguinte",
         "rules": "Regras de renomeação arrumam os nomes dos beneficiários importados, e cada beneficiário recebe nas novas transações a última categoria que usou",
@@ -11417,12 +11417,12 @@ self.__WM_TRANSLATIONS__.pt = {
         "api": "Uma API REST com tokens pessoais e apps OAuth, um servidor MCP oficial para o Claude, o ChatGPT e o Gemini, e o Zapier"
       },
       "chooseThem1": "Queres um orçamento base zero rigoroso: atribuir o dinheiro que já tens até o Ready to Assign chegar a zero, com objetivos para planear",
-      "chooseThem2": "As tuas contas estão nos Estados Unidos ou no Canadá, que o YNAB importa através da MX e da Plaid sem teres de correr nada",
+      "chooseThem2": "Queres importação bancária sem registar nem correr nada: o YNAB liga bancos dos EUA e do Canadá através da MX e da Plaid, e pelo menos um banco em cada um de 18 países europeus através da Plaid",
       "chooseThem3": "Queres um serviço com muitos anos de provas dadas, que existe desde 2004, com apps de telemóvel que abrem o teu plano sem ligação",
       "chooseUs1": "Preferes não pagar: o WonderMoney é grátis em wonder.money e no teu próprio servidor, sem plano pago",
       "chooseUs2": "Tens investimentos, ou contas em mais do que uma moeda: o WonderMoney avalia as tuas posições todos os dias e soma contas em euros, libras, dólares e outras moedas principais num só património líquido",
       "chooseUs3": "Queres trazer o teu histórico do YNAB e ficar com todos os teus dados: o WonderMoney importa o registo exportado do YNAB e exporta tudo num ficheiro que outro servidor pode restaurar",
-      "verdict": "O YNAB aplica o método de orçamento de forma mais completa: um plano base zero rigoroso, feito com o dinheiro que já tens, de uma empresa que faz software de orçamento desde 2004, com importação bancária incluída para os Estados Unidos, o Canadá e 18 países europeus, e apps de telemóvel que abrem o teu plano sem ligação. Custa 14,99 USD por mês ou 109 USD por ano. O orçamento do WonderMoney é mais simples, um valor mensal por categoria com transição opcional do saldo, e é grátis; em troca, cobre o que o YNAB deixa a outras ferramentas: investimentos avaliados todos os dias, várias moedas num só património líquido, regras que vão além do beneficiário e uma exportação completa que podes restaurar no teu próprio servidor. Se o que procuras é o método, escolhe o YNAB; se queres o orçamento e o património num só sítio, grátis, experimenta o WonderMoney."
+      "verdict": "O YNAB aplica o método de orçamento de forma mais completa: um plano base zero rigoroso, feito com o dinheiro que já tens, de uma empresa que faz software de orçamento desde 2004, com importação bancária incluída, sem nada para registar, para bancos dos Estados Unidos e do Canadá e pelo menos um banco em cada um de 18 países europeus, e apps de telemóvel que abrem o teu plano sem ligação. Custa 14,99 USD por mês ou 109 USD por ano. O orçamento do WonderMoney é mais simples, um valor mensal por categoria com transição opcional do saldo, e é grátis; em troca, cobre o que o YNAB deixa a outras ferramentas: investimentos avaliados todos os dias, várias moedas num só património líquido, regras que vão além do beneficiário e uma exportação completa que podes restaurar no teu próprio servidor. Se o que procuras é o método, escolhe o YNAB; se queres o orçamento e o património num só sítio, grátis, experimenta o WonderMoney."
     },
     "homeFacts": {
       "title": "O WonderMoney em números, com as fontes",

@@ -11401,7 +11401,7 @@
         "hosting": "YNAB's own service only",
         "platforms": "Web on a computer, iPhone, iPad, Android and Apple Watch",
         "offline": "The phone apps open plans already downloaded to the device without a connection",
-        "europeanBanks": "Built in, through Plaid, with at least one bank in each of 18 countries, among them the UK, Ireland, Portugal, Spain, France, Germany and Italy; in the UK, also through Apple Wallet",
+        "europeanBanks": "Built in, with nothing to register: through Plaid, at least one bank in each of 18 countries, among them the UK, Ireland, Portugal, Spain, France, Germany and Italy; in the UK, also through Apple Wallet",
         "northAmericanBanks": "Built in, for US and Canadian banks, through MX and Plaid",
         "budgeting": "Zero-based: you assign the money you already have to categories until Ready to Assign is zero, with targets; money left in a category stays there the next month",
         "rules": "Renaming rules tidy imported payee names, and each payee's most recent category is set on its new transactions",
@@ -11413,12 +11413,12 @@
         "api": "A REST API with personal tokens and OAuth apps, an official MCP server for Claude, ChatGPT and Gemini, and Zapier"
       },
       "chooseThem1": "You want strict zero-based budgeting: assign the money you already have until Ready to Assign reaches zero, with targets to plan ahead",
-      "chooseThem2": "Your accounts are in the United States or Canada, which YNAB imports through MX and Plaid with nothing for you to run",
+      "chooseThem2": "You want bank import with nothing to register or run: YNAB connects US and Canadian banks through MX and Plaid, and at least one bank in each of 18 European countries through Plaid",
       "chooseThem3": "You want a service with a long track record, around since 2004, whose phone apps open your plan without a connection",
       "chooseUs1": "You'd rather not pay: WonderMoney is free at wonder.money and on your own server, with no paid tier",
       "chooseUs2": "You have investments, or accounts in more than one currency: WonderMoney values your holdings daily and adds accounts in euros, pounds, dollars and other main currencies into one net worth",
       "chooseUs3": "You want to bring your YNAB history and keep all your data: WonderMoney imports YNAB's register export, and exports everything as a file another server can restore",
-      "verdict": "YNAB does the budgeting method more thoroughly: a strict zero-based plan built from the money you already have, from a company that has made budgeting software since 2004, with bank import built in for the United States, Canada and 18 European countries, and phone apps that open your plan offline. It costs $14.99 a month or $109 a year. WonderMoney's budget is simpler, a monthly amount per category with optional rollover, and it's free; in return it covers what YNAB leaves to other tools: investments valued daily, several currencies in one net worth, rules that go beyond the payee, and a full export you can restore on your own server. If the method is what you want, choose YNAB; if you want your budget and your wealth in one free place, try WonderMoney."
+      "verdict": "YNAB does the budgeting method more thoroughly: a strict zero-based plan built from the money you already have, from a company that has made budgeting software since 2004, with bank import built in and nothing to register, for US and Canadian banks and at least one bank in each of 18 European countries, and phone apps that open your plan offline. It costs $14.99 a month or $109 a year. WonderMoney's budget is simpler, a monthly amount per category with optional rollover, and it's free; in return it covers what YNAB leaves to other tools: investments valued daily, several currencies in one net worth, rules that go beyond the payee, and a full export you can restore on your own server. If the method is what you want, choose YNAB; if you want your budget and your wealth in one free place, try WonderMoney."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",

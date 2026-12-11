@@ -226,7 +226,7 @@ export const COMPARISONS = {
 		// Every row: YNAB's own pages settle all of them. The offline cell says only what its help
 		// centre states, that the phone apps open plans already downloaded to the device.
 		rows: COMPARISON_ROWS,
-		ahead: ["since", "offline", "northAmericanBanks", "budgeting"],
+		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "budgeting"],
 		checked: "2026-12-11",
 		sources: [
 			{ title: "YNAB: Pricing", url: "https://www.ynab.com/pricing" },

@@ -11403,7 +11403,7 @@ self.__WM_TRANSLATIONS__.de = {
         "hosting": "Nur YNABs eigener Dienst",
         "platforms": "Web am Computer, iPhone, iPad, Android und Apple Watch",
         "offline": "Die Handy-Apps öffnen ohne Verbindung Pläne, die bereits auf das Gerät geladen sind",
-        "europeanBanks": "Integriert, über Plaid, mit mindestens einer Bank in jedem von 18 Ländern, darunter Großbritannien, Irland, Portugal, Spanien, Frankreich, Deutschland und Italien; in Großbritannien auch über Apple Wallet",
+        "europeanBanks": "Integriert, ohne Registrierung: über Plaid mindestens eine Bank in jedem von 18 Ländern, darunter Großbritannien, Irland, Portugal, Spanien, Frankreich, Deutschland und Italien; in Großbritannien auch über Apple Wallet",
         "northAmericanBanks": "Integriert, für Banken in den USA und Kanada, über MX und Plaid",
         "budgeting": "Nullbasiert: Sie verteilen das Geld, das Sie schon haben, auf Kategorien, bis Ready to Assign bei null steht, mit Zielen; was in einer Kategorie übrig bleibt, bleibt im nächsten Monat dort",
         "rules": "Umbenennungsregeln bereinigen importierte Empfängernamen, und jeder Empfänger bekommt bei neuen Buchungen seine zuletzt genutzte Kategorie",
@@ -11415,12 +11415,12 @@ self.__WM_TRANSLATIONS__.de = {
         "api": "Eine REST-API mit persönlichen Tokens und OAuth-Apps, ein offizieller MCP-Server für Claude, ChatGPT und Gemini, und Zapier"
       },
       "chooseThem1": "Sie möchten ein strikt nullbasiertes Budget: das Geld, das Sie schon haben, verteilen, bis Ready to Assign bei null steht, mit Zielen zur Planung",
-      "chooseThem2": "Ihre Konten sind in den USA oder in Kanada, die YNAB über MX und Plaid importiert, ohne dass Sie etwas betreiben müssen",
+      "chooseThem2": "Sie möchten Bankimport, ohne etwas zu registrieren oder zu betreiben: YNAB bindet Banken in den USA und Kanada über MX und Plaid an, und über Plaid mindestens eine Bank in jedem von 18 europäischen Ländern",
       "chooseThem3": "Sie möchten einen Dienst mit langer Geschichte, den es seit 2004 gibt, mit Handy-Apps, die Ihren Plan ohne Verbindung öffnen",
       "chooseUs1": "Sie möchten nichts bezahlen: WonderMoney ist auf wonder.money und auf Ihrem eigenen Server kostenlos, ohne Bezahlstufe",
       "chooseUs2": "Sie haben Anlagen oder Konten in mehr als einer Währung: WonderMoney bewertet Ihre Positionen täglich und rechnet Konten in Euro, Pfund, Dollar und anderen Hauptwährungen zu einem Nettovermögen zusammen",
       "chooseUs3": "Sie möchten Ihre YNAB-Historie mitnehmen und alle Ihre Daten behalten: WonderMoney importiert YNABs Register-Export und exportiert alles in eine Datei, die ein anderer Server wiederherstellen kann",
-      "verdict": "YNAB setzt die Budgetmethode gründlicher um: ein strikt nullbasierter Plan aus dem Geld, das Sie schon haben, von einem Unternehmen, das seit 2004 Budget-Software macht, mit integriertem Bankimport für die USA, Kanada und 18 europäische Länder und Handy-Apps, die Ihren Plan ohne Verbindung öffnen. Es kostet 14,99 US-Dollar im Monat oder 109 US-Dollar im Jahr. Das Budget von WonderMoney ist einfacher, pro Kategorie ein fester Betrag je Monat mit optionalem Übertrag, und es ist kostenlos; dafür deckt es ab, was YNAB anderen Werkzeugen überlässt: täglich bewertete Anlagen, mehrere Währungen in einem Nettovermögen, Regeln, die über den Empfänger hinausgehen, und einen vollständigen Export, den Sie auf Ihrem eigenen Server wiederherstellen können. Wenn es Ihnen um die Methode geht, wählen Sie YNAB; wenn Sie Budget und Vermögen kostenlos an einem Ort möchten, probieren Sie WonderMoney."
+      "verdict": "YNAB setzt die Budgetmethode gründlicher um: ein strikt nullbasierter Plan aus dem Geld, das Sie schon haben, von einem Unternehmen, das seit 2004 Budget-Software macht, mit integriertem Bankimport ohne Registrierung für Banken in den USA und Kanada und mindestens eine Bank in jedem von 18 europäischen Ländern und Handy-Apps, die Ihren Plan ohne Verbindung öffnen. Es kostet 14,99 US-Dollar im Monat oder 109 US-Dollar im Jahr. Das Budget von WonderMoney ist einfacher, pro Kategorie ein fester Betrag je Monat mit optionalem Übertrag, und es ist kostenlos; dafür deckt es ab, was YNAB anderen Werkzeugen überlässt: täglich bewertete Anlagen, mehrere Währungen in einem Nettovermögen, Regeln, die über den Empfänger hinausgehen, und einen vollständigen Export, den Sie auf Ihrem eigenen Server wiederherstellen können. Wenn es Ihnen um die Methode geht, wählen Sie YNAB; wenn Sie Budget und Vermögen kostenlos an einem Ort möchten, probieren Sie WonderMoney."
     },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",
