@@ -11481,6 +11481,36 @@ self.__WM_TRANSLATIONS__.de = {
       "verdict": "Sure und WonderMoney haben viel gemeinsam: Beide sind kostenlos und Open Source unter der AGPL, mit Monatsbudgets, geteilten Haushalten und einem KI-Assistenten. Sure liegt vorn bei der Größe seiner Community, bei der Zahl der Banken, die es synchronisiert, in Europa und darüber hinaus, beim Synchronisieren von Investmentkonten aus Brokern, bei seiner Regel-Engine, bei den Währungen, die es umrechnet, und bei seiner API, und passt zu allen, die gern einen Server betreiben oder einen Anbieter bezahlen und es vor allem im Browser nutzen. WonderMoney passt zu allen, die es kostenlos gehostet wollen, mit offiziellen iOS- und Android-Apps und der Wertentwicklung ihrer Depots gegenüber einem Vergleichsindex an einem Ort, und der Möglichkeit, später auf den eigenen Server umzuziehen.",
       "trademark": "Maybe ist eine Marke der Maybe Finance, Inc. WonderMoney ist weder mit Sure oder Maybe Finance verbunden noch von ihnen unterstützt."
     },
+    "compareLunchMoney": {
+      "metaTitle": "Lunch Money vs. WonderMoney: was passt — WonderMoney",
+      "metaDescription": "Lunch Money ist eine kostenpflichtige Budget-App für mehr als 160 Währungen; WonderMoney ist kostenlos und Open Source. Währungen, Banken und Preis.",
+      "heroTitle": "WonderMoney vs. Lunch Money",
+      "heroSubtitle": "Lunch Money ist eine kostenpflichtige Budget-App, die zuerst fürs Web gebaut wird, von einem kleinen unabhängigen Unternehmen in Toronto, gemacht für Menschen mit Geld in mehr als einer Währung, etwa im Ausland Lebende und Vielreisende. WonderMoney ist kostenlos und Open Source, mit Anbindung europäischer Banken und Investments. Wie viele Währungen Sie nutzen und wo Ihre Bank ist, entscheidet den Großteil dieses Vergleichs.",
+      "rows": {
+        "price": "10 € im Monat oder ein Jahrespreis, den Sie zwischen 60 € und 150 € wählen, nach einer kostenlosen Testphase; Abrechnung auch in US- oder kanadischen Dollar, mit denselben Beträgen",
+        "openSource": "Nein; die API-Dokumentation und die Client-Bibliotheken sind Open Source",
+        "since": "Seit 2019, von Lunchbag Labs, einem kleinen unabhängigen Unternehmen in Toronto, das sich über seine Abonnenten finanziert",
+        "hosting": "Nur Lunch Moneys eigener Dienst",
+        "platforms": "Web, mit Begleit-Apps für iPhone und Android, die ein Lunch-Money-Konto brauchen; neue Funktionen kommen zuerst ins Web",
+        "europeanBanks": "Integriert, über Plaid, für einige oder die meisten Banken in 17 europäischen Ländern, darunter Frankreich, Deutschland, Italien, die Niederlande, Portugal und Spanien",
+        "northAmericanBanks": "Integriert, über Plaid, für die meisten Banken in den USA und in Kanada",
+        "budgeting": "Kategoriebudgets pro Monat oder für einen Zeitraum, den Sie festlegen, etwa alle zwei Wochen, mit Übertrag und einem gemeinsamen Topf an Einnahmen zum Verteilen",
+        "rules": "Regeln setzen Kategorie, Empfänger, Notizen oder Tags, teilen eine Buchung auf, markieren sie als geprüft oder schicken Ihnen eine E-Mail; wer eine Kategorie oder einen Empfänger ändert, bekommt eine Regel vorgeschlagen",
+        "reports": "Statistiken, Trends, ein Kalender und ein Abfrage-Werkzeug mit Tabellen, Balken-, Linien- und Kreisdiagrammen und einem Sankey-Diagramm, mit speicherbaren Ansichten und CSV-Export",
+        "investments": "Anlagekonten bei Instituten in den USA und in Kanada werden über Plaid synchronisiert; andere Vermögenswerte tragen Sie von Hand ein; alles zählt zu Ihrem Nettovermögen",
+        "multiCurrency": "Mehr als 160 Währungen: Jedes Konto und jede Buchung kann eine eigene haben, umgerechnet in Ihre Hauptwährung zum Kurs ihres Datums, der täglich abgerufen wird",
+        "household": "Beliebig viele Mitwirkende ohne Aufpreis, jede Person mit eigenem Zugang; alle sehen jedes Konto im gemeinsamen Budget",
+        "importExport": "Importiert CSV- und PDF-Kontoauszüge; exportiert Buchungen, den Verlauf des Nettovermögens und Berichte als CSV",
+        "api": "Eine Entwickler-API zum Lesen und Schreiben, in jedem Tarif enthalten, mit offiziellen Client-Bibliotheken und vielen Werkzeugen aus der Community, darunter MCP-Server"
+      },
+      "chooseThem1": "Ihr Geld liegt in vielen Währungen, über die wichtigsten hinaus, etwa im polnischen Złoty oder im mexikanischen Peso: Lunch Money rechnet mehr als 160 um, WonderMoney 11",
+      "chooseThem2": "Ihre Banken sind in den USA, in Kanada oder in einem der 17 europäischen Länder auf der Liste von Lunch Money, und Sie möchten sie synchronisieren, ohne vorher etwas zu registrieren",
+      "chooseThem3": "Sie budgetieren für einen anderen Zeitraum als den Kalendermonat, etwa alle zwei Wochen, oder möchten eigene Berichte speichern, und das Abo ist es Ihnen wert",
+      "chooseUs1": "Sie möchten lieber kein Abo bezahlen: WonderMoney ist kostenlos auf wonder.money und auf Ihrem eigenen Server",
+      "chooseUs2": "Sie möchten Ihre Investments als täglich bewertete Positionen neben Ihrem Budget sehen, und einen Haushalt, in dem jede Person nur die Konten teilt, die sie auswählt",
+      "chooseUs3": "Sie möchten Code, den Sie lesen und selbst betreiben können, mit offiziellen Apps, die sich auch mit Ihrem eigenen Server verbinden",
+      "verdict": "Lunch Money liegt bei mehreren Dingen vorn, die zählen, wenn Ihr Geld in mehr als einem Land liegt: Es rechnet mehr als 160 Währungen zum Kurs des Datums jeder Buchung um, synchronisiert Banken in den USA, in Kanada und in 17 europäischen Ländern, ohne dass Sie etwas einrichten müssen, lässt Sie für andere Zeiträume als den Monat budgetieren, speichert eigene Berichte und hat mehr Werkzeuge, die auf seiner API aufbauen. Es besteht seit 2019. WonderMoney ist kostenlos und Open Source, läuft auf Wunsch auf Ihrem eigenen Server, verfolgt die Positionen Ihrer Investments und lässt jede Person in einem Haushalt einige Konten für sich behalten. Wenn Sie zwischen vielen Währungen leben und Ihnen das Abo das wert ist, passt Lunch Money heute besser; wenn Ihr Geld in Euro, Pfund, Dollar oder den anderen Währungen liegt, die WonderMoney umrechnet, und Sie lieber nichts bezahlen, probieren Sie WonderMoney aus."
+    },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",
       "price": {
