@@ -63,7 +63,8 @@ export function LoanRepaymentWorkflow({ loan, candidates, repayments, pending, r
         setReviewed(freezeRepaymentWrite({ type: 'link', loanId: loan.id, transactionKey: editor.candidate.transaction.transactionKey, allocation }))
       } else {
         const transactionAmount = editor.repayment.transaction.settlementAmount === null ? null : Math.abs(editor.repayment.transaction.settlementAmount)
-        const allocation = createRepaymentAllocation(editor.inputs, locale, { maximumPrincipal: loan.outstanding + editor.repayment.principal, transactionAmount })
+        // The API checks principal against the balance on the repayment date.
+        const allocation = createRepaymentAllocation(editor.inputs, locale, { maximumPrincipal: null, transactionAmount })
         setReviewed(freezeRepaymentWrite({ type: 'edit', loanId: loan.id, repaymentLinkId: editor.repayment.id, allocation }))
       }
     } catch {

@@ -10,7 +10,7 @@ export type RepaymentAllocationInputs = Readonly<{
 }>
 
 export type RepaymentAllocationBounds = Readonly<{
-  maximumPrincipal: number
+  maximumPrincipal: number | null
   transactionAmount: number | null
 }>
 
@@ -27,7 +27,7 @@ export function createRepaymentAllocation(
   locale: string,
   bounds: RepaymentAllocationBounds,
 ): LoanRepaymentAllocation {
-  if (!Number.isFinite(bounds.maximumPrincipal) || bounds.maximumPrincipal < 0) throw new Error('Outstanding principal is unavailable.')
+  if (bounds.maximumPrincipal !== null && (!Number.isFinite(bounds.maximumPrincipal) || bounds.maximumPrincipal < 0)) throw new Error('Outstanding principal is unavailable.')
   if (bounds.transactionAmount !== null && (!Number.isFinite(bounds.transactionAmount) || bounds.transactionAmount <= 0)) throw new Error('Transaction amount is unavailable.')
   const allocation = loanRepaymentAllocationSchema.parse({
     principalAmount: parseUnsignedLocaleAmount(input.principal, locale),
@@ -35,7 +35,7 @@ export function createRepaymentAllocation(
     feeAmount: parseUnsignedLocaleAmount(input.fee, locale),
     totalPaymentAmount: parseUnsignedLocaleAmount(input.total, locale),
   })
-  if (allocation.principalAmount > bounds.maximumPrincipal + 0.01) throw new Error('Principal exceeds the current outstanding amount.')
+  if (bounds.maximumPrincipal !== null && allocation.principalAmount > bounds.maximumPrincipal + 0.01) throw new Error('Principal exceeds the outstanding amount.')
   if (bounds.transactionAmount !== null && allocation.totalPaymentAmount > bounds.transactionAmount + 0.01) throw new Error('Allocation exceeds the transaction amount.')
   return Object.freeze(allocation)
 }
