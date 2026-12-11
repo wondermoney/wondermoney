@@ -73,7 +73,6 @@ const trialNoteConsumers = [
 	"src/components/landing/PersonalFinanceApp.tsx",
 	"src/components/landing/PortfolioTracker.tsx",
 	"src/components/landing/sections/AdHero.tsx",
-	"src/components/landing/YnabAlternative.tsx",
 ]
 
 // €99 / Founding Member is banned everywhere. A price that only ends in 99, such as 49,99 €, is not it.
@@ -168,7 +167,7 @@ describe("public acquisition offer", () => {
 	})
 
 	it("keeps all trial-note consumers on the shared, sign-ups-paused copy", () => {
-		expect(trialNoteConsumers).toHaveLength(19)
+		expect(trialNoteConsumers).toHaveLength(18)
 		for (const file of trialNoteConsumers) {
 			expect(read(file)).toMatch(/t\(["']lp\.shared\.trialNote["']\)/)
 		}

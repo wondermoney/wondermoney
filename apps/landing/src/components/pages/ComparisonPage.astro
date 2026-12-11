@@ -46,13 +46,12 @@ const POINTS = [1, 2, 3] as const;
 const chooseThem = POINTS.map((n) => t(k(`chooseThem${n}`)));
 const chooseUs = POINTS.map((n) => t(k(`chooseUs${n}`)));
 
-// The other comparisons, then the two older "alternative" pages that carry a comparison table.
+// The other comparisons, then the older Excel "alternative" page, which carries a comparison table.
 const moreComparisons = [
   ...COMPARISON_ROUTE_IDS.filter((other) => other !== routeId).map((other) => ({
     href: toLocalizedPath(other, locale),
     label: t(`lp.${getComparison(other).ns}.heroTitle`),
   })),
-  { href: toLocalizedPath("pageYnabAlternative", locale), label: t("lp.ynabAlternative.comparisonTitle") },
   { href: toLocalizedPath("alternativaExcel", locale), label: t("lp.alternativaExcel.comparisonTitle") },
 ];
 
