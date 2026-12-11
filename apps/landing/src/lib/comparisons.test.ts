@@ -48,6 +48,7 @@ const SHARED_KEYS = [
 	"correctionLink",
 	"correctionNote",
 	"moreTitle",
+	"roundup",
 	"trademark",
 	"ctaHeadline",
 	"ctaBody",

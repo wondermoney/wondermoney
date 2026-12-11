@@ -67,6 +67,23 @@ function inTableOrder(rows: ReadonlyArray<ComparisonRow>): ReadonlyArray<Compari
 
 export type ComparisonSource = Readonly<{ title: string; url: string }>
 
+/**
+ * The headings the roundup ("The best budgeting apps for Europe", `bestBudgetingApps.ts`) lists
+ * apps under, in the order it shows them: what each app does best. A competitor's group is backed
+ * by its own page: the row in ROUNDUP_GROUP_ROW must be one where it is `ahead`, and
+ * `openSource` needs `selfHostable`.
+ */
+export const ROUNDUP_GROUPS = ["budgetingMethod", "investments", "multiCurrency", "openSource"] as const
+
+export type RoundupGroup = (typeof ROUNDUP_GROUPS)[number]
+
+/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by `selfHostable` instead. */
+export const ROUNDUP_GROUP_ROW = {
+	budgetingMethod: "budgeting",
+	investments: "investments",
+	multiCurrency: "multiCurrency",
+} as const satisfies Record<Exclude<RoundupGroup, "openSource">, ComparisonRow>
+
 export type Comparison = Readonly<{
 	/** The translation namespace under `lp`. */
 	ns: string
@@ -88,6 +105,15 @@ export type Comparison = Readonly<{
 	 * "{{name}} is a trademark of its owner": for a competitor whose own pages say otherwise.
 	 */
 	ownTrademarkLine?: true
+	/**
+	 * Whether someone living in Europe can sign up and use it, as its own `europeanBanks` and
+	 * `hosting` cells say. The roundup lists only these, and says why it leaves the others out.
+	 */
+	availableInEurope: boolean
+	/** Open source and runs on your own server, as its own `openSource` and `hosting` cells say. */
+	selfHostable: boolean
+	/** What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe. */
+	roundupGroup: RoundupGroup | null
 }>
 
 /** The translation key of the trademark line under a page's sources. */
@@ -127,6 +153,10 @@ export const COMPARISONS = {
 			{ title: "Actual Budget docs: Settings (export)", url: "https://actualbudget.org/docs/settings/" },
 			{ title: "Actual Budget docs: API", url: "https://actualbudget.org/docs/api/" },
 		],
+		// Open source (MIT) and run on your own server, or on one device: hosting cell.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: "openSource",
 	},
 	compareFireflyIii: {
 		ns: "compareFireflyIii",
@@ -159,6 +189,10 @@ export const COMPARISONS = {
 			{ title: "Firefly III docs: The API", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/api/" },
 			{ title: "Firefly III docs: Webhooks", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/webhooks/" },
 		],
+		// AGPL, on your own server or a third-party host: openSource and hosting cells.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: "openSource",
 	},
 	compareMonarch: {
 		ns: "compareMonarch",
@@ -193,6 +227,10 @@ export const COMPARISONS = {
 			{ title: "Monarch help center: Downloading transaction or account history", url: "https://help.monarch.com/hc/en-us/articles/15526600975764-Downloading-Transaction-or-Account-History" },
 			{ title: "Monarch help center: Monarch MCP connector", url: "https://help.monarch.com/hc/en-us/articles/50207234679956-Monarch-MCP-Connector" },
 		],
+		// "Not offered: Monarch is available in the United States and Canada": europeanBanks cell.
+		availableInEurope: false,
+		selfHostable: false,
+		roundupGroup: null,
 	},
 	compareWalletBudgetbakers: {
 		ns: "compareWalletBudgetbakers",
@@ -229,6 +267,10 @@ export const COMPARISONS = {
 			{ title: "Wallet Help Center: How to export transactions from Wallet", url: "https://support.budgetbakers.com/hc/en-us/articles/7151606064018-How-to-export-transactions-from-Wallet" },
 			{ title: "Wallet Help Center: REST API/MCP", url: "https://support.budgetbakers.com/hc/en-us/articles/10761479741586-Rest-API-MCP" },
 		],
+		// From a Prague company, with bank sync for European banks in Premium: since and europeanBanks cells.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
 	},
 	compareYnab: {
 		ns: "compareYnab",
@@ -262,6 +304,10 @@ export const COMPARISONS = {
 			{ title: "YNAB API", url: "https://api.ynab.com/" },
 			{ title: "YNAB help: YNAB's MCP server", url: "https://support.ynab.com/en_us/mcp-S1wvNaXAMe" },
 		],
+		// Plaid reaches banks in 18 European countries: europeanBanks cell.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "budgetingMethod",
 	},
 	compareFinary: {
 		ns: "compareFinary",
@@ -296,6 +342,10 @@ export const COMPARISONS = {
 			{ title: "Finary help center: Managing family members and their assets", url: "https://help.finary.com/en/articles/6521889-managing-family-members-and-their-assets" },
 			{ title: "Finary help center: Separate logins per member in family mode (French)", url: "https://help.finary.com/fr/articles/11898562-identifiants-et-comptes-finary-par-membre-en-mode-famille" },
 		],
+		// A Paris company whose bank sync is built in for European banks: since and europeanBanks cells.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "investments",
 	},
 	compareSure: {
 		ns: "compareSure",
@@ -338,6 +388,11 @@ export const COMPARISONS = {
 			{ title: "Sure docs: API keys", url: "https://docs.sure.am/guides/app-features/api-keys" },
 			{ title: "Sure docs: Model Context Protocol", url: "https://docs.sure.am/development/mcp" },
 		],
+		// AGPL, on your own server or a third-party host, with Enable Banking for European banks:
+		// openSource, hosting and europeanBanks cells. Listed for investments: synced brokers.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: "investments",
 	},
 	compareLunchMoney: {
 		ns: "compareLunchMoney",
@@ -369,6 +424,11 @@ export const COMPARISONS = {
 			{ title: "Lunch Money knowledge base: Net Worth Tracker", url: "https://support.lunchmoney.app/home/net-worth" },
 			{ title: "Lunch Money: Developers", url: "https://lunchmoney.app/developers" },
 		],
+		// Plaid for banks in 17 European countries, and its own service only: europeanBanks and
+		// hosting cells. Listed for currencies: it converts more than 160.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

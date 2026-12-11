@@ -1,7 +1,7 @@
 /**
  * `/llms.txt` and `/{locale}/llms.txt` (llmstxt.org): what WonderMoney is, in one paragraph, and
- * the site's home, feature, comparison, tool and guide pages with one line each, for AI assistants that read
- * and cite the site. Built at build time from the route map and the same copy the pages show, so
+ * the site's home, feature, comparison (with the budgeting apps roundup), tool and guide pages with
+ * one line each, for AI assistants that read and cite the site. Built at build time from the route map and the same copy the pages show, so
  * a page is listed exactly when it is built, and the copy goes through the claims and offer
  * checks with the rest of the catalogue (`llms.*` in the locale files).
  */
@@ -62,10 +62,17 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 		],
 		[
 			t("llms.sections.comparisons"),
-			COMPARISON_ROUTE_IDS.map((routeId) => {
-				const { ns } = getComparison(routeId)
-				return link(t(`lp.${ns}.heroTitle`), `${SITE_URL}${toLocalizedPath(routeId, locale)}`, t(`lp.${ns}.metaDescription`))
-			}),
+			[
+				link(
+					t("lp.bestBudgetingApps.heroTitle"),
+					`${SITE_URL}${toLocalizedPath("pageBestBudgetingApps", locale)}`,
+					t("lp.bestBudgetingApps.metaDescription"),
+				),
+				...COMPARISON_ROUTE_IDS.map((routeId) => {
+					const { ns } = getComparison(routeId)
+					return link(t(`lp.${ns}.heroTitle`), `${SITE_URL}${toLocalizedPath(routeId, locale)}`, t(`lp.${ns}.metaDescription`))
+				}),
+			],
 		],
 		[
 			t("llms.sections.tools"),

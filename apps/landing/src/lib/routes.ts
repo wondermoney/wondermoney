@@ -923,6 +923,14 @@ const ROUTE_SLUGS = {
 		de: "open-banking",
 		it: "open-banking",
 	},
+	pageBestBudgetingApps: {
+		pt: "melhores-apps-orcamento-europa",
+		en: "best-budgeting-apps-europe",
+		es: "mejores-apps-presupuesto-europa",
+		fr: "meilleures-applis-budget-europe",
+		de: "beste-budget-apps-europa",
+		it: "migliori-app-budget-europa",
+	},
 	compareActualBudget: {
 	
 		pt: "wondermoney-vs-actual-budget",
@@ -1075,6 +1083,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageResources",
 	"pageSavingsGuide",
 	"guideMoneyCheckin",
+	"pageBestBudgetingApps",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the

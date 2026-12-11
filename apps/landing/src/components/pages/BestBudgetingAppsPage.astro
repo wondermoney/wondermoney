@@ -1,0 +1,295 @@
+---
+// "The best budgeting apps for Europe": the criteria and the disclosure up top, the apps grouped by
+// what each does best (never ranked), the apps left out and why, a summary table of the comparison
+// pages' own cells with the oldest check date, how WonderMoney is paid for, and every comparison
+// page and its sources with the correction link. Everything about another app comes from
+// src/lib/comparisons.ts and its pages' copy (src/lib/bestBudgetingApps.ts). Server-rendered.
+import "@/styles/globals.css";
+import Header from "@/components/shared/Header";
+import Footer from "@/components/shared/Footer";
+import Layout from "@/layouts/Layout.astro";
+import StructuredData from "@/components/shared/StructuredData.astro";
+import CTABanner from "@/components/shared/CTABanner";
+import {
+  ROUNDUP_NS,
+  ROUNDUP_TABLE_ROWS,
+  leftOutComparisons,
+  oldestChecked,
+  roundupApps,
+  roundupCellKey,
+  roundupGroups,
+} from "@/lib/bestBudgetingApps";
+import { comparisonCorrectionUrl, comparisonTrademarkKey, getComparison } from "@/lib/comparisons";
+import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
+import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
+import { getTranslations } from "@/lib/translations";
+
+interface Props {
+  locale: Lang;
+}
+
+const { locale } = Astro.props;
+const t = getTranslations(locale);
+const k = (key: string) => `lp.${ROUNDUP_NS}.${key}`;
+const routeId = "pageBestBudgetingApps";
+
+const title = t(k("metaTitle"));
+const description = t(k("metaDescription"));
+const url = `${SITE_URL}${toLocalizedPath(routeId, locale)}`;
+const correctionUrl = comparisonCorrectionUrl(url);
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+const checked = oldestChecked();
+const checkedOn = formatDate(checked);
+
+const CRITERIA = ["available", "europeanBanks", "price", "openSource", "apps", "budgeting", "investments"] as const;
+
+const apps = roundupApps();
+const comparisonLink = (app: (typeof apps)[number]) =>
+  app.routeId
+    ? { href: toLocalizedPath(app.routeId, locale), label: t(`lp.${getComparison(app.routeId).ns}.heroTitle`) }
+    : null;
+
+const groups = roundupGroups().map(({ group, apps: inGroup }) => ({
+  id: `group-${group}`,
+  title: t(k(`groups.${group}`)),
+  apps: inGroup.map((app) => ({
+    name: app.name,
+    bestFor: t(k(`apps.${app.key}.bestFor`)),
+    skipIf: t(k(`apps.${app.key}.skipIf`)),
+    link: comparisonLink(app),
+  })),
+}));
+
+const leftOut = leftOutComparisons().map((other) => {
+  const { ns } = getComparison(other);
+  return { line: t(k(`leftOut.${ns}`)), href: toLocalizedPath(other, locale), label: t(`lp.${ns}.heroTitle`) };
+});
+
+const notStated = t(k("notStated"));
+const tableRows = ROUNDUP_TABLE_ROWS.map((row) => ({
+  label: t(`lp.comparison.rows.${row}.label`),
+  cells: apps.map((app) => {
+    const key = roundupCellKey(app, row);
+    return key ? { text: t(key), stated: true } : { text: notStated, stated: false };
+  }),
+}));
+
+const sources = apps.flatMap((app) => {
+  if (!app.routeId) return [];
+  const comparison = getComparison(app.routeId);
+  return [
+    {
+      name: app.name,
+      href: toLocalizedPath(app.routeId, locale),
+      label: t(`lp.${comparison.ns}.heroTitle`),
+      checkedOn: formatDate(comparison.checked),
+      sources: comparison.sources,
+    },
+  ];
+});
+
+// The other apps' names in one sentence, then the own line of any whose pages say its name is not a
+// trademark (comparisonTrademarkKey), as its comparison page prints it.
+const competitors = apps.flatMap((app) => (app.routeId ? [getComparison(app.routeId)] : []));
+const listFormat = new Intl.ListFormat(inLanguage(locale), { type: "conjunction" });
+const trademarkLines = [
+  t(k("trademark"), { names: listFormat.format(competitors.filter((c) => !c.ownTrademarkLine).map((c) => c.competitor)) }),
+  ...competitors.filter((c) => c.ownTrademarkLine).map((c) => t(comparisonTrademarkKey(c), { name: c.competitor })),
+];
+
+const structuredData = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: pageNameFromTitle(title),
+    description,
+    url,
+    inLanguage: inLanguage(locale),
+    dateModified: checked,
+    author: { "@type": "Organization", name: "WonderMoney", url: SITE_URL },
+    about: apps.map((app) => ({ "@type": "SoftwareApplication", name: app.name, applicationCategory: "FinanceApplication" })),
+  },
+];
+
+const link = "text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground";
+---
+
+<Layout
+  locale={locale}
+  title={title}
+  description={description}
+  canonicalUrl={url}
+  alternateLinks={buildAlternateLinks(routeId)}
+>
+  <Header locale={locale} client:load />
+  <main class="relative">
+    <section class="bg-background py-16 md:py-24">
+      <div class="mx-auto max-w-4xl px-6 lg:px-8">
+        <h1 class="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl [text-wrap:balance]">
+          {t(k("heroTitle"))}
+        </h1>
+        <p class="mt-5 max-w-3xl text-lg leading-8 text-muted-foreground">{t(k("heroSubtitle"))}</p>
+        <p class="mt-6 max-w-3xl rounded-card border border-border bg-paper-2 p-4 text-sm leading-6 text-ink-2">
+          {t(k("disclosure"))}
+        </p>
+      </div>
+    </section>
+
+    <section class="bg-background pb-16 md:pb-20" aria-labelledby="roundup-criteria">
+      <div class="mx-auto max-w-4xl px-6 lg:px-8">
+        <h2 id="roundup-criteria" class="text-2xl font-semibold tracking-tight text-foreground">{t(k("criteriaTitle"))}</h2>
+        <ul class="mt-4 grid gap-x-8 gap-y-2 text-base leading-7 text-ink-2 sm:grid-cols-2">
+          {CRITERIA.map((criterion) => <li class="list-disc ml-5">{t(k(`criteria.${criterion}`))}</li>)}
+        </ul>
+        <p class="mt-4 text-sm leading-6 text-muted-foreground">{t(k("criteriaNote"))}</p>
+      </div>
+    </section>
+
+    <section class="bg-paper-2 py-16 md:py-20" aria-labelledby="roundup-groups">
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <h2 id="roundup-groups" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("groupsTitle"))}</h2>
+        {groups.map((group) => (
+          <div class="mt-10">
+            <h3 id={group.id} class="text-xl font-semibold text-foreground">{group.title}</h3>
+            <div class="mt-4 grid gap-4 md:grid-cols-2">
+              {group.apps.map((app) => (
+                <article class="flex flex-col rounded-card border border-border bg-background p-6">
+                  <h4 class="text-lg font-semibold text-foreground">{app.name}</h4>
+                  <dl class="mt-3 space-y-3 text-base leading-7">
+                    <div>
+                      <dt class="text-sm font-semibold text-foreground">{t(k("bestForLabel"))}</dt>
+                      <dd class="text-ink-2">{app.bestFor}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-sm font-semibold text-foreground">{t(k("skipIfLabel"))}</dt>
+                      <dd class="text-ink-2">{app.skipIf}</dd>
+                    </div>
+                  </dl>
+                  {app.link && (
+                    <a href={app.link.href} class={`mt-4 text-sm font-medium ${link}`}>{app.link.label}</a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        ))}
+        {leftOut.length > 0 && (
+          <div class="mt-10 space-y-2 text-sm leading-6 text-ink-2">
+            {leftOut.map((item) => (
+              <p>
+                {item.line}{" "}
+                <a href={item.href} class={link}>{item.label}</a>
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+
+    <section class="bg-background py-16 md:py-20" aria-labelledby="roundup-table">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <h2 id="roundup-table" class="text-3xl font-semibold tracking-tight text-foreground">{t(k("tableTitle"))}</h2>
+        <p class="mt-3 max-w-3xl text-base leading-7 text-muted-foreground">{t(k("tableSubtitle"), { date: checkedOn })}</p>
+
+        <div class="mt-8 hidden overflow-x-auto rounded-card border border-border bg-background md:block">
+          <table class="min-w-full divide-y divide-border text-left text-sm">
+            <caption class="sr-only">{t(k("heroTitle"))}</caption>
+            <thead class="bg-paper-2">
+              <tr>
+                <th scope="col" class="sticky left-0 z-10 w-40 min-w-40 bg-paper-2 px-4 py-3 font-semibold text-foreground">
+                  {t("lp.comparison.featureLabel")}
+                </th>
+                {apps.map((app) => (
+                  <th scope="col" class="min-w-56 px-4 py-3 align-bottom font-semibold text-foreground">{app.name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              {tableRows.map((row) => (
+                <tr>
+                  <th scope="row" class="sticky left-0 z-10 bg-background px-4 py-3 align-top font-medium text-foreground">{row.label}</th>
+                  {row.cells.map((cell) => (
+                    <td class={`px-4 py-3 align-top leading-6 ${cell.stated ? "text-ink-2" : "text-muted-foreground"}`}>{cell.text}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-8 space-y-3 md:hidden">
+          {apps.map((app, column) => (
+            <details class="rounded-card border border-border bg-background">
+              <summary class="cursor-pointer p-4 text-base font-semibold text-foreground">{app.name}</summary>
+              <dl class="divide-y divide-border border-t border-border">
+                {tableRows.map((row) => (
+                  <div class="p-4">
+                    <dt class="text-sm font-semibold text-foreground">{row.label}</dt>
+                    <dd class={`mt-1 text-sm leading-6 ${row.cells[column]?.stated ? "text-ink-2" : "text-muted-foreground"}`}>
+                      {row.cells[column]?.text}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ))}
+        </div>
+
+        <p class="mt-6 max-w-3xl text-sm leading-6 text-ink-2">
+          <strong class="font-semibold text-foreground">{t("lp.comparison.howFreeTitle")}</strong>{" "}
+          {t("lp.comparison.howFree")}
+        </p>
+      </div>
+    </section>
+
+    <section class="border-t border-border bg-background py-12" aria-labelledby="roundup-sources">
+      <div class="mx-auto max-w-5xl px-6 lg:px-8">
+        <h2 id="roundup-sources" class="text-lg font-semibold text-foreground">{t("lp.comparison.sourcesTitle")}</h2>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">{t(k("sourcesNote"), { date: checkedOn })}</p>
+        <div class="mt-4 grid gap-3 md:grid-cols-2">
+          {sources.map((entry) => (
+            <details class="rounded-card border border-border bg-background">
+              <summary class="cursor-pointer p-4 text-sm font-semibold text-foreground">{entry.name}</summary>
+              <div class="border-t border-border p-4 text-sm">
+                <p>
+                  <a href={entry.href} class={link}>{entry.label}</a>
+                  <span class="text-muted-foreground"> · {t(k("checkedOn"), { date: entry.checkedOn })}</span>
+                </p>
+                <ul class="mt-3 space-y-2">
+                  {entry.sources.map((source) => (
+                    <li>
+                      <a href={source.url} rel="noopener" class={link}>{source.title}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+          ))}
+        </div>
+        <p class="mt-6 text-sm leading-6 text-muted-foreground">
+          {t("lp.comparison.correction")}{" "}
+          <a href={correctionUrl} rel="noopener" class={link}>{t("lp.comparison.correctionLink")}</a>
+          {" "}{t(k("correctionNote"))}
+        </p>
+        <div class="mt-10 space-y-1 text-center text-xs text-muted-foreground">
+          {trademarkLines.map((line) => <p>{line}</p>)}
+        </div>
+      </div>
+    </section>
+
+    <section class="py-8 pb-16 md:pb-24">
+      <div class="mx-auto max-w-7xl px-6 lg:px-8">
+        <CTABanner
+          locale={locale}
+          headline={t("lp.comparison.ctaHeadline")}
+          description={t("lp.comparison.ctaBody")}
+          ctaText={t("lp.shared.ctaPrimary")}
+          client:idle
+        />
+      </div>
+    </section>
+  </main>
+  <Footer locale={locale} client:idle />
+  <StructuredData data={structuredData} />
+</Layout>
