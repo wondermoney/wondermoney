@@ -6,6 +6,8 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 
+import { excludeExpired, isExpiredStatusName } from './transaction-status';
+
 /**
  * Centralized transaction dedup.
  *
@@ -34,7 +36,11 @@ type FindOneCapableEm = Pick<EntityManager, 'findOne'>;
  * still the stored copy of that transaction, and the unique provider-id constraints cover it, so a
  * lookup that cannot see it would either fail to refresh it or store the transaction a second time.
  */
-export interface DedupLookupOptions { includeHidden?: boolean }
+export interface DedupLookupOptions {
+  /** Exclude retracted payments when looking for a duplicate warning for the user. */
+  excludeExpired?: boolean;
+  includeHidden?: boolean;
+}
 
 type IdentityTerm = { enableBankingTransactionId: string } | { externalTransactionId: string } | { internalTransactionId: string } | { nordigenInternalTransactionId: string };
 
@@ -58,7 +64,8 @@ export async function findExistingTransaction(em: FindOneCapableEm, criteria: De
 
   if (orTerms.length === 0) return null;
 
-  const where = { $or: orTerms, accountKey: criteria.accountKey, deletedAt: undefined } as FilterQuery<Transaction>;
+  const identity = { $or: orTerms, accountKey: criteria.accountKey, deletedAt: undefined } as FilterQuery<Transaction>;
+  const where = options.excludeExpired ? excludeExpired(identity) : identity;
   return options.includeHidden ? em.findOne(Transaction, where, { filters: { [HIDDEN_FILTER]: false } }) : em.findOne(Transaction, where);
 }
 
@@ -134,28 +141,30 @@ export async function findManualDuplicate(em: FindOneCapableEm, input: ManualDed
     accountKey: input.accountKey,
     internalTransactionId,
     nordigenInternalTransactionId: input.nordigenInternalTransactionId,
-  });
+  }, { excludeExpired: true });
 }
 
 /**
  * For a file import: which of `ids` (each a line's own id, an OFX FITID or a statement line's
  * fingerprint) are already on the account, and as which transaction. A file import stores a
  * line's id both as `internalTransactionId` and as the account-unique
- * `nordigenInternalTransactionId`, so either column matching is the same line. Hidden rows count:
- * a hidden row is still the stored copy, and holds the unique id. One query per call.
+ * `nordigenInternalTransactionId`. Hidden rows still count. Expired payments can hold a unique
+ * identifier, but their fingerprints are no evidence that the payment was already imported.
+ * One query per call.
  */
 export async function findImportedTransactionIds(em: Pick<EntityManager, 'find'>, accountKey: number, ids: readonly string[]): Promise<Map<string, number>> {
   const unique = [...new Set(ids.filter((id) => id.length > 0))];
   if (unique.length === 0) return new Map();
   const rows = await em.find(
     Transaction,
-    { $or: [{ internalTransactionId: { $in: unique } }, { nordigenInternalTransactionId: { $in: unique } }], accountKey, deletedAt: undefined } as FilterQuery<Transaction>,
-    { fields: ['transactionKey', 'internalTransactionId', 'nordigenInternalTransactionId'], filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' } },
+    { $or: [excludeExpired({ internalTransactionId: { $in: unique } }), { nordigenInternalTransactionId: { $in: unique } }], accountKey, deletedAt: undefined } as FilterQuery<Transaction>,
+    { fields: ['transactionKey', 'internalTransactionId', 'nordigenInternalTransactionId', 'transactionStatusKey.name'], filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['transactionStatusKey'] },
   );
   const wanted = new Set(unique);
   const found = new Map<string, number>();
   for (const row of rows) {
-    for (const id of [row.nordigenInternalTransactionId, row.internalTransactionId]) {
+    const fingerprint = isExpiredStatusName(row.transactionStatusKey?.name) ? undefined : row.internalTransactionId;
+    for (const id of [row.nordigenInternalTransactionId, fingerprint]) {
       if (id && wanted.has(id) && !found.has(id)) found.set(id, row.transactionKey);
     }
   }
