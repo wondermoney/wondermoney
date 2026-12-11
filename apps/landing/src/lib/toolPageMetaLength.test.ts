@@ -28,6 +28,7 @@ const LP_PAGES = [
 	"compareActualBudget",
 	"compareFireflyIii",
 	"compareMonarch",
+	"compareWalletBudgetbakers",
 	"controloGastos",
 	"etfTracker",
 	"featureAccounts",

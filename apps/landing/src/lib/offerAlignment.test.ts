@@ -76,8 +76,8 @@ const trialNoteConsumers = [
 	"src/components/landing/YnabAlternative.tsx",
 ]
 
-// €99 / Founding Member is banned everywhere.
-const stalePriceNinetyNinePattern = /€99(?:[.,]00)?|99(?:[.,]00)?\s*(?:€|EUR)|EUR99(?:\.00)?|founding member/i
+// €99 / Founding Member is banned everywhere. A price that only ends in 99, such as 49,99 €, is not it.
+const stalePriceNinetyNinePattern = /€99(?:[.,]00)?|(?<![\d.,])99(?:[.,]00)?\s*(?:€|EUR)|EUR99(?:\.00)?|founding member/i
 
 describe("public acquisition offer", () => {
 	it("keeps source and public locale files identical", () => {
@@ -127,6 +127,15 @@ describe("public acquisition offer", () => {
 					.map(([key, value]) => `${file}:${key}: ${value}`)
 				expect(staleClaims).toEqual([])
 			}
+		}
+	})
+
+	it("tells the stale €99 price from other prices that end in 99", () => {
+		for (const stale of ["€99", "€99.00", "99 €", "99,00 €", "99 EUR", "EUR99", "Founding Member"]) {
+			expect(stale).toMatch(stalePriceNinetyNinePattern)
+		}
+		for (const other of ["49,99 €", "Lifetime Premium: 49,99 € na App Store", "€49.99", "199 €", "1.99 EUR"]) {
+			expect(other).not.toMatch(stalePriceNinetyNinePattern)
 		}
 	})
 

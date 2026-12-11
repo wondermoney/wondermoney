@@ -11410,6 +11410,37 @@ self.__WM_TRANSLATIONS__.en = {
       "chooseUs3": "You keep accounts in more than one currency, such as euros and pounds, and want them added up in yours",
       "verdict": "If you live and bank in the United States or Canada, Monarch is the more complete fit today: it comes from a company founded in 2018, its bank sync is built for those institutions, AI categorises your transactions, investment accounts sync with their holdings, and its reports go further, while WonderMoney only reaches those banks through SimpleFIN on a server you run yourself. If your money is in European banks, Monarch isn't available to you, and WonderMoney gives you bank sync, envelope budgets, investments, several currencies and net worth for free."
     },
+    "compareWalletBudgetbakers": {
+      "metaTitle": "Wallet by BudgetBakers vs WonderMoney — WonderMoney",
+      "metaDescription": "Wallet sells bank sync in a Premium plan; WonderMoney is free and open source. Price, bank sync, offline use and exports, checked on Wallet's own pages.",
+      "heroTitle": "WonderMoney vs Wallet by BudgetBakers",
+      "heroSubtitle": "Wallet is a budgeting app from a Prague company founded in 2014, with bank sync built in and sold as a Premium plan. WonderMoney is free and open source, and you can run it on your own server. What you want to pay, and how you want to reach your bank, decide most of this comparison.",
+      "rows": {
+        "price": "Free to track by hand. Premium, as a monthly, yearly or lifetime plan priced in the app, adds bank sync, shared accounts, investments, exports and the API; its free trial starts when you add a fourth account or connect a bank. Lifetime Premium: €49.99 on the App Store in Portugal",
+        "openSource": "No",
+        "since": "Made by BudgetBakers s.r.o., a Prague company founded in 2014",
+        "hosting": "BudgetBakers' own service only, on Amazon Web Services",
+        "platforms": "Android, iPhone, iPad and a web app; budgets and shared accounts aren't in the web app yet",
+        "offline": "Yes, in the phone apps: what you enter offline reaches BudgetBakers' servers once you're back online",
+        "europeanBanks": "Built into Premium, with nothing to register: BudgetBakers is an account information provider licensed by the Czech National Bank, working with Salt Edge and Yodlee. It cites more than 15,000 banks but doesn't list the countries",
+        "northAmericanBanks": "Built into Premium; Wallet names US banks such as Chase, Bank of America and Wells Fargo",
+        "budgeting": "Budgets by category, account or label for a week, month, year or custom period, with predicted spending and alerts, in the phone apps",
+        "rules": "Categorises bank transactions automatically with AI; rules on the note or payee set the category or labels of bank-synced transactions",
+        "reports": "Charts of income, spending by category and cash flow, compared across months and years, with balances projected after planned payments",
+        "investments": "With Premium, shares and ETFs you enter yourself, priced daily",
+        "multiCurrency": "Accounts in other currencies, one currency each, converted at exchange rates updated overnight or at rates you set yourself",
+        "household": "Group Sharing, with Premium for whoever creates the group: they share the accounts they choose with each member, at an access level per account, in the phone apps",
+        "importExport": "Imports CSV, Excel and OFX files in the web app; Premium exports transactions to CSV or Excel, but not budgets, goals or settings",
+        "api": "With Premium, a REST API that reads and changes your data, and an MCP server for AI assistants that can also make changes if you allow it; its help center calls both a beta"
+      },
+      "chooseThem1": "Your accounts are in the United States, or you want bank sync with nothing to register, and Premium is worth it to you",
+      "chooseThem2": "You log spending on your phone without a connection, or want the app in your own language: Wallet's iPhone app is offered in 48",
+      "chooseThem3": "You keep accounts in currencies such as the Czech koruna or the Polish złoty and want them added up in yours, at rates you can set yourself",
+      "chooseUs1": "You want bank sync, shared accounts, investments, exports and an API without a subscription",
+      "chooseUs2": "You want your budget and your shared accounts on the web as well as on your phone",
+      "chooseUs3": "You want to read the code, run it on your own server and take all your data with you: WonderMoney's export holds everything, and another server can restore it",
+      "verdict": "Wallet is ahead on several counts. It comes from a company founded in 2014, connects banks in Europe and the United States with nothing to register once you pay for Premium, works offline on your phone, converts currencies at rates you can set yourself and offers its app in 48 languages. WonderMoney is younger: its European bank sync asks you to register a free Enable Banking key once, and banks in the United States and Canada need SimpleFIN on a server you run. In return, everything in WonderMoney is free, including what Wallet keeps for Premium: bank sync, shared accounts, investments, exports and the API. It's open source, you can run it on your own server, and its export holds all your data."
+    },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",
       "price": {
