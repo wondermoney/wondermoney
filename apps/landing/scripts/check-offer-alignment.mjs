@@ -66,7 +66,6 @@ const trialNoteConsumers = [
   "src/components/landing/PersonalFinanceApp.tsx",
   "src/components/landing/PortfolioTracker.tsx",
   "src/components/landing/sections/AdHero.tsx",
-  "src/components/landing/YnabAlternative.tsx",
 ];
 const files = [
   ...locales.flatMap((locale) => [
@@ -121,7 +120,7 @@ for (const locale of locales) {
   }
 }
 
-assert.equal(trialNoteConsumers.length, 20);
+assert.equal(trialNoteConsumers.length, 19);
 for (const file of trialNoteConsumers) {
   assert.match(read(file), /t\(["']lp\.shared\.trialNote["']\)/, `${file} must consume lp.shared.trialNote`);
 }

@@ -13,7 +13,6 @@ import Story from "@/components/about/Story";
 import EtfTracker from "@/components/landing/EtfTracker";
 import PortfolioTracker from "@/components/landing/PortfolioTracker";
 import NetWorthTracker from "@/components/landing/NetWorthTracker";
-import YnabAlternative from "@/components/landing/YnabAlternative";
 import FireCalculatorPage from "@/components/landing/FireCalculatorPage.astro";
 import HowToCalculateNetWorth from "@/components/landing/HowToCalculateNetWorth.astro";
 import PersonalFinanceApp from "@/components/landing/PersonalFinanceApp";
@@ -84,10 +83,6 @@ const pageMeta: Record<TopLevelRouteId, { title: string; description: string }> 
     title: t("lp.netWorthTracker.metaTitle"),
     description: t("lp.netWorthTracker.metaDescription"),
   },
-  pageYnabAlternative: {
-    title: t("lp.ynabAlternative.metaTitle"),
-    description: t("lp.ynabAlternative.metaDescription"),
-  },
   pageFireCalculator: {
     title: t("lp.fireCalculator.metaTitle"),
     description: t("lp.fireCalculator.metaDescription"),
@@ -131,7 +126,6 @@ const NOT_A_BANK_ROUTE_IDS = new Set<TopLevelRouteId>([
   "pagePortfolioTracker",
   "pageEtfTracker",
   "pageNetWorthTracker",
-  "pageYnabAlternative",
   "pageAbout",
   "pagePersonalFinanceApp",
   "pageOpenBankingApp",
@@ -170,7 +164,6 @@ const structuredData = isSoftwarePageRouteId(routeId)
     {routeId === "pageEtfTracker" && <EtfTracker locale={locale} client:idle />}
     {routeId === "pagePortfolioTracker" && <PortfolioTracker locale={locale} client:idle />}
     {routeId === "pageNetWorthTracker" && <NetWorthTracker locale={locale} client:idle />}
-    {routeId === "pageYnabAlternative" && <YnabAlternative locale={locale} client:idle />}
     {routeId === "pageFireCalculator" && <FireCalculatorPage locale={locale} />}
     {routeId === "pageHowToCalculateNetWorth" && <HowToCalculateNetWorth locale={locale} />}
     {routeId === "pagePersonalFinanceApp" && <PersonalFinanceApp locale={locale} client:idle />}

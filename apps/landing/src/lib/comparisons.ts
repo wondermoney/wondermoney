@@ -220,6 +220,39 @@ export const COMPARISONS = {
 			{ title: "Wallet Help Center: REST API/MCP", url: "https://support.budgetbakers.com/hc/en-us/articles/10761479741586-Rest-API-MCP" },
 		],
 	},
+	compareYnab: {
+		ns: "compareYnab",
+		competitor: "YNAB",
+		// Every row: YNAB's own pages settle all of them. The offline cell says only what its help
+		// centre states, that the phone apps open plans already downloaded to the device.
+		rows: COMPARISON_ROWS,
+		ahead: ["since", "offline", "northAmericanBanks", "budgeting"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "YNAB: Pricing", url: "https://www.ynab.com/pricing" },
+			{ title: "YNAB: Our app lineup", url: "https://www.ynab.com/apps" },
+			{ title: "YNAB: Origin story timeline", url: "https://www.ynab.com/about/timeline" },
+			{ title: "YNAB: Terms of Service", url: "https://www.ynab.com/terms" },
+			{ title: "YNAB help: The YNAB app", url: "https://support.ynab.com/en_us/the-ynab-app-SyP94gTjkx" },
+			{ title: "YNAB help: Navigating multiple plans (offline)", url: "https://support.ynab.com/en_us/navigating-multiple-plans-r1qeOvbC5" },
+			{ title: "YNAB help: How Direct Import works", url: "https://support.ynab.com/en_us/how-direct-import-works-H1IGYLgnxl" },
+			{ title: "YNAB help: Direct Import in Europe", url: "https://support.ynab.com/en_us/direct-import-in-europe-Syae1z_A9" },
+			{ title: "YNAB help: Apple Wallet authorized bank connections", url: "https://support.ynab.com/en_us/apple-third-party-H1gE_0CRyg" },
+			{ title: "YNAB help: YNAB glossary", url: "https://support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq" },
+			{ title: "YNAB help: When the month rolls over", url: "https://support.ynab.com/en_us/when-the-month-rolls-over-a-guide-rkyyd6qC9" },
+			{ title: "YNAB help: Renaming rules", url: "https://support.ynab.com/en_us/how-to-rename-payees-BkotNUSyo" },
+			{ title: "YNAB help: Categorizing transactions", url: "https://support.ynab.com/en_us/categorizing-transactions-a-guide-HyRl60sks" },
+			{ title: "YNAB help: Account types", url: "https://support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq" },
+			{ title: "YNAB help: Net worth", url: "https://support.ynab.com/en_us/net-worth-BkwQO5WA5" },
+			{ title: "YNAB help: How to export reflection data", url: "https://support.ynab.com/en_us/how-to-export-reflection-data-Bykou09" },
+			{ title: "YNAB help: Using multiple currencies", url: "https://support.ynab.com/en_us/using-multiple-currencies-in-ynab-a-guide-SyBF6PHno" },
+			{ title: "YNAB help: YNAB Together", url: "https://support.ynab.com/en_us/ynab-together-B1nS78Cki" },
+			{ title: "YNAB help: File-based import", url: "https://support.ynab.com/en_us/file-based-import-a-guide-Bkj4Sszyo" },
+			{ title: "YNAB help: How to export plan data", url: "https://support.ynab.com/en_us/how-to-export-plan-data-Sy_CouWA9" },
+			{ title: "YNAB API", url: "https://api.ynab.com/" },
+			{ title: "YNAB help: YNAB's MCP server", url: "https://support.ynab.com/en_us/mcp-S1wvNaXAMe" },
+		],
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {

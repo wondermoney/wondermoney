@@ -466,6 +466,116 @@
       ],
       "destination": "/it/gestione-finanziaria",
       "statusCode": 301
+    },
+    {
+      "source": "/pt/alternativa-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/pt/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/pt/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/pt/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/en/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/en/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/alternativa-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/es/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/es/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/alternative-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/fr/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/fr/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/de/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/de/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/alternativa-ynab",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/compare/wondermoney-vs-ynab",
+      "statusCode": 301
+    },
+    {
+      "source": "/it/ynab-alternative",
+      "has": [
+        {
+          "type": "host",
+          "value": "wonder.money"
+        }
+      ],
+      "destination": "/it/compare/wondermoney-vs-ynab",
+      "statusCode": 301
     }
   ]
 }

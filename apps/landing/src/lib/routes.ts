@@ -142,15 +142,6 @@ const ROUTE_SLUGS = {
 		de: "nettovermogen-tracker",
 		it: "tracker-patrimonio-netto",
 	},
-	pageYnabAlternative: {
-	
-		pt: "alternativa-ynab",
-		en: "ynab-alternative",
-		es: "alternativa-ynab",
-		fr: "alternative-ynab",
-		de: "ynab-alternative",
-		it: "alternativa-ynab",
-	},
 	pageFireCalculator: {
 	
 		pt: "calculadora-fire",
@@ -968,6 +959,15 @@ const ROUTE_SLUGS = {
 		de: "wondermoney-vs-wallet-by-budgetbakers",
 		it: "wondermoney-vs-wallet-by-budgetbakers",
 	},
+	compareYnab: {
+	
+		pt: "wondermoney-vs-ynab",
+		en: "wondermoney-vs-ynab",
+		es: "wondermoney-vs-ynab",
+		fr: "wondermoney-vs-ynab",
+		de: "wondermoney-vs-ynab",
+		it: "wondermoney-vs-ynab",
+	},
 	toolChildcare: {
 	
 		pt: "simulador-custo-creche",
@@ -1022,7 +1022,6 @@ export const TOP_LEVEL_PAGE_ROUTE_IDS = [
 	"pageEtfTracker",
 	"pagePortfolioTracker",
 	"pageNetWorthTracker",
-	"pageYnabAlternative",
 	"pageFireCalculator",
 	"pageHowToCalculateNetWorth",
 	"pagePersonalFinanceApp",
@@ -1173,6 +1172,7 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareFireflyIii",
 	"compareMonarch",
 	"compareWalletBudgetbakers",
+	"compareYnab",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]
