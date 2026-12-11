@@ -1,10 +1,11 @@
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addMerchant, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
+import { Transaction } from '@entity/Transaction';
 import { LoanAdjustmentType, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -108,6 +109,30 @@ describe('loan repayments and transaction status', () => {
       expect.objectContaining({ candidateScore: 0, confidence: 'LOW', reasons: [], transaction: expect.objectContaining({ currencyCode: 'USD', transactionKey: dollarPayment.transactionKey }) }),
       expect.objectContaining({ candidateScore: 60, confidence: 'MEDIUM', reasons: ['amount_match'], transaction: expect.objectContaining({ currencyCode: 'EUR', transactionKey: euroPayment.transactionKey }) }),
     ]));
+  });
+
+  it('searches descriptions and merchant names with literal, case-insensitive terms', async () => {
+    const { household, loan } = await seedLoanAndPayments();
+    const em = db.em();
+    const merchant = await addMerchant(em, household, 'Bank% Loan');
+    const date = new Date('2026-07-12');
+    const named = await addTransaction(em, household, { amount: -200, date, status: 'BOOKED' });
+    const paid = await addTransaction(em, household, { amount: -200, date, merchant, status: 'BOOKED' });
+    const unrelated = await addTransaction(em, household, { amount: -200, date, status: 'BOOKED' });
+    const expired = await addTransaction(em, household, { amount: -200, date, status: 'EXPIRED' });
+    await em.nativeUpdate(Transaction, { transactionKey: named.transactionKey }, { description: 'Market_loan\\Sep' });
+    await em.nativeUpdate(Transaction, { transactionKey: paid.transactionKey }, { description: 'Direct debit' });
+    await em.nativeUpdate(Transaction, { transactionKey: unrelated.transactionKey }, { description: 'MarketXloan and Bank fees' });
+    await em.nativeUpdate(Transaction, { transactionKey: expired.transactionKey }, { description: 'Market_loan' });
+    const matchingKeys = async (search: string) => {
+      const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) }, query: { search } });
+      return (body?.['candidates'] as { transaction: { transactionKey: number } }[]).map(({ transaction }) => transaction.transactionKey);
+    };
+
+    expect(await matchingKeys(' MARKET_ ')).toEqual([named.transactionKey]);
+    expect(await matchingKeys('bank%')).toEqual([paid.transactionKey]);
+    expect(await matchingKeys('\\SEP')).toEqual([named.transactionKey]);
+    expect(await matchingKeys('no transaction has this text')).toEqual([]);
   });
 
   it('refuses to link an expired payment as a repayment', async () => {

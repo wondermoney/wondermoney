@@ -1,5 +1,6 @@
 import { type EntityManager, LockMode } from '@mikro-orm/core';
 
+import { escapeLike } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import type { Category } from '@entity/Category';
@@ -634,10 +635,6 @@ async function balancesOf(em: EntityManager, actor: Actor, group: ExpenseGroup):
 function displayName(appuser: Appuser): string {
   const name = [appuser.firstName, appuser.lastName].filter((part) => part?.trim()).join(' ').trim();
   return (name || appuser.emailAddress.split('@')[0] || 'You').slice(0, 100);
-}
-
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
 async function findCurrency(em: EntityManager, code: string): Promise<Currency> {

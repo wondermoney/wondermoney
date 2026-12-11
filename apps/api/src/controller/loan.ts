@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { escapeLike } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
@@ -453,6 +454,8 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
+  const search = query.search?.trim();
+  const pattern = search ? `%${escapeLike(search)}%` : undefined;
   // Match the link endpoint's eligibility checks for existing classifications.
   const matching = await DI.em.find(Transaction, excludeExpired({
     deletedAt: undefined,
@@ -481,6 +484,11 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         and split."deleted_at" is null
     )`)]: true,
     ...repaymentOutflow(query.amount),
+    ...(pattern ? {
+      $and: [{
+        $or: [{ description: { $ilike: pattern } }, { transactionMerchantKey: { name: { $ilike: pattern } } }],
+      }],
+    } : {}),
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
