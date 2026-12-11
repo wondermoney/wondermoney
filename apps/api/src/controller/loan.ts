@@ -1,5 +1,5 @@
 import type { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
-import { QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { QueryOrder, raw, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
@@ -434,9 +434,21 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
-  // A rejected or cancelled payment (EXPIRED) repaid nothing, so it is no candidate.
+  // Match the link endpoint: a payment with an active repayment or split cannot be linked.
   const candidates = await DI.em.find(Transaction, excludeExpired({
     deletedAt: undefined,
+    [raw((alias) => `not exists (
+      select 1 from "loan_repayment_link" as link
+      where link."transaction_key" = "${alias}"."transaction_key"
+        and link."tenant_key" = "${alias}"."tenant_key"
+        and link."deleted_at" is null
+    )`)]: true,
+    [raw((alias) => `not exists (
+      select 1 from "transaction_split" as split
+      where split."transaction_key" = "${alias}"."transaction_key"
+        and split."tenant_key" = "${alias}"."tenant_key"
+        and split."deleted_at" is null
+    )`)]: true,
     settlementAmount: { $lt: 0 },
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),

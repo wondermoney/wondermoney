@@ -1,0 +1,40 @@
+---
+title: WonderMoney 1.28.0
+description: Revolut stocks statements import without hand edits, and portfolio figures and loan repayments are worked out exactly.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.28.0)
+
+## Upgrading
+
+Nothing to do. No migrations and no new or changed settings.
+
+## New
+
+- A Revolut stocks statement imports into a portfolio with no hand edits: WonderMoney recognises it by its columns and reads labels such as "BUY - MARKET" as buys and sales.
+
+## Improved
+
+- The portfolio import lists the rows it leaves out as not trades, by kind: cash, fees, tax, splits and transfers. Trading 212's cash rows are left out, and a household's corrected Revolut column mapping is remembered.
+- Rows a portfolio import rejects as invalid now say why.
+
+## Fixed
+
+- Portfolio returns stay neutral to deposits and withdrawals, buy and sale cash flows and annual yield are exact, and holdings are valued before the unit price is rounded.
+- The net worth report's asset subtotal no longer drifts by a cent.
+- Loan projections give the exact payoff month, count only the instalments still to come and replay the balance from the opening statement.
+- Linking a transaction as a loan repayment suggests the right transactions and splits principal and interest from the balance on the payment date.
+- A bank sync whose connection was removed stops cleanly.
+
+## Privacy
+
+- On the hosted service, the service events also count creating a portfolio, adding a portfolio transaction by hand and pasting an Enable Banking key by hand, with no amounts or content. See [Data and privacy](/en/docs/settings-security-privacy/data-privacy).
+
+## Mobile
+
+- Fixed an Android crash at startup while the app restores your session.
+- The portfolio import shows the rows left out by kind.
+
+## Thanks to
+
+- @nip10

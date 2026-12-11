@@ -1,0 +1,141 @@
+// @vitest-environment jsdom
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import type { LoanDetail, LoanRepayment } from "@/lib/api/loan/types";
+
+import messages from "../../messages/en/loans.json";
+import RepaymentCandidateDrawer from "./RepaymentCandidateDrawer";
+
+const mocks = vi.hoisted(() => ({
+  candidates: vi.fn(),
+  link: vi.fn(),
+  update: vi.fn(),
+}));
+vi.mock("@/lib/api/loan/useLoanRepaymentCandidates", () => ({
+  default: mocks.candidates,
+}));
+vi.mock("@/lib/api/loan/useLinkLoanRepayment", () => ({
+  default: () => ({ mutateAsync: mocks.link, isPending: false }),
+}));
+vi.mock("@/lib/api/loan/useUpdateLoanRepayment", () => ({
+  default: () => ({ mutateAsync: mocks.update, isPending: false }),
+}));
+vi.mock("@/components/ui/dialog-responsive", () => ({
+  DrawerDialog: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+}));
+
+afterEach(cleanup);
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.candidates.mockReturnValue({
+    data: { candidates: [] },
+    isLoading: false,
+  });
+});
+
+const loan: LoanDetail = {
+  currency: { code: "EUR", currencyKey: 1 },
+  includeInNetWorth: true,
+  loanKey: 5,
+  name: "Home loan",
+  openingPrincipalBalance: 1000,
+  outstandingPrincipal: 950,
+  securedAsset: null,
+  status: "ACTIVE",
+  type: "MORTGAGE",
+};
+
+it("edits a saved repayment without looking for its transaction among new candidates", async () => {
+  const repayment: LoanRepayment = {
+    feeAmount: 0,
+    interestAmount: 5,
+    loanKey: 5,
+    loanRepaymentLinkKey: 12,
+    paymentDate: "2026-03-10",
+    principalAmount: 50,
+    totalPaymentAmount: 55,
+    transaction: { transactionKey: 82 },
+  };
+  const onOpenChange = vi.fn();
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RepaymentCandidateDrawer
+        initialRepayment={repayment}
+        loan={loan}
+        onOpenChange={onOpenChange}
+        open
+      />
+    </NextIntlClientProvider>,
+  );
+
+  fireEvent.change(screen.getByLabelText("Principal"), {
+    target: { value: "45" },
+  });
+  fireEvent.change(screen.getByLabelText("Interest"), {
+    target: { value: "10" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save allocation" }));
+
+  await waitFor(() =>
+    expect(mocks.update).toHaveBeenCalledWith({
+      loanId: 5,
+      repaymentLinkId: 12,
+      payload: {
+        feeAmount: 0,
+        interestAmount: 10,
+        principalAmount: 45,
+        totalPaymentAmount: 55,
+      },
+    }),
+  );
+  expect(mocks.link).not.toHaveBeenCalled();
+  expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+it("prefills the suggested allocation and shows its review status", () => {
+  mocks.candidates.mockReturnValue({
+    data: {
+      candidates: [
+        {
+          amount: 55,
+          candidateScore: 60,
+          confidence: "MEDIUM",
+          outstandingPrincipal: 45,
+          reasons: ["amount_match"],
+          suggestedAllocation: {
+            feeAmount: 0,
+            interestAmount: 5,
+            needsReview: true,
+            negativeAmortization: false,
+            principalAmount: 50,
+            totalPaymentAmount: 55,
+          },
+          transaction: { transactionKey: 82 },
+        },
+      ],
+    },
+    isLoading: false,
+  });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RepaymentCandidateDrawer loan={loan} onOpenChange={vi.fn()} open />
+    </NextIntlClientProvider>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Link repayment" }));
+
+  expect(screen.getByLabelText<HTMLInputElement>("Principal").value).toBe("50");
+  expect(screen.getByLabelText<HTMLInputElement>("Interest").value).toBe("5");
+  expect(screen.getByRole("status").textContent).toBe("Needs review");
+});

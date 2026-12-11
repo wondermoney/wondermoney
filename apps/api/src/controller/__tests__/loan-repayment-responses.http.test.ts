@@ -9,6 +9,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Loan } from '@entity/Loan';
+import { TransactionSplit } from '@entity/TransactionSplit';
 import loanRoutes from '@route/loan';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
@@ -59,7 +60,7 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
   useRequestContextEm(db);
   const http = tenantHttp('/v1/loan', loanRoutes);
 
-  it('link and edit answer the list entry and its keys, which released apps parse', async () => {
+  async function seedLoan() {
     const em = db.em();
     const household = await seedHousehold(em);
     const loan = em.create(Loan, {
@@ -78,6 +79,11 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
       type: LoanType.MORTGAGE,
     }, { partial: true });
     await em.flush();
+    return { em, household, loan };
+  }
+
+  it('link and edit answer the list entry and its keys, which released apps parse', async () => {
+    const { em, household, loan } = await seedLoan();
     const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-10T00:00:00Z'), status: 'BOOKED' });
     const as = http.as(household.appuser);
     const listed = async () => ((await as.get(`/v1/loan/${loan.loanKey}/repayments`).expect(200)).body as { repayments: unknown[] }).repayments;
@@ -100,5 +106,31 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
 
     for (const body of [linked.body, edited.body]) expect(storedRowFieldsIn(body)).toEqual([]);
     expect(JSON.stringify([linked.body, edited.body])).not.toContain('emailAddress');
+  });
+
+  it('offers only unsplit, unlinked payments and makes a payment eligible again after unlinking', async () => {
+    const { em, household, loan } = await seedLoan();
+    const paymentDate = new Date('2026-03-10T00:00:00Z');
+    const linked = await addTransaction(em, household, { amount: -50, date: paymentDate, status: 'BOOKED' });
+    const split = await addTransaction(em, household, { amount: -80, date: paymentDate, status: 'BOOKED' });
+    const available = await addTransaction(em, household, { amount: -120, date: paymentDate, status: 'BOOKED' });
+    em.create(TransactionSplit, { amount: -60, position: 0, tenantKey: household.tenant, transactionKey: split }, { partial: true });
+    em.create(TransactionSplit, { amount: -20, position: 1, tenantKey: household.tenant, transactionKey: split }, { partial: true });
+    await em.flush();
+
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const keys = async () => ((await as.get(`${base}/repayment-candidates`).expect(200)).body as { candidates: { transaction: { transactionKey: number } }[] }).candidates.map(({ transaction }) => transaction.transactionKey);
+    const result = await as.post(`${base}/repayments/link?transactionKey=${linked.transactionKey}`).send({ feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 }).expect(201);
+    const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(result.body);
+    await as.post(`${base}/repayments/link?transactionKey=${split.transactionKey}`).send({ feeAmount: 0, interestAmount: 0, principalAmount: 80, totalPaymentAmount: 80 }).expect(409);
+
+    expect(await keys()).toEqual([available.transactionKey]);
+
+    await as.delete(`${base}/repayments/${loanRepaymentLinkKey}`).expect(204);
+    expect(await keys()).toEqual(expect.arrayContaining([available.transactionKey, linked.transactionKey]));
+
+    await em.nativeUpdate(TransactionSplit, { transactionKey: split }, { deletedAt: new Date() });
+    expect(await keys()).toHaveLength(3);
   });
 });

@@ -175,7 +175,7 @@ export function estimateRepaymentAllocation(input: {
   return {
     feeAmount: 0,
     interestAmount: cappedInterestAmount,
-    needsReview: negativeAmortization,
+    needsReview: principalAmount <= 0 || exceedsRepaymentLimit(principalAmount, input.outstandingPrincipal),
     negativeAmortization,
     principalAmount: negativeAmortization ? 0 : principalAmount,
     totalPaymentAmount: input.totalPaymentAmount,
