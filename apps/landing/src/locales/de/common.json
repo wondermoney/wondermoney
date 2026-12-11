@@ -11288,7 +11288,7 @@
         },
         "multiCurrency": {
           "label": "Mehrere Währungen",
-          "wonderMoney": "Konten in jeder Währung, die Summen zu den täglichen Kursen der Europäischen Zentralbank in Ihre Währung umgerechnet"
+          "wonderMoney": "Konten in jeder Währung. Summen erscheinen in Ihrer Währung, umgerechnet zu den täglichen Kursen der Europäischen Zentralbank für EUR, USD, GBP, CHF, SEK, NOK, DKK, JPY, AUD, CAD und BRL; Beträge in anderen Währungen, etwa PLN oder CZK, werden ohne Umrechnung angezeigt und nicht mitgezählt"
         },
         "household": {
           "label": "Gemeinsame Finanzen",
@@ -11405,7 +11405,7 @@
       "chooseThem3": "Ihnen gefällt Flex Budgeting, das sich bei variablen Ausgaben auf eine einzige Zahl konzentriert",
       "chooseUs1": "Ihre Banken sind in Portugal, Spanien, dem Vereinigten Königreich, Deutschland, Frankreich oder anderswo in Europa",
       "chooseUs2": "Sie möchten eine kostenlose App, deren Code Sie lesen und auf Wunsch auf Ihrem eigenen Server betreiben können",
-      "chooseUs3": "Sie haben Konten in mehreren Währungen und möchten sie in Ihrer Währung zusammengerechnet sehen",
+      "chooseUs3": "Sie haben Konten in mehreren Währungen, etwa Euro und Pfund, und möchten sie in Ihrer Währung zusammengerechnet sehen",
       "verdict": "Wenn Sie in den USA oder in Kanada leben und dort Ihre Konten haben, ist Monarch heute die vollständigere Wahl: Es stammt von einem 2018 gegründeten Unternehmen, seine Bankanbindung ist für diese Institute gebaut, eine KI kategorisiert Ihre Buchungen, Depots werden samt Positionen synchronisiert und seine Berichte gehen weiter, während WonderMoney diese Banken nur über SimpleFIN auf einem selbst betriebenen Server erreicht. Liegt Ihr Geld bei europäischen Banken, steht Ihnen Monarch nicht zur Verfügung, und WonderMoney bietet Ihnen Bankanbindung, Umschlagbudgets, Investments, mehrere Währungen und Nettovermögen, kostenlos."
     },
     "homeFacts": {

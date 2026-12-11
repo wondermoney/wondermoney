@@ -11290,7 +11290,7 @@
         },
         "multiCurrency": {
           "label": "Várias moedas",
-          "wonderMoney": "Contas em qualquer moeda, com os totais convertidos para a tua às taxas diárias do Banco Central Europeu"
+          "wonderMoney": "Contas em qualquer moeda. Os totais aparecem na tua, convertidos às taxas diárias do Banco Central Europeu para EUR, USD, GBP, CHF, SEK, NOK, DKK, JPY, AUD, CAD e BRL; valores noutras moedas, como PLN ou CZK, aparecem sem conversão e ficam fora dos totais"
         },
         "household": {
           "label": "Finanças partilhadas",
@@ -11407,7 +11407,7 @@
       "chooseThem3": "Gostas do Flex Budgeting, que se centra num só número para os gastos variáveis",
       "chooseUs1": "Os teus bancos estão em Portugal, Espanha, Reino Unido, Alemanha, França ou noutro país europeu",
       "chooseUs2": "Queres uma app grátis cujo código podes ler, e correr no teu próprio servidor se quiseres",
-      "chooseUs3": "Tens contas em mais do que uma moeda e queres vê-las somadas na tua",
+      "chooseUs3": "Tens contas em mais do que uma moeda, como euros e libras, e queres vê-las somadas na tua",
       "verdict": "Se vives e tens o banco nos Estados Unidos ou no Canadá, o Monarch é hoje a escolha mais completa: vem de uma empresa fundada em 2018, a ligação ao banco foi feita para essas instituições, a IA categoriza as tuas transações, as contas de investimento sincronizam com as posições e os relatórios vão mais longe, enquanto o WonderMoney só chega a esses bancos através do SimpleFIN, num servidor que corres tu. Se o teu dinheiro está em bancos europeus, o Monarch não está disponível para ti, e o WonderMoney dá-te ligação ao banco, orçamentos por envelopes, investimentos, várias moedas e património líquido, grátis."
     },
     "homeFacts": {

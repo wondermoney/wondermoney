@@ -11288,7 +11288,7 @@
         },
         "multiCurrency": {
           "label": "Several currencies",
-          "wonderMoney": "Accounts in any currency, with totals converted to yours at the European Central Bank's daily rates"
+          "wonderMoney": "Accounts in any currency. Totals are in yours, converted at the European Central Bank's daily rates for EUR, USD, GBP, CHF, SEK, NOK, DKK, JPY, AUD, CAD and BRL; amounts in other currencies, such as PLN or CZK, are shown unconverted and left out of totals"
         },
         "household": {
           "label": "Shared finances",
@@ -11405,7 +11405,7 @@
       "chooseThem3": "You like Flex Budgeting, which focuses on one number for your variable spending",
       "chooseUs1": "Your banks are in Portugal, Spain, the UK, Germany, France or elsewhere in Europe",
       "chooseUs2": "You want a free app whose code you can read, and run on your own server if you wish",
-      "chooseUs3": "You keep accounts in more than one currency and want them added up in yours",
+      "chooseUs3": "You keep accounts in more than one currency, such as euros and pounds, and want them added up in yours",
       "verdict": "If you live and bank in the United States or Canada, Monarch is the more complete fit today: it comes from a company founded in 2018, its bank sync is built for those institutions, AI categorises your transactions, investment accounts sync with their holdings, and its reports go further, while WonderMoney only reaches those banks through SimpleFIN on a server you run yourself. If your money is in European banks, Monarch isn't available to you, and WonderMoney gives you bank sync, envelope budgets, investments, several currencies and net worth for free."
     },
     "homeFacts": {

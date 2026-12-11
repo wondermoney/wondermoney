@@ -11288,7 +11288,7 @@
         },
         "multiCurrency": {
           "label": "Plusieurs devises",
-          "wonderMoney": "Des comptes dans n'importe quelle devise, avec les totaux convertis dans la vôtre aux taux quotidiens de la Banque centrale européenne"
+          "wonderMoney": "Des comptes dans n'importe quelle devise. Les totaux sont dans la vôtre, convertis aux taux quotidiens de la Banque centrale européenne pour EUR, USD, GBP, CHF, SEK, NOK, DKK, JPY, AUD, CAD et BRL ; les montants dans d'autres devises, comme PLN ou CZK, s'affichent sans conversion et sont exclus des totaux"
         },
         "household": {
           "label": "Finances partagées",
@@ -11405,7 +11405,7 @@
       "chooseThem3": "Vous aimez le Flex Budgeting, centré sur un seul chiffre pour les dépenses variables",
       "chooseUs1": "Vos banques sont au Portugal, en Espagne, au Royaume-Uni, en Allemagne, en France ou ailleurs en Europe",
       "chooseUs2": "Vous voulez une application gratuite dont vous pouvez lire le code, et l'installer sur votre propre serveur si vous le souhaitez",
-      "chooseUs3": "Vous avez des comptes dans plusieurs devises et voulez les voir additionnés dans la vôtre",
+      "chooseUs3": "Vous avez des comptes dans plusieurs devises, comme l'euro et la livre, et voulez les voir additionnés dans la vôtre",
       "verdict": "Si vous vivez et avez votre banque aux États-Unis ou au Canada, Monarch est aujourd'hui le choix le plus complet : il vient d'une entreprise fondée en 2018, sa connexion bancaire est conçue pour ces établissements, l'IA catégorise vos transactions, les comptes d'investissement se synchronisent avec leurs positions et ses rapports vont plus loin, alors que WonderMoney n'atteint ces banques que via SimpleFIN, sur un serveur que vous gérez vous-même. Si votre argent est dans des banques européennes, Monarch ne vous est pas accessible, et WonderMoney vous offre la connexion bancaire, les budgets par enveloppes, les investissements, plusieurs devises et le patrimoine net, gratuitement."
     },
     "homeFacts": {
