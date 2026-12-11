@@ -11422,6 +11422,35 @@ self.__WM_TRANSLATIONS__.de = {
       "chooseUs3": "Sie möchten Ihre YNAB-Historie mitnehmen und alle Ihre Daten behalten: WonderMoney importiert YNABs Register-Export und exportiert alles in eine Datei, die ein anderer Server wiederherstellen kann",
       "verdict": "YNAB setzt die Budgetmethode gründlicher um: ein strikt nullbasierter Plan aus dem Geld, das Sie schon haben, von einem Unternehmen, das seit 2004 Budget-Software macht, mit integriertem Bankimport ohne Registrierung für Banken in den USA und Kanada und mindestens eine Bank in jedem von 18 europäischen Ländern und Handy-Apps, die Ihren Plan ohne Verbindung öffnen. Es kostet 14,99 US-Dollar im Monat oder 109 US-Dollar im Jahr. Das Budget von WonderMoney ist einfacher, pro Kategorie ein fester Betrag je Monat mit optionalem Übertrag, und es ist kostenlos; dafür deckt es ab, was YNAB anderen Werkzeugen überlässt: täglich bewertete Anlagen, mehrere Währungen in einem Nettovermögen, Regeln, die über den Empfänger hinausgehen, und einen vollständigen Export, den Sie auf Ihrem eigenen Server wiederherstellen können. Wenn es Ihnen um die Methode geht, wählen Sie YNAB; wenn Sie Budget und Vermögen kostenlos an einem Ort möchten, probieren Sie WonderMoney."
     },
+    "compareFinary": {
+      "metaTitle": "Finary vs. WonderMoney: was passt — WonderMoney",
+      "metaDescription": "Finary ist ein kostenpflichtiger französischer Vermögenstracker; WonderMoney ist kostenlos, Open Source und für Budgets und europäische Banken gebaut.",
+      "heroTitle": "WonderMoney vs. Finary",
+      "heroSubtitle": "Finary ist eine französische App, mit der Sie Ihr ganzes Vermögen verfolgen, vom Bankkonto über Depots bis zur Immobilie, mit kostenpflichtigen Tarifen und eigenen Anlageprodukten. WonderMoney ist kostenlos, Open Source und auf Budgets und die Anbindung europäischer Banken ausgerichtet. Ob Sie vor allem Ihre Anlagen verfolgen oder Ihre Ausgaben planen möchten, entscheidet den größten Teil dieses Vergleichs.",
+      "rows": {
+        "price": "Kostenloser Tarif mit 2 verbundenen Konten. Lite: 54,99 € im Jahr. Plus: 149,99 € im Jahr oder 24,99 € im Monat. Pro: 349,99 € im Jahr. Abrechnung in Euro",
+        "openSource": "Nein: Die Nutzungsbedingungen geben Ihnen eine Lizenz zur Nutzung des Dienstes und untersagen den Zugriff auf den Quellcode",
+        "since": "Gestartet 2021, von Finary SAS, einem Pariser Unternehmen mit rund 70 Mitarbeitenden",
+        "hosting": "Nur Finarys eigener Dienst",
+        "platforms": "Web, iPhone, iPad, Macs mit Apple Silicon und Android",
+        "europeanBanks": "Integriert, über Powens und Flanks sowie Plaid für das Vereinigte Königreich; Finary nennt fast 20.000 Banken, Broker, Versicherer und andere Plattformen. Der kostenlose Tarif verbindet 2 Konten",
+        "northAmericanBanks": "Integriert, über Plaid, das Finary für die USA und Kanada nutzt",
+        "budgeting": "Einnahmen und Ausgaben nach Kategorie, mit eigenen Kategorien und einem Sankey-Diagramm, in den Tarifen Plus und Pro",
+        "rules": "KI kategorisiert Ihre Buchungen, und intelligente Regeln setzen die Kategorie per Stichwort, für vergangene und künftige Buchungen",
+        "reports": "Performance-Berichte, ein Monatsbericht, ein Sankey-Diagramm des Cashflows, Dividendenübersicht, Analyse von Diversifikation und Gebühren, eine Vermögenssimulation über 30 Jahre und eine Vermögensaufstellung als PDF",
+        "investments": "Synchronisierte Depots, PEA, Lebensversicherungen, Altersvorsorge und Mitarbeitersparpläne, mit Positionen, Gewinnen, Dividenden, Gebühren und Diversifikation; Immobilien mit geschätztem Wert, dazu SCPI, Crowdlending, Start-ups, Edelmetalle und Uhren",
+        "multiCurrency": "Vermögenswerte in mehreren Währungen, summiert in einer Kontowährung: EUR, USD, CHF, GBP, SGD oder CAD, mit Plus auch BTC und ETH. Immobilien und Kredite werden in dieser Währung erfasst",
+        "household": "Familienmodus, in Plus und Pro: beliebig viele Familienprofile in einem Finary-Konto, jeder Vermögenswert nach Eigentumsanteil aufgeteilt; Mitglieder haben kein eigenes Login. Pro ergänzt Geschäftskonten",
+        "api": "Ein MCP-Connector für Claude, ChatGPT, Mistral, Perplexity, Grok und andere KI-Werkzeuge: Er liest Ihre Daten und erfasst nach Ihrer Bestätigung Ziele, manuelle Anlagen und Budgetänderungen"
+      },
+      "chooseThem1": "Ihr Geld liegt bei Brokern, in Lebensversicherungen und Immobilien, und Sie möchten alles synchronisiert und analysiert sehen: Positionen, Dividenden, Gebühren und Diversifikation",
+      "chooseThem2": "Sie möchten Ihre Banken anbinden, ohne einen Schlüssel zu registrieren, auch in den USA, in Kanada und im Vereinigten Königreich",
+      "chooseThem3": "Sie möchten die App auf Französisch oder Deutsch, oder Sie haben französische Produkte wie einen PEA, eine Lebensversicherung oder SCPI-Anteile",
+      "chooseUs1": "Sie möchten ein monatliches Budget je Kategorie, mit optionalem Übertrag, ohne etwas zu bezahlen: Bei Finary gehört das Budget zu den kostenpflichtigen Tarifen Plus und Pro",
+      "chooseUs2": "Jede Person in Ihrem Haushalt soll ein eigenes Login haben und Konten privat halten können: Der Familienmodus von Finary bündelt alle in einem gemeinsamen Konto",
+      "chooseUs3": "Sie möchten eine kostenlose App, deren Code Sie lesen und auf Wunsch auf Ihrem eigenen Server betreiben können",
+      "verdict": "Bei Investments liegt Finary deutlich vorn: Es synchronisiert Broker und Versicherer, schätzt den Wert Ihrer Immobilien und zeigt Performance, Dividenden, Gebühren und Diversifikation, während Sie die Depots in WonderMoney von Hand oder per CSV-Datei füllen. Es bindet außerdem mehr Banken ohne jede Einrichtung an, in Europa und in Nordamerika, und stammt von einem Unternehmen, das es seit 2021 betreibt. WonderMoney liegt bei Kosten und Offenheit vorn: Budgets, Regeln, Haushalte mit getrennten Logins und alle anderen Funktionen sind kostenlos, und Sie können es auf Ihrem eigenen Server betreiben. Wenn Sie vor allem Ihr Vermögen verfolgen und vermehren möchten und Ihnen das Abo das wert ist, passt Finary besser; wenn Sie vor allem Ihre Ausgaben planen möchten, ohne zu bezahlen, wählen Sie WonderMoney."
+    },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",
       "price": {

@@ -253,6 +253,40 @@ export const COMPARISONS = {
 			{ title: "YNAB help: YNAB's MCP server", url: "https://support.ynab.com/en_us/mcp-S1wvNaXAMe" },
 		],
 	},
+	compareFinary: {
+		ns: "compareFinary",
+		competitor: "Finary",
+		// No offline row: Finary's pages don't say how it behaves without a connection. No
+		// importExport row: they describe a few imports and exports, but not whether you can export
+		// all your data.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "reports", "investments"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "Finary: Pricing", url: "https://finary.com/en/pricing" },
+			{ title: "Finary help center: Subscribe to Finary, monthly plan (French)", url: "https://help.finary.com/fr/articles/11906434-s-abonner-a-finary-abonnement-mensuel" },
+			{ title: "Finary: About us", url: "https://finary.com/en/about-us" },
+			{ title: "Finary: General terms of use", url: "https://finary.com/en/terms" },
+			{ title: "Finary: Security", url: "https://finary.com/en/security" },
+			{ title: "Finary: Track your wealth", url: "https://finary.com/en/wealth-tracking" },
+			{ title: "Finary: Budget", url: "https://finary.com/en/budget" },
+			{ title: "Finary: AI connector", url: "https://finary.com/en/mcp" },
+			{ title: "Finary on the App Store", url: "https://apps.apple.com/fr/app/finary-patrimoine-budget/id1569413444" },
+			{ title: "Finary on Google Play", url: "https://play.google.com/store/apps/details?id=com.finary.main" },
+			{ title: "Finary help center: How does synchronization via Powens work?", url: "https://help.finary.com/en/articles/6519095-how-does-synchronization-via-powens-work" },
+			{ title: "Finary help center: How does synchronization via Plaid work?", url: "https://help.finary.com/en/articles/11641228-how-does-synchronization-via-plaid-work" },
+			{ title: "Finary help center: Limitations on adding assets with the free version", url: "https://help.finary.com/en/articles/9767248-limitations-on-adding-assets-with-the-free-version" },
+			{ title: "Finary help center: Create and manage smart rules for my budget", url: "https://help.finary.com/en/articles/8998964-create-and-manage-smart-rules-for-my-budget" },
+			{ title: "Finary help center: Generate a wealth statement", url: "https://help.finary.com/en/articles/7845481-generate-a-wealth-statement" },
+			{ title: "Finary help center: List of available assets you can add on Finary", url: "https://help.finary.com/en/articles/6525213-list-of-available-assets-you-can-add-on-finary" },
+			{ title: "Finary help center: Manage my account's default currency", url: "https://help.finary.com/en/articles/6521853-manage-my-finary-account-s-default-currency" },
+			{ title: "Finary help center: Managing family members and their assets", url: "https://help.finary.com/en/articles/6521889-managing-family-members-and-their-assets" },
+			{ title: "Finary help center: Separate logins per member in family mode (French)", url: "https://help.finary.com/fr/articles/11898562-identifiants-et-comptes-finary-par-membre-en-mode-famille" },
+		],
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {

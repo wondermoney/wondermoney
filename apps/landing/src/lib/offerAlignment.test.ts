@@ -21,8 +21,8 @@ const staleOfferPatterns = [
 	/(?:1|un|(?:le\s+)?premier)\s+mois[^\n]{0,60}gratuit|gratuit[^\n]{0,30}(?:1|un|le premier)\s+mois/gi,
 	/(?:1|ein(?:en)?|(?:der\s+)?erste[rsn]?)\s+Monat[^\n]{0,60}(?:kostenlos|gratis)|(?:kostenlos|gratis)[^\n]{0,30}(?:1|ein(?:en)?|der erste[rsn]?)\s+Monat/gi,
 	/(?:1|un|(?:il\s+)?primo)\s+mese[^\n]{0,60}(?:gratis|gratuito)|(?:gratis|gratuito)[^\n]{0,30}(?:1|un|il primo)\s+mese/gi,
-	/€(?:4[.,]99|39[.,]90)|(?:4,99|39,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90)/g,
-	/€4[.,]15|4,15\s*€/g,
+	/€(?:4[.,]99|39[.,]90)|(?<![\d.,])(?:4,99|39,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90)/g,
+	/€4[.,]15|(?<![\d.,])4,15\s*€/g,
 	/price:\s*["']?(?:4\.99|39\.90|4\.15)["']?/g,
 ]
 
@@ -38,7 +38,7 @@ const monthlyAnnualBillingPatterns = [
 // Retired prices plus the prices that were live before the free/open-source/BYOK
 // pivot (€3.90/€24.90) — all now stale public claims on active offer surfaces.
 const stalePricePattern =
-	/€(?:4[.,]99|39[.,]90|4[.,]15|3[.,]90|24[.,]90)|(?:4,99|39,90|4,15|3,90|24,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90|3\.90|24\.90)|price:\s*["']?(?:4\.99|39\.90|4\.15|3\.90|24\.90)["']?/gi
+	/€(?:4[.,]99|39[.,]90|4[.,]15|3[.,]90|24[.,]90)|(?<![\d.,])(?:4,99|39,90|4,15|3,90|24,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90|3\.90|24\.90)|price:\s*["']?(?:4\.99|39\.90|4\.15|3\.90|24\.90)["']?/gi
 
 // "14 days" (plural) is legitimate copy, e.g. the dismissal compensation rate; the retired offer said "14-day".
 const staleTrialLanguagePattern = /14[- ]day(?!s)|no credit card/gi
@@ -135,6 +135,17 @@ describe("public acquisition offer", () => {
 		}
 		for (const other of ["49,99 €", "Lifetime Premium: 49,99 € na App Store", "€49.99", "199 €", "1.99 EUR"]) {
 			expect(other).not.toMatch(stalePriceNinetyNinePattern)
+		}
+	})
+
+	it("matches a retired price only as a whole number, so a competitor's €54.99 or €149.99 is not one", () => {
+		for (const stale of ["4,99 €", "por 4,99 €/mês", "24,90 EUR", "99 €", "99,00 €"]) {
+			expect(`${stale}: ${String(stalePricePattern.test(stale) || stalePriceNinetyNinePattern.test(stale))}`).toBe(`${stale}: true`)
+			stalePricePattern.lastIndex = 0
+		}
+		for (const other of ["54,99 € por ano", "149,99 € por ano", "349,99 € por ano", "24,99 € por mês", "1.099 €"]) {
+			expect(`${other}: ${String(stalePricePattern.test(other) || stalePriceNinetyNinePattern.test(other))}`).toBe(`${other}: false`)
+			stalePricePattern.lastIndex = 0
 		}
 	})
 

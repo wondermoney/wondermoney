@@ -32,7 +32,7 @@ const anyThirtyDayPattern = /30[- ]days?|30 dias|30 días|30 jours|30 Tage|30-t�
 // Retired prices (€4.99/€39.90/€4.15) plus the prices that were live before the
 // free/open-source/BYOK pivot (€3.90/€24.90/€99) — all of these are now stale
 // public claims anywhere on the marketing site's active surfaces.
-const stalePricePattern = /€(?:4[.,]99|39[.,]90|4[.,]15|3[.,]90|24[.,]90)|(?:4,99|39,90|4,15|3,90|24,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90|3\.90|24\.90)|price:\s*["']?(?:4\.99|39\.90|4\.15|3\.90|24\.90)["']?/i;
+const stalePricePattern = /€(?:4[.,]99|39[.,]90|4[.,]15|3[.,]90|24[.,]90)|(?<![\d.,])(?:4,99|39,90|4,15|3,90|24,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90|3\.90|24\.90)|price:\s*["']?(?:4\.99|39\.90|4\.15|3\.90|24\.90)["']?/i;
 // €99/Founding Member is additionally banned below via a JSON-aware check that
 // excludes the /refer and /afiliados namespaces, which are explicitly out of
 // scope for this pass (see AGENTS-facing task notes) and still mention the
