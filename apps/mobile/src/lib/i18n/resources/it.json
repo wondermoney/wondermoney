@@ -2667,7 +2667,7 @@
     "invalidTitle": "Impossibile verificare i dati del budget",
     "invalidMessage": "Non è stato possibile verificare i dati del budget ricevuti",
     "emptyTitle": "Gestisci il budget con il metodo delle buste",
-    "emptyMessage": "Assegna il denaro alle categorie e dai un compito a ogni euro prima di spenderlo.",
+    "emptyMessage": "Imposta un importo mensile per ogni categoria. Ciò che non spendi può essere riportato al mese successivo.",
     "planned": "Previsto",
     "spent": "Speso",
     "remaining": "Rimanente",

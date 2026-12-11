@@ -2667,7 +2667,7 @@
     "invalidTitle": "Não foi possível verificar os dados do orçamento",
     "invalidMessage": "Não foi possível verificar os dados do orçamento recebidos",
     "emptyTitle": "Faz orçamento com o método dos envelopes",
-    "emptyMessage": "Atribui dinheiro a categorias e dá a cada euro uma função antes de o gastares.",
+    "emptyMessage": "Define um valor mensal para cada categoria. O que não gastares pode transitar para o mês seguinte.",
     "planned": "Planeado",
     "spent": "Gasto",
     "remaining": "Restante",
