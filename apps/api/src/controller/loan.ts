@@ -475,7 +475,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),
     ...(query.amount ? { settlementAmount: -Math.abs(query.amount) } : {}),
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
-  } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'accountKey.currencyKey'] });
+  } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'settlementCurrencyKey', 'accountKey.currencyKey'] });
 
   const candidates = await onlyWritableTransactions(DI.em, matching, accountActor(req));
   const now = new Date();
@@ -497,11 +497,11 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         balancesByDate.set(time, outstandingPrincipal);
       }
       const amount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
-      const currencyCode = transaction.accountKey?.currencyKey.code ?? null;
-      const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount : undefined;
+      const currencyCode = transaction.settlementCurrencyKey?.code ?? transaction.accountKey?.currencyKey.code ?? null;
+      const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount ?? undefined : undefined;
       const merchantName = (transaction.transactionMerchantKey as undefined | { name?: string })?.name;
       const score = scoreLoanRepaymentCandidate({
-        amount: expectedAmount ?? amount,
+        amount: expectedAmount,
         candidateAmount: amount,
         loanMerchantName: loan.providerName,
         merchantName,

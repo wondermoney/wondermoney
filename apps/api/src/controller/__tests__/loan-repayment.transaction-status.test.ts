@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addTransaction, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
@@ -39,7 +39,7 @@ describe('loan repayments and transaction status', () => {
   }
 
   it('offers eligible payments with their account and currency, excluding expired ones', async () => {
-    const { household, keys, loan } = await seedLoanAndPayments();
+    const { household, keys, loan } = await seedLoanAndPayments(200);
 
     const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) } });
 
@@ -77,6 +77,36 @@ describe('loan repayments and transaction status', () => {
     expect(body?.['candidates']).toEqual(expect.arrayContaining([
       expect.objectContaining({ confidence: 'MEDIUM', reasons: ['amount_match'], transaction: expect.objectContaining({ transactionKey: keys.BOOKED }) }),
       expect.objectContaining({ confidence: 'LOW', reasons: ['amount_mismatch'], transaction: expect.objectContaining({ transactionKey: unrelated.transactionKey }) }),
+    ]));
+  });
+
+  it('keeps amount evidence neutral when the loan has no stated payment', async () => {
+    const { household, keys, loan } = await seedLoanAndPayments();
+
+    const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) } });
+
+    expect(body?.['candidates']).toContainEqual(expect.objectContaining({
+      candidateScore: 0,
+      confidence: 'LOW',
+      reasons: [],
+      transaction: expect.objectContaining({ transactionKey: keys.BOOKED }),
+    }));
+  });
+
+  it('uses the settlement currency when displaying and comparing a payment amount', async () => {
+    const { household, loan } = await seedLoanAndPayments(200);
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    const dollarAccount = await addAccount(em, household, { currency: usd });
+    const date = new Date('2026-07-12');
+    const dollarPayment = await addTransaction(em, household, { amount: -200, currency: usd, date, status: 'BOOKED' });
+    const euroPayment = await addTransaction(em, household, { account: dollarAccount, amount: -200, date, status: 'BOOKED' });
+
+    const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) } });
+
+    expect(body?.['candidates']).toEqual(expect.arrayContaining([
+      expect.objectContaining({ candidateScore: 0, confidence: 'LOW', reasons: [], transaction: expect.objectContaining({ currencyCode: 'USD', transactionKey: dollarPayment.transactionKey }) }),
+      expect.objectContaining({ candidateScore: 60, confidence: 'MEDIUM', reasons: ['amount_match'], transaction: expect.objectContaining({ currencyCode: 'EUR', transactionKey: euroPayment.transactionKey }) }),
     ]));
   });
 

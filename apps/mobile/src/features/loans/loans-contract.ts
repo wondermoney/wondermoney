@@ -188,7 +188,10 @@ export const loanRepaymentCandidateSchema = z.object({
   outstandingPrincipal: z.number().finite(),
   reasons: z.array(z.string()),
   suggestedAllocation: suggestedAllocationSchema,
-  transaction: loanRepaymentTransactionSchema.extend({ accountName: optionalNullableString }),
+  transaction: loanRepaymentTransactionSchema.extend({
+    accountName: optionalNullableString,
+    currencyCode: z.string().regex(/^[A-Z]{3}$/).nullable().optional().catch(null),
+  }),
 })
 
 export const loanRepaymentCandidatesResponseSchema = z.object({
