@@ -26,10 +26,10 @@ import {
   MAX_LOAN_HORIZON_YEAR,
   MIN_LOAN_YEAR,
 } from '@service/loan/amortization-schedule';
+import { liveLoanRepaymentWhere, loadLoanBalances } from '@service/loan/loan-balance';
 import {
   calculateLoanProgress,
   calculateNextPaymentDate,
-  calculateOutstandingPrincipalWithAdjustments,
   calculateRemainingTermMonths,
   estimateRepaymentAllocation,
   exceedsRepaymentLimit,
@@ -250,15 +250,14 @@ export async function getLoanOverview(req: Request, res: Response) {
   const loans = await DI.em.find(Loan, { deletedAt: undefined, ownerAppuserKey: appuser, status: LoanStatus.ACTIVE, tenantKey: tenant }, { populate: ['currencyKey'] });
   await DI.em.populate(appuser, ['currencyKey']);
   const userCurrency = appuser.currencyKey;
-  const enriched = await Promise.all(loans.map((loan) => enrichLoan(loan)));
   // Totals are in the user's currency. A loan in another currency is converted at the latest
   // rate on or before today; one with no such rate is left out of every total and counted.
   const today = new Date();
+  const balances = await loadLoanBalances(DI.em, loans, today);
   const converted = await Promise.all(
-    loans.map(async (loan, index) => {
-      const { outstandingPrincipal } = enriched[index] as { outstandingPrincipal?: number };
+    loans.map(async (loan) => {
       const convert = (value: number) => convertAtLatestRate(DI.em, value, loan.currencyKey, userCurrency, today, rateScope(tenant));
-      const [principal, payment] = await Promise.all([convert(outstandingPrincipal ?? 0), convert(loan.regularPaymentAmount ?? 0)]);
+      const [principal, payment] = await Promise.all([convert(balances.outstandingPrincipal(loan, today)), convert(loan.regularPaymentAmount ?? 0)]);
       return principal == null || payment == null ? null : { includeInNetWorth: loan.includeInNetWorth, outstandingPrincipal: principal, regularPaymentAmount: payment };
     }),
   );
@@ -359,7 +358,7 @@ export async function getLoanSchedule(req: Request, res: Response) {
 
   // A row is paid when a linked repayment falls inside its period: from its own
   // due date up to (but not including) the next row's.
-  const repayments = await DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan });
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan });
   const rows = schedule.rows.map((row, index) => {
     const next = schedule.rows[index + 1];
     const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, row.date.getUTCDate());
@@ -498,8 +497,8 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const now = new Date();
   const latestPaymentDate = candidates.reduce((latest, { transactionDate }) =>
     transactionDate && transactionDate > latest ? transactionDate : latest, now);
-  const [balanceHistory, ratePeriods] = await Promise.all([
-    loadLoanBalanceHistory(loan, latestPaymentDate),
+  const [balances, ratePeriods] = await Promise.all([
+    loadLoanBalances(DI.em, [loan], latestPaymentDate),
     loadRatePeriods(loan),
   ]);
   const balancesByDate = new Map<number, number>();
@@ -510,7 +509,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       const time = paymentDate.getTime();
       let outstandingPrincipal = balancesByDate.get(time);
       if (outstandingPrincipal === undefined) {
-        outstandingPrincipal = calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate: paymentDate });
+        outstandingPrincipal = balances.outstandingPrincipal(loan, paymentDate);
         balancesByDate.set(time, outstandingPrincipal);
       }
       const settlement = effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0;
@@ -549,15 +548,14 @@ export async function listLoanRepayments(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
-  const repayments = await DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan }, { populate: ['transactionKey'] });
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, { populate: ['transactionKey'] });
   return res.json({ repayments: repayments.map((repayment) => serializeRepayment(repayment, repayment.transactionKey as Transaction)) });
 }
 
 export async function listLoans(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loans = await DI.em.find(Loan, { deletedAt: undefined, ownerAppuserKey: appuser, tenantKey: tenant }, { orderBy: { createdAt: QueryOrder.DESC }, populate: ['currencyKey'] });
-  const securedAssets = await securedAssetsOf(DI.em, loanViewer(appuser, tenant), loans, new Date());
-  return res.json({ loans: await Promise.all(loans.map((loan) => enrichLoan(loan, securedAssets))) });
+  return res.json({ loans: await describeLoans(loans, appuser, tenant) });
 }
 
 export async function updateLoan(req: Request, res: Response) {
@@ -752,38 +750,27 @@ function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outsta
  * the repayment being edited.
  */
 async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: LoanRepaymentLink, em: EntityManager = DI.em): Promise<number> {
-  const balanceHistory = await loadLoanBalanceHistory(loan, asOfDate, except, em);
-  return calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate });
-}
-
-async function loadLoanBalanceHistory(loan: Loan, throughDate: Date, except?: LoanRepaymentLink, em: EntityManager = DI.em) {
-  const [repaymentLinks, adjustments] = await Promise.all([
-    em.find(LoanRepaymentLink, {
-      deletedAt: undefined,
-      loanKey: loan,
-      paymentDate: { $lte: throughDate },
-      ...(except ? { loanRepaymentLinkKey: { $ne: except.loanRepaymentLinkKey } } : {}),
-    }),
-    em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey: loan }),
-  ]);
-
-  return {
-    adjustments,
-    openingBalanceDate: loan.openingBalanceDate,
-    openingPrincipalBalance: loan.openingPrincipalBalance,
-    principalRepayments: repaymentLinks.map((link) => ({ amount: link.principalAmount, effectiveDate: link.paymentDate })),
-  };
+  const balances = await loadLoanBalances(em, [loan], asOfDate);
+  return balances.outstandingPrincipal(loan, asOfDate, except?.loanRepaymentLinkKey);
 }
 
 /** One loan's DTO, with the asset it is secured against. */
 async function describeLoan(loan: Loan, appuser: Appuser, tenant: Tenant) {
-  return enrichLoan(loan, await securedAssetsOf(DI.em, loanViewer(appuser, tenant), [loan], new Date()));
+  const [description] = await describeLoans([loan], appuser, tenant);
+  return description;
+}
+
+async function describeLoans(loans: Loan[], appuser: Appuser, tenant: Tenant) {
+  const now = new Date();
+  const [balances, securedAssets] = await Promise.all([
+    loadLoanBalances(DI.em, loans, now),
+    securedAssetsOf(DI.em, loanViewer(appuser, tenant), loans, now),
+  ]);
+  return Promise.all(loans.map((loan) => enrichLoan(loan, now, balances.outstandingPrincipal(loan, now), securedAssets)));
 }
 
 /** `securedAssets`: the visible assets the loans are secured against (`securedAssetsOf`); a loan whose asset is absent shows none. */
-async function enrichLoan(loan: Loan, securedAssets: ReadonlyMap<number, SecuredAssetDto> = new Map()) {
-  const now = new Date();
-  const outstandingPrincipal = await currentOutstandingPrincipal(loan, now);
+async function enrichLoan(loan: Loan, now: Date, outstandingPrincipal: number, securedAssets: ReadonlyMap<number, SecuredAssetDto>) {
   const currentRate = await currentLoanRate(loan, now);
 
   const progress = calculateLoanProgress({
