@@ -241,8 +241,8 @@ describe('loan repayment mutation scoping and allocation validation', () => {
 
   it('revalidates an updated principal against the other active repayments', async () => {
     const repayment = makeRepayment({ transactionKey: makeTransaction({ settlementAmount: -201 }) });
-    mocked.findOne.mockResolvedValueOnce(makeLoan()).mockResolvedValueOnce(repayment);
-    mocked.find.mockImplementationOnce(() => Promise.resolve([{ paymentDate: repayment.paymentDate, principalAmount: 50 }]));
+    mocked.findOne.mockResolvedValueOnce(makeLoan({ openingPrincipalBalance: 210 })).mockResolvedValueOnce(repayment);
+    mocked.find.mockResolvedValueOnce([repayment, makeRepayment({ loanRepaymentLinkKey: 45 })]);
 
     await expect(updateLoanRepayment(makeRequest({
       body: { feeAmount: 0, interestAmount: 0, principalAmount: 200, totalPaymentAmount: 200 },
