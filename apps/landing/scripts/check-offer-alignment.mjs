@@ -110,8 +110,8 @@ for (const locale of locales) {
   }
 }
 
-// €99 / Founding Member: banned everywhere.
-const stalePriceNinetyNinePattern = /€99(?:[.,]00)?|99(?:[.,]00)?\s*(?:€|EUR)|EUR99(?:\.00)?|founding member/i;
+// €99 / Founding Member: banned everywhere. A price that only ends in 99, such as 49,99 €, is not it.
+const stalePriceNinetyNinePattern = /€99(?:[.,]00)?|(?<![\d.,])99(?:[.,]00)?\s*(?:€|EUR)|EUR99(?:\.00)?|founding member/i;
 for (const locale of locales) {
   for (const location of ["src", "public"]) {
     const file = `${location}/locales/${locale}/common.json`;

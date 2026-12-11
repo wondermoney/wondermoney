@@ -11410,6 +11410,37 @@ self.__WM_TRANSLATIONS__.es = {
       "chooseUs3": "Tienes cuentas en más de una moneda, como euros y libras, y quieres verlas sumadas en la tuya",
       "verdict": "Si vives y tienes el banco en Estados Unidos o Canadá, Monarch es hoy la opción más completa: viene de una empresa fundada en 2018, su conexión bancaria está hecha para esas entidades, la IA categoriza tus transacciones, las cuentas de inversión se sincronizan con sus posiciones y sus informes llegan más lejos, mientras que WonderMoney solo llega a esos bancos con SimpleFIN, en un servidor que mantienes tú. Si tu dinero está en bancos europeos, Monarch no está disponible para ti, y WonderMoney te da conexión bancaria, presupuestos por sobres, inversiones, varias monedas y patrimonio neto, gratis."
     },
+    "compareWalletBudgetbakers": {
+      "metaTitle": "Wallet by BudgetBakers vs WonderMoney — WonderMoney",
+      "metaDescription": "Wallet vende la conexión bancaria en un plan Premium; WonderMoney es gratis y de código abierto. Precio, bancos, uso sin conexión y exportación, según Wallet.",
+      "heroTitle": "WonderMoney vs Wallet by BudgetBakers",
+      "heroSubtitle": "Wallet es una app de presupuestos de una empresa de Praga fundada en 2014, con la conexión bancaria incluida y vendida en un plan Premium. WonderMoney es gratis y de código abierto, y puedes instalarlo en tu propio servidor. Cuánto quieres pagar, y cómo quieres llegar a tu banco, decide casi todo en esta comparación.",
+      "rows": {
+        "price": "Gratis para registrar a mano. Premium, en un plan mensual, anual o de por vida con el precio indicado en la app, añade la conexión bancaria, las cuentas compartidas, las inversiones, la exportación y la API; la prueba gratis empieza al añadir una cuarta cuenta o conectar un banco. Lifetime Premium: 49,99 € en la App Store de Portugal",
+        "openSource": "No",
+        "since": "De BudgetBakers s.r.o., una empresa de Praga fundada en 2014",
+        "hosting": "Solo en el servicio de BudgetBakers, en Amazon Web Services",
+        "platforms": "Android, iPhone, iPad y una app web; los presupuestos y las cuentas compartidas aún no están en la app web",
+        "offline": "Sí, en las apps móviles: lo que registras sin conexión llega a los servidores de BudgetBakers cuando vuelves a tener conexión",
+        "europeanBanks": "Incluida en Premium, sin nada que registrar: BudgetBakers es un proveedor de servicios de información sobre cuentas autorizado por el Banco Nacional Checo y trabaja con Salt Edge y Yodlee. Habla de más de 15 000 bancos, pero no dice en qué países",
+        "northAmericanBanks": "Incluida en Premium; Wallet nombra bancos de EE. UU. como Chase, Bank of America y Wells Fargo",
+        "budgeting": "Presupuestos por categoría, cuenta o etiqueta, para una semana, un mes, un año o un periodo a medida, con gasto previsto y alertas, en las apps móviles",
+        "rules": "Categoriza automáticamente las transacciones del banco con IA; reglas sobre la nota o el beneficiario fijan la categoría o las etiquetas de las transacciones sincronizadas con el banco",
+        "reports": "Gráficos de ingresos, gastos por categoría y flujo de caja, comparados entre meses y años, con saldos previstos tras los pagos planificados",
+        "investments": "Con Premium, acciones y ETF que introduces tú, valorados cada día",
+        "multiCurrency": "Cuentas en otras monedas, una moneda por cuenta, convertidas con tipos de cambio que se actualizan cada noche o con los que fijas tú",
+        "household": "Group Sharing, con Premium para quien crea el grupo: comparte las cuentas que elige con cada miembro, con un nivel de acceso por cuenta, en las apps móviles",
+        "importExport": "Importa archivos CSV, Excel y OFX en la app web; Premium exporta las transacciones a CSV o Excel, pero no los presupuestos, los objetivos ni los ajustes",
+        "api": "Con Premium, una API REST que lee y cambia tus datos y un servidor MCP para asistentes de IA, que también puede hacer cambios si lo permites; su centro de ayuda llama beta a ambos"
+      },
+      "chooseThem1": "Tus cuentas están en Estados Unidos, o quieres conectar el banco sin registrar nada, y Premium te compensa",
+      "chooseThem2": "Apuntas gastos en el móvil sin conexión, o quieres la app en tu idioma: la app de Wallet para iPhone está en 48 idiomas",
+      "chooseThem3": "Tienes cuentas en monedas como la corona checa o el esloti polaco y quieres verlas sumadas en la tuya, con tipos de cambio que puedes fijar tú",
+      "chooseUs1": "Quieres conexión bancaria, cuentas compartidas, inversiones, exportación y una API sin pagar una suscripción",
+      "chooseUs2": "Quieres el presupuesto y las cuentas compartidas en la web, además de en el móvil",
+      "chooseUs3": "Quieres leer el código, instalarlo en tu propio servidor y llevarte todos tus datos: la exportación de WonderMoney lo incluye todo, y otro servidor puede restaurarla",
+      "verdict": "Wallet va por delante en varios puntos. Viene de una empresa fundada en 2014, conecta bancos de Europa y Estados Unidos sin nada que registrar una vez pagas Premium, funciona sin conexión en el móvil, convierte monedas con tipos de cambio que puedes fijar tú y su app está en 48 idiomas. WonderMoney es más reciente: para conectar bancos europeos te pide registrar una vez una clave gratuita de Enable Banking, y los bancos de Estados Unidos y Canadá necesitan SimpleFIN en un servidor que mantienes tú. A cambio, todo en WonderMoney es gratis, incluido lo que Wallet reserva para Premium: conexión bancaria, cuentas compartidas, inversiones, exportación y la API. Es de código abierto, puedes instalarlo en tu propio servidor y su exportación incluye todos tus datos."
+    },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",
       "price": {

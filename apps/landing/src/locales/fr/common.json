@@ -11408,6 +11408,37 @@
       "chooseUs3": "Vous avez des comptes dans plusieurs devises, comme l'euro et la livre, et voulez les voir additionnés dans la vôtre",
       "verdict": "Si vous vivez et avez votre banque aux États-Unis ou au Canada, Monarch est aujourd'hui le choix le plus complet : il vient d'une entreprise fondée en 2018, sa connexion bancaire est conçue pour ces établissements, l'IA catégorise vos transactions, les comptes d'investissement se synchronisent avec leurs positions et ses rapports vont plus loin, alors que WonderMoney n'atteint ces banques que via SimpleFIN, sur un serveur que vous gérez vous-même. Si votre argent est dans des banques européennes, Monarch ne vous est pas accessible, et WonderMoney vous offre la connexion bancaire, les budgets par enveloppes, les investissements, plusieurs devises et le patrimoine net, gratuitement."
     },
+    "compareWalletBudgetbakers": {
+      "metaTitle": "Wallet by BudgetBakers vs WonderMoney — WonderMoney",
+      "metaDescription": "Wallet vend la connexion bancaire dans une offre Premium ; WonderMoney est gratuit et open source. Prix, banques, hors ligne et export, vérifiés chez Wallet.",
+      "heroTitle": "WonderMoney vs Wallet by BudgetBakers",
+      "heroSubtitle": "Wallet est une appli de budget d'une entreprise de Prague fondée en 2014, avec la connexion bancaire intégrée et vendue dans une offre Premium. WonderMoney est gratuit et open source, et vous pouvez l'installer sur votre propre serveur. Ce que vous voulez payer, et la façon dont vous voulez relier votre banque, décident de l'essentiel de ce comparatif.",
+      "rows": {
+        "price": "Gratuit pour une saisie manuelle. Premium, en formule mensuelle, annuelle ou à vie au prix affiché dans l'appli, ajoute la connexion bancaire, les comptes partagés, les investissements, l'export et l'API ; l'essai gratuit démarre quand vous ajoutez un quatrième compte ou connectez une banque. Lifetime Premium : 49,99 € sur l'App Store au Portugal",
+        "openSource": "Non",
+        "since": "Par BudgetBakers s.r.o., une entreprise de Prague fondée en 2014",
+        "hosting": "Uniquement sur le service de BudgetBakers, chez Amazon Web Services",
+        "platforms": "Android, iPhone, iPad et une appli web ; les budgets et les comptes partagés ne sont pas encore dans l'appli web",
+        "offline": "Oui, dans les applis mobiles : ce que vous saisissez hors ligne arrive sur les serveurs de BudgetBakers une fois la connexion revenue",
+        "europeanBanks": "Intégrée à Premium, sans rien à enregistrer : BudgetBakers est un prestataire de services d'information sur les comptes agréé par la Banque nationale tchèque et travaille avec Salt Edge et Yodlee. Il annonce plus de 15 000 banques, sans dire dans quels pays",
+        "northAmericanBanks": "Intégrée à Premium ; Wallet cite des banques américaines comme Chase, Bank of America et Wells Fargo",
+        "budgeting": "Budgets par catégorie, compte ou libellé, pour une semaine, un mois, une année ou une période au choix, avec dépenses prévues et alertes, dans les applis mobiles",
+        "rules": "Catégorise automatiquement les transactions bancaires grâce à l'IA ; des règles sur la note ou le bénéficiaire fixent la catégorie ou les libellés des transactions synchronisées",
+        "reports": "Graphiques des revenus, des dépenses par catégorie et de la trésorerie, comparés d'un mois et d'une année à l'autre, avec des soldes prévus après les paiements planifiés",
+        "investments": "Avec Premium, actions et ETF saisis par vous, valorisés chaque jour",
+        "multiCurrency": "Comptes dans d'autres devises, une devise par compte, convertis à des taux de change mis à jour chaque nuit ou à des taux que vous fixez",
+        "household": "Group Sharing, avec Premium pour qui crée le groupe : il partage les comptes choisis avec chaque membre, avec un niveau d'accès par compte, dans les applis mobiles",
+        "importExport": "Importe des fichiers CSV, Excel et OFX dans l'appli web ; Premium exporte les transactions en CSV ou Excel, mais pas les budgets, les objectifs ni les réglages",
+        "api": "Avec Premium, une API REST qui lit et modifie vos données et un serveur MCP pour assistants IA, qui peut aussi faire des modifications si vous l'autorisez ; son centre d'aide présente les deux comme une bêta"
+      },
+      "chooseThem1": "Vos comptes sont aux États-Unis, ou vous voulez relier votre banque sans rien enregistrer, et Premium en vaut la peine pour vous",
+      "chooseThem2": "Vous notez vos dépenses sur le téléphone sans connexion, ou voulez l'appli dans votre langue : l'appli iPhone de Wallet existe en 48 langues",
+      "chooseThem3": "Vous avez des comptes dans des devises comme la couronne tchèque ou le zloty polonais et voulez les voir additionnés dans la vôtre, à des taux que vous pouvez fixer",
+      "chooseUs1": "Vous voulez la connexion bancaire, des comptes partagés, les investissements, l'export et une API sans abonnement",
+      "chooseUs2": "Vous voulez votre budget et vos comptes partagés sur le web comme sur le téléphone",
+      "chooseUs3": "Vous voulez lire le code, l'installer sur votre propre serveur et emporter toutes vos données : l'export de WonderMoney contient tout, et un autre serveur peut le restaurer",
+      "verdict": "Wallet a l'avantage sur plusieurs points. Il vient d'une entreprise fondée en 2014, relie des banques en Europe et aux États-Unis sans rien à enregistrer une fois Premium payé, fonctionne hors ligne sur le téléphone, convertit les devises à des taux que vous pouvez fixer et son appli existe en 48 langues. WonderMoney est plus récent : la connexion aux banques européennes vous demande d'enregistrer une fois une clé Enable Banking gratuite, et les banques des États-Unis et du Canada passent par SimpleFIN sur un serveur que vous gérez. En échange, tout est gratuit dans WonderMoney, y compris ce que Wallet réserve à Premium : connexion bancaire, comptes partagés, investissements, export et API. Il est open source, vous pouvez l'installer sur votre propre serveur et son export contient toutes vos données."
+    },
     "homeFacts": {
       "title": "WonderMoney en chiffres, avec leurs sources",
       "price": {

@@ -184,6 +184,42 @@ export const COMPARISONS = {
 			{ title: "Monarch help center: Monarch MCP connector", url: "https://help.monarch.com/hc/en-us/articles/50207234679956-Monarch-MCP-Connector" },
 		],
 	},
+	compareWalletBudgetbakers: {
+		ns: "compareWalletBudgetbakers",
+		competitor: "Wallet by BudgetBakers",
+		// Every row is settled by its own pages. They publish no monthly or yearly price (the help
+		// center says the app shows them), so the price cell quotes only the App Store's Lifetime
+		// Premium, the one in-app purchase whose name carries its period; and no list of the
+		// countries its bank sync covers, so the bank rows name none.
+		rows: COMPARISON_ROWS,
+		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "multiCurrency"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "BudgetBakers: Wallet", url: "https://budgetbakers.com/en/products/wallet/" },
+			{ title: "BudgetBakers: Bank sync", url: "https://budgetbakers.com/en/products/wallet/features/bank-sync/" },
+			{ title: "BudgetBakers: Cash flow insights", url: "https://budgetbakers.com/en/products/wallet/features/cashflow-insights/" },
+			{ title: "BudgetBakers: AISP open banking", url: "https://budgetbakers.com/en/products/aisp-open-banking/" },
+			{ title: "BudgetBakers: Wallet REST API", url: "https://budgetbakers.com/en/products/wallet/integrations/rest-api/" },
+			{ title: "BudgetBakers: Wallet MCP", url: "https://budgetbakers.com/en/products/wallet/integrations/mcp/" },
+			{ title: "BudgetBakers: About us", url: "https://budgetbakers.com/en/about-us/" },
+			{ title: "BudgetBakers: Security", url: "https://budgetbakers.com/en/security/" },
+			{ title: "BudgetBakers: Account information service terms (Salt Edge)", url: "https://budgetbakers.com/en/legal/budgetbakers-ais-terms/" },
+			{ title: "BudgetBakers: Yodlee terms", url: "https://budgetbakers.com/en/legal/yodlee-terms/" },
+			{ title: "Wallet on the App Store (Portugal)", url: "https://apps.apple.com/pt/app/wallet-daily-budget-profit/id1032467659" },
+			{ title: "Wallet Help Center: Everything about Premium", url: "https://support.budgetbakers.com/hc/en-us/articles/7151349344018-Everything-about-Premium" },
+			{ title: "Wallet Help Center: Wallet Web App", url: "https://support.budgetbakers.com/hc/en-us/articles/7181432342034-Wallet-Web-App" },
+			{ title: "Wallet Help Center: Backup measures and data loss", url: "https://support.budgetbakers.com/hc/en-us/articles/10105401036690-Backup-Measures-and-Data-Loss" },
+			{ title: "Wallet Help Center: Connect, disconnect or reconnect your bank", url: "https://support.budgetbakers.com/hc/en-us/articles/7076796545554-Connect-disconnect-or-reconnect-your-bank" },
+			{ title: "Wallet Help Center: Setup budgets", url: "https://support.budgetbakers.com/hc/en-us/articles/7076953735314-Setup-Budgets" },
+			{ title: "Wallet Help Center: Automatic rules", url: "https://support.budgetbakers.com/hc/en-us/articles/7149319175826-Automatic-Rules" },
+			{ title: "Wallet Help Center: Investments (stocks/ETF)", url: "https://support.budgetbakers.com/hc/en-us/articles/14785418453522-Investments-Stocks-ETF" },
+			{ title: "Wallet Help Center: Multiple currencies and exchange rates", url: "https://support.budgetbakers.com/hc/en-us/articles/7149418777746-Multiple-Currencies-Exchange-Rates" },
+			{ title: "Wallet Help Center: Everything about Group Sharing", url: "https://support.budgetbakers.com/hc/en-us/articles/7149394922002-Everything-about-Group-Sharing" },
+			{ title: "Wallet Help Center: Import your transactions or files", url: "https://support.budgetbakers.com/hc/en-us/articles/7077275632274-Import-your-transactions-or-files" },
+			{ title: "Wallet Help Center: How to export transactions from Wallet", url: "https://support.budgetbakers.com/hc/en-us/articles/7151606064018-How-to-export-transactions-from-Wallet" },
+			{ title: "Wallet Help Center: REST API/MCP", url: "https://support.budgetbakers.com/hc/en-us/articles/10761479741586-Rest-API-MCP" },
+		],
+	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 
 export function getComparison(routeId: ComparisonRouteId): Comparison {
