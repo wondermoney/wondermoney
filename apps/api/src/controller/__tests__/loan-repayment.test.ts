@@ -1,3 +1,4 @@
+import { LockMode } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Loan } from '@entity/Loan';
@@ -20,20 +21,19 @@ const mocked = vi.hoisted(() => ({
 }));
 
 vi.mock('@service/account/account-access', async (importOriginal) => (await import('@app/__tests__/__helpers__/account-access-double')).allAccountsWritable(await importOriginal()));
-vi.mock('@app/app', () => ({
-  DI: {
-    em: {
-      assign: mocked.assign,
-      count: mocked.count,
-      create: mocked.create,
-      find: mocked.find,
-      findOne: mocked.findOne,
-      flush: mocked.flush,
-      getRepository: mocked.getRepository,
-      persist: mocked.persist,
-    },
-  },
-}));
+vi.mock('@app/app', () => {
+  const em = {
+    assign: mocked.assign,
+    count: mocked.count,
+    create: mocked.create,
+    find: mocked.find,
+    findOne: mocked.findOne,
+    flush: mocked.flush,
+    getRepository: mocked.getRepository,
+    persist: mocked.persist,
+  };
+  return { DI: { em: { ...em, transactional: async <T>(run: (tx: typeof em) => Promise<T>) => run(em) } } };
+});
 
 vi.mock('@validators/parser', () => ({
   zParse: vi.fn((_schema, req: unknown) => Promise.resolve(req)),
@@ -151,7 +151,7 @@ describe('loan repayment mutation scoping and allocation validation', () => {
       2,
       Transaction,
       expect.objectContaining({ deletedAt: undefined, settlementAmount: { $lt: 0 }, tenantKey: TENANT.tenantKey, transactionKey: 22 }),
-      { populate: ['transactionMerchantKey'] },
+      expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'] }),
     );
     expect(mocked.findOne).toHaveBeenCalledTimes(2);
   });
