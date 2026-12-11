@@ -4,10 +4,11 @@ import { z } from 'zod';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addShare, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { AccountShareAccess } from '@entity/AccountShare';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRatePeriod } from '@entity/LoanRatePeriod';
@@ -207,6 +208,29 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
 
     for (const body of [linked.body, edited.body]) expect(storedRowFieldsIn(body)).toEqual([]);
     expect(JSON.stringify([linked.body, edited.body])).not.toContain('emailAddress');
+  });
+
+  it('offers shared payments only when the member can link them', async () => {
+    const { em, household, loan } = await seedLoan();
+    const partner = await addPartner(em, household);
+    const account = await addAccount(em, household, { isPrivate: true, owner: partner });
+    const payment = await addTransaction(em, household, { account, amount: -50, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const share = await addShare(em, household, account, household.appuser, 'read');
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const list = (query = '') => as.get(`${base}/repayment-candidates${query}`).expect(200);
+    const link = () => as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`)
+      .send({ feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 });
+
+    await link().expect(403);
+    expect((await list()).body.candidates).toEqual([]);
+    expect((await list(`?accountKey=${account.accountKey}`)).body.candidates).toEqual([]);
+
+    share.access = AccountShareAccess.WRITE;
+    await em.flush();
+    const result = await list();
+    expect(result.body.candidates).toEqual([expect.objectContaining({ transaction: expect.objectContaining({ transactionKey: payment.transactionKey }) })]);
+    await link().expect(201);
   });
 
   it('offers only unsplit, unlinked payments and makes a payment eligible again after unlinking', async () => {

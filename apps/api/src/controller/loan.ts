@@ -14,7 +14,7 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
-import { accountActor, assertTransactionWritable } from '@service/account/account-access';
+import { accountActor, assertTransactionWritable, onlyWritableTransactions } from '@service/account/account-access';
 import { convertAtLatestRate, rateScope } from '@service/currency/exchange-rate';
 import {
   addMonthsClamped,
@@ -450,7 +450,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
   // Match the link endpoint's eligibility checks for existing classifications.
-  const candidates = await DI.em.find(Transaction, excludeExpired({
+  const matching = await DI.em.find(Transaction, excludeExpired({
     deletedAt: undefined,
     [raw((alias) => `not exists (
       select 1 from "loan_repayment_link" as link
@@ -477,6 +477,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
   } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'accountKey.currencyKey'] });
 
+  const candidates = await onlyWritableTransactions(DI.em, matching, accountActor(req));
   const now = new Date();
   const latestPaymentDate = candidates.reduce((latest, { transactionDate }) =>
     transactionDate && transactionDate > latest ? transactionDate : latest, now);
