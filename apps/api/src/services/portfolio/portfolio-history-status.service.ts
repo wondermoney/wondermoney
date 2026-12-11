@@ -1,4 +1,3 @@
-import { addDays, subYears } from 'date-fns';
 import { sql } from 'kysely';
 
 import { DI } from '@app/app';
@@ -27,6 +26,7 @@ interface SnapshotRangeRow { earliest_snapshot_date: Date | null | string; lates
 const EDGE_TOLERANCE_DAYS = 1;
 const MIN_COVERAGE_RATIO = 0.95;
 const PROCESSING_STALE_DAYS = 3;
+const DAY_MS = 86_400_000;
 
 class PortfolioHistoryStatusService {
   async getPortfolioHistoryStatus(appuser: Appuser, portfolioId: number, tenantKey?: number): Promise<PortfolioHistoryStatusResponse> {
@@ -54,7 +54,9 @@ class PortfolioHistoryStatusService {
 
     const assetsTotal = buyRows.length;
     const today = startOfUTCDay(new Date());
-    const tenYearsAgo = startOfUTCDay(subYears(today, 10));
+    const tenYearsAgo = new Date(Date.UTC(today.getUTCFullYear() - 10, today.getUTCMonth(), today.getUTCDate()));
+    // Keep February 29 on the last day of February in a non-leap year.
+    if (tenYearsAgo.getUTCMonth() !== today.getUTCMonth()) tenYearsAgo.setUTCDate(0);
 
     const latestExpectedDate = getPreviousBusinessDayOnOrBefore(today);
     const earliestRequiredDate = buyRows.reduce<Date | null>((min, row) => {
@@ -92,6 +94,7 @@ class PortfolioHistoryStatusService {
         sql<Date | null | string>`MIN(snapshot_date)`.as('earliest_snapshot_date'),
         sql<Date | null | string>`MAX(snapshot_date)`.as('latest_snapshot_date'),
       ])
+      .where('deleted_at', 'is', null)
       .where('portfolio_key', '=', portfolioId)
       .execute()) as SnapshotRangeRow[];
 
@@ -132,32 +135,37 @@ class PortfolioHistoryStatusService {
   }
 }
 
+function addUtcDays(day: Date, days: number): Date {
+  return new Date(day.getTime() + days * DAY_MS);
+}
+
 function countBusinessDaysInclusive(from: Date, to: Date): number {
   let count = 0;
-  for (let cursor = startOfUTCDay(from); cursor <= startOfUTCDay(to); cursor = addDays(cursor, 1)) {
+  for (let cursor = from; cursor <= to; cursor = addUtcDays(cursor, 1)) {
     if (!isWeekendUTC(cursor)) count += 1;
   }
   return count;
 }
 
 function dayDiff(a: Date, b: Date): number {
-  return Math.round((startOfUTCDay(b).getTime() - startOfUTCDay(a).getTime()) / (24 * 60 * 60 * 1000));
+  return Math.round((startOfUTCDay(b).getTime() - startOfUTCDay(a).getTime()) / DAY_MS);
 }
 
 function getNextBusinessDayOnOrAfter(date: Date): Date {
   let cursor = startOfUTCDay(date);
-  while (isWeekendUTC(cursor)) cursor = startOfUTCDay(addDays(cursor, 1));
+  while (isWeekendUTC(cursor)) cursor = addUtcDays(cursor, 1);
   return cursor;
 }
 
 function getPreviousBusinessDayOnOrBefore(date: Date): Date {
   let cursor = startOfUTCDay(date);
-  while (isWeekendUTC(cursor)) cursor = startOfUTCDay(addDays(cursor, -1));
+  while (isWeekendUTC(cursor)) cursor = addUtcDays(cursor, -1);
   return cursor;
 }
 
 function isPriceCoverageSufficient(requiredFrom: Date, latestDate: Date, prices: Date[]): boolean {
-  const sorted = [...prices].sort((a, b) => a.getTime() - b.getTime());
+  // Coverage is measured in business days, including when a provider also supplies weekend prices.
+  const sorted = prices.filter((price) => !isWeekendUTC(price)).sort((a, b) => a.getTime() - b.getTime());
   if (!sorted.length) return false;
 
   const expectedStart = getNextBusinessDayOnOrAfter(requiredFrom);

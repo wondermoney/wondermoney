@@ -9,6 +9,7 @@ import { Account } from '@entity/Account';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
+import { Transaction } from '@entity/Transaction';
 import { getBudgetSpending } from '@service/budget/spending';
 import { addExpenseGroupMember, createExpenseGroup, deleteExpenseGroup, deleteGroupSettlement, getExpenseGroup, getGroupBalances, getGroupExpense, listExpenseGroups, listGroupExpenses, listGroupSettlements, recordGroupSettlement, removeExpenseGroupMember, shareGroupExpense, suggestSettlementTransactions, unshareGroupExpense } from '@service/expense-group/expense-group.service';
 import { getCashflowReport } from '@service/reports/cashflow.service';
@@ -294,6 +295,29 @@ describe('expense groups', () => {
       expect(await totals(household, [restaurants])).toEqual({ budget: { Restaurants: 20 }, byCategory: { Restaurants: 20 }, expenses: 20, income: 500, sqlIn: 500, sqlOut: 20 });
       const [listed] = await listGroupSettlements(db.em(), actorOf(household), group.expenseGroupKey);
       expect(listed).toMatchObject({ amount: 20, isLinked: true, transaction: { transactionKey: payback.transactionKey } });
+    });
+
+    it('reopens the debt when a linked payment expires and clears it when booked', async () => {
+      const { alice, bob, group, household, you } = await sharedDinner();
+      const actor = actorOf(household);
+      const payback = await addTransaction(db.em(), household, { amount: 20, date: JULY_15, status: 'PENDING' });
+      const base = { fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-15', toMemberKey: you.expenseGroupMemberKey };
+      await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...base, amount: 15, transactionKey: payback.transactionKey });
+      await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...base, amount: 5 });
+      const setStatus = (status: 'BOOKED' | 'EXPIRED') =>
+        db.em().nativeUpdate(Transaction, { transactionKey: payback.transactionKey }, { transactionStatusKey: household.statuses[status] });
+      const paid = { [alice.expenseGroupMemberKey]: 0, [bob.expenseGroupMemberKey]: -20, [you.expenseGroupMemberKey]: 20 };
+      expect(await balanceOf(household, group.expenseGroupKey)).toEqual(paid);
+
+      await setStatus('EXPIRED');
+      expect(await balanceOf(household, group.expenseGroupKey)).toEqual({ [alice.expenseGroupMemberKey]: -15, [bob.expenseGroupMemberKey]: -20, [you.expenseGroupMemberKey]: 35 });
+      expect((await getExpenseGroup(db.em(), actor, group.expenseGroupKey)).yourBalances).toEqual([{ amount: 35, currencyCode: 'EUR' }]);
+      const [, expiredSettlement] = await listGroupSettlements(db.em(), actor, group.expenseGroupKey);
+      expect(expiredSettlement).toMatchObject({ amount: 15, isLinked: true, transaction: null });
+
+      await setStatus('BOOKED');
+      expect(await balanceOf(household, group.expenseGroupKey)).toEqual(paid);
+      expect((await listGroupSettlements(db.em(), actor, group.expenseGroupKey))[1]).toMatchObject({ amount: 15, transaction: { transactionKey: payback.transactionKey } });
     });
 
     it('refuses a link the wrong way, in another currency, over the amount, or between two outsiders', async () => {

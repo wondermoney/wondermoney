@@ -623,7 +623,7 @@ async function balancesOf(em: EntityManager, actor: Actor, group: ExpenseGroup):
       shares: lines.map((line) => ({ amount: line.amount, memberKey: line.expenseGroupMemberKey!.expenseGroupMemberKey })),
     }];
   });
-  const balanceSettlements: BalanceSettlement[] = settlements.map((settlement) => ({
+  const balanceSettlements: BalanceSettlement[] = settlements.filter(isActiveSettlement).map((settlement) => ({
     amount: settlement.amount,
     currencyCode: settlement.currencyKey.code,
     fromMemberKey: settlement.fromMemberKey.expenseGroupMemberKey,
@@ -691,6 +691,10 @@ async function assertTransactionAccountWritable(em: EntityManager, transaction: 
   if (transaction.accountKey) await assertAccountsWritable(em, [transaction.accountKey], actor);
 }
 
+function isActiveSettlement(settlement: ExpenseGroupSettlement): boolean {
+  return !isExpiredStatusName(settlement.transactionKey?.transactionStatusKey?.name);
+}
+
 function liveMembers(group: ExpenseGroup): ExpenseGroupMember[] {
   return group.members.getItems().filter((member) => !member.deletedAt).sort((a, b) => a.position - b.position || a.expenseGroupMemberKey - b.expenseGroupMemberKey);
 }
@@ -698,7 +702,7 @@ function liveMembers(group: ExpenseGroup): ExpenseGroupMember[] {
 async function loadSettlements(em: EntityManager, group: ExpenseGroup): Promise<ExpenseGroupSettlement[]> {
   return em.find(ExpenseGroupSettlement, { deletedAt: null, expenseGroupKey: group }, {
     filters: false,
-    populate: ['currencyKey', 'transactionKey.accountKey', 'transactionKey.settlementCurrencyKey', 'transactionKey.transactionMerchantKey'],
+    populate: ['currencyKey', 'transactionKey.accountKey', 'transactionKey.settlementCurrencyKey', 'transactionKey.transactionMerchantKey', 'transactionKey.transactionStatusKey'],
   });
 }
 
@@ -806,7 +810,7 @@ function toMemberDto(member: ExpenseGroupMember, actor: Actor): ExpenseGroupMemb
 
 function toSettlementDto(settlement: ExpenseGroupSettlement, actor: Actor, sharedAccountKeys: ReadonlySet<number>): GroupSettlementDto {
   const linked = settlement.transactionKey;
-  const shown = linked && !linked.deletedAt && isVisibleTo(linked, actor, sharedAccountKeys) ? toTransactionDto(linked) : null;
+  const shown = linked && !linked.deletedAt && isActiveSettlement(settlement) && isVisibleTo(linked, actor, sharedAccountKeys) ? toTransactionDto(linked) : null;
   return {
     amount: toNumber(big(settlement.amount), AMOUNT_SCALE),
     createdAt: settlement.createdAt,
