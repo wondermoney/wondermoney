@@ -149,6 +149,7 @@
         "high": "alta",
         "medium": "media",
         "totalPayment": "Pagamento totale",
+        "splitMismatch": "La somma di capitale, interessi e commissioni deve corrispondere al totale del pagamento.",
         "saveAllocation": "Salva ripartizione",
         "editAllocation": "Modifica ripartizione",
         "removeAssociation": "Rimuovi collegamento",
