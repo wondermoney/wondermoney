@@ -65,6 +65,22 @@ describe('LoanRepaymentWorkflow', () => {
     view.unmount()
   })
 
+  it('lets the API check the principal of a repayment made before a balance correction', async () => {
+    const write = jest.fn().mockResolvedValue('success')
+    const { view } = await renderWorkflow({ loan: { ...loan, outstanding: 0 }, onWrite: write })
+
+    await fireEvent.press(view.getByRole('button', { name: 'Edit allocation' }))
+    await fireEvent.changeText(view.getByLabelText('Principal'), '650')
+    await fireEvent.changeText(view.getByLabelText('Interest'), '295')
+    await fireEvent.press(view.getByRole('button', { name: 'Review allocation' }))
+
+    expect(view.getByRole('header', { name: 'Review allocation change' })).toBeOnTheScreen()
+    expect(write).not.toHaveBeenCalled()
+    await fireEvent.press(view.getByRole('button', { name: 'Confirm change' }))
+    expect(write).toHaveBeenCalledWith({ type: 'edit', loanId: 7, repaymentLinkId: 21, allocation: { principalAmount: 650, interestAmount: 295, feeAmount: 5, totalPaymentAmount: 950 } })
+    view.unmount()
+  })
+
   it('blocks every repayment action behind the unknown gate until both reads refresh', async () => {
     const resolve = jest.fn().mockResolvedValue(true)
     const { view } = await renderWorkflow({ refreshRequired: true, onResolveUnknown: resolve })
