@@ -9,7 +9,9 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Loan } from '@entity/Loan';
+import { Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
+import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { linkReimbursement, unlinkReimbursement } from '@service/transaction/transaction-reimbursement.service';
@@ -60,6 +62,7 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
   const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'], schema: 'migrations' });
   useRequestContextEm(db);
   const http = tenantHttp('/v1/loan', loanRoutes);
+  const accounts = tenantHttp('/v1/account', accountRoutes);
 
   async function seedLoan() {
     const em = db.em();
@@ -187,5 +190,42 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
       principalAmount: 5.835,
       totalPaymentAmount: 10.005,
     });
+  });
+
+  async function seedLinkedPayment(totalPaymentAmount = 50) {
+    const { em, household, loan } = await seedLoan();
+    const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const linked = await as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`)
+      .send({ feeAmount: 0, interestAmount: 5, principalAmount: totalPaymentAmount - 5, totalPaymentAmount }).expect(201);
+    const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
+    return { as, base, household, loanRepaymentLinkKey, payment };
+  }
+
+  it('keeps the transaction amount and other edits intact when a new amount would invalidate a repayment', async () => {
+    const { as, base, household, loanRepaymentLinkKey, payment } = await seedLinkedPayment();
+    const update = (updatedAmount: number, notes?: string) =>
+      accounts.as(household.appuser).patch(`/v1/account/transaction/${payment.transactionKey}`).send({ notes, updatedAmount });
+
+    await update(-49.9899, 'This note should roll back').expect(409);
+    await update(50).expect(409);
+    const stored = await db.em().findOneOrFail(Transaction, { transactionKey: payment.transactionKey });
+    expect(stored.settlementAmount).toBe(-50);
+    expect(stored.notes ?? null).toBeNull();
+
+    await update(-49.99).expect(200);
+    await as.delete(`${base}/repayments/${loanRepaymentLinkKey}`).expect(204);
+    await update(-25).expect(200);
+  });
+
+  it('keeps the amount and allocation consistent when both are edited together', async () => {
+    const { as, base, household, loanRepaymentLinkKey, payment } = await seedLinkedPayment(35);
+    const [transactionEdit, repaymentEdit] = await Promise.all([
+      accounts.as(household.appuser).patch(`/v1/account/transaction/${payment.transactionKey}`).send({ updatedAmount: -40 }),
+      as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send({ principalAmount: 45, totalPaymentAmount: 50 }),
+    ]);
+
+    expect([transactionEdit.status, repaymentEdit.status]).toEqual(transactionEdit.status === 200 ? [200, 400] : [409, 200]);
   });
 });
