@@ -12,6 +12,7 @@ import { Loan } from '@entity/Loan';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import loanRoutes from '@route/loan';
 import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { linkReimbursement, unlinkReimbursement } from '@service/transaction/transaction-reimbursement.service';
 
 /*
  * Linking a payment to a loan, and editing that repayment, answer the repayment as the loan's
@@ -81,6 +82,44 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     await em.flush();
     return { em, household, loan };
   }
+
+  async function seedReimbursablePayment() {
+    const { em, household, loan } = await seedLoan();
+    const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const refund = await addTransaction(em, household, { amount: 20, date: new Date('2026-03-15'), status: 'BOOKED' });
+    const actor = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const linkRepayment = () => as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`)
+      .send({ feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 });
+    const reimburse = () => linkReimbursement(em, actor, refund.transactionKey, { amount: 20, expenseTransactionKey: payment.transactionKey });
+    return { actor, as, base, em, linkRepayment, payment, reimburse };
+  }
+
+  it('refuses to link a reimbursed payment until the reimbursement is removed', async () => {
+    const { actor, as, base, em, linkRepayment, payment, reimburse } = await seedReimbursablePayment();
+    const reimbursement = await reimburse();
+
+    await linkRepayment().expect(409);
+    expect((await as.get(`${base}/repayment-candidates`).expect(200)).body.candidates).toEqual([]);
+
+    await unlinkReimbursement(em, actor, payment.transactionKey, reimbursement.transactionReimbursementKey);
+    expect((await as.get(`${base}/repayment-candidates`).expect(200)).body.candidates).toHaveLength(1);
+    await linkRepayment().expect(201);
+  });
+
+  it('allows only one link when repayment and reimbursement are submitted together', async () => {
+    const { linkRepayment, reimburse } = await seedReimbursablePayment();
+    const [repayment, reimbursed] = await Promise.all([
+      linkRepayment(),
+      reimburse().then(() => true, (error: unknown) => {
+        expect(error).toMatchObject({ status: 400 });
+        return false;
+      }),
+    ]);
+
+    expect(repayment.status).toBe(reimbursed ? 409 : 201);
+  });
 
   it('link and edit answer the list entry and its keys, which released apps parse', async () => {
     const { em, household, loan } = await seedLoan();

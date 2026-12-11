@@ -1,5 +1,5 @@
-import type { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
-import { QueryOrder, raw, UniqueConstraintViolationException } from '@mikro-orm/core';
+import type { EntityManager, FilterQuery, RequiredEntityData } from '@mikro-orm/core';
+import { LoadStrategy, LockMode, QueryOrder, raw, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
@@ -12,6 +12,7 @@ import { LoanRatePeriod } from '@entity/LoanRatePeriod';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
+import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { accountActor, assertTransactionWritable } from '@service/account/account-access';
 import { convertAtLatestRate, rateScope } from '@service/currency/exchange-rate';
 import {
@@ -37,7 +38,7 @@ import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAsset
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
 import { isSplit } from '@service/transaction/transaction-split.service';
-import { excludeExpired } from '@service/transaction/transaction-status';
+import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, UnprocessableEntityError } from '@utils/errors';
 import { big, roundDisplay } from '@utils/money';
@@ -380,35 +381,39 @@ export async function linkLoanRepayment(req: Request, res: Response) {
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
   assertLoanActive(loan);
-  const transaction = await loadOwnedOutflowTransaction(transactionKey, tenant);
-  if (!transaction) return res.sendStatus(404);
-  await assertTransactionWritable(DI.em, transaction.transactionKey, accountActor(req));
-  const duplicate = await DI.em.findOne(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction });
-  if (duplicate) throw new ConflictError('Repayment already linked');
-  // A split already shares the payment out over categories; counting its interest on top would
-  // count the payment twice. Remove the split first.
-  if (await isSplit(DI.em, transaction)) throw new ConflictError('A split transaction cannot be linked as a loan repayment', ERROR_CODE.TRANSACTION_IS_SPLIT);
-  const paymentDate = transaction.transactionDate ?? new Date();
-  // The principal is checked against the balance on the payment's own date, not today's: a
-  // later lender correction must not block recording a repayment made before it.
-  assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, paymentDate));
-  assertAllocationWithinTransactionAmount(body.totalPaymentAmount, transaction);
-  const allocation = validateRepaymentAllocation(body);
-  if (!allocation.valid) throw new BadRequestError(allocation.reason);
-  const repayment = DI.em.create(LoanRepaymentLink, {
-    allocationSource: LoanAllocationSource.MANUAL,
-    feeAmount: body.feeAmount,
-    interestAmount: body.interestAmount,
-    linkedByAppuserKey: appuser,
-    loanKey: loan,
-    paymentDate,
-    principalAmount: body.principalAmount,
-    tenantKey: tenant,
-    totalPaymentAmount: body.totalPaymentAmount,
-    transactionKey: transaction,
-  } as RequiredEntityData<LoanRepaymentLink>);
-  await DI.em.persist(repayment).flush();
-  return res.status(201).json({ repayment: serializeWrittenRepayment(repayment, transaction, loan) });
+  const saved = await DI.em.transactional(async (em) => {
+    // Reimbursements and splits also lock this transaction before classifying it.
+    const transaction = await lockOwnedOutflowTransaction(em, transactionKey, tenant);
+    if (!transaction) return null;
+    await assertTransactionWritable(em, transaction.transactionKey, accountActor(req));
+    const duplicate = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction });
+    if (duplicate) throw new ConflictError('Repayment already linked');
+    if (await isSplit(em, transaction)) throw new ConflictError('A split transaction cannot be linked as a loan repayment', ERROR_CODE.TRANSACTION_IS_SPLIT);
+    if (await em.count(TransactionReimbursement, { deletedAt: null, expenseTransactionKey: transaction, tenantKey: tenant }) > 0) {
+      throw new ConflictError('Remove the reimbursement before linking the transaction as a loan repayment');
+    }
+
+    const paymentDate = transaction.transactionDate ?? new Date();
+    assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, paymentDate, undefined, em));
+    assertAllocationWithinTransactionAmount(body.totalPaymentAmount, transaction);
+    const allocation = validateRepaymentAllocation(body);
+    if (!allocation.valid) throw new BadRequestError(allocation.reason);
+    const repayment = em.create(LoanRepaymentLink, {
+      allocationSource: LoanAllocationSource.MANUAL,
+      feeAmount: body.feeAmount,
+      interestAmount: body.interestAmount,
+      linkedByAppuserKey: appuser,
+      loanKey: loan,
+      paymentDate,
+      principalAmount: body.principalAmount,
+      tenantKey: tenant,
+      totalPaymentAmount: body.totalPaymentAmount,
+      transactionKey: transaction,
+    } as RequiredEntityData<LoanRepaymentLink>);
+    await em.persist(repayment).flush();
+    return serializeWrittenRepayment(repayment, transaction, loan);
+  });
+  return saved ? res.status(201).json({ repayment: saved }) : res.sendStatus(404);
 }
 
 export async function listLoanAdjustments(req: Request, res: Response) {
@@ -434,7 +439,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
-  // Match the link endpoint: a payment with an active repayment or split cannot be linked.
+  // Match the link endpoint's eligibility checks for existing classifications.
   const candidates = await DI.em.find(Transaction, excludeExpired({
     deletedAt: undefined,
     [raw((alias) => `not exists (
@@ -442,6 +447,12 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       where link."transaction_key" = "${alias}"."transaction_key"
         and link."tenant_key" = "${alias}"."tenant_key"
         and link."deleted_at" is null
+    )`)]: true,
+    [raw((alias) => `not exists (
+      select 1 from "transaction_reimbursement" as reimbursement
+      where reimbursement."expense_transaction_key" = "${alias}"."transaction_key"
+        and reimbursement."tenant_key" = "${alias}"."tenant_key"
+        and reimbursement."deleted_at" is null
     )`)]: true,
     [raw((alias) => `not exists (
       select 1 from "transaction_split" as split
@@ -704,20 +715,20 @@ function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outsta
  * it are left out, so a future-dated correction does not change today's debt. `except` leaves out
  * the repayment being edited.
  */
-async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: LoanRepaymentLink): Promise<number> {
-  const balanceHistory = await loadLoanBalanceHistory(loan, asOfDate, except);
+async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: LoanRepaymentLink, em: EntityManager = DI.em): Promise<number> {
+  const balanceHistory = await loadLoanBalanceHistory(loan, asOfDate, except, em);
   return calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate });
 }
 
-async function loadLoanBalanceHistory(loan: Loan, throughDate: Date, except?: LoanRepaymentLink) {
+async function loadLoanBalanceHistory(loan: Loan, throughDate: Date, except?: LoanRepaymentLink, em: EntityManager = DI.em) {
   const [repaymentLinks, adjustments] = await Promise.all([
-    DI.em.find(LoanRepaymentLink, {
+    em.find(LoanRepaymentLink, {
       deletedAt: undefined,
       loanKey: loan,
       paymentDate: { $lte: throughDate },
       ...(except ? { loanRepaymentLinkKey: { $ne: except.loanRepaymentLinkKey } } : {}),
     }),
-    DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey: loan }),
+    em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey: loan }),
   ]);
 
   return {
@@ -784,13 +795,19 @@ async function loadOwnedLoan(loanId: number, appuser: Appuser, tenant: Tenant) {
   return DI.em.findOne(Loan, { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant }, { populate: ['currencyKey'] });
 }
 
-async function loadOwnedOutflowTransaction(transactionKey: number, tenant: Tenant) {
-  // An EXPIRED payment never happened, so it cannot be linked as a repayment.
-  return DI.em.findOne(Transaction, excludeExpired({ deletedAt: undefined, settlementAmount: { $lt: 0 }, tenantKey: tenant, transactionKey }), { populate: ['transactionMerchantKey'] });
-}
-
 function loanViewer(appuser: Appuser, tenant: Tenant): LoanViewer {
   return { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey };
+}
+
+async function lockOwnedOutflowTransaction(em: EntityManager, transactionKey: number, tenant: Tenant) {
+  return em.findOne(Transaction, {
+    // Filter status without a join, so the write lock applies to the transaction row.
+    deletedAt: undefined,
+    [raw(notExpiredTransactionSql)]: true,
+    settlementAmount: { $lt: 0 },
+    tenantKey: tenant,
+    transactionKey,
+  }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'], strategy: LoadStrategy.SELECT_IN });
 }
 
 /** A repayment as the loan's repayment list shows it; linking and editing one answer the same. */
