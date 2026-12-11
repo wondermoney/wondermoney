@@ -137,7 +137,7 @@ describe('loan repayment mutation scoping and allocation validation', () => {
     expect(mocked.findOne).toHaveBeenCalledWith(
       Loan,
       { deletedAt: undefined, loanKey: 10, ownerAppuserKey: APPUSER, tenantKey: TENANT.tenantKey },
-      { populate: ['currencyKey'] },
+      expect.objectContaining({ lockMode: LockMode.PESSIMISTIC_WRITE }),
     );
     expect(mocked.findOne).toHaveBeenCalledTimes(1);
   });
