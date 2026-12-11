@@ -22,6 +22,7 @@ const LP_PAGES = [
 	"adOpenBanking",
 	"alternativaExcel",
 	"appFinancasPortugal",
+	"bestBudgetingApps",
 	"budgetApp",
 	"budgeting",
 	"categorization",

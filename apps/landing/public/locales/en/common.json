@@ -11265,6 +11265,7 @@
       "howFreeTitle": "How is it free?",
       "howFree": "The maintainer pays for the servers. There are no ads and no paid tier, and WonderMoney doesn't sell your data. If that ever changes, running it on your own server stays free.",
       "moreTitle": "More comparisons",
+      "roundup": "Every app we've compared, grouped by what each does best:",
       "trademark": "{{name}} is a trademark of its owner. WonderMoney is not affiliated with or endorsed by {{name}}.",
       "ctaHeadline": "Try WonderMoney with your own accounts",
       "ctaBody": "It's free and open source. Use it at wonder.money or run it on your own server."
@@ -11448,6 +11449,77 @@
       "chooseUs2": "You want each person in your household to have their own login and to keep some accounts private: Finary's family mode puts everyone in one shared account",
       "chooseUs3": "You want a free app whose code you can read, and the option to run it on your own server",
       "verdict": "Finary is well ahead on investments: it syncs brokers and insurers, estimates the value of your property, and reports on performance, dividends, fees and diversification, where WonderMoney's portfolios are filled in by hand or from a CSV file. It also connects more banks with nothing to set up, in Europe and in North America, and comes from a company that has run it since 2021. WonderMoney is ahead on cost and openness: budgets, rules, households with separate logins and every other feature are free, and you can run it on your own server. If you mostly want to follow and grow your wealth, and the subscription is worth it to you, Finary is the better fit; if you mostly want to plan your spending without paying, choose WonderMoney."
+    },
+    "bestBudgetingApps": {
+      "metaTitle": "The best budgeting apps for Europe — WonderMoney",
+      "metaDescription": "Budgeting apps you can use in Europe, grouped by what each does best: method, investments, currencies or self-hosting. Written by WonderMoney, one of them.",
+      "heroTitle": "The best budgeting apps for Europe",
+      "heroSubtitle": "The apps we've compared that someone living in Europe can use, grouped by what each does best rather than ranked. Find the group that matches what you need, then read the full comparison.",
+      "disclosure": "WonderMoney wrote this page, and WonderMoney is one of the apps on it. Every fact about the other apps comes from our comparison pages, each checked on that app's own site, docs, app store listing or repository.",
+      "criteriaTitle": "What we looked at",
+      "criteria": {
+        "available": "Available to someone living in Europe",
+        "europeanBanks": "Sync with European banks",
+        "price": "Price, as each app publishes it",
+        "openSource": "Open source, and running it on your own server",
+        "apps": "Web, phone and desktop apps",
+        "budgeting": "How it budgets",
+        "investments": "Investments and net worth"
+      },
+      "criteriaNote": "Apps are grouped by what each does best and listed alphabetically within a group, not ranked.",
+      "groupsTitle": "Which one fits you",
+      "groups": {
+        "budgetingMethod": "Best for following a budgeting method",
+        "investments": "Best for investments and net worth",
+        "multiCurrency": "Best for several currencies",
+        "openSource": "Best for open source and self-hosting"
+      },
+      "bestForLabel": "Best for",
+      "skipIfLabel": "Pick something else if",
+      "apps": {
+        "wonderMoney": {
+          "bestFor": "Budgets, investments and several currencies in one free, open-source app, at wonder.money with nothing to run or on your own server, with web, iOS and Android apps and European bank sync.",
+          "skipIf": "You want a strict zero-based method, an app that works offline, or bank sync with nothing to register: WonderMoney's European bank sync needs a free Enable Banking key you register once."
+        },
+        "compareActualBudget": {
+          "bestFor": "An envelope budget that works offline, on one computer or in one browser with no server at all, with custom reports and dashboards. Free under the MIT licence.",
+          "skipIf": "You want official iOS and Android apps, which are still in testing, or several currencies in one budget, or bank sync without running a server."
+        },
+        "compareFireflyIii": {
+          "bestFor": "Double-entry bookkeeping on your own server, with a deep rules engine, a REST API and webhooks. Free under the AGPL, and developed since 2012.",
+          "skipIf": "You'd rather not run a server and a separate importer, or you want official phone apps: Firefly III's mobile apps are third-party projects."
+        },
+        "compareWalletBudgetbakers": {
+          "bestFor": "Accounts in other currencies converted at rates you can set yourself, bank sync with nothing to register once you pay for Premium, and logging spending on your phone without a connection.",
+          "skipIf": "You want bank sync, shared accounts and exports without a subscription, or your budgets in the web app as well as on your phone."
+        },
+        "compareYnab": {
+          "bestFor": "Strict zero-based budgeting: you assign the money you already have until Ready to Assign reaches zero. Bank import is built in, for at least one bank in each of 18 European countries.",
+          "skipIf": "You'd rather not pay for a subscription, or you want investments and several currencies in the same app: YNAB keeps one currency per plan."
+        },
+        "compareFinary": {
+          "bestFor": "Following your whole wealth: synced brokers, life insurance and property, with performance, dividends, fees and diversification. Banks connect with nothing to register.",
+          "skipIf": "You mostly want a monthly budget, which comes with Finary's paid Plus and Pro plans, or an open-source app, or a separate login for each person in your household."
+        },
+        "compareSure": {
+          "bestFor": "Investment accounts synced from brokers such as Trading 212, Trade Republic and Questrade, with a detailed rules engine, on your own server. Free under the AGPL, from a large community.",
+          "skipIf": "You'd rather not run a server: Sure has no official hosted version. Or you want iOS and Android apps from the app stores: its mobile app is in early testing."
+        },
+        "compareLunchMoney": {
+          "bestFor": "Money in many currencies: more than 160, each transaction converted at the rate for its date. Bank sync is built in for some or most banks in 17 European countries, and you can budget by periods other than the month.",
+          "skipIf": "You'd rather not pay a subscription, want an open-source app you can run yourself, or want each person in your household to share only the accounts they choose: in Lunch Money everyone sees every account."
+        }
+      },
+      "leftOut": {
+        "compareMonarch": "Monarch Money isn't on this list: it's available in the United States and Canada only."
+      },
+      "tableTitle": "Side by side",
+      "tableSubtitle": "Each app as its own pages describe it; the oldest check was on {{date}}. Where an app's pages don't settle a row, the cell says so.",
+      "notStated": "Its own pages don't say",
+      "sourcesNote": "Every fact about the other apps on this page comes from their comparison pages with WonderMoney, read on each app's own pages, listed here. The oldest check was on {{date}}. Features and prices change, so check them there before you decide.",
+      "checkedOn": "checked on {{date}}",
+      "correctionNote": "Corrections from the teams behind these apps are welcome too.",
+      "trademark": "{{names}} are trademarks of their owners. WonderMoney is not affiliated with or endorsed by any of the other apps on this page."
     },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: which to choose — WonderMoney",

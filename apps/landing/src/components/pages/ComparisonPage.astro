@@ -201,6 +201,12 @@ const structuredData = [
         </div>
         <div>
           <h2 class="text-lg font-semibold text-foreground">{t("lp.comparison.moreTitle")}</h2>
+          <p class="mt-4 text-sm leading-6 text-muted-foreground">
+            {t("lp.comparison.roundup")}{" "}
+            <a href={toLocalizedPath("pageBestBudgetingApps", locale)} class="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+              {t("lp.bestBudgetingApps.heroTitle")}
+            </a>
+          </p>
           <ul class="mt-4 space-y-2 text-sm">
             {moreComparisons.map((item) => (
               <li>

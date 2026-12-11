@@ -11267,6 +11267,7 @@ self.__WM_TRANSLATIONS__.it = {
       "howFreeTitle": "Come fa a essere gratis?",
       "howFree": "Il maintainer paga i server. Non ci sono pubblicità né piani a pagamento, e i tuoi dati non vengono venduti. Se un giorno cambiasse, usarlo sul tuo server resterebbe gratis.",
       "moreTitle": "Altri confronti",
+      "roundup": "Tutte le app che abbiamo confrontato, raggruppate in base a ciò che ognuna fa meglio:",
       "trademark": "{{name}} è un marchio del rispettivo titolare. WonderMoney non è affiliato a {{name}} né da esso approvato.",
       "ctaHeadline": "Prova WonderMoney con i tuoi conti",
       "ctaBody": "È gratis e open source. Usalo su wonder.money o installalo sul tuo server."
@@ -11450,6 +11451,77 @@ self.__WM_TRANSLATIONS__.it = {
       "chooseUs2": "Vuoi che ogni persona della tua famiglia abbia il proprio accesso e possa tenere dei conti privati: la modalità famiglia di Finary mette tutti in un solo account condiviso",
       "chooseUs3": "Vuoi un'app gratis di cui puoi leggere il codice, con la possibilità di installarla sul tuo server",
       "verdict": "Finary è nettamente avanti sugli investimenti: sincronizza broker e assicurazioni, stima il valore dei tuoi immobili e mostra rendimento, dividendi, commissioni e diversificazione, mentre i portafogli di WonderMoney si compilano a mano o da un file CSV. Collega anche più banche senza nulla da configurare, in Europa e in Nord America, e viene da un'azienda che lo sviluppa dal 2021. WonderMoney è avanti su costi e apertura: budget, regole, famiglie con accessi separati e tutte le altre funzioni sono gratis, e puoi installarlo sul tuo server. Se vuoi soprattutto seguire e far crescere il tuo patrimonio, e l'abbonamento per te vale la spesa, Finary è la scelta migliore; se vuoi soprattutto pianificare le spese senza pagare, scegli WonderMoney."
+    },
+    "bestBudgetingApps": {
+      "metaTitle": "Le migliori app di budget in Europa — WonderMoney",
+      "metaDescription": "App di budget che puoi usare in Europa, raggruppate in base a ciò che ognuna fa meglio: metodo, investimenti, valute o server tuo. Scritto da WonderMoney.",
+      "heroTitle": "Le migliori app di budget in Europa",
+      "heroSubtitle": "Le app che abbiamo confrontato e che chi vive in Europa può usare, raggruppate in base a ciò che ognuna fa meglio, senza classifica. Trova il gruppo che corrisponde a ciò che ti serve, poi leggi il confronto completo.",
+      "disclosure": "Questa pagina è scritta da WonderMoney, che è una delle app presenti. Ogni dato sulle altre app viene dalle nostre pagine di confronto, ognuna verificata sul sito, nella documentazione, nella scheda dell'app store o nel repository dell'app stessa.",
+      "criteriaTitle": "Cosa abbiamo guardato",
+      "criteria": {
+        "available": "Disponibile per chi vive in Europa",
+        "europeanBanks": "Collegamento con banche europee",
+        "price": "Prezzo, come lo pubblica ogni app",
+        "openSource": "Open source e installazione sul tuo server",
+        "apps": "App web, per smartphone e per computer",
+        "budgeting": "Come gestisce il budget",
+        "investments": "Investimenti e patrimonio netto"
+      },
+      "criteriaNote": "Le app sono raggruppate in base a ciò che ognuna fa meglio e, in ogni gruppo, in ordine alfabetico, senza classifica.",
+      "groupsTitle": "Quale fa per te",
+      "groups": {
+        "budgetingMethod": "La migliore per seguire un metodo di budget",
+        "investments": "Le migliori per investimenti e patrimonio netto",
+        "multiCurrency": "Le migliori per più valute",
+        "openSource": "Le migliori per open source e self-hosting"
+      },
+      "bestForLabel": "Ideale per",
+      "skipIfLabel": "Scegline un'altra se",
+      "apps": {
+        "wonderMoney": {
+          "bestFor": "Budget, investimenti e più valute in un'unica app gratuita e open source, su wonder.money senza nulla da gestire o sul tuo server, con app web, iOS e Android e collegamento con banche europee.",
+          "skipIf": "Vuoi un metodo a base zero rigoroso, un'app che funzioni offline o un collegamento bancario senza nulla da registrare: in WonderMoney il collegamento con banche europee richiede una chiave Enable Banking gratuita che registri una volta."
+        },
+        "compareActualBudget": {
+          "bestFor": "Un budget a buste che funziona offline, su un computer o in un browser senza alcun server, con report e dashboard personalizzati. Gratuito, con licenza MIT.",
+          "skipIf": "Vuoi app ufficiali per iOS e Android, ancora in fase di test, più valute in un unico budget o il collegamento bancario senza gestire un server."
+        },
+        "compareFireflyIii": {
+          "bestFor": "Contabilità in partita doppia sul tuo server, con un motore di regole completo, un'API REST e webhook. Gratuito, con licenza AGPL, e sviluppato dal 2012.",
+          "skipIf": "Preferisci non gestire un server e un importatore separato, o vuoi app ufficiali per smartphone: le app mobili di Firefly III sono progetti di terzi."
+        },
+        "compareWalletBudgetbakers": {
+          "bestFor": "Conti in altre valute convertiti a tassi che puoi impostare tu, collegamento bancario senza nulla da registrare una volta pagato Premium, e spese registrate sullo smartphone senza connessione.",
+          "skipIf": "Vuoi collegamento bancario, conti condivisi ed export senza abbonamento, o i tuoi budget anche nell'app web e non solo sullo smartphone."
+        },
+        "compareYnab": {
+          "bestFor": "Budget a base zero rigoroso: assegni il denaro che hai già finché Ready to Assign arriva a zero. L'importazione bancaria è integrata, per almeno una banca in ciascuno di 18 paesi europei.",
+          "skipIf": "Preferisci non pagare un abbonamento, o vuoi investimenti e più valute nella stessa app: YNAB usa una valuta per piano."
+        },
+        "compareFinary": {
+          "bestFor": "Seguire tutto il tuo patrimonio: broker, assicurazioni vita e immobili sincronizzati, con rendimento, dividendi, commissioni e diversificazione. Le banche si collegano senza nulla da registrare.",
+          "skipIf": "Vuoi soprattutto un budget mensile, che in Finary fa parte dei piani a pagamento Plus e Pro, un'app open source o un accesso separato per ogni persona della tua famiglia."
+        },
+        "compareSure": {
+          "bestFor": "Conti di investimento sincronizzati da broker come Trading 212, Trade Republic e Questrade, con un motore di regole dettagliato, sul tuo server. Gratuito, con licenza AGPL, e sviluppato da una grande comunità.",
+          "skipIf": "Preferisci non gestire un server: Sure non ha una versione ospitata ufficiale. O vuoi app per iOS e Android dagli store: la sua app mobile è ancora nei primi test."
+        },
+        "compareLunchMoney": {
+          "bestFor": "Soldi in molte valute: più di 160, ogni transazione convertita al tasso della sua data. Il collegamento bancario è integrato per alcune o la maggior parte delle banche di 17 paesi europei, e puoi fare il budget per periodi diversi dal mese.",
+          "skipIf": "Preferisci non pagare un abbonamento, vuoi un'app open source da gestire tu, o vuoi che ogni persona della famiglia condivida solo i conti che sceglie: in Lunch Money tutti vedono tutti i conti."
+        }
+      },
+      "leftOut": {
+        "compareMonarch": "Monarch Money non è in questa lista: è disponibile solo negli Stati Uniti e in Canada."
+      },
+      "tableTitle": "Fianco a fianco",
+      "tableSubtitle": "Ogni app come la descrivono le sue pagine; la verifica più vecchia è del {{date}}. Dove le pagine di un'app non chiariscono una riga, la cella lo dice.",
+      "notStated": "Le sue pagine non lo dicono",
+      "sourcesNote": "Ogni dato sulle altre app in questa pagina viene dai loro confronti con WonderMoney, letto sulle pagine di ciascuna app, elencate qui. La verifica più vecchia è del {{date}}. Funzioni e prezzi cambiano, quindi verificali lì prima di decidere.",
+      "checkedOn": "verificato il {{date}}",
+      "correctionNote": "Anche le correzioni dei team di queste app sono benvenute.",
+      "trademark": "{{names}} sono marchi dei rispettivi titolari. WonderMoney non è affiliato a nessuna delle altre app di questa pagina né da esse approvato."
     },
     "compareSure": {
       "metaTitle": "Sure vs WonderMoney: quale scegliere — WonderMoney",
