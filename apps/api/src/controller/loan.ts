@@ -145,48 +145,56 @@ export async function createLoan(req: Request, res: Response) {
 export async function createLoanAdjustment(req: Request, res: Response) {
   const { body, params: { loanId } } = await zParse(createLoanAdjustmentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  const adjustment = DI.em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
-  await DI.em.persist(adjustment).flush();
-  return res.status(201).json({ adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date()) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    const adjustment = em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
+    await em.persist(adjustment).flush();
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), undefined, em) };
+  });
+  return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
 
 export async function createLoanRatePeriod(req: Request, res: Response) {
   const { body, params: { loanId } } = await zParse(createLoanRatePeriodSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  await assertUniqueRateDate(loan, body.effectiveDate);
-  const ratePeriod = DI.em.create(LoanRatePeriod, { ...body, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanRatePeriod>);
-  try {
-    await DI.em.persist(ratePeriod).flush();
-  } catch (error) {
-    if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
-    throw error;
-  }
-  return res.status(201).json({ annualInterestRateBps: await currentLoanRate(loan, new Date()), ratePeriod: serializeRatePeriod(ratePeriod) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    await assertUniqueRateDate(loan, body.effectiveDate, undefined, em);
+    const ratePeriod = em.create(LoanRatePeriod, { ...body, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanRatePeriod>);
+    try {
+      await em.persist(ratePeriod).flush();
+    } catch (error) {
+      if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
+      throw error;
+    }
+    return { annualInterestRateBps: await currentLoanRate(loan, new Date(), em), ratePeriod: serializeRatePeriod(ratePeriod) };
+  });
+  return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
 
 export async function deleteLoan(req: Request, res: Response) {
   const { params: { loanId } } = await zParse(loanIdParamSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await DI.em.findOne(Loan, { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant });
-  if (!loan) return res.sendStatus(404);
-  const now = new Date();
-  const [repayments, adjustments, ratePeriods] = await Promise.all([
-    DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
-    DI.em.find(LoanAdjustment, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
-    DI.em.find(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
-  ]);
-  loan.deletedAt = now;
-  for (const repayment of repayments) repayment.deletedAt = now;
-  for (const adjustment of adjustments) adjustment.deletedAt = now;
-  for (const ratePeriod of ratePeriods) ratePeriod.deletedAt = now;
-  await DI.em.persist([loan, ...repayments, ...adjustments, ...ratePeriods]).flush();
-  return res.sendStatus(204);
+  const deleted = await DI.em.transactional(async (em) => {
+    // Collect the children while holding the same loan lock as their creation routes.
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return false;
+    const [repayments, adjustments, ratePeriods] = await Promise.all([
+      em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+      em.find(LoanAdjustment, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+      em.find(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+    ]);
+    const records = [loan, ...repayments, ...adjustments, ...ratePeriods];
+    const now = new Date();
+    for (const record of records) record.deletedAt = now;
+    await em.persist(records).flush();
+    return true;
+  });
+  return res.sendStatus(deleted ? 204 : 404);
 }
 
 export async function deleteLoanAdjustment(req: Request, res: Response) {
@@ -667,8 +675,8 @@ function assertLoanActive(loan: Pick<Loan, 'status'>) {
   }
 }
 
-async function assertUniqueRateDate(loan: Loan, effectiveDate: Date, except?: LoanRatePeriod) {
-  const existing = await DI.em.findOne(LoanRatePeriod, { deletedAt: undefined, effectiveDate, loanKey: loan, tenantKey: loan.tenantKey });
+async function assertUniqueRateDate(loan: Loan, effectiveDate: Date, except?: LoanRatePeriod, em: EntityManager = DI.em) {
+  const existing = await em.findOne(LoanRatePeriod, { deletedAt: undefined, effectiveDate, loanKey: loan, tenantKey: loan.tenantKey });
   if (existing && existing.loanRatePeriodKey !== except?.loanRatePeriodKey) throw new ConflictError('A rate period already exists for this effective date');
 }
 
@@ -809,7 +817,7 @@ async function loadOwnedLoan(
   return em.findOne(
     Loan,
     { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant },
-    // Repayment writes need only the loan row; locking its currency couples unrelated accounts.
+    // Lock just the loan row so writes to unrelated accounts can proceed.
     lockMode ? { lockMode } : { populate: ['currencyKey'] },
   );
 }
@@ -876,8 +884,8 @@ function summarizeTransaction(transaction: Transaction) {
  * loan's stored rate. An unknown stored rate stays unknown (null) until a period takes effect;
  * nothing is assumed to be 0%.
  */
-async function currentLoanRate(loan: Loan, date: Date): Promise<null | number> {
-  const periods = await DI.em.find(LoanRatePeriod, { deletedAt: undefined, effectiveDate: { $lte: date }, loanKey: loan, tenantKey: loan.tenantKey }, { orderBy: { effectiveDate: QueryOrder.DESC } });
+async function currentLoanRate(loan: Loan, date: Date, em: EntityManager = DI.em): Promise<null | number> {
+  const periods = await em.find(LoanRatePeriod, { deletedAt: undefined, effectiveDate: { $lte: date }, loanKey: loan, tenantKey: loan.tenantKey }, { orderBy: { effectiveDate: QueryOrder.DESC } });
   if (loan.annualInterestRateBps == null) return periods[0]?.annualInterestRateBps ?? null;
   return resolveLoanRate(periods, date, loan.annualInterestRateBps);
 }

@@ -9,11 +9,14 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Loan } from '@entity/Loan';
+import { LoanAdjustment } from '@entity/LoanAdjustment';
+import { LoanRatePeriod } from '@entity/LoanRatePeriod';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
-import { LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { LoanAdjustmentType, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { linkReimbursement, unlinkReimbursement } from '@service/transaction/transaction-reimbursement.service';
 
 /*
@@ -122,6 +125,62 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     ]);
 
     expect(repayment.status).toBe(reimbursed ? 409 : 201);
+  });
+
+  it.runIf(process.env['TEST_POSTGRES_URL']).each(['repayment', 'adjustment', 'rate period'] as const)('removes the %s written while the loan is being deleted', async (kind) => {
+    const { em, household, loan } = await seedLoan();
+    const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const writes = {
+      adjustment: {
+        body: { amount: 25, effectiveDate: '2026-03-10', type: LoanAdjustmentType.PRINCIPAL_INCREASE },
+        path: `${base}/adjustments`,
+        table: 'loan_adjustment',
+      },
+      'rate period': {
+        body: { annualInterestRateBps: 475, effectiveDate: '2026-03-10' },
+        path: `${base}/rate-periods`,
+        table: 'loan_rate_period',
+      },
+      repayment: {
+        body: { feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 },
+        path: `${base}/repayments/link?transactionKey=${payment.transactionKey}`,
+        table: 'loan_repayment_link',
+      },
+    } as const;
+    const { body, path, table } = writes[kind];
+    const gate = db.em();
+    const blockedRequests = async () => {
+      const [row] = await db.em().getConnection().execute<{ waiting: number }[]>(
+        "select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+      );
+      return row?.waiting;
+    };
+
+    await gate.begin();
+    let writing: Promise<number> | undefined;
+    let deleting: Promise<number> | undefined;
+    try {
+      // Keep the insert pending while the request to delete its loan arrives.
+      await gate.getConnection().execute(`lock table ${table} in share mode`, [], 'run', gate.getTransactionContext());
+      writing = as.post(path).send(body).then(({ status }) => status);
+      await vi.waitFor(async () => { expect(await blockedRequests()).toBe(1); }, { timeout: 5000 });
+      let removalFinished = false;
+      deleting = as.delete(base).then(({ status }) => { removalFinished = true; return status; });
+      await vi.waitFor(async () => { expect(removalFinished || await blockedRequests() === 2).toBe(true); }, { timeout: 5000 });
+    } finally {
+      await gate.rollback();
+      await Promise.all([writing, deleting]);
+    }
+
+    expect(await Promise.all([writing, deleting])).toEqual([201, 204]);
+    const reader = db.em();
+    const active = { deletedAt: undefined, loanKey: loan };
+    expect(await reader.count(LoanAdjustment, active)).toBe(0);
+    expect(await reader.count(LoanRatePeriod, active)).toBe(0);
+    expect(await reader.count(LoanRepaymentLink, active)).toBe(0);
+    await as.post(path).send(body).expect(404);
   });
 
   it('link and edit answer the list entry and its keys, which released apps parse', async () => {
