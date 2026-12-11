@@ -389,7 +389,7 @@ export const COMPARISONS = {
 			{ title: "Sure docs: Model Context Protocol", url: "https://docs.sure.am/development/mcp" },
 		],
 		// AGPL, on your own server or a third-party host, with Enable Banking for European banks:
-		// openSource, hosting and europeanBanks cells. Listed for investments: synced brokers.
+		// openSource, hosting and europeanBanks cells. Listed for investments: synced brokers and exchanges.
 		availableInEurope: true,
 		selfHostable: true,
 		roundupGroup: "investments",
