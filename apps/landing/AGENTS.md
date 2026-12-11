@@ -77,7 +77,10 @@ at build time, so a page's server render and its hydration see the same dictiona
 - Preserve canonical URLs, hreflang alternates, structured data, and localized slugs together.
 - Public claims and the offer are guarded: `src/lib/claimsAlignment.test.ts` and
   `scripts/check-offer-alignment.mjs` (both run by `pnpm test`) fail on unsupported product
-  claims or a stale offer in any locale.
+  claims or a stale offer in any locale. A competitor's cells on a comparison page
+  (`lp.compare<Name>.rows.*`, `chooseThem*` and `verdict`, `scripts/competitor-cells.mjs`)
+  may state its crypto support, where it stores data and its own offer; WonderMoney's column
+  (`lp.comparison.rows.*`) and every other key keep every rule.
 - Follow nearby formatting: the site has no formatter (no Prettier config or format script, as in
   `apps/docs` and `apps/mobile`), and existing Astro/TS style is mixed. Do not reformat files you
   are not otherwise changing.

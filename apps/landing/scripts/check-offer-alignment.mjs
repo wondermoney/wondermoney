@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { isCompetitorCell, withoutCompetitorCells } from "./competitor-cells.mjs";
 
 const locales = ["en", "pt", "es", "fr", "de", "it"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const readJson = (path) => JSON.parse(read(path));
+// A competitor's cells on a comparison page state its own offer (Lunch Money's 30-day trial), not
+// WonderMoney's (see competitor-cells.mjs): they're emptied before the checks read a catalogue.
+const isCatalogue = (path) => /^(?:src|public)\/locales\/\w+\/common\.json$/.test(path);
+const readOwnCopy = (path) => isCatalogue(path) ? JSON.stringify(withoutCompetitorCells(readJson(path)), null, 2) : read(path);
 const oneFreeMonthPatterns = [
   /(?:1|one|(?:the\s+)?first)\s+month[^\n]{0,60}(?:free|at no cost)|free(?:\s+for)?[^\n]{0,30}(?:1|one|the first)\s+month/i,
   /(?:1|um|(?:o\s+)?primeiro)\s+mês[^\n]{0,60}(?:grátis|gratuito)|(?:grátis|gratuito)[^\n]{0,30}(?:1|um|o primeiro)\s+mês/i,
@@ -87,7 +92,7 @@ for (const locale of locales) {
 }
 
 for (const file of files) {
-  const content = read(file);
+  const content = readOwnCopy(file);
   for (const pattern of [...oneFreeMonthPatterns, ...explicitThirtyDayTrialPatterns]) {
     assert.doesNotMatch(content, pattern, `${file} contains a stale public trial offer`);
   }
@@ -102,6 +107,7 @@ for (const locale of locales) {
   for (const location of ["src", "public"]) {
     const file = `${location}/locales/${locale}/common.json`;
     for (const [key, value] of flattenStrings(readJson(file))) {
+      if (isCompetitorCell(key)) continue;
       if (acquisitionKeyPattern.test(key)) {
         assert.doesNotMatch(value, anyThirtyDayPattern, `${file}:${key} contains a stale 30-day acquisition claim`);
       }
@@ -115,6 +121,7 @@ for (const locale of locales) {
   for (const location of ["src", "public"]) {
     const file = `${location}/locales/${locale}/common.json`;
     for (const [key, value] of flattenStrings(readJson(file))) {
+      if (isCompetitorCell(key)) continue;
       assert.doesNotMatch(value, stalePriceNinetyNinePattern, `${file}:${key} contains a stale €99/Founding Member claim`);
     }
   }
