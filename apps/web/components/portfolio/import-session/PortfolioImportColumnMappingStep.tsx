@@ -15,14 +15,15 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
 import { ComboBoxForm } from "@/components/ui/combobox";
 import DatePicker from "@/components/ui/DatePicker";
-import type {
-  PortfolioColumnMapping,
-  PortfolioColumnMappingTransformations,
-  PortfolioCsvLayout,
-  PortfolioImportColumnMappingDerivedValues,
-  PortfolioImportColumnMappingFixedValues,
-  PortfolioImportSupportedCurrencyCode,
-  PortfolioImportType,
+import {
+  PORTFOLIO_IMPORT_SUPPORTED_CURRENCIES,
+  type PortfolioColumnMapping,
+  type PortfolioColumnMappingTransformations,
+  type PortfolioCsvLayout,
+  type PortfolioImportColumnMappingDerivedValues,
+  type PortfolioImportColumnMappingFixedValues,
+  type PortfolioImportSupportedCurrencyCode,
+  type PortfolioImportType,
 } from "@/lib/api/portfolio/importSessionTypes";
 import { calendarDay, dayString } from "@/lib/manual-assets/asset-view";
 import {
@@ -73,19 +74,6 @@ interface PortfolioImportColumnMappingFormValues {
   columnMapping: Record<MappingField, string>;
 }
 
-const SUPPORTED_CURRENCIES: PortfolioImportSupportedCurrencyCode[] = [
-  "EUR",
-  "USD",
-  "JPY",
-  "GBP",
-  "AUD",
-  "CAD",
-  "CHF",
-  "SEK",
-  "NOK",
-  "BRL",
-  "DKK",
-];
 
 const MAPPING_FIELDS: MappingFieldConfig[] = [
   {
@@ -266,7 +254,7 @@ function buildColumnOptions(columns: string[]) {
 }
 
 function buildCurrencyOptions(t: ReturnType<typeof useTranslations>) {
-  return SUPPORTED_CURRENCIES.map((currency) => ({
+  return PORTFOLIO_IMPORT_SUPPORTED_CURRENCIES.map((currency) => ({
     label: t("portfolio-import-column-use-fixed-currency", { currency }),
     value: PORTFOLIO_IMPORT_COLUMN_SOURCE_TOKENS.fixedCurrency(currency),
     keywords: [currency, t("portfolio-import-column-use-fixed-currency", { currency })],
