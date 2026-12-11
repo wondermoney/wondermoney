@@ -4333,7 +4333,7 @@ self.__WM_TRANSLATIONS__.es = {
         "reviewed": "Tablas revisadas el 19 de noviembre de 2026 frente a los anexos publicados. Consulta el Portal das Finanças por si hay cambios posteriores."
       },
       "nextStepHeadline": "De la retención a tu plan mensual",
-      "nextStepDescription": "WonderMoney convierte tu neto estimado en un plan, para que cada euro tenga un destino antes de empezar el mes.",
+      "nextStepDescription": "Con tu neto estimado en mente, dale a cada categoría un importe mensual en WonderMoney y sigue tu gasto respecto a él.",
       "nextStepCta": "Usa la estimación neta en un plan mensual"
     },
     "unemploymentBenefit": {
@@ -10265,22 +10265,22 @@ self.__WM_TRANSLATIONS__.es = {
     "featureBudgeting": {
       "eyebrow": "Presupuesto por sobres",
       "metaTitle": "App de presupuesto por sobres para Europa — WonderMoney",
-      "metaDescription": "Presupuesto por sobres de base cero con importación automática. WonderMoney lleva el presupuesto estilo YNAB a cuentas bancarias europeas con Open Banking.",
-      "heroTitle": "Asigna cada euro antes de gastarlo",
-      "heroSubtitle": "Presupuesto por sobres: el método que te dice exactamente a dónde va tu dinero. WonderMoney da un trabajo a cada euro antes de que empiece el mes.",
+      "metaDescription": "Presupuestos al estilo sobre con importación automática: un importe mensual por categoría, traspaso opcional del saldo y bancos europeos vía Open Banking.",
+      "heroTitle": "Dale a cada categoría un presupuesto mensual",
+      "heroSubtitle": "Presupuesto al estilo sobre: cada categoría recibe un importe mensual, y cada gasto reduce lo que queda. Ves a dónde va tu dinero mientras el mes todavía está en marcha.",
       "whatTitle": "¿Qué es el presupuesto por sobres?",
-      "whatBody": "El presupuesto por sobres (también llamado presupuesto de base cero) significa asignar todos tus ingresos a categorías antes de que empiece el mes, hasta que cada euro esté asignado. Cuando una categoría se agota, dejas de gastar ahí, o conscientemente mueves dinero de otro sobre. Es el método de presupuestación más eficaz porque obliga a tomar decisiones intencionales sobre cada euro.",
+      "whatBody": "El presupuesto por sobres da a cada área de gasto su propio importe para el mes. Cada gasto en una categoría reduce lo que queda en su sobre, así que notas pronto cuando uno se está acabando y puedes recortar, o gastar más ahí y menos en otra parte. Las versiones más estrictas, a menudo llamadas presupuesto base cero, además asignan todos tus ingresos antes de que empiece el mes. WonderMoney no te lo pide: fijas importes para las categorías que quieres vigilar.",
       "howTitle": "Cómo funciona en WonderMoney",
       "step1Title": "Establece tu presupuesto mensual",
-      "step1Body": "Asigna tus ingresos a categorías: alquiler, alimentación, transporte, ahorro, ocio. Cada euro se asigna hasta que el saldo llegue a cero.",
+      "step1Body": "Dale a cada categoría un importe mensual: alquiler, supermercado, transporte, ahorro, ocio. Parte de lo que gastas de verdad y ajústalo al cabo de uno o dos meses.",
       "step2Title": "Las transacciones se importan automáticamente",
       "step2Body": "Tus transacciones bancarias se sincronizan diariamente mediante Open Banking. WonderMoney las categoriza automáticamente y las deduce del sobre correcto.",
       "step3Title": "Revisa y ajusta",
-      "step3Body": "Ve qué sobres están en buen camino y cuáles se han excedido. Mueve dinero entre categorías cuando los planes cambien. Pasa.",
+      "step3Body": "Mira qué sobres van bien y cuáles se han pasado, y cambia un importe cuando cambien los planes. Pasa.",
       "step4Title": "Aprende de cada mes",
       "step4Body": "Cuando cierre el mes, ve dónde presupuestaste de más o de menos. Cada mes construyes una imagen más precisa de cómo gastas realmente.",
       "featuresTitle": "Funciones de presupuesto",
-      "feature1": "Asignación mensual por sobres con lógica de base cero",
+      "feature1": "Un importe mensual por categoría, al estilo sobre",
       "feature2": "Importación automática de transacciones via Open Banking",
       "feature3": "Categorización de transacciones asistida por IA",
       "feature4": "Transferencia de categoría: los fondos no usados pasan al mes siguiente",
@@ -10423,7 +10423,7 @@ self.__WM_TRANSLATIONS__.es = {
     },
     "budgeting": {
       "metaTitle": "App de presupuesto por sobres para Europa — WonderMoney",
-      "metaDescription": "Presupuesto por sobres de base cero con importación automática. WonderMoney lleva el presupuesto estilo YNAB a cuentas bancarias europeas con Open Banking."
+      "metaDescription": "Presupuestos al estilo sobre con importación automática: un importe mensual por categoría, traspaso opcional del saldo y bancos europeos vía Open Banking."
     },
     "categorization": {
       "metaTitle": "Categorización automática de transacciones — WonderMoney",
@@ -10571,7 +10571,7 @@ self.__WM_TRANSLATIONS__.es = {
       "how1Title": "Conecta tus cuentas bancarias",
       "how1Body": "Vincula tus cuentas de forma segura a través de Open Banking. WonderMoney es compatible con los principales bancos europeos a través de Enable Banking.",
       "how2Title": "Configura tus presupuestos",
-      "how2Body": "Crea presupuestos mensuales usando el método de sobres. Asigna a cada euro una función y haz seguimiento del gasto respecto a tu plan.",
+      "how2Body": "Crea presupuestos mensuales con el método de sobres: dale a cada categoría un importe mensual y sigue tu gasto respecto a él.",
       "how3Title": "Observa tu progreso",
       "how3Body": "Consulta tus datos financieros conectados en un solo lugar. Los datos bancarios se actualizan cuando los proveedores los facilitan y los valores de mercado se actualizan regularmente cuando están disponibles.",
       "ctaHeadline": "Empieza a gestionar tus finanzas hoy",
@@ -10594,7 +10594,7 @@ self.__WM_TRANSLATIONS__.es = {
       "painTitle": "Por qué la mayoría de apps de finanzas no funcionan en Portugal",
       "painIntro": "Si ya has intentado gestionar tu dinero en Portugal con una hoja de cálculo o con una app extranjera, reconocerás estos problemas — y cómo responde WonderMoney a cada uno.",
       "pain1Title": "Sin soporte para bancos portugueses",
-      "pain1Body": "La mayoría de apps internacionales de finanzas (Mint, YNAB, Copilot) no se conectan a bancos portugueses. Te quedas importando CSV o introduciendo transacciones a mano.",
+      "pain1Body": "Muchas apps de finanzas están hechas para bancos de otros países y no se conectan con los portugueses. Acabas importando CSV o introduciendo transacciones a mano.",
       "pain2Title": "Las importaciones manuales de CSV son tediosas",
       "pain2Body": "Descargar extractos, formatear columnas, importar archivos. Es una tarea semanal que la mayoría abandona en menos de un mes.",
       "pain3Title": "Sin opción en portugués",
@@ -11050,7 +11050,7 @@ self.__WM_TRANSLATIONS__.es = {
       "whatTitle": "Cualquier archivo que te dé tu banco",
       "whatBody": "Descarga el extracto y déjalo tal como lo generó el banco. WonderMoney encuentra las columnas de fecha, descripción e importe y deduce los formatos de fecha y de número, así que lee las exportaciones de la mayoría de los bancos sin plantilla.",
       "whatPoint1": "CSV con cualquier delimitador, y Excel (.xls, .xlsx)",
-      "whatPoint2": "OFX, QFX y QIF, de bancos, Quicken, Microsoft Money y GnuCash",
+      "whatPoint2": "OFX, QFX y QIF, de bancos y de Quicken",
       "whatPoint3": "CAMT.053, el extracto ISO 20022 de los bancos SEPA",
       "whatPoint4": "Archivos con varias cuentas, cada una enviada a una de las tuyas",
       "whatPoint5": "Tu registro de YNAB, con sus cuentas y categorías emparejadas con las tuyas",
@@ -11248,6 +11248,10 @@ self.__WM_TRANSLATIONS__.es = {
           "label": "Código abierto",
           "wonderMoney": "Sí, con licencia AGPL-3.0"
         },
+        "since": {
+          "label": "Desde cuándo, y quién lo hace",
+          "wonderMoney": "Código abierto desde octubre de 2026, hecho en Portugal por un único responsable"
+        },
         "hosting": {
           "label": "Dónde funciona",
           "wonderMoney": "En wonder.money, o en tu propio servidor con Docker Compose"
@@ -11255,6 +11259,10 @@ self.__WM_TRANSLATIONS__.es = {
         "platforms": {
           "label": "Apps",
           "wonderMoney": "Web, iOS y Android; las apps móviles también se conectan a tu propio servidor"
+        },
+        "offline": {
+          "label": "Sin conexión",
+          "wonderMoney": "No: la app web y las apps móviles necesitan conexión con wonder.money o con tu propio servidor"
         },
         "europeanBanks": {
           "label": "Sincronización con bancos europeos",
@@ -11268,13 +11276,33 @@ self.__WM_TRANSLATIONS__.es = {
           "label": "Presupuesto",
           "wonderMoney": "Presupuestos por sobres en cada categoría, con traspaso opcional del saldo al mes siguiente"
         },
+        "rules": {
+          "label": "Categorías y reglas",
+          "wonderMoney": "Reglas sobre la descripción, el comercio, el importe, la cuenta y más fijan la categoría, el comercio o las etiquetas, cambian el nombre u ocultan una transacción; también sugiere categorías aprendidas de las que eliges"
+        },
+        "reports": {
+          "label": "Informes",
+          "wonderMoney": "Flujo de caja y flujo del dinero (Sankey), gasto por categoría, presupuesto frente a real, comparación de meses, gasto frente a lo normal, patrimonio neto en el tiempo y rendimiento de las carteras, con filtros y exportación a CSV; sin informes personalizados guardados"
+        },
         "investments": {
           "label": "Inversiones",
-          "wonderMoney": "Carteras con posiciones importadas por CSV, valoradas cada día y sumadas a tu patrimonio neto"
+          "wonderMoney": "Carteras con posiciones que añades o importas por CSV, valoradas cada día y sumadas a tu patrimonio neto"
+        },
+        "multiCurrency": {
+          "label": "Varias monedas",
+          "wonderMoney": "Cuentas en cualquier moneda, con los totales convertidos a la tuya a los tipos diarios del Banco Central Europeo"
         },
         "household": {
           "label": "Finanzas compartidas",
           "wonderMoney": "Hogares: cada persona tiene su propio acceso y comparte las cuentas que elige"
+        },
+        "importExport": {
+          "label": "Importar y exportar",
+          "wonderMoney": "Importa archivos CSV, Excel, OFX, QFX, QIF y CAMT.053, extractos en PDF leídos por IA y el historial de YNAB y Actual Budget; exporta todos tus datos en un archivo zip que otro servidor puede restaurar"
+        },
+        "api": {
+          "label": "API",
+          "wonderMoney": "Una API REST con tokens de acceso personales, y un servidor MCP para asistentes de IA"
         }
       },
       "chooseTitle": "Cuándo elegir cada uno",
@@ -11282,7 +11310,12 @@ self.__WM_TRANSLATIONS__.es = {
       "chooseUs": "Elige WonderMoney si",
       "verdictTitle": "El veredicto",
       "sourcesTitle": "Fuentes",
-      "sourcesNote": "Todo lo que esta página dice sobre {{name}} se leyó en su propia web y documentación el {{date}}. Las funciones y los precios cambian, así que compruébalos allí antes de decidir.",
+      "sourcesNote": "Todo lo que esta página dice sobre {{name}} se leyó en sus propias páginas, enlazadas aquí, el {{date}}. Las funciones y los precios cambian, así que compruébalos allí antes de decidir.",
+      "correction": "¿Hay algo aquí incorrecto o desactualizado?",
+      "correctionLink": "Dínoslo en GitHub.",
+      "correctionNote": "Las correcciones del equipo de {{name}} también son bienvenidas.",
+      "howFreeTitle": "¿Cómo puede ser gratis?",
+      "howFree": "Quien mantiene el proyecto paga los servidores. No hay anuncios ni plan de pago, y WonderMoney no vende tus datos. Si eso cambia algún día, usarlo en tu propio servidor seguirá siendo gratis.",
       "moreTitle": "Más comparativas",
       "trademark": "{{name}} es una marca de su titular. WonderMoney no está afiliado a {{name}} ni cuenta con su respaldo.",
       "ctaHeadline": "Prueba WonderMoney con tus propias cuentas",
@@ -11296,67 +11329,86 @@ self.__WM_TRANSLATIONS__.es = {
       "rows": {
         "price": "Gratis. Mantienes tú el servidor, o pagas a un proveedor como PikaPods o Fly.io para que lo haga por ti",
         "openSource": "Sí, con licencia MIT",
-        "hosting": "En tu propio servidor o en un alojamiento de pago; el servicio alojado oficial cerró en 2024. Sin servidor, los datos se quedan en un solo navegador",
-        "platforms": "Una app web que puedes instalar en el móvil y apps de escritorio para Windows, macOS y Linux; la app oficial para iOS está en beta y no hay app oficial para Android",
+        "since": "Código abierto desde 2022, tras empezar como producto comercial; hoy lo hace una comunidad de voluntarios con unos 470 colaboradores en GitHub",
+        "hosting": "En tu propio servidor o en un alojamiento de pago; el servicio alojado oficial cerró en 2024. Sin servidor, los datos se quedan en un solo dispositivo, en un navegador o en la app de escritorio",
+        "platforms": "Una app web que puedes instalar en el móvil y apps de escritorio para Windows, macOS y Linux; las apps oficiales para iOS y Android están en pruebas, aún sin publicar",
+        "offline": "Sí: guarda tus datos en el dispositivo, funciona sin conexión y se sincroniza con tu servidor en segundo plano; las apps de escritorio no necesitan ningún servidor",
         "europeanBanks": "Enable Banking con tus propias credenciales, en un servidor que mantienes tú; GoCardless ya no acepta cuentas nuevas",
         "northAmericanBanks": "SimpleFIN Bridge, en un servidor que mantienes tú",
         "budgeting": "Presupuesto por sobres en cada categoría, con traspaso del saldo",
-        "investments": "Las cuentas fuera del presupuesto siguen saldos a lo largo del tiempo, sin posiciones ni cotizaciones"
+        "rules": "Reglas que se aplican en cada importación y sincronización para fijar la categoría, el beneficiario, las notas y más, o dividir una transacción; también crea reglas a partir de los beneficiarios que renombras y las categorías que eliges",
+        "reports": "Informes de flujo de caja, patrimonio neto y gasto, informes personalizados en tabla o gráfico, y tantos paneles como quieras",
+        "investments": "Las cuentas fuera del presupuesto siguen saldos a lo largo del tiempo, sin posiciones ni cotizaciones",
+        "multiCurrency": "No: un presupuesto funciona en una sola moneda; su documentación describe un apaño con reglas y un tipo de cambio que escribes a mano",
+        "importExport": "Importa archivos CSV, QIF, OFX, QFX y CAMT y presupuestos de YNAB; exporta todos tus datos en un archivo zip, como copia de seguridad o para cambiar de servidor",
+        "api": "Un paquete de Node.js con acceso completo a tus datos y una herramienta de línea de comandos; sin API HTTP"
       },
-      "chooseThem1": "Quieres un presupuesto que funcione sin conexión en un ordenador, o en un solo navegador sin ningún servidor",
-      "chooseThem2": "Tus bancos están en Nueva Zelanda o Brasil, a los que Actual Budget llega a través de Akahu y Pluggy.ai",
-      "chooseThem3": "Necesitas la licencia MIT, más permisiva, por ejemplo para construir sobre el código",
+      "chooseThem1": "Quieres un presupuesto que funcione sin conexión, en un ordenador o en un solo navegador sin ningún servidor",
+      "chooseThem2": "Tus bancos están en Nueva Zelanda o Brasil, a los que Actual Budget llega a través de Akahu y, de forma experimental, Pluggy.ai",
+      "chooseThem3": "Quieres crear tus propios informes y paneles",
       "chooseUs1": "Quieres apps oficiales para iOS y Android, que también se conectan a tu propio servidor",
       "chooseUs2": "Prefieres no mantener un servidor: WonderMoney es gratis en wonder.money, con conexión bancaria",
       "chooseUs3": "Quieres tus inversiones junto al presupuesto, en un solo patrimonio neto, y traer tu historial: WonderMoney importa la exportación de transacciones de Actual Budget",
-      "verdict": "Para un presupuesto por sobres sin más, los dos cumplen, y los dos son gratis y de código abierto. Actual Budget encaja con quien no tiene problema en mantener un servidor, o en llevar el presupuesto en un solo ordenador, y no necesita nada más que el presupuesto. WonderMoney encaja con quien quiere el mismo método sin mantener nada, con apps oficiales para el móvil, conexión con bancos europeos e inversiones en el mismo sitio, y la opción de pasarse más adelante a su propio servidor."
+      "verdict": "Para un presupuesto por sobres sin más, los dos cumplen, y los dos son gratis y de código abierto. Actual Budget va por delante en el uso sin conexión, en los informes y paneles personalizados y en el tamaño de su comunidad, y encaja con quien no tiene problema en mantener un servidor, o en llevar el presupuesto en un solo ordenador. WonderMoney encaja con quien quiere presupuestos al estilo sobre sin mantener nada, con apps oficiales para el móvil, conexión con bancos europeos, inversiones y varias monedas en un mismo sitio, y la opción de pasarse más adelante a su propio servidor."
     },
     "compareFireflyIii": {
       "metaTitle": "Firefly III vs WonderMoney: cuál elegir — WonderMoney",
       "metaDescription": "Ambas son gratis, autoalojables y con licencia AGPL. Compara presupuesto, importación bancaria, apps móviles y alojamiento, según la documentación oficial.",
       "heroTitle": "WonderMoney vs Firefly III",
-      "heroSubtitle": "Ambas son apps de código abierto, gratis y con licencia AGPL, que puedes instalar en tu propio servidor. Firefly III es una herramienta de contabilidad por partida doble para quien disfruta manteniendo servidores; WonderMoney es una app de presupuesto y patrimonio neto que también puedes usar sin servidor.",
+      "heroSubtitle": "Las dos son apps gratis y de código abierto, con licencia AGPL, que puedes instalar en tu propio servidor. Firefly III es una herramienta de contabilidad por partida doble que funciona en un servidor, tuyo o de un proveedor; WonderMoney es una app de presupuesto y patrimonio neto que también puedes usar sin servidor.",
       "rows": {
         "price": "Gratis",
         "openSource": "Sí, con licencia AGPL-3.0",
-        "hosting": "Solo en tu propio servidor; su autor no ofrece una versión alojada",
+        "since": "Desarrollado desde 2012 por un programador en los Países Bajos, con unos 180 colaboradores en GitHub",
+        "hosting": "En tu propio servidor o con un proveedor externo como PikaPods; su autor no ofrece una versión alojada",
         "platforms": "Una app web; las apps móviles son proyectos de terceros, como Abacus y Waterfly III",
-        "europeanBanks": "A través del Data Importer, una herramienta aparte, con proveedores como Enable Banking y GoCardless, o desde archivos CSV y CAMT",
-        "northAmericanBanks": "A través del Data Importer, con proveedores como SimpleFIN y Teller",
-        "budgeting": "Un importe mensual por presupuesto y huchas (piggy banks) para objetivos de ahorro; a propósito, no es base cero",
-        "investments": "Las cuentas de activos siguen saldos, sin posiciones ni cotizaciones de mercado"
+        "europeanBanks": "A través de Data Importer, una herramienta aparte, con Enable Banking (GoCardless solo para quien ya tiene cuenta), o desde archivos CSV y CAMT",
+        "northAmericanBanks": "A través de Data Importer, con SimpleFIN, Sophtron o Lunch Flow",
+        "budgeting": "Un importe por presupuesto para un periodo de un día a un año, y huchas para objetivos de ahorro; a propósito no es de base cero",
+        "rules": "Grupos de reglas con condiciones y acciones que fijan la categoría, el presupuesto o las etiquetas, vinculan una suscripción o una hucha y más, en transacciones nuevas o existentes; sin categorización por IA",
+        "reports": "Informes financiero, de auditoría, de presupuesto, de categoría, de etiqueta y de gastos e ingresos, para cualquier periodo de un día a 20 años, con gráficos",
+        "investments": "Las cuentas de activos siguen saldos, sin posiciones ni cotizaciones de mercado",
+        "multiCurrency": "Cuentas en cualquier moneda, un importe en moneda extranjera en cada transacción y conversión opcional a tu moneda principal",
+        "importExport": "Importa archivos CSV, CAMT.052 y CAMT.053 y datos bancarios a través de Data Importer; exporta todas las transacciones en CSV, que no puede volver a importar",
+        "api": "Una API REST con OAuth2 y tokens de acceso personales, y webhooks"
       },
       "chooseThem1": "Quieres contabilidad por partida doble, en la que cada importe pasa de una cuenta a otra",
       "chooseThem2": "Te gustan las reglas, etiquetas y categorías detalladas, y te manejas bien con un servidor y un importador aparte",
-      "chooseThem3": "Prefieres fijar límites mensuales de gasto a darle una función a cada euro",
-      "chooseUs1": "Quieres presupuesto por sobres, con cada euro asignado antes de gastarlo",
+      "chooseThem3": "Quieres presupuestos para periodos distintos del mes, de un solo día a un año",
+      "chooseUs1": "Prefieres no aprender contabilidad por partida doble: un presupuesto es un importe mensual por categoría, con traspaso opcional del saldo",
       "chooseUs2": "Quieres apps oficiales para iOS y Android, y una opción alojada y gratis en wonder.money para cuando no quieres un servidor",
       "chooseUs3": "Quieres la conexión bancaria y las inversiones dentro de la propia app, sin un importador aparte que mantener",
-      "verdict": "Firefly III es la herramienta más contable: partida doble, reglas para todo y control total, a cambio de instalarla y mantenerla tú. WonderMoney es la más guiada: presupuestos por sobres, conexión bancaria e inversiones en una sola app, en la web y en el móvil, alojada gratis o en tu propio servidor. Si piensas en libros contables, prueba Firefly III; si piensas en presupuestos y patrimonio neto, prueba WonderMoney."
+      "verdict": "Firefly III es la herramienta más contable, y la que lleva más tiempo: desarrollada desde 2012, con partida doble, un motor de reglas más completo y webhooks, todo bajo tu control, a cambio de mantenerla en tu propio servidor o de pagar un proveedor. WonderMoney es la más guiada: presupuestos por sobres, conexión bancaria e inversiones en una sola app, en la web y en el móvil, alojada gratis o en tu propio servidor. Si piensas en libros contables, prueba Firefly III; si piensas en presupuestos y patrimonio neto, prueba WonderMoney."
     },
     "compareMonarch": {
       "metaTitle": "Monarch Money vs WonderMoney: cuál elegir — WonderMoney",
       "metaDescription": "Monarch es una app de pago para bancos de EE. UU. y Canadá; WonderMoney es gratis, de código abierto y conecta bancos europeos. Precio, apps y bancos.",
       "heroTitle": "WonderMoney vs Monarch Money",
-      "heroSubtitle": "Monarch es una opción popular entre las alternativas a Mint: un servicio de pago y muy cuidado para Estados Unidos y Canadá. WonderMoney es gratis, de código abierto y pensado para los bancos europeos. El país de tu banco decide casi toda esta comparativa.",
+      "heroSubtitle": "Monarch es un servicio de pago para Estados Unidos y Canadá, que se presenta como alternativa a Mint. WonderMoney es gratis, de código abierto y está pensado para los bancos europeos. Dónde tienes tu banco decide casi todo en esta comparación.",
       "rows": {
-        "price": "Core: 14,99 USD al mes o 99,99 USD al año. Plus: 199,99 USD al año. Se cobra en dólares estadounidenses",
+        "price": "Core: 14,99 USD al mes o 99,99 USD al año. Plus: 199,99 USD al año. Se cobra en dólares estadounidenses, tras 7 días de prueba gratis",
         "openSource": "No",
+        "since": "Fundado en 2018, por Monarch Money, Inc.",
         "hosting": "Solo en el servicio de Monarch",
-        "platforms": "Web, iOS y Android",
+        "platforms": "Web, iPhone, iPad y Android, y extensiones del navegador que sincronizan los pedidos de Amazon y Target",
         "europeanBanks": "No disponible: Monarch está disponible en Estados Unidos y Canadá",
-        "northAmericanBanks": "Incluida, a través de varios proveedores de datos; Monarch habla de más de 13 000 entidades",
+        "northAmericanBanks": "Incluida, a través de Plaid, MX y Mastercard (Finicity); Monarch habla de más de 13 000 entidades",
         "budgeting": "Presupuesto por categorías o Flex Budgeting (gastos fijos, flexibles y no mensuales), con traspaso del saldo",
+        "rules": "La IA categoriza cada transacción; las reglas cambian el nombre de los comercios, fijan la categoría, las etiquetas o el titular, y ocultan o dividen transacciones",
+        "reports": "Informes de flujo de caja, gastos e ingresos en gráficos Sankey, de barras, circulares o treemap, con filtros, informes personalizados que puedes guardar y exportación a CSV",
         "investments": "Cuentas de inversión sincronizadas, con posiciones y distribución, en tu patrimonio neto",
-        "household": "Compártelo con tu pareja o con un profesional sin coste adicional"
+        "multiCurrency": "No: no convierte entre monedas y recomienda conectar solo cuentas en dólares estadounidenses o canadienses",
+        "household": "Compártelo con tu pareja sin coste adicional; un profesional financiero puede pagar tu suscripción, o puedes darle acceso a la tuya",
+        "importExport": "Importa transacciones e historial de saldos desde archivos CSV, en la web; exporta transacciones e historial de saldos en CSV, incluso después de terminar la suscripción",
+        "api": "Un conector MCP que permite a herramientas de IA como Claude y ChatGPT leer tus datos, o cambiarlos si lo permites"
       },
       "chooseThem1": "Tus cuentas están en Estados Unidos o Canadá y quieres sincronizarlas sin mantener nada",
-      "chooseThem2": "Quieres un servicio de pago muy cuidado y la suscripción te compensa",
+      "chooseThem2": "Quieres que la IA categorice cada transacción e informes personalizados que puedas guardar, y la suscripción te compensa",
       "chooseThem3": "Te gusta Flex Budgeting, que se centra en una sola cifra para el gasto variable",
       "chooseUs1": "Tus bancos están en Portugal, España, Reino Unido, Alemania, Francia u otro país europeo",
       "chooseUs2": "Quieres una app gratis cuyo código puedes leer, e instalar en tu propio servidor si quieres",
-      "chooseUs3": "Quieres presupuesto por sobres, dándole una función a cada euro antes de gastarlo",
-      "verdict": "Si vives y tienes tus bancos en Estados Unidos o Canadá, Monarch es hoy la opción más completa: su sincronización está hecha para esas entidades, y WonderMoney solo llega a ellas a través de SimpleFIN en un servidor que mantienes tú. Si tu dinero está en bancos europeos, Monarch no está disponible para ti, y WonderMoney te da conexión bancaria, presupuestos por sobres, inversiones y patrimonio neto gratis."
+      "chooseUs3": "Tienes cuentas en más de una moneda y quieres verlas sumadas en la tuya",
+      "verdict": "Si vives y tienes el banco en Estados Unidos o Canadá, Monarch es hoy la opción más completa: viene de una empresa fundada en 2018, su conexión bancaria está hecha para esas entidades, la IA categoriza tus transacciones, las cuentas de inversión se sincronizan con sus posiciones y sus informes llegan más lejos, mientras que WonderMoney solo llega a esos bancos con SimpleFIN, en un servidor que mantienes tú. Si tu dinero está en bancos europeos, Monarch no está disponible para ti, y WonderMoney te da conexión bancaria, presupuestos por sobres, inversiones, varias monedas y patrimonio neto, gratis."
     },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",

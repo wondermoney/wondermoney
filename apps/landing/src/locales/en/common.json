@@ -4331,7 +4331,7 @@
         "reviewed": "Tables reviewed on 19 November 2026 against the published annexes. Check the Portal das Finanças for later changes."
       },
       "nextStepHeadline": "From withholding to your monthly plan",
-      "nextStepDescription": "WonderMoney turns your estimated take-home pay into a plan, so every euro has a job before the month starts.",
+      "nextStepDescription": "With your estimated take-home pay in mind, give each category a monthly amount in WonderMoney and follow your spending against it.",
       "nextStepCta": "Use the net estimate in a monthly plan"
     },
     "unemploymentBenefit": {
@@ -10263,22 +10263,22 @@
     "featureBudgeting": {
       "eyebrow": "Envelope Budgeting",
       "metaTitle": "Envelope Budgeting App for Europe — WonderMoney",
-      "metaDescription": "Zero-based envelope budgeting with automatic transaction import. WonderMoney brings YNAB-style budgeting to European bank accounts via Open Banking.",
-      "heroTitle": "Budget Every Euro Before You Spend It",
-      "heroSubtitle": "Envelope budgeting: the method that tells you exactly where your money goes. WonderMoney gives every euro a job before the month begins.",
+      "metaDescription": "Envelope-style budgets with automatic transaction import: a monthly amount per category, optional rollover, and European banks via Open Banking.",
+      "heroTitle": "Give Every Category a Monthly Budget",
+      "heroSubtitle": "Envelope-style budgeting: each category gets a monthly amount, and every expense lowers what is left. You see where your money goes while the month is still running.",
       "whatTitle": "What Is Envelope Budgeting?",
-      "whatBody": "Envelope budgeting (also called zero-based budgeting) means allocating your entire income to categories before the month starts, until every euro is assigned. When a category runs out, you stop spending there, or consciously move money from another envelope. It is the most effective budgeting method because it forces intentional decisions about every euro.",
+      "whatBody": "Envelope budgeting gives each spending area its own amount for the month. Every expense in a category lowers what is left in its envelope, so you notice early when one is running out and can cut back, or spend more there and less elsewhere. Stricter versions, often called zero-based budgeting, also assign all of your income before the month starts. WonderMoney doesn't ask for that: you set amounts for the categories you want to watch.",
       "howTitle": "How It Works in WonderMoney",
       "step1Title": "Set your monthly budget",
-      "step1Body": "Allocate your income across categories: rent, groceries, transport, savings, entertainment. Every euro is assigned until the balance is zero.",
+      "step1Body": "Give each category a monthly amount: rent, groceries, transport, savings, entertainment. Start from what you really spend, and adjust after a month or two.",
       "step2Title": "Transactions import automatically",
       "step2Body": "Your bank transactions sync daily via Open Banking. WonderMoney categorises them automatically and deducts from the right envelope.",
       "step3Title": "Review and adjust",
-      "step3Body": "See which envelopes are on track and which are overspent. Move money between categories when plans change. It happens.",
+      "step3Body": "See which envelopes are on track and which are overspent, and change an amount when plans change. It happens.",
       "step4Title": "Learn from each month",
       "step4Body": "After the month closes, see where you over- or under-budgeted. Each month you build a more accurate picture of how you actually spend.",
       "featuresTitle": "Budgeting Features",
-      "feature1": "Monthly envelope allocation with zero-based logic",
+      "feature1": "A monthly amount per category, envelope-style",
       "feature2": "Automatic transaction import via Open Banking",
       "feature3": "AI-assisted transaction categorisation",
       "feature4": "Category rollover: unused funds carry forward",
@@ -10502,7 +10502,7 @@
     },
     "budgeting": {
       "metaTitle": "Envelope Budgeting App for Europe — WonderMoney",
-      "metaDescription": "Zero-based envelope budgeting with automatic transaction import. WonderMoney brings YNAB-style budgeting to European bank accounts via Open Banking."
+      "metaDescription": "Envelope-style budgets with automatic transaction import: a monthly amount per category, optional rollover, and European banks via Open Banking."
     },
     "categorization": {
       "metaTitle": "Automatic Transaction Categorisation — WonderMoney",
@@ -10569,7 +10569,7 @@
       "how1Title": "Connect your bank accounts",
       "how1Body": "Link your accounts securely via Open Banking. WonderMoney supports major European banks through Enable Banking.",
       "how2Title": "Set your budgets",
-      "how2Body": "Create monthly budgets using the envelope method. Assign every euro a job and track spending against your plan.",
+      "how2Body": "Create monthly budgets with the envelope method: give each category a monthly amount and track your spending against it.",
       "how3Title": "Watch your progress",
       "how3Body": "See your connected financial data together in one place. Bank data updates when providers supply it, and market values update regularly as available.",
       "ctaHeadline": "Start Managing Your Finances Today",
@@ -10592,7 +10592,7 @@
       "painTitle": "Why Most Finance Apps Don't Work in Portugal",
       "painIntro": "If you have tried to manage money in Portugal with a spreadsheet or a foreign app, these are the problems that come up — and how WonderMoney answers each one.",
       "pain1Title": "No Portuguese bank support",
-      "pain1Body": "Most international finance apps (Mint, YNAB, Copilot) don't connect to Portuguese banks. You're stuck importing CSVs or entering transactions by hand.",
+      "pain1Body": "Many finance apps are built for banks in other countries and don't connect to Portuguese ones. You're stuck importing CSVs or entering transactions by hand.",
       "pain2Title": "Manual CSV imports are tedious",
       "pain2Body": "Downloading statements, formatting columns, importing files. It's a weekly chore that most people abandon within a month.",
       "pain3Title": "No Portuguese language option",
@@ -11048,7 +11048,7 @@
       "whatTitle": "Every file your bank gives you",
       "whatBody": "Download the statement and leave it as the bank wrote it. WonderMoney finds the date, description and amount columns and works out the date and number formats, so it reads most banks' exports without a template.",
       "whatPoint1": "CSV with any delimiter, and Excel (.xls, .xlsx)",
-      "whatPoint2": "OFX, QFX and QIF, from banks, Quicken, Microsoft Money and GnuCash",
+      "whatPoint2": "OFX, QFX and QIF, from banks and from Quicken",
       "whatPoint3": "CAMT.053, the ISO 20022 statement of SEPA banks",
       "whatPoint4": "Files with several accounts, each sent to one of yours",
       "whatPoint5": "Your YNAB register, with its accounts and categories matched to yours",
@@ -11246,6 +11246,10 @@
           "label": "Open source",
           "wonderMoney": "Yes, under the AGPL-3.0"
         },
+        "since": {
+          "label": "Since, and who makes it",
+          "wonderMoney": "Open source since October 2026, built in Portugal by one maintainer"
+        },
         "hosting": {
           "label": "Where it runs",
           "wonderMoney": "At wonder.money, or on your own server with Docker Compose"
@@ -11253,6 +11257,10 @@
         "platforms": {
           "label": "Apps",
           "wonderMoney": "Web, iOS and Android; the mobile apps also connect to your own server"
+        },
+        "offline": {
+          "label": "Offline use",
+          "wonderMoney": "No: the web and mobile apps need a connection to wonder.money or your own server"
         },
         "europeanBanks": {
           "label": "European bank sync",
@@ -11266,13 +11274,33 @@
           "label": "Budgeting",
           "wonderMoney": "Envelope budgets by category, with optional rollover from one month to the next"
         },
+        "rules": {
+          "label": "Categories and rules",
+          "wonderMoney": "Rules on the description, merchant, amount, account and more set the category, merchant or tags, rename or hide a transaction; it also suggests categories learned from the ones you choose"
+        },
+        "reports": {
+          "label": "Reports",
+          "wonderMoney": "Cash flow and money flow (Sankey), spending by category, budget against actual, month comparison, spending against normal, net worth over time and portfolio performance, with filters and CSV export; no saved custom reports"
+        },
         "investments": {
           "label": "Investments",
-          "wonderMoney": "Portfolios with holdings imported by CSV, valued daily and counted in your net worth"
+          "wonderMoney": "Portfolios with holdings you add or import by CSV, valued daily and counted in your net worth"
+        },
+        "multiCurrency": {
+          "label": "Several currencies",
+          "wonderMoney": "Accounts in any currency, with totals converted to yours at the European Central Bank's daily rates"
         },
         "household": {
           "label": "Shared finances",
           "wonderMoney": "Households: each person has their own login and shares the accounts they choose"
+        },
+        "importExport": {
+          "label": "Import and export",
+          "wonderMoney": "Imports CSV, Excel, OFX, QFX, QIF and CAMT.053 files, PDF statements read by AI, and YNAB and Actual Budget history; exports all your data as a zip file another server can restore"
+        },
+        "api": {
+          "label": "API",
+          "wonderMoney": "A REST API with personal access tokens, and an MCP server for AI assistants"
         }
       },
       "chooseTitle": "When to choose which",
@@ -11280,7 +11308,12 @@
       "chooseUs": "Choose WonderMoney if",
       "verdictTitle": "The verdict",
       "sourcesTitle": "Sources",
-      "sourcesNote": "Everything this page says about {{name}} was read on its own website and documentation on {{date}}. Features and prices change, so check them there before you decide.",
+      "sourcesNote": "Everything this page says about {{name}} was read on its own pages, listed here, on {{date}}. Features and prices change, so check them there before you decide.",
+      "correction": "Is something here wrong or out of date?",
+      "correctionLink": "Tell us on GitHub.",
+      "correctionNote": "Corrections from the {{name}} team are welcome too.",
+      "howFreeTitle": "How is it free?",
+      "howFree": "The maintainer pays for the servers. There are no ads and no paid tier, and WonderMoney doesn't sell your data. If that ever changes, running it on your own server stays free.",
       "moreTitle": "More comparisons",
       "trademark": "{{name}} is a trademark of its owner. WonderMoney is not affiliated with or endorsed by {{name}}.",
       "ctaHeadline": "Try WonderMoney with your own accounts",
@@ -11294,67 +11327,86 @@
       "rows": {
         "price": "Free. You run the server yourself, or pay a host such as PikaPods or Fly.io to run it for you",
         "openSource": "Yes, under the MIT licence",
-        "hosting": "On your own server or a paid host; the official hosted service closed in 2024. Without a server, data stays in one browser",
-        "platforms": "A web app you can install on your phone, and desktop apps for Windows, macOS and Linux; an official iOS app is in beta, with no official Android app",
+        "since": "Open source since 2022, after starting as a commercial product; now made by a volunteer community with about 470 contributors on GitHub",
+        "hosting": "On your own server or a paid host; the official hosted service closed in 2024. Without a server, data stays on one device, in a browser or in the desktop app",
+        "platforms": "A web app you can install on your phone, and desktop apps for Windows, macOS and Linux; official iOS and Android apps are in testing, not yet released",
+        "offline": "Yes: it keeps your data on your device, works without a connection and syncs with your server in the background; the desktop apps need no server at all",
         "europeanBanks": "Enable Banking with your own credentials, on a server you run; GoCardless no longer accepts new accounts",
         "northAmericanBanks": "SimpleFIN Bridge, on a server you run",
         "budgeting": "Envelope budgeting by category, with rollover",
-        "investments": "Off-budget accounts track balances over time, with no holdings or prices"
+        "rules": "Rules run on every import and sync to set the category, payee, notes and more, or split a transaction; it also creates rules from the payees you rename and the categories you pick",
+        "reports": "Cash flow, net worth and spending reports, custom reports as tables or graphs, and as many dashboards as you like",
+        "investments": "Off-budget accounts track balances over time, with no holdings or prices",
+        "multiCurrency": "No: a budget works in one currency; its docs describe a workaround with rules and an exchange rate you type in",
+        "importExport": "Imports CSV, QIF, OFX, QFX and CAMT files and YNAB budgets; exports all your data as a zip file, for backup or moving to another server",
+        "api": "A Node.js package with full access to your data, and a command-line tool; no HTTP API"
       },
-      "chooseThem1": "You want a budget that works offline on a desktop computer, or in one browser with no server at all",
-      "chooseThem2": "Your banks are in New Zealand or Brazil, which Actual Budget reaches through Akahu and Pluggy.ai",
-      "chooseThem3": "You need the permissive MIT licence, for example to build on the code",
+      "chooseThem1": "You want a budget that works offline, on a desktop computer or in one browser with no server at all",
+      "chooseThem2": "Your banks are in New Zealand or Brazil, which Actual Budget reaches through Akahu and, as an experiment, Pluggy.ai",
+      "chooseThem3": "You want to build your own reports and dashboards",
       "chooseUs1": "You want official iOS and Android apps, which also connect to your own server",
       "chooseUs2": "You'd rather not run a server: WonderMoney is free at wonder.money, with bank sync",
       "chooseUs3": "You want your investments next to your budget in one net worth, and to bring your history along: WonderMoney imports Actual Budget's transactions export",
-      "verdict": "For a pure envelope budget, both do the job, and both are free and open source. Actual Budget suits someone who is happy to run a server, or to keep a budget on one computer, and needs nothing beyond the budget. WonderMoney suits someone who wants the same method without running anything, with official phone apps, European bank sync and investments in one place, and the option to move to their own server later."
+      "verdict": "For a pure envelope budget, both do the job, and both are free and open source. Actual Budget is ahead on offline use, custom reports and dashboards, and the size of its community, and suits someone who is happy to run a server, or to keep a budget on one computer. WonderMoney suits someone who wants envelope-style budgets without running anything, with official phone apps, European bank sync, investments and several currencies in one place, and the option to move to their own server later."
     },
     "compareFireflyIii": {
       "metaTitle": "Firefly III vs WonderMoney: which to choose — WonderMoney",
       "metaDescription": "Both are free, self-hostable and licensed under the AGPL. Compare budgeting, bank import, mobile apps and hosting, checked against Firefly III's own docs.",
       "heroTitle": "WonderMoney vs Firefly III",
-      "heroSubtitle": "Both are free, open-source apps under the AGPL that you can run on your own server. Firefly III is a double-entry bookkeeping tool for people who like running servers; WonderMoney is a budgeting and net worth app you can also use without one.",
+      "heroSubtitle": "Both are free, open-source apps under the AGPL that you can run on your own server. Firefly III is a double-entry bookkeeping tool that runs on a server, yours or a host's; WonderMoney is a budgeting and net worth app you can also use without one.",
       "rows": {
         "price": "Free",
         "openSource": "Yes, under the AGPL-3.0",
-        "hosting": "Only on your own server; its author doesn't offer a hosted version",
+        "since": "Developed since 2012 by one developer in the Netherlands, with about 180 contributors on GitHub",
+        "hosting": "On your own server or with a third-party host such as PikaPods; its author doesn't offer a hosted version",
         "platforms": "A web app; the mobile apps are third-party projects, such as Abacus and Waterfly III",
-        "europeanBanks": "Through the separate Data Importer, with providers such as Enable Banking and GoCardless, or from CSV and CAMT files",
-        "northAmericanBanks": "Through the Data Importer, with providers such as SimpleFIN and Teller",
-        "budgeting": "A monthly amount per budget, and piggy banks for savings goals; deliberately not zero-based",
-        "investments": "Asset accounts track balances, with no holdings or market prices"
+        "europeanBanks": "Through the separate Data Importer, with Enable Banking (GoCardless only for those who already have an account), or from CSV and CAMT files",
+        "northAmericanBanks": "Through the Data Importer, with SimpleFIN, Sophtron or Lunch Flow",
+        "budgeting": "An amount per budget for a period from a day to a year, and piggy banks for savings goals; deliberately not zero-based",
+        "rules": "Rule groups with triggers and actions that set the category, budget or tags, link a subscription or piggy bank and more, on new or existing transactions; no AI categorisation",
+        "reports": "Default financial, audit, budget, category, tag and expense and revenue reports, for any period from a day to 20 years, with charts",
+        "investments": "Asset accounts track balances, with no holdings or market prices",
+        "multiCurrency": "Accounts in any currency, a foreign amount on each transaction, and optional conversion to your primary currency",
+        "importExport": "Imports CSV, CAMT.052 and CAMT.053 files and bank data through the separate Data Importer; exports all transactions as CSV, which it can't import back",
+        "api": "A REST API with OAuth2 and personal access tokens, and webhooks"
       },
       "chooseThem1": "You want double-entry bookkeeping, where every amount moves between two accounts",
       "chooseThem2": "You like detailed rules, tags and categories, and you're comfortable running a server and a separate importer",
-      "chooseThem3": "You'd rather set monthly spending limits than give every euro a job",
-      "chooseUs1": "You want envelope budgeting, with every euro assigned before you spend it",
+      "chooseThem3": "You want budgets for periods other than a month, from a single day to a year",
+      "chooseUs1": "You'd rather not learn double-entry bookkeeping: a budget is a monthly amount per category, with optional rollover",
       "chooseUs2": "You want official iOS and Android apps, and a free hosted option at wonder.money for when you don't want a server",
       "chooseUs3": "You want bank sync and investments inside the app, with no separate importer to run",
-      "verdict": "Firefly III is the more accounting-minded tool: double-entry, rules everywhere and fully under your control, at the cost of installing and maintaining it yourself. WonderMoney is the more guided one: envelope budgets, bank sync and investments in one app, on the web and on phones, hosted for free or on your own server. If you think in ledgers, try Firefly III; if you think in budgets and net worth, try WonderMoney."
+      "verdict": "Firefly III is the more accounting-minded tool, and the longer-running one: developed since 2012, with double-entry bookkeeping, a deeper rules engine and webhooks, all under your control, at the cost of running it on your own server or paying a host. WonderMoney is the more guided one: envelope budgets, bank sync and investments in one app, on the web and on phones, hosted for free or on your own server. If you think in ledgers, try Firefly III; if you think in budgets and net worth, try WonderMoney."
     },
     "compareMonarch": {
       "metaTitle": "Monarch Money vs WonderMoney: which to choose — WonderMoney",
       "metaDescription": "Monarch is a paid app for banks in the US and Canada; WonderMoney is free, open source and connects European banks. Price, apps and bank sync compared.",
       "heroTitle": "WonderMoney vs Monarch Money",
-      "heroSubtitle": "Monarch is a popular choice among Mint alternatives: a polished, paid service for the United States and Canada. WonderMoney is free, open source and built around European banks. Where you bank decides most of this comparison.",
+      "heroSubtitle": "Monarch is a paid service for the United States and Canada, which it presents as an alternative to Mint. WonderMoney is free, open source and built around European banks. Where you bank decides most of this comparison.",
       "rows": {
-        "price": "Core: $14.99 a month or $99.99 a year. Plus: $199.99 a year. Billed in US dollars",
+        "price": "Core: $14.99 a month or $99.99 a year. Plus: $199.99 a year. Billed in US dollars, after a 7-day free trial",
         "openSource": "No",
+        "since": "Founded in 2018, by Monarch Money, Inc.",
         "hosting": "Monarch's own service only",
-        "platforms": "Web, iOS and Android",
+        "platforms": "Web, iPhone, iPad and Android, and browser extensions that sync Amazon and Target orders",
         "europeanBanks": "Not offered: Monarch is available in the United States and Canada",
-        "northAmericanBanks": "Built in, through several data providers; Monarch cites more than 13,000 institutions",
+        "northAmericanBanks": "Built in, through Plaid, MX and Mastercard (Finicity); Monarch cites more than 13,000 institutions",
         "budgeting": "Category budgets or Flex Budgeting (fixed, flexible and non-monthly spending), with rollovers",
+        "rules": "AI categorises every transaction; rules rename merchants, set the category, tags or owner, and hide or split transactions",
+        "reports": "Cash flow, spending and income reports as Sankey, bar, pie or treemap charts, with filters, custom reports you can save and CSV export",
         "investments": "Synced investment accounts with holdings and allocation, in your net worth",
-        "household": "Share with a partner or a professional at no extra cost"
+        "multiCurrency": "No: it doesn't convert between currencies, and recommends connecting only accounts in US or Canadian dollars",
+        "household": "Share with a partner at no extra cost; a financial professional can pay for your subscription, or you can give one access to yours",
+        "importExport": "Imports transactions and balance history from CSV files on the web; exports transactions and balance history as CSV, even after your subscription ends",
+        "api": "An MCP connector that lets AI tools such as Claude and ChatGPT read your data, or change it if you allow"
       },
       "chooseThem1": "Your accounts are in the United States or Canada and you want them synced without running anything",
-      "chooseThem2": "You want a polished paid service, and the subscription is worth it to you",
+      "chooseThem2": "You want AI to categorise every transaction and custom reports you can save, and the subscription is worth it to you",
       "chooseThem3": "You like Flex Budgeting, which focuses on one number for your variable spending",
       "chooseUs1": "Your banks are in Portugal, Spain, the UK, Germany, France or elsewhere in Europe",
       "chooseUs2": "You want a free app whose code you can read, and run on your own server if you wish",
-      "chooseUs3": "You want envelope budgeting, giving every euro a job before you spend it",
-      "verdict": "If you live and bank in the United States or Canada, Monarch is the more complete fit today: its bank sync is built for those institutions, and WonderMoney only reaches them through SimpleFIN on a server you run yourself. If your money is in European banks, Monarch isn't available to you, and WonderMoney gives you bank sync, envelope budgets, investments and net worth for free."
+      "chooseUs3": "You keep accounts in more than one currency and want them added up in yours",
+      "verdict": "If you live and bank in the United States or Canada, Monarch is the more complete fit today: it comes from a company founded in 2018, its bank sync is built for those institutions, AI categorises your transactions, investment accounts sync with their holdings, and its reports go further, while WonderMoney only reaches those banks through SimpleFIN on a server you run yourself. If your money is in European banks, Monarch isn't available to you, and WonderMoney gives you bank sync, envelope budgets, investments, several currencies and net worth for free."
     },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",
