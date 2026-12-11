@@ -11449,6 +11449,36 @@
       "chooseUs3": "You want a free app whose code you can read, and the option to run it on your own server",
       "verdict": "Finary is well ahead on investments: it syncs brokers and insurers, estimates the value of your property, and reports on performance, dividends, fees and diversification, where WonderMoney's portfolios are filled in by hand or from a CSV file. It also connects more banks with nothing to set up, in Europe and in North America, and comes from a company that has run it since 2021. WonderMoney is ahead on cost and openness: budgets, rules, households with separate logins and every other feature are free, and you can run it on your own server. If you mostly want to follow and grow your wealth, and the subscription is worth it to you, Finary is the better fit; if you mostly want to plan your spending without paying, choose WonderMoney."
     },
+    "compareSure": {
+      "metaTitle": "Sure vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Sure, the Maybe Finance fork, and WonderMoney are both free under the AGPL. Hosting, bank sync, apps and investments, checked against Sure's own docs.",
+      "heroTitle": "WonderMoney vs Sure",
+      "heroSubtitle": "Both are free, open-source apps under the AGPL for budgets, net worth and investments. Sure, the community fork of Maybe Finance, runs on a server you look after; WonderMoney you can also use for free at wonder.money, with apps for iOS and Android.",
+      "rows": {
+        "price": "Free. You run the server yourself or pay a host such as PikaPods or Railway; the demo at app.sure.am takes voluntary contributions",
+        "openSource": "Yes, under the AGPL-3.0, like Maybe Finance, which it was forked from",
+        "since": "A community fork, since July 2025, of Maybe Finance, whose company stopped maintaining it that month; about 450 contributors on GitHub, Maybe's included, and a new release most months",
+        "hosting": "On your own server with Docker Compose, or with a third-party host such as PikaPods; there's no official hosted version, only a demo with sample data",
+        "platforms": "A web app you can install on your phone, and an experimental macOS app; its iOS and Android app is in early testing, as test builds rather than in the app stores",
+        "europeanBanks": "Enable Banking with your own Enable Banking application, on a server you run; also direct connections to Wise, Trade Republic, Trading 212, Fio banka and Monobank, and Lunch Flow, a paid worldwide service",
+        "northAmericanBanks": "SimpleFIN, Plaid with your own Plaid account, and Sophtron (in alpha), on a server you run; SnapTrade and Questrade for brokerage accounts",
+        "budgeting": "A monthly limit per category, with optional rollover of what's left; budgets for months ahead, and a personal budget for each family member as a preview",
+        "rules": "Rules on the name, amount, merchant, account, notes and more, with regular expressions, set the category, merchant, tags or notes, split a transaction or send an email; a classifier trained on your history categorises the rest, and AI can too if you set it up",
+        "investments": "Holdings, trades and cost basis, synced from brokers such as Trading 212, Trade Republic and Questrade or through SnapTrade, with prices from Yahoo Finance, Twelve Data or another provider you choose",
+        "multiCurrency": "Accounts in any currency, with totals converted at the rates of a provider you set up, Twelve Data by default; an amount with no rate yet is left out of balances until one arrives",
+        "household": "A family: each member has their own login, and each account is shared with each member as view only, can annotate or full control",
+        "importExport": "Imports CSV files, including Actual Budget and Mint exports, QIF files and PDF statements; exports all your data in a file another Sure server can import",
+        "api": "A REST API with API keys or OAuth2, and an MCP server that reads your data and can create and apply rules after a preview"
+      },
+      "chooseThem1": "Your money is at Wise, Trade Republic or Trading 212, or with a broker SnapTrade reaches, and you want those accounts synced rather than imported",
+      "chooseThem2": "You want a detailed rules engine, with regular expressions, splits and email alerts, from a large community that ships a release most months",
+      "chooseThem3": "Your banks are in Australia or New Zealand, which Sure reaches through Up, Redbark and Akahu",
+      "chooseUs1": "You'd rather not run a server: WonderMoney is free at wonder.money, with European bank sync, and Sure has no official hosted version",
+      "chooseUs2": "You want iOS and Android apps from the app stores, which also connect to your own server",
+      "chooseUs3": "You want to measure your portfolios against a benchmark, with their volatility, drawdown and a target allocation, next to your budget and net worth",
+      "verdict": "Sure and WonderMoney have a lot in common: both are free and open source under the AGPL, with monthly budgets, shared households and an AI assistant. Sure is ahead on the size of its community, on how many banks it syncs, in Europe and beyond, on syncing investment accounts from brokers, on its rules engine, on the currencies it converts and on its API, and suits someone who is happy to run a server, or pay a host, and mostly works in a browser. WonderMoney suits someone who wants it hosted for free, with official iOS and Android apps and portfolio performance against a benchmark in the same place, and the option to move to their own server later.",
+      "trademark": "Maybe is a trademark of Maybe Finance, Inc. WonderMoney is not affiliated with or endorsed by Sure or Maybe Finance."
+    },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",
       "price": {

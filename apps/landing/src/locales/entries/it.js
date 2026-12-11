@@ -11451,6 +11451,36 @@ self.__WM_TRANSLATIONS__.it = {
       "chooseUs3": "Vuoi un'app gratis di cui puoi leggere il codice, con la possibilità di installarla sul tuo server",
       "verdict": "Finary è nettamente avanti sugli investimenti: sincronizza broker e assicurazioni, stima il valore dei tuoi immobili e mostra rendimento, dividendi, commissioni e diversificazione, mentre i portafogli di WonderMoney si compilano a mano o da un file CSV. Collega anche più banche senza nulla da configurare, in Europa e in Nord America, e viene da un'azienda che lo sviluppa dal 2021. WonderMoney è avanti su costi e apertura: budget, regole, famiglie con accessi separati e tutte le altre funzioni sono gratis, e puoi installarlo sul tuo server. Se vuoi soprattutto seguire e far crescere il tuo patrimonio, e l'abbonamento per te vale la spesa, Finary è la scelta migliore; se vuoi soprattutto pianificare le spese senza pagare, scegli WonderMoney."
     },
+    "compareSure": {
+      "metaTitle": "Sure vs WonderMoney: quale scegliere — WonderMoney",
+      "metaDescription": "Sure, il fork di Maybe Finance, e WonderMoney sono gratis sotto licenza AGPL. Hosting, banche, app e investimenti, verificati sulla documentazione di Sure.",
+      "heroTitle": "WonderMoney vs Sure",
+      "heroSubtitle": "Entrambe sono app gratuite e open source, sotto licenza AGPL, per budget, patrimonio netto e investimenti. Sure, il fork della comunità di Maybe Finance, gira su un server di cui ti occupi tu; WonderMoney puoi usarlo anche gratis su wonder.money, con app per iOS e Android.",
+      "rows": {
+        "price": "Gratis. Gestisci tu il server, oppure paghi un servizio come PikaPods o Railway; la demo su app.sure.am accetta contributi volontari",
+        "openSource": "Sì, sotto licenza AGPL-3.0, come Maybe Finance, di cui è un fork",
+        "since": "Fork della comunità, da luglio 2025, di Maybe Finance, la cui azienda ha smesso di mantenerlo quel mese; circa 450 contributori su GitHub, compresi quelli di Maybe, e una nuova versione quasi ogni mese",
+        "hosting": "Sul tuo server con Docker Compose, o presso un hosting di terzi come PikaPods; non c'è una versione ospitata ufficiale, solo una demo con dati di esempio",
+        "platforms": "Un'app web che puoi installare sul telefono e un'app sperimentale per macOS; la sua app per iOS e Android è nei primi test, come versioni di prova e non negli store",
+        "europeanBanks": "Enable Banking con la tua applicazione Enable Banking, su un server che gestisci tu; in più collegamenti diretti con Wise, Trade Republic, Trading 212, Fio banka e Monobank, e Lunch Flow, un servizio a pagamento per tutto il mondo",
+        "northAmericanBanks": "SimpleFIN, Plaid con il tuo account Plaid e Sophtron (in alfa), su un server che gestisci tu; SnapTrade e Questrade per i conti di intermediazione",
+        "budgeting": "Un limite mensile per categoria, con riporto facoltativo di ciò che avanza; budget per i mesi successivi e, in anteprima, un budget personale per ogni membro della famiglia",
+        "rules": "Regole su nome, importo, esercente, conto, note e altro, con espressioni regolari, impostano categoria, esercente, tag o note, dividono una transazione o inviano un'email; un classificatore addestrato sul tuo storico categorizza il resto, e anche l'IA se la configuri",
+        "investments": "Posizioni, operazioni e prezzo di carico, sincronizzati da broker come Trading 212, Trade Republic e Questrade o tramite SnapTrade, con prezzi da Yahoo Finance, Twelve Data o un altro fornitore a tua scelta",
+        "multiCurrency": "Conti in qualsiasi valuta, con i totali convertiti ai tassi di un fornitore che configuri, Twelve Data per impostazione predefinita; un importo ancora senza tasso resta fuori dai saldi finché non arriva",
+        "household": "Una famiglia: ogni membro ha il proprio accesso, e ogni conto è condiviso con ciascun membro come solo visualizzazione, può annotare o controllo completo",
+        "importExport": "Importa file CSV, comprese le esportazioni di Actual Budget e Mint, file QIF ed estratti conto in PDF; esporta tutti i tuoi dati in un file che un altro server Sure può importare",
+        "api": "Un'API REST con chiavi API o OAuth2, e un server MCP che legge i tuoi dati e può creare e applicare regole dopo un'anteprima"
+      },
+      "chooseThem1": "I tuoi soldi sono su Wise, Trade Republic o Trading 212, o presso un broker che SnapTrade raggiunge, e vuoi quei conti sincronizzati invece che importati",
+      "chooseThem2": "Vuoi un motore di regole dettagliato, con espressioni regolari, suddivisioni e avvisi via email, da una grande comunità che pubblica una versione quasi ogni mese",
+      "chooseThem3": "Le tue banche sono in Australia o in Nuova Zelanda, che Sure raggiunge tramite Up, Redbark e Akahu",
+      "chooseUs1": "Preferisci non gestire un server: WonderMoney è gratis su wonder.money, con il collegamento alle banche europee, e Sure non ha una versione ospitata ufficiale",
+      "chooseUs2": "Vuoi app per iOS e Android dagli store, che si collegano anche al tuo server",
+      "chooseUs3": "Vuoi confrontare i tuoi portafogli con un indice di riferimento, con volatilità, perdita massima e un'allocazione obiettivo, accanto al budget e al patrimonio netto",
+      "verdict": "Sure e WonderMoney hanno molto in comune: entrambi sono gratuiti e open source sotto licenza AGPL, con budget mensili, nuclei familiari condivisi e un assistente IA. Sure è avanti per dimensione della comunità, per quante banche sincronizza, in Europa e altrove, per la sincronizzazione dei conti di investimento dai broker, per il motore di regole, per le valute che converte e per la sua API, ed è adatto a chi non ha problemi a gestire un server, o a pagare un hosting, e lo usa soprattutto nel browser. WonderMoney è adatto a chi lo vuole ospitato gratis, con app ufficiali per iOS e Android e il rendimento dei portafogli rispetto a un indice di riferimento nello stesso posto, e la possibilità di passare più avanti al proprio server.",
+      "trademark": "Maybe è un marchio di Maybe Finance, Inc. WonderMoney non è affiliato né approvato da Sure o da Maybe Finance."
+    },
     "homeFacts": {
       "title": "WonderMoney in cifre, con le fonti",
       "price": {

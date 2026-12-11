@@ -11451,6 +11451,36 @@ self.__WM_TRANSLATIONS__.de = {
       "chooseUs3": "Sie möchten eine kostenlose App, deren Code Sie lesen und auf Wunsch auf Ihrem eigenen Server betreiben können",
       "verdict": "Bei Investments liegt Finary deutlich vorn: Es synchronisiert Broker und Versicherer, schätzt den Wert Ihrer Immobilien und zeigt Performance, Dividenden, Gebühren und Diversifikation, während Sie die Depots in WonderMoney von Hand oder per CSV-Datei füllen. Es bindet außerdem mehr Banken ohne jede Einrichtung an, in Europa und in Nordamerika, und stammt von einem Unternehmen, das es seit 2021 betreibt. WonderMoney liegt bei Kosten und Offenheit vorn: Budgets, Regeln, Haushalte mit getrennten Logins und alle anderen Funktionen sind kostenlos, und Sie können es auf Ihrem eigenen Server betreiben. Wenn Sie vor allem Ihr Vermögen verfolgen und vermehren möchten und Ihnen das Abo das wert ist, passt Finary besser; wenn Sie vor allem Ihre Ausgaben planen möchten, ohne zu bezahlen, wählen Sie WonderMoney."
     },
+    "compareSure": {
+      "metaTitle": "Sure vs. WonderMoney: was passt — WonderMoney",
+      "metaDescription": "Sure, der Fork von Maybe Finance, und WonderMoney sind kostenlos unter der AGPL. Hosting, Banken, Apps und Investments, geprüft an Sures Dokumentation.",
+      "heroTitle": "WonderMoney vs. Sure",
+      "heroSubtitle": "Beide sind kostenlose Open-Source-Apps unter der AGPL für Budgets, Nettovermögen und Investments. Sure, der Community-Fork von Maybe Finance, läuft auf einem Server, um den Sie sich kümmern; WonderMoney können Sie auch kostenlos auf wonder.money nutzen, mit Apps für iOS und Android.",
+      "rows": {
+        "price": "Kostenlos. Sie betreiben den Server selbst oder bezahlen einen Anbieter wie PikaPods oder Railway; die Demo auf app.sure.am nimmt freiwillige Beiträge an",
+        "openSource": "Ja, unter der AGPL-3.0, wie Maybe Finance, von dem es abgespalten wurde",
+        "since": "Ein Community-Fork von Maybe Finance seit Juli 2025, dem Monat, in dem dessen Firma die Pflege einstellte; rund 450 Mitwirkende auf GitHub, die von Maybe eingerechnet, und fast jeden Monat eine neue Version",
+        "hosting": "Auf Ihrem eigenen Server mit Docker Compose oder bei einem Drittanbieter wie PikaPods; es gibt keine offizielle gehostete Version, nur eine Demo mit Beispieldaten",
+        "platforms": "Eine Web-App, die Sie auf dem Smartphone installieren können, und eine experimentelle macOS-App; die App für iOS und Android ist in einem frühen Test, als Testversionen und nicht in den App-Stores",
+        "europeanBanks": "Enable Banking mit Ihrer eigenen Enable-Banking-Anwendung, auf einem Server, den Sie betreiben; dazu direkte Anbindungen an Wise, Trade Republic, Trading 212, Fio banka und Monobank sowie Lunch Flow, ein kostenpflichtiger weltweiter Dienst",
+        "northAmericanBanks": "SimpleFIN, Plaid mit Ihrem eigenen Plaid-Konto und Sophtron (in der Alpha), auf einem Server, den Sie betreiben; SnapTrade und Questrade für Depotkonten",
+        "budgeting": "Ein Monatslimit je Kategorie, mit optionaler Übertragung des Rests; Budgets für kommende Monate und, als Vorschau, ein persönliches Budget für jedes Familienmitglied",
+        "rules": "Regeln auf Name, Betrag, Händler, Konto, Notizen und mehr, mit regulären Ausdrücken, setzen Kategorie, Händler, Tags oder Notizen, teilen eine Buchung auf oder senden eine E-Mail; ein an Ihrem Verlauf trainierter Klassifikator kategorisiert den Rest, und KI ebenfalls, wenn Sie sie einrichten",
+        "investments": "Positionen, Trades und Einstandskosten, synchronisiert von Brokern wie Trading 212, Trade Republic und Questrade oder über SnapTrade, mit Kursen von Yahoo Finance, Twelve Data oder einem anderen Anbieter Ihrer Wahl",
+        "multiCurrency": "Konten in jeder Währung, mit Summen, umgerechnet zu den Kursen eines Anbieters, den Sie einrichten, standardmäßig Twelve Data; ein Betrag ohne Kurs bleibt aus den Salden, bis einer vorliegt",
+        "household": "Eine Familie: Jedes Mitglied hat einen eigenen Zugang, und jedes Konto wird mit jedem Mitglied als Nur ansehen, Kann kommentieren oder Volle Kontrolle geteilt",
+        "importExport": "Importiert CSV-Dateien, auch Exporte aus Actual Budget und Mint, QIF-Dateien und PDF-Kontoauszüge; exportiert alle Ihre Daten in eine Datei, die ein anderer Sure-Server importieren kann",
+        "api": "Eine REST-API mit API-Schlüsseln oder OAuth2 und ein MCP-Server, der Ihre Daten liest und nach einer Vorschau Regeln anlegen und anwenden kann"
+      },
+      "chooseThem1": "Ihr Geld liegt bei Wise, Trade Republic oder Trading 212 oder bei einem Broker, den SnapTrade erreicht, und Sie wollen diese Konten synchronisieren statt importieren",
+      "chooseThem2": "Sie möchten eine detaillierte Regel-Engine mit regulären Ausdrücken, Aufteilungen und E-Mail-Hinweisen, von einer großen Community, die fast jeden Monat eine Version veröffentlicht",
+      "chooseThem3": "Ihre Banken sind in Australien oder Neuseeland, die Sure über Up, Redbark und Akahu erreicht",
+      "chooseUs1": "Sie möchten keinen Server betreiben: WonderMoney ist auf wonder.money kostenlos, mit Anbindung europäischer Banken, und Sure hat keine offizielle gehostete Version",
+      "chooseUs2": "Sie möchten iOS- und Android-Apps aus den App-Stores, die sich auch mit Ihrem eigenen Server verbinden",
+      "chooseUs3": "Sie möchten Ihre Depots mit einem Vergleichsindex messen, mit Volatilität, maximalem Rückgang und einer Zielallokation, neben Budget und Nettovermögen",
+      "verdict": "Sure und WonderMoney haben viel gemeinsam: Beide sind kostenlos und Open Source unter der AGPL, mit Monatsbudgets, geteilten Haushalten und einem KI-Assistenten. Sure liegt vorn bei der Größe seiner Community, bei der Zahl der Banken, die es synchronisiert, in Europa und darüber hinaus, beim Synchronisieren von Investmentkonten aus Brokern, bei seiner Regel-Engine, bei den Währungen, die es umrechnet, und bei seiner API, und passt zu allen, die gern einen Server betreiben oder einen Anbieter bezahlen und es vor allem im Browser nutzen. WonderMoney passt zu allen, die es kostenlos gehostet wollen, mit offiziellen iOS- und Android-Apps und der Wertentwicklung ihrer Depots gegenüber einem Vergleichsindex an einem Ort, und der Möglichkeit, später auf den eigenen Server umzuziehen.",
+      "trademark": "Maybe ist eine Marke der Maybe Finance, Inc. WonderMoney ist weder mit Sure oder Maybe Finance verbunden noch von ihnen unterstützt."
+    },
     "homeFacts": {
       "title": "WonderMoney in Zahlen, mit Quellen",
       "price": {
