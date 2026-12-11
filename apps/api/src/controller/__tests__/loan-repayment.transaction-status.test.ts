@@ -18,7 +18,7 @@ async function call(handler: (req: Request, res: Response) => Promise<unknown>, 
     sendStatus: (status: number) => { result.status = status; return res; },
     status: (status: number) => { result.status = status; return res; },
   } as unknown as Response;
-  await handler({ body: request.body ?? {}, headers: {}, params: request.params, query: request.query ?? {}, user: household.appuser } as unknown as Request, res);
+  await handler({ body: request.body ?? {}, headers: {}, params: request.params, query: request.query ?? {}, tenant: household.tenant, user: household.appuser } as unknown as Request, res);
   return result;
 }
 
