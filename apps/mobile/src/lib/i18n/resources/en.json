@@ -2667,7 +2667,7 @@
     "invalidTitle": "Could not verify budget data",
     "invalidMessage": "The budget data received could not be verified",
     "emptyTitle": "Budget with the envelope method",
-    "emptyMessage": "Assign money to categories and give every euro a job before you spend it.",
+    "emptyMessage": "Set a monthly amount for each category. What you don't spend can roll over to next month.",
     "planned": "Planned",
     "spent": "Spent",
     "remaining": "Remaining",

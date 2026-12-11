@@ -2667,7 +2667,7 @@
     "invalidTitle": "No se pudieron verificar los datos del presupuesto",
     "invalidMessage": "No se pudieron verificar los datos del presupuesto recibidos",
     "emptyTitle": "Presupuesta con el método de sobres",
-    "emptyMessage": "Asigna dinero a categorías y dale a cada euro un propósito antes de gastarlo.",
+    "emptyMessage": "Fija un importe mensual para cada categoría. Lo que no gastes puede traspasarse al mes siguiente.",
     "planned": "Planificado",
     "spent": "Gastado",
     "remaining": "Restante",
