@@ -45,9 +45,17 @@ describe('exchange rate rows', () => {
   });
 });
 
+describe('ECB XML', () => {
+  it('keeps one entry per day, the last one listed, so no statement stores a pair twice', () => {
+    const series = service.parseEcbXml("<Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.2'/></Cube><Cube time='2026-06-04'><Cube currency='USD' rate='1.1'/></Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.25'/></Cube></Cube>");
+
+    expect(series).toEqual([{ date: '2026-06-04', rates: { USD: 1.1 } }, { date: '2026-06-05', rates: { USD: 1.25 } }]);
+  });
+});
+
 describe('exchange rate refresh inserts', () => {
-  it('stores a full history of every ECB currency in statements Postgres accepts', async () => {
-    const database = kyselyDouble((query) => (query.sql.startsWith('insert') ? Array.from({ length: query.parameters.length / 4 }, (_, index) => ({ exchange_rate_key: index })) : []));
+  it('stores a full history of every ECB currency in statements Postgres accepts, each day in one of them', async () => {
+    const database = kyselyDouble((query) => (query.sql.startsWith('insert') ? Array.from({ length: query.parameters.length / 4 }, () => ({ created: true })) : []));
     em.getKysely.mockReturnValue(database.db);
     em.find.mockResolvedValue(['EUR', ...ECB_CURRENCIES].map((code, index) => ({ code, currencyKey: index + 1 })));
     const days = ['2026-06-01', '2026-06-02', '2026-06-03'].map((date) => `<Cube time='${date}'>${ECB_CURRENCIES.map((code, index) => `<Cube currency='${code}' rate='${index + 1}.5'/>`).join('')}</Cube>`);
@@ -59,6 +67,6 @@ describe('exchange rate refresh inserts', () => {
     expect(result).toMatchObject({ currencies: 30, inserted: 3 * 30 * 29, mode: 'full-history', totalRows: 3 * 30 * 29 });
     expect(inserts.length).toBeGreaterThan(1);
     expect(inserts.every((query) => query.parameters.length <= 65_535)).toBe(true);
-    expect(inserts.every((query) => query.sql.includes('on conflict ("from_currency_key", "to_currency_key", "date") do nothing'))).toBe(true);
+    expect(inserts.every((query) => (query.parameters.length / 4) % (30 * 29) === 0)).toBe(true);
   });
 });
