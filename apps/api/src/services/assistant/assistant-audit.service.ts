@@ -28,9 +28,12 @@ interface AssistantAuditLogInput {
 export class AssistantAuditService {
   static async log(em: EntityManager, input: AssistantAuditLogInput): Promise<AssistantAuditLog | null> {
     try {
+      // A flush puts its transaction on the EM. Keep it off the request EM while
+      // parallel tool calls are still reading through that manager.
+      const auditEm = em.fork();
       const auditLog = new AssistantAuditLog();
-      auditLog.appuserKey = getRef(em, Appuser, input.appuserKey);
-      if (input.apiTokenKey !== undefined) auditLog.apiTokenKey = getRef(em, ApiToken, input.apiTokenKey);
+      auditLog.appuserKey = getRef(auditEm, Appuser, input.appuserKey);
+      if (input.apiTokenKey !== undefined) auditLog.apiTokenKey = getRef(auditEm, ApiToken, input.apiTokenKey);
       auditLog.conversationId = input.conversationId;
       auditLog.consentVersion = input.consentVersion;
       auditLog.eventType = input.eventType;
@@ -39,9 +42,9 @@ export class AssistantAuditService {
       auditLog.oauthClientId = input.oauthClientId;
       auditLog.provider = input.provider;
       auditLog.source = input.source ?? AssistantAuditSource.ASSISTANT;
-      auditLog.tenantKey = getRef(em, Tenant, input.tenantKey);
+      auditLog.tenantKey = getRef(auditEm, Tenant, input.tenantKey);
       auditLog.toolName = input.toolName;
-      await em.persist(auditLog).flush();
+      await auditEm.persist(auditLog).flush();
       return auditLog;
     } catch (error) {
       logger.warn({ errorMessage: error instanceof Error ? error.message : 'Unknown error', errorName: error instanceof Error ? error.name : 'UnknownError', eventType: input.eventType, toolName: input.toolName }, 'Assistant audit log write failed');

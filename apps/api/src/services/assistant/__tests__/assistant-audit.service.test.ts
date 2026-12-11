@@ -5,11 +5,10 @@ import { AssistantAuditEventType } from '@entity/AssistantAuditLog';
 
 describe('AssistantAuditService', () => {
   it('persists audit metadata without assuming raw payload shape', async () => {
-    const persist = vi.fn().mockResolvedValue(undefined);
+    const persist = vi.fn(() => ({ flush: vi.fn().mockResolvedValue(undefined) }));
     const getReference = vi.fn((entity, id) => ({ entity, id }));
     const em = {
-      getReference,
-      persist,
+      fork: () => ({ getReference, persist }),
     } as unknown as EntityManager;
 
     const { AssistantAuditService } = await import('../assistant-audit.service');
@@ -37,11 +36,10 @@ describe('AssistantAuditService', () => {
   });
 
   it('does not throw when audit persistence fails', async () => {
-    const persist = vi.fn().mockRejectedValue(new Error('database unavailable'));
+    const persist = vi.fn(() => ({ flush: vi.fn().mockRejectedValue(new Error('database unavailable')) }));
     const getReference = vi.fn((entity, id) => ({ entity, id }));
     const em = {
-      getReference,
-      persist,
+      fork: () => ({ getReference, persist }),
     } as unknown as EntityManager;
 
     const { AssistantAuditService } = await import('../assistant-audit.service');
