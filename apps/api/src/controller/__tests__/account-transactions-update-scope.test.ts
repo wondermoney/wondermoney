@@ -94,7 +94,7 @@ function setupHappyPath({ chain = [editedTransaction()] as Record<string, unknow
     if (entity === Account) return Promise.resolve(account);
     return Promise.resolve(null);
   });
-  mocked.em.find.mockResolvedValue(chain);
+  mocked.em.find.mockImplementation((entity) => Promise.resolve(entity === Transaction ? chain : []));
   mocked.em.flush.mockResolvedValue(undefined);
   return { account, anchor, chain };
 }
@@ -154,8 +154,9 @@ describe('updateTransaction — account/tenant scoping and atomicity', () => {
     setupHappyPath();
     await updateTransaction(makeReq(), mockRes({ json: vi.fn() }), vi.fn());
 
-    expect(mocked.em.find).toHaveBeenCalledTimes(1);
-    const [entity, filter] = mocked.em.find.mock.calls[0]!;
+    const chainQueries = mocked.em.find.mock.calls.filter(([entity]) => entity === Transaction);
+    expect(chainQueries).toHaveLength(1);
+    const [entity, filter] = chainQueries[0]!;
     expect(entity).toBe(Transaction);
     expect(filter).toMatchObject({
       accountKey: { accountKey: 100 },
@@ -169,7 +170,7 @@ describe('updateTransaction — account/tenant scoping and atomicity', () => {
     setupHappyPath();
     await updateTransaction(makeReq(), mockRes({ json: vi.fn() }), vi.fn());
 
-    const [, , opts] = mocked.em.find.mock.calls[0]!;
+    const [, , opts] = mocked.em.find.mock.calls.find(([entity]) => entity === Transaction)!;
     expect((opts as { orderBy?: unknown }).orderBy).toEqual({ transactionDate: QueryOrder.ASC, transactionKey: QueryOrder.ASC });
   });
 
@@ -177,7 +178,7 @@ describe('updateTransaction — account/tenant scoping and atomicity', () => {
     setupHappyPath();
     await updateTransaction(makeReq(), mockRes({ json: vi.fn() }), vi.fn());
 
-    const [, , opts] = mocked.em.find.mock.calls[0]!;
+    const [, , opts] = mocked.em.find.mock.calls.find(([entity]) => entity === Transaction)!;
     expect((opts as { filters?: unknown }).filters).toEqual({ hidden: false });
   });
 

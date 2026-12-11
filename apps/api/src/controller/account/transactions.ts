@@ -1,22 +1,26 @@
-import { LockMode, QueryOrder } from '@mikro-orm/core';
+import { LoadStrategy, LockMode, QueryOrder } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { startOfMonth } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
 import { orderBy, pick } from 'lodash-es';
+import type { z } from 'zod';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Rule } from '@entity/Rule';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionType } from '@entity/TransactionType';
-import { authedContext, authedUser } from '@middleware/authed-context';
+import { type AuthedContext, authedContext, authedUser } from '@middleware/authed-context';
 import { accountActor, assertTransactionsWritable, loadSharedAccountKeys, onlyWritableTransactions } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
+import { exceedsRepaymentLimit } from '@service/loan/loan-calculation.service';
 import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE } from '@service/reports/report-currency';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
@@ -43,9 +47,9 @@ import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
-import { BadRequestError, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
+import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
 import logger from '@utils/logger';
-import { addMoney } from '@utils/money';
+import { addMoney, big } from '@utils/money';
 import {
   createTransactionRequestSchema,
   deleteTransactionRequestSchema,
@@ -373,43 +377,78 @@ export async function getTransactionTypes(_req: Request, res: Response) {
   return res.json({ transactionTypes: transformedData });
 }
 
+const UPDATE_TRANSACTION_POPULATE = ['accountKey', 'appuserTransactionCategories.categoryKey', 'settlementCurrencyKey', 'appuserCurrencyKey', 'transactionTypeKey', 'transactionMerchantKey', ...TRANSFER_DESTINATION_POPULATE] as const;
+
 export async function updateTransaction(req: Request, res: Response, next: NextFunction) {
   const {
-    body: { attributedAppuserKey, categoryKey, notes, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount },
+    body,
     params: { transactionId },
   } = await zParse(updateTransactionRequestSchema, req);
   // Authorize before any database access — a missing user or unresolved tenant must never
   // reach the data layer, and every lookup below is scoped by both owner and tenant.
-  const { tenant, user } = authedContext(req);
+  const context = authedContext(req);
   const transaction = await DI.em.findOne(
     Transaction,
     {
       deletedAt: undefined,
-      tenantKey: tenant,
+      tenantKey: context.tenant,
       transactionKey: transactionId,
     },
     {
       // A revealed hidden transaction (already id/tenant-scoped) must be editable — e.g.
       // re-categorizing it — without a false not-found. Disable only the hidden filter.
       filters: { [HIDDEN_FILTER]: false },
-      populate: ['accountKey', 'appuserTransactionCategories.categoryKey', 'settlementCurrencyKey', 'appuserCurrencyKey', 'transactionTypeKey', 'transactionMerchantKey', ...TRANSFER_DESTINATION_POPULATE],
+      populate: UPDATE_TRANSACTION_POPULATE,
     },
   );
   if (!transaction) {
     next(new NotFoundError('Transaction not found'));
     return;
   }
-  if (transactionDate !== undefined && !canEditTransactionDate(transaction)) {
+  if (body.transactionDate !== undefined && !canEditTransactionDate(transaction)) {
     throw new BadRequestError('Only manual transactions can change date');
+  }
+  try {
+    // A conflicting amount edit must also roll back any other fields in the request.
+    const result = body.updatedAmount === undefined
+      ? await applyTransactionUpdate(transaction, body, context)
+      : await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em));
+    return res.json(result);
+  } catch (error) {
+    if (error instanceof NotFoundError || error instanceof BadRequestError) { next(error); return; }
+    throw error;
+  }
+}
+
+async function applyTransactionUpdate(
+  initialTransaction: Transaction,
+  { attributedAppuserKey, categoryKey, notes, statementDateOverride, transactionDate, transactionType, transferDestination, updatedAmount }: z.output<typeof updateTransactionRequestSchema>['body'],
+  { tenant, tenantKey, user }: AuthedContext,
+  amountEditEm?: EntityManager,
+) {
+  const em = amountEditEm ?? DI.em;
+  const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
+  const transaction = lockedEdit?.transaction ?? initialTransaction;
+  if (updatedAmount !== undefined) {
+    if (exceedsUneditedAmount(transaction, updatedAmount)) throw new BadRequestError('Amount cannot be greater than the original amount');
+    const repayments = await em.find(
+      LoanRepaymentLink, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }, { fields: ['totalPaymentAmount'] },
+    );
+    if (repayments.length > 0) {
+      const allocated = repayments.reduce((total, repayment) => total.plus(repayment.totalPaymentAmount), big(0));
+      if (updatedAmount >= 0 || exceedsRepaymentLimit(allocated, Math.abs(updatedAmount))) {
+        throw new ConflictError('Adjust the loan repayment before changing this transaction amount', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
+      }
+    }
   }
   // "Mark as transfer" first: it validates everything it was given before changing anything.
   if (transactionType !== undefined || transferDestination !== undefined) {
-    const { typeChanged } = await retypeTransaction(DI.em, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
-    await DI.em.flush();
+    const { typeChanged } = await retypeTransaction(em, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
+    await em.flush();
     // Let transfer matching look at the row again now: a row marked as a transfer may pair with its
     // other half, and one marked as not a transfer leaves its pair (its partner gets its type back).
     if (typeChanged) {
-      await DI.em.transactional((em) => reconcileTransfers(em, {
+      await em.transactional((tx) => reconcileTransfers(tx, {
         actorType: TransactionAuditActorType.SYSTEM,
         apply: true,
         from: transaction.transactionDate ?? undefined,
@@ -421,13 +460,10 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   // A rule offer when this change repeats a pattern of the member's own recategorizations.
   let ruleSuggestion: null | RuleSuggestion = null;
   if (categoryKey) {
-    const category = await findAssignableCategory(DI.em, tenant, categoryKey);
-    if (!category) {
-      next(new NotFoundError('Category not found'));
-      return;
-    }
-    const previousCategory = (await applyUserCategorization(DI.em, { actor: user, category, transactions: [transaction] })).get(transaction.transactionKey);
-    await TransactionAuditService.log(DI.em, {
+    const category = await findAssignableCategory(em, tenant, categoryKey);
+    if (!category) throw new NotFoundError('Category not found');
+    const previousCategory = (await applyUserCategorization(em, { actor: user, category, transactions: [transaction] })).get(transaction.transactionKey);
+    await TransactionAuditService.log(em, {
       accountKey: transaction.accountKey?.accountKey ?? null,
       actorAppuserKey: user.appuserKey,
       actorType: TransactionAuditActorType.USER,
@@ -439,64 +475,21 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
       transactionKey: transaction.transactionKey,
     });
     if (previousCategory?.categoryKey !== category.categoryKey) {
-      ruleSuggestion = await suggestRuleAfterRecategorization(DI.em, { appuserKey: user.appuserKey, category, tenantKey: tenant.tenantKey, transactionKeys: [transaction.transactionKey] });
+      ruleSuggestion = await suggestRuleAfterRecategorization(em, { appuserKey: user.appuserKey, category, tenantKey, transactionKeys: [transaction.transactionKey] });
     }
   }
   // `null` (or an empty note) clears it.
   if (notes !== undefined) {
-    await updateTransactionNote(DI.em, { appuser: user, tenant }, transaction, notes);
+    await updateTransactionNote(em, { appuser: user, tenant }, transaction, notes);
   }
   // "Spent by": a member of the household, `shared`, or null for the account's default.
   if (attributedAppuserKey !== undefined) {
-    await updateTransactionAttribution(DI.em, { appuser: user, tenant }, transaction, attributedAppuserKey);
+    await updateTransactionAttribution(em, { appuser: user, tenant }, transaction, attributedAppuserKey);
   }
-  // `!== undefined`, not truthiness: an edit to 0 is an edit.
-  // An edit may not exceed the amount before any edit, in the same direction.
-  if (updatedAmount !== undefined && exceedsUneditedAmount(transaction, updatedAmount)) {
-    next(new BadRequestError('Amount cannot be greater than the original amount'));
-    return;
-  }
-
   if (updatedAmount !== undefined || transactionDate !== undefined) {
-    const accountKey = transaction.accountKey?.accountKey;
-    if (accountKey == null) throw new NotFoundError('Account not found');
-    await DI.em.transactional(async (em) => {
-      // Lock the owning account, scoped to this owner and tenant, so the ending-balance write and
-      // any concurrent edit on the same account are serialized.
-      const account = await em.findOne(
-        Account,
-        {
-          accountKey,
-          deletedAt: undefined,
-          tenantKey: tenant,
-        },
-        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
-      );
-      if (!account) {
-        throw new NotFoundError('Account not found');
-      }
-
-      const lockedTransaction = await em.findOne(
-        Transaction,
-        {
-          accountKey: account,
-          deletedAt: undefined,
-          tenantKey: tenant,
-          transactionKey: transactionId,
-        },
-        {
-          // Same id/tenant-scoped row as the load above; must lock it even when hidden.
-          filters: { [HIDDEN_FILTER]: false },
-          lockMode: LockMode.PESSIMISTIC_WRITE,
-          populate: ['accountKey', 'settlementCurrencyKey', 'appuserCurrencyKey'],
-          refresh: true,
-        },
-      );
-      if (!lockedTransaction) {
-        throw new NotFoundError('Transaction not found');
-      }
+    const edit = async (em: EntityManager) => {
+      const { account, transaction: lockedTransaction } = lockedEdit ?? await lockTransactionForEdit(em, transaction, tenant);
       if (updatedAmount !== undefined) {
-        if (exceedsUneditedAmount(lockedTransaction, updatedAmount)) throw new BadRequestError('Amount cannot be greater than the original amount');
         const auditBefore = {
           appuserCurrencyBalance: lockedTransaction.appuserCurrencyBalance,
           balance: lockedTransaction.balance,
@@ -587,13 +580,15 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
         transaction.appuserCurrencyBalance = lockedTransaction.appuserCurrencyBalance;
         transaction.appuserSettlementAmount = lockedTransaction.appuserSettlementAmount;
       }
-    });
+    };
+    if (lockedEdit) await edit(em);
+    else await em.transactional(edit);
   }
   // A statement override moves the row between credit-card statements without touching its date,
   // its amount or any balance. `null` clears it, so the transaction date decides again.
   if (statementDateOverride !== undefined) {
     transaction.statementDateOverride = statementDateOverride ?? undefined;
-    await DI.em.persist(transaction).flush();
+    await em.persist(transaction).flush();
   }
 
   const transformedData = withAccountNameOrNull(pick(transaction, [
@@ -619,9 +614,31 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
   const appuserTransactionCategories = transaction.appuserTransactionCategories.getItems().length === 0 ? [] : await categoryRowsOf(transaction, tenant.tenantKey);
 
   const merchant = transaction.transactionMerchantKey ? { transactionMerchantKey: toMerchantDto(transaction.transactionMerchantKey) } : {};
-  const sharedAccountKeys = await loadSharedAccountKeys(DI.em, { appuserKey: user.appuserKey, tenantKey: authedContext(req).tenantKey });
-  const attribution = transactionAttributionDto(transaction, await loadActiveMembers(DI.em, tenant.tenantKey));
-  return res.json({ ruleSuggestion, transaction: { ...transformedData, ...merchant, appuserTransactionCategories, attribution, transferDestination: transferDestinationOf(transaction, user.appuserKey, sharedAccountKeys) } });
+  const sharedAccountKeys = await loadSharedAccountKeys(em, { appuserKey: user.appuserKey, tenantKey });
+  const attribution = transactionAttributionDto(transaction, await loadActiveMembers(em, tenant.tenantKey));
+  return { ruleSuggestion, transaction: { ...transformedData, ...merchant, appuserTransactionCategories, attribution, transferDestination: transferDestinationOf(transaction, user.appuserKey, sharedAccountKeys) } };
+}
+
+async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
+  const accountKey = transaction.accountKey?.accountKey;
+  if (accountKey == null) throw new NotFoundError('Account not found');
+  // Hold the account lock before locking its row, as balance maintenance does.
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+  if (!account) throw new NotFoundError('Account not found');
+  const lockedTransaction = await em.findOne(Transaction, {
+    accountKey: account,
+    deletedAt: undefined,
+    tenantKey: tenant,
+    transactionKey: transaction.transactionKey,
+  }, {
+    filters: { [HIDDEN_FILTER]: false },
+    lockMode: LockMode.PESSIMISTIC_WRITE,
+    populate: UPDATE_TRANSACTION_POPULATE,
+    refresh: true,
+    strategy: LoadStrategy.SELECT_IN,
+  });
+  if (!lockedTransaction) throw new NotFoundError('Transaction not found');
+  return { account, transaction: lockedTransaction };
 }
 
 /** The transaction's category as a list row carries it; its parent is loaded for the household's spending flag. */

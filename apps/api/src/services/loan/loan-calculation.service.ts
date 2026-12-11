@@ -188,7 +188,7 @@ function previousRepaymentDate(paymentDate: Date, dueDay?: number): Date {
 }
 
 /** Both the transaction amount and outstanding principal allow a one-cent difference. */
-export function exceedsRepaymentLimit(amount: number, limit: number): boolean {
+export function exceedsRepaymentLimit(amount: Big | number, limit: number): boolean {
   return big(amount).gt(big(limit).plus('0.01'));
 }
 

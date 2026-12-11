@@ -3,6 +3,7 @@ import { LoadStrategy, LockMode, QueryOrder, raw, UniqueConstraintViolationExcep
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
@@ -593,25 +594,32 @@ export async function updateLoanRepayment(req: Request, res: Response) {
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
   assertLoanActive(loan);
-  const repayment = await DI.em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { populate: ['loanKey', 'transactionKey'] });
-  if (!repayment) return res.sendStatus(404);
-  await assertTransactionWritable(DI.em, repayment.transactionKey.transactionKey, accountActor(req));
-  const mergedAllocation = {
-    feeAmount: body.feeAmount ?? repayment.feeAmount,
-    interestAmount: body.interestAmount ?? repayment.interestAmount,
-    principalAmount: body.principalAmount ?? repayment.principalAmount,
-    totalPaymentAmount: body.totalPaymentAmount ?? repayment.totalPaymentAmount,
-  };
-  const validation = validateRepaymentAllocation(mergedAllocation);
-  if (!validation.valid) throw new BadRequestError(validation.reason);
-  assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, repayment.transactionKey);
-  // The balance on the repayment's own date, without the repayment being edited.
-  const outstandingPrincipal = await currentOutstandingPrincipal(loan, repayment.paymentDate, repayment);
-  assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
-  DI.em.assign(repayment, body);
-  repayment.linkedByAppuserKey = appuser;
-  await DI.em.persist(repayment).flush();
-  return res.json({ repayment: serializeWrittenRepayment(repayment, repayment.transactionKey, loan) });
+  const saved = await DI.em.transactional(async (em) => {
+    const existing = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { populate: ['loanKey', 'transactionKey'] });
+    if (!existing) return null;
+    await assertTransactionWritable(em, existing.transactionKey.transactionKey, accountActor(req));
+    // Amount edits take the same lock. Read the amount and allocation after acquiring it.
+    const transaction = await em.refresh(existing.transactionKey, { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE, strategy: LoadStrategy.SELECT_IN });
+    if (!transaction) return null;
+    const repayment = await em.refresh(existing);
+    if (!repayment || repayment.deletedAt) return null;
+    const mergedAllocation = {
+      feeAmount: body.feeAmount ?? repayment.feeAmount,
+      interestAmount: body.interestAmount ?? repayment.interestAmount,
+      principalAmount: body.principalAmount ?? repayment.principalAmount,
+      totalPaymentAmount: body.totalPaymentAmount ?? repayment.totalPaymentAmount,
+    };
+    const validation = validateRepaymentAllocation(mergedAllocation);
+    if (!validation.valid) throw new BadRequestError(validation.reason);
+    assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, transaction);
+    const outstandingPrincipal = await currentOutstandingPrincipal(loan, repayment.paymentDate, repayment, em);
+    assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
+    em.assign(repayment, body);
+    repayment.linkedByAppuserKey = appuser;
+    await em.persist(repayment).flush();
+    return serializeWrittenRepayment(repayment, transaction, loan);
+  });
+  return saved ? res.json({ repayment: saved }) : res.sendStatus(404);
 }
 
 export function validateMergedLoanUpdate(

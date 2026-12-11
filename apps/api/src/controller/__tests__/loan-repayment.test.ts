@@ -18,6 +18,7 @@ const mocked = vi.hoisted(() => ({
   getAppuserTenantByAppuser: vi.fn(),
   getRepository: vi.fn(),
   persist: vi.fn(),
+  refresh: vi.fn((entity: unknown) => Promise.resolve(entity)),
 }));
 
 vi.mock('@service/account/account-access', async (importOriginal) => (await import('@app/__tests__/__helpers__/account-access-double')).allAccountsWritable(await importOriginal()));
@@ -31,6 +32,7 @@ vi.mock('@app/app', () => {
     flush: mocked.flush,
     getRepository: mocked.getRepository,
     persist: mocked.persist,
+    refresh: mocked.refresh,
   };
   return { DI: { em: { ...em, transactional: async <T>(run: (tx: typeof em) => Promise<T>) => run(em) } } };
 });
