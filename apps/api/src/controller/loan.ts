@@ -7,6 +7,7 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
+import { ExpenseGroupSettlement } from '@entity/ExpenseGroupSettlement';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRatePeriod } from '@entity/LoanRatePeriod';
@@ -402,6 +403,9 @@ export async function linkLoanRepayment(req: Request, res: Response) {
     if (await em.count(TransactionReimbursement, { deletedAt: null, expenseTransactionKey: transaction, tenantKey: tenant }) > 0) {
       throw new ConflictError('Remove the reimbursement before linking the transaction as a loan repayment');
     }
+    if (await em.count(ExpenseGroupSettlement, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }) > 0) {
+      throw new ConflictError('Remove the expense group settlement before linking the transaction as a loan repayment', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);
+    }
 
     const paymentDate = transaction.transactionDate ?? new Date();
     assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, paymentDate, undefined, em));
@@ -452,6 +456,12 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   // Match the link endpoint's eligibility checks for existing classifications.
   const matching = await DI.em.find(Transaction, excludeExpired({
     deletedAt: undefined,
+    [raw((alias) => `not exists (
+      select 1 from "expense_group_settlement" as settlement
+      where settlement."transaction_key" = "${alias}"."transaction_key"
+        and settlement."tenant_key" = "${alias}"."tenant_key"
+        and settlement."deleted_at" is null
+    )`)]: true,
     [raw((alias) => `not exists (
       select 1 from "loan_repayment_link" as link
       where link."transaction_key" = "${alias}"."transaction_key"
