@@ -1,11 +1,11 @@
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 
-import { estimateRepaymentAllocation } from '../loan-calculation.service';
+import { estimateRepaymentAllocation, validateRepaymentAllocation } from '../loan-calculation.service';
 
 interface History {
-  balanceUnits: number;
-  paidCents: number;
+  balance: number;
+  paidUnits: number;
   scenario: Scenario;
   year: number;
 }
@@ -14,8 +14,10 @@ type Scenario = 'early payment' | 'explicit opening' | 'long month' | 'no due da
 
 const RATE = 'interest uses the rate in force when the period began';
 const REVIEW = 'a suggestion needs review if its principal cannot be saved';
+const TOTAL = 'the suggested parts reconcile to the original payment';
+const UNIT = 10_000;
 const scenarios: Scenario[] = ['early payment', 'explicit opening', 'long month', 'no due day', 'no payment date', 'short month'];
-const fixture = (scenario: Scenario, paidCents = 20_000): History => ({ balanceUnits: 10, paidCents, scenario, year: 2026 });
+const fixture = (scenario: Scenario, paidUnits = 200 * UNIT, balance = 1000): History => ({ balance, paidUnits, scenario, year: 2026 });
 
 oracleProperty<History, ReturnType<typeof estimateRepaymentAllocation>>({
   calibrations: [{
@@ -30,12 +32,18 @@ oracleProperty<History, ReturnType<typeof estimateRepaymentAllocation>>({
     history: { constructed: 'a payment covering interest exactly leaves no principal' },
     law: REVIEW,
     name: 'offers an interest-only split as ready to save',
+  }, {
+    corrupt: (trace) => trace.map((item) => item.checkpoint === 'parts reconcile' ? { ...item, value: false } : item),
+    history: { constructed: 'the principal keeps a fractional cent' },
+    law: TOTAL,
+    name: 'rounds the residual before checking the payment total',
   }],
   check: (_history, seen, expected) =>
-    differs('needs review', REVIEW, seen.find((item) => item.checkpoint === 'needs review')?.value, expected.needsReview)
+    differs('parts reconcile', TOTAL, seen.find((item) => item.checkpoint === 'parts reconcile')?.value, true)
+    ?? differs('needs review', REVIEW, seen.find((item) => item.checkpoint === 'needs review')?.value, expected.needsReview)
     ?? differs('allocation', RATE, seen.find((item) => item.checkpoint === 'allocation')?.value, expected)
     ?? pass,
-  driver: ({ balanceUnits, paidCents, scenario, year }, observe) => {
+  driver: ({ balance, paidUnits, scenario, year }, observe) => {
     const februaryEnd = new Date(Date.UTC(year, 2, 0));
     const paymentDate = {
       'early payment': new Date(Date.UTC(year, 1, 26)),
@@ -48,23 +56,24 @@ oracleProperty<History, ReturnType<typeof estimateRepaymentAllocation>>({
     try {
       const allocation = estimateRepaymentAllocation({
         annualInterestRateBps: 1200,
-        outstandingPrincipal: balanceUnits * 100,
+        outstandingPrincipal: balance,
         paymentDate,
         paymentDayOfMonth: scenario === 'no due day' ? undefined : 31,
         periodOpeningDate: scenario === 'explicit opening' ? new Date(Date.UTC(year, 0, 30)) : undefined,
         ratePeriods: [{ annualInterestRateBps: 2400, effectiveDate: new Date(Date.UTC(year, 0, 31)) }],
-        totalPaymentAmount: paidCents / 100,
+        totalPaymentAmount: paidUnits / UNIT,
       });
       observe('allocation', allocation);
       observe('needs review', allocation.needsReview);
+      observe('parts reconcile', validateRepaymentAllocation(allocation).valid);
     } catch (error) {
       observe('allocation', { threw: String(error) });
     }
   },
   histories: {
     arbitrary: fc.record({
-      balanceUnits: fc.integer({ max: 1_000, min: 1 }),
-      paidCents: fc.nat(300_000),
+      balance: fc.integer({ max: 100_000, min: -100_000 }),
+      paidUnits: fc.nat(30_000_000),
       scenario: fc.constantFrom(...scenarios),
       year: fc.integer({ max: 2200, min: 1900 }),
     }),
@@ -75,36 +84,44 @@ oracleProperty<History, ReturnType<typeof estimateRepaymentAllocation>>({
       { build: () => fixture('no due day'), enters: ['no due day'], name: 'a date without a due day uses the posting day' },
       { build: () => fixture('no payment date'), enters: ['no payment date'], name: 'an undated payment uses the base rate' },
       { build: () => fixture('explicit opening'), enters: ['explicit opening'], name: 'the supplied opening date controls the rate' },
-      { build: () => fixture('short month', 500), enters: ['short month'], name: 'a partial interest payment leaves no principal' },
-      { build: () => fixture('short month', 2_000), enters: ['short month'], name: 'a payment covering interest exactly leaves no principal' },
-      { build: () => fixture('short month', 102_001), enters: ['short month'], name: 'one cent above outstanding principal is allowed' },
-      { build: () => fixture('short month', 102_002), enters: ['short month'], name: 'two cents above outstanding principal needs review' },
+      { build: () => fixture('short month', 5 * UNIT), enters: ['short month'], name: 'a partial interest payment leaves no principal' },
+      { build: () => fixture('short month', 20 * UNIT), enters: ['short month'], name: 'a payment covering interest exactly leaves no principal' },
+      { build: () => fixture('short month', 1020 * UNIT + 100), enters: ['short month'], name: 'one cent above outstanding principal is allowed' },
+      { build: () => fixture('short month', 1020 * UNIT + 101), enters: ['short month', 'fractional payment'], name: 'a fraction beyond the one-cent allowance needs review' },
+      { build: () => fixture('no due day', 100_050, 101), enters: ['no due day', 'fractional payment'], name: 'the principal keeps a fractional cent' },
+      { build: () => fixture('no due day', 10_101, 101), enters: ['no due day', 'fractional payment'], name: 'a tiny positive principal remains payable' },
+      { build: () => fixture('no due day', 10_099, 101), enters: ['no due day', 'fractional payment'], name: 'a payment just below interest caps the interest' },
+      { build: () => fixture('short month', 100_050, -101), enters: ['short month', 'fractional payment', 'credit balance'], name: 'a credit balance produces zero estimated interest' },
     ],
     fixedSeeds: [1, 2, 3],
     runs: 40,
-    states: scenarios,
+    states: [...scenarios, 'fractional payment', 'credit balance'],
   },
   id: 'repayment allocation starts on the prior scheduled due date',
   law: {
-    authority: 'Track Repayments uses the rate when the month began. The monthly schedule retains the contract due day across short months. The link schema requires positive principal and the write guard allows one cent above the outstanding principal.',
-    limits: 'Monthly estimates with a rate change on January 31, including exact due dates, payments off schedule and explicit opening dates. The estimated interest is in whole currency units and payments can include cents.',
-    statement: 'For a repayment on a scheduled due date, use the rate at the preceding due date. Use a supplied opening date when present, and keep the posting-date convention when the schedule does not identify a due date. Flag a split for review if principal is zero or exceeds the balance by more than one cent.',
+    authority: 'Track Repayments uses the rate when the month began. Loan repayments store amounts to four decimals and the link schema requires the parts to reconcile, with nonnegative interest and positive principal. The write guard allows one cent above the outstanding principal.',
+    limits: 'Monthly estimates with a rate change on January 31, including exact due dates, payments off schedule and explicit opening dates. Balances are whole currency units and payments can use all four ledger decimals.',
+    statement: 'For a repayment on a scheduled due date, use the rate at the preceding due date. Use a supplied opening date when present, and keep the posting-date convention when the schedule does not identify a due date. Charge interest on positive principal, cap it at the payment, and assign the exact residual to principal. Flag a split for review if principal is zero or exceeds the balance by more than one cent.',
   },
-  model: ({ balanceUnits, paidCents, scenario }) => {
-    const monthlyInterest = balanceUnits * (scenario === 'short month' || scenario === 'long month' ? 200 : 100);
-    const principal = Math.max(0, paidCents - monthlyInterest);
+  model: ({ balance, paidUnits, scenario }) => {
+    const monthlyInterest = Math.max(0, balance) * (scenario === 'short month' || scenario === 'long month' ? 200 : 100);
+    const principal = Math.max(0, paidUnits - monthlyInterest);
     return {
       feeAmount: 0,
-      interestAmount: Math.min(paidCents, monthlyInterest) / 100,
-      needsReview: principal === 0 || principal > balanceUnits * 10_000 + 1,
-      negativeAmortization: paidCents < monthlyInterest,
-      principalAmount: principal / 100,
-      totalPaymentAmount: paidCents / 100,
+      interestAmount: Math.min(paidUnits, monthlyInterest) / UNIT,
+      needsReview: principal === 0 || principal > balance * UNIT + 100,
+      negativeAmortization: paidUnits < monthlyInterest,
+      principalAmount: principal / UNIT,
+      totalPaymentAmount: paidUnits / UNIT,
     };
   },
   owns: [
     'src/services/loan/loan-calculation.service.ts#estimateRepaymentAllocation',
     'src/services/loan/loan-calculation.service.ts#previousRepaymentDate',
   ],
-  reached: ({ scenario }) => [scenario],
+  reached: ({ balance, paidUnits, scenario }) => [
+    scenario,
+    ...(paidUnits % 100 !== 0 ? ['fractional payment'] : []),
+    ...(balance < 0 ? ['credit balance'] : []),
+  ],
 });
