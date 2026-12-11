@@ -11240,7 +11240,7 @@ self.__WM_TRANSLATIONS__.fr = {
         },
         "multiCurrency": {
           "label": "Plusieurs devises",
-          "wonderMoney": "Des comptes dans n'importe quelle devise. Les totaux sont dans la vôtre, convertis aux taux quotidiens de la Banque centrale européenne pour EUR, USD, GBP, CHF, SEK, NOK, DKK, JPY, AUD, CAD et BRL ; les montants dans d'autres devises, comme PLN ou CZK, s'affichent sans conversion et sont exclus des totaux"
+          "wonderMoney": "Des comptes dans n'importe quelle devise. Les totaux sont dans la vôtre, convertis aux taux quotidiens des 30 devises que publie la Banque centrale européenne, dont PLN, CZK, HUF et RON ; les montants dans d'autres devises s'affichent sans conversion et sont exclus des totaux"
         },
         "household": {
           "label": "Finances partagées",
@@ -11386,7 +11386,7 @@ self.__WM_TRANSLATIONS__.fr = {
       },
       "chooseThem1": "Vos comptes sont aux États-Unis, ou vous voulez relier votre banque sans rien enregistrer, et Premium en vaut la peine pour vous",
       "chooseThem2": "Vous notez vos dépenses sur le téléphone sans connexion, ou voulez l'appli dans votre langue : l'appli iPhone de Wallet existe en 48 langues",
-      "chooseThem3": "Vous avez des comptes dans des devises comme la couronne tchèque ou le zloty polonais et voulez les voir additionnés dans la vôtre, à des taux que vous pouvez fixer",
+      "chooseThem3": "Vous voulez voir des comptes dans d'autres devises additionnés dans la vôtre, à des taux de change que vous fixez vous-même",
       "chooseUs1": "Vous voulez la connexion bancaire, des comptes partagés, les investissements, l'export et une API sans abonnement",
       "chooseUs2": "Vous voulez votre budget et vos comptes partagés sur le web comme sur le téléphone",
       "chooseUs3": "Vous voulez lire le code, l'installer sur votre propre serveur et emporter toutes vos données : l'export de WonderMoney contient tout, et un autre serveur peut le restaurer",
@@ -11575,7 +11575,7 @@ self.__WM_TRANSLATIONS__.fr = {
         "importExport": "Importe des relevés CSV et PDF ; exporte transactions, historique du patrimoine net et rapports en CSV",
         "api": "Une API de lecture et d'écriture, incluse dans toutes les formules, avec des bibliothèques clientes officielles et de nombreux outils de la communauté construits dessus, dont des serveurs MCP"
       },
-      "chooseThem1": "Votre argent est dans de nombreuses devises, au-delà des principales, comme le zloty polonais ou le peso mexicain : Lunch Money en convertit plus de 160, WonderMoney 11",
+      "chooseThem1": "Votre argent est dans des devises au-delà des 30 que publie la Banque centrale européenne : Lunch Money en convertit plus de 160, WonderMoney 30",
       "chooseThem2": "Vos banques sont aux États-Unis, au Canada ou dans l'un des 17 pays européens de la liste de Lunch Money, et vous voulez les synchroniser sans rien enregistrer au préalable",
       "chooseThem3": "Vous faites votre budget sur une autre période que le mois, par exemple toutes les deux semaines, ou vous voulez des rapports personnalisés à enregistrer, et l'abonnement en vaut la peine pour vous",
       "chooseUs1": "Vous préférez ne pas payer d'abonnement : WonderMoney est gratuit sur wonder.money et sur votre propre serveur",
