@@ -11380,7 +11380,7 @@ self.__WM_TRANSLATIONS__.pt = {
         "budgeting": "Orçamentos por categoria, conta ou etiqueta, para uma semana, um mês, um ano ou um período à escolha, com gasto previsto e alertas, nas apps de telemóvel",
         "rules": "Categoriza automaticamente as transações do banco com IA; regras sobre a nota ou o beneficiário definem a categoria ou as etiquetas das transações sincronizadas com o banco",
         "reports": "Gráficos de receitas, despesas por categoria e fluxo de caixa, comparados entre meses e anos, com saldos previstos depois dos pagamentos planeados",
-        "investments": "No Premium, ações e ETF que introduzes tu, avaliados todos os dias",
+        "investments": "No Premium, ações e ETF que introduzes tu, avaliados todos os dias; o Wallet também acompanha saldos em criptomoedas",
         "multiCurrency": "Contas noutras moedas, uma moeda por conta, convertidas a taxas de câmbio atualizadas todas as noites ou a taxas que defines tu",
         "household": "Group Sharing, com Premium para quem cria o grupo: partilha as contas que escolhe com cada membro, com um nível de acesso por conta, nas apps de telemóvel",
         "importExport": "Importa ficheiros CSV, Excel e OFX na app web; o Premium exporta as transações para CSV ou Excel, mas não os orçamentos, os objetivos nem as definições",
@@ -11441,18 +11441,18 @@ self.__WM_TRANSLATIONS__.pt = {
         "budgeting": "Receitas e gastos por categoria, com categorias personalizadas e um gráfico Sankey, nos planos Plus e Pro",
         "rules": "A IA categoriza as tuas transações, e as regras inteligentes definem a categoria por palavra-chave, nas transações passadas e futuras",
         "reports": "Relatórios de desempenho, um relatório mensal, um gráfico Sankey do fluxo de caixa, acompanhamento de dividendos, análise da diversificação e das comissões, uma simulação do património a 30 anos e uma declaração de património em PDF",
-        "investments": "Contas de corretagem, PEA, seguros de vida, poupança-reforma e poupança de empresa sincronizados, com posições, ganhos, dividendos, comissões e diversificação; imobiliário com valor estimado, e ainda SCPI, crowdlending, startups, metais preciosos e relógios",
+        "investments": "Contas de corretagem, PEA, seguros de vida, poupança-reforma e poupança de empresa sincronizados, com posições, ganhos, dividendos, comissões e diversificação; criptomoedas em plataformas sincronizadas, em carteiras seguidas pelo endereço ou adicionadas à mão; imobiliário com valor estimado, e ainda SCPI, crowdlending, startups, metais preciosos e relógios",
         "multiCurrency": "Ativos em várias moedas, somados numa moeda da conta: EUR, USD, CHF, GBP, SGD ou CAD, ou BTC e ETH no Plus. Imóveis e empréstimos são adicionados nessa moeda",
         "household": "Modo família, no Plus e no Pro: perfis de família ilimitados numa só conta Finary, com cada ativo dividido por quota de propriedade; os membros não têm login próprio. O Pro junta contas de empresa",
         "api": "Um conector MCP para o Claude, o ChatGPT, o Mistral, o Perplexity, o Grok e outras ferramentas de IA: lê os teus dados e, depois de confirmares, regista objetivos, investimentos manuais e alterações ao orçamento"
       },
-      "chooseThem1": "O teu dinheiro está repartido por corretoras, seguros de vida e imobiliário, e queres tudo sincronizado e analisado: posições, dividendos, comissões e diversificação",
+      "chooseThem1": "O teu dinheiro está repartido por corretoras, seguros de vida, criptomoedas e imobiliário, e queres tudo sincronizado e analisado: posições, dividendos, comissões e diversificação",
       "chooseThem2": "Queres os teus bancos ligados sem registar nenhuma chave, incluindo nos Estados Unidos, no Canadá e no Reino Unido",
       "chooseThem3": "Preferes a app em francês ou alemão, ou tens produtos franceses como um PEA, um seguro de vida ou participações em SCPI",
       "chooseUs1": "Queres um orçamento mensal para cada categoria, com transição opcional do saldo, sem pagar nada: no Finary, o orçamento vem com os planos pagos Plus e Pro",
       "chooseUs2": "Queres que cada pessoa da tua casa tenha o seu próprio login e possa manter contas privadas: o modo família do Finary põe todos numa só conta partilhada",
       "chooseUs3": "Queres uma app grátis cujo código podes ler, e a opção de a correr no teu próprio servidor",
-      "verdict": "O Finary está bem à frente nos investimentos: sincroniza corretoras e seguradoras, estima o valor dos teus imóveis e mostra desempenho, dividendos, comissões e diversificação, enquanto as carteiras do WonderMoney se preenchem à mão ou a partir de um ficheiro CSV. Também liga mais bancos sem nada para configurar, na Europa e na América do Norte, e vem de uma empresa que o mantém desde 2021. O WonderMoney está à frente no custo e na abertura: orçamentos, regras, agregados com logins separados e todas as outras funcionalidades são grátis, e podes corrê-lo no teu próprio servidor. Se queres sobretudo acompanhar e fazer crescer o teu património, e a subscrição compensa para ti, o Finary é a melhor escolha; se queres sobretudo planear os teus gastos sem pagar, escolhe o WonderMoney."
+      "verdict": "O Finary está bem à frente nos investimentos: sincroniza corretoras, seguradoras e plataformas e carteiras de criptomoedas, estima o valor dos teus imóveis e mostra desempenho, dividendos, comissões e diversificação, enquanto as carteiras do WonderMoney se preenchem à mão ou a partir de um ficheiro CSV. Também liga mais bancos sem nada para configurar, na Europa e na América do Norte, e vem de uma empresa que o mantém desde 2021. O WonderMoney está à frente no custo e na abertura: orçamentos, regras, agregados com logins separados e todas as outras funcionalidades são grátis, e podes corrê-lo no teu próprio servidor. Se queres sobretudo acompanhar e fazer crescer o teu património, e a subscrição compensa para ti, o Finary é a melhor escolha; se queres sobretudo planear os teus gastos sem pagar, escolhe o WonderMoney."
     },
     "bestBudgetingApps": {
       "metaTitle": "As melhores apps de orçamento na Europa — WonderMoney",
@@ -11540,19 +11540,19 @@ self.__WM_TRANSLATIONS__.pt = {
         "northAmericanBanks": "SimpleFIN, Plaid com a tua própria conta Plaid e Sophtron (em alfa), num servidor que corres; SnapTrade e Questrade para contas de corretagem",
         "budgeting": "Um limite mensal por categoria, com transição opcional do que sobra; orçamentos para os meses seguintes e, em pré-visualização, um orçamento pessoal para cada membro da família",
         "rules": "Regras sobre o nome, o valor, o comerciante, a conta, as notas e mais, com expressões regulares, definem a categoria, o comerciante, as etiquetas ou as notas, dividem uma transação ou enviam um email; um classificador treinado no teu histórico categoriza o resto, e a IA também, se a configurares",
-        "investments": "Posições, operações e custo de aquisição, sincronizados de corretoras como a Trading 212, a Trade Republic e a Questrade ou através da SnapTrade, com cotações do Yahoo Finance, da Twelve Data ou de outro fornecedor que escolhas",
+        "investments": "Posições, operações e custo de aquisição, sincronizados de corretoras como a Trading 212, a Trade Republic e a Questrade ou através da SnapTrade, com cotações do Yahoo Finance, da Twelve Data ou de outro fornecedor que escolhas; criptomoedas sincronizadas de plataformas como a Binance e a Coinbase, através da CoinStats, ou de carteiras próprias em Bitcoin, Ethereum e Solana",
         "multiCurrency": "Contas em qualquer moeda, com os totais convertidos às taxas de um fornecedor que configuras, por omissão a Twelve Data; um valor ainda sem taxa fica fora dos saldos até ela chegar",
         "household": "Uma família: cada membro tem o seu próprio acesso, e cada conta é partilhada com cada membro como só ver, pode anotar ou controlo total",
         "importExport": "Importa ficheiros CSV, incluindo exportações do Actual Budget e do Mint, ficheiros QIF e extratos em PDF; exporta todos os teus dados num ficheiro que outro servidor Sure pode importar",
         "api": "Uma API REST com chaves de API ou OAuth2, e um servidor MCP que lê os teus dados e pode criar e aplicar regras depois de uma pré-visualização"
       },
-      "chooseThem1": "O teu dinheiro está na Wise, na Trade Republic ou na Trading 212, ou numa corretora a que a SnapTrade chega, e queres essas contas sincronizadas em vez de importadas",
+      "chooseThem1": "O teu dinheiro está na Wise, na Trade Republic ou na Trading 212, numa corretora a que a SnapTrade chega, ou numa plataforma de criptomoedas como a Binance ou a Coinbase, e queres essas contas sincronizadas em vez de importadas",
       "chooseThem2": "Queres um motor de regras detalhado, com expressões regulares, divisões e alertas por email, de uma comunidade grande que lança uma versão quase todos os meses",
       "chooseThem3": "Os teus bancos estão na Austrália ou na Nova Zelândia, a que o Sure chega através da Up, da Redbark e da Akahu",
       "chooseUs1": "Preferes não correr um servidor: o WonderMoney é grátis em wonder.money, com ligação aos bancos europeus, e o Sure não tem versão alojada oficial",
       "chooseUs2": "Queres apps para iOS e Android nas lojas de apps, que também se ligam ao teu próprio servidor",
       "chooseUs3": "Queres comparar as tuas carteiras com um índice de referência, com a volatilidade, a perda máxima e uma alocação-alvo, ao lado do orçamento e do património líquido",
-      "verdict": "O Sure e o WonderMoney têm muito em comum: ambos são grátis e de código aberto sob a AGPL, com orçamentos mensais, agregados familiares partilhados e um assistente de IA. O Sure está à frente no tamanho da comunidade, no número de bancos que sincroniza, na Europa e fora dela, na sincronização de contas de investimento a partir de corretoras, no motor de regras, nas moedas que converte e na API, e serve quem não se importa de correr um servidor, ou de pagar um alojamento, e usa sobretudo o navegador. O WonderMoney serve quem o quer alojado de graça, com apps oficiais para iOS e Android e o desempenho das carteiras face a um índice de referência no mesmo sítio, e a opção de passar mais tarde para o seu próprio servidor.",
+      "verdict": "O Sure e o WonderMoney têm muito em comum: ambos são grátis e de código aberto sob a AGPL, com orçamentos mensais, agregados familiares partilhados e um assistente de IA. O Sure está à frente no tamanho da comunidade, no número de bancos que sincroniza, na Europa e fora dela, na sincronização de contas de investimento a partir de corretoras e plataformas de criptomoedas, no motor de regras, nas moedas que converte e na API, e serve quem não se importa de correr um servidor, ou de pagar um alojamento, e usa sobretudo o navegador. O WonderMoney serve quem o quer alojado de graça, com apps oficiais para iOS e Android e o desempenho das carteiras face a um índice de referência no mesmo sítio, e a opção de passar mais tarde para o seu próprio servidor.",
       "trademark": "Maybe é uma marca registada da Maybe Finance, Inc. O WonderMoney não é afiliado nem apoiado pelo Sure nem pela Maybe Finance."
     },
     "compareLunchMoney": {
@@ -11561,7 +11561,7 @@ self.__WM_TRANSLATIONS__.pt = {
       "heroTitle": "WonderMoney vs Lunch Money",
       "heroSubtitle": "O Lunch Money é uma app de orçamento paga, pensada primeiro para a web, de uma pequena empresa independente de Toronto, feita para quem tem dinheiro em mais do que uma moeda, como expatriados e quem viaja muito. O WonderMoney é grátis e de código aberto, com ligação a bancos europeus e investimentos. Quantas moedas usas, e onde tens o banco, decidem quase tudo nesta comparação.",
       "rows": {
-        "price": "10 € por mês, ou um preço anual que escolhes entre 60 € e 150 €, depois de um período de teste grátis; também cobra em dólares americanos ou canadianos, com os mesmos valores",
+        "price": "10 € por mês, ou um preço anual que escolhes entre 60 € e 150 €, depois de um período de teste grátis de 30 dias, sem cartão; também cobra em dólares americanos ou canadianos, com os mesmos valores",
         "openSource": "Não; a documentação da API e as bibliotecas de cliente são de código aberto",
         "since": "Desde 2019, pela Lunchbag Labs, uma pequena empresa independente de Toronto financiada pelos subscritores",
         "hosting": "Só no serviço do próprio Lunch Money",

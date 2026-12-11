@@ -1,12 +1,18 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
+import { isCompetitorCell, withoutCompetitorCells } from "../../scripts/competitor-cells.mjs"
 
 const locales = ["en", "pt", "es", "fr", "de", "it"] as const
 const root = fileURLToPath(new URL("../../", import.meta.url))
 
 const read = (path: string) => readFileSync(`${root}/${path}`, "utf8")
 const readJson = (path: string): Record<string, unknown> => JSON.parse(read(path))
+// A competitor's cells on a comparison page state its own offer (Lunch Money's 30-day trial), not
+// WonderMoney's: they're emptied before the checks read a catalogue.
+const isCatalogue = (path: string) => /^(?:src|public)\/locales\/\w+\/common\.json$/.test(path)
+const readOwnCopy = (path: string) =>
+	isCatalogue(path) ? JSON.stringify(withoutCompetitorCells(readJson(path)), null, 2) : read(path)
 
 const staleOfferPatterns = [
 	/30[- ]day(?:s)?[^\n]*(?:free|trial)|(?:free|trial)[^\n]*30[- ]day(?:s)?/gi,
@@ -100,7 +106,7 @@ describe("public acquisition offer", () => {
 
 		const staleClaims = files.flatMap((file) =>
 			[...staleOfferPatterns, ...monthlyAnnualBillingPatterns, stalePricePattern, staleTrialLanguagePattern].flatMap((pattern) =>
-				[...read(file).matchAll(pattern)].map((match) => `${file}: ${match[0]}`),
+				[...readOwnCopy(file).matchAll(pattern)].map((match) => `${file}: ${match[0]}`),
 			),
 		)
 
@@ -110,6 +116,7 @@ describe("public acquisition offer", () => {
 			for (const location of ["src", "public"]) {
 				const file = `${location}/locales/${locale}/common.json`
 				const acquisitionClaims = flattenStrings(readJson(file))
+					.filter(([key]) => !isCompetitorCell(key))
 					.filter(([key, value]) => acquisitionKeyPattern.test(key) && anyThirtyDayPattern.test(value))
 					.map(([key, value]) => `${file}:${key}: ${value}`)
 				expect(acquisitionClaims).toEqual([])
@@ -122,11 +129,50 @@ describe("public acquisition offer", () => {
 			for (const location of ["src", "public"]) {
 				const file = `${location}/locales/${locale}/common.json`
 				const staleClaims = flattenStrings(readJson(file))
+					.filter(([key]) => !isCompetitorCell(key))
 					.filter(([, value]) => stalePriceNinetyNinePattern.test(value))
 					.map(([key, value]) => `${file}:${key}: ${value}`)
 				expect(staleClaims).toEqual([])
 			}
 		}
+	})
+
+	it("leaves out only a competitor's cells on a comparison page", () => {
+		for (const key of [
+			"lp.compareLunchMoney.rows.price",
+			"lp.compareFinary.rows.investments",
+			"lp.compareSure.chooseThem1",
+			"lp.compareWalletBudgetbakers.verdict",
+		]) expect(isCompetitorCell(key), key).toBe(true)
+		for (const key of [
+			"lp.comparison.rows.price.wonderMoney",
+			"lp.comparison.rows.price.label",
+			"lp.compareLunchMoney.chooseUs1",
+			"lp.compareLunchMoney.heroSubtitle",
+			"lp.compareLunchMoney.metaDescription",
+			"lp.pricing.trial",
+			"lp.compareLunchMoney",
+		]) expect(isCompetitorCell(key), key).toBe(false)
+
+		const catalogue = {
+			lp: {
+				comparison: { rows: { price: { label: "Price", wonderMoney: "Free" } } },
+				compareLunchMoney: {
+					rows: { price: "€10 a month, after a 30-day free trial with no credit card" },
+					chooseThem1: "You want a 30-day free trial",
+					chooseUs1: "No 30-day free trial needed",
+					verdict: "Lunch Money starts with a 30-day free trial.",
+				},
+				pricing: { trial: "30-day free trial" },
+			},
+		}
+		expect(withoutCompetitorCells(catalogue)).toEqual({
+			lp: {
+				comparison: { rows: { price: { label: "Price", wonderMoney: "Free" } } },
+				compareLunchMoney: { rows: { price: "" }, chooseThem1: "", chooseUs1: "No 30-day free trial needed", verdict: "" },
+				pricing: { trial: "30-day free trial" },
+			},
+		})
 	})
 
 	it("tells the stale €99 price from other prices that end in 99", () => {
@@ -186,7 +232,7 @@ describe("public acquisition offer", () => {
 
 	it("no longer states a 14-day trial or no-credit-card offer in any locale", () => {
 		for (const locale of locales) {
-			const content = read(`src/locales/${locale}/common.json`)
+			const content = readOwnCopy(`src/locales/${locale}/common.json`)
 			expect(content).not.toMatch(/14[- ]day(?!s)/i)
 			expect(content).not.toMatch(/no credit card/i)
 			expect(content).not.toMatch(/€3\.90/)
