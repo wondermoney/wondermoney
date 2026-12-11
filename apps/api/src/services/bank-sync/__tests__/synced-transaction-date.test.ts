@@ -35,12 +35,28 @@ describe('syncedTransactionDate', () => {
       expect(syncedTransactionDate({ transactionDate: '2026-11-03', valueDate: '2026-11-27' }, other)).toEqual(day('2026-11-27'));
       expect(syncedTransactionDate({ transactionDate: '2026-11-03' }, other)).toEqual(day('2026-11-03'));
     });
+
+    it('uses the value date when the booking date is blank', () => {
+      expect(syncedTransactionDate({ bookingDate: '', transactionDate: '2026-11-03', valueDate: '2026-11-27' }, other)).toEqual(day('2026-11-27'));
+    });
+
+    it('uses the operation date when the booking and value dates are unusable', () => {
+      expect(syncedTransactionDate({ bookingDate: 'invalid', transactionDate: '2026-11-03', valueDate: ' ' }, other)).toEqual(day('2026-11-03'));
+    });
+
+    it('returns an invalid date when no date is usable', () => {
+      expect(Number.isNaN(syncedTransactionDate({ bookingDate: '', valueDate: 'invalid' }, other).getTime())).toBe(true);
+    });
   });
 });
 
 describe('syncedTransactionDates', () => {
   it('holds the date under both rules on a card account, so a row stored under either is still recognised', () => {
     expect(syncedTransactionDates({ bookingDate: '2026-11-28', transactionDate: '2026-11-03' }, { card: true })).toEqual([day('2026-11-03'), day('2026-11-28')]);
+  });
+
+  it('keeps only the operation date as a match when the old card sync rejected the booking date', () => {
+    expect(syncedTransactionDates({ bookingDate: '', transactionDate: '2026-11-03', valueDate: '2026-11-27' }, { card: true })).toEqual([day('2026-11-03')]);
   });
 
   it('holds only the booking-first date on any other account', () => {
