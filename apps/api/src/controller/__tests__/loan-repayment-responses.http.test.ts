@@ -133,4 +133,20 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     await em.nativeUpdate(TransactionSplit, { transactionKey: split }, { deletedAt: new Date() });
     expect(await keys()).toHaveLength(3);
   });
+
+  it('can link a suggested split for a payment with a fractional cent', async () => {
+    const { em, household, loan } = await seedLoan();
+    const payment = await addTransaction(em, household, { amount: -10.005, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const response = await as.get(`${base}/repayment-candidates`).expect(200);
+    const [{ suggestedAllocation }] = response.body.candidates as [{ suggestedAllocation: Record<string, boolean | number> }];
+
+    const linked = await as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`).send(suggestedAllocation).expect(201);
+    expect(releasedMobileRepaymentWriteSchema.parse(linked.body).repayment).toMatchObject({
+      interestAmount: 4.17,
+      principalAmount: 5.835,
+      totalPaymentAmount: 10.005,
+    });
+  });
 });
