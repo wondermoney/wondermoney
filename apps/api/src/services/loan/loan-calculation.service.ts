@@ -1,6 +1,7 @@
+import { repaymentComponentsMatchTotal } from '@wondermoney/shared';
 import Big from 'big.js';
 
-import { big, DISPLAY_SCALE, moneyEquals, roundDisplay, subtractMoney, sumMoney } from '@utils/money';
+import { big, DISPLAY_SCALE, roundDisplay, subtractMoney } from '@utils/money';
 
 import { addMonthsClamped, monthlyLoanInterest, powPrec } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
@@ -200,10 +201,7 @@ export function validateRepaymentAllocation(input: {
   principalAmount: number;
   totalPaymentAmount: number;
 }): { reason: 'ALLOCATION_TOTAL_MISMATCH'; valid: false; } | { valid: true } {
-  // With exact arithmetic in the allocation above the parts sum to the whole exactly, so this
-  // is a real equality check rather than a float-noise tolerance.
-  const total = sumMoney([input.principalAmount, input.interestAmount, input.feeAmount], DISPLAY_SCALE);
-  return moneyEquals(total, input.totalPaymentAmount, DISPLAY_SCALE)
+  return repaymentComponentsMatchTotal(input)
     ? { valid: true }
     : { reason: 'ALLOCATION_TOTAL_MISMATCH', valid: false };
 }

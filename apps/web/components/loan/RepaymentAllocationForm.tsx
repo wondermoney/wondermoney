@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { repaymentComponentsMatchTotal } from "@wondermoney/shared/loan-repayment";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -32,7 +33,11 @@ import { formatLocaleNumberInput, zLocaleNumber } from "@/lib/utils/number";
  * Amounts are typed in the reader's locale ("1.234,56" for pt and es); blank or
  * unreadable input is `invalidAmount`, never 0 or another number.
  */
-const buildSchema = (locale: string, invalidAmount: string) => {
+const buildSchema = (
+  locale: string,
+  invalidAmount: string,
+  splitMismatch: string,
+) => {
   const amount = () =>
     zLocaleNumber(locale, invalidAmount).pipe(z.number().min(0));
   return z
@@ -43,8 +48,14 @@ const buildSchema = (locale: string, invalidAmount: string) => {
       fees: amount(),
     })
     .refine(
-      (v) => Math.abs(v.total - (v.principal + v.interest + v.fees)) < 0.01,
-      { message: "sum" },
+      (v) =>
+        repaymentComponentsMatchTotal({
+          feeAmount: v.fees,
+          interestAmount: v.interest,
+          principalAmount: v.principal,
+          totalPaymentAmount: v.total,
+        }),
+      { message: splitMismatch, path: ["total"] },
     );
 };
 type Schema = ReturnType<typeof buildSchema>;
@@ -70,8 +81,13 @@ export default function RepaymentAllocationForm({
   const link = useLinkLoanRepayment();
   const update = useUpdateLoanRepayment();
   const schema = useMemo(
-    () => buildSchema(locale, tCommon("invalid-amount")),
-    [locale, tCommon],
+    () =>
+      buildSchema(
+        locale,
+        tCommon("invalid-amount"),
+        t("detail.repayments.splitMismatch"),
+      ),
+    [locale, t, tCommon],
   );
   const defaultValues = useMemo(() => {
     const allocation = existingRepayment ??

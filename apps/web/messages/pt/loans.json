@@ -149,6 +149,7 @@
         "high": "alta",
         "medium": "média",
         "totalPayment": "Pagamento total",
+        "splitMismatch": "O capital, os juros e as comissões têm de somar o total do pagamento.",
         "saveAllocation": "Guardar alocação",
         "editAllocation": "Editar alocação",
         "removeAssociation": "Remover associação",

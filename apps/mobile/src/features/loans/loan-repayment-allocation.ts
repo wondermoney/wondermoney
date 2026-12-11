@@ -1,3 +1,5 @@
+import { exceedsRepaymentAmountLimit } from '@wondermoney/shared/loan-repayment'
+
 import { parseNumberInput } from '@/lib/formatters/decimal-input'
 
 import { loanRepaymentAllocationSchema, type LoanRepaymentAllocation } from './loans-contract'
@@ -35,8 +37,8 @@ export function createRepaymentAllocation(
     feeAmount: parseUnsignedLocaleAmount(input.fee, locale),
     totalPaymentAmount: parseUnsignedLocaleAmount(input.total, locale),
   })
-  if (bounds.maximumPrincipal !== null && allocation.principalAmount > bounds.maximumPrincipal + 0.01) throw new Error('Principal exceeds the outstanding amount.')
-  if (bounds.transactionAmount !== null && allocation.totalPaymentAmount > bounds.transactionAmount + 0.01) throw new Error('Allocation exceeds the transaction amount.')
+  if (bounds.maximumPrincipal !== null && exceedsRepaymentAmountLimit(allocation.principalAmount, bounds.maximumPrincipal)) throw new Error('Principal exceeds the outstanding amount.')
+  if (bounds.transactionAmount !== null && exceedsRepaymentAmountLimit(allocation.totalPaymentAmount, bounds.transactionAmount)) throw new Error('Allocation exceeds the transaction amount.')
   return Object.freeze(allocation)
 }
 
