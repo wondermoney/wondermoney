@@ -5,30 +5,65 @@
  * Copy: the shared labels and WonderMoney's column are `lp.comparison.*`; each page's own copy,
  * including the competitor's column (`rows.<row>`), is `lp.<ns>.*`, in all six locales.
  *
- * Every statement about a competitor must be read on its own site or docs (listed in `sources`)
- * on the `checked` date, never from a third party; quote its prices as it publishes them, in its
- * currency. Re-check every entry each quarter, and when a competitor announces a change: update
- * the copy in all six locales and bump `checked`, which the page prints.
+ * Every statement about a competitor must be read on its own site, docs, pricing page, app store
+ * listing or repository (listed in `sources`) on the `checked` date, never from a third party;
+ * quote its prices as it publishes them, in its currency, with the billing period. Re-check every
+ * entry each quarter, and when a competitor announces a change: update the copy in all six locales
+ * and bump `checked`, which the page prints. `comparisons.test.ts` fails once `checked` is more
+ * than COMPARISON_STALE_AFTER_DAYS old.
  */
+import { GITHUB_URL } from "./openSource"
 import { COMPARISON_ROUTE_IDS, type ComparisonRouteId } from "./routes"
 
-/** A row of the comparison table: its label and WonderMoney's cell are `lp.comparison.rows.<row>`. */
+/**
+ * A row of the comparison table, in the order the page shows them: its label and WonderMoney's
+ * cell are `lp.comparison.rows.<row>`. Keep the keys: every page's copy is keyed by them.
+ */
 export const COMPARISON_ROWS = [
 	"price",
 	"openSource",
+	"since",
 	"hosting",
 	"platforms",
+	"offline",
 	"europeanBanks",
 	"northAmericanBanks",
 	"budgeting",
+	"rules",
+	"reports",
 	"investments",
+	"multiCurrency",
 	"household",
+	"importExport",
+	"api",
 ] as const
 
 export type ComparisonRow = (typeof COMPARISON_ROWS)[number]
 
-// A row is left out where the competitor's own pages don't settle it, rather than guessed.
-const ROWS_WITHOUT_HOUSEHOLD = COMPARISON_ROWS.filter((row) => row !== "household")
+/** How old `checked` may get before the tests ask for the competitor's sources to be read again. */
+export const COMPARISON_STALE_AFTER_DAYS = 100
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Whole days from `checked` (YYYY-MM-DD) to `today`, both read as UTC dates. */
+export function daysSinceChecked(checked: string, today: Date): number {
+	const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+	return Math.floor((todayUtc - Date.parse(`${checked}T00:00:00Z`)) / DAY_MS)
+}
+
+/** The issue form a reader, or the competitor's team, reports a mistake on a page with. */
+export const COMPARISON_CORRECTION_TEMPLATE = "comparison-correction.yml"
+
+/** A new issue on the correction form, with the page's address filled in. */
+export function comparisonCorrectionUrl(pageUrl: string): string {
+	const params = new URLSearchParams({ template: COMPARISON_CORRECTION_TEMPLATE, page: pageUrl })
+	return `${GITHUB_URL}/issues/new?${params.toString()}`
+}
+
+/** The rows a page shows, in table order; `rows` may list them in any order. */
+function inTableOrder(rows: ReadonlyArray<ComparisonRow>): ReadonlyArray<ComparisonRow> {
+	return COMPARISON_ROWS.filter((row) => rows.includes(row))
+}
 
 export type ComparisonSource = Readonly<{ title: string; url: string }>
 
@@ -37,8 +72,13 @@ export type Comparison = Readonly<{
 	ns: string
 	/** The competitor's name as it publishes it; not translated. */
 	competitor: string
-	/** The rows the page shows, in order; the competitor's cells are `lp.<ns>.rows.<row>`. */
+	/**
+	 * The rows the page shows, in table order; the competitor's cells are `lp.<ns>.rows.<row>`.
+	 * A row the competitor's own pages don't settle is left out, rather than guessed.
+	 */
 	rows: ReadonlyArray<ComparisonRow>
+	/** The rows where the competitor is ahead: every page has at least one, and its verdict says so. */
+	ahead: ReadonlyArray<ComparisonRow>
 	/** The day every statement about the competitor was last read on `sources` (YYYY-MM-DD). */
 	checked: string
 	/** The competitor's own pages the statements were read on. */
@@ -49,41 +89,99 @@ export const COMPARISONS = {
 	compareActualBudget: {
 		ns: "compareActualBudget",
 		competitor: "Actual Budget",
-		rows: ROWS_WITHOUT_HOUSEHOLD,
-		checked: "2026-12-01",
+		// No household row: its docs don't settle sharing a budget between people.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "importExport", "api",
+		]),
+		ahead: ["since", "offline", "reports"],
+		checked: "2026-12-11",
 		sources: [
-			{ title: "Actual Budget docs: Installing Actual", url: "https://actualbudget.org/docs/install/" },
-			{ title: "Actual Budget docs: Connecting Your Bank", url: "https://actualbudget.org/docs/advanced/bank-sync" },
+			{ title: "Actual Budget on GitHub (licence, README and contributors)", url: "https://github.com/actualbudget/actual" },
+			{ title: "Actual Budget blog: Roadmap for 2025", url: "https://actualbudget.org/blog/roadmap-for-2025" },
+			{ title: "Actual Budget blog: Release 26.12.0", url: "https://actualbudget.org/blog/release-26.12.0" },
 			{ title: "Actual Budget docs: Frequently Asked Questions", url: "https://actualbudget.org/docs/faq" },
+			{ title: "Actual Budget docs: Installing Actual", url: "https://actualbudget.org/docs/install/" },
+			{ title: "Actual Budget docs: Syncing across devices", url: "https://actualbudget.org/docs/getting-started/sync" },
+			{ title: "Actual Budget docs: Connecting Your Bank", url: "https://actualbudget.org/docs/advanced/bank-sync" },
+			{ title: "Actual Budget docs: Enable Banking", url: "https://actualbudget.org/docs/advanced/bank-sync/enable-banking" },
+			{ title: "Actual Budget docs: GoCardless", url: "https://actualbudget.org/docs/advanced/bank-sync/gocardless" },
+			{ title: "Actual Budget docs: Pluggy.ai", url: "https://actualbudget.org/docs/advanced/bank-sync/pluggyai" },
+			{ title: "Actual Budget docs: Budgeting", url: "https://actualbudget.org/docs/budgeting/" },
+			{ title: "Actual Budget docs: Rules", url: "https://actualbudget.org/docs/budgeting/rules/" },
+			{ title: "Actual Budget docs: Reports", url: "https://actualbudget.org/docs/reports/" },
 			{ title: "Actual Budget docs: Accounts", url: "https://actualbudget.org/docs/accounts/" },
-			{ title: "Actual Budget on GitHub (licence)", url: "https://github.com/actualbudget/actual" },
+			{ title: "Actual Budget docs: Multi-currency", url: "https://actualbudget.org/docs/budgeting/multi-currency" },
+			{ title: "Actual Budget docs: Importing transactions", url: "https://actualbudget.org/docs/transactions/importing" },
+			{ title: "Actual Budget docs: Migration", url: "https://actualbudget.org/docs/migration/" },
+			{ title: "Actual Budget docs: Settings (export)", url: "https://actualbudget.org/docs/settings/" },
+			{ title: "Actual Budget docs: API", url: "https://actualbudget.org/docs/api/" },
 		],
 	},
 	compareFireflyIii: {
 		ns: "compareFireflyIii",
 		competitor: "Firefly III",
-		rows: ROWS_WITHOUT_HOUSEHOLD,
-		checked: "2026-12-01",
+		// No household row: its docs don't settle sharing between people. No offline row: its docs
+		// don't say how it behaves without a connection.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "importExport", "api",
+		]),
+		ahead: ["since", "rules", "api"],
+		checked: "2026-12-11",
 		sources: [
+			{ title: "Firefly III on GitHub (licence and contributors)", url: "https://github.com/firefly-iii/firefly-iii" },
 			{ title: "Firefly III docs: Introduction", url: "https://docs.firefly-iii.org/explanation/firefly-iii/about/introduction/" },
+			{ title: "Firefly III docs: Support", url: "https://docs.firefly-iii.org/explanation/support/" },
 			{ title: "Firefly III docs: General FAQ", url: "https://docs.firefly-iii.org/references/faq/firefly-iii/general/" },
-			{ title: "Firefly III docs: The data importer", url: "https://docs.firefly-iii.org/explanation/data-importer/introduction/" },
-			{ title: "Firefly III docs: Zero-based budgeting", url: "https://docs.firefly-iii.org/explanation/firefly-iii/background/zero-based-budgeting/" },
+			{ title: "Firefly III docs: What it's not", url: "https://docs.firefly-iii.org/explanation/more-information/what-its-not/" },
+			{ title: "Firefly III docs: Third-party hosting", url: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/host/" },
 			{ title: "Firefly III docs: Third-party apps", url: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/apps/" },
-			{ title: "Firefly III on GitHub (licence)", url: "https://github.com/firefly-iii/firefly-iii" },
+			{ title: "Firefly III docs: The data importer", url: "https://docs.firefly-iii.org/explanation/data-importer/introduction/" },
+			{ title: "Firefly III docs: Third-party data providers", url: "https://docs.firefly-iii.org/how-to/data-importer/import/third-party-providers/" },
+			{ title: "Firefly III docs: Budgets", url: "https://docs.firefly-iii.org/explanation/financial-concepts/budgets/" },
+			{ title: "Firefly III docs: Zero-based budgeting", url: "https://docs.firefly-iii.org/explanation/firefly-iii/background/zero-based-budgeting/" },
+			{ title: "Firefly III docs: Rules", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/rules/" },
+			{ title: "Firefly III docs: Reports", url: "https://docs.firefly-iii.org/how-to/firefly-iii/finances/reports/" },
+			{ title: "Firefly III docs: Currencies", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/currencies/" },
+			{ title: "Firefly III docs: Exchange rates", url: "https://docs.firefly-iii.org/explanation/financial-concepts/exchange-rates/" },
+			{ title: "Firefly III docs: Exporting data", url: "https://docs.firefly-iii.org/tutorials/firefly-iii/exporting-data/" },
+			{ title: "Firefly III docs: The API", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/api/" },
+			{ title: "Firefly III docs: Webhooks", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/webhooks/" },
 		],
 	},
 	compareMonarch: {
 		ns: "compareMonarch",
 		competitor: "Monarch Money",
-		rows: COMPARISON_ROWS,
-		checked: "2026-12-01",
+		// No offline row: Monarch's pages don't say how it behaves without a connection.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "northAmericanBanks", "rules", "reports", "investments"],
+		checked: "2026-12-11",
 		sources: [
 			{ title: "Monarch: Pricing", url: "https://www.monarch.com/pricing" },
+			{ title: "Monarch: Home page", url: "https://www.monarch.com/" },
+			{ title: "Monarch: About", url: "https://www.monarch.com/about" },
 			{ title: "Monarch: Monarch now available in Canada", url: "https://www.monarch.com/canada" },
+			{ title: "Monarch: Mint alternative", url: "https://www.monarch.com/compare/mint-alternative" },
 			{ title: "Monarch: Budgeting", url: "https://www.monarch.com/features/budgeting" },
 			{ title: "Monarch: Tracking", url: "https://www.monarch.com/features/tracking" },
+			{ title: "Monarch Money on the App Store", url: "https://apps.apple.com/us/app/monarch-money/id1459319842" },
 			{ title: "Monarch help center: Monarch FAQs", url: "https://help.monarch.com/hc/en-us/articles/19985735202068-Monarch-FAQs" },
+			{ title: "Monarch help center: Pricing", url: "https://help.monarch.com/hc/en-us/articles/9136169422996-Pricing" },
+			{ title: "Monarch help center: Understanding data providers and connections", url: "https://help.monarch.com/hc/en-us/articles/33707613533972-Understanding-Data-Providers-and-Connections" },
+			{ title: "Monarch help center: Using the Retail Sync extension", url: "https://help.monarch.com/hc/en-us/articles/36463599367188-Using-the-Retail-Sync-Extension" },
+			{ title: "Monarch help center: Transaction rules", url: "https://help.monarch.com/hc/en-us/articles/360048393372-Transaction-Rules" },
+			{ title: "Monarch help center: AI in Monarch", url: "https://help.monarch.com/hc/en-us/articles/37526856682260-AI-in-Monarch" },
+			{ title: "Monarch help center: Using reports", url: "https://help.monarch.com/hc/en-us/articles/21846787088916-Using-Reports" },
+			{ title: "Monarch help center: Investments in Monarch", url: "https://help.monarch.com/hc/en-us/articles/41855507661076-Investments-in-Monarch" },
+			{ title: "Monarch help center: International accounts and currency", url: "https://help.monarch.com/hc/en-us/articles/360048393552-International-Accounts-and-Currency" },
+			{ title: "Monarch help center: Working with a financial professional", url: "https://help.monarch.com/hc/en-us/articles/50397064205588-Working-with-a-Financial-Professional-in-Monarch" },
+			{ title: "Monarch help center: Importing balances and transactions", url: "https://help.monarch.com/hc/en-us/articles/41843105489300-Importing-Balances-and-Transactions-Manually" },
+			{ title: "Monarch help center: Downloading transaction or account history", url: "https://help.monarch.com/hc/en-us/articles/15526600975764-Downloading-Transaction-or-Account-History" },
+			{ title: "Monarch help center: Monarch MCP connector", url: "https://help.monarch.com/hc/en-us/articles/50207234679956-Monarch-MCP-Connector" },
 		],
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>

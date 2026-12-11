@@ -1,8 +1,9 @@
 ---
 // "WonderMoney vs <competitor>", one page per entry in src/lib/comparisons.ts: the table up top
-// (price, licence, hosting, platforms, bank sync, budgeting, investments, households), when to
-// choose which, a one-paragraph verdict, and the competitor's own pages it was checked against,
-// with the date. Server-rendered: nothing here needs the browser but the closing CTA's click event.
+// (the rows in COMPARISON_ROWS the competitor's own pages settle) with how WonderMoney is paid for
+// under it, when to choose which, a one-paragraph verdict, and the competitor's own pages it was
+// checked against, with the date and a link to report a mistake. Server-rendered: nothing here
+// needs the browser but the closing CTA's click event.
 import "@/styles/globals.css";
 import Header from "@/components/shared/Header";
 import Footer from "@/components/shared/Footer";
@@ -11,7 +12,7 @@ import StructuredData from "@/components/shared/StructuredData.astro";
 import CTABanner from "@/components/shared/CTABanner";
 import { buttonVariants } from "@/components/ui/button";
 import { appSignupUrl } from "@/lib/appLinks";
-import { COMPARISON_ROUTE_IDS, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
+import { COMPARISON_ROUTE_IDS, comparisonCorrectionUrl, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
 import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
 import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
 import { getTranslations } from "@/lib/translations";
@@ -30,6 +31,7 @@ const name = { name: competitor };
 const title = t(k("metaTitle"));
 const description = t(k("metaDescription"));
 const url = `${SITE_URL}${toLocalizedPath(routeId, locale)}`;
+const correctionUrl = comparisonCorrectionUrl(url);
 const checkedOn = new Intl.DateTimeFormat(inLanguage(locale), { dateStyle: "long", timeZone: "UTC" }).format(
   new Date(`${checked}T00:00:00Z`),
 );
@@ -140,6 +142,11 @@ const structuredData = [
             </div>
           ))}
         </dl>
+
+        <p class="mt-6 max-w-3xl text-sm leading-6 text-ink-2">
+          <strong class="font-semibold text-foreground">{t("lp.comparison.howFreeTitle")}</strong>{" "}
+          {t("lp.comparison.howFree")}
+        </p>
       </div>
     </section>
 
@@ -184,6 +191,13 @@ const structuredData = [
               </li>
             ))}
           </ul>
+          <p class="mt-6 text-sm leading-6 text-muted-foreground">
+            {t("lp.comparison.correction")}{" "}
+            <a href={correctionUrl} rel="noopener" class="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
+              {t("lp.comparison.correctionLink")}
+            </a>
+            {" "}{t("lp.comparison.correctionNote", name)}
+          </p>
         </div>
         <div>
           <h2 class="text-lg font-semibold text-foreground">{t("lp.comparison.moreTitle")}</h2>

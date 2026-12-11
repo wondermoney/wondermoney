@@ -1,7 +1,16 @@
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { COMPARISON_ROUTE_IDS, COMPARISON_ROWS, COMPARISONS, getComparison } from "./comparisons"
+import {
+	COMPARISON_CORRECTION_TEMPLATE,
+	COMPARISON_ROUTE_IDS,
+	COMPARISON_ROWS,
+	COMPARISON_STALE_AFTER_DAYS,
+	COMPARISONS,
+	comparisonCorrectionUrl,
+	daysSinceChecked,
+	getComparison,
+} from "./comparisons"
 import { getComparisonStaticPaths } from "./pageStaticPaths"
 import { SUPPORTED_LANGS, getLocalizedSlug, toLocalizedPath, toLocalizedPathname } from "./routes"
 import { isSitemapPage } from "./sitemap"
@@ -32,6 +41,11 @@ const SHARED_KEYS = [
 	"verdictTitle",
 	"sourcesTitle",
 	"sourcesNote",
+	"howFreeTitle",
+	"howFree",
+	"correction",
+	"correctionLink",
+	"correctionNote",
 	"moreTitle",
 	"trademark",
 	"ctaHeadline",
@@ -56,6 +70,41 @@ describe("comparison pages", () => {
 		expect(rows.every((row) => (COMPARISON_ROWS as readonly string[]).includes(row))).toBe(true)
 		expect(rows).toContain("price")
 		expect(rows).toContain("platforms")
+		expect(rows).toEqual(COMPARISON_ROWS.filter((row) => (rows as readonly string[]).includes(row)))
+	})
+
+	it.each(COMPARISON_ROUTE_IDS)("%s names at least one row where the competitor is ahead", (routeId) => {
+		const { ahead, rows } = getComparison(routeId)
+		expect(ahead.length).toBeGreaterThan(0)
+		for (const row of ahead) expect(rows).toContain(row)
+	})
+
+	it.each(COMPARISON_ROUTE_IDS)(`%s was checked against its sources in the last ${COMPARISON_STALE_AFTER_DAYS} days`, (routeId) => {
+		const { checked, competitor } = getComparison(routeId)
+		const age = daysSinceChecked(checked, new Date())
+		expect(
+			age,
+			`${routeId}: ${competitor} was last checked on ${checked}, ${age} days ago. Re-read every page in its sources, ` +
+				`correct the copy in all six locales where they changed, and set checked to the day you read them.`,
+		).toBeLessThanOrEqual(COMPARISON_STALE_AFTER_DAYS)
+		expect(age, `${routeId}: checked ${checked} is in the future`).toBeGreaterThanOrEqual(0)
+	})
+
+	it("counts the days since a check in whole UTC days", () => {
+		expect(daysSinceChecked("2026-12-11", new Date("2026-12-11T23:59:00Z"))).toBe(0)
+		expect(daysSinceChecked("2026-12-11", new Date("2027-03-21T00:00:00Z"))).toBe(100)
+		expect(daysSinceChecked("2026-12-11", new Date("2027-03-22T00:00:00Z"))).toBe(COMPARISON_STALE_AFTER_DAYS + 1)
+	})
+
+	it("links each page to the correction form, with the page filled in", () => {
+		const template = fileURLToPath(new URL(`../../../../.github/ISSUE_TEMPLATE/${COMPARISON_CORRECTION_TEMPLATE}`, import.meta.url))
+		const form = readFileSync(template, "utf8")
+		for (const id of ["page", "wrong", "source"]) expect(form).toMatch(new RegExp(`^\\s+id: ${id}$`, "mu"))
+
+		const url = new URL(comparisonCorrectionUrl("https://wonder.money/en/compare/actual-budget"))
+		expect(`${url.origin}${url.pathname}`).toBe("https://github.com/wondermoney/wondermoney/issues/new")
+		expect(url.searchParams.get("template")).toBe(COMPARISON_CORRECTION_TEMPLATE)
+		expect(url.searchParams.get("page")).toBe("https://wonder.money/en/compare/actual-budget")
 	})
 
 	describe.each(SUPPORTED_LANGS)("%s", (locale) => {
