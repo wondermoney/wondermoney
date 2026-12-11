@@ -1,3 +1,4 @@
+import { generateInternalTransactionId } from '@wondermoney/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -125,6 +126,31 @@ describe('likely duplicates on import', () => {
     await commitAndRun(ctx, view.session.id);
     const committed = await ctx.service().get(ownerScope(), view.session.id, { pageSize: 200 });
     expect(committed.session.counts).toMatchObject({ imported: 3, skipped: 0 });
+  });
+
+  it.each([undefined, 'legacy-bank-payment'])('imports a row that shares only a fingerprint with an expired payment (legacy ID %s)', async (legacyId) => {
+    const ctx = setup();
+    const em = db.em();
+    const date = day('2026-09-02');
+    const amount = -42.5;
+    const id = generateInternalTransactionId(date, amount);
+    const payment = await em.findOneOrFail(TransactionType, { name: 'PAYMENT' });
+    const expired = await addTransaction(em, household, { amount, date, enableBankingTransactionId: legacyId ? undefined : 'expired-coffee', status: 'EXPIRED' });
+    await em.nativeUpdate(Transaction, { transactionKey: expired.transactionKey }, { internalTransactionId: id, nordigenInternalTransactionId: legacyId });
+    const row = (externalId: string) => `2026-09-02,42.50,Continente,${externalId},${payment.transactionTypeKey},Continente`;
+    const content = [
+      'date,amount,merchant,internalTransactionId,transactionTypeKey,description',
+      ...(legacyId ? [row(legacyId)] : []),
+      row(id),
+    ].join('\n');
+
+    const view = await staged(ctx, content, { autoCommit: true, format: 'generic-csv' });
+    expect(view.rows.items.map((item) => item.status)).toEqual(legacyId ? ['skipped', 'imported'] : ['imported']);
+    const imported = await db.em().findOneOrFail(Transaction, { accountKey: household.account, nordigenInternalTransactionId: id });
+
+    const reimport = await staged(ctx, content, { autoCommit: true, format: 'generic-csv' });
+    expect(reimport.session.counts).toMatchObject({ imported: 0, skipped: legacyId ? 2 : 1 });
+    expect(reimport.rows.items.at(-1)?.matchedTransaction?.id).toBe(imported.transactionKey);
   });
 
   it('finds a transaction stored with three decimals for a row of the same amount, since amounts keep up to four', async () => {
