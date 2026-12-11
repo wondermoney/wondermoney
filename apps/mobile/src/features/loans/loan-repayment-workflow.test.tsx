@@ -37,6 +37,14 @@ describe('LoanRepaymentWorkflow', () => {
     view.unmount()
   })
 
+  it('shows the recorded payment in its settlement currency', async () => {
+    const candidate = { ...repaymentCandidateFixture, transaction: { ...repaymentCandidateFixture.transaction, currencyCode: 'USD' } }
+    const { view } = await renderWorkflow({ candidates: { status: 'loaded', candidates: [candidate] } })
+
+    expect(view.getByText('$950.00')).toBeOnTheScreen()
+    view.unmount()
+  })
+
   it('requires an explicit frozen review before linking and explains classification-only behavior', async () => {
     const write = jest.fn().mockResolvedValue('success')
     const { view } = await renderWorkflow({ onWrite: write })
