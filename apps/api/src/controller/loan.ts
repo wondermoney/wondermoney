@@ -38,7 +38,7 @@ import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matchi
 import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
-import { isSplit } from '@service/transaction/transaction-split.service';
+import { effectiveSettlementAmount, isSplit } from '@service/transaction/transaction-split.service';
 import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, UnprocessableEntityError } from '@utils/errors';
@@ -82,8 +82,8 @@ interface LoanPatchInput {
   type?: string;
 }
 
-export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'originalAmount' | 'settlementAmount'>) {
-  const transactionAmount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
+export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'settlementAmount'>) {
+  const transactionAmount = Math.abs(effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0);
   if (exceedsRepaymentLimit(totalPaymentAmount, transactionAmount)) {
     throw new BadRequestError('totalPaymentAmount exceeds transaction amount');
   }
@@ -470,10 +470,9 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         and split."tenant_key" = "${alias}"."tenant_key"
         and split."deleted_at" is null
     )`)]: true,
-    settlementAmount: { $lt: 0 },
+    ...repaymentOutflow(query.amount),
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),
-    ...(query.amount ? { settlementAmount: -Math.abs(query.amount) } : {}),
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
   } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'settlementCurrencyKey', 'accountKey.currencyKey'] });
 
@@ -496,7 +495,8 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         outstandingPrincipal = calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate: paymentDate });
         balancesByDate.set(time, outstandingPrincipal);
       }
-      const amount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
+      const settlement = effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0;
+      const amount = Math.abs(settlement);
       const currencyCode = transaction.settlementCurrencyKey?.code ?? transaction.accountKey?.currencyKey.code ?? null;
       const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount ?? undefined : undefined;
       const merchantName = (transaction.transactionMerchantKey as undefined | { name?: string })?.name;
@@ -507,7 +507,7 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         merchantName,
         paymentDayOfMonth: loan.paymentDayOfMonth,
         transactionDate: transaction.transactionDate ?? undefined,
-        transactionDirection: (transaction.settlementAmount ?? 0) < 0 ? 'OUTFLOW' : 'INFLOW',
+        transactionDirection: settlement < 0 ? 'OUTFLOW' : 'INFLOW',
       });
       return {
         amount,
@@ -832,10 +832,17 @@ async function lockOwnedOutflowTransaction(em: EntityManager, transactionKey: nu
     // Filter status without a join, so the write lock applies to the transaction row.
     deletedAt: undefined,
     [raw(notExpiredTransactionSql)]: true,
-    settlementAmount: { $lt: 0 },
+    ...repaymentOutflow(),
     tenantKey: tenant,
     transactionKey,
   }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'], strategy: LoadStrategy.SELECT_IN });
+}
+
+function repaymentOutflow(amount?: number) {
+  const matches = amount === undefined ? { $lt: 0 } : { $eq: -amount };
+  return {
+    $or: [{ editedSettlementAmount: matches }, { editedSettlementAmount: null, settlementAmount: matches }],
+  } satisfies FilterQuery<Transaction>;
 }
 
 /** A repayment as the loan's repayment list shows it; linking and editing one answer the same. */
@@ -874,7 +881,7 @@ function summarizeTransaction(transaction: Transaction) {
   return {
     description: transaction.description,
     merchantName: merchant?.name,
-    settlementAmount: transaction.settlementAmount,
+    settlementAmount: transaction.editedSettlementAmount ?? transaction.settlementAmount,
     transactionDate: transaction.transactionDate,
     transactionKey: transaction.transactionKey,
   };

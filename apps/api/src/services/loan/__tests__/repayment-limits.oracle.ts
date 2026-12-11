@@ -10,7 +10,7 @@ import { assertAllocationWithinTransactionAmount, assertPrincipalWithinOutstandi
 interface History {
   limit: number;
   overage: number;
-  source: 'original' | 'settlement' | 'unknown';
+  source: 'edited' | 'original' | 'settlement' | 'unknown';
 }
 
 interface Result {
@@ -43,6 +43,14 @@ oracleProperty<History, Result>({
       law: INCLUSIVE_CENT,
       name: 'rejects the exact allowed amount',
     },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'repayment limit'
+        ? { ...item, value: { allocation: null, principal: PRINCIPAL_ERROR } }
+        : item),
+      history: { constructed: 'the payment limit follows a saved reduction' },
+      law: INCLUSIVE_CENT,
+      name: 'accepts a repayment against the old settlement amount',
+    },
   ],
   check: (_history, seen, expected) =>
     differs('repayment limit', INCLUSIVE_CENT, seen.find((item) => item.checkpoint === 'repayment limit')?.value, expected) ?? pass,
@@ -50,8 +58,9 @@ oracleProperty<History, Result>({
     const maximum = limit / UNIT;
     const requested = (limit + overage) / UNIT;
     const transaction = {
-      originalAmount: source === 'original' ? -maximum : undefined,
-      settlementAmount: source === 'settlement' ? -maximum : undefined,
+      editedSettlementAmount: source === 'edited' ? -maximum : undefined,
+      originalAmount: source === 'original' ? -maximum : source === 'edited' ? -(maximum + 20) : undefined,
+      settlementAmount: source === 'settlement' ? -maximum : source === 'edited' ? -(maximum + 10) : undefined,
     };
     observe('repayment limit', {
       allocation: errorFrom(() => { assertAllocationWithinTransactionAmount(requested, transaction); }),
@@ -62,12 +71,14 @@ oracleProperty<History, Result>({
     arbitrary: fc.record({
       limit: fc.nat(300_000_000),
       overage: fc.integer({ max: 200, min: 0 }),
-      source: fc.constantFrom('original', 'settlement', 'unknown'),
+      source: fc.constantFrom('edited', 'original', 'settlement', 'unknown'),
     }),
     constructed: [
       { build: () => ({ limit: 112_900, overage: 100, source: 'settlement' }), enters: ['within allowance'], name: 'one cent above 11.29 is still allowed' },
       { build: () => ({ limit: 112_900, overage: 99, source: 'original' }), enters: ['within allowance'], name: 'one ledger unit inside the tolerance is allowed' },
       { build: () => ({ limit: 112_900, overage: 101, source: 'settlement' }), enters: ['beyond allowance'], name: 'one ledger unit outside the tolerance is rejected' },
+      { build: () => ({ limit: 400_000, overage: 101, source: 'edited' }), enters: ['beyond allowance'], name: 'the payment limit follows a saved reduction' },
+      { build: () => ({ limit: 0, overage: 101, source: 'edited' }), enters: ['beyond allowance'], name: 'a saved zero still caps the payment in the amount guard' },
       { build: () => ({ limit: 1000, overage: 0, source: 'unknown' }), enters: ['within allowance'], name: 'the transaction guard needs an amount to allow larger repayments' },
     ],
     fixedSeeds: [1, 2, 3],
