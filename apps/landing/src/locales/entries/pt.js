@@ -11424,6 +11424,35 @@ self.__WM_TRANSLATIONS__.pt = {
       "chooseUs3": "Queres trazer o teu histórico do YNAB e ficar com todos os teus dados: o WonderMoney importa o registo exportado do YNAB e exporta tudo num ficheiro que outro servidor pode restaurar",
       "verdict": "O YNAB aplica o método de orçamento de forma mais completa: um plano base zero rigoroso, feito com o dinheiro que já tens, de uma empresa que faz software de orçamento desde 2004, com importação bancária incluída, sem nada para registar, para bancos dos Estados Unidos e do Canadá e pelo menos um banco em cada um de 18 países europeus, e apps de telemóvel que abrem o teu plano sem ligação. Custa 14,99 USD por mês ou 109 USD por ano. O orçamento do WonderMoney é mais simples, um valor mensal por categoria com transição opcional do saldo, e é grátis; em troca, cobre o que o YNAB deixa a outras ferramentas: investimentos avaliados todos os dias, várias moedas num só património líquido, regras que vão além do beneficiário e uma exportação completa que podes restaurar no teu próprio servidor. Se o que procuras é o método, escolhe o YNAB; se queres o orçamento e o património num só sítio, grátis, experimenta o WonderMoney."
     },
+    "compareFinary": {
+      "metaTitle": "Finary vs WonderMoney: qual escolher — WonderMoney",
+      "metaDescription": "O Finary é uma app francesa paga para acompanhar o património; o WonderMoney é grátis, de código aberto e pensado para orçamentos e bancos europeus.",
+      "heroTitle": "WonderMoney vs Finary",
+      "heroSubtitle": "O Finary é uma app francesa para acompanhar todo o teu património, das contas bancárias e corretoras ao imobiliário, com planos pagos e produtos de investimento próprios. O WonderMoney é grátis, de código aberto e pensado para o orçamento e a ligação a bancos europeus. O que mais queres, acompanhar os investimentos ou planear os gastos, decide quase tudo nesta comparação.",
+      "rows": {
+        "price": "Plano grátis com 2 contas ligadas. Lite: 54,99 € por ano. Plus: 149,99 € por ano ou 24,99 € por mês. Pro: 349,99 € por ano. Cobrado em euros",
+        "openSource": "Não: os termos dão-te uma licença para usar o serviço e proíbem o acesso ao código-fonte",
+        "since": "Lançado em 2021, pela Finary SAS, uma empresa de Paris com uma equipa de cerca de 70 pessoas",
+        "hosting": "Só no serviço do próprio Finary",
+        "platforms": "Web, iPhone, iPad, Mac com Apple silicon e Android",
+        "europeanBanks": "Incluída, através da Powens e da Flanks, e da Plaid para o Reino Unido; o Finary fala em quase 20 000 bancos, corretoras, seguradoras e outras plataformas. O plano grátis liga 2 contas",
+        "northAmericanBanks": "Incluída, através da Plaid, que o Finary usa para os Estados Unidos e o Canadá",
+        "budgeting": "Receitas e gastos por categoria, com categorias personalizadas e um gráfico Sankey, nos planos Plus e Pro",
+        "rules": "A IA categoriza as tuas transações, e as regras inteligentes definem a categoria por palavra-chave, nas transações passadas e futuras",
+        "reports": "Relatórios de desempenho, um relatório mensal, um gráfico Sankey do fluxo de caixa, acompanhamento de dividendos, análise da diversificação e das comissões, uma simulação do património a 30 anos e uma declaração de património em PDF",
+        "investments": "Contas de corretagem, PEA, seguros de vida, poupança-reforma e poupança de empresa sincronizados, com posições, ganhos, dividendos, comissões e diversificação; imobiliário com valor estimado, e ainda SCPI, crowdlending, startups, metais preciosos e relógios",
+        "multiCurrency": "Ativos em várias moedas, somados numa moeda da conta: EUR, USD, CHF, GBP, SGD ou CAD, ou BTC e ETH no Plus. Imóveis e empréstimos são adicionados nessa moeda",
+        "household": "Modo família, no Plus e no Pro: perfis de família ilimitados numa só conta Finary, com cada ativo dividido por quota de propriedade; os membros não têm login próprio. O Pro junta contas de empresa",
+        "api": "Um conector MCP para o Claude, o ChatGPT, o Mistral, o Perplexity, o Grok e outras ferramentas de IA: lê os teus dados e, depois de confirmares, regista objetivos, investimentos manuais e alterações ao orçamento"
+      },
+      "chooseThem1": "O teu dinheiro está repartido por corretoras, seguros de vida e imobiliário, e queres tudo sincronizado e analisado: posições, dividendos, comissões e diversificação",
+      "chooseThem2": "Queres os teus bancos ligados sem registar nenhuma chave, incluindo nos Estados Unidos, no Canadá e no Reino Unido",
+      "chooseThem3": "Preferes a app em francês ou alemão, ou tens produtos franceses como um PEA, um seguro de vida ou participações em SCPI",
+      "chooseUs1": "Queres um orçamento mensal para cada categoria, com transição opcional do saldo, sem pagar nada: no Finary, o orçamento vem com os planos pagos Plus e Pro",
+      "chooseUs2": "Queres que cada pessoa da tua casa tenha o seu próprio login e possa manter contas privadas: o modo família do Finary põe todos numa só conta partilhada",
+      "chooseUs3": "Queres uma app grátis cujo código podes ler, e a opção de a correr no teu próprio servidor",
+      "verdict": "O Finary está bem à frente nos investimentos: sincroniza corretoras e seguradoras, estima o valor dos teus imóveis e mostra desempenho, dividendos, comissões e diversificação, enquanto as carteiras do WonderMoney se preenchem à mão ou a partir de um ficheiro CSV. Também liga mais bancos sem nada para configurar, na Europa e na América do Norte, e vem de uma empresa que o mantém desde 2021. O WonderMoney está à frente no custo e na abertura: orçamentos, regras, agregados com logins separados e todas as outras funcionalidades são grátis, e podes corrê-lo no teu próprio servidor. Se queres sobretudo acompanhar e fazer crescer o teu património, e a subscrição compensa para ti, o Finary é a melhor escolha; se queres sobretudo planear os teus gastos sem pagar, escolhe o WonderMoney."
+    },
     "homeFacts": {
       "title": "O WonderMoney em números, com as fontes",
       "price": {

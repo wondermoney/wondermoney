@@ -11422,6 +11422,35 @@ self.__WM_TRANSLATIONS__.es = {
       "chooseUs3": "Quieres traer tu historial de YNAB y quedarte con todos tus datos: WonderMoney importa el registro que exporta YNAB y exporta todo en un archivo que otro servidor puede restaurar",
       "verdict": "YNAB aplica el método de presupuesto de forma más completa: un plan base cero estricto, hecho con el dinero que ya tienes, de una empresa que hace software de presupuestos desde 2004, con importación bancaria incluida, sin nada que registrar, para bancos de Estados Unidos y Canadá y al menos un banco en cada uno de 18 países europeos, y apps móviles que abren tu plan sin conexión. Cuesta 14,99 USD al mes o 109 USD al año. El presupuesto de WonderMoney es más sencillo, una cantidad mensual por categoría con traspaso opcional del saldo, y es gratis; a cambio, cubre lo que YNAB deja a otras herramientas: inversiones valoradas cada día, varias monedas en un solo patrimonio neto, reglas que van más allá del beneficiario y una exportación completa que puedes restaurar en tu propio servidor. Si lo que buscas es el método, elige YNAB; si quieres tu presupuesto y tu patrimonio en un solo sitio, gratis, prueba WonderMoney."
     },
+    "compareFinary": {
+      "metaTitle": "Finary vs WonderMoney: cuál elegir — WonderMoney",
+      "metaDescription": "Finary es una app francesa de pago para seguir tu patrimonio; WonderMoney es gratis, de código abierto y pensada para presupuestos y bancos europeos.",
+      "heroTitle": "WonderMoney vs Finary",
+      "heroSubtitle": "Finary es una app francesa para seguir todo tu patrimonio, de las cuentas bancarias y los brókeres al inmobiliario, con planes de pago y productos de inversión propios. WonderMoney es gratis, de código abierto y está pensada para el presupuesto y la conexión con bancos europeos. Lo que más quieras, seguir tus inversiones o planificar tus gastos, decide casi todo en esta comparación.",
+      "rows": {
+        "price": "Plan gratis con 2 cuentas conectadas. Lite: 54,99 € al año. Plus: 149,99 € al año o 24,99 € al mes. Pro: 349,99 € al año. Se cobra en euros",
+        "openSource": "No: sus condiciones te dan una licencia para usar el servicio y prohíben el acceso a su código fuente",
+        "since": "Lanzado en 2021, por Finary SAS, una empresa de París con un equipo de unas 70 personas",
+        "hosting": "Solo en el servicio de Finary",
+        "platforms": "Web, iPhone, iPad, Mac con Apple silicon y Android",
+        "europeanBanks": "Incluida, a través de Powens y Flanks, y de Plaid para el Reino Unido; Finary habla de casi 20 000 bancos, brókeres, aseguradoras y otras plataformas. El plan gratis conecta 2 cuentas",
+        "northAmericanBanks": "Incluida, a través de Plaid, que Finary usa para Estados Unidos y Canadá",
+        "budgeting": "Ingresos y gastos por categoría, con categorías personalizadas y un gráfico Sankey, en los planes Plus y Pro",
+        "rules": "La IA categoriza tus transacciones, y las reglas inteligentes fijan la categoría por palabra clave, en las transacciones pasadas y futuras",
+        "reports": "Informes de rendimiento, un informe mensual, un gráfico Sankey del flujo de caja, seguimiento de dividendos, análisis de la diversificación y de las comisiones, una simulación del patrimonio a 30 años y un estado patrimonial en PDF",
+        "investments": "Cuentas de valores, PEA, seguros de vida, planes de jubilación y ahorro de empresa sincronizados, con posiciones, ganancias, dividendos, comisiones y diversificación; inmuebles con valor estimado, y además SCPI, crowdlending, startups, metales preciosos y relojes",
+        "multiCurrency": "Activos en varias monedas, sumados en una moneda de la cuenta: EUR, USD, CHF, GBP, SGD o CAD, o BTC y ETH en Plus. Los inmuebles y los préstamos se añaden en esa moneda",
+        "household": "Modo familia, en Plus y Pro: perfiles familiares ilimitados en una sola cuenta de Finary, con cada activo repartido por porcentaje de propiedad; los miembros no tienen su propio acceso. Pro añade cuentas de empresa",
+        "api": "Un conector MCP para Claude, ChatGPT, Mistral, Perplexity, Grok y otras herramientas de IA: lee tus datos y, cuando confirmas, registra objetivos, inversiones manuales y cambios en el presupuesto"
+      },
+      "chooseThem1": "Tu dinero está repartido entre brókeres, seguros de vida e inmuebles, y quieres tenerlo todo sincronizado y analizado: posiciones, dividendos, comisiones y diversificación",
+      "chooseThem2": "Quieres tus bancos conectados sin registrar ninguna clave, también en Estados Unidos, Canadá y el Reino Unido",
+      "chooseThem3": "Prefieres la app en francés o alemán, o tienes productos franceses como un PEA, un seguro de vida o participaciones en SCPI",
+      "chooseUs1": "Quieres un presupuesto mensual para cada categoría, con traspaso opcional del saldo, sin pagar nada: en Finary, el presupuesto viene con los planes de pago Plus y Pro",
+      "chooseUs2": "Quieres que cada persona de tu hogar tenga su propio acceso y pueda mantener cuentas privadas: el modo familia de Finary pone a todos en una sola cuenta compartida",
+      "chooseUs3": "Quieres una app gratis cuyo código puedes leer, y la opción de instalarla en tu propio servidor",
+      "verdict": "Finary va muy por delante en inversiones: sincroniza brókeres y aseguradoras, estima el valor de tus inmuebles y muestra rendimiento, dividendos, comisiones y diversificación, mientras que las carteras de WonderMoney se rellenan a mano o desde un archivo CSV. También conecta más bancos sin nada que configurar, en Europa y en Norteamérica, y viene de una empresa que lo mantiene desde 2021. WonderMoney va por delante en coste y apertura: presupuestos, reglas, hogares con accesos separados y todas las demás funciones son gratis, y puedes instalarlo en tu propio servidor. Si quieres sobre todo seguir y hacer crecer tu patrimonio, y la suscripción te compensa, Finary encaja mejor; si quieres sobre todo planificar tus gastos sin pagar, elige WonderMoney."
+    },
     "homeFacts": {
       "title": "WonderMoney en cifras, con sus fuentes",
       "price": {

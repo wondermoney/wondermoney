@@ -11422,6 +11422,35 @@ self.__WM_TRANSLATIONS__.en = {
       "chooseUs3": "You want to bring your YNAB history and keep all your data: WonderMoney imports YNAB's register export, and exports everything as a file another server can restore",
       "verdict": "YNAB does the budgeting method more thoroughly: a strict zero-based plan built from the money you already have, from a company that has made budgeting software since 2004, with bank import built in and nothing to register, for US and Canadian banks and at least one bank in each of 18 European countries, and phone apps that open your plan offline. It costs $14.99 a month or $109 a year. WonderMoney's budget is simpler, a monthly amount per category with optional rollover, and it's free; in return it covers what YNAB leaves to other tools: investments valued daily, several currencies in one net worth, rules that go beyond the payee, and a full export you can restore on your own server. If the method is what you want, choose YNAB; if you want your budget and your wealth in one free place, try WonderMoney."
     },
+    "compareFinary": {
+      "metaTitle": "Finary vs WonderMoney: which to choose — WonderMoney",
+      "metaDescription": "Finary is a paid French wealth tracker; WonderMoney is a free, open-source budgeting app for European banks. Investments, budgets, banks and price compared.",
+      "heroTitle": "WonderMoney vs Finary",
+      "heroSubtitle": "Finary is a French app for following your whole wealth, from bank accounts and brokers to property, with paid plans and its own investment products. WonderMoney is free, open source and built around budgeting and European bank sync. Whether you mostly want to follow your investments or plan your spending decides most of this comparison.",
+      "rows": {
+        "price": "Free plan with 2 linked accounts. Lite: €54.99 a year. Plus: €149.99 a year or €24.99 a month. Pro: €349.99 a year. Billed in euros",
+        "openSource": "No: its terms give you a licence to use the service and forbid access to its source code",
+        "since": "Launched in 2021, by Finary SAS, a Paris company with a team of about 70",
+        "hosting": "Finary's own service only",
+        "platforms": "Web, iPhone, iPad, Macs with Apple silicon, and Android",
+        "europeanBanks": "Built in, through Powens and Flanks, and Plaid for the UK; Finary cites nearly 20,000 banks, brokers, insurers and other platforms. The free plan links 2 accounts",
+        "northAmericanBanks": "Built in, through Plaid, which Finary uses for the United States and Canada",
+        "budgeting": "Income and spending by category, with custom categories and a Sankey chart, on the Plus and Pro plans",
+        "rules": "AI categorises your transactions, and smart rules set a category by keyword, on past and future transactions",
+        "reports": "Performance reports, a monthly report, a Sankey cash-flow chart, dividend tracking, diversification and fee analysis, a 30-year wealth simulation and a PDF wealth statement",
+        "investments": "Synced brokerage accounts, PEA, life insurance, retirement and employee savings, with holdings, gains, dividends, fees and diversification; property with an estimated value, plus SCPI, crowdlending, startups, precious metals and watches",
+        "multiCurrency": "Assets in several currencies, totalled in one account currency: EUR, USD, CHF, GBP, SGD or CAD, or BTC and ETH on Plus. Property and loans are added in that currency",
+        "household": "Family mode, on Plus and Pro: unlimited family profiles in one Finary account, each asset split by ownership share; members don't get their own login. Pro adds business accounts",
+        "api": "An MCP connector for Claude, ChatGPT, Mistral, Perplexity, Grok and other AI tools: it reads your data and, once you confirm, records goals, manual investments and budget changes"
+      },
+      "chooseThem1": "Your money is spread across brokers, life insurance and property, and you want it synced and analysed: holdings, dividends, fees and diversification",
+      "chooseThem2": "You want your banks connected with no key to register, including in the United States, Canada and the UK",
+      "chooseThem3": "You'd like the app in French or German, or you hold French products such as a PEA, life insurance or SCPI shares",
+      "chooseUs1": "You want a monthly budget for each category, with optional rollover, at no cost: Finary's budgeting comes with its paid Plus and Pro plans",
+      "chooseUs2": "You want each person in your household to have their own login and to keep some accounts private: Finary's family mode puts everyone in one shared account",
+      "chooseUs3": "You want a free app whose code you can read, and the option to run it on your own server",
+      "verdict": "Finary is well ahead on investments: it syncs brokers and insurers, estimates the value of your property, and reports on performance, dividends, fees and diversification, where WonderMoney's portfolios are filled in by hand or from a CSV file. It also connects more banks with nothing to set up, in Europe and in North America, and comes from a company that has run it since 2021. WonderMoney is ahead on cost and openness: budgets, rules, households with separate logins and every other feature are free, and you can run it on your own server. If you mostly want to follow and grow your wealth, and the subscription is worth it to you, Finary is the better fit; if you mostly want to plan your spending without paying, choose WonderMoney."
+    },
     "homeFacts": {
       "title": "WonderMoney in figures, with their sources",
       "price": {
