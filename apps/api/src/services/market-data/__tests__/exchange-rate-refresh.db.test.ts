@@ -128,6 +128,61 @@ describe('exchange rate refresh', () => {
     expect(await rateOn(HUF, USD, daysAgo(200))).toBeCloseTo(1.1 / 390, 12);
   });
 
+  /** Make every insert of a row dated `condition` fail, as a crash part-way through a run would. */
+  async function interruptInserts(condition: string) {
+    const connection = db.em().getConnection();
+    await connection.execute(`create function reject_exchange_rate() returns trigger language plpgsql as $$ begin if new.date ${condition} then raise exception 'interrupted'; end if; return new; end $$`);
+    await connection.execute('create trigger reject_exchange_rate before insert on exchange_rate for each row execute function reject_exchange_rate()');
+    return async () => {
+      await connection.execute('drop trigger if exists reject_exchange_rate on exchange_rate');
+      await connection.execute('drop function if exists reject_exchange_rate()');
+    };
+  }
+
+  // About 4 800 rows of history: three insert batches, of which the first or the last fails.
+  it.each([
+    ['its oldest rows', `< '${daysAgo(1000)}'`],
+    ['its newest history rows', `= '${daysAgo(100)}'`],
+  ])('resumes a backfill whose run failed on %s', async (_, condition) => {
+    const { EUR, PLN, USD } = await currencies(db.em(), 'EUR', 'USD', 'PLN');
+    await storeRate(db.em(), EUR, USD, 1.25, daysAgo(1));
+    const history: Day[] = Array.from({ length: 1201 }, (_, n) => [daysAgo(n), { PLN: 4 + n / 10_000, USD: 1.2 + n / 10_000 }]);
+    stubEcb({ daily: history.slice(0, 1), history });
+    const restore = await interruptInserts(condition);
+    try {
+      await expect(service.refreshExchangeRates()).rejects.toThrow();
+    } finally {
+      await restore();
+    }
+
+    const retry = await service.refreshExchangeRates();
+
+    expect(retry).toMatchObject({ backfilled: ['PLN'], mode: 'backfill' });
+    expect(await db.em().count(ExchangeRate, { fromCurrency: EUR, toCurrency: PLN })).toBe(1201);
+    expect(await rateOn(PLN, USD, daysAgo(1200))).toBeCloseTo(1.32 / 4.12, 12);
+  });
+
+  it.each([
+    ['its oldest rows', `< '${daysAgo(1000)}'`],
+    ['its newest rows', `= '${daysAgo(100)}'`],
+  ])('resumes a full history whose run failed on %s', async (_, condition) => {
+    const { EUR, PLN, USD } = await currencies(db.em(), 'EUR', 'USD', 'PLN');
+    const history: Day[] = Array.from({ length: 1201 }, (_, n) => [daysAgo(n), { PLN: 4 + n / 10_000, USD: 1.2 + n / 10_000 }]);
+    stubEcb({ daily: history.slice(0, 1), history });
+    const restore = await interruptInserts(condition);
+    try {
+      await expect(service.refreshExchangeRates()).rejects.toThrow();
+    } finally {
+      await restore();
+    }
+
+    const retry = await service.refreshExchangeRates();
+
+    expect(retry).toMatchObject({ mode: 'full-history' });
+    expect(await db.em().count(ExchangeRate, { fromCurrency: EUR, toCurrency: PLN })).toBe(1201);
+    expect(await rateOn(USD, PLN, daysAgo(1200))).toBeCloseTo(4.12 / 1.32, 12);
+  });
+
   it('fetches only the latest day once every currency has its history', async () => {
     const { EUR, PLN, USD } = await currencies(db.em(), 'EUR', 'USD', 'PLN');
     await storeRate(db.em(), EUR, USD, 1.25, daysAgo(1));
@@ -165,7 +220,7 @@ describe('exchange rate refresh', () => {
     expect(await db.em().count(ExchangeRate)).toBe(12);
   });
 
-  it('fails when the response has no rate for a currency it knows', async () => {
+  it('fails when the response has no rate for any currency it knows besides the euro', async () => {
     await currencies(db.em(), 'EUR');
     stubEcb({ history: [[daysAgo(1), { USD: 1.25 }]] });
 

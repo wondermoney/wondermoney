@@ -115,6 +115,11 @@ async function insertRows(rows: Iterable<ExchangeRateRow>) {
   return { inserted, skipped: total - inserted, total };
 }
 
+/** The series by date, oldest first; the ECB lists the newest day first. */
+function oldestFirst(series: EcbSeries[]): EcbSeries[] {
+  return [...series].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
 function parseEcbXml(xml: string): EcbSeries[] { const series: EcbSeries[] = []; for (const match of xml.matchAll(/<Cube\s+time=(['"])([^'"]+)\1>([\s\S]*?)<\/Cube>/g)) { const rates: Record<string, number> = {}; for (const rateMatch of (match[3] ?? '').matchAll(/<Cube\s+currency=(['"])([A-Z]{3})\1\s+rate=(['"])([0-9.]+)\3\s*\/>/g)) { const currency = rateMatch[2]; const rate = rateMatch[4]; if (!currency || !rate) continue; rates[currency] = Number(rate); } const date = match[2]; if (!date) continue; series.push({ date, rates }); } return series; }
 
 function toDateOnly(value: Date) { return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate())); }
@@ -136,13 +141,15 @@ export default {
     const currencies = await DI.em.find(Currency, { code: { $in: publishedCurrencies(series) } });
     const currencyKeyMap = new Map(currencies.map((currency) => [currency.code, currency.currencyKey] as const));
     const behind = fullHistory ? new Set<string>() : await currenciesBehind(currencyKeyMap, lastDate);
-    // Fetched before anything is inserted: if the history fails, the latest day stays unstored
-    // too, so the next run still finds these currencies behind and tries again.
     const history = behind.size > 0 ? await fetchExchangeRates('full-history') : [];
     const mode: Mode = fullHistory ? 'full-history' : behind.size > 0 ? 'backfill' : 'daily';
+    // Each batch commits on its own, so the rows go in oldest day first and the latest day last.
+    // A run that stops part-way (a failed batch, a lost worker) leaves each currency's newest
+    // stored rate as old as the history reached: a full history still finds the table behind, and
+    // a backfill still finds its currencies behind, so the next run starts them again.
     const { inserted, skipped, total } = await insertRows((function* () {
-      yield* buildRows(series, currencyKeyMap);
-      if (behind.size > 0) yield* buildRows(history, currencyKeyMap, behind);
+      if (behind.size > 0) yield* buildRows(oldestFirst(history), currencyKeyMap, behind);
+      yield* buildRows(oldestFirst(series), currencyKeyMap);
     })());
     if (total === 0) throw new Error('ECB exchange rate response contained no parsable rows');
     return { backfilled: [...behind].sort(), currencies: currencyKeyMap.size, failed: 0, inserted, mode, skipped, totalRows: total };
