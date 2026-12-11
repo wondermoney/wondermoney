@@ -8,6 +8,7 @@ import {
 	COMPARISON_STALE_AFTER_DAYS,
 	COMPARISONS,
 	comparisonCorrectionUrl,
+	comparisonTrademarkKey,
 	daysSinceChecked,
 	getComparison,
 } from "./comparisons"
@@ -96,6 +97,16 @@ describe("comparison pages", () => {
 		expect(daysSinceChecked("2026-12-11", new Date("2027-03-22T00:00:00Z"))).toBe(COMPARISON_STALE_AFTER_DAYS + 1)
 	})
 
+	it("prints the shared trademark line unless a page has its own", () => {
+		expect(comparisonTrademarkKey({ ns: "compareExample" })).toBe("lp.comparison.trademark")
+		expect(comparisonTrademarkKey({ ns: "compareExample", ownTrademarkLine: true })).toBe("lp.compareExample.trademark")
+		// Sure's README says "Sure" is not a trademark; "Maybe" is Maybe Finance, Inc.'s.
+		expect(comparisonTrademarkKey(getComparison("compareSure"))).toBe("lp.compareSure.trademark")
+		expect(getTranslations("en")("lp.compareSure.trademark")).toBe(
+			"Maybe is a trademark of Maybe Finance, Inc. WonderMoney is not affiliated with or endorsed by Sure or Maybe Finance.",
+		)
+	})
+
 	it("links each page to the correction form, with the page filled in", () => {
 		const template = fileURLToPath(new URL(`../../../../.github/ISSUE_TEMPLATE/${COMPARISON_CORRECTION_TEMPLATE}`, import.meta.url))
 		const form = readFileSync(template, "utf8")
@@ -126,6 +137,13 @@ describe("comparison pages", () => {
 			for (const key of PAGE_KEYS) expect(t(`lp.${ns}.${key}`).trim()).not.toBe("")
 			expect(t(`lp.${ns}.heroTitle`)).toContain(competitor)
 			expect(Object.keys(catalogue.lp[ns]?.rows ?? {}).sort()).toEqual([...rows].sort())
+		})
+
+		it.each(COMPARISON_ROUTE_IDS)("has %s's own trademark line exactly when the page prints one", (routeId) => {
+			const comparison = getComparison(routeId)
+			const own = (catalogue.lp[comparison.ns] as Record<string, unknown> | undefined)?.trademark
+			if (comparisonTrademarkKey(comparison) === "lp.comparison.trademark") expect(own).toBeUndefined()
+			else expect(typeof own === "string" && own.trim() !== "").toBe(true)
 		})
 
 		it("serves each page at /{locale}/compare/{slug} and keeps it when switching language", () => {

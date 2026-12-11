@@ -12,7 +12,7 @@ import StructuredData from "@/components/shared/StructuredData.astro";
 import CTABanner from "@/components/shared/CTABanner";
 import { buttonVariants } from "@/components/ui/button";
 import { appSignupUrl } from "@/lib/appLinks";
-import { COMPARISON_ROUTE_IDS, comparisonCorrectionUrl, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
+import { COMPARISON_ROUTE_IDS, comparisonCorrectionUrl, comparisonTrademarkKey, getComparison, type ComparisonRouteId } from "@/lib/comparisons";
 import { buildAlternateLinks, toLocalizedPath, type Lang } from "@/lib/routes";
 import { SITE_URL, inLanguage, pageNameFromTitle } from "@/lib/structuredData";
 import { getTranslations } from "@/lib/translations";
@@ -24,7 +24,8 @@ interface Props {
 
 const { locale, routeId } = Astro.props;
 const t = getTranslations(locale);
-const { ns, competitor, rows, checked, sources } = getComparison(routeId);
+const comparison = getComparison(routeId);
+const { ns, competitor, rows, checked, sources } = comparison;
 const k = (key: string) => `lp.${ns}.${key}`;
 const name = { name: competitor };
 
@@ -212,7 +213,7 @@ const structuredData = [
         </div>
       </div>
       <p class="mx-auto mt-10 max-w-3xl px-6 text-center text-xs text-muted-foreground">
-        {t("lp.comparison.trademark", name)}
+        {t(comparisonTrademarkKey(comparison), name)}
       </p>
     </section>
 

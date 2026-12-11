@@ -83,7 +83,17 @@ export type Comparison = Readonly<{
 	checked: string
 	/** The competitor's own pages the statements were read on. */
 	sources: ReadonlyArray<ComparisonSource>
+	/**
+	 * The page prints its own trademark line, `lp.<ns>.trademark`, instead of the shared
+	 * "{{name}} is a trademark of its owner": for a competitor whose own pages say otherwise.
+	 */
+	ownTrademarkLine?: true
 }>
+
+/** The translation key of the trademark line under a page's sources. */
+export function comparisonTrademarkKey(comparison: Pick<Comparison, "ns" | "ownTrademarkLine">): string {
+	return comparison.ownTrademarkLine ? `lp.${comparison.ns}.trademark` : "lp.comparison.trademark"
+}
 
 export const COMPARISONS = {
 	compareActualBudget: {
@@ -285,6 +295,48 @@ export const COMPARISONS = {
 			{ title: "Finary help center: Manage my account's default currency", url: "https://help.finary.com/en/articles/6521853-manage-my-finary-account-s-default-currency" },
 			{ title: "Finary help center: Managing family members and their assets", url: "https://help.finary.com/en/articles/6521889-managing-family-members-and-their-assets" },
 			{ title: "Finary help center: Separate logins per member in family mode (French)", url: "https://help.finary.com/fr/articles/11898562-identifiants-et-comptes-finary-par-membre-en-mode-famille" },
+		],
+	},
+	compareSure: {
+		ns: "compareSure",
+		competitor: "Sure",
+		// No offline row: Sure's pages disagree on what its test mobile app does without a connection.
+		// No reports row: its docs don't describe its reports.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "rules", "investments", "multiCurrency", "api"],
+		checked: "2026-12-11",
+		// Sure's README: "'Maybe' is a trademark of Maybe Finance, Inc." and "'Sure' is not".
+		ownTrademarkLine: true,
+		sources: [
+			{ title: "Sure on GitHub (licence, README and contributors)", url: "https://github.com/we-promise/sure" },
+			{ title: "Sure on GitHub: Releases", url: "https://github.com/we-promise/sure/releases" },
+			{ title: "Sure on GitHub: Sure Clients", url: "https://github.com/we-promise/sure/blob/main/docs/clients.md" },
+			{ title: "Sure on GitHub: Sure Mobile", url: "https://github.com/we-promise/sure/blob/main/mobile/README.md" },
+			{ title: "Sure on GitHub: Sure Desktop (macOS)", url: "https://github.com/we-promise/sure/blob/main/desktop/README.md" },
+			{ title: "Maybe Finance on GitHub: final release v0.6.0", url: "https://github.com/maybe-finance/maybe/releases/tag/v0.6.0" },
+			{ title: "Sure: Pricing", url: "https://sure.am/pricing_free" },
+			{ title: "Sure: Demo sign-in", url: "https://app.sure.am/sessions/new" },
+			{ title: "Sure docs: Self-hosting with Docker", url: "https://docs.sure.am/self-hosting" },
+			{ title: "Sure docs: Providers overview", url: "https://docs.sure.am/providers/overview" },
+			{ title: "Sure docs: Enable Banking", url: "https://docs.sure.am/providers/enable-banking" },
+			{ title: "Sure docs: Lunch Flow", url: "https://docs.sure.am/providers/lunchflow" },
+			{ title: "Sure docs: SimpleFIN", url: "https://docs.sure.am/providers/simplefin" },
+			{ title: "Sure docs: Plaid", url: "https://docs.sure.am/providers/plaid" },
+			{ title: "Sure docs: Sophtron", url: "https://docs.sure.am/providers/sophtron" },
+			{ title: "Sure docs: Budgets", url: "https://docs.sure.am/guides/app-features/budgets" },
+			{ title: "Sure docs: Transactions (rules)", url: "https://docs.sure.am/guides/app-features/transactions" },
+			{ title: "Sure docs: LLM support", url: "https://docs.sure.am/llm-support" },
+			{ title: "Sure docs: Managing investment accounts", url: "https://docs.sure.am/guides/key-concepts/investment-accounts" },
+			{ title: "Sure docs: Market data providers", url: "https://docs.sure.am/providers/market-data" },
+			{ title: "Sure docs: FAQ (currencies)", url: "https://docs.sure.am/guides/knowledge-base/faq" },
+			{ title: "Sure docs: Family Sharing", url: "https://docs.sure.am/guides/app-features/family-sharing" },
+			{ title: "Sure docs: CSV imports", url: "https://docs.sure.am/guides/app-features/csv-imports" },
+			{ title: "Sure docs: Settings (data exports)", url: "https://docs.sure.am/guides/app-features/settings" },
+			{ title: "Sure docs: API keys", url: "https://docs.sure.am/guides/app-features/api-keys" },
+			{ title: "Sure docs: Model Context Protocol", url: "https://docs.sure.am/development/mcp" },
 		],
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
