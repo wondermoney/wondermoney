@@ -17,6 +17,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
+import { createExpenseGroup, deleteGroupSettlement, recordGroupSettlement } from '@service/expense-group/expense-group.service';
 import { LoanAdjustmentType, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { linkReimbursement, unlinkReimbursement } from '@service/transaction/transaction-reimbursement.service';
 
@@ -126,6 +127,74 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     ]);
 
     expect(repayment.status).toBe(reimbursed ? 409 : 201);
+  });
+
+  async function seedGroupPayment() {
+    const { em, household, loan } = await seedLoan();
+    const actor = { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey };
+    const group = await createExpenseGroup(em, actor, { currencyCode: household.currency.code, members: [{ name: 'Friend' }], name: 'Trip' });
+    const payer = group.members.find(({ isYou }) => isYou);
+    const recipient = group.members.find(({ isHouseholdMember }) => !isHouseholdMember);
+    if (!payer || !recipient) throw new Error('Expected the expense group to have a household payer and an outside recipient');
+    const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    return {
+      as,
+      base,
+      linkRepayment: () => as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`)
+        .send({ feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 }),
+      removeSettlement: (key: number) => deleteGroupSettlement(db.em(), actor, group.expenseGroupKey, key),
+      settle: () => recordGroupSettlement(db.em(), actor, group.expenseGroupKey, {
+        amount: 50,
+        fromMemberKey: payer.expenseGroupMemberKey,
+        settledOn: '2026-03-10',
+        toMemberKey: recipient.expenseGroupMemberKey,
+        transactionKey: payment.transactionKey,
+      }),
+    };
+  }
+
+  it('refuses to link a payment with an active group settlement and offers it again after removal', async () => {
+    const { as, base, linkRepayment, removeSettlement, settle } = await seedGroupPayment();
+    const settlement = await settle();
+
+    await linkRepayment().expect(409);
+    expect((await as.get(`${base}/repayment-candidates`).expect(200)).body.candidates).toEqual([]);
+
+    await removeSettlement(settlement.expenseGroupSettlementKey);
+    expect((await as.get(`${base}/repayment-candidates`).expect(200)).body.candidates).toHaveLength(1);
+    await linkRepayment().expect(201);
+  });
+
+  it.runIf(process.env['TEST_POSTGRES_URL'])('refuses a repayment while its group settlement is being saved', async () => {
+    const { linkRepayment, settle } = await seedGroupPayment();
+    const gate = db.em();
+    const waitForBlockedRequests = async (count: number) => {
+      await vi.waitFor(async () => {
+        const [row] = await db.em().getConnection().execute<{ waiting: number }[]>(
+          "select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+        );
+        expect(row?.waiting).toBe(count);
+      }, { timeout: 5000 });
+    };
+
+    await gate.begin();
+    let settlement: ReturnType<typeof settle> | undefined;
+    let repayment: Promise<number> | undefined;
+    try {
+      // Keep the settlement insert pending so linking arrives while it owns the payment row.
+      await gate.getConnection().execute('lock table expense_group_settlement in share mode', [], 'run', gate.getTransactionContext());
+      settlement = settle();
+      await waitForBlockedRequests(1);
+      repayment = linkRepayment().then(({ status }) => status);
+      await waitForBlockedRequests(2);
+    } finally {
+      await gate.rollback();
+      await Promise.all([settlement, repayment]);
+    }
+
+    expect(await repayment).toBe(409);
   });
 
   it.runIf(process.env['TEST_POSTGRES_URL']).each(['repayment', 'adjustment', 'rate period'] as const)('removes the %s written while the loan is being deleted', async (kind) => {
