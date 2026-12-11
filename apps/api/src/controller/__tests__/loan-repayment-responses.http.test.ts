@@ -228,4 +228,50 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
 
     expect([transactionEdit.status, repaymentEdit.status]).toEqual(transactionEdit.status === 200 ? [200, 400] : [409, 200]);
   });
+
+  it.runIf(process.env['TEST_POSTGRES_URL']).each(['linking', 'editing'] as const)(
+    'serializes outstanding principal checks while %s payments',
+    async (operation) => {
+      const { em, household, loan } = await seedLoan();
+      const date = new Date('2026-03-10');
+      const first = await addTransaction(em, household, { amount: -600, date, status: 'BOOKED' });
+      const second = await addTransaction(em, household, { amount: -600, date, status: 'BOOKED' });
+      const as = http.as(household.appuser);
+      const base = `/v1/loan/${loan.loanKey}`;
+      const linkPaths = [first, second].map(({ transactionKey }) => `${base}/repayments/link?transactionKey=${transactionKey}`);
+      const editPaths: string[] = [];
+      if (operation === 'editing') {
+        for (const path of linkPaths) {
+          const linked = await as.post(path).send({ feeAmount: 0, interestAmount: 300, principalAmount: 300, totalPaymentAmount: 600 }).expect(201);
+          const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
+          editPaths.push(`${base}/repayments/${loanRepaymentLinkKey}`);
+        }
+      }
+
+      const gate = db.em();
+      await gate.begin();
+      let results: Promise<number[]> | undefined;
+      try {
+        // Let both requests reach a conflicting write before either can finish.
+        await gate.getConnection().execute('lock table loan_repayment_link in share mode', [], 'run', gate.getTransactionContext());
+        const requests = operation === 'editing' ? editPaths.map((path) => as.patch(path)) : linkPaths.map((path) => as.post(path));
+        const allocation = { feeAmount: 0, interestAmount: 0, principalAmount: 600, totalPaymentAmount: 600 };
+        results = Promise.all(requests.map(async (request) => (await request.send(allocation)).status));
+        await vi.waitFor(async () => {
+          const [row] = await db.em().getConnection().execute<{ waiting: number }[]>(
+            "select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+          );
+          expect(row?.waiting).toBe(2);
+        }, { timeout: 5000 });
+      } finally {
+        await gate.rollback();
+        await results;
+      }
+
+      expect((await results).sort((a, b) => a - b)).toEqual([operation === 'editing' ? 200 : 201, 400]);
+      const { body } = await as.get(`${base}/repayments`).expect(200);
+      const { repayments } = body as { repayments: { principalAmount: number }[] };
+      expect(repayments.map(({ principalAmount }) => principalAmount).sort((a, b) => a - b)).toEqual(operation === 'editing' ? [300, 600] : [600]);
+    },
+  );
 });

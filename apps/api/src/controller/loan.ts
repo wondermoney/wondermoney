@@ -379,11 +379,12 @@ export async function getLoanSummary(req: Request, res: Response) {
 export async function linkLoanRepayment(req: Request, res: Response) {
   const { body, params: { loanId }, query: { transactionKey } } = await zParse(linkLoanRepaymentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
   const saved = await DI.em.transactional(async (em) => {
-    // Reimbursements and splits also lock this transaction before classifying it.
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    // Distinct payments share the loan balance. Take its lock above before the transaction lock,
+    // which also coordinates with reimbursements and splits on this payment.
     const transaction = await lockOwnedOutflowTransaction(em, transactionKey, tenant);
     if (!transaction) return null;
     await assertTransactionWritable(em, transaction.transactionKey, accountActor(req));
@@ -591,10 +592,10 @@ export async function updateLoanRatePeriod(req: Request, res: Response) {
 export async function updateLoanRepayment(req: Request, res: Response) {
   const { body, params: { loanId, repaymentLinkId } } = await zParse(updateLoanRepaymentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
   const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
     const existing = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { populate: ['loanKey', 'transactionKey'] });
     if (!existing) return null;
     await assertTransactionWritable(em, existing.transactionKey.transactionKey, accountActor(req));
@@ -799,8 +800,18 @@ async function getLoanRequestContext(req: Request): Promise<{ appuser: Appuser; 
   return { appuser: req.user, tenant: appuserTenant.tenantKey };
 }
 
-async function loadOwnedLoan(loanId: number, appuser: Appuser, tenant: Tenant) {
-  return DI.em.findOne(Loan, { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant }, { populate: ['currencyKey'] });
+async function loadOwnedLoan(
+  loanId: number,
+  appuser: Appuser,
+  tenant: Tenant,
+  { em = DI.em, lockMode }: { em?: EntityManager; lockMode?: LockMode.PESSIMISTIC_WRITE } = {},
+) {
+  return em.findOne(
+    Loan,
+    { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant },
+    // Repayment writes need only the loan row; locking its currency couples unrelated accounts.
+    lockMode ? { lockMode } : { populate: ['currencyKey'] },
+  );
 }
 
 function loanViewer(appuser: Appuser, tenant: Tenant): LoanViewer {
