@@ -6,5 +6,6 @@
       "develop": false
     }
   },
+  "buildCommand": "pnpm_config_verify_deps_before_run=false pnpm build",
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh . ../../pnpm-lock.yaml"
 }
