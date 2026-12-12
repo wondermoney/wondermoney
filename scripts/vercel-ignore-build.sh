@@ -16,6 +16,18 @@
 # production site is rebuilt daily by a deploy hook (.github/workflows/landing-daily-deploy.yml) to
 # fetch that day's data, and a hook rebuilds the commit main already has, which the comparison
 # below would skip.
+#
+# The same three vercel.json files keep the rest of the build cheap, since Vercel bills every build
+# minute at 4 vCPU, including the minutes spent saving the build cache:
+# - `git.deploymentEnabled.develop: false`: nobody uses develop's previews; pull requests still
+#   get one and main still deploys.
+# - The install command installs only the project and its workspace dependencies, in pnpm's
+#   isolated layout (the workspace's hoisted layout ignores --filter and installs the mobile app's
+#   Expo and Skia binaries too). That cut node_modules, and so the saved build cache, from about
+#   3.9 GB to 0.6-1.2 GB. The build command sets pnpm_config_verify_deps_before_run=false, or the
+#   first `pnpm run` sees node_modules differ from the workspace's settings and reinstalls the
+#   whole workspace hoisted. Docs runs `pnpm build` directly instead of Vercel's default
+#   `turbo run build`: it depends on no other workspace package.
 set -uo pipefail
 
 if [ "${1:-}" = "--always-build-production" ]; then
@@ -38,9 +50,24 @@ if [ -z "$previous" ]; then
   echo "No previous deployment on this branch: comparing with the parent commit."
   previous="HEAD^"
 fi
-# Vercel clones shallowly, so an older commit may be missing from the clone.
-if ! git cat-file -e "${previous}^{commit}" 2>/dev/null \
-  && ! git fetch --quiet --depth=1 origin "$previous" 2>/dev/null; then
+# Vercel clones shallowly, so an older commit may be missing from the clone. Fetching it from the
+# clone's `origin` failed in about half of the landing builds (each then built for nothing), so the
+# public repository's URL is tried next; one commit is enough for the diff below.
+fetch_previous() {
+  local public_url=""
+  if [ -n "${VERCEL_GIT_REPO_OWNER:-}" ] && [ -n "${VERCEL_GIT_REPO_SLUG:-}" ]; then
+    public_url="https://github.com/${VERCEL_GIT_REPO_OWNER}/${VERCEL_GIT_REPO_SLUG}.git"
+  fi
+  local remote error
+  for remote in origin $public_url; do
+    if error=$(git fetch --quiet --depth=1 "$remote" "$previous" 2>&1); then
+      return 0
+    fi
+    echo "Fetching ${previous} from ${remote} failed: ${error:0:300}"
+  done
+  return 1
+}
+if ! git cat-file -e "${previous}^{commit}" 2>/dev/null && ! fetch_previous; then
   echo "Can't fetch ${previous}, the last deployed commit: building."
   exit 1
 fi
