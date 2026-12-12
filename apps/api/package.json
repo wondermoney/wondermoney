@@ -24,7 +24,7 @@
     "fx:reconvert:dev": "NODE_ENV=development tsx src/database/scripts/fx-reconvert.ts",
     "instance-admin": "NODE_ENV=production node dist/database/scripts/instance-admin.js",
     "instance-admin:dev": "NODE_ENV=development tsx src/database/scripts/instance-admin.ts",
-    "lint": "NODE_OPTIONS=--max-old-space-size=4096 eslint .",
+    "lint": "NODE_OPTIONS=--max-old-space-size=6144 eslint .",
     "lint:check": "eslint .",
     "lint:fix": "eslint --fix .",
     "migrate:bundle:check": "node scripts/verify-migration-bundle.mjs",
