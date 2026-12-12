@@ -8,7 +8,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadAccountAudiences, loadSharedAccountKeys, visibleAccountWhere } from '@service/account/account-access';
-import { transactionsInExpenseGroups } from '@service/expense-group/expense-group-roles';
+import { hasExpenseGroupRoleSql, transactionsInExpenseGroups } from '@service/expense-group/expense-group-roles';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -349,7 +349,8 @@ export async function loadReimbursementLinks(em: EntityManager, actor: Actor, tr
  * dated up to {@link SUGGESTION_WINDOW_DAYS} days before it, from the same merchant or for at
  * least its amount. For an expense: incoming transactions up to that many days after it, from the
  * same merchant or for no more than its amount. Always the same currency, visible to the same
- * members, with something left to link, and not already linked to it. With `search`, the window
+ * members, with something left to link, and not already linked to it. Neither side can play a
+ * role in an expense group. With `search`, the window
  * and the merchant-or-amount rule give way to the text, matched in the description or the
  * merchant's name. Same merchant first, then the closest in time.
  */
@@ -357,6 +358,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
   const anchor = await findVisible(em, actor, transactionKey);
   const role = reimbursementRoleOf(anchor);
   if (role === null || isTransfer(anchor) || !anchor.settlementCurrencyKey || !anchor.accountKey) return [];
+  if ((await transactionsInExpenseGroups(em, [anchor.transactionKey])).size > 0) return [];
   const anchorAmount = big(settlementOf(anchor) ?? 0).abs();
   const anchorRemaining = remainingOf(anchor, (await linkedTotals(em, [anchor], role)).get(anchor.transactionKey) ?? 0);
   if (anchorRemaining <= 0) return [];
@@ -368,6 +370,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
     { [raw((alias: string) => `(${settlement(alias)} ${wantedRole === 'expense' ? '<' : '>'} 0)`)]: true },
     { [raw((alias: string) => `(${notTransferSql(alias)})`)]: true },
     { [raw((alias: string) => `("${alias}"."transfer_counterpart_key" is null)`)]: true },
+    { [raw((alias: string) => `not ${hasExpenseGroupRoleSql(`"${alias}"."transaction_key"`)}`)]: true },
   ];
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/gu, (match) => `\\${match}`)}%`;
