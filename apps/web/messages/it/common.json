@@ -2958,6 +2958,7 @@
   "import-review-pdf-failed-unreadable": "Non è stato possibile aprire questo file come PDF. Non è stato importato nulla e il file è stato eliminato.",
   "import-review-expired": "Questa importazione è scaduta prima di essere completata. Ricomincia con il file.",
   "import-review-unnamed": "Importazione del {date}",
+  "import-review-duplicate-review-changed": "Un pagamento usato per segnalare un duplicato è scaduto. Controlla le righe aggiornate prima di confermare di nuovo l’importazione.",
   "import-review-summary": "Nulla viene importato finché non confermi. Le nuove transazioni sono incluse; quelle già presenti nel conto e i possibili duplicati vengono saltati.",
   "import-review-filter": "Mostra",
   "import-review-filter-all": "Tutte ({count})",

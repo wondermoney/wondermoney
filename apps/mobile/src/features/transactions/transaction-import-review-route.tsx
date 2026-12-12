@@ -107,6 +107,7 @@ export function TransactionImportReviewRoute({ sessionId, expiresAt, accounts, o
       canCommit={session?.canCommit ?? false}
       committing={actions.pendingAction === 'commit'}
       createdAt={session?.createdAt ?? null}
+      duplicateReviewChanged={session?.errorCode === 'duplicate_review_changed'}
       dateOrder={session ? dateOrderPrompt(session) : null}
       failure={finished || gone ? null : actions.failure}
       fileName={session?.fileName ?? null}

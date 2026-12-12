@@ -1375,6 +1375,7 @@
       "skipAll": "Omitir todas",
       "commit_one": "Importar {{count}} transacción",
       "commit_other": "Importar {{count}} transacciones",
+      "duplicateReviewChanged": "Ha caducado un pago que se usó para marcar un duplicado. Revisa las filas actualizadas antes de volver a confirmar la importación.",
       "commitNothing": "Nada que importar",
       "cancel": "Cancelar importación",
       "page": "Página {{page}} de {{pages}}",
