@@ -115,6 +115,10 @@ export function reimbursementRoleOf(transaction: Pick<Transaction, 'editedSettle
   return amount < 0 ? 'expense' : 'reimbursement';
 }
 
+async function isLinkedLoanRepayment(em: EntityManager, transaction: Transaction): Promise<boolean> {
+  return (await em.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction })) > 0;
+}
+
 function isTransfer(transaction: Transaction): boolean {
   const type = transaction.transactionTypeKey?.name;
   return transaction.transferCounterpartKey != null || (type !== undefined && (TRANSFER_TYPE_NAMES as readonly string[]).includes(type));
@@ -240,7 +244,7 @@ export async function linkReimbursement(em: EntityManager, actor: Actor, reimbur
     if (reimbursementRoleOf(reimbursement) !== 'reimbursement') throw invalid('Only money coming in can be a reimbursement');
     if (reimbursementRoleOf(expense) !== 'expense') throw invalid('Only money going out can be reimbursed');
     if (isTransfer(reimbursement) || isTransfer(expense)) throw invalid('A transfer between your own accounts cannot be a reimbursement');
-    if (await tx.count(LoanRepaymentLink, { deletedAt: null, transactionKey: expense }) > 0) throw invalid('A loan repayment cannot be reimbursed');
+    if (await isLinkedLoanRepayment(tx, expense)) throw invalid('A loan repayment cannot be reimbursed');
     // A shared expense's other people are paid back through settlements, never a reimbursement too.
     if ((await transactionsInExpenseGroups(tx, [expense.transactionKey, reimbursement.transactionKey])).size > 0) {
       throw new ConflictError('A transaction shared in an expense group or settling one cannot be a reimbursement', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);
@@ -350,7 +354,7 @@ export async function loadReimbursementLinks(em: EntityManager, actor: Actor, tr
  * least its amount. For an expense: incoming transactions up to that many days after it, from the
  * same merchant or for no more than its amount. Always the same currency, visible to the same
  * members, with something left to link, and not already linked to it. Neither side can play a
- * role in an expense group. With `search`, the window
+ * role in an expense group, and the expense cannot be linked as a loan repayment. With `search`, the window
  * and the merchant-or-amount rule give way to the text, matched in the description or the
  * merchant's name. Same merchant first, then the closest in time.
  */
@@ -358,6 +362,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
   const anchor = await findVisible(em, actor, transactionKey);
   const role = reimbursementRoleOf(anchor);
   if (role === null || isTransfer(anchor) || !anchor.settlementCurrencyKey || !anchor.accountKey) return [];
+  if (role === 'expense' && await isLinkedLoanRepayment(em, anchor)) return [];
   if ((await transactionsInExpenseGroups(em, [anchor.transactionKey])).size > 0) return [];
   const anchorAmount = big(settlementOf(anchor) ?? 0).abs();
   const anchorRemaining = remainingOf(anchor, (await linkedTotals(em, [anchor], role)).get(anchor.transactionKey) ?? 0);
@@ -372,6 +377,12 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
     { [raw((alias: string) => `("${alias}"."transfer_counterpart_key" is null)`)]: true },
     { [raw((alias: string) => `not ${hasExpenseGroupRoleSql(`"${alias}"."transaction_key"`)}`)]: true },
   ];
+  if (wantedRole === 'expense') {
+    conditions.push({ [raw((alias) => `not exists (
+      select 1 from "loan_repayment_link" as link
+      where link.transaction_key = "${alias}"."transaction_key" and link.deleted_at is null
+    )`)]: true });
+  }
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/gu, (match) => `\\${match}`)}%`;
     conditions.push({ $or: [{ description: { $ilike: pattern } }, { transactionMerchantKey: { name: { $ilike: pattern } } }] });

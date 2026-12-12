@@ -85,8 +85,7 @@ interface LoanPatchInput {
 }
 
 export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'settlementAmount'>) {
-  const transactionAmount = Math.abs(effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0);
-  if (exceedsRepaymentLimit(totalPaymentAmount, transactionAmount)) {
+  if (allocationExceedsTransaction(totalPaymentAmount, transaction)) {
     throw new BadRequestError('totalPaymentAmount exceeds transaction amount');
   }
 }
@@ -689,6 +688,11 @@ export function validateMergedLoanUpdate(
   }
 }
 
+function allocationExceedsTransaction(totalPaymentAmount: number, transaction: Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'settlementAmount'>): boolean {
+  const transactionAmount = Math.abs(effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0);
+  return exceedsRepaymentLimit(totalPaymentAmount, transactionAmount);
+}
+
 function assertLoanActive(loan: Pick<Loan, 'status'>) {
   if (loan.status === LoanStatus.CLOSED || loan.status === LoanStatus.PAID_OFF) {
     throw new ConflictError('Cannot modify a closed or paid-off loan');
@@ -860,7 +864,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
     feeAmount: repayment.feeAmount,
     interestAmount: repayment.interestAmount,
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
-    needsReview: repayment.needsReview,
+    needsReview: repayment.needsReview || allocationExceedsTransaction(repayment.totalPaymentAmount, transaction),
     notes: repayment.notes ?? null,
     paymentDate: repaymentDateOf(repayment, transaction),
     principalAmount: repayment.principalAmount,
