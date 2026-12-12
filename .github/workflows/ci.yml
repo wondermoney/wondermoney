@@ -149,7 +149,7 @@ jobs:
           path: .turbo/cache
           key: turbo-lint-${{ matrix.id }}-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ github.sha }}
           restore-keys: turbo-lint-${{ matrix.id }}-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-
-      # Two at a time: the API's type-check and typed lint each need up to 4 GB, and so do web's.
+      # Limit concurrency so the type-check and typed lint heaps fit on the runner.
       - run: pnpm turbo run type-check lint ${{ steps.scope.outputs.affected }} --filter='${{ matrix.filter }}' --concurrency=2 --summarize
       - if: steps.scope.outputs.affected == ''
         run: .github/scripts/prune-turbo-cache.sh
