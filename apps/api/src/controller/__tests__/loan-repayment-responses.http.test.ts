@@ -103,7 +103,7 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     const linkRepayment = () => as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`)
       .send({ feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 });
     const reimburse = () => linkReimbursement(em, actor, refund.transactionKey, { amount: 20, expenseTransactionKey: payment.transactionKey });
-    return { actor, as, base, em, linkRepayment, payment, reimburse };
+    return { actor, as, base, em, household, linkRepayment, payment, refund, reimburse };
   }
 
   it('refuses to link a reimbursed payment until the reimbursement is removed', async () => {
@@ -116,6 +116,31 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     await unlinkReimbursement(em, actor, payment.transactionKey, reimbursement.transactionReimbursementKey);
     expect((await as.get(`${base}/repayment-candidates`).expect(200)).body.candidates).toHaveLength(1);
     await linkRepayment().expect(201);
+  });
+
+  it('removes a linked loan payment from reimbursement suggestions until it is unlinked', async () => {
+    const { as, base, em, household, linkRepayment, payment, refund } = await seedReimbursablePayment();
+    const purchase = await addTransaction(em, household, { amount: -75, date: new Date('2026-03-10'), status: 'BOOKED' });
+    const api = accounts.as(household.appuser);
+    const suggestions = async (transaction: Transaction, search?: string) => {
+      const { body } = await api.get(`/v1/account/transaction/${transaction.transactionKey}/reimbursements/suggestions`)
+        .query(search === undefined ? {} : { search })
+        .expect(200);
+      return body.suggestions as { transactionKey: number }[];
+    };
+
+    expect(await suggestions(refund)).toContainEqual(expect.objectContaining({ transactionKey: payment.transactionKey }));
+    const linked = await linkRepayment().expect(201);
+    const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
+    expect(await suggestions(refund)).toEqual([expect.objectContaining({ transactionKey: purchase.transactionKey })]);
+    expect(await suggestions(refund, payment.description)).toEqual([]);
+    expect(await suggestions(payment)).toEqual([]);
+    await api.post(`/v1/account/transaction/${refund.transactionKey}/reimbursements`)
+      .send({ amount: 20, expenseTransactionId: payment.transactionKey }).expect(400);
+
+    await as.delete(`${base}/repayments/${loanRepaymentLinkKey}`).expect(204);
+    expect(await suggestions(refund)).toContainEqual(expect.objectContaining({ transactionKey: payment.transactionKey }));
+    expect(await suggestions(payment)).toContainEqual(expect.objectContaining({ transactionKey: refund.transactionKey }));
   });
 
   it('allows only one link when repayment and reimbursement are submitted together', async () => {
@@ -454,6 +479,33 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     ]));
     const edited = await as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send(allocation).expect(200);
     expect(releasedMobileRepaymentWriteSchema.parse(edited.body).repayment.paymentDate).toBe('2026-04-01T00:00:00.000Z');
+  });
+
+  it('flags an allocation that exceeds the settled payment and clears the flag after correction', async () => {
+    const { as, base, loanRepaymentLinkKey, payment } = await seedLinkedPayment();
+    const updateSettlement = (amount: number) => db.em().nativeUpdate(
+      Transaction, { transactionKey: payment.transactionKey }, { originalAmount: amount, settlementAmount: amount },
+    );
+    const repaymentList = () => as.get(`${base}/repayments`).expect(200);
+
+    await updateSettlement(-49.99);
+    expect((await repaymentList()).body.repayments).toEqual([expect.objectContaining({ needsReview: false, totalPaymentAmount: 50 })]);
+
+    await updateSettlement(-49.9899);
+    expect((await repaymentList()).body.repayments).toEqual([expect.objectContaining({
+      feeAmount: 0,
+      interestAmount: 5,
+      needsReview: true,
+      principalAmount: 45,
+      totalPaymentAmount: 50,
+    })]);
+
+    const edit = (principalAmount: number, totalPaymentAmount: number) =>
+      as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send({ principalAmount, totalPaymentAmount });
+    await edit(45, 50).expect(400);
+    const corrected = await edit(44.98, 49.98).expect(200);
+    expect(releasedMobileRepaymentWriteSchema.parse(corrected.body).repayment).toMatchObject({ needsReview: false, totalPaymentAmount: 49.98 });
+    expect((await repaymentList()).body.repayments).toEqual([expect.objectContaining({ needsReview: false, totalPaymentAmount: 49.98 })]);
   });
 
   it('keeps the amount and allocation consistent when both are edited together', async () => {
