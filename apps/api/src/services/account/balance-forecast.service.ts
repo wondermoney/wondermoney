@@ -1,11 +1,11 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { Account } from '@entity/Account';
-import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { loadUpcomingInstallments } from '@service/installment/installment-plan.service';
 import { buildRecurringSchedule, type RecurringScheduleSeries } from '@service/recurring/recurring-schedule';
+import { loadRecurringScheduleOccurrences } from '@service/recurring/recurring-schedule.service';
 import { RecurringAmountType, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 import { big, roundDisplay } from '@utils/money';
 
@@ -14,12 +14,6 @@ const DAY_MS = 86_400_000;
 /** The forecast window the endpoint accepts, in whole days. */
 export const MIN_BALANCE_FORECAST_DAYS = 30;
 export const MAX_BALANCE_FORECAST_DAYS = 90;
-
-/**
- * How far outside the window occurrences are read, so a payment a few days before or after its
- * expected date still settles that cycle (the same margin the occurrences endpoint uses).
- */
-const OCCURRENCE_MATCH_WINDOW_MS = 11 * DAY_MS;
 
 /** One day of a projected balance, in the series' own currency. */
 export interface BalanceForecastPoint {
@@ -181,28 +175,12 @@ export async function forecastBalances(em: EntityManager, request: BalanceForeca
     { populate: ['accountKey', 'currencyKey'] },
   );
 
-  const occurrences = series.length === 0
-    ? []
-    : await em.find(
-      RecurringOccurrence,
-      {
-        deletedAt: null,
-        occurrenceDate: { $gte: new Date(from.getTime() - OCCURRENCE_MATCH_WINDOW_MS), $lte: new Date(to.getTime() + OCCURRENCE_MATCH_WINDOW_MS) },
-        recurringSeriesKey: { $in: series },
-      },
-      { populate: ['currencyKey'] },
-    );
+  const occurrences = await loadRecurringScheduleOccurrences(em, series, { from, to });
 
   const seriesByKey = new Map(series.map((item) => [item.recurringSeriesKey, item]));
   const entries = buildRecurringSchedule(
     series.map((item) => scheduleSeries(item)),
-    occurrences.map((occurrence) => ({
-      amount: occurrence.amount,
-      currency: occurrence.currencyKey?.code ?? null,
-      date: occurrence.occurrenceDate,
-      matchStatus: occurrence.matchStatus,
-      seriesKey: occurrence.recurringSeriesKey.recurringSeriesKey,
-    })),
+    occurrences,
     { amountFor: forecastOccurrenceAmount, from, to, today: from },
   );
 

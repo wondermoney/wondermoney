@@ -1,7 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { mockReq, mockRes } from '@app/__tests__/__helpers__/mock-request';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
@@ -11,6 +11,7 @@ import type { Currency } from '@entity/Currency';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import type { Tenant } from '@entity/Tenant';
+import { Transaction } from '@entity/Transaction';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import { BadRequestError } from '@utils/errors';
 
@@ -119,6 +120,39 @@ describe('GET /v1/recurring/occurrences', () => {
 
     const body = json.mock.calls[0]?.[0] as { items: Record<string, unknown>[] };
     expect(body.items[0]).toMatchObject({ currency: 'EUR', expectedAmount: 39.9, name: 'Internet', status: 'paid' });
+  });
+
+  it('marks a bill overdue when its linked charge expires and paid again if it books', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const date = day('2026-03-10');
+    const series = await addSeries(em, { account: owner.account, currencyKey: owner.currency, displayName: 'Internet', nextExpectedAt: date, tenantKey: owner.tenant });
+    const payment = await addTransaction(em, owner, { amount: -39.9, date, status: 'PENDING' });
+    em.create(RecurringOccurrence, {
+      amount: 39.9,
+      currencyKey: owner.currency,
+      matchStatus: RecurringOccurrenceMatchStatus.matched,
+      occurrenceDate: date,
+      recurringSeriesKey: series,
+      transactionKey: payment,
+    }, { partial: true });
+    await em.flush();
+
+    setTenantContext(DI.em, { appuserKey: owner.appuser.appuserKey, tenantKey: owner.tenant.tenantKey });
+    const readItems = async () => {
+      const json = vi.fn();
+      await getRecurringOccurrences(
+        Object.assign(mockReq({ query: { from: '2026-03-01', to: '2026-03-31' } }), { appuser: owner.appuser, tenant: owner.tenant }),
+        mockRes({ json }),
+      );
+      return (json.mock.calls[0]?.[0] as { items: { expectedAmount: number; status: string }[] }).items;
+    };
+
+    expect(await readItems()).toEqual([expect.objectContaining({ expectedAmount: 39.9, status: 'paid' })]);
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { transactionStatusKey: owner.statuses.EXPIRED });
+    expect(await readItems()).toEqual([expect.objectContaining({ expectedAmount: 20, status: 'overdue' })]);
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { hidden: true, transactionStatusKey: owner.statuses.BOOKED });
+    expect(await readItems()).toEqual([expect.objectContaining({ expectedAmount: 39.9, status: 'paid' })]);
   });
 
   it('returns nothing when the household has no confirmed series', async () => {
