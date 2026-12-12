@@ -1,13 +1,14 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it } from 'vitest';
 
-import { addAccount, addPartner, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Account } from '@entity/Account';
 import type { Currency } from '@entity/Currency';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import type { Tenant } from '@entity/Tenant';
+import { Transaction } from '@entity/Transaction';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 
 import { forecastBalances } from '../balance-forecast.service';
@@ -29,7 +30,7 @@ interface SeriesInput {
 
 async function addOccurrence(
   em: EntityManager,
-  input: { amount: number; currencyKey: Currency; date: Date; matchStatus: RecurringOccurrenceMatchStatus; series: RecurringSeries },
+  input: { amount: number; currencyKey: Currency; date: Date; matchStatus: RecurringOccurrenceMatchStatus; series: RecurringSeries; transaction?: Transaction },
 ) {
   em.create(RecurringOccurrence, {
     amount: input.amount,
@@ -37,6 +38,7 @@ async function addOccurrence(
     matchStatus: input.matchStatus,
     occurrenceDate: input.date,
     recurringSeriesKey: input.series,
+    transactionKey: input.transaction,
   }, { partial: true });
   await em.flush();
 }
@@ -99,6 +101,23 @@ describe('forecastBalances', () => {
     expect(forecast.accounts[0]!.points.every((point) => point.balance === 1000)).toBe(true);
     expect(forecast.accounts[0]!.lowPoint).toEqual({ balance: 1000, date: '2026-03-01' });
     expect(forecast.totals[0]!.projected).toEqual([]);
+  });
+
+  it('puts a bill back in the forecast after its linked payment expires', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const date = day('2026-03-04');
+    const series = await addSeries(em, { account: household.account, currencyKey: household.currency, displayName: 'Rent', expectedAmount: 100, nextExpectedAt: day('2026-03-06'), tenantKey: household.tenant });
+    const transaction = await addTransaction(em, household, { amount: -100, date, status: 'PENDING' });
+    await addOccurrence(em, { amount: 100, currencyKey: household.currency, date, matchStatus: RecurringOccurrenceMatchStatus.matched, series, transaction });
+    const forecast = () => forecastBalances(db.em(), { days: 30, from, tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+
+    expect((await forecast()).accounts[0]?.projected).toEqual([]);
+    await em.nativeUpdate(Transaction, { transactionKey: transaction.transactionKey }, { transactionStatusKey: household.statuses.EXPIRED });
+    const unpaid = await forecast();
+    expect(unpaid.accounts[0]?.projected).toEqual([expect.objectContaining({ amount: 100, date: '2026-03-06', name: 'Rent' })]);
+    expect(unpaid.accounts[0]?.lowPoint).toEqual({ balance: 900, date: '2026-03-06' });
+    expect(unpaid.total?.lowPoint).toEqual({ balance: 900, date: '2026-03-06' });
   });
 
   it('keeps each account in its own currency and reports a total per currency', async () => {
