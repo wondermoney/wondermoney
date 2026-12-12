@@ -2958,6 +2958,7 @@
   "import-review-pdf-failed-unreadable": "No se pudo abrir este archivo como PDF. No se importó nada y el archivo se eliminó.",
   "import-review-expired": "Esta importación caducó antes de terminar. Empieza de nuevo con el archivo.",
   "import-review-unnamed": "Importación del {date}",
+  "import-review-duplicate-review-changed": "Ha caducado un pago que se usó para marcar un duplicado. Revisa las filas actualizadas antes de volver a confirmar la importación.",
   "import-review-summary": "No se importa nada hasta que confirmes. Las transacciones nuevas están incluidas; las que ya están en la cuenta y los posibles duplicados se omiten.",
   "import-review-filter": "Mostrar",
   "import-review-filter-all": "Todas ({count})",

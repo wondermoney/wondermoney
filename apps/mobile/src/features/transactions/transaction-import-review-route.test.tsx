@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
@@ -201,6 +201,20 @@ describe('TransactionImportReviewRoute', () => {
     await fireEvent.press(await view.findByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(server.writes()).toEqual(['POST commit']))
     expect(await view.findByRole('progressbar')).toBeOnTheScreen()
+    client.clear()
+  })
+
+  it('asks for another review when a payment behind a duplicate expires', async () => {
+    const server = fakeServer({ status: 'importing' })
+    const { view, props, client } = await renderReview()
+    expect(await view.findByRole('progressbar')).toBeOnTheScreen()
+
+    server.state.status = 'ready'
+    server.state.errorCode = 'duplicate_review_changed'
+    await act(async () => { await client.invalidateQueries() })
+    expect(await view.findByText(/Check the updated rows before confirming the import again/)).toBeOnTheScreen()
+    expect(await view.findByRole('button', { name: 'Import 2 transactions' })).not.toBeDisabled()
+    expect(props.onFinished).not.toHaveBeenCalled()
     client.clear()
   })
 

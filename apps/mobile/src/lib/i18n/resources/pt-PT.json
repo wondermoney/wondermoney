@@ -1375,6 +1375,7 @@
       "skipAll": "Ignorar todas",
       "commit_one": "Importar {{count}} transação",
       "commit_other": "Importar {{count}} transações",
+      "duplicateReviewChanged": "Expirou um pagamento usado para assinalar um duplicado. Revê as linhas atualizadas antes de voltares a confirmar a importação.",
       "commitNothing": "Nada para importar",
       "cancel": "Cancelar importação",
       "page": "Página {{page}} de {{pages}}",

@@ -1375,6 +1375,7 @@
       "skipAll": "Salta tutte",
       "commit_one": "Importa {{count}} transazione",
       "commit_other": "Importa {{count}} transazioni",
+      "duplicateReviewChanged": "Un pagamento usato per segnalare un duplicato è scaduto. Controlla le righe aggiornate prima di confermare di nuovo l’importazione.",
       "commitNothing": "Niente da importare",
       "cancel": "Annulla l'importazione",
       "page": "Pagina {{page}} di {{pages}}",

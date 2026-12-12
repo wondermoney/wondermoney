@@ -1375,6 +1375,7 @@
       "skipAll": "Skip all",
       "commit_one": "Import {{count}} transaction",
       "commit_other": "Import {{count}} transactions",
+      "duplicateReviewChanged": "A payment used to flag a duplicate expired. Check the updated rows before confirming the import again.",
       "commitNothing": "Nothing to import",
       "cancel": "Cancel import",
       "page": "Page {{page}} of {{pages}}",
