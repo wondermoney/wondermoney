@@ -352,7 +352,7 @@ No se envía nada al proyecto WonderMoney. Cada servicio externo que tu instanci
 
 | Servicio | Lo contacta | Se activa con |
 |---|---|---|
-| Banco Central Europeo | El worker, una vez al día, para descargar los tipos de referencia del euro de las cerca de 30 monedas que publica el banco. La primera descarga, y la primera tras una actualización que añada monedas, trae el historial desde 1999: unos cinco millones de filas, unos 700 MB en la base de datos. No envía datos sobre ti ni sobre tus usuarios | Siempre activo |
+| Banco Central Europeo | El worker, una vez al día, para descargar los tipos de referencia del euro de las cerca de 30 monedas que publica el banco. La primera descarga, y la primera tras una actualización que añada monedas, trae el historial desde 1999: unos cinco millones de filas, unos 700 MB en la base de datos. Después, descarga solo el último día, o los últimos 90 días cuando va con más de un fin de semana de retraso, y guarda solo los días que faltan. No envía datos sobre ti ni sobre tus usuarios | Siempre activo |
 | Correo (tu servidor SMTP o Resend) | La API y el worker, para enviar restablecimientos de contraseña, invitaciones y notificaciones | `SMTP_HOST` o `RESEND_API_KEY` |
 | IA (tu endpoint compatible con OpenAI o Anthropic) | La API y el worker, con el recibo, las columnas del CSV, las páginas del extracto, las transacciones, los mensajes de chat o las frases del resumen mensual que necesita la función | `AI_BASE_URL` y `AI_MODEL`, o `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` y `AI_MODEL` |
 | IA (tu recurso de Azure OpenAI o Azure AI Foundry) | La API y el worker, con los mismos datos que la fila anterior | Los ajustes `AZURE_OPENAI_*` o `AZURE_AI_FOUNDRY_*` ([Azure](#azure)) |
