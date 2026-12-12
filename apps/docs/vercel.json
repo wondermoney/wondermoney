@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm install --frozen-lockfile --filter @wondermoney/docs... --include-workspace-root --node-linker=isolated",
+  "git": {
+    "deploymentEnabled": {
+      "develop": false
+    }
+  },
+  "buildCommand": "pnpm_config_verify_deps_before_run=false pnpm build",
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh . ../../pnpm-lock.yaml"
 }

@@ -19,7 +19,6 @@ export const LEGACY_TOP_LEVEL_PAGE_SLUG_BY_ROUTE_ID: Partial<Record<TopLevelRout
 	pageEtfTracker: "etf-tracker",
 	pagePortfolioTracker: "portfolio-tracker",
 	pageNetWorthTracker: "net-worth-tracker",
-	pageYnabAlternative: "ynab-alternative",
 	pageFireCalculator: "fire-calculator",
 }
 

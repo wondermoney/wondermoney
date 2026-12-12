@@ -451,22 +451,24 @@ class PortfolioHoldingsService {
     const assetsCurrentPrice = await assetPriceService.getCurrentAssetPrices(tenantKey, em);
 
     const assetCurrencyCodes = [...new Set(portfolioAssets.map((p) => p.financialAssetCurrencyCode).filter(Boolean))] as string[];
+    // The newest rate per pair, one index lookup each: the table holds every ECB pair since 1999
+    // (about five million rows), so it is never aggregated whole.
     const exchangeRateRows = assetCurrencyCodes.length > 0
       ? await sqlQuery(em)
-          .selectFrom('exchange_rate as er')
-          .innerJoin('currency as from_c', 'er.from_currency_key', 'from_c.currency_key')
-          .innerJoin('currency as to_c', 'er.to_currency_key', 'to_c.currency_key')
-          .innerJoin(
-            sql<{ from_currency_key: unknown; max_date: unknown; to_currency_key: unknown }>`(SELECT from_currency_key, to_currency_key, MAX(date) as max_date FROM exchange_rate GROUP BY from_currency_key, to_currency_key)`.as('latest'),
-            (join) =>
-              join
-                .onRef('er.from_currency_key', '=', 'latest.from_currency_key')
-                .onRef('er.to_currency_key', '=', 'latest.to_currency_key')
-                .onRef('er.date', '=', 'latest.max_date'),
+          .selectFrom('currency as from_c')
+          .innerJoin('currency as to_c', (join) => join.on('to_c.code', '=', currency))
+          .innerJoinLateral(
+            (eb) => eb.selectFrom('exchange_rate as er')
+              .select('er.rate')
+              .whereRef('er.from_currency_key', '=', 'from_c.currency_key')
+              .whereRef('er.to_currency_key', '=', 'to_c.currency_key')
+              .orderBy('er.date', 'desc')
+              .limit(1)
+              .as('latest'),
+            (join) => join.onTrue(),
           )
-          .select(['from_c.code as from_currency_code', 'er.rate'])
+          .select(['from_c.code as from_currency_code', 'latest.rate'])
           .where(anyOf('from_c.code', assetCurrencyCodes))
-          .where('to_c.code', '=', currency)
           .execute()
       : [];
 

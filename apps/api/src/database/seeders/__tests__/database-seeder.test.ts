@@ -23,11 +23,8 @@ vi.mock('../../utils/better-auth-user', () => ({
 }));
 // The full exchange-rate history and 45k-symbol catalog take minutes to insert and nothing in the
 // demo data set needs: keep the EUR/USD pair and stocks the demo portfolios hold.
-vi.mock('../exchange_rate_eur_ecb_20200101_20221215.json', () => ({
-  default: [
-    { f: 'EUR', t: 'USD', r: 1.0621, d: '2022-12-15' },
-    { f: 'USD', t: 'EUR', r: 0.9415, d: '2022-12-15' },
-  ],
+vi.mock('../ecb_reference_rates_20191231_20221215.json', () => ({
+  default: [{ date: '2022-12-15', rates: { USD: 1.0621 } }],
 }));
 vi.mock('../stock_list_clean.json', async (importOriginal) => {
   const { default: stocks } = await importOriginal<{ default: { symbol: string }[] }>();

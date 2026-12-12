@@ -1,3 +1,6 @@
+import assert from 'node:assert/strict';
+
+import { generateInternalTransactionId } from '@wondermoney/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -86,6 +89,35 @@ describe('likely duplicates on import', () => {
     expect(await storedAmounts()).toEqual([-42.5]);
   });
 
+  it('returns to review before writing anything when a skipped duplicate expires', async () => {
+    const ctx = setup();
+    const payment = await synced({ amount: -42.5, date: day('2026-09-01'), merchant: 'Continente' });
+    const view = await staged(ctx, statement([
+      '02-09-2026;02-09-2026;CONTINENTE;42,50;;957,50',
+      '03-09-2026;03-09-2026;PHARMACY;12,00;;945,50',
+      '04-09-2026;04-09-2026;BAKERY;3,00;;942,50',
+    ]));
+    const [duplicate, , bakery] = view.rows.items;
+    assert(duplicate && bakery);
+    expect(duplicate).toMatchObject({ decision: 'skip', status: 'possible_duplicate' });
+    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'skip', rowIds: [bakery.id] });
+
+    await ctx.service().commit(ownerScope(), view.session.id);
+    await db.em().nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { transactionStatusKey: household.statuses.EXPIRED });
+    await ctx.runLastJob();
+
+    const reread = await ctx.service().get(ownerScope(), view.session.id, {});
+    expect(reread.session).toMatchObject({ canCommit: true, errorCode: 'duplicate_review_changed', status: 'ready' });
+    expect(reread.rows.items.map(({ decision, status }) => [decision, status])).toEqual([['skip', 'new'], ['import', 'new'], ['skip', 'new']]);
+    expect(reread.rows.items[0]?.matchedTransaction).toBeNull();
+    expect(await storedAmounts()).toEqual([-42.5]);
+
+    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'import', rowIds: [duplicate.id] });
+    await commitAndRun(ctx, view.session.id);
+    const committed = await ctx.service().get(ownerScope(), view.session.id, {});
+    expect(committed.session).toMatchObject({ counts: { imported: 2, skipped: 1 }, errorCode: null, status: 'succeeded' });
+  });
+
   it('flags one of two same-day, same-amount rows against one existing transaction, and the other is new', async () => {
     const ctx = setup();
     const existing = await synced({ amount: -2.1, date: day('2026-09-09'), merchant: 'Cafe Boavista' });
@@ -106,6 +138,81 @@ describe('likely duplicates on import', () => {
     const view = await staged(ctx, statement(['02-09-2026;02-09-2026;CONTINENTE MATOSINHOS;42,50;;957,50', '07-09-2026;07-09-2026;FARMACIA CENTRAL;12,30;;945,20']));
 
     expect(view.rows.items.map((row) => row.status)).toEqual(['new', 'new']);
+  });
+
+  it('imports statement rows that only resemble expired payments', async () => {
+    const ctx = setup();
+    const em = db.em();
+    for (const [amount, merchant] of [[42.5, 'Continente'], [12.3, 'Farmacia Central'], [2.1, 'Cafe Boavista']] as const) {
+      const expired = await synced({ amount: -amount, date: day('2026-09-01'), merchant });
+      await em.nativeUpdate(Transaction, { transactionKey: expired.transactionKey }, { transactionStatusKey: household.statuses.EXPIRED });
+    }
+    const view = await staged(ctx, statement([
+      '02-09-2026;02-09-2026;CONTINENTE;42,50;;957,50',
+      '02-09-2026;02-09-2026;FARMACIA CENTRAL;12,30;;945,20',
+      '02-09-2026;02-09-2026;CAFE BOAVISTA;2,10;;943,10',
+    ]));
+
+    expect(view.rows.items.map((row) => row.status)).toEqual(['new', 'new', 'new']);
+    await commitAndRun(ctx, view.session.id);
+    const committed = await ctx.service().get(ownerScope(), view.session.id, { pageSize: 200 });
+    expect(committed.session.counts).toMatchObject({ imported: 3, skipped: 0 });
+  });
+
+  it.each([undefined, 'legacy-bank-payment'])('imports a row that shares only a fingerprint with an expired payment (legacy ID %s)', async (legacyId) => {
+    const ctx = setup();
+    const em = db.em();
+    const date = day('2026-09-02');
+    const amount = -42.5;
+    const id = generateInternalTransactionId(date, amount);
+    const payment = await em.findOneOrFail(TransactionType, { name: 'PAYMENT' });
+    const expired = await addTransaction(em, household, { amount, date, enableBankingTransactionId: legacyId ? undefined : 'expired-coffee', status: 'EXPIRED' });
+    await em.nativeUpdate(Transaction, { transactionKey: expired.transactionKey }, { internalTransactionId: id, nordigenInternalTransactionId: legacyId });
+    const row = (externalId: string) => `2026-09-02,42.50,Continente,${externalId},${payment.transactionTypeKey},Continente`;
+    const content = [
+      'date,amount,merchant,internalTransactionId,transactionTypeKey,description',
+      ...(legacyId ? [row(legacyId)] : []),
+      row(id),
+    ].join('\n');
+
+    const view = await staged(ctx, content, { autoCommit: true, format: 'generic-csv' });
+    expect(view.rows.items.map((item) => item.status)).toEqual(legacyId ? ['skipped', 'imported'] : ['imported']);
+    const imported = await db.em().findOneOrFail(Transaction, { accountKey: household.account, nordigenInternalTransactionId: id });
+
+    const reimport = await staged(ctx, content, { autoCommit: true, format: 'generic-csv' });
+    expect(reimport.session.counts).toMatchObject({ imported: 0, skipped: legacyId ? 2 : 1 });
+    expect(reimport.rows.items.at(-1)?.matchedTransaction?.id).toBe(imported.transactionKey);
+  });
+
+  it('refreshes an expired fingerprint match while retaining an exact stored ID', async () => {
+    const ctx = setup();
+    const em = db.em();
+    const date = day('2026-09-02');
+    const amount = -42.5;
+    const fingerprint = generateInternalTransactionId(date, amount);
+    const providerId = 'legacy-bank-payment';
+    const payment = await em.findOneOrFail(TransactionType, { name: 'PAYMENT' });
+    const existing = await addTransaction(em, household, { amount, date, status: 'BOOKED' });
+    await em.nativeUpdate(Transaction, { transactionKey: existing.transactionKey }, { internalTransactionId: fingerprint, nordigenInternalTransactionId: providerId });
+    const row = (id: string) => `2026-09-02,42.50,Continente,${id},${payment.transactionTypeKey},Continente`;
+    const file = ['date,amount,merchant,internalTransactionId,transactionTypeKey,description', row(providerId), row(fingerprint)].join('\n');
+    const view = await staged(ctx, file, { format: 'generic-csv' });
+    expect(view.rows.items.map(({ status }) => status)).toEqual(['duplicate', 'duplicate']);
+
+    await em.nativeUpdate(Transaction, { transactionKey: existing.transactionKey }, { transactionStatusKey: household.statuses.EXPIRED });
+    await commitAndRun(ctx, view.session.id);
+    const refreshed = await ctx.service().get(ownerScope(), view.session.id, {});
+    expect(summary(refreshed)).toEqual([
+      { decision: 'skip', matched: existing.transactionKey, reason: 'same_id', status: 'duplicate' },
+      { decision: 'skip', matched: null, reason: null, status: 'new' },
+    ]);
+
+    const updated = refreshed.rows.items[1];
+    assert(updated);
+    await ctx.service().decide(ownerScope(), view.session.id, { decision: 'import', rowIds: [updated.id] });
+    await commitAndRun(ctx, view.session.id);
+    const committed = await ctx.service().get(ownerScope(), view.session.id, {});
+    expect(committed.session).toMatchObject({ counts: { imported: 1, skipped: 1 }, status: 'succeeded' });
   });
 
   it('finds a transaction stored with three decimals for a row of the same amount, since amounts keep up to four', async () => {

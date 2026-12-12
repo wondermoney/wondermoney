@@ -242,6 +242,19 @@ test("commits the rows decided import", async () => {
   await waitFor(() => assert.equal(mocks.commit.mock.calls.length, 1));
 });
 
+test("asks for another review when a payment behind a duplicate expires", () => {
+  const onFinished = renderReview({
+    rows,
+    session: session({ errorCode: "duplicate_review_changed" }),
+  });
+
+  assert.match(
+    screen.getByRole("alert").textContent ?? "",
+    /Check the updated rows before confirming the import again/,
+  );
+  assert.equal(onFinished.mock.calls.length, 0);
+});
+
 test("cannot commit until each account in the file has an account", () => {
   renderReview({
     rows,
@@ -940,7 +953,9 @@ test("a PDF statement whose balances do not add up shows the difference, and com
 test("shows a PDF statement discrepancy smaller than a cent in full", () => {
   renderReview({
     rows,
-    session: pdfSession({ statementExtraction: reconciled("mismatch", -0.001) }),
+    session: pdfSession({
+      statementExtraction: reconciled("mismatch", -0.001),
+    }),
   });
   assert.match(
     screen.getByTestId("statement-difference").textContent ?? "",

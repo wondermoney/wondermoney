@@ -35,4 +35,17 @@ describe('loan repayment allocation', () => {
     expect(Object.isFrozen(frozen)).toBe(true)
     expect(() => freezeRepaymentWrite({ type: 'unlink', loanId: 7, repaymentLinkId: 0 })).toThrow(/persisted repayment/i)
   })
+
+  it('accepts one exact cent above both limits and rejects a larger overage', () => {
+    const bounds = { maximumPrincipal: 11.29, transactionAmount: 11.29 }
+    expect(createRepaymentAllocation({ principal: '11.30', interest: '0', fee: '0', total: '11.30' }, 'en', bounds).principalAmount).toBe(11.3)
+    expect(() => createRepaymentAllocation({ principal: '11.3001', interest: '0', fee: '0', total: '11.3001' }, 'en', bounds)).toThrow(/outstanding/i)
+  })
+
+  it('requires the split and total to round to the same cent using half-even rounding', () => {
+    const bounds = { maximumPrincipal: 100, transactionAmount: 100 }
+    expect(() => createRepaymentAllocation({ principal: '10.43', interest: '0', fee: '0', total: '10.44' }, 'en', bounds)).toThrow(/reconcile/i)
+    expect(createRepaymentAllocation({ principal: '10.00', interest: '0.005', fee: '0', total: '10.00' }, 'en', bounds).interestAmount).toBe(0.005)
+    expect(() => createRepaymentAllocation({ principal: '10.00', interest: '0.005', fee: '0', total: '10.01' }, 'en', bounds)).toThrow(/reconcile/i)
+  })
 })

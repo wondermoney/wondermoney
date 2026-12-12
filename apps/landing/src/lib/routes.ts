@@ -142,15 +142,6 @@ const ROUTE_SLUGS = {
 		de: "nettovermogen-tracker",
 		it: "tracker-patrimonio-netto",
 	},
-	pageYnabAlternative: {
-	
-		pt: "alternativa-ynab",
-		en: "ynab-alternative",
-		es: "alternativa-ynab",
-		fr: "alternative-ynab",
-		de: "ynab-alternative",
-		it: "alternativa-ynab",
-	},
 	pageFireCalculator: {
 	
 		pt: "calculadora-fire",
@@ -932,6 +923,14 @@ const ROUTE_SLUGS = {
 		de: "open-banking",
 		it: "open-banking",
 	},
+	pageBestBudgetingApps: {
+		pt: "melhores-apps-orcamento-europa",
+		en: "best-budgeting-apps-europe",
+		es: "mejores-apps-presupuesto-europa",
+		fr: "meilleures-applis-budget-europe",
+		de: "beste-budget-apps-europa",
+		it: "migliori-app-budget-europa",
+	},
 	compareActualBudget: {
 	
 		pt: "wondermoney-vs-actual-budget",
@@ -958,6 +957,51 @@ const ROUTE_SLUGS = {
 		fr: "wondermoney-vs-monarch-money",
 		de: "wondermoney-vs-monarch-money",
 		it: "wondermoney-vs-monarch-money",
+	},
+	compareWalletBudgetbakers: {
+	
+		pt: "wondermoney-vs-wallet-by-budgetbakers",
+		en: "wondermoney-vs-wallet-by-budgetbakers",
+		es: "wondermoney-vs-wallet-by-budgetbakers",
+		fr: "wondermoney-vs-wallet-by-budgetbakers",
+		de: "wondermoney-vs-wallet-by-budgetbakers",
+		it: "wondermoney-vs-wallet-by-budgetbakers",
+	},
+	compareYnab: {
+	
+		pt: "wondermoney-vs-ynab",
+		en: "wondermoney-vs-ynab",
+		es: "wondermoney-vs-ynab",
+		fr: "wondermoney-vs-ynab",
+		de: "wondermoney-vs-ynab",
+		it: "wondermoney-vs-ynab",
+	},
+	compareFinary: {
+	
+		pt: "wondermoney-vs-finary",
+		en: "wondermoney-vs-finary",
+		es: "wondermoney-vs-finary",
+		fr: "wondermoney-vs-finary",
+		de: "wondermoney-vs-finary",
+		it: "wondermoney-vs-finary",
+	},
+	compareSure: {
+	
+		pt: "wondermoney-vs-sure",
+		en: "wondermoney-vs-sure",
+		es: "wondermoney-vs-sure",
+		fr: "wondermoney-vs-sure",
+		de: "wondermoney-vs-sure",
+		it: "wondermoney-vs-sure",
+	},
+	compareLunchMoney: {
+	
+		pt: "wondermoney-vs-lunch-money",
+		en: "wondermoney-vs-lunch-money",
+		es: "wondermoney-vs-lunch-money",
+		fr: "wondermoney-vs-lunch-money",
+		de: "wondermoney-vs-lunch-money",
+		it: "wondermoney-vs-lunch-money",
 	},
 	toolChildcare: {
 	
@@ -1013,7 +1057,6 @@ export const TOP_LEVEL_PAGE_ROUTE_IDS = [
 	"pageEtfTracker",
 	"pagePortfolioTracker",
 	"pageNetWorthTracker",
-	"pageYnabAlternative",
 	"pageFireCalculator",
 	"pageHowToCalculateNetWorth",
 	"pagePersonalFinanceApp",
@@ -1040,6 +1083,7 @@ const OTHER_TOP_LEVEL_ROUTE_IDS = [
 	"pageResources",
 	"pageSavingsGuide",
 	"guideMoneyCheckin",
+	"pageBestBudgetingApps",
 ] as const satisfies ReadonlyArray<RouteId>
 
 // Curated lists of outside resources (podcasts, newsletters, books, events…), each a page under the
@@ -1163,6 +1207,11 @@ export const COMPARISON_ROUTE_IDS = [
 	"compareActualBudget",
 	"compareFireflyIii",
 	"compareMonarch",
+	"compareWalletBudgetbakers",
+	"compareYnab",
+	"compareFinary",
+	"compareSure",
+	"compareLunchMoney",
 ] as const satisfies ReadonlyArray<RouteId>
 
 export type ComparisonRouteId = (typeof COMPARISON_ROUTE_IDS)[number]

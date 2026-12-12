@@ -26,6 +26,7 @@
     "./crypto-wallet": "./lib/crypto-wallet/index.ts",
     "./csv-escape": "./lib/csv-escape/index.ts",
     "./decimal": "./lib/decimal/index.ts",
+    "./loan-repayment": "./lib/loan-repayment/index.ts",
     "./amount-expression": "./lib/amount-expression/index.ts",
     "./dashboard-layout": "./lib/dashboard-layout/index.ts",
     "./name-match": "./lib/import/name-match.ts",
@@ -42,7 +43,7 @@
     "test:ui": "vitest --ui",
     "build:lib": "tsup index.ts --format cjs,esm && tsc -p tsconfig.build.json",
     "type-check": "tsc --noEmit",
-    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source lib/amount-expression/index.ts,lib/import/amount.ts,lib/import/camt053.ts,lib/import/register-csv.ts"
+    "oracles": "oracle-gaps --package . --config vitest.oracle.config.ts --seed 1 --source lib/amount-expression/index.ts,lib/import/amount.ts,lib/import/camt053.ts,lib/import/register-csv.ts,lib/loan-repayment/index.ts"
   },
   "dependencies": {
     "big.js": "^7.0.1",

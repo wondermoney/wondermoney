@@ -1,18 +1,22 @@
-import type { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
-import { QueryOrder, raw, UniqueConstraintViolationException } from '@mikro-orm/core';
+import type { EntityManager, FilterQuery, RequiredEntityData } from '@mikro-orm/core';
+import { LoadStrategy, LockMode, QueryOrder, raw, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
+import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { escapeLike } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
+import { ExpenseGroupSettlement } from '@entity/ExpenseGroupSettlement';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRatePeriod } from '@entity/LoanRatePeriod';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
-import { accountActor, assertTransactionWritable } from '@service/account/account-access';
+import { TransactionReimbursement } from '@entity/TransactionReimbursement';
+import { accountActor, assertTransactionWritable, onlyWritableTransactions } from '@service/account/account-access';
 import { convertAtLatestRate, rateScope } from '@service/currency/exchange-rate';
 import {
   addMonthsClamped,
@@ -22,10 +26,10 @@ import {
   MAX_LOAN_HORIZON_YEAR,
   MIN_LOAN_YEAR,
 } from '@service/loan/amortization-schedule';
+import { liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf } from '@service/loan/loan-balance';
 import {
   calculateLoanProgress,
   calculateNextPaymentDate,
-  calculateOutstandingPrincipalWithAdjustments,
   calculateRemainingTermMonths,
   estimateRepaymentAllocation,
   exceedsRepaymentLimit,
@@ -36,8 +40,8 @@ import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matchi
 import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
-import { isSplit } from '@service/transaction/transaction-split.service';
-import { excludeExpired } from '@service/transaction/transaction-status';
+import { effectiveSettlementAmount, isSplit } from '@service/transaction/transaction-split.service';
+import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, UnprocessableEntityError } from '@utils/errors';
 import { big, roundDisplay } from '@utils/money';
@@ -80,8 +84,8 @@ interface LoanPatchInput {
   type?: string;
 }
 
-export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'originalAmount' | 'settlementAmount'>) {
-  const transactionAmount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
+export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'settlementAmount'>) {
+  const transactionAmount = Math.abs(effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0);
   if (exceedsRepaymentLimit(totalPaymentAmount, transactionAmount)) {
     throw new BadRequestError('totalPaymentAmount exceeds transaction amount');
   }
@@ -143,48 +147,56 @@ export async function createLoan(req: Request, res: Response) {
 export async function createLoanAdjustment(req: Request, res: Response) {
   const { body, params: { loanId } } = await zParse(createLoanAdjustmentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  const adjustment = DI.em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
-  await DI.em.persist(adjustment).flush();
-  return res.status(201).json({ adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date()) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    const adjustment = em.create(LoanAdjustment, { ...body, createdByAppuserKey: appuser, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanAdjustment>);
+    await em.persist(adjustment).flush();
+    return { adjustment: serializeAdjustment(adjustment), outstandingPrincipal: await currentOutstandingPrincipal(loan, new Date(), undefined, em) };
+  });
+  return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
 
 export async function createLoanRatePeriod(req: Request, res: Response) {
   const { body, params: { loanId } } = await zParse(createLoanRatePeriodSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  await assertUniqueRateDate(loan, body.effectiveDate);
-  const ratePeriod = DI.em.create(LoanRatePeriod, { ...body, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanRatePeriod>);
-  try {
-    await DI.em.persist(ratePeriod).flush();
-  } catch (error) {
-    if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
-    throw error;
-  }
-  return res.status(201).json({ annualInterestRateBps: await currentLoanRate(loan, new Date()), ratePeriod: serializeRatePeriod(ratePeriod) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    await assertUniqueRateDate(loan, body.effectiveDate, undefined, em);
+    const ratePeriod = em.create(LoanRatePeriod, { ...body, loanKey: loan, tenantKey: tenant } as RequiredEntityData<LoanRatePeriod>);
+    try {
+      await em.persist(ratePeriod).flush();
+    } catch (error) {
+      if (error instanceof UniqueConstraintViolationException) throw new ConflictError('A rate period already exists for this effective date');
+      throw error;
+    }
+    return { annualInterestRateBps: await currentLoanRate(loan, new Date(), em), ratePeriod: serializeRatePeriod(ratePeriod) };
+  });
+  return saved ? res.status(201).json(saved) : res.sendStatus(404);
 }
 
 export async function deleteLoan(req: Request, res: Response) {
   const { params: { loanId } } = await zParse(loanIdParamSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await DI.em.findOne(Loan, { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant });
-  if (!loan) return res.sendStatus(404);
-  const now = new Date();
-  const [repayments, adjustments, ratePeriods] = await Promise.all([
-    DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
-    DI.em.find(LoanAdjustment, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
-    DI.em.find(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
-  ]);
-  loan.deletedAt = now;
-  for (const repayment of repayments) repayment.deletedAt = now;
-  for (const adjustment of adjustments) adjustment.deletedAt = now;
-  for (const ratePeriod of ratePeriods) ratePeriod.deletedAt = now;
-  await DI.em.persist([loan, ...repayments, ...adjustments, ...ratePeriods]).flush();
-  return res.sendStatus(204);
+  const deleted = await DI.em.transactional(async (em) => {
+    // Collect the children while holding the same loan lock as their creation routes.
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return false;
+    const [repayments, adjustments, ratePeriods] = await Promise.all([
+      em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+      em.find(LoanAdjustment, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+      em.find(LoanRatePeriod, { deletedAt: undefined, loanKey: loan, tenantKey: tenant }),
+    ]);
+    const records = [loan, ...repayments, ...adjustments, ...ratePeriods];
+    const now = new Date();
+    for (const record of records) record.deletedAt = now;
+    await em.persist(records).flush();
+    return true;
+  });
+  return res.sendStatus(deleted ? 204 : 404);
 }
 
 export async function deleteLoanAdjustment(req: Request, res: Response) {
@@ -238,15 +250,14 @@ export async function getLoanOverview(req: Request, res: Response) {
   const loans = await DI.em.find(Loan, { deletedAt: undefined, ownerAppuserKey: appuser, status: LoanStatus.ACTIVE, tenantKey: tenant }, { populate: ['currencyKey'] });
   await DI.em.populate(appuser, ['currencyKey']);
   const userCurrency = appuser.currencyKey;
-  const enriched = await Promise.all(loans.map((loan) => enrichLoan(loan)));
   // Totals are in the user's currency. A loan in another currency is converted at the latest
   // rate on or before today; one with no such rate is left out of every total and counted.
   const today = new Date();
+  const balances = await loadLoanBalances(DI.em, loans, today);
   const converted = await Promise.all(
-    loans.map(async (loan, index) => {
-      const { outstandingPrincipal } = enriched[index] as { outstandingPrincipal?: number };
+    loans.map(async (loan) => {
       const convert = (value: number) => convertAtLatestRate(DI.em, value, loan.currencyKey, userCurrency, today, rateScope(tenant));
-      const [principal, payment] = await Promise.all([convert(outstandingPrincipal ?? 0), convert(loan.regularPaymentAmount ?? 0)]);
+      const [principal, payment] = await Promise.all([convert(balances.outstandingPrincipal(loan, today)), convert(loan.regularPaymentAmount ?? 0)]);
       return principal == null || payment == null ? null : { includeInNetWorth: loan.includeInNetWorth, outstandingPrincipal: principal, regularPaymentAmount: payment };
     }),
   );
@@ -347,13 +358,16 @@ export async function getLoanSchedule(req: Request, res: Response) {
 
   // A row is paid when a linked repayment falls inside its period: from its own
   // due date up to (but not including) the next row's.
-  const repayments = await DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan });
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, {
+    fields: ['paymentDate', 'transactionKey.transactionDate'],
+    filters: false,
+    populate: ['transactionKey'],
+  });
+  const paymentDates = repayments.map((repayment) => repaymentDateOf(repayment, repayment.transactionKey));
   const rows = schedule.rows.map((row, index) => {
     const next = schedule.rows[index + 1];
     const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, row.date.getUTCDate());
-    const paid = repayments.some(
-      (repayment) => repayment.paymentDate.getTime() >= row.date.getTime() && repayment.paymentDate.getTime() < periodEnd.getTime(),
-    );
+    const paid = paymentDates.some((date) => date >= row.date && date < periodEnd);
     return { ...row, date: row.date.toISOString(), paid };
   });
 
@@ -377,38 +391,46 @@ export async function getLoanSummary(req: Request, res: Response) {
 export async function linkLoanRepayment(req: Request, res: Response) {
   const { body, params: { loanId }, query: { transactionKey } } = await zParse(linkLoanRepaymentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  const transaction = await loadOwnedOutflowTransaction(transactionKey, tenant);
-  if (!transaction) return res.sendStatus(404);
-  await assertTransactionWritable(DI.em, transaction.transactionKey, accountActor(req));
-  const duplicate = await DI.em.findOne(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction });
-  if (duplicate) throw new ConflictError('Repayment already linked');
-  // A split already shares the payment out over categories; counting its interest on top would
-  // count the payment twice. Remove the split first.
-  if (await isSplit(DI.em, transaction)) throw new ConflictError('A split transaction cannot be linked as a loan repayment', ERROR_CODE.TRANSACTION_IS_SPLIT);
-  const paymentDate = transaction.transactionDate ?? new Date();
-  // The principal is checked against the balance on the payment's own date, not today's: a
-  // later lender correction must not block recording a repayment made before it.
-  assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, paymentDate));
-  assertAllocationWithinTransactionAmount(body.totalPaymentAmount, transaction);
-  const allocation = validateRepaymentAllocation(body);
-  if (!allocation.valid) throw new BadRequestError(allocation.reason);
-  const repayment = DI.em.create(LoanRepaymentLink, {
-    allocationSource: LoanAllocationSource.MANUAL,
-    feeAmount: body.feeAmount,
-    interestAmount: body.interestAmount,
-    linkedByAppuserKey: appuser,
-    loanKey: loan,
-    paymentDate,
-    principalAmount: body.principalAmount,
-    tenantKey: tenant,
-    totalPaymentAmount: body.totalPaymentAmount,
-    transactionKey: transaction,
-  } as RequiredEntityData<LoanRepaymentLink>);
-  await DI.em.persist(repayment).flush();
-  return res.status(201).json({ repayment: serializeWrittenRepayment(repayment, transaction, loan) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    // Distinct payments share the loan balance. Take its lock above before the transaction lock,
+    // which also coordinates with reimbursements and splits on this payment.
+    const transaction = await lockOwnedOutflowTransaction(em, transactionKey, tenant);
+    if (!transaction) return null;
+    await assertTransactionWritable(em, transaction.transactionKey, accountActor(req));
+    const duplicate = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction });
+    if (duplicate) throw new ConflictError('Repayment already linked');
+    if (await isSplit(em, transaction)) throw new ConflictError('A split transaction cannot be linked as a loan repayment', ERROR_CODE.TRANSACTION_IS_SPLIT);
+    if (await em.count(TransactionReimbursement, { deletedAt: null, expenseTransactionKey: transaction, tenantKey: tenant }) > 0) {
+      throw new ConflictError('Remove the reimbursement before linking the transaction as a loan repayment');
+    }
+    if (await em.count(ExpenseGroupSettlement, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }) > 0) {
+      throw new ConflictError('Remove the expense group settlement before linking the transaction as a loan repayment', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);
+    }
+
+    const paymentDate = transaction.transactionDate ?? new Date();
+    assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, paymentDate, undefined, em));
+    assertAllocationWithinTransactionAmount(body.totalPaymentAmount, transaction);
+    const allocation = validateRepaymentAllocation(body);
+    if (!allocation.valid) throw new BadRequestError(allocation.reason);
+    const repayment = em.create(LoanRepaymentLink, {
+      allocationSource: LoanAllocationSource.MANUAL,
+      feeAmount: body.feeAmount,
+      interestAmount: body.interestAmount,
+      linkedByAppuserKey: appuser,
+      loanKey: loan,
+      paymentDate,
+      principalAmount: body.principalAmount,
+      tenantKey: tenant,
+      totalPaymentAmount: body.totalPaymentAmount,
+      transactionKey: transaction,
+    } as RequiredEntityData<LoanRepaymentLink>);
+    await em.persist(repayment).flush();
+    return serializeWrittenRepayment(repayment, transaction, loan);
+  });
+  return saved ? res.status(201).json({ repayment: saved }) : res.sendStatus(404);
 }
 
 export async function listLoanAdjustments(req: Request, res: Response) {
@@ -434,9 +456,17 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
-  // Match the link endpoint: a payment with an active repayment or split cannot be linked.
-  const candidates = await DI.em.find(Transaction, excludeExpired({
+  const search = query.search?.trim();
+  const pattern = search ? `%${escapeLike(search)}%` : undefined;
+  // Match the link endpoint's eligibility checks for existing classifications.
+  const matching = await DI.em.find(Transaction, excludeExpired({
     deletedAt: undefined,
+    [raw((alias) => `not exists (
+      select 1 from "expense_group_settlement" as settlement
+      where settlement."transaction_key" = "${alias}"."transaction_key"
+        and settlement."tenant_key" = "${alias}"."tenant_key"
+        and settlement."deleted_at" is null
+    )`)]: true,
     [raw((alias) => `not exists (
       select 1 from "loan_repayment_link" as link
       where link."transaction_key" = "${alias}"."transaction_key"
@@ -444,23 +474,34 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         and link."deleted_at" is null
     )`)]: true,
     [raw((alias) => `not exists (
+      select 1 from "transaction_reimbursement" as reimbursement
+      where reimbursement."expense_transaction_key" = "${alias}"."transaction_key"
+        and reimbursement."tenant_key" = "${alias}"."tenant_key"
+        and reimbursement."deleted_at" is null
+    )`)]: true,
+    [raw((alias) => `not exists (
       select 1 from "transaction_split" as split
       where split."transaction_key" = "${alias}"."transaction_key"
         and split."tenant_key" = "${alias}"."tenant_key"
         and split."deleted_at" is null
     )`)]: true,
-    settlementAmount: { $lt: 0 },
+    ...repaymentOutflow(query.amount),
+    ...(pattern ? {
+      $and: [{
+        $or: [{ description: { $ilike: pattern } }, { transactionMerchantKey: { name: { $ilike: pattern } } }],
+      }],
+    } : {}),
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),
-    ...(query.amount ? { settlementAmount: -Math.abs(query.amount) } : {}),
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
-  } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'accountKey.currencyKey'] });
+  } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'settlementCurrencyKey', 'accountKey.currencyKey'] });
 
+  const candidates = await onlyWritableTransactions(DI.em, matching, accountActor(req));
   const now = new Date();
   const latestPaymentDate = candidates.reduce((latest, { transactionDate }) =>
     transactionDate && transactionDate > latest ? transactionDate : latest, now);
-  const [balanceHistory, ratePeriods] = await Promise.all([
-    loadLoanBalanceHistory(loan, latestPaymentDate),
+  const [balances, ratePeriods] = await Promise.all([
+    loadLoanBalances(DI.em, [loan], latestPaymentDate),
     loadRatePeriods(loan),
   ]);
   const balancesByDate = new Map<number, number>();
@@ -471,21 +512,22 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
       const time = paymentDate.getTime();
       let outstandingPrincipal = balancesByDate.get(time);
       if (outstandingPrincipal === undefined) {
-        outstandingPrincipal = calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate: paymentDate });
+        outstandingPrincipal = balances.outstandingPrincipal(loan, paymentDate);
         balancesByDate.set(time, outstandingPrincipal);
       }
-      const amount = Math.abs(transaction.settlementAmount ?? transaction.originalAmount ?? 0);
-      const currencyCode = transaction.accountKey?.currencyKey.code ?? null;
-      const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount : undefined;
+      const settlement = effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0;
+      const amount = Math.abs(settlement);
+      const currencyCode = transaction.settlementCurrencyKey?.code ?? transaction.accountKey?.currencyKey.code ?? null;
+      const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount ?? undefined : undefined;
       const merchantName = (transaction.transactionMerchantKey as undefined | { name?: string })?.name;
       const score = scoreLoanRepaymentCandidate({
-        amount: expectedAmount ?? amount,
+        amount: expectedAmount,
         candidateAmount: amount,
         loanMerchantName: loan.providerName,
         merchantName,
         paymentDayOfMonth: loan.paymentDayOfMonth,
         transactionDate: transaction.transactionDate ?? undefined,
-        transactionDirection: (transaction.settlementAmount ?? 0) < 0 ? 'OUTFLOW' : 'INFLOW',
+        transactionDirection: settlement < 0 ? 'OUTFLOW' : 'INFLOW',
       });
       return {
         amount,
@@ -509,15 +551,14 @@ export async function listLoanRepayments(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
-  const repayments = await DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan }, { populate: ['transactionKey'] });
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, { populate: ['transactionKey'] });
   return res.json({ repayments: repayments.map((repayment) => serializeRepayment(repayment, repayment.transactionKey as Transaction)) });
 }
 
 export async function listLoans(req: Request, res: Response) {
   const { appuser, tenant } = await getLoanRequestContext(req);
   const loans = await DI.em.find(Loan, { deletedAt: undefined, ownerAppuserKey: appuser, tenantKey: tenant }, { orderBy: { createdAt: QueryOrder.DESC }, populate: ['currencyKey'] });
-  const securedAssets = await securedAssetsOf(DI.em, loanViewer(appuser, tenant), loans, new Date());
-  return res.json({ loans: await Promise.all(loans.map((loan) => enrichLoan(loan, securedAssets))) });
+  return res.json({ loans: await describeLoans(loans, appuser, tenant) });
 }
 
 export async function updateLoan(req: Request, res: Response) {
@@ -579,28 +620,35 @@ export async function updateLoanRatePeriod(req: Request, res: Response) {
 export async function updateLoanRepayment(req: Request, res: Response) {
   const { body, params: { loanId, repaymentLinkId } } = await zParse(updateLoanRepaymentSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await loadOwnedLoan(loanId, appuser, tenant);
-  if (!loan) return res.sendStatus(404);
-  assertLoanActive(loan);
-  const repayment = await DI.em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { populate: ['loanKey', 'transactionKey'] });
-  if (!repayment) return res.sendStatus(404);
-  await assertTransactionWritable(DI.em, repayment.transactionKey.transactionKey, accountActor(req));
-  const mergedAllocation = {
-    feeAmount: body.feeAmount ?? repayment.feeAmount,
-    interestAmount: body.interestAmount ?? repayment.interestAmount,
-    principalAmount: body.principalAmount ?? repayment.principalAmount,
-    totalPaymentAmount: body.totalPaymentAmount ?? repayment.totalPaymentAmount,
-  };
-  const validation = validateRepaymentAllocation(mergedAllocation);
-  if (!validation.valid) throw new BadRequestError(validation.reason);
-  assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, repayment.transactionKey);
-  // The balance on the repayment's own date, without the repayment being edited.
-  const outstandingPrincipal = await currentOutstandingPrincipal(loan, repayment.paymentDate, repayment);
-  assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
-  DI.em.assign(repayment, body);
-  repayment.linkedByAppuserKey = appuser;
-  await DI.em.persist(repayment).flush();
-  return res.json({ repayment: serializeWrittenRepayment(repayment, repayment.transactionKey, loan) });
+  const saved = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    assertLoanActive(loan);
+    const existing = await em.findOne(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, loanRepaymentLinkKey: repaymentLinkId, tenantKey: tenant }, { populate: ['loanKey', 'transactionKey'] });
+    if (!existing) return null;
+    await assertTransactionWritable(em, existing.transactionKey.transactionKey, accountActor(req));
+    // Amount edits take the same lock. Read the amount and allocation after acquiring it.
+    const transaction = await em.refresh(existing.transactionKey, { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE, strategy: LoadStrategy.SELECT_IN });
+    if (!transaction) return null;
+    const repayment = await em.refresh(existing);
+    if (!repayment || repayment.deletedAt) return null;
+    const mergedAllocation = {
+      feeAmount: body.feeAmount ?? repayment.feeAmount,
+      interestAmount: body.interestAmount ?? repayment.interestAmount,
+      principalAmount: body.principalAmount ?? repayment.principalAmount,
+      totalPaymentAmount: body.totalPaymentAmount ?? repayment.totalPaymentAmount,
+    };
+    const validation = validateRepaymentAllocation(mergedAllocation);
+    if (!validation.valid) throw new BadRequestError(validation.reason);
+    assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, transaction);
+    const outstandingPrincipal = await currentOutstandingPrincipal(loan, repaymentDateOf(repayment, transaction), repayment, em);
+    assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
+    em.assign(repayment, body);
+    repayment.linkedByAppuserKey = appuser;
+    await em.persist(repayment).flush();
+    return serializeWrittenRepayment(repayment, transaction, loan);
+  });
+  return saved ? res.json({ repayment: saved }) : res.sendStatus(404);
 }
 
 export function validateMergedLoanUpdate(
@@ -647,8 +695,8 @@ function assertLoanActive(loan: Pick<Loan, 'status'>) {
   }
 }
 
-async function assertUniqueRateDate(loan: Loan, effectiveDate: Date, except?: LoanRatePeriod) {
-  const existing = await DI.em.findOne(LoanRatePeriod, { deletedAt: undefined, effectiveDate, loanKey: loan, tenantKey: loan.tenantKey });
+async function assertUniqueRateDate(loan: Loan, effectiveDate: Date, except?: LoanRatePeriod, em: EntityManager = DI.em) {
+  const existing = await em.findOne(LoanRatePeriod, { deletedAt: undefined, effectiveDate, loanKey: loan, tenantKey: loan.tenantKey });
   if (existing && existing.loanRatePeriodKey !== except?.loanRatePeriodKey) throw new ConflictError('A rate period already exists for this effective date');
 }
 
@@ -704,39 +752,28 @@ function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outsta
  * it are left out, so a future-dated correction does not change today's debt. `except` leaves out
  * the repayment being edited.
  */
-async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: LoanRepaymentLink): Promise<number> {
-  const balanceHistory = await loadLoanBalanceHistory(loan, asOfDate, except);
-  return calculateOutstandingPrincipalWithAdjustments({ ...balanceHistory, asOfDate });
-}
-
-async function loadLoanBalanceHistory(loan: Loan, throughDate: Date, except?: LoanRepaymentLink) {
-  const [repaymentLinks, adjustments] = await Promise.all([
-    DI.em.find(LoanRepaymentLink, {
-      deletedAt: undefined,
-      loanKey: loan,
-      paymentDate: { $lte: throughDate },
-      ...(except ? { loanRepaymentLinkKey: { $ne: except.loanRepaymentLinkKey } } : {}),
-    }),
-    DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey: loan }),
-  ]);
-
-  return {
-    adjustments,
-    openingBalanceDate: loan.openingBalanceDate,
-    openingPrincipalBalance: loan.openingPrincipalBalance,
-    principalRepayments: repaymentLinks.map((link) => ({ amount: link.principalAmount, effectiveDate: link.paymentDate })),
-  };
+async function currentOutstandingPrincipal(loan: Loan, asOfDate: Date, except?: LoanRepaymentLink, em: EntityManager = DI.em): Promise<number> {
+  const balances = await loadLoanBalances(em, [loan], asOfDate);
+  return balances.outstandingPrincipal(loan, asOfDate, except?.loanRepaymentLinkKey);
 }
 
 /** One loan's DTO, with the asset it is secured against. */
 async function describeLoan(loan: Loan, appuser: Appuser, tenant: Tenant) {
-  return enrichLoan(loan, await securedAssetsOf(DI.em, loanViewer(appuser, tenant), [loan], new Date()));
+  const [description] = await describeLoans([loan], appuser, tenant);
+  return description;
+}
+
+async function describeLoans(loans: Loan[], appuser: Appuser, tenant: Tenant) {
+  const now = new Date();
+  const [balances, securedAssets] = await Promise.all([
+    loadLoanBalances(DI.em, loans, now),
+    securedAssetsOf(DI.em, loanViewer(appuser, tenant), loans, now),
+  ]);
+  return Promise.all(loans.map((loan) => enrichLoan(loan, now, balances.outstandingPrincipal(loan, now), securedAssets)));
 }
 
 /** `securedAssets`: the visible assets the loans are secured against (`securedAssetsOf`); a loan whose asset is absent shows none. */
-async function enrichLoan(loan: Loan, securedAssets: ReadonlyMap<number, SecuredAssetDto> = new Map()) {
-  const now = new Date();
-  const outstandingPrincipal = await currentOutstandingPrincipal(loan, now);
+async function enrichLoan(loan: Loan, now: Date, outstandingPrincipal: number, securedAssets: ReadonlyMap<number, SecuredAssetDto>) {
   const currentRate = await currentLoanRate(loan, now);
 
   const progress = calculateLoanProgress({
@@ -780,17 +817,40 @@ async function getLoanRequestContext(req: Request): Promise<{ appuser: Appuser; 
   return { appuser: req.user, tenant: appuserTenant.tenantKey };
 }
 
-async function loadOwnedLoan(loanId: number, appuser: Appuser, tenant: Tenant) {
-  return DI.em.findOne(Loan, { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant }, { populate: ['currencyKey'] });
-}
-
-async function loadOwnedOutflowTransaction(transactionKey: number, tenant: Tenant) {
-  // An EXPIRED payment never happened, so it cannot be linked as a repayment.
-  return DI.em.findOne(Transaction, excludeExpired({ deletedAt: undefined, settlementAmount: { $lt: 0 }, tenantKey: tenant, transactionKey }), { populate: ['transactionMerchantKey'] });
+async function loadOwnedLoan(
+  loanId: number,
+  appuser: Appuser,
+  tenant: Tenant,
+  { em = DI.em, lockMode }: { em?: EntityManager; lockMode?: LockMode.PESSIMISTIC_WRITE } = {},
+) {
+  return em.findOne(
+    Loan,
+    { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant },
+    // Lock just the loan row so writes to unrelated accounts can proceed.
+    lockMode ? { lockMode } : { populate: ['currencyKey'] },
+  );
 }
 
 function loanViewer(appuser: Appuser, tenant: Tenant): LoanViewer {
   return { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey };
+}
+
+async function lockOwnedOutflowTransaction(em: EntityManager, transactionKey: number, tenant: Tenant) {
+  return em.findOne(Transaction, {
+    // Filter status without a join, so the write lock applies to the transaction row.
+    deletedAt: undefined,
+    [raw(notExpiredTransactionSql)]: true,
+    ...repaymentOutflow(),
+    tenantKey: tenant,
+    transactionKey,
+  }, { lockMode: LockMode.PESSIMISTIC_WRITE, populate: ['transactionMerchantKey'], strategy: LoadStrategy.SELECT_IN });
+}
+
+function repaymentOutflow(amount?: number) {
+  const matches = amount === undefined ? { $lt: 0 } : { $eq: -amount };
+  return {
+    $or: [{ editedSettlementAmount: matches }, { editedSettlementAmount: null, settlementAmount: matches }],
+  } satisfies FilterQuery<Transaction>;
 }
 
 /** A repayment as the loan's repayment list shows it; linking and editing one answer the same. */
@@ -802,7 +862,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
     needsReview: repayment.needsReview,
     notes: repayment.notes ?? null,
-    paymentDate: repayment.paymentDate,
+    paymentDate: repaymentDateOf(repayment, transaction),
     principalAmount: repayment.principalAmount,
     totalPaymentAmount: repayment.totalPaymentAmount,
     transaction: summarizeTransaction(transaction),
@@ -829,7 +889,7 @@ function summarizeTransaction(transaction: Transaction) {
   return {
     description: transaction.description,
     merchantName: merchant?.name,
-    settlementAmount: transaction.settlementAmount,
+    settlementAmount: transaction.editedSettlementAmount ?? transaction.settlementAmount,
     transactionDate: transaction.transactionDate,
     transactionKey: transaction.transactionKey,
   };
@@ -840,8 +900,8 @@ function summarizeTransaction(transaction: Transaction) {
  * loan's stored rate. An unknown stored rate stays unknown (null) until a period takes effect;
  * nothing is assumed to be 0%.
  */
-async function currentLoanRate(loan: Loan, date: Date): Promise<null | number> {
-  const periods = await DI.em.find(LoanRatePeriod, { deletedAt: undefined, effectiveDate: { $lte: date }, loanKey: loan, tenantKey: loan.tenantKey }, { orderBy: { effectiveDate: QueryOrder.DESC } });
+async function currentLoanRate(loan: Loan, date: Date, em: EntityManager = DI.em): Promise<null | number> {
+  const periods = await em.find(LoanRatePeriod, { deletedAt: undefined, effectiveDate: { $lte: date }, loanKey: loan, tenantKey: loan.tenantKey }, { orderBy: { effectiveDate: QueryOrder.DESC } });
   if (loan.annualInterestRateBps == null) return periods[0]?.annualInterestRateBps ?? null;
   return resolveLoanRate(periods, date, loan.annualInterestRateBps);
 }

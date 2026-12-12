@@ -6,8 +6,6 @@ import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Loan } from '@entity/Loan';
-import { LoanAdjustment } from '@entity/LoanAdjustment';
-import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { Portfolio } from '@entity/Portfolio';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import { Transaction } from '@entity/Transaction';
@@ -15,6 +13,7 @@ import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@s
 import { type CurrencyPair, loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
 import { basisPointsMatching, loadAccountOwnership, memberPartOf, type OwnershipParts, ownershipPartsOf, WHOLE_SHARE } from '@service/household/account-ownership';
 import { accountAttributionOf, loadActiveMembers, matchesMemberFilter, type MemberFilter } from '@service/household/member-attribution';
+import { loadLoanBalances, type LoanBalances } from '@service/loan/loan-balance';
 import { calculateOutstandingPrincipalWithAdjustments } from '@service/loan/loan-calculation.service';
 import { LoanStatus } from '@service/loan/loan-types';
 import { assetValueFor, currentAssetValueFor, loadAssetRates, type LoadedManualAsset, loadVisibleManualAssets, manualAssetRatePairs } from '@service/manual-asset/manual-asset.service';
@@ -164,26 +163,10 @@ export class NetWorthService {
     const portfolioRows = await this.getPortfolioRows(appuser, appuserTenant.tenantKey, selection.owner);
 
     const asOf = new Date();
-    const loanRows = await Promise.all(
-      loans.map(async (loan) => {
-        const [repayments, adjustments] = await Promise.all([
-          DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, paymentDate: { $lte: asOf } }),
-          DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: asOf }, loanKey: loan }),
-        ]);
-
-        const outstandingPrincipal = calculateOutstandingPrincipalWithAdjustments({
-          adjustments,
-          asOfDate: asOf,
-          openingBalanceDate: loan.openingBalanceDate,
-          openingPrincipalBalance: loan.openingPrincipalBalance,
-          principalRepayments: repayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })),
-        });
-
-        return loan.currencyKey.code === currencyCode
-          ? { balance: outstandingPrincipal, id: loan.loanKey, name: loan.name, supportedCurrency: true }
-          : { balance: 0, id: loan.loanKey, name: loan.name, supportedCurrency: false };
-      }),
-    );
+    const loanBalances = await loadLoanBalances(DI.em, loans.filter((loan) => loan.currencyKey.code === currencyCode), asOf);
+    const loanRows = loans.map((loan) => loan.currencyKey.code === currencyCode
+      ? { balance: loanBalances.outstandingPrincipal(loan, asOf), id: loan.loanKey, name: loan.name, supportedCurrency: true }
+      : { balance: 0, id: loan.loanKey, name: loan.name, supportedCurrency: false });
 
     // Each member keeps their own currency, and an account's stored user-currency balance is in its
     // owner's. Convert every account into the viewer's currency; one that cannot be converted is
@@ -270,8 +253,14 @@ export class NetWorthService {
 
     const pointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey: appuserTenant.tenantKey, toDate });
 
-    const prefetchedBalances = await prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates);
-    const snapshotsByPoint = await loadPortfolioSnapshotsByPoint(portfolios, pointDates.filter((pointDate) => !isCurrentHistoryPoint(pointDate, today)));
+    const historicalPoints = pointDates.filter((pointDate) => !isCurrentHistoryPoint(pointDate, today));
+    const throughDate = endOfHistoryDay(historicalPoints.at(-1) ?? toDate);
+    const historicalLoans = loans.filter((loan) => loan.currencyKey.code === currencyCode && loan.openingBalanceDate <= throughDate);
+    const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
+      prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates),
+      loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
+      loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : [], throughDate),
+    ]);
     // A running balance is in the account owner's currency and an opening balance in the
     // account's own; each is converted into the viewer's at the point's rate. A portfolio
     // snapshot is in its owner's currency, converted at the rate at the end of its own day.
@@ -295,7 +284,7 @@ export class NetWorthService {
       // Counted against the household's accounts, as `getNetWorth` does: a portfolio inside one is in its holders' parts.
       const [portfoliosTotal, portfoliosComplete] = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountsCountedAt(allAccounts, pointDate));
       const [manualAssetsTotal, manualAssetsComplete] = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
-      const [loansTotal, loansComplete] = await calculateLoansHistoryTotal(loans, currencyCode, pointDate);
+      const [loansTotal, loansComplete] = calculateLoansHistoryTotal(loans, currencyCode, pointDate, loanBalances);
       const complete = accountsComplete && portfoliosComplete && manualAssetsComplete && loansComplete;
       const totalNetWorth = accountsTotal != null && portfoliosTotal != null && manualAssetsTotal != null && loansTotal != null
         ? subtractMoney(sumMoney([accountsTotal, portfoliosTotal, manualAssetsTotal]), loansTotal)
@@ -471,7 +460,7 @@ export function resolveHistoryToDate(requestedDate: Date | undefined, now: Date)
 
 export function resolveLoanHistoryTotal(loans: { adjustments?: NetWorthHistoryLoanLike[]; currencyCode: string; openingBalanceDate: Date; openingPrincipalBalance: number; repayments?: NetWorthHistoryLoanLike[] }[], currencyCode: string, pointDate: Date): { complete: boolean; total: null | number } {
   let total = 0;
-  const asOfDate = new Date(nextUtcDay(pointDate).getTime() - 1);
+  const asOfDate = endOfHistoryDay(pointDate);
   for (const loan of loans) {
     if (loan.currencyCode !== currencyCode) return { complete: false, total: null };
     if (loan.openingBalanceDate.getTime() > pointDate.getTime()) continue;
@@ -610,23 +599,13 @@ interface HistoryBalanceConverter {
   runningBalance(account: Account, balance: null | number | undefined, pointDate: Date): null | number;
 }
 
-async function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date): Promise<[null | number, boolean]> {
+function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances): [null | number, boolean] {
   let total = 0;
-  const asOfDate = new Date(nextUtcDay(pointDate).getTime() - 1);
+  const asOfDate = endOfHistoryDay(pointDate);
   for (const loan of loans) {
     if (loan.currencyKey.code !== currencyCode) return [null, false];
     if (loan.openingBalanceDate > pointDate) continue;
-    const [adjustments, repayments] = await Promise.all([
-      DI.em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lt: nextUtcDay(pointDate) }, loanKey: loan }, { orderBy: { effectiveDate: 'ASC', loanAdjustmentKey: 'ASC' } }),
-      DI.em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: loan, paymentDate: { $lt: nextUtcDay(pointDate) } }, { orderBy: { loanRepaymentLinkKey: 'ASC', paymentDate: 'ASC' } }),
-    ]);
-    total = addMoney(total, calculateOutstandingPrincipalWithAdjustments({
-      adjustments,
-      asOfDate,
-      openingBalanceDate: loan.openingBalanceDate,
-      openingPrincipalBalance: loan.openingPrincipalBalance,
-      principalRepayments: repayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })),
-    }));
+    total = addMoney(total, loanBalances.outstandingPrincipal(loan, asOfDate));
   }
   return [total, true];
 }
@@ -727,6 +706,8 @@ async function loadAccountBalancesAt(accounts: Account[], tenantKey: AppuserTena
  * Each portfolio's latest snapshot holding a value on or before each point, keyed by point time
  * then portfolio key, in the currency it was stored in. Snapshots are read once for every point.
  */
+function endOfHistoryDay(date: Date) { return new Date(nextUtcDay(date).getTime() - 1); }
+
 async function loadPortfolioSnapshotsByPoint(portfolios: Portfolio[], pointDates: Date[]): Promise<Map<number, Map<number, PortfolioSnapshotValue>>> {
   const byPoint = new Map<number, Map<number, PortfolioSnapshotValue>>();
   if (portfolios.length === 0 || pointDates.length === 0) return byPoint;

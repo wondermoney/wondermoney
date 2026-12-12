@@ -12,8 +12,8 @@ import type { DailyBar, DateRange, MarketDataProvider, MarketQuote, SecurityMatc
  */
 const BASE_URL = 'https://api.coingecko.com/api/v3';
 
-/** The currencies the app keeps exchange rates for, which CoinGecko also quotes in. */
-const QUOTE_CURRENCIES = new Set(['AUD', 'BRL', 'CAD', 'CHF', 'DKK', 'EUR', 'GBP', 'JPY', 'NOK', 'SEK', 'USD']);
+/** The currencies the app keeps exchange rates for (the ECB's), which CoinGecko also quotes in: all but ISK and RON. */
+const QUOTE_CURRENCIES = new Set(['AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'JPY', 'KRW', 'MXN', 'MYR', 'NOK', 'NZD', 'PHP', 'PLN', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'ZAR']);
 
 /** Well-known coins, so the common case needs no lookup. Anything else is found by search. */
 const KNOWN_COINS: Readonly<Record<string, string>> = {

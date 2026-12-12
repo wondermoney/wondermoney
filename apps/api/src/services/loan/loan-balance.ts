@@ -1,33 +1,87 @@
-import type { EntityManager } from '@mikro-orm/postgresql';
+import { type EntityManager, type FilterQuery, LoadStrategy, raw } from '@mikro-orm/core';
 
 import type { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import type { Transaction } from '@entity/Transaction';
+import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 
 import { calculateOutstandingPrincipalWithAdjustments } from './loan-calculation.service';
 
-/**
- * Each loan's outstanding principal on `asOfDate`, keyed by loan key: the opening balance less
- * the principal of linked repayments, with the lender's adjustments applied, counting only what
- * is dated on or before that day. Two queries for any number of loans.
- */
-export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly Loan[], asOfDate: Date): Promise<Map<number, number>> {
-  const result = new Map<number, number>();
-  if (loans.length === 0) return result;
-  const [repayments, adjustments] = await Promise.all([
-    em.find(LoanRepaymentLink, { deletedAt: undefined, loanKey: { $in: [...loans] }, paymentDate: { $lte: asOfDate } }),
-    em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: asOfDate }, loanKey: { $in: [...loans] } }),
-  ]);
-  for (const loan of loans) {
-    const ownRepayments = repayments.filter((repayment) => repayment.loanKey.loanKey === loan.loanKey);
-    const ownAdjustments = adjustments.filter((adjustment) => adjustment.loanKey.loanKey === loan.loanKey);
-    result.set(loan.loanKey, calculateOutstandingPrincipalWithAdjustments({
-      adjustments: ownAdjustments,
-      asOfDate,
-      openingBalanceDate: loan.openingBalanceDate,
-      openingPrincipalBalance: loan.openingPrincipalBalance,
-      principalRepayments: ownRepayments.map((repayment) => ({ amount: repayment.principalAmount, effectiveDate: repayment.paymentDate })),
-    }));
+export interface LoanBalances {
+  outstandingPrincipal(loan: Loan, asOfDate: Date, excludedLinkKey?: number): number;
+}
+
+interface LoanHistory {
+  adjustments: LoanAdjustment[];
+  repayments: { amount: number; effectiveDate: Date; linkKey: number }[];
+}
+
+/** A bank can update the transaction date after linking. The stored date covers undated transactions. */
+export function liveLoanRepaymentWhere(throughDate?: Date) {
+  // A retracted transaction leaves its link available for reconciliation. The link contributes
+  // to the loan again if the provider books the transaction.
+  return {
+    deletedAt: undefined,
+    [raw((alias) => `exists (
+      select 1 from "transaction" as repayment_tx
+      where repayment_tx."transaction_key" = "${alias}"."transaction_key"
+        and repayment_tx."tenant_key" = "${alias}"."tenant_key"
+        and repayment_tx."deleted_at" is null
+        and ${notExpiredTransactionSql('repayment_tx')}
+        ${throughDate ? `and coalesce((repayment_tx."transaction_date" at time zone 'UTC')::date, "${alias}"."payment_date") <= ?::date` : ''}
+    )`, throughDate ? [throughDate.toISOString().slice(0, 10)] : [])]: true,
+  } satisfies FilterQuery<LoanRepaymentLink>;
+}
+
+export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'>, transaction: Pick<Transaction, 'transactionDate'>): Date {
+  const date = transaction.transactionDate;
+  return date ? new Date(date.toISOString().slice(0, 10)) : repayment.paymentDate;
+}
+
+/** Load the histories of visible loans in two queries for balances through `throughDate` inclusive. */
+export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[], throughDate: Date): Promise<LoanBalances> {
+  const histories = new Map<number, LoanHistory>();
+  for (const loan of loans) histories.set(loan.loanKey, { adjustments: [], repayments: [] });
+  if (loans.length > 0) {
+    const loanKey = { $in: [...loans] };
+    const [repayments, adjustments] = await Promise.all([
+      em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(throughDate), loanKey }, {
+        fields: ['loanKey', 'loanRepaymentLinkKey', 'paymentDate', 'principalAmount', 'transactionKey.transactionDate'],
+        // The authorized loan and live repayment predicate scope the ledger. Account visibility
+        // and hiding a bank row have never removed an existing repayment from its balance.
+        filters: false,
+        populate: ['transactionKey'],
+        strategy: LoadStrategy.JOINED,
+      }),
+      em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey }),
+    ]);
+    for (const adjustment of adjustments) histories.get(adjustment.loanKey.loanKey)?.adjustments.push(adjustment);
+    for (const repayment of repayments) {
+      histories.get(repayment.loanKey.loanKey)?.repayments.push({
+        amount: repayment.principalAmount,
+        effectiveDate: repaymentDateOf(repayment, repayment.transactionKey),
+        linkKey: repayment.loanRepaymentLinkKey,
+      });
+    }
   }
-  return result;
+  return {
+    outstandingPrincipal(loan, asOfDate, excludedLinkKey) {
+      const history = histories.get(loan.loanKey);
+      return calculateOutstandingPrincipalWithAdjustments({
+        adjustments: history?.adjustments,
+        asOfDate,
+        openingBalanceDate: loan.openingBalanceDate,
+        openingPrincipalBalance: loan.openingPrincipalBalance,
+        principalRepayments: excludedLinkKey === undefined
+          ? history?.repayments
+          : history?.repayments.filter((repayment) => repayment.linkKey !== excludedLinkKey),
+      });
+    },
+  };
+}
+
+export async function outstandingPrincipalsOn(em: EntityManager, loans: readonly Loan[], asOfDate: Date): Promise<Map<number, number>> {
+  const balances = await loadLoanBalances(em, loans, asOfDate);
+  return new Map(loans.map((loan) => [loan.loanKey, balances.outstandingPrincipal(loan, asOfDate)]));
 }

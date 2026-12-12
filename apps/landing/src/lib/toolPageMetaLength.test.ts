@@ -22,12 +22,18 @@ const LP_PAGES = [
 	"adOpenBanking",
 	"alternativaExcel",
 	"appFinancasPortugal",
+	"bestBudgetingApps",
 	"budgetApp",
 	"budgeting",
 	"categorization",
 	"compareActualBudget",
+	"compareFinary",
 	"compareFireflyIii",
+	"compareLunchMoney",
 	"compareMonarch",
+	"compareSure",
+	"compareWalletBudgetbakers",
+	"compareYnab",
 	"controloGastos",
 	"etfTracker",
 	"featureAccounts",
@@ -55,7 +61,6 @@ const LP_PAGES = [
 	"portfolioTracker",
 	"pricing",
 	"privacy",
-	"ynabAlternative",
 ] as const
 
 // Every landing page title ends with the brand the same way.

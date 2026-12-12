@@ -5,7 +5,8 @@ import { addMonthsClamped } from './amortization-schedule';
 const TWO_DAYS_MS = 2 * 86_400_000;
 
 export interface LoanRepaymentCandidateInput {
-  amount: number;
+  /** The loan's expected payment, when it is available in the candidate's currency. */
+  amount?: number;
   candidateAmount?: number;
   loanMerchantName?: string;
   merchantName?: string;
@@ -31,21 +32,23 @@ export function scoreLoanRepaymentCandidate(input: LoanRepaymentCandidateInput):
 
   const reasons: string[] = [];
   let score = 0;
-  const expectedAmount = big(input.amount).abs();
-  const candidateAmount = big(input.candidateAmount ?? input.amount).abs();
-  const relativeTolerance = expectedAmount.times('0.02');
-  const amountMatch = candidateAmount.minus(expectedAmount).abs().lte(relativeTolerance.gt(1) ? relativeTolerance : 1);
+  let amountMatch = false;
+  if (input.amount !== undefined) {
+    const expectedAmount = big(input.amount).abs();
+    const candidateAmount = big(input.candidateAmount ?? input.amount).abs();
+    const relativeTolerance = expectedAmount.times('0.02');
+    amountMatch = candidateAmount.minus(expectedAmount).abs().lte(relativeTolerance.gt(1) ? relativeTolerance : 1);
+    if (amountMatch) {
+      score += 60;
+      reasons.push('amount_match');
+    } else {
+      score -= 30;
+      reasons.push('amount_mismatch');
+    }
+  }
   const merchantMatch = Boolean(input.loanMerchantName && input.merchantName && normalize(input.loanMerchantName) === normalize(input.merchantName));
   const dateMatch = Boolean(input.transactionDate && input.paymentDayOfMonth != null && isNearLoanPaymentDay(input.transactionDate, input.paymentDayOfMonth));
   const monthlyPatternMatch = Boolean(input.recurringPatternEvidence && input.paymentDayOfMonth != null);
-
-  if (amountMatch) {
-    score += 60;
-    reasons.push('amount_match');
-  } else {
-    score -= 30;
-    reasons.push('amount_mismatch');
-  }
 
   if (merchantMatch) {
     score += 20;

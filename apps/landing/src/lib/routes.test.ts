@@ -30,8 +30,6 @@ describe("route localization", () => {
 		"lp.portfolioTracker.metaDescription",
 		"lp.netWorthTracker.metaTitle",
 		"lp.netWorthTracker.metaDescription",
-		"lp.ynabAlternative.metaTitle",
-		"lp.ynabAlternative.metaDescription",
 		"lp.fireCalculator.metaTitle",
 		"lp.fireCalculator.metaDescription",
 		"lp.featureAccounts.metaTitle",
@@ -520,5 +518,36 @@ describe("emergency fund tool route", () => {
 		const hubTools = buildToolsHub(lang).flatMap((group) => group.tools)
 
 		expect(hubTools.map((tool) => tool.href)).toContain(toLocalizedPath("toolEmergencyFund", lang))
+	})
+})
+
+describe("retired YNAB alternative page", () => {
+	const vercelConfig = JSON.parse(
+		readFileSync(fileURLToPath(new URL("../../vercel.json", import.meta.url)), "utf8"),
+	) as { redirects: Array<{ source: string; destination: string }> }
+
+	// The page's slug in each locale, and the English slug the other locales used before they had
+	// their own: each goes straight to the comparison, with no redirect chain.
+	const RETIRED_SLUGS: Record<Lang, ReadonlyArray<string>> = {
+		pt: ["alternativa-ynab", "ynab-alternative"],
+		en: ["ynab-alternative"],
+		es: ["alternativa-ynab", "ynab-alternative"],
+		fr: ["alternative-ynab", "ynab-alternative"],
+		de: ["ynab-alternative"],
+		it: ["alternativa-ynab", "ynab-alternative"],
+	}
+
+	it.each(SUPPORTED_LANGS)("301s every old %s address to the YNAB comparison", (lang) => {
+		const destination = toLocalizedPath("compareYnab", lang)
+		expect(destination).toBe(`/${lang}/compare/wondermoney-vs-ynab`)
+		for (const slug of RETIRED_SLUGS[lang]) {
+			expect(vercelConfig.redirects).toContainEqual({
+				source: `/${lang}/${slug}`,
+				has: [{ type: "host", value: "wonder.money" }],
+				destination,
+				statusCode: 301,
+			})
+			expect(() => resolveTopLevelPageRouteId(lang, slug)).toThrow()
+		}
 	})
 })

@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { isCompetitorCell, withoutCompetitorCells } from "./competitor-cells.mjs";
 
 const locales = ["en", "pt", "es", "fr", "de", "it"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const readJson = (path) => JSON.parse(read(path));
+// A competitor's cells on a comparison page state its own offer (Lunch Money's 30-day trial), not
+// WonderMoney's (see competitor-cells.mjs): they're emptied before the checks read a catalogue.
+const isCatalogue = (path) => /^(?:src|public)\/locales\/\w+\/common\.json$/.test(path);
+const readOwnCopy = (path) => isCatalogue(path) ? JSON.stringify(withoutCompetitorCells(readJson(path)), null, 2) : read(path);
 const oneFreeMonthPatterns = [
   /(?:1|one|(?:the\s+)?first)\s+month[^\n]{0,60}(?:free|at no cost)|free(?:\s+for)?[^\n]{0,30}(?:1|one|the first)\s+month/i,
   /(?:1|um|(?:o\s+)?primeiro)\s+mês[^\n]{0,60}(?:grátis|gratuito)|(?:grátis|gratuito)[^\n]{0,30}(?:1|um|o primeiro)\s+mês/i,
@@ -32,7 +37,7 @@ const anyThirtyDayPattern = /30[- ]days?|30 dias|30 días|30 jours|30 Tage|30-t�
 // Retired prices (€4.99/€39.90/€4.15) plus the prices that were live before the
 // free/open-source/BYOK pivot (€3.90/€24.90/€99) — all of these are now stale
 // public claims anywhere on the marketing site's active surfaces.
-const stalePricePattern = /€(?:4[.,]99|39[.,]90|4[.,]15|3[.,]90|24[.,]90)|(?:4,99|39,90|4,15|3,90|24,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90|3\.90|24\.90)|price:\s*["']?(?:4\.99|39\.90|4\.15|3\.90|24\.90)["']?/i;
+const stalePricePattern = /€(?:4[.,]99|39[.,]90|4[.,]15|3[.,]90|24[.,]90)|(?<![\d.,])(?:4,99|39,90|4,15|3,90|24,90)\s*(?:€|EUR)|EUR(?:4\.99|39\.90|3\.90|24\.90)|price:\s*["']?(?:4\.99|39\.90|4\.15|3\.90|24\.90)["']?/i;
 // €99/Founding Member is additionally banned below via a JSON-aware check that
 // excludes the /refer and /afiliados namespaces, which are explicitly out of
 // scope for this pass (see AGENTS-facing task notes) and still mention the
@@ -66,7 +71,6 @@ const trialNoteConsumers = [
   "src/components/landing/PersonalFinanceApp.tsx",
   "src/components/landing/PortfolioTracker.tsx",
   "src/components/landing/sections/AdHero.tsx",
-  "src/components/landing/YnabAlternative.tsx",
 ];
 const files = [
   ...locales.flatMap((locale) => [
@@ -88,7 +92,7 @@ for (const locale of locales) {
 }
 
 for (const file of files) {
-  const content = read(file);
+  const content = readOwnCopy(file);
   for (const pattern of [...oneFreeMonthPatterns, ...explicitThirtyDayTrialPatterns]) {
     assert.doesNotMatch(content, pattern, `${file} contains a stale public trial offer`);
   }
@@ -103,6 +107,7 @@ for (const locale of locales) {
   for (const location of ["src", "public"]) {
     const file = `${location}/locales/${locale}/common.json`;
     for (const [key, value] of flattenStrings(readJson(file))) {
+      if (isCompetitorCell(key)) continue;
       if (acquisitionKeyPattern.test(key)) {
         assert.doesNotMatch(value, anyThirtyDayPattern, `${file}:${key} contains a stale 30-day acquisition claim`);
       }
@@ -110,18 +115,19 @@ for (const locale of locales) {
   }
 }
 
-// €99 / Founding Member: banned everywhere.
-const stalePriceNinetyNinePattern = /€99(?:[.,]00)?|99(?:[.,]00)?\s*(?:€|EUR)|EUR99(?:\.00)?|founding member/i;
+// €99 / Founding Member: banned everywhere. A price that only ends in 99, such as 49,99 €, is not it.
+const stalePriceNinetyNinePattern = /€99(?:[.,]00)?|(?<![\d.,])99(?:[.,]00)?\s*(?:€|EUR)|EUR99(?:\.00)?|founding member/i;
 for (const locale of locales) {
   for (const location of ["src", "public"]) {
     const file = `${location}/locales/${locale}/common.json`;
     for (const [key, value] of flattenStrings(readJson(file))) {
+      if (isCompetitorCell(key)) continue;
       assert.doesNotMatch(value, stalePriceNinetyNinePattern, `${file}:${key} contains a stale €99/Founding Member claim`);
     }
   }
 }
 
-assert.equal(trialNoteConsumers.length, 20);
+assert.equal(trialNoteConsumers.length, 19);
 for (const file of trialNoteConsumers) {
   assert.match(read(file), /t\(["']lp\.shared\.trialNote["']\)/, `${file} must consume lp.shared.trialNote`);
 }

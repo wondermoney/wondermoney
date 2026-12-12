@@ -55,6 +55,7 @@ export type TransactionImportReviewScreenProps = Readonly<{
   /** A write is in flight; the review takes no other. */
   busy: boolean
   committing: boolean
+  duplicateReviewChanged?: boolean
   /** A demo profile is read-only: every write is off. */
   locked: boolean
   failure: TransactionImportFailure | null
@@ -165,7 +166,9 @@ export function TransactionImportReviewScreen(props: TransactionImportReviewScre
 
           {reviewing ? (
             <View style={styles.block} testID="transaction-import-review-rows">
-              <Text tone="muted" variant="meta">{t('transactionImport.review.summary')}</Text>
+              {props.duplicateReviewChanged ? (
+                <FormNotice>{t('transactionImport.review.duplicateReviewChanged')}</FormNotice>
+              ) : <Text tone="muted" variant="meta">{t('transactionImport.review.summary')}</Text>}
 
               {props.mapping ? <AccountMapping disabled={writesOff} mapping={props.mapping} onSave={props.onSaveMapping} /> : null}
 

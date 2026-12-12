@@ -149,6 +149,7 @@
         "high": "high",
         "medium": "medium",
         "totalPayment": "Total payment",
+        "splitMismatch": "Principal, interest and fees must add up to the total payment.",
         "saveAllocation": "Save allocation",
         "editAllocation": "Edit allocation",
         "removeAssociation": "Remove association",

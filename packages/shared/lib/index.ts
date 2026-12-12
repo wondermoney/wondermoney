@@ -16,6 +16,7 @@ export * as EodhdTypes from './services/eodhd/types';
 export * from './entities';
 export * from './decimal';
 export * from './amount-expression';
+export * from './loan-repayment';
 export * from './dashboard-layout';
 export * from './rule-presets';
 export * from './crypto-wallet';
