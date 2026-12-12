@@ -207,7 +207,7 @@ describe('TransactionImportReviewRoute', () => {
   it('asks for another review when a payment behind a duplicate expires', async () => {
     const server = fakeServer({ status: 'importing' })
     const { view, props, client } = await renderReview()
-    expect(await view.findByRole('progressbar')).toBeOnTheScreen()
+    expect(await view.findByRole('progressbar', { name: 'Importing… 0 of 2 transactions so far.' })).toBeOnTheScreen()
 
     server.state.status = 'ready'
     server.state.errorCode = 'duplicate_review_changed'
