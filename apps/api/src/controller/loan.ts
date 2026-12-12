@@ -26,7 +26,7 @@ import {
   MAX_LOAN_HORIZON_YEAR,
   MIN_LOAN_YEAR,
 } from '@service/loan/amortization-schedule';
-import { liveLoanRepaymentWhere, loadLoanBalances } from '@service/loan/loan-balance';
+import { liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf } from '@service/loan/loan-balance';
 import {
   calculateLoanProgress,
   calculateNextPaymentDate,
@@ -358,13 +358,16 @@ export async function getLoanSchedule(req: Request, res: Response) {
 
   // A row is paid when a linked repayment falls inside its period: from its own
   // due date up to (but not including) the next row's.
-  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan });
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, {
+    fields: ['paymentDate', 'transactionKey.transactionDate'],
+    filters: false,
+    populate: ['transactionKey'],
+  });
+  const paymentDates = repayments.map((repayment) => repaymentDateOf(repayment, repayment.transactionKey));
   const rows = schedule.rows.map((row, index) => {
     const next = schedule.rows[index + 1];
     const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, row.date.getUTCDate());
-    const paid = repayments.some(
-      (repayment) => repayment.paymentDate.getTime() >= row.date.getTime() && repayment.paymentDate.getTime() < periodEnd.getTime(),
-    );
+    const paid = paymentDates.some((date) => date >= row.date && date < periodEnd);
     return { ...row, date: row.date.toISOString(), paid };
   });
 
@@ -638,7 +641,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     const validation = validateRepaymentAllocation(mergedAllocation);
     if (!validation.valid) throw new BadRequestError(validation.reason);
     assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, transaction);
-    const outstandingPrincipal = await currentOutstandingPrincipal(loan, repayment.paymentDate, repayment, em);
+    const outstandingPrincipal = await currentOutstandingPrincipal(loan, repaymentDateOf(repayment, transaction), repayment, em);
     assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
     em.assign(repayment, body);
     repayment.linkedByAppuserKey = appuser;
@@ -859,7 +862,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
     needsReview: repayment.needsReview,
     notes: repayment.notes ?? null,
-    paymentDate: repayment.paymentDate,
+    paymentDate: repaymentDateOf(repayment, transaction),
     principalAmount: repayment.principalAmount,
     totalPaymentAmount: repayment.totalPaymentAmount,
     transaction: summarizeTransaction(transaction),
