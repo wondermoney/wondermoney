@@ -68,6 +68,7 @@
         "handoffError": "No pudimos iniciar la conexión. Inténtalo de nuevo o elige otro banco.",
         "retry": "Reintentar",
         "connectErrorBanner": "La conexión no se completó. Inténtalo de nuevo o elige otro banco.",
+        "noAccountsBanner": "Tu banco se conectó, pero no se compartió ninguna cuenta. Vincula las cuentas del banco en Enable Banking con “Link more accounts” y vuelve a intentarlo.",
         "manualTitle": "Añadir una cuenta manualmente",
         "manualBody": "Sin conexión al banco. Empieza con un saldo inicial opcional. Puedes conectarla más adelante para actualizaciones automáticas.",
         "manualNameLabel": "Nombre de la cuenta",

@@ -51,6 +51,33 @@ describe('ConnectBankScreen', () => {
     expect(view.getByText('Revolut')).toBeOnTheScreen()
   })
 
+  it('asks for the bank linked at activation on the first link, with a way to Enable Banking for another bank', async () => {
+    const { view } = await setup({ guidance: 'first-bank', onOpenEnableBanking: jest.fn() })
+    expect(view.getByText('Choose the bank you linked in Enable Banking')).toBeOnTheScreen()
+    expect(view.getByText(/Pick the bank you linked when you activated it/)).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Open Enable Banking' })).toBeOnTheScreen()
+    expect(view.getByText('Revolut')).toBeOnTheScreen()
+  })
+
+  it('asks to link a later bank in Enable Banking first, with a button that opens it', async () => {
+    const onOpenEnableBanking = jest.fn()
+    const { view } = await setup({ guidance: 'more-banks', onOpenEnableBanking })
+    expect(view.getByText('First, link the bank in Enable Banking')).toBeOnTheScreen()
+    expect(view.getByText(/select “Link more accounts” and link it/)).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Open Enable Banking' }))
+    expect(onOpenEnableBanking).toHaveBeenCalledTimes(1)
+  })
+
+  it('says when Enable Banking could not be opened', async () => {
+    const { view } = await setup({ guidance: 'more-banks', onOpenEnableBanking: jest.fn(), openFailed: true })
+    expect(view.getByRole('alert')).toHaveTextContent(/Couldn't open the browser/)
+  })
+
+  it('says nothing before the list without guidance', async () => {
+    const { view } = await setup()
+    expect(view.queryByTestId('bank-link-guidance')).not.toBeOnTheScreen()
+  })
+
   it('lists every bank by name when loaded', async () => {
     const { view } = await setup()
     expect(view.getByText('Revolut')).toBeOnTheScreen()

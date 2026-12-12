@@ -26,7 +26,7 @@ import AccountCreateSyncModal from "./AccountCreateSyncModal";
 const server = vi.hoisted(() => ({
   bankListRequests: 0,
   bankListRefusal: null as null | string,
-  ownCredential: null as null | { pending?: { expiresAt: string }; status: string },
+  ownCredential: null as null | { banksLinked?: number; pending?: { expiresAt: string }; status: string },
   household: null as null | object,
   post: vi.fn(),
   push: vi.fn(),
@@ -135,6 +135,60 @@ test("a key of the user's own still opens the bank list", async () => {
   renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "user", instance: "user" });
 
   assert.ok(await screen.findByText("Banco Exemplo"));
+});
+
+// A restricted Enable Banking application shares only the accounts linked to it in its Control
+// Panel: the first link should be the bank it was activated with, and every later bank has to be
+// linked there first.
+async function pickBank() {
+  await userEvent.setup().click(await screen.findByText("Banco Exemplo"));
+}
+const guidance = enCommon["bank-link-guidance"];
+const laterTitle = guidance.later.title;
+const firstTitle = guidance.first.title.replace("{bank}", "Banco Exemplo");
+
+test("a later bank with the user's own key says to link it in Enable Banking first, with a way there", async () => {
+  server.ownCredential = { banksLinked: 2, status: "active" };
+  renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "user", instance: "user" });
+
+  await pickBank();
+
+  assert.ok(await screen.findByText(laterTitle));
+  assert.equal(screen.queryByText(firstTitle), null);
+  assert.equal(
+    screen.getByRole("link", { name: guidance.open }).getAttribute("href"),
+    "https://enablebanking.com/cp/applications",
+  );
+  assert.ok(screen.getByRole("button", { name: enCommon["continue-to-bank"] }));
+});
+
+test("the first bank with the user's own key asks whether it is the one the application was activated with", async () => {
+  server.ownCredential = { banksLinked: 0, status: "active" };
+  renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "user", instance: "user" });
+
+  await pickBank();
+
+  assert.ok(await screen.findByText(firstTitle));
+  assert.equal(screen.queryByText(laterTitle), null);
+});
+
+test("a link with the server's shared key, or an API that does not count banks, shows no Enable Banking step", async () => {
+  for (const setup of [
+    () => renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "instance", instance: "instance" }),
+    () => {
+      server.ownCredential = { status: "active" };
+      return renderWith(<AccountCreateSyncModal isOpen setOpen={() => {}} />, { household: "user", instance: "user" });
+    },
+  ]) {
+    setup();
+    await pickBank();
+
+    assert.ok(await screen.findByRole("button", { name: enCommon["continue-to-bank"] }));
+    assert.equal(screen.queryByText(laterTitle), null);
+    assert.equal(screen.queryByText(firstTitle), null);
+    cleanup();
+    server.ownCredential = null;
+  }
 });
 
 test("the add-account chooser offers a linked account when the shared credential covers the household", async () => {

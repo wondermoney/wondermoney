@@ -68,6 +68,7 @@
         "handoffError": "Não foi possível iniciar a ligação. Tenta novamente ou escolhe outro banco.",
         "retry": "Tentar novamente",
         "connectErrorBanner": "A ligação não foi concluída. Tenta novamente ou escolhe outro banco.",
+        "noAccountsBanner": "O teu banco ligou-se, mas nenhuma conta foi partilhada. Liga as contas do banco na Enable Banking com “Link more accounts” e tenta novamente.",
         "manualTitle": "Adicionar uma conta manualmente",
         "manualBody": "Sem ligação ao banco. Começa com um saldo inicial opcional. Podes ligar a conta mais tarde para atualizações automáticas.",
         "manualNameLabel": "Nome da conta",

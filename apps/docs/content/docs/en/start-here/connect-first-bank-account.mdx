@@ -5,7 +5,7 @@ description: Register your own free Enable Banking application, then link a real
 
 Bank connections on the hosted WonderMoney service use Enable Banking with bring-your-own-key (BYOK): you register your own application, and WonderMoney's servers use its credentials to read the personal bank accounts you authorise. Enable Banking's restricted personal-use option is free for your own linked personal accounts, subject to its [terms](https://enablebanking.com/terms/). Sharing a WonderMoney household does not expand that permission.
 
-The setup below is one-time, and WonderMoney walks you through it in a short wizard. Once your key is saved, it stays saved: every bank you add afterwards, from anywhere in the app, uses the same key.
+The setup below is one-time, and WonderMoney walks you through it in a short wizard. Once your key is saved, it stays saved: every bank you add afterwards, from anywhere in the app, uses the same key. Each new bank needs one extra step at Enable Banking first, linking it to your application: see [Add more banks later](#add-more-banks-later).
 
 On a self-hosted server, the person who runs it may have set up one Enable Banking application for your household. If the bank list opens straight away when you add a linked account, you don't need a key of your own and can skip the setup below; if you add one anyway, new bank links use yours. See [Configure your instance](/en/docs/self-hosting/configure#bank-sync). A self-hosted server can also offer SimpleFIN, for banks in the United States and Canada; it needs no Enable Banking key. See [SimpleFIN](/en/docs/self-hosting/simplefin).
 
@@ -94,7 +94,21 @@ If two-factor authentication is on for your account, the wizard asks for your au
 
 ## Step 5: Choose your bank
 
-Once the key is active, select **Choose your bank** in the wizard. Connecting a bank then works the same as any bank connection in WonderMoney: pick your country, choose your bank, sign in and approve access at your bank, then wait for the first sync. See [Connect bank account](/en/docs/accounts-transactions/connect-bank-account) for that part of the flow in detail.
+Once the key is active, select **Choose your bank** in the wizard. Choose the bank you linked in step 3: so far it's the only one your application can read. Connecting a bank then works the same as any bank connection in WonderMoney: pick your country, choose your bank, sign in and approve access at your bank, then wait for the first sync. See [Connect bank account](/en/docs/accounts-transactions/connect-bank-account) for that part of the flow in detail.
+
+## Add more banks later
+
+Your application is in Enable Banking's restricted personal mode, and in that mode it can only read accounts that are linked to it in Enable Banking's Control Panel. Enable Banking leaves every other account out of what it sends WonderMoney. Activating the application in step 3 linked your first bank. To add another bank, or another account at a bank you already linked:
+
+1. Sign in at `enablebanking.com/sign-in/` and open your application under **Applications** (`enablebanking.com/cp/applications`).
+2. Select **Link more accounts**, choose the bank, and approve access to the accounts you want in WonderMoney.
+3. In WonderMoney, connect that bank as usual: **Accounts → Add account → Linked** on the web, or **More → Bank connections → Connect a bank** in the mobile app. Your key is already saved, so the bank list opens straight away.
+
+WonderMoney reminds you of this when you link with your own key. For your first bank it asks you to choose the bank you linked when you activated the application. For every later bank it shows **First, link the bank in Enable Banking**, with an **Open Enable Banking** button; if you've already linked that bank there, continue.
+
+If the bank connects but none of its accounts reach WonderMoney, WonderMoney says **No accounts were shared** and adds nothing. Link the accounts with **Link more accounts**, then connect the bank again. The same happens when you share no accounts on your bank's own screen.
+
+On a self-hosted server that shares one Enable Banking application with your household, you don't do this yourself: whoever runs the server links accounts to that application, so ask them.
 
 ## If you already have a .pem key
 
@@ -122,6 +136,7 @@ To remove your key, select **Remove key** in **Settings → Bank Provider**. Sav
 - **Request activation** was clicked instead of **Activate by linking accounts**, starting the business verification path by mistake.
 - The downloaded `.pem` file was lost before it was copied into WonderMoney.
 - The application ID was pasted with a certificate other than the one registered with it, for example after **Create a new certificate**. Upload the waiting certificate to the application (step 2 downloads it again), rather than creating another one.
+- A second bank shows **No accounts were shared**: it isn't linked to your application yet. See [Add more banks later](#add-more-banks-later).
 
 For help with any of these, see [Bank connection problems](/en/docs/troubleshooting/bank-connection-problems).
 

@@ -16,6 +16,7 @@ import { createEnableBankingClient, type EnableBankingClient } from '@service/en
 import { enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
 import { enableBankingErrorOf, isEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
+import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
 import { createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { householdCan } from '@service/household/household-permissions';
 import { getRef } from '@utils/em-helpers';
@@ -98,6 +99,13 @@ export class EnableBankingProvider implements BankProvider {
     } catch (error) {
       await repository.changeToError(connection);
       throw mapEnableBankingError(error);
+    }
+
+    if (session.accounts.length === 0) {
+      await repository.changeToNoAccountsShared(connection, session.sessionId);
+      // Best-effort: a failure leaves the session to the revocation sweep.
+      await revokeDeletedEnableBankingSession(DI.em, connection);
+      return { accountsCreated: 0, bankConnectionKey: bankConnectionKeyOf(connection), noAccountsShared: true, returnTo: connection.returnTo ?? null };
     }
 
     await repository.changeToLinked(connection, session.sessionId, new Date(session.access.validUntil), connection.maxConsentValiditySeconds);

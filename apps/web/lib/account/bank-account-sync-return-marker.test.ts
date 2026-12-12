@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
 
 import {
+  bankConnectionReturnHref,
   consumeBankConnectionReturnTarget,
+  parseBankConnectionResult,
   parseBankConnectionReturnPage,
   saveBankAccountSyncReturnMarker,
 } from "./bank-account-sync-return-marker";
@@ -86,4 +88,11 @@ test("blocked session storage never throws", () => {
 
   assert.doesNotThrow(() => saveBankAccountSyncReturnMarker("accounts"));
   assert.equal(consumeBankConnectionReturnTarget(), null);
+});
+
+test("a bank that connected but shared no accounts comes back as its own outcome, and sends onboarding back to the account step", () => {
+  assert.equal(parseBankConnectionResult("no_accounts"), "no_accounts");
+  assert.equal(parseBankConnectionResult("partial"), null);
+  assert.equal(bankConnectionReturnHref({ kind: "onboarding" }, "no_accounts"), "/onboarding/account?bankConnection=no_accounts");
+  assert.equal(bankConnectionReturnHref({ kind: "accounts" }, "no_accounts"), "/accounts?bankConnection=no_accounts");
 });

@@ -44,9 +44,10 @@ vi.mock('@service/auth/better-auth', async () => {
  * `accountsLinked` false is a Restricted Production application not activated yet, which Enable
  * Banking answers with `NO_ACCOUNTS_ADDED`, and `applicationEndpoint` false an application
  * `GET /application` is not offered to. `refusal` is how Enable Banking refuses the bank list for
- * any other reason: its status, and its error code when it sends one.
+ * any other reason: its status, and its error code when it sends one. `sessionAccounts` is what a
+ * session shares: a restricted application strips every account not linked to it, so none by default.
  */
-interface RegisteredApplication { accountsLinked: boolean; applicationEndpoint: boolean; certificatePem: string; environment?: string; refusal?: { error?: string; status: number } }
+interface RegisteredApplication { accountsLinked: boolean; applicationEndpoint: boolean; certificatePem: string; environment?: string; refusal?: { error?: string; status: number }; sessionAccounts?: unknown[] }
 const enableBanking = vi.hoisted(() => ({
   applications: new Map<string, RegisteredApplication>(),
   calls: [] as { kid: string; path: string }[],
@@ -77,7 +78,8 @@ vi.mock('axios', async (importOriginal) => {
     if (application.refusal) return refuse(application.refusal.status, application.refusal.error);
     if (path === '/aspsps') return { data: { aspsps: [{ country: 'PT', logo: '', maximum_consent_validity: 7_776_000, name: 'Banco Exemplo' }] } };
     if (path === '/auth') return { data: { authorization_id: 'auth-1', psu_id_hash: 'hash', url: 'https://bank.example/consent' } };
-    if (path === '/sessions') return { data: { access: { valid_until: '2027-06-01T00:00:00.000Z' }, accounts: [], session_id: `session-${kid}` } };
+    if (path === '/sessions') return { data: { access: { valid_until: '2027-06-01T00:00:00.000Z' }, accounts: application.sessionAccounts ?? [], session_id: `session-${kid}${application.sessionAccounts ? `-${randomUUID()}` : ''}` } };
+    if (path.startsWith('/sessions/')) return { data: {} };
     return refuse(404, 'WRONG_REQUEST_PARAMETERS');
   };
   return {
@@ -85,6 +87,7 @@ vi.mock('axios', async (importOriginal) => {
     default: {
       ...actual.default,
       create: () => ({
+        delete: (path: string, config?: { headers?: Record<string, string> }) => handle(path, config?.headers),
         get: (path: string, config?: { headers?: Record<string, string> }) => handle(path, config?.headers),
         post: (path: string, _body: unknown, config?: { headers?: Record<string, string> }) => handle(path, config?.headers),
       }),
@@ -132,7 +135,7 @@ describe('a server-generated Enable Banking key', () => {
 
   const createCertificate = (household: Household) => user.as(household.appuser).post(CERTIFICATE_PATH);
   const activate = (household: Household, applicationId: string) => user.as(household.appuser).post(ACTIVATE_PATH).send({ applicationId });
-  const statusOf = async (household: Household) => (await user.as(household.appuser).get('/v1/user/enable-banking-credential')).body as null | { applicationId: null | string; pending: null | { certificatePem: null | string; expiresAt: string }; status: string };
+  const statusOf = async (household: Household) => (await user.as(household.appuser).get('/v1/user/enable-banking-credential')).body as null | { applicationId: null | string; banksLinked: number; pending: null | { certificatePem: null | string; expiresAt: string }; status: string };
   /** The person registers the certificate in Enable Banking's Control Panel and gets an ID back. */
   const register = (certificatePem: string, application: Partial<Omit<RegisteredApplication, 'certificatePem'>> = {}) => {
     const applicationId = randomUUID();
@@ -423,6 +426,41 @@ describe('a server-generated Enable Banking key', () => {
     await paste(household, register(second.certificatePem), second.privateKeyPem);
 
     expect(await completedWith(state)).toEqual([firstApplication]);
+  });
+
+  it('counts the banks a key has linked, so the apps can tell a first link from a later one', async () => {
+    const household = await seedHousehold(db.em());
+    const applicationId = register(await certificateFor(household), { sessionAccounts: [{ account_id: { iban: 'PT50000000000000000000001' }, currency: 'EUR', name: 'Conta', uid: 'acc-1' }] });
+    await activate(household, applicationId);
+    expect(await statusOf(household)).toMatchObject({ banksLinked: 0 });
+
+    for (let link = 0; link < 2; link += 1) {
+      await banking.as(household.appuser).post(`/v1/banking/bank/${BANK_ID}/start`);
+      const [{ state }] = await db.em().fork().find(EnableBankingConnection, { appuserKey: household.appuser }, { limit: 1, orderBy: { enableBankingConnectionKey: 'desc' } }) as [EnableBankingConnection];
+      await completedWith(state);
+    }
+
+    // The same bank twice is one bank.
+    expect(await statusOf(household)).toMatchObject({ banksLinked: 1 });
+  });
+
+  it('removes a link whose bank shared no accounts and ends its session, and does not count it', async () => {
+    const household = await seedHousehold(db.em());
+    const applicationId = register(await certificateFor(household), { sessionAccounts: [] });
+    await activate(household, applicationId);
+    await banking.as(household.appuser).post(`/v1/banking/bank/${BANK_ID}/start`);
+    const { state } = await db.em().fork().findOneOrFail(EnableBankingConnection, { appuserKey: household.appuser });
+
+    const result = await getBankProvider('enable_banking')?.completeConnection({ code: 'code-1', state });
+
+    expect(result).toMatchObject({ accountsCreated: 0, noAccountsShared: true });
+    expect(enableBanking.calls.some((call) => call.path.startsWith(`/sessions/session-${applicationId}-`))).toBe(true);
+    const connection = await db.em().fork().findOneOrFail(EnableBankingConnection, { state }, { filters: false });
+    expect(connection.deletedAt).toBeInstanceOf(Date);
+    expect(connection.sessionId ?? null).toBeNull();
+    const listed = (await banking.as(household.appuser).get('/v1/banking/connections')).body as { connections: unknown[] };
+    expect(listed.connections).toEqual([]);
+    expect(await statusOf(household)).toMatchObject({ banksLinked: 0 });
   });
 
   it('accepts a PKCS#1 private key as pasted', async () => {

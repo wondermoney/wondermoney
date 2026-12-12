@@ -219,7 +219,7 @@ A new Enable Banking application runs in Restricted Production mode, in which it
 - Every other household sees the usual "add your own key" step, with a line saying the server's shared connection covers one household only.
 - If a second household signs up before anyone has linked a bank, no household gets the server's application until you set `ENABLE_BANKING_PRODUCTION_CONTRACT=true`.
 
-The demo account never counts. Enable Banking also enforces the limit itself: in Restricted Production mode, it refuses accounts that don't belong to the application's owner, including those of the other people in their household. Check what your application may reach in the Enable Banking Control Panel.
+The demo account never counts. Enable Banking also enforces the limit itself: in Restricted Production mode, it refuses accounts that don't belong to the application's owner, including those of the other people in their household. Check what your application may reach in the Enable Banking Control Panel. In this mode it only reads accounts linked to it there: before a new bank is connected with it, link that bank's accounts to the application with **Link more accounts**, or WonderMoney reports **No accounts were shared**.
 
 ## Google sign-in
 

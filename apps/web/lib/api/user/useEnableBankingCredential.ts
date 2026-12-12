@@ -28,6 +28,12 @@ export type EnableBankingCredentialStatus =
 export interface EnableBankingCredential {
   /** Null only while the sole credential is a generated key waiting for its application ID. */
   applicationId: string | null;
+  /**
+   * Banks already linked in WonderMoney with this key (removed ones included). A restricted
+   * Enable Banking application shares only the accounts linked to it in Enable Banking's Control
+   * Panel, and activating it linked the first bank. Absent on an older API.
+   */
+  banksLinked?: number;
   status: EnableBankingCredentialStatus;
   lastValidatedAt: string | null; // date
   lastValidationError: string | null;

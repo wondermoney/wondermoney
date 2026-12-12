@@ -42,3 +42,21 @@ describe('Enable Banking credential status', () => {
     expect(parsed?.pending?.expiresAt).toBe('2026-12-03T10:00:00.000Z')
   })
 })
+
+describe('Enable Banking credential: banks linked with the key', () => {
+  const active = (extra: Record<string, unknown>) => enableBankingCredentialSchema.parse({ applicationId: 'app', status: 'active', ...extra })
+
+  it('reads how many banks are linked with the key', () => {
+    expect(active({ banksLinked: 0 })?.banksLinked).toBe(0)
+    expect(active({ banksLinked: 3 })?.banksLinked).toBe(3)
+  })
+
+  it('reads a missing or malformed count as unknown, without refusing the credential', () => {
+    expect(active({})?.banksLinked).toBeUndefined()
+    for (const banksLinked of [-1, 1.5, '2', null]) {
+      const parsed = active({ banksLinked })
+      expect(parsed?.status).toBe('active')
+      expect(parsed?.banksLinked).toBeUndefined()
+    }
+  })
+})

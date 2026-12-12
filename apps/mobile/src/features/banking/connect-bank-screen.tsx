@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { PageHeader } from '@/components/ui/page-header'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
+import type { BankLinkGuidance } from './bank-link-credential-policy'
 import { ENABLE_BANKING_SETUP_STEP, ENABLE_BANKING_SETUP_STEPS, enableBankingSetupStepNumber } from './enable-banking-setup-view-model'
 import type { BankInstitutionRow } from './institutions-view-model'
 import { filterBankInstitutions } from './institutions-view-model'
@@ -30,12 +32,21 @@ export type ConnectBankScreenProps = {
   startFailure: StartBankConnectionFailure | null
   /** The Enable Banking key was set up just now: the bank list is the setup's last step. */
   keyActivated?: boolean
+  /**
+   * What to say before the list when the person links with their own Enable Banking key
+   * (`resolveBankLinkGuidance`); null or absent says nothing.
+   */
+  guidance?: BankLinkGuidance | null
+  /** The last attempt to open Enable Banking found no browser to take it. */
+  openFailed?: boolean
+  /** Opens Enable Banking's applications page, for “Link more accounts”. */
+  onOpenEnableBanking?: () => void
   onBack: () => void
   onRetry: () => void | Promise<void>
   onSelectBank: (row: BankInstitutionRow) => void
 }
 
-export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActivated = false, onBack, onRetry, onSelectBank }: ConnectBankScreenProps) {
+export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActivated = false, guidance = null, openFailed = false, onOpenEnableBanking, onBack, onRetry, onSelectBank }: ConnectBankScreenProps) {
   const { t } = useTranslation()
   const palette = themeTokens.colors[useColorScheme() === 'dark' ? 'dark' : 'light']
   const [query, setQuery] = useState('')
@@ -77,6 +88,27 @@ export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActiv
               <Text accessibilityRole="alert" allowFontScaling style={[styles.noticeBody, { color: palette.foreground }]}>
                 {t(startBankConnectionFailureMessageKey(startFailure))}
               </Text>
+            </View>
+          ) : null}
+
+          {guidance && state.status === 'loaded' ? (
+            <View testID="bank-link-guidance" style={[styles.notice, { borderColor: palette.border }]}>
+              <Text accessibilityRole="header" allowFontScaling style={[styles.noticeTitle, { color: palette.foreground }]}>
+                {t(`banking.connect.guidance.${GUIDANCE_COPY[guidance]}.title`)}
+              </Text>
+              <Text allowFontScaling style={[styles.noticeBody, { color: palette.mutedForeground }]}>
+                {t(`banking.connect.guidance.${GUIDANCE_COPY[guidance]}.message`)}
+              </Text>
+              {onOpenEnableBanking ? (
+                <View style={styles.guidanceAction}>
+                  <Button icon="external-link" label={t('banking.connect.guidance.open')} onPress={onOpenEnableBanking} variant="outline" />
+                </View>
+              ) : null}
+              {openFailed ? (
+                <Text accessibilityRole="alert" allowFontScaling style={[styles.noticeBody, { color: palette.foreground }]}>
+                  {t('banking.keySetup.openFailed')}
+                </Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -168,6 +200,12 @@ export function ConnectBankScreen({ state, pendingBankId, startFailure, keyActiv
   )
 }
 
+/** The copy under `banking.connect.guidance` for each guidance. */
+const GUIDANCE_COPY = {
+  'first-bank': 'firstBank',
+  'more-banks': 'moreBanks',
+} as const satisfies Record<BankLinkGuidance, string>
+
 function BankRow({ row, palette, separated, starting, isPending, onPress }: {
   row: BankInstitutionRow
   palette: Palette
@@ -232,6 +270,7 @@ const styles = StyleSheet.create({
   },
   noticeTitle: { ...textStyles.action },
   noticeBody: { ...textStyles.body },
+  guidanceAction: { alignSelf: 'flex-start' },
   retry: {
     minHeight: themeTokens.touchTarget.minimum,
     alignSelf: 'flex-start',

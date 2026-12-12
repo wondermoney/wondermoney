@@ -5,7 +5,7 @@ description: Regista a tua própria aplicação gratuita na Enable Banking e dep
 
 As ligações bancárias no serviço alojado do WonderMoney utilizam a Enable Banking no modelo «traz a tua própria chave» (BYOK): registas a tua aplicação, e os servidores do WonderMoney usam as credenciais dela para ler as contas bancárias pessoais que autorizas. A opção restrita de utilização pessoal da Enable Banking é gratuita para as tuas próprias contas pessoais associadas, nos termos das respetivas [condições](https://enablebanking.com/terms/). Partilhar um agregado no WonderMoney não alarga essa permissão.
 
-A configuração abaixo é feita uma única vez, e o WonderMoney guia-te por ela num assistente curto. Depois de guardada, a chave fica guardada: qualquer banco que ligues mais tarde, a partir de qualquer lado da aplicação, usa a mesma chave.
+A configuração abaixo é feita uma única vez, e o WonderMoney guia-te por ela num assistente curto. Depois de guardada, a chave fica guardada: qualquer banco que ligues mais tarde, a partir de qualquer lado da aplicação, usa a mesma chave. Cada banco novo precisa antes de um passo extra na Enable Banking, que o liga à tua aplicação: vê [Adicionar mais bancos depois](#adicionar-mais-bancos-depois).
 
 Num servidor próprio, quem o gere pode ter configurado uma aplicação Enable Banking para o teu agregado. Se a lista de bancos abrir logo quando adicionas uma conta ligada, não precisas de uma chave tua e podes saltar a configuração abaixo; se mesmo assim adicionares uma, as novas ligações bancárias usam a tua. Vê [Configurar a tua instância](/pt/docs/self-hosting/configure#sincronização-bancária). Um servidor próprio também pode oferecer o SimpleFIN, para bancos nos Estados Unidos e no Canadá; não precisa de chave da Enable Banking. Vê [SimpleFIN](/pt/docs/self-hosting/simplefin).
 
@@ -94,7 +94,21 @@ Se tiveres a autenticação de dois fatores ativa, o assistente pede o código d
 
 ## Passo 5: Escolher o banco
 
-Quando a chave estiver ativa, seleciona **Escolher o banco** no assistente. A partir daí, ligar um banco funciona como qualquer ligação bancária no WonderMoney: escolhe o país, escolhe o banco, inicia sessão e aprova o acesso no teu banco, e aguarda a primeira sincronização. Consulta [Ligar conta bancária](/pt/docs/accounts-transactions/connect-bank-account) para essa parte do fluxo em detalhe.
+Quando a chave estiver ativa, seleciona **Escolher o banco** no assistente. Escolhe o banco que ligaste no passo 3: por agora, é o único que a tua aplicação consegue ler. A partir daí, ligar um banco funciona como qualquer ligação bancária no WonderMoney: escolhe o país, escolhe o banco, inicia sessão e aprova o acesso no teu banco, e aguarda a primeira sincronização. Consulta [Ligar conta bancária](/pt/docs/accounts-transactions/connect-bank-account) para essa parte do fluxo em detalhe.
+
+## Adicionar mais bancos depois
+
+A tua aplicação está no modo pessoal restrito da Enable Banking e, nesse modo, só consegue ler as contas ligadas a ela no Painel de Controlo da Enable Banking. A Enable Banking deixa todas as outras contas de fora do que envia ao WonderMoney. Ao ativares a aplicação no passo 3, ligaste o teu primeiro banco. Para adicionares outro banco, ou outra conta num banco que já ligaste:
+
+1. Inicia sessão em `enablebanking.com/sign-in/` e abre a tua aplicação em **Applications** (`enablebanking.com/cp/applications`).
+2. Seleciona **Link more accounts**, escolhe o banco e aprova o acesso às contas que queres no WonderMoney.
+3. No WonderMoney, liga esse banco como habitualmente: **Contas → Adicionar Conta → Ligada** na web, ou **Mais → Ligações bancárias → Ligar um banco** na aplicação móvel. A tua chave já está guardada, por isso a lista de bancos abre logo.
+
+O WonderMoney lembra-te disto quando ligas um banco com a tua própria chave. No primeiro banco, pede-te que escolhas o banco que ligaste ao ativar a aplicação. Em cada banco seguinte, mostra **Primeiro, liga o banco na Enable Banking**, com um botão **Abrir a Enable Banking**; se já ligaste esse banco lá, continua.
+
+Se o banco ficar ligado mas nenhuma das contas chegar ao WonderMoney, o WonderMoney diz **Nenhuma conta foi partilhada** e não adiciona nada. Liga as contas com **Link more accounts** e volta a ligar o banco. O mesmo acontece se não partilhares nenhuma conta no ecrã do próprio banco.
+
+Num servidor próprio que partilhe uma aplicação Enable Banking com o teu agregado, não és tu que fazes isto: quem gere o servidor liga as contas a essa aplicação, por isso fala com essa pessoa.
 
 ## Se já tens uma chave .pem
 
@@ -122,6 +136,7 @@ Para remover a tua chave, seleciona **Remover chave** em **Definições → Forn
 - Foi clicado **Request activation** em vez de **Activate by linking accounts**, iniciando por engano o caminho de verificação empresarial.
 - O ficheiro `.pem` descarregado perdeu-se antes de ser copiado para o WonderMoney.
 - O ID da aplicação foi colado com um certificado diferente do registado com ela, por exemplo depois de **Criar um novo certificado**. Regista na aplicação o certificado à espera (o passo 2 transfere-o novamente), em vez de criares outro.
+- Um segundo banco mostra **Nenhuma conta foi partilhada**: ainda não está ligado à tua aplicação. Vê [Adicionar mais bancos depois](#adicionar-mais-bancos-depois).
 
 Para ajuda com qualquer um destes casos, consulta [Problemas de ligação bancária](/pt/docs/troubleshooting/bank-connection-problems).
 

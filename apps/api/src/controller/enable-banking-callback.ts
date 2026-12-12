@@ -82,6 +82,13 @@ export async function enableBankingCallback(req: Request, res: Response) {
     return;
   }
 
+  if (completed.noAccountsShared) {
+    logger.warn({ bankConnectionKey: completed.bankConnectionKey }, 'Enable Banking consent shared no accounts — connection removed');
+    await recordFailure('no_accounts_shared');
+    res.redirect(ENABLE_BANKING_CALLBACK_REDIRECT_URL({ returnTo, status: 'no_accounts' }));
+    return;
+  }
+
   if (known) {
     if (completed.postLinkError) {
       await recordFailure('account_setup_failed');
