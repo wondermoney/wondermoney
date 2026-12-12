@@ -17,6 +17,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import accountRoutes from '@route/account';
 import loanRoutes from '@route/loan';
+import netWorthRoutes from '@route/net-worth';
 import { createExpenseGroup, deleteGroupSettlement, recordGroupSettlement } from '@service/expense-group/expense-group.service';
 import { LoanAdjustmentType, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { linkReimbursement, unlinkReimbursement } from '@service/transaction/transaction-reimbursement.service';
@@ -68,6 +69,7 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
   useRequestContextEm(db);
   const http = tenantHttp('/v1/loan', loanRoutes);
   const accounts = tenantHttp('/v1/account', accountRoutes);
+  const netWorth = tenantHttp('/v1/net-worth', netWorthRoutes);
 
   async function seedLoan() {
     const em = db.em();
@@ -410,6 +412,48 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     await update(-49.99).expect(200);
     await as.delete(`${base}/repayments/${loanRepaymentLinkKey}`).expect(204);
     await update(-25).expect(200);
+  });
+
+  it('moves a repayment and its impact on net worth when the bank changes its booking date', async () => {
+    const { em, household, loan } = await seedLoan();
+    loan.termMonths = 12;
+    await em.flush();
+    const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-31'), status: 'PENDING' });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const allocation = { feeAmount: 0, interestAmount: 5, principalAmount: 45, totalPaymentAmount: 50 };
+    const linked = await as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`).send(allocation).expect(201);
+    const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
+    const history = () => netWorth.as(household.appuser).get('/v1/net-worth/history?months=2&toDate=2026-04-30').expect(200);
+    expect((await history()).body.points).toEqual(expect.arrayContaining([
+      expect.objectContaining({ date: '2026-03-31', loansTotal: 955 }),
+    ]));
+
+    // The booked transaction and the older repayment can already have different stored dates.
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, {
+      transactionDate: new Date('2026-04-01'),
+      transactionStatusKey: household.statuses.BOOKED,
+    });
+
+    const [repayments, schedule, moved] = await Promise.all([
+      as.get(`${base}/repayments`).expect(200),
+      as.get(`${base}/schedule`).expect(200),
+      history(),
+    ]);
+    expect(repayments.body.repayments).toEqual([expect.objectContaining({
+      ...allocation,
+      paymentDate: '2026-04-01T00:00:00.000Z',
+    })]);
+    expect(schedule.body.schedule.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ date: '2026-03-01T00:00:00.000Z', paid: false }),
+      expect.objectContaining({ date: '2026-04-01T00:00:00.000Z', paid: true }),
+    ]));
+    expect(moved.body.points).toEqual(expect.arrayContaining([
+      expect.objectContaining({ date: '2026-03-31', loansTotal: 1000 }),
+      expect.objectContaining({ date: '2026-04-30', loansTotal: 955 }),
+    ]));
+    const edited = await as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send(allocation).expect(200);
+    expect(releasedMobileRepaymentWriteSchema.parse(edited.body).repayment.paymentDate).toBe('2026-04-01T00:00:00.000Z');
   });
 
   it('keeps the amount and allocation consistent when both are edited together', async () => {

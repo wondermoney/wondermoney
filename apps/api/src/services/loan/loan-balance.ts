@@ -1,8 +1,9 @@
-import { type EntityManager, type FilterQuery, raw } from '@mikro-orm/core';
+import { type EntityManager, type FilterQuery, LoadStrategy, raw } from '@mikro-orm/core';
 
 import type { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import type { Transaction } from '@entity/Transaction';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 
 import { calculateOutstandingPrincipalWithAdjustments } from './loan-calculation.service';
@@ -16,7 +17,8 @@ interface LoanHistory {
   repayments: { amount: number; effectiveDate: Date; linkKey: number }[];
 }
 
-export function liveLoanRepaymentWhere() {
+/** A bank can update the transaction date after linking. The stored date covers undated transactions. */
+export function liveLoanRepaymentWhere(throughDate?: Date) {
   // A retracted transaction leaves its link available for reconciliation. The link contributes
   // to the loan again if the provider books the transaction.
   return {
@@ -27,8 +29,14 @@ export function liveLoanRepaymentWhere() {
         and repayment_tx."tenant_key" = "${alias}"."tenant_key"
         and repayment_tx."deleted_at" is null
         and ${notExpiredTransactionSql('repayment_tx')}
-    )`)]: true,
+        ${throughDate ? `and coalesce((repayment_tx."transaction_date" at time zone 'UTC')::date, "${alias}"."payment_date") <= ?::date` : ''}
+    )`, throughDate ? [throughDate.toISOString().slice(0, 10)] : [])]: true,
   } satisfies FilterQuery<LoanRepaymentLink>;
+}
+
+export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'>, transaction: Pick<Transaction, 'transactionDate'>): Date {
+  const date = transaction.transactionDate;
+  return date ? new Date(date.toISOString().slice(0, 10)) : repayment.paymentDate;
 }
 
 /** Load the histories of visible loans in two queries for balances through `throughDate` inclusive. */
@@ -38,14 +46,21 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
   if (loans.length > 0) {
     const loanKey = { $in: [...loans] };
     const [repayments, adjustments] = await Promise.all([
-      em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey, paymentDate: { $lte: throughDate } }),
+      em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(throughDate), loanKey }, {
+        fields: ['loanKey', 'loanRepaymentLinkKey', 'paymentDate', 'principalAmount', 'transactionKey.transactionDate'],
+        // The authorized loan and live repayment predicate scope the ledger. Account visibility
+        // and hiding a bank row have never removed an existing repayment from its balance.
+        filters: false,
+        populate: ['transactionKey'],
+        strategy: LoadStrategy.JOINED,
+      }),
       em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey }),
     ]);
     for (const adjustment of adjustments) histories.get(adjustment.loanKey.loanKey)?.adjustments.push(adjustment);
     for (const repayment of repayments) {
       histories.get(repayment.loanKey.loanKey)?.repayments.push({
         amount: repayment.principalAmount,
-        effectiveDate: repayment.paymentDate,
+        effectiveDate: repaymentDateOf(repayment, repayment.transactionKey),
         linkKey: repayment.loanRepaymentLinkKey,
       });
     }
