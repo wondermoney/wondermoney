@@ -1,7 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "installCommand": "pnpm install --frozen-lockfile --filter @wondermoney/landing... --include-workspace-root --node-linker=isolated",
+  "git": {
+    "deploymentEnabled": {
+      "develop": false
+    }
+  },
   "buildCommand": "pnpm build",
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh --always-build-production . ../../pnpm-lock.yaml",
   "redirects": [
