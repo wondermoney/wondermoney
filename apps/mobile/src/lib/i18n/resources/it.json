@@ -1027,6 +1027,9 @@
       "currencyHint": "Per ora si possono collegare solo spese in {{currency}}.",
       "reimbursedBy": "Rimborsata da",
       "reimburses": "Rimborsa",
+      "links": "Collegamenti del rimborso",
+      "expiredLink": "Collegamento scaduto",
+      "expiredHint": "I totali escludono i collegamenti scaduti. Scollegali per liberare gli importi.",
       "searchLabel": "Cerca spese",
       "searchPlaceholder": "Commerciante o descrizione",
       "suggested": "Spese suggerite",
@@ -1052,10 +1055,12 @@
       "unlinkNamed": "Scollega {{name}}",
       "unlinkTitle": "Scollegare questo rimborso?",
       "unlinkDescription": "{{amount}} collegati a {{name}} tornano a contare come spese ed entrate.",
+      "unlinkExpiredDescription": "Questo rimuove il collegamento scaduto con {{name}} e libera {{amount}}.",
       "open": "Apri {{name}}",
       "badges": {
         "reimbursed": "Rimborsata",
         "partly-reimbursed": "Rimborsata in parte",
+        "expired": "Rimborso scaduto",
         "reimbursement": "Rimborso"
       },
       "errors": {

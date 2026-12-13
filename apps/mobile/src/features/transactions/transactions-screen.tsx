@@ -676,7 +676,7 @@ function TransactionsContent({
     const name = linkedTitle(linkedSide(link, transaction.id)) ?? t('transactions.unnamed')
     Alert.alert(
       t('transactions.reimbursement.unlinkTitle'),
-      t('transactions.reimbursement.unlinkDescription', { amount: formatMoneyForDisplay(link.amount, { locale, currency: link.currencyCode }, amountsHidden), name }),
+      t(link.expired ? 'transactions.reimbursement.unlinkExpiredDescription' : 'transactions.reimbursement.unlinkDescription', { amount: formatMoneyForDisplay(link.amount, { locale, currency: link.currencyCode }, amountsHidden), name }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -1378,6 +1378,7 @@ const TransactionRow = memo(function TransactionRow({
   const categoryLabel = item.category ? translateCategoryName(item.category, t) : null
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
+  const hasExpiredLink = item.reimbursements.some((link) => link.expired)
   const role = reimbursementRoleOf(item)
   const memberMark = attributionMark(item.attribution, members)
   const memberName = memberMark ? attributionName(memberMark, t) : null
@@ -1481,27 +1482,33 @@ const TransactionRow = memo(function TransactionRow({
           ) : null}
           {item.reimbursements.length > 0 ? (
             <View style={styles.detail} testID="transaction-reimbursements">
-              <Text tone="muted" variant="label">{role === 'expense' ? t('transactions.reimbursement.reimbursedBy') : t('transactions.reimbursement.reimburses')}</Text>
+              <Text tone="muted" variant="label">{hasExpiredLink ? t('transactions.reimbursement.links') : role === 'expense' ? t('transactions.reimbursement.reimbursedBy') : t('transactions.reimbursement.reimburses')}</Text>
               <View style={styles.splitLines}>
                 {item.reimbursements.map((link) => {
                   const other = linkedSide(link, item.id)
                   const name = linkedTitle(other) ?? t('transactions.unnamed')
                   const when = other.transactionDate ? formatShortDate(other.transactionDate, locale) : null
+                  const meta = [when, other.accountName, link.expired ? t('transactions.reimbursement.expiredLink') : null].filter(Boolean).join(' · ')
+                  const description = (
+                    <View style={styles.flex}>
+                      <Text style={link.expired ? undefined : styles.underlined} variant="meta">{name}</Text>
+                      {meta ? <Text tone="muted" variant="label">{meta}</Text> : null}
+                    </View>
+                  )
                   return (
                     <View key={link.transactionReimbursementKey} style={styles.splitLine}>
-                      <Pressable
-                        accessibilityLabel={t('transactions.reimbursement.open', { name })}
-                        accessibilityRole="link"
-                        hitSlop={8}
-                        onPress={() => onOpenLinked(other)}
-                        style={({ pressed }) => [styles.linkTarget, pressed && styles.dimmed]}
-                      >
-                        <View style={styles.flex}>
-                          <Text style={styles.underlined} variant="meta">{name}</Text>
-                          {when || other.accountName ? <Text tone="muted" variant="label">{[when, other.accountName].filter(Boolean).join(' · ')}</Text> : null}
-                        </View>
-                        <Icon color={palette.mutedForeground} name="chevron-right" size={14} />
-                      </Pressable>
+                      {link.expired ? description : (
+                        <Pressable
+                          accessibilityLabel={t('transactions.reimbursement.open', { name })}
+                          accessibilityRole="link"
+                          hitSlop={8}
+                          onPress={() => onOpenLinked(other)}
+                          style={({ pressed }) => [styles.linkTarget, pressed && styles.dimmed]}
+                        >
+                          {description}
+                          <Icon color={palette.mutedForeground} name="chevron-right" size={14} />
+                        </Pressable>
+                      )}
                       <Amount currency={link.currencyCode} locale={locale} size="amountSmall" value={link.amount} />
                       {editable && onUnlinkReimbursement ? (
                         <UiButton
@@ -1517,6 +1524,9 @@ const TransactionRow = memo(function TransactionRow({
                   )
                 })}
               </View>
+              {hasExpiredLink && editable && onUnlinkReimbursement ? (
+                <Text tone="muted" variant="label">{t('transactions.reimbursement.expiredHint')}</Text>
+              ) : null}
               {unlinkError ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{unlinkError}</Text> : null}
             </View>
           ) : null}

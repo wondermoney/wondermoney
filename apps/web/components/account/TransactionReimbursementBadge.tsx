@@ -68,9 +68,8 @@ interface BadgeProps {
 }
 
 /**
- * The row's "Reimbursed" / "Partly reimbursed" / "Reimbursement" badge. It is a button: with one
- * link it opens the other transaction, with several it shows the list. Clicking it does not
- * also open the row.
+ * The row's reimbursement badge. One active link opens the other transaction.
+ * An expired link or several links open the list on the current transaction.
  */
 export function TransactionReimbursementBadge({
   transaction,
@@ -84,9 +83,10 @@ export function TransactionReimbursementBadge({
   if (!kind) return null;
 
   const label = t(`badge.${kind}`);
+  const onlyLink = links.length === 1 ? links[0] : undefined;
   const single =
-    links.length === 1
-      ? otherSideOf(links[0]!, transaction.transactionKey)
+    onlyLink && !onlyLink.expired
+      ? otherSideOf(onlyLink, transaction.transactionKey)
       : null;
   return (
     <button
@@ -97,7 +97,9 @@ export function TransactionReimbursementBadge({
               label,
               name: linkedTransactionTitle(single) ?? "—",
             })
-          : t("badge-list-label", { label, count: links.length })
+          : onlyLink
+            ? label
+            : t("badge-list-label", { label, count: links.length })
       }
       className={cn(
         badgeVariants({ variant: "secondary" }),
@@ -141,7 +143,10 @@ export function TransactionReimbursementLinksList({
           const other = otherSideOf(link, transaction.transactionKey);
           const content = (
             <>
-              <LinkedTransactionSummary transaction={other} />
+              <LinkedTransactionSummary
+                transaction={other}
+                extra={link.expired ? t("expired-link") : null}
+              />
               <Amount
                 value={link.amount}
                 currency={link.currencyCode}
@@ -151,7 +156,7 @@ export function TransactionReimbursementLinksList({
           );
           return (
             <li key={link.transactionReimbursementKey}>
-              {canOpen(other.transactionKey) ? (
+              {!link.expired && canOpen(other.transactionKey) ? (
                 <button
                   type="button"
                   aria-label={t("open-label", {

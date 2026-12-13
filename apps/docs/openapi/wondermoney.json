@@ -6355,6 +6355,10 @@
           "expense": {
             "$ref": "#/components/schemas/LinkedTransaction"
           },
+          "expired": {
+            "type": "boolean",
+            "description": "Either transaction expired. The saved link can still be removed and its amount is excluded from totals."
+          },
           "reimbursement": {
             "$ref": "#/components/schemas/LinkedTransaction"
           },
@@ -6367,6 +6371,7 @@
           "createdAt",
           "currencyCode",
           "expense",
+          "expired",
           "reimbursement",
           "transactionReimbursementKey"
         ],

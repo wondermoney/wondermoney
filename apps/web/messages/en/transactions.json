@@ -115,6 +115,8 @@
     "fully-linked-expense": "All of this has been reimbursed.",
     "reimburses": "Reimburses",
     "reimbursed-by": "Reimbursed by",
+    "expired-link": "Expired link",
+    "expired-hint": "Totals exclude expired links. Unlink expired entries to free their amounts.",
     "net-spend": "Net spending",
     "still-income": "Still counted as income",
     "unlink": "Unlink",
@@ -142,6 +144,7 @@
     "badge": {
       "reimbursed": "Reimbursed",
       "partly-reimbursed": "Partly reimbursed",
+      "expired": "Expired reimbursement",
       "reimbursement": "Reimbursement"
     },
     "badge-open-label": "{label}: open {name}",

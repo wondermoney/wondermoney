@@ -115,6 +115,8 @@
     "fully-linked-expense": "Todo este importe ha sido reembolsado.",
     "reimburses": "Reembolsa",
     "reimbursed-by": "Reembolsado por",
+    "expired-link": "Vínculo caducado",
+    "expired-hint": "Los totales excluyen los vínculos caducados. Desvincúlalos para liberar los importes.",
     "net-spend": "Gasto neto",
     "still-income": "Aún contado como ingreso",
     "unlink": "Desvincular",
@@ -142,6 +144,7 @@
     "badge": {
       "reimbursed": "Reembolsado",
       "partly-reimbursed": "Reembolsado en parte",
+      "expired": "Reembolso caducado",
       "reimbursement": "Reembolso"
     },
     "badge-open-label": "{label}: abrir {name}",

@@ -138,6 +138,31 @@ test("money in with a link is a reimbursement and opens the expense", async () =
   assert.deepEqual(onOpenLinked.mock.calls, [[1]]);
 });
 
+test("an expired reimbursement opens the expense's links", async () => {
+  const user = userEvent.setup();
+  const { onOpenLinked, onShowLinks } = renderBadge(
+    row({ reimbursements: [{ ...link(9, 50, refund), expired: true }] }),
+  );
+
+  await user.click(
+    screen.getByRole("button", { name: /Expired reimbursement/ }),
+  );
+  assert.equal(onShowLinks.mock.calls.length, 1);
+  assert.equal(onOpenLinked.mock.calls.length, 0);
+});
+
+test("only active links count toward the reimbursed badge", () => {
+  renderBadge(
+    row({
+      reimbursements: [
+        link(9, 20, refund),
+        { ...link(10, 30, friend), expired: true },
+      ],
+    }),
+  );
+  assert.ok(screen.getByRole("button", { name: /Partly reimbursed/ }));
+});
+
 test("a row without links has no badge", () => {
   renderBadge(row({}));
   assert.equal(screen.queryByRole("button"), null);

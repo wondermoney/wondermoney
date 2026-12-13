@@ -71,11 +71,12 @@ export function linkedTransactionTitle(
 }
 
 export type ReimbursementBadgeKind =
-  "reimbursed" | "partly-reimbursed" | "reimbursement";
+  "expired" | "reimbursed" | "partly-reimbursed" | "reimbursement";
 
 /**
  * What the row's badge says. An expense whose links cover its whole amount is reimbursed, one
- * with less is partly reimbursed; money in with links is a reimbursement. Null without links.
+ * with less is partly reimbursed; money in with active links is a reimbursement.
+ * Expired links are shown separately so the viewer can find and remove them.
  */
 export function reimbursementBadgeKind(
   transaction: Pick<
@@ -88,9 +89,11 @@ export function reimbursementBadgeKind(
 ): ReimbursementBadgeKind | null {
   const links = transaction.reimbursements ?? [];
   if (links.length === 0) return null;
+  const active = links.filter((link) => !link.expired);
+  if (active.length === 0) return "expired";
   const amount = effectiveAmount(transaction);
   if (amount > 0) return "reimbursement";
-  const linked = links
+  const linked = active
     .filter(
       (link) => link.expense.transactionKey === transaction.transactionKey,
     )

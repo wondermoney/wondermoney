@@ -230,6 +230,22 @@ describe('TransactionsScreen', () => {
       expect(onOpenTransaction).toHaveBeenCalledWith(expect.objectContaining({ transactionKey: 90, accountKey: 7 }))
     })
 
+    it('shows an expired refund on the expense and lets the user free the link amount', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
+      const onUnlinkReimbursement = jest.fn().mockResolvedValue('success')
+      const { view } = await renderLoaded([{ ...expenseRow, reimbursements: [{ ...link(50), expired: true }] }], {}, { onUnlinkReimbursement })
+      expect(view.getByText('Expired reimbursement')).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: row('Corner shop') }))
+      expect(view.getByText(/Unlink expired entries to free their amounts/)).toBeOnTheScreen()
+      expect(view.queryByRole('link', { name: 'Open Refund desk' })).not.toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Unlink Refund desk' }))
+      expect(alert).toHaveBeenCalledWith('Unlink this reimbursement?', 'This removes the expired link with Refund desk and frees €50.00.', expect.any(Array))
+      const buttons = alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[]
+      await act(async () => { buttons.find((button) => button.text === 'Unlink')?.onPress?.() })
+      expect(onUnlinkReimbursement).toHaveBeenCalledWith(41, 5)
+      alert.mockRestore()
+    })
+
     it('unlinks from the detail only after confirmation, and words a failure', async () => {
       const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined)
       const onUnlinkReimbursement = jest.fn().mockResolvedValue('not-found')

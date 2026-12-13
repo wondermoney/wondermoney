@@ -308,6 +308,7 @@ export const reimbursementLinkSchema = open('ReimbursementLink', {
   createdAt: dateTime,
   currencyCode: nullableString,
   expense: linkedTransactionSchema,
+  expired: z.boolean().openapi({ description: 'Either transaction expired. The saved link can still be removed and its amount is excluded from totals.' }),
   reimbursement: linkedTransactionSchema,
   transactionReimbursementKey: id,
 });

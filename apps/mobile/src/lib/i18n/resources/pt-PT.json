@@ -1027,6 +1027,9 @@
       "currencyHint": "Por agora só é possível associar despesas em {{currency}}.",
       "reimbursedBy": "Reembolsada por",
       "reimburses": "Reembolsa",
+      "links": "Associações de reembolso",
+      "expiredLink": "Associação expirada",
+      "expiredHint": "Os totais excluem as associações expiradas. Desassocia-as para libertar os montantes.",
       "searchLabel": "Pesquisar despesas",
       "searchPlaceholder": "Comerciante ou descrição",
       "suggested": "Despesas sugeridas",
@@ -1052,10 +1055,12 @@
       "unlinkNamed": "Desassociar {{name}}",
       "unlinkTitle": "Desassociar este reembolso?",
       "unlinkDescription": "Os {{amount}} associados a {{name}} voltam a contar como despesa e rendimento.",
+      "unlinkExpiredDescription": "Isto remove a associação expirada a {{name}} e liberta {{amount}}.",
       "open": "Abrir {{name}}",
       "badges": {
         "reimbursed": "Reembolsada",
         "partly-reimbursed": "Reembolsada em parte",
+        "expired": "Reembolso expirado",
         "reimbursement": "Reembolso"
       },
       "errors": {

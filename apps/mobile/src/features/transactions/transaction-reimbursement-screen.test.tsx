@@ -208,6 +208,16 @@ describe('Mark as reimbursement', () => {
     client.clear()
   })
 
+  it('explains why an expired expense link needs to be removed before linking another', async () => {
+    serve({ links: { role: 'reimbursement', currencyCode: 'EUR', linkedAmount: 20, remainingAmount: 0, links: [{ ...existingLink, amount: 20, expired: true }] } })
+    const { view, client } = await renderScreen()
+    expect(await view.findByText(/Unlink expired entries to free their amounts/)).toBeOnTheScreen()
+    expect(view.getByRole('header', { name: 'Reimbursement links' })).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Unlink Pharmacy' })).toBeEnabled()
+    expect(view.queryByLabelText('Search expenses')).not.toBeOnTheScreen()
+    client.clear()
+  })
+
   it('speaks the screen in the app’s language', async () => {
     serve()
     const { view, client } = await renderScreen(jest.fn(), 'pt-PT')

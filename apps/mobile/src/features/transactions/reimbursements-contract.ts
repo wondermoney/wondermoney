@@ -34,6 +34,7 @@ export const reimbursementLinkSchema = z.object({
   currencyCode,
   createdAt: z.string(),
   expense: linkedTransactionSchema,
+  expired: z.boolean().optional(),
   reimbursement: linkedTransactionSchema,
 })
 export type ReimbursementLinkDto = z.infer<typeof reimbursementLinkSchema>

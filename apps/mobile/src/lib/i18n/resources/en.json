@@ -1027,6 +1027,9 @@
       "currencyHint": "Only expenses in {{currency}} can be linked for now.",
       "reimbursedBy": "Reimbursed by",
       "reimburses": "Reimburses",
+      "links": "Reimbursement links",
+      "expiredLink": "Expired link",
+      "expiredHint": "Totals exclude expired links. Unlink expired entries to free their amounts.",
       "searchLabel": "Search expenses",
       "searchPlaceholder": "Merchant or description",
       "suggested": "Suggested expenses",
@@ -1052,10 +1055,12 @@
       "unlinkNamed": "Unlink {{name}}",
       "unlinkTitle": "Unlink this reimbursement?",
       "unlinkDescription": "{{amount}} linked with {{name}} counts as spending and income again.",
+      "unlinkExpiredDescription": "This removes the expired link with {{name}} and frees {{amount}}.",
       "open": "Open {{name}}",
       "badges": {
         "reimbursed": "Reimbursed",
         "partly-reimbursed": "Partly reimbursed",
+        "expired": "Expired reimbursement",
         "reimbursement": "Reimbursement"
       },
       "errors": {

@@ -115,6 +115,8 @@
     "fully-linked-expense": "L'intero importo è stato rimborsato.",
     "reimburses": "Rimborsa",
     "reimbursed-by": "Rimborsata da",
+    "expired-link": "Collegamento scaduto",
+    "expired-hint": "I totali escludono i collegamenti scaduti. Scollegali per liberare gli importi.",
     "net-spend": "Spesa netta",
     "still-income": "Conta ancora come entrata",
     "unlink": "Scollega",
@@ -142,6 +144,7 @@
     "badge": {
       "reimbursed": "Rimborsata",
       "partly-reimbursed": "Rimborsata in parte",
+      "expired": "Rimborso scaduto",
       "reimbursement": "Rimborso"
     },
     "badge-open-label": "{label}: apri {name}",
