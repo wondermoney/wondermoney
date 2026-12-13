@@ -1027,6 +1027,9 @@
       "currencyHint": "Por ahora solo se pueden vincular gastos en {{currency}}.",
       "reimbursedBy": "Reembolsado por",
       "reimburses": "Reembolsa",
+      "links": "Vínculos de reembolso",
+      "expiredLink": "Vínculo caducado",
+      "expiredHint": "Los totales excluyen los vínculos caducados. Desvincúlalos para liberar los importes.",
       "searchLabel": "Buscar gastos",
       "searchPlaceholder": "Comercio o descripción",
       "suggested": "Gastos sugeridos",
@@ -1052,10 +1055,12 @@
       "unlinkNamed": "Desvincular {{name}}",
       "unlinkTitle": "¿Desvincular este reembolso?",
       "unlinkDescription": "Los {{amount}} vinculados con {{name}} vuelven a contar como gasto e ingreso.",
+      "unlinkExpiredDescription": "Esto elimina el vínculo caducado con {{name}} y libera {{amount}}.",
       "open": "Abrir {{name}}",
       "badges": {
         "reimbursed": "Reembolsado",
         "partly-reimbursed": "Reembolsado en parte",
+        "expired": "Reembolso caducado",
         "reimbursement": "Reembolso"
       },
       "errors": {

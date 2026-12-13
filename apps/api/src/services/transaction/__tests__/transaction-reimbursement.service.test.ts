@@ -74,6 +74,34 @@ describe('reimbursement links', () => {
   }
 
   describe('the effect on totals', () => {
+    it('identifies expired links in the list and details so the expense can link a replacement', async () => {
+      const { groceries, household } = await setup();
+      const actor = actorOf(household);
+      const expense = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
+      const pending = await addTransaction(db.em(), household, { amount: 30, date: JULY_15, status: 'PENDING' });
+      const booked = await addTransaction(db.em(), household, { amount: 20, date: JULY_15, status: 'BOOKED' });
+      const replacement = await addTransaction(db.em(), household, { amount: 30, date: JULY_15, status: 'BOOKED' });
+      const old = await linkReimbursement(db.em(), actor, pending.transactionKey, { amount: 30, expenseTransactionKey: expense.transactionKey });
+      await linkReimbursement(db.em(), actor, booked.transactionKey, { amount: 20, expenseTransactionKey: expense.transactionKey });
+      await db.em().nativeUpdate(Transaction, { transactionKey: pending.transactionKey }, { transactionStatusKey: household.statuses.EXPIRED });
+
+      const links = [
+        expect.objectContaining({ amount: 30, expired: true, transactionReimbursementKey: old.transactionReimbursementKey }),
+        expect.objectContaining({ amount: 20, expired: false }),
+      ];
+      const detail = await getTransactionReimbursements(db.em(), actor, expense.transactionKey);
+      expect(detail).toMatchObject({ linkedAmount: 50, links, remainingAmount: 0 });
+      const page = await listTransactions({ filters: {}, limit: 50, scope: 'all-accounts', tenantKey: actor.tenantKey, viewerAppuserKey: actor.appuserKey });
+      expect(page.transactions.find((row) => row.transactionKey === expense.transactionKey)).toMatchObject({ reimbursements: links });
+      expect(await totals(household, [groceries])).toMatchObject({ budget: { Groceries: 30 }, expenses: 30 });
+
+      const replace = () => linkReimbursement(db.em(), actor, replacement.transactionKey, { amount: 30, expenseTransactionKey: expense.transactionKey });
+      expect(await code(replace())).toBe('400 reimbursement_amount_exceeded');
+      await unlinkReimbursement(db.em(), actor, expense.transactionKey, old.transactionReimbursementKey);
+      expect(await getTransactionReimbursements(db.em(), actor, expense.transactionKey)).toMatchObject({ remainingAmount: 30 });
+      expect(await replace()).toMatchObject({ amount: 30, expired: false });
+    });
+
     it('a 20 refund linked to a 50 expense makes category spending 30 and removes 20 from income', async () => {
       const { groceries, household } = await setup();
       const expense = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });

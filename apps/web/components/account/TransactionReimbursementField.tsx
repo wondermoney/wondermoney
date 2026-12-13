@@ -348,6 +348,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
   const [picking, setPicking] = useState(false);
 
   const links = query.data?.links ?? [];
+  const hasExpiredLink = links.some((link) => link.expired);
   const currency =
     query.data?.currencyCode ?? transaction.settlementCurrencyKey.code;
   const remaining =
@@ -389,7 +390,11 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
       {links.length > 0 ? (
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs">
-            {role === "expense" ? t("reimbursed-by") : t("reimburses")}
+            {hasExpiredLink
+              ? t("links")
+              : role === "expense"
+                ? t("reimbursed-by")
+                : t("reimburses")}
           </p>
           <ul className="divide-border divide-y">
             {links.map((link) => {
@@ -399,7 +404,10 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
                   key={link.transactionReimbursementKey}
                   className="flex items-center justify-between gap-3 py-2"
                 >
-                  <LinkedTransactionSummary transaction={other} />
+                  <LinkedTransactionSummary
+                    transaction={other}
+                    extra={link.expired ? t("expired-link") : null}
+                  />
                   <div className="flex shrink-0 items-center gap-1">
                     <Amount
                       value={link.amount}
@@ -425,7 +433,11 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
           </ul>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="text-muted-foreground">
-              {role === "expense" ? t("net-spend") : t("still-income")}
+              {hasExpiredLink
+                ? t("left-to-link")
+                : role === "expense"
+                  ? t("net-spend")
+                  : t("still-income")}
             </span>
             <Amount
               value={remaining}
@@ -433,6 +445,9 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
               className="font-mono"
             />
           </div>
+          {hasExpiredLink ? (
+            <p className="text-muted-foreground text-xs">{t("expired-hint")}</p>
+          ) : null}
         </div>
       ) : null}
 
@@ -460,11 +475,11 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
             {role === "reimbursement" ? t("mark") : t("find")}
           </Button>
         </div>
-      ) : (
+      ) : !hasExpiredLink ? (
         <p className="text-muted-foreground text-xs">
           {t(`fully-linked-${role}`)}
         </p>
-      )}
+      ) : null}
     </section>
   );
 }

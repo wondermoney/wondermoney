@@ -38,6 +38,8 @@ export interface ReimbursementLink {
   /** ISO. */
   createdAt: string;
   expense: LinkedTransaction;
+  /** Either transaction expired. Optional for older servers. */
+  expired?: boolean;
   reimbursement: LinkedTransaction;
 }
 

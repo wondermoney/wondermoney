@@ -66,6 +66,8 @@ export interface ReimbursementLinkDto {
   createdAt: Date;
   currencyCode: null | string;
   expense: LinkedTransactionDto;
+  /** Either transaction expired. The saved link is available to unlink but stops offsetting totals. */
+  expired: boolean;
   reimbursement: LinkedTransactionDto;
   transactionReimbursementKey: number;
 }
@@ -97,9 +99,11 @@ const LINK_POPULATE = [
   'expenseTransactionKey.accountKey',
   'expenseTransactionKey.settlementCurrencyKey',
   'expenseTransactionKey.transactionMerchantKey',
+  'expenseTransactionKey.transactionStatusKey',
   'reimbursementTransactionKey.accountKey',
   'reimbursementTransactionKey.settlementCurrencyKey',
   'reimbursementTransactionKey.transactionMerchantKey',
+  'reimbursementTransactionKey.transactionStatusKey',
 ] as const;
 
 /** The effective settlement amount: the user's edit when there is one. */
@@ -205,6 +209,8 @@ function toLinkDto(link: TransactionReimbursement): ReimbursementLinkDto {
     createdAt: link.createdAt,
     currencyCode: link.expenseTransactionKey.settlementCurrencyKey?.code ?? null,
     expense: toLinkedTransactionDto(link.expenseTransactionKey),
+    expired: isExpiredStatusName(link.expenseTransactionKey.transactionStatusKey?.name)
+      || isExpiredStatusName(link.reimbursementTransactionKey.transactionStatusKey?.name),
     reimbursement: toLinkedTransactionDto(link.reimbursementTransactionKey),
     transactionReimbursementKey: link.transactionReimbursementKey,
   };

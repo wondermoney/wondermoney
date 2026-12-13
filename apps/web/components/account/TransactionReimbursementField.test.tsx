@@ -352,6 +352,37 @@ test("an expense shows what reimbursed it and its net spending", async () => {
   );
 });
 
+test("an expired refund reserves the link amount and can be unlinked from the expense", async () => {
+  const user = userEvent.setup();
+  links = {
+    role: "expense",
+    currencyCode: "EUR",
+    linkedAmount: 50,
+    remainingAmount: 0,
+    links: [{ ...link({ amount: 50 }), expired: true }],
+  };
+  apiMock.delete.mockImplementation(async () => {
+    links = { ...links, linkedAmount: 0, remainingAmount: 50, links: [] };
+    return { data: { transactionReimbursementKey: 9 } };
+  });
+  renderField(row({ transactionKey: 1, settlementAmount: -50 }));
+
+  assert.ok(
+    await screen.findByText(/Unlink expired entries to free their amounts/),
+  );
+  assert.ok(screen.getByText("Left to link"));
+  assert.equal(screen.queryByText("All of this has been reimbursed."), null);
+  await user.click(
+    screen.getByRole("button", { name: "Unlink Shoe shop refund" }),
+  );
+  assert.ok(
+    await screen.findByRole("button", { name: "Link a reimbursement" }),
+  );
+  assert.deepEqual(apiMock.delete.mock.calls[0], [
+    "/v1/account/transaction/1/reimbursements/9",
+  ]);
+});
+
 test("an expense links the money in it chooses as its reimbursement", async () => {
   const user = userEvent.setup();
   links = { ...links, role: "expense", remainingAmount: 50 };
