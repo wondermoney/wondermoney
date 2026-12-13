@@ -122,7 +122,8 @@ describe("public acquisition offer", () => {
 				expect(acquisitionClaims).toEqual([])
 			}
 		}
-	})
+		// It scans every locale's catalogue and pages: ~1.5s alone, ~10s on a CI runner shared with web's tests.
+	}, 30_000)
 
 	it("keeps €99/Founding Member claims out of every surface", () => {
 		for (const locale of locales) {
