@@ -22,5 +22,6 @@ export function useBankLinkCredential(): BankLinkCredentialState {
     instanceCredentials,
     ownCredentialActive: own.data?.status === 'active',
     ownCredentialLoading: own.isLoading,
+    ownBanksLinked: own.data?.banksLinked,
   })
 }

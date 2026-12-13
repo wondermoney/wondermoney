@@ -495,6 +495,7 @@ export const ANALYTICS_EVENTS = {
           'authorization_denied',
           'invalid_callback',
           'account_setup_failed',
+          'no_accounts_shared',
           'rate_limited',
           'consent_expired',
           'authentication',

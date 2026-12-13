@@ -50,6 +50,7 @@ describe('EnableBankingCredentialService', () => {
 
       expect(status).toEqual({
         applicationId: 'app-123',
+        banksLinked: 0,
         lastValidatedAt: '2027-01-01T00:00:00.000Z',
         lastValidationError: null,
         pending: null,

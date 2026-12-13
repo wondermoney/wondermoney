@@ -330,8 +330,8 @@ export default function AccountsClient({
         onAddAccountManually={onRecoveryManual}
         onImportStatement={onRecoveryImport}
       />
-    ) : bankConnection === "success" ? (
-      <BankConnectionResultNotice result="success" />
+    ) : bankConnection === "success" || bankConnection === "no_accounts" ? (
+      <BankConnectionResultNotice result={bankConnection} />
     ) : null;
 
   // Empty state — data-forward preview

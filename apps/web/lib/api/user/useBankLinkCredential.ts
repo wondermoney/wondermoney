@@ -16,6 +16,12 @@ export interface BankLinkCredential {
   /** Still finding out. */
   loading: boolean;
   /**
+   * When a link uses the person's own key: how many banks it has linked, so the bank step tells a
+   * first link (pick the bank the application was activated with) from a later one (link the bank
+   * in Enable Banking's Control Panel first). Null with the server's shared key, or when unknown.
+   */
+  ownKeyBanksLinked: number | null;
+  /**
    * The server has a shared credential that does not cover this household (it serves one
    * household), so the credential step says why a key of their own is still needed.
    */
@@ -31,6 +37,8 @@ export interface BankLinkCredentialInput {
   /** The server's answer from `GET /v1/instance`. */
   instanceCredentials: BankSyncCredentials | undefined;
   ownCredentialActive: boolean;
+  /** `banksLinked` of the person's own key, when the API reports it. */
+  ownCredentialBanksLinked?: number;
   ownCredentialLoading: boolean;
 }
 
@@ -42,6 +50,9 @@ export function resolveBankLinkCredential(
       canLink: true,
       credentialRequired: false,
       loading: false,
+      ownKeyBanksLinked: input.ownCredentialActive
+        ? (input.ownCredentialBanksLinked ?? null)
+        : null,
       sharedCredentialUnavailable: false,
     };
   }
@@ -50,6 +61,7 @@ export function resolveBankLinkCredential(
       canLink: false,
       credentialRequired: false,
       loading: true,
+      ownKeyBanksLinked: null,
       sharedCredentialUnavailable: false,
     };
   }
@@ -57,6 +69,7 @@ export function resolveBankLinkCredential(
     canLink: false,
     credentialRequired: true,
     loading: false,
+    ownKeyBanksLinked: null,
     sharedCredentialUnavailable: input.instanceCredentials === "instance",
   };
 }
@@ -80,6 +93,7 @@ export default function useBankLinkCredential({
     callerLoading: caller.isLoading,
     instanceCredentials,
     ownCredentialActive: own.data?.status === "active",
+    ownCredentialBanksLinked: own.data?.banksLinked,
     ownCredentialLoading: own.isLoading || !enabled,
   });
 }

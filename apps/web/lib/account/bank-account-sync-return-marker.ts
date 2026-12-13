@@ -4,7 +4,7 @@ import { routing } from "@/i18n/routing";
  * The bank-connection round trip.
  *
  * The API's Enable Banking callback always sends the browser to one fixed URL,
- * `/settings?tab=bank-provider&enableBankingConnection=success|error`, so the
+ * `/settings?tab=bank-provider&enableBankingConnection=success|error|no_accounts`, so the
  * redirect can never be steered from the request. Where the user started
  * (onboarding, Accounts, a budget) is remembered here instead: the page that
  * opens the bank saves a marker in session storage, and the Settings landing
@@ -24,7 +24,11 @@ export const ENABLE_BANKING_CONNECTION_PARAM = "enableBankingConnection";
 /** Set by the Settings landing on the page the user is sent back to. */
 export const BANK_CONNECTION_RESULT_PARAM = "bankConnection";
 
-export type BankConnectionResult = "success" | "error";
+/**
+ * `no_accounts`: the bank's consent went through but no account was shared (an Enable Banking
+ * restricted application leaves out accounts not linked to it), so nothing was added.
+ */
+export type BankConnectionResult = "success" | "error" | "no_accounts";
 
 type AppLocale = (typeof routing.locales)[number];
 
@@ -49,7 +53,9 @@ const RETURN_PAGE_PATTERN = new RegExp(
 export function parseBankConnectionResult(
   value: string | null | undefined,
 ): BankConnectionResult | null {
-  return value === "success" || value === "error" ? value : null;
+  return value === "success" || value === "error" || value === "no_accounts"
+    ? value
+    : null;
 }
 
 export function parseBankConnectionReturnPage(

@@ -1220,6 +1220,19 @@
   "bank-connection-return-success-description": "Estamos importando tus cuentas y transacciones recientes. Aparecerán en Cuentas en breve.",
   "bank-connection-return-error-title": "No se ha podido completar la conexión bancaria",
   "bank-connection-return-error-description": "No se han añadido datos bancarios. Revisa tu aplicación de Enable Banking abajo y vuelve a intentar la conexión.",
+  "bank-connection-return-no-accounts-title": "No se compartió ninguna cuenta",
+  "bank-connection-return-no-accounts-description": "Tu banco se conectó, pero ninguna cuenta llegó a WonderMoney, así que no se añadió nada. Si usas tu propia clave de Enable Banking, abre tu aplicación en Enable Banking, elige “Link more accounts”, vincula las cuentas de este banco y vuelve a conectarlo. Si tu servidor comparte su clave, pregunta a quien lo administra.",
+  "bank-link-guidance": {
+    "first": {
+      "title": "¿Es {bank} el banco que vinculaste en Enable Banking?",
+      "body": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella, y al activarla vinculaste tu primer banco. Si {bank} es otro banco, abre tu aplicación en Enable Banking, elige “Link more accounts” y vincúlalo primero."
+    },
+    "later": {
+      "title": "Primero, vincula el banco en Enable Banking",
+      "body": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Abre tu aplicación en Enable Banking, elige “Link more accounts”, vincula tus cuentas de {bank} y después continúa. ¿Ya las vinculaste? Continúa."
+    },
+    "open": "Abrir Enable Banking"
+  },
   "account-sync-bank-issue-title": "Tu banco tiene problemas de conexión",
   "account-sync-bank-issue-description": "Vuelve a conectar la cuenta cuando el banco vuelva a estar disponible.",
   "account-sync-bank-issue-action": "Conectar la cuenta de nuevo",

@@ -1101,6 +1101,19 @@
   "bank-connection-return-success-description": "We’re importing your accounts and recent transactions. They’ll appear in Accounts shortly.",
   "bank-connection-return-error-title": "Bank connection could not be completed",
   "bank-connection-return-error-description": "No bank data was added. Check your Enable Banking application below, then try connecting again.",
+  "bank-connection-return-no-accounts-title": "No accounts were shared",
+  "bank-connection-return-no-accounts-description": "Your bank connected, but no accounts reached WonderMoney, so nothing was added. If you use your own Enable Banking key, open your application in Enable Banking, select “Link more accounts”, link this bank's accounts, then connect the bank again. If your server shares its key, ask whoever runs it.",
+  "bank-link-guidance": {
+    "first": {
+      "title": "Is {bank} the bank you linked in Enable Banking?",
+      "body": "Your Enable Banking application only shares accounts linked to it, and activating it linked your first bank. If {bank} is a different bank, open your application in Enable Banking, select “Link more accounts” and link it first."
+    },
+    "later": {
+      "title": "First, link the bank in Enable Banking",
+      "body": "Your Enable Banking application only shares accounts linked to it. Open your application in Enable Banking, select “Link more accounts” and link your {bank} accounts, then continue. Already linked them? Continue."
+    },
+    "open": "Open Enable Banking"
+  },
   "account-sync-bank-issue-title": "Your bank is having connection issues",
   "account-sync-bank-issue-description": "Reconnect the account when the bank is available again.",
   "account-sync-bank-issue-action": "Connect account again",

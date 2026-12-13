@@ -25,6 +25,27 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
   };
 
   /**
+   * A consent that shared no accounts: a restricted (personal) Enable Banking application strips
+   * every account not linked to it in Enable Banking's Control Panel, and a person can also share
+   * none at the bank. There is nothing to sync, so the connection is removed straight away rather
+   * than left listed as processing. The session ID is kept so the revocation sweep
+   * (`enable-banking-revocation.ts`) ends the session at Enable Banking if the immediate attempt fails.
+   */
+  public changeToNoAccountsShared = async (connection: EnableBankingConnection, sessionId: NonNullable<EnableBankingConnection['sessionId']>) => {
+    const now = new Date();
+    connection.sessionId = sessionId;
+    connection.status = EnableBankingConnectionStatus.ERROR;
+    connection.deletedAt = now;
+    const bankConnection = await this.bankConnectionOf(connection);
+    if (bankConnection) {
+      bankConnection.status = BankConnectionStatus.ERROR;
+      bankConnection.deletedAt = now;
+    }
+    await this.persist(connection).flush();
+    return connection;
+  };
+
+  /**
    * Persists the *real* provider-returned `access.valid_until` and
    * `maximum_consent_validity` (read per-bank from `GET /aspsps`) rather than a
    * hardcoded offset: both values here are required parameters the caller must

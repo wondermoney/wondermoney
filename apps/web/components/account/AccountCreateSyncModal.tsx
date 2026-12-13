@@ -27,6 +27,7 @@ import { Spinner } from "../ui/Spinner";
 import BankApplicationInactiveNotice, {
   isBankApplicationInactiveError,
 } from "./BankApplicationInactiveNotice";
+import BankLinkGuidance from "./BankLinkGuidance";
 import BankList from "./BankList";
 
 interface AccountAddSyncModalProps {
@@ -46,6 +47,7 @@ const AccountAddSyncModal: React.FC<AccountAddSyncModalProps> = ({
     canLink,
     credentialRequired,
     loading: credentialLoading,
+    ownKeyBanksLinked,
     sharedCredentialUnavailable,
   } = useBankLinkCredential();
   const [bankId, setBankId] = useState<string | null>(null);
@@ -189,6 +191,12 @@ const AccountAddSyncModal: React.FC<AccountAddSyncModalProps> = ({
               <h3 ref={expectationHeadingRef} tabIndex={-1} className="sr-only">
                 {t("bank-connection-expectation-title")}
               </h3>
+              {ownKeyBanksLinked !== null ? (
+                <BankLinkGuidance
+                  banksLinked={ownKeyBanksLinked}
+                  bankName={selectedBank?.name ?? t("your-bank")}
+                />
+              ) : null}
               <div className="border-border bg-muted/40 rounded-lg border p-4">
                 <ul className="space-y-4 text-sm">
                   <li className="flex gap-3">

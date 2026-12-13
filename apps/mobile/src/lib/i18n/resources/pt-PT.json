@@ -4392,6 +4392,10 @@
         "error": {
           "title": "A ligação não foi concluída",
           "message": "O teu banco não concluiu a ligação. Tenta ligar novamente."
+        },
+        "noAccounts": {
+          "title": "Nenhuma conta foi partilhada",
+          "message": "O teu banco ligou-se, mas nenhuma conta chegou ao WonderMoney. Se usas a tua própria chave da Enable Banking, abre a tua aplicação na Enable Banking, escolhe “Link more accounts”, liga as contas deste banco e volta a ligar o banco. Se o teu servidor partilha a chave dele, fala com quem o gere."
         }
       },
       "justStarted": {
@@ -4473,7 +4477,18 @@
       "credentialRequired": {
         "sharedUnavailable": "A ligação bancária partilhada deste servidor só serve um agregado, por isso o teu precisa da sua própria chave."
       },
-      "activated": "A tua chave da Enable Banking está ativa. Escolhe o teu banco para o ligares."
+      "activated": "A tua chave da Enable Banking está ativa. Escolhe o teu banco para o ligares.",
+      "guidance": {
+        "firstBank": {
+          "title": "Escolhe o banco que ligaste na Enable Banking",
+          "message": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela. Escolhe o banco que ligaste quando a ativaste. Para outro banco, abre a tua aplicação na Enable Banking, escolhe “Link more accounts” e volta aqui."
+        },
+        "moreBanks": {
+          "title": "Primeiro, liga o banco na Enable Banking",
+          "message": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela. Antes de escolheres um banco novo, ou uma conta nova num banco que já usas, abre a tua aplicação na Enable Banking, escolhe “Link more accounts” e liga-o lá. Já o fizeste? Escolhe o teu banco."
+        },
+        "open": "Abrir a Enable Banking"
+      }
     },
     "simplefin": {
       "heading": "Ligar com o SimpleFIN",

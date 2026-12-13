@@ -4392,6 +4392,10 @@
         "error": {
           "title": "Connection wasn't completed",
           "message": "Your bank didn't finish the connection. Try connecting again."
+        },
+        "noAccounts": {
+          "title": "No accounts were shared",
+          "message": "Your bank connected, but no accounts reached WonderMoney. If you use your own Enable Banking key, open your application in Enable Banking, select “Link more accounts”, link this bank's accounts, then connect the bank again. If your server shares its key, ask whoever runs it."
         }
       },
       "justStarted": {
@@ -4473,7 +4477,18 @@
       "credentialRequired": {
         "sharedUnavailable": "This server's shared bank connection covers one household only, so yours needs its own key."
       },
-      "activated": "Your Enable Banking key is active. Choose your bank to connect it."
+      "activated": "Your Enable Banking key is active. Choose your bank to connect it.",
+      "guidance": {
+        "firstBank": {
+          "title": "Choose the bank you linked in Enable Banking",
+          "message": "Your Enable Banking application only shares accounts linked to it. Pick the bank you linked when you activated it. For another bank, open your application in Enable Banking, select “Link more accounts”, then come back."
+        },
+        "moreBanks": {
+          "title": "First, link the bank in Enable Banking",
+          "message": "Your Enable Banking application only shares accounts linked to it. Before you pick a new bank, or a new account at a bank you already use, open your application in Enable Banking, select “Link more accounts” and link it. Already linked? Pick your bank."
+        },
+        "open": "Open Enable Banking"
+      }
     },
     "simplefin": {
       "heading": "Connect with SimpleFIN",

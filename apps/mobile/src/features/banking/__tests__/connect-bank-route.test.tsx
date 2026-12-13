@@ -20,7 +20,8 @@ let mockInstitutionsState: {
   isInitialFailure: boolean
   error: unknown
 } = { data: [{ id: '1', name: 'Revolut', logo: 'https://logo' }], isAccessTransition: false, isInitialFailure: false, error: null }
-let mockCredential: { status: string; sharedUnavailable?: boolean } = { status: 'ready' }
+let mockCredential: { status: string; sharedUnavailable?: boolean; source?: string; banksLinked?: number } = { status: 'ready' }
+const mockOpenControlPanel = jest.fn().mockResolvedValue(true)
 const mockInstitutionsOptions: unknown[] = []
 let mockStartPending = false
 let mockStartVariables: string | undefined
@@ -40,6 +41,7 @@ jest.mock('../use-bank-institutions', () => ({
     return { ...mockInstitutionsState, refetch: mockRefetch }
   },
 }))
+jest.mock('../enable-banking-setup-device', () => ({ openControlPanel: (url: string) => mockOpenControlPanel(url) }))
 jest.mock('../use-bank-link-credential', () => ({ useBankLinkCredential: () => mockCredential }))
 jest.mock('../use-start-bank-connection', () => ({
   useStartBankConnection: () => ({ isPending: mockStartPending, variables: mockStartVariables, mutate: mockMutate }),
@@ -70,6 +72,9 @@ jest.mock('../connect-bank-screen', () => ({
     state: { status: string; rows?: { id: string; name: string }[]; sharedUnavailable?: boolean }
     startFailure: string | null
     keyActivated?: boolean
+    guidance?: string | null
+    openFailed?: boolean
+    onOpenEnableBanking?: () => void
     onBack: () => void
     onRetry: () => void
     onSelectBank: (row: { id: string; name: string; logo: string }) => void
@@ -81,6 +86,9 @@ jest.mock('../connect-bank-screen', () => ({
         <Native.Text testID="sharedUnavailable">{String(props.state.sharedUnavailable ?? '')}</Native.Text>
         <Native.Text testID="startFailure">{props.startFailure ?? ''}</Native.Text>
         <Native.Text testID="keyActivated">{String(props.keyActivated ?? false)}</Native.Text>
+        <Native.Text testID="guidance">{props.guidance ?? 'none'}</Native.Text>
+        <Native.Text testID="openFailed">{String(props.openFailed ?? false)}</Native.Text>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Open Enable Banking" onPress={props.onOpenEnableBanking}><Native.Text>Open</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={props.onBack}><Native.Text>Back</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={props.onRetry}><Native.Text>Retry</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Select" onPress={() => props.onSelectBank({ id: '1', name: 'Revolut', logo: 'https://logo' })}><Native.Text>Select</Native.Text></Native.Pressable>
@@ -98,6 +106,26 @@ describe('ConnectBankRoute', () => {
     mockCredential = { status: 'ready' }; mockInstitutionsOptions.length = 0
     mockSearchParams = {}; mockCompleteOnboarding.mockReset()
     captured.mockClear()
+  })
+
+  it.each([
+    [{ status: 'ready', source: 'own', banksLinked: 0 }, 'first-bank'],
+    [{ status: 'ready', source: 'own', banksLinked: 2 }, 'more-banks'],
+    [{ status: 'ready', source: 'own' }, 'none'],
+    [{ status: 'ready', source: 'instance' }, 'none'],
+  ])('tells the screen what to say before the list for %j', async (credential, guidance) => {
+    mockCredential = credential
+    const view = await render(<ConnectBankRoute />)
+    expect(view.getByTestId('guidance')).toHaveTextContent(guidance)
+  })
+
+  it('opens Enable Banking\'s applications page, and says so when no browser takes it', async () => {
+    mockCredential = { status: 'ready', source: 'own', banksLinked: 1 }
+    mockOpenControlPanel.mockResolvedValueOnce(false)
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Open Enable Banking' })) })
+    expect(mockOpenControlPanel).toHaveBeenCalledWith('https://enablebanking.com/cp/applications')
+    expect(view.getByTestId('openFailed')).toHaveTextContent('true')
   })
 
   it('lists banks straight away when the person can link, with their own key or the server\'s shared one', async () => {
@@ -355,7 +383,7 @@ describe('ConnectBankRoute — opened from onboarding', () => {
       onSuccess({ redirectUrl: 'https://ob.enablebanking.com/session/abc' })
     })
   }
-  const returned = (outcome: 'success' | 'error') => ({ type: 'success', url: `wondermoney://more/banking?enableBankingConnection=${outcome}` })
+  const returned = (outcome: 'success' | 'error' | 'no_accounts') => ({ type: 'success', url: `wondermoney://more/banking?enableBankingConnection=${outcome}` })
 
   beforeEach(() => {
     mockReplace.mockClear(); mockBack.mockClear(); mockCanGoBack.mockReset().mockReturnValue(true)
@@ -390,6 +418,16 @@ describe('ConnectBankRoute — opened from onboarding', () => {
 
   it('goes back to the journey, still required, when the bank reports an error', async () => {
     mockOpenAuthSessionAsync.mockResolvedValue(returned('error'))
+    const view = await render(<ConnectBankRoute />)
+    await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
+
+    expect(mockCompleteOnboarding).not.toHaveBeenCalled()
+    expect(mockBack).toHaveBeenCalledTimes(1)
+    expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the journey, still required, when the bank shared no account', async () => {
+    mockOpenAuthSessionAsync.mockResolvedValue(returned('no_accounts'))
     const view = await render(<ConnectBankRoute />)
     await act(async () => { await fireEvent.press(view.getByRole('button', { name: 'Select' })) })
 

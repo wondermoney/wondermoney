@@ -4392,6 +4392,10 @@
         "error": {
           "title": "La conexión no se completó",
           "message": "Tu banco no completó la conexión. Intenta conectar de nuevo."
+        },
+        "noAccounts": {
+          "title": "No se compartió ninguna cuenta",
+          "message": "Tu banco se conectó, pero ninguna cuenta llegó a WonderMoney. Si usas tu propia clave de Enable Banking, abre tu aplicación en Enable Banking, elige “Link more accounts”, vincula las cuentas de este banco y vuelve a conectarlo. Si tu servidor comparte su clave, pregunta a quien lo administra."
         }
       },
       "justStarted": {
@@ -4473,7 +4477,18 @@
       "credentialRequired": {
         "sharedUnavailable": "La conexión bancaria compartida de este servidor solo sirve a un hogar, así que el tuyo necesita su propia clave."
       },
-      "activated": "Tu clave de Enable Banking está activa. Elige tu banco para conectarlo."
+      "activated": "Tu clave de Enable Banking está activa. Elige tu banco para conectarlo.",
+      "guidance": {
+        "firstBank": {
+          "title": "Elige el banco que vinculaste en Enable Banking",
+          "message": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Elige el banco que vinculaste al activarla. Para otro banco, abre tu aplicación en Enable Banking, elige “Link more accounts” y vuelve aquí."
+        },
+        "moreBanks": {
+          "title": "Primero, vincula el banco en Enable Banking",
+          "message": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Antes de elegir un banco nuevo, o una cuenta nueva en un banco que ya usas, abre tu aplicación en Enable Banking, elige “Link more accounts” y vincúlalo allí. ¿Ya lo hiciste? Elige tu banco."
+        },
+        "open": "Abrir Enable Banking"
+      }
     },
     "simplefin": {
       "heading": "Conectar con SimpleFIN",

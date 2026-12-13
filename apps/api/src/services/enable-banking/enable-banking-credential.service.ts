@@ -3,6 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { Appuser } from '@entity/Appuser';
+import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential, EnableBankingCredentialStatus } from '@entity/EnableBankingCredential';
 import type { Tenant } from '@entity/Tenant';
 import { bankKeyEventId } from '@service/analytics/bank-key-setup-events';
@@ -27,6 +28,14 @@ export interface DecryptedEnableBankingCredential {
 export interface EnableBankingCredentialStatusDto {
   /** Null only while the person's sole credential is a pending one, with no application yet. */
   applicationId: null | string;
+  /**
+   * How many banks this credential has linked in WonderMoney, removed connections included; 0 for
+   * a credential that is not active. A restricted (personal) Enable Banking application shares only
+   * the accounts linked to it in Enable Banking's Control Panel, and activating it links the first
+   * bank, so the clients tell a first link (pick the bank you activated with) from a later one (link
+   * the bank in the Control Panel first).
+   */
+  banksLinked: number;
   lastValidatedAt: null | string;
   lastValidationError: null | string;
   /**
@@ -71,9 +80,10 @@ function pendingExpiresAt(credential: EnableBankingCredential): Date {
   return new Date(credential.createdAt.getTime() + PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS);
 }
 
-function toStatusDto(credential: EnableBankingCredential, pending: EnableBankingCredential | null): EnableBankingCredentialStatusDto {
+function toStatusDto(credential: EnableBankingCredential, pending: EnableBankingCredential | null, banksLinked = 0): EnableBankingCredentialStatusDto {
   return {
     applicationId: credential.applicationId ?? null,
+    banksLinked,
     lastValidatedAt: credential.lastValidatedAt?.toISOString() ?? null,
     lastValidationError: credential.lastValidationError ?? null,
     pending: pending ? { certificatePem: pending.certificatePem ?? null, expiresAt: pendingExpiresAt(pending).toISOString() } : null,
@@ -298,8 +308,26 @@ export class EnableBankingCredentialService {
   async getStatusForAppuser(appuserKey: number, now: Date = new Date()): Promise<EnableBankingCredentialStatusDto | null> {
     const credential = await this.findCurrentRow(appuserKey);
     const pending = await this.getLivePendingCredential(appuserKey, now);
-    if (credential) return toStatusDto(credential, pending);
+    if (credential) return toStatusDto(credential, pending, await this.countBanksLinked(credential));
     return pending ? toStatusDto(pending, pending) : null;
+  }
+
+  /**
+   * The distinct banks (name and country) an active credential has linked: connections that reached
+   * `linked`, now or before they expired, deleted ones included, since a bank removed in WonderMoney
+   * stays linked to the application at Enable Banking.
+   */
+  private async countBanksLinked(credential: EnableBankingCredential): Promise<number> {
+    if (credential.status !== EnableBankingCredentialStatus.ACTIVE) return 0;
+    const connections = await this.em.find(
+      EnableBankingConnection,
+      {
+        enableBankingCredentialKey: credential,
+        status: { $in: [EnableBankingConnectionStatus.LINKED, EnableBankingConnectionStatus.EXPIRED] },
+      },
+      { fields: ['aspspCountry', 'aspspName'] },
+    );
+    return new Set(connections.map((connection) => `${connection.aspspCountry}:${connection.aspspName}`)).size;
   }
 
   /**
