@@ -196,7 +196,12 @@ export const removeCategoryFromBudgetRequestSchema = z.object({
     categoryKey: z.coerce.number().positive(),
   }),
   query: z.object({
-    deletePreviousMonths: z.coerce.boolean().default(false),
+    // `true`/`false` (or `1`/`0`), off when absent. Not `z.coerce.boolean()`: it reads the string
+    // `false` as on, which turned every "remove from this month on" into "remove every month".
+    deletePreviousMonths: z
+      .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+      .default(false)
+      .transform((value) => value === true || value === 'true' || value === '1'),
   }),
 });
 

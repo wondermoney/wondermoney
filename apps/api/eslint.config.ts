@@ -28,6 +28,10 @@ const FS_IN_TESTS_ALLOWLIST = [
 /** Syntax the whole codebase avoids, tests included. */
 const RESTRICTED_SYNTAX = [
   {
+    message: 'No `z.coerce.boolean()`: it reads the string `false` (and any other non-empty string) as true, so `?flag=false` turns a switch on. Parse `true`/`false` (or `1`/`0`) explicitly, as `querySwitch` in validators/reports.ts does.',
+    selector: 'CallExpression[callee.property.name="boolean"][callee.object.property.name="coerce"]',
+  },
+  {
     message: 'Use authedContext(req) or authedUser(req) from @middleware/authed-context. `req.user!` asserts to the compiler and checks nothing at runtime, so a route mounted without getUser/resolveTenantForRequest proceeds with undefined instead of failing.',
     selector: 'TSNonNullExpression > MemberExpression[object.name="req"][property.name=/^(user|tenant)$/]',
   },
