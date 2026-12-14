@@ -23,7 +23,7 @@ The first exchange-rate refresh after upgrading (weekdays at 17:30 UTC) adds 19 
 - After a holiday or a missed day, the daily exchange-rate update fetches only the days it is missing.
 - Exchange rates for 12 currencies from 31 December 2019 to 15 December 2022 were stored rounded to four decimals and now match the ECB's rates exactly. Pairs with the Hungarian forint move the most, by up to 2.4%. Amounts already converted on transactions don't change.
 - Saving a suggested loan repayment split no longer fails when the payment has fractions of a cent.
-- **Link repayment** no longer offers payments that can't be linked, its search filters by description and merchant, and it shows each payment's settlement currency. See [Track repayments](/en/docs/goals-loans/track-repayments).
+- **Link repayment** no longer offers payments that can't be linked and shows each payment's settlement currency. See [Track repayments](/en/docs/goals-loans/track-repayments).
 - Loan repayments follow their transaction's date and edited amount. A payment the bank cancels stops reducing the loan balance, the schedule and net worth until it books again, and a repayment the bank settles for less than allocated is flagged for review.
 - Reimbursements: a refund that books for less than its linked amount no longer offsets more spending than it should, and a link whose transaction becomes a transfer or changes direction offsets nothing. An expired link shows as expired, with **Unlink** to free the amount it still reserves. See [Reimbursements](/en/docs/accounts-transactions/understand-transactions#reimbursements).
 - Reimbursement suggestions leave out shared expenses, group settlements and loan repayments, which can't be saved as a reimbursement.
