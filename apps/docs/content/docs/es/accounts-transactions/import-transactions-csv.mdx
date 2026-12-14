@@ -57,8 +57,9 @@ La misma compra suele llegar dos veces: una por la sincronización bancaria y ot
 
 - Cuando varias transacciones de la cuenta pueden ser la fila, no se asocia ninguna, y la revisión lo indica. Cuando solo una de ellas tiene el mismo comercio, se asocia esa.
 - Una transacción de la cuenta corresponde a una sola fila. Dos cafés iguales en el archivo y uno en la cuenta dejan una fila como posible duplicado y la otra como nueva.
-- Solo se comprueba la cuenta a la que va la fila, y solo las transacciones que puedes ver en ella. Las transacciones eliminadas no cuentan; las ocultas sí.
+- Solo se comprueba la cuenta a la que va la fila, y solo las transacciones que puedes ver en ella. Las transacciones eliminadas y los pagos que el banco canceló y caducaron no cuentan; las ocultas sí.
 - Un posible duplicado se omite a menos que lo incluyas, y nada se descarta sin tu decisión: márcalo y la importación lo añade como una transacción nueva.
+- Si un pago asociado caduca después de revisar la importación y antes de que se ejecute, la revisión vuelve con las filas actualizadas, y no se importa nada hasta que vuelvas a confirmar. Las filas que elegiste omitir siguen omitidas.
 - En un archivo con varias cuentas, cada fila se comprueba en la cuenta que elegiste para ella, y de nuevo cuando cambias esa elección.
 
 ## Revisión
