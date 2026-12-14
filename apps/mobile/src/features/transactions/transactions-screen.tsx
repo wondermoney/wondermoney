@@ -59,7 +59,7 @@ import { SelectField } from './select-field'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
 import { TransactionSplitScreen } from './transaction-split-screen'
 import { BULK_TRANSACTION_LIMIT, type TransactionFilters, type TransactionSplitLineRequest, type TransferDestinationType, type TransferEditDraft } from './transactions-contract'
-import { formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
+import { DEFAULT_RANGE_DAYS, formatMonth, formatRange, formatShortDate, monthKey, presetFor, presetRange, RANGE_PRESETS, type RangePreset } from './transactions-date-range'
 import { TransactionsLead } from './transactions-lead'
 import { canSplitTransaction, splitCategoryCount } from './transactions-split-view-model'
 import type { TransactionViewModel } from './transactions-view-model'
@@ -119,6 +119,12 @@ type Props = Readonly<{
   onLoadMore?: () => void
   loadingMore?: boolean
   accountCount?: number
+  /**
+   * Whether the ledger holds any transaction at all, whatever the filters and dates. Only then is
+   * an empty list "nothing recorded yet"; otherwise the filters matched nothing. Omitted, an
+   * empty list reads as nothing recorded.
+   */
+  hasAnyTransactions?: boolean
   accountName?: string | null
   /** One account's ledger (`/accounts/[id]/transactions`): a back link, the account under the title, no lead figures. */
   perAccount?: boolean
@@ -230,6 +236,7 @@ function TransactionsContent({
   accountChoices = [],
   typeChoices = [],
   accountCount,
+  hasAnyTransactions,
   accountName,
   perAccount = false,
   lead,
@@ -1091,7 +1098,13 @@ function TransactionsContent({
       {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
     </View>
   )
-  const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 ? 'domain' : 'filtered'
+  // "Nothing recorded yet" only when there is nothing at all, as on web: a filter or a date range
+  // that matches nothing (rows older than the 60 days shown, say) keeps the filters and says so,
+  // and so does a filter set on a ledger whose only rows are opening balances.
+  const narrowed = advancedFilterCount > 0 || (period !== DEFAULT_RANGE_DAYS && period !== 'all')
+  const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 && hasAnyTransactions !== true && !narrowed ? 'domain' : 'filtered'
+  // Only the date range left to widen: the hint says so, and there is no filter to clear.
+  const emptyMessage = emptyKind === 'filtered' && advancedFilterCount === 0 ? 'transactions.empty.filtered.dateRangeMessage' : `transactions.empty.${emptyKind}.message`
   // Selection starts from a row's "…" menu (web has no toolbar toggle at phone
   // width), so the bar shows for the whole of selection mode and carries Done.
   const bulkOpen = selecting
@@ -1118,10 +1131,10 @@ function TransactionsContent({
         ListEmptyComponent={filtered.length === 0 ? (
           <View style={styles.empty}>
             <Text accessibilityRole="header" variant="bodyStrong">{t(`transactions.empty.${emptyKind}.title`)}</Text>
-            <Text tone="muted" variant="meta">{t(`transactions.empty.${emptyKind}.message`)}</Text>
+            <Text tone="muted" variant="meta">{t(emptyMessage)}</Text>
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
+            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />

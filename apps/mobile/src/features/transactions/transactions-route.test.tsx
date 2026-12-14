@@ -153,6 +153,54 @@ describe('TransactionsRoute', () => {
     const [{ fromDate, toDate }] = mockUseTransactions.mock.calls[0] as [{ fromDate: string; toDate: string }]
     expect(Math.round((Date.parse(toDate) - Date.parse(fromDate)) / 86_400_000)).toBe(61)
   })
+  describe('whether the ledger holds any transaction at all', () => {
+    const loaded = (transactions: unknown[]) => ({ isInvalidAccountId: false, isAccessTransition: false, isLoading: false, data: { transactions, total: transactions.length, hasMore: false }, refetch: jest.fn() })
+    /** The list answers `list`; the one-row request with no filter answers `any` (or is still loading). */
+    const serve = (list: unknown[], any: unknown[] | 'loading') => mockUseTransactions.mockImplementation((filters: { limit?: number }) => (
+      filters.limit === 1
+        ? any === 'loading' ? { isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() } : loaded(any)
+        : loaded(list)
+    ))
+
+    it('asks once, with no date or filter, hidden rows included, and tells the screen an empty list is a filter matching nothing', async () => {
+      serve([], [transactionFixture])
+      await render(<TransactionsRoute />)
+      expect(mockUseTransactions).toHaveBeenCalledWith({ includeHidden: true, limit: 1 }, null)
+      expect(mockCapturedProps.hasAnyTransactions).toBe(true)
+      expect((mockCapturedProps.state as { status: string }).status).toBe('loaded')
+    })
+
+    it('tells the screen there is nothing at all when even the unfiltered list is empty, an opening balance not counting', async () => {
+      serve([], [{ ...transactionFixture, transactionKey: -3 }])
+      await render(<TransactionsRoute />)
+      expect(mockCapturedProps.hasAnyTransactions).toBe(false)
+    })
+
+    it('counts a failed answer as some, so an empty list never reads as nothing recorded', async () => {
+      mockUseTransactions.mockImplementation((filters: { limit?: number }) => (
+        filters.limit === 1
+          ? { isInvalidAccountId: false, isAccessTransition: false, isLoading: false, isError: true, data: undefined, refetch: jest.fn() }
+          : loaded([])
+      ))
+      await render(<TransactionsRoute />)
+      expect(mockCapturedProps.hasAnyTransactions).toBe(true)
+    })
+
+    it('holds an empty list on loading until it knows, so it never flashes "nothing recorded yet"', async () => {
+      serve([], 'loading')
+      const view = await render(<TransactionsRoute />)
+      expect(view.getByText('loading')).toBeOnTheScreen()
+    })
+
+    it('asks about the one account on a single-account list', async () => {
+      mockParams = { accountId: '7' }
+      serve([], [])
+      await render(<TransactionsRoute perAccount />)
+      expect(mockUseTransactions).toHaveBeenCalledWith({ includeHidden: true, limit: 1 }, 7)
+      expect(mockCapturedProps.hasAnyTransactions).toBe(false)
+    })
+  })
+
   it('opens already filtered to the review inbox when Home asks for it', async () => {
     mockParams = { filter: 'unreviewed' }
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
@@ -233,7 +281,7 @@ describe('TransactionsRoute', () => {
     await render(<TransactionsRoute />)
     await (mockCapturedProps.onSetHidden as (scope: 'matching', hidden: boolean) => Promise<string>)('matching', true)
     // The list's own filters: the date range it opened on.
-    expect(mockMutateAsync).toHaveBeenLastCalledWith({ type: 'hidden', filter: (mockUseTransactions.mock.calls.at(-1) as unknown[])[0], accountId: null })
+    expect(mockMutateAsync).toHaveBeenLastCalledWith({ type: 'hidden', filter: (mockUseTransactions.mock.calls.filter(([filters]) => (filters as { limit?: number }).limit !== 1).at(-1) as unknown[])[0], accountId: null })
     await (mockCapturedProps.onBulkTag as (scope: number[], tagId: number, mode: string) => Promise<string>)([7], 5, 'remove')
     expect(mockMutateAsync).toHaveBeenLastCalledWith({ type: 'removeTag', tagId: 5, transactionIds: [7] })
   })

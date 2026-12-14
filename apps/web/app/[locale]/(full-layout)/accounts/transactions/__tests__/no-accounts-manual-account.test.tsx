@@ -36,6 +36,7 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [] }, isLoading: false }),
 }));
 vi.mock("@/lib/api/account/useTransactions", () => ({
+  ANY_TRANSACTION_REQUEST: { includeHidden: true, limit: 1 },
   default: () => ({ data: { transactions: [] }, isLoading: false }),
   useInfiniteTransactions: () => ({
     data: undefined,
@@ -94,6 +95,7 @@ const pages = {
       serverRenderedAt={0}
       initialAccountsData={{ accounts: [] } as never}
       initialTransactionsData={{ transactions: [] } as never}
+      initialAnyTransactionsData={{ transactions: [] } as never}
       initialConfigsData={{} as never}
       defaultDateRange={{ from: new Date(0), to: new Date(0) }}
     />

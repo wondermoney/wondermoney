@@ -858,7 +858,8 @@
       },
       "filtered": {
         "title": "No hay coincidencias",
-        "message": "Prueba un intervalo más amplio o borra los filtros."
+        "message": "Prueba un intervalo más amplio o borra los filtros.",
+        "dateRangeMessage": "Prueba un intervalo más amplio."
       }
     },
     "emptyReview": "No hay transacciones pendientes de revisión",
