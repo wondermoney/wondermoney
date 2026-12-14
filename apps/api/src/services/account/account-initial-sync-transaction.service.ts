@@ -1234,9 +1234,11 @@ async function findByContent(em: EntityManager, context: FetchContext, lookup: C
  * pending to booked: the booked row's content hash differs from its pending's (the dates are hashed)
  * and it may settle at another amount (a fuel pre-authorisation), so neither the id nor the content
  * finds it. Stored under that `transaction_id` (`externalTransactionId`, or the key an earlier version
- * gave it), hidden and deleted rows included, with the same direction of money, a date within the
- * pending↔booked window and not before the fetched window, and free to take. The amount is not
- * compared: the id and the date are what the bank kept.
+ * gave it), hidden and deleted rows included, with the same direction of money, the same merchant or
+ * description (`namesAgree`), a date within the pending↔booked window and not before the fetched
+ * window, and free to take. The amount is not compared: the id, the date and the merchant are what
+ * the bank kept. The names are, because a bank whose `transaction_id` moves may hand a cancelled
+ * pending's id to another transaction.
  */
 async function findByTransactionId(em: EntityManager, context: FetchContext, lookup: ContentLookup): Promise<null | Transaction> {
   const { account, card, currency, pending, row, tenantKey } = lookup;
@@ -1251,8 +1253,11 @@ async function findByTransactionId(em: EntityManager, context: FetchContext, loo
     tenantKey,
     transactionDate: { $gte: window.from, $lte: window.to },
     transactionStatusKey: { $in: context.unsettled },
-  } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false } });
-  return closestOf(candidates.filter((stored) => isFree(context, stored, pending) && Math.sign(toNumber(stored.originalAmount ?? stored.settlementAmount ?? 0)) === Math.sign(amount)), window.dates);
+  } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
+  const names = context.namesOf(row);
+  return closestOf(candidates.filter((stored) => isFree(context, stored, pending)
+    && Math.sign(toNumber(stored.originalAmount ?? stored.settlementAmount ?? 0)) === Math.sign(amount)
+    && namesAgree([stored.transactionMerchantKey?.name, stored.descriptionDirty], names)), window.dates);
 }
 
 /** The days a stored row of `row` may be dated: the pending↔booked window around its dates, not before the fetched window. */

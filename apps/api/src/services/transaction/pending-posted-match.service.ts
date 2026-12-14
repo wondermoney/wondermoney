@@ -152,22 +152,24 @@ function isLooseMatch(booked: MatchableTransaction, pending: MatchableTransactio
 }
 
 /**
- * Whether a stored row's counterparty is bank text rather than a party's name: the merchant the sync
- * stored is its description (it had no creditor or debtor to take) and reads like a bank line, with
- * filler such as `COMPRA`, `MB WAY` or a card number. A creditor name alone, which a description may
- * fall back to, carries none.
+ * Whether a stored row's counterparty is bank text rather than a party's name: the merchant reads like
+ * a bank line, with filler such as `COMPRA`, `MB WAY` or a card number, and the description is that
+ * same text or empty (the sync drops a description that opens with bank filler). A row with a creditor
+ * and a remittance line stores two different texts; a creditor name carries no filler.
  */
 export function counterpartyFromText(merchant: null | string | undefined, description: null | string | undefined): boolean {
-  if (!merchant || !description) return false;
+  if (!merchant) return false;
   const normalised = normalizeMerchantForMatch(merchant);
-  if (!normalised || normalised !== normalizeMerchantForMatch(description)) return false;
+  if (!normalised) return false;
+  if (description?.trim() && normalizeMerchantForMatch(description) !== normalised) return false;
   return merchantWords(merchant).size < normalised.split(' ').length;
 }
 
 /** Exact-pass counterparty agreement for two present counterparties; see the module docblock. */
 function counterpartiesAgree(booked: MatchableTransaction, pending: MatchableTransaction): boolean {
   if (sameName(booked.counterparty, pending.counterparty)) return true;
-  if (booked.counterpartyFromText === pending.counterpartyFromText) return false;
+  // A missing flag is a party's name, as `false` is: two such names are compared as they are.
+  if (Boolean(booked.counterpartyFromText) === Boolean(pending.counterpartyFromText)) return false;
   const [named, text] = booked.counterpartyFromText ? [pending, booked] : [booked, pending];
   const words = merchantWords(named.counterparty);
   if (words.size === 0) return false;

@@ -424,6 +424,34 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
     ]);
   });
 
+  it('never promotes the pending of a merchant whose name contains the booked row\'s', async () => {
+    const bank = await linkedBank();
+    const uberEats = { creditor: { name: 'Uber Eats' }, remittance_information: ['Uber Eats order'], transaction_amount: { amount: '12.30', currency: 'EUR' } };
+    await sync(bank, [pendingPurchase({ ...uberEats, transaction_id: 'u-1' })]);
+    const [pending] = await described(bank.account);
+
+    await sync(bank, [pendingPurchase({ ...uberEats, transaction_id: 'u-2' }), bookedPurchase({ creditor: { name: 'Uber' }, remittance_information: ['Uber trip'], transaction_amount: { amount: '12.30', currency: 'EUR' }, transaction_id: 'u-3' })]);
+
+    expect((await described(bank.account)).map(({ key, merchant, status }) => ({ key, merchant, status }))).toEqual([
+      { key: pending?.key, merchant: 'Uber Eats', status: 'PENDING' },
+      { key: expect.any(Number), merchant: 'Uber', status: 'BOOKED' },
+    ]);
+  });
+
+  it('never books a pending as another merchant\'s row that the bank gave its old transaction_id', async () => {
+    const bank = await linkedBank();
+    await sync(bank, [pendingPurchase({ transaction_id: 'p-0' })]);
+    const [pending] = await described(bank.account);
+
+    const result = await sync(bank, [bookedPurchase({ creditor: { name: 'Lidl' }, remittance_information: ['COMPRA LIDL'], transaction_amount: { amount: '12.00', currency: 'EUR' }, transaction_id: 'p-0' })]);
+
+    expect(result.transactionsCreated).toBe(1);
+    expect((await described(bank.account)).map(({ amount, key, merchant }) => ({ amount, key, merchant }))).toEqual([
+      { amount: -30, key: pending?.key, merchant: 'Pingo Doce' },
+      { amount: -12, key: expect.any(Number), merchant: 'Lidl' },
+    ]);
+  });
+
   it('keeps a row the user deleted deleted when the bank changes its transaction_id', async () => {
     const bank = await linkedBank();
     const em = db.em();

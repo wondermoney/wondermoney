@@ -44,6 +44,7 @@ describe('findPromotablePendingMatch', () => {
     ['two creditors, one named within the other', 'Amazon', { counterparty: 'AMAZON PRIME VIDEO', otherNames: ['AMAZON PRIME VIDEO'] }],
     ['two creditors with the same generic description', 'Lidl', { counterparty: 'Continente', otherNames: ['Card payment'] }],
     ['transfers to two people', 'Joao Silva', { counterparty: 'MB WAY para Maria Costa', otherNames: ['MB WAY para Maria Costa'] }],
+    ['two creditors, one named within the other, the pending read as a creditor', 'Uber', { counterparty: 'Uber Eats', counterpartyFromText: false, otherNames: ['Uber Eats order'] }],
     ['a generic text naming no merchant', 'Lidl', { counterparty: 'Card payment', counterpartyFromText: true, otherNames: ['Card payment'] }],
   ])('does not match %s', (_label, bookedCounterparty, pendingNames) => {
     expect(findPromotablePendingMatch({ ...booked, counterparty: bookedCounterparty }, [pending({ ...pendingNames, transactionKey: 5 })]).status).toBe('no_match');
@@ -156,7 +157,8 @@ describe('counterpartyFromText', () => {
     ['a remittance line stored as the merchant', 'COMPRA 4321 PINGO DOCE LISBOA', 'COMPRA 4321 PINGO DOCE LISBOA', true],
     ['a creditor with a remittance line beside it', 'Continente', 'Card payment', false],
     ['a creditor the description fell back to', 'AMAZON PRIME VIDEO', 'AMAZON PRIME VIDEO', false],
-    ['no description', 'COMPRA 4321 PINGO DOCE', undefined, false],
+    ['a remittance line whose description was dropped as bank filler', 'COMPRA 4321 PINGO DOCE', undefined, true],
+    ['a creditor with no description', 'Uber Eats', undefined, false],
   ])('reads %s', (_label, merchant, description, expected) => {
     expect(counterpartyFromText(merchant, description)).toBe(expected);
   });
