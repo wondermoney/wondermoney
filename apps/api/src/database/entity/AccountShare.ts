@@ -22,8 +22,10 @@ export enum AccountShareAccess {
  * (`services/account/account-access.ts` holds the rule).
  *
  * Rows are replaced as a whole by `PUT /v1/account/:accountId/shares` and deleted outright, not
- * soft-deleted. They outlive the member's membership: a member who leaves or is removed keeps no
- * access (they are no longer in the household), and gets it back if they rejoin.
+ * soft-deleted. A soft-deleted row (none is written by the API) grants nothing anywhere, and the PUT
+ * revives it when it shares the account with that member again. Rows outlive the member's
+ * membership: a member who leaves or is removed keeps no access (they are no longer in the
+ * household), and gets it back if they rejoin.
  */
 @Entity()
 @Filter({ args: false, cond: tenantScopedCond, default: true, name: TENANT_FILTER })
