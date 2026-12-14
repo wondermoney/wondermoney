@@ -10,6 +10,7 @@ import AccountTransactionImportModal from "@/components/account/AccountTransacti
 import TransactionsTable from "@/components/account/AccountTransactionsTable";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
 import ProjectedTransactions from "@/components/account/ProjectedTransactions";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
 import {
@@ -21,8 +22,10 @@ import useAccount from "@/lib/api/account/useAccount";
 import type { GetAccountForecastResponse } from "@/lib/api/account/useAccountForecast";
 import useAccountForecast from "@/lib/api/account/useAccountForecast";
 import useAccounts from "@/lib/api/account/useAccounts";
-import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
-import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
+import {
+  type GetAccountTransactionsResponse,
+  useInfiniteAccountTransactions,
+} from "@/lib/api/account/useAccountTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { serverSeed } from "@/lib/query/server-seed";
@@ -137,31 +140,37 @@ export default function AccountTransactionsClient({
     tableFilters.transactionTypes.length > 0 ||
     tableFilters.needsReview;
 
-  const { data: transactionsData, isLoading: isLoadingTransactions } =
-    useAccountTransactions(
-      {
-        accountId: accountId,
-        unreviewedOnly: showUnreviewedOnly || tableFilters.needsReview,
-        fromDate: transactionDateRange?.from,
-        toDate: transactionDateRange?.to,
-        categoryKeys: tableFilters.categoryKeys,
-        tagKeys: tableFilters.tagKeys,
-        transactionTypes: tableFilters.transactionTypes,
-      },
-      {
-        enabled: !!accountId && !Number.isNaN(accountId),
-        // A table filter or custom date range makes this a different query key, and the server
-        // payload describes the *unfiltered* default-window set. Seeding it would count as fresh
-        // for the global 60s staleTime, so no fetch would fire and the filter would silently do
-        // nothing — the same trap the all-accounts page's date range hit.
-        ...serverSeed(
-          hasTableFilters || hasUsedDateFilter
-            ? undefined
-            : initialTransactionsData,
-          serverRenderedAt,
-        ),
-      },
-    );
+  // A page at a time (the endpoint answers 100 rows); the table's footer loads the next.
+  const {
+    data: transactionsData,
+    isLoading: isLoadingTransactions,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteAccountTransactions(
+    {
+      accountId: accountId,
+      unreviewedOnly: showUnreviewedOnly || tableFilters.needsReview,
+      fromDate: transactionDateRange?.from,
+      toDate: transactionDateRange?.to,
+      categoryKeys: tableFilters.categoryKeys,
+      tagKeys: tableFilters.tagKeys,
+      transactionTypes: tableFilters.transactionTypes,
+    },
+    {
+      enabled: !!accountId && !Number.isNaN(accountId),
+      // A table filter or custom date range makes this a different query key, and the server
+      // payload describes the *unfiltered* default-window set. Seeding it would count as fresh
+      // for the global 60s staleTime, so no fetch would fire and the filter would silently do
+      // nothing — the same trap the all-accounts page's date range hit.
+      ...serverSeed(
+        hasTableFilters || hasUsedDateFilter
+          ? undefined
+          : initialTransactionsData,
+        serverRenderedAt,
+      ),
+    },
+  );
 
   const { data: configsData, isLoading: isLoadingConfigs } = useConfigs(
     serverSeed(initialConfigsData, serverRenderedAt),
@@ -320,6 +329,20 @@ export default function AccountTransactionsClient({
               accountsData ? [accountsData.account] : [],
             )}
             serverTotal={transactionsData?.total}
+            paginationBoundsKnown={!hasNextPage}
+            paginationDataReady={transactionsData !== undefined}
+            footerActions={
+              hasNextPage ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                >
+                  {isFetchingNextPage ? t("loading") : t("load-more")}
+                </Button>
+              ) : undefined
+            }
             onServerFiltersChange={handleTableFiltersChange}
           />
         </div>

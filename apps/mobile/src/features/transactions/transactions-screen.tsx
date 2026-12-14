@@ -107,8 +107,11 @@ type Props = Readonly<{
   filters: TransactionFilters
   /** Every row matching the server filters, as the API counts it; `null` when it did not say. */
   total?: number | null
-  /** Whether the server has rows beyond the loaded page. */
+  /** Whether the server has rows beyond the loaded pages. */
   hasMore?: boolean
+  /** Loads the server's next page; the footer offers it while `hasMore`. */
+  onLoadMore?: () => void
+  loadingMore?: boolean
   accountCount?: number
   accountName?: string | null
   /** One account's ledger (`/accounts/[id]/transactions`): a back link, the account under the title, no lead figures. */
@@ -215,6 +218,8 @@ function TransactionsContent({
   filters,
   total = null,
   hasMore,
+  onLoadMore,
+  loadingMore = false,
   accountCount,
   accountName,
   perAccount = false,
@@ -1062,12 +1067,13 @@ function TransactionsContent({
   )
 
   const showMoreLocal = visible.length < filtered.length
-  const loadMoreServer = !showMoreLocal && serverHasMore && requestLimit < 500
+  // Every page can be reached: each press loads the server's next one.
+  const loadMoreServer = !showMoreLocal && serverHasMore && onLoadMore !== undefined
   const footer = (
     <View style={[styles.footerGroup, visible.length > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
       <Text tone="muted" variant="label">{countLine}</Text>
       {showMoreLocal ? <UiButton disabled={scopeLocked} label={t('transactions.showMore', { count: filtered.length - visible.length })} onPress={() => setVisibleCount((count) => count + 50)} size="sm" variant="outline" /> : null}
-      {loadMoreServer ? <UiButton disabled={scopeLocked} label={t('transactions.loadMore')} onPress={() => onFiltersChange({ ...filters, limit: 500 })} size="sm" variant="outline" /> : null}
+      {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
     </View>
   )
   const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 ? 'domain' : 'filtered'

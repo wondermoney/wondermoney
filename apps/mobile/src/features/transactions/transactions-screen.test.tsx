@@ -700,14 +700,27 @@ describe('TransactionsScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'All dates' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ limit: 100 })
   })
-  it('offers user-triggered 500 retrieval and resets loaded filters when server scope changes', async () => {
-    const { view, changeFilters, i18n } = await renderLoaded([transactionFixture], { limit: 100 }, { hasMore: true })
+  it('loads the next page on request, every time the server has one', async () => {
+    const loadMore = jest.fn()
+    const { view, changeFilters } = await renderLoaded([transactionFixture], {}, { hasMore: true, onLoadMore: loadMore, total: 1200 })
     await fireEvent.press(view.getByRole('button', { name: 'Load more' }))
-    expect(changeFilters).toHaveBeenCalledWith({ limit: 500 })
+    await fireEvent.press(view.getByRole('button', { name: 'Load more' }))
+    expect(loadMore).toHaveBeenCalledTimes(2)
+    // Paging is not a change of filters.
+    expect(changeFilters).not.toHaveBeenCalled()
+  })
+
+  it('offers no more once the server has none', async () => {
+    const { view } = await renderLoaded([transactionFixture], {}, { hasMore: false, onLoadMore: jest.fn() })
+    expect(view.queryByRole('button', { name: 'Load more' })).not.toBeOnTheScreen()
+  })
+
+  it('resets loaded filters when the server scope changes', async () => {
+    const { view, i18n } = await renderLoaded([transactionFixture], {}, { hasMore: true, onLoadMore: jest.fn() })
     await openFilters(view)
     await fireEvent.changeText(view.getByLabelText('Filter loaded results by merchant'), 'missing')
     expect(view.queryByText('Corner shop')).not.toBeOnTheScreen()
-    await view.rerender(<I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} filters={{ limit: 500 }} onBack={jest.fn()} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} /></I18nextProvider>)
+    await view.rerender(<I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} filters={{ needsReview: true }} onBack={jest.fn()} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} /></I18nextProvider>)
     expect(view.getByText('Corner shop')).toBeOnTheScreen()
   })
 

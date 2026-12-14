@@ -304,6 +304,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     filters={requestFilters}
     total={query.data?.total ?? null}
     hasMore={query.data?.hasMore}
+    onLoadMore={() => { void query.fetchNextPage() }}
+    loadingMore={query.isFetchingNextPage}
     categories={categoryState}
     accountCount={accountsQuery.data?.accounts.length}
     pending={mutation.isPending || deletion.bulk.isPending || deletion.single.isPending || amountMutation.isPending || transferMutation.isPending || attributionMutation.isPending || setSplits.isPending || removeSplits.isPending || unlinkReimbursement.isPending}

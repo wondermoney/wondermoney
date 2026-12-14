@@ -150,11 +150,13 @@ export const aggregateTransactionSchema = z.object({
  * Paging facts the list endpoints return beside the rows. `total` counts every
  * matching row (synthetic opening-balance rows included, like the page itself),
  * so "Showing 101 of 342" compares like with like; it is `null` on later pages.
- * Both are optional so an older server that omits them still parses.
+ * `nextCursor` is passed back for the next page, and is null on the last one.
+ * All are optional so an older server that omits them still parses.
  */
 const pageFacts = {
   total: z.number().int().nonnegative().nullable().optional(),
   hasMore: z.boolean().optional(),
+  nextCursor: z.string().max(64).nullable().optional(),
 }
 export const aggregateTransactionsResponseSchema = z.object({
   transactions: z.array(aggregateTransactionSchema),
@@ -226,23 +228,25 @@ export const transactionFilterParams = (filters: TransactionFilters, timeZone: s
   return values
 }
 
-const encodeFilters = (filters: TransactionFilters, timeZone: string | undefined): string => {
+const encodeFilters = (filters: TransactionFilters, timeZone: string | undefined, cursor?: string): string => {
   const values = Object.entries(transactionFilterParams(filters, timeZone)).map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
   if (filters.limit) values.push(`limit=${filters.limit}`)
+  if (cursor) values.push(`cursor=${encodeURIComponent(cursor)}`)
   return values.length ? `?${values.join('&')}` : ''
 }
 
-export function createAggregateTransactionsEndpoint(filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone()) {
+/** `cursor`: the `nextCursor` of the page before; absent for the first page. */
+export function createAggregateTransactionsEndpoint(filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone(), cursor?: string) {
   return readEndpoint({
     method: 'GET',
-    path: `/v1/account/transaction${encodeFilters(filters, timeZone)}`,
+    path: `/v1/account/transaction${encodeFilters(filters, timeZone, cursor)}`,
     schema: aggregateTransactionsResponseSchema,
   })
 }
 
-export function createAccountTransactionsEndpoint(accountId: number, filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone()) {
+export function createAccountTransactionsEndpoint(accountId: number, filters: TransactionFilters, timeZone: string | undefined = deviceTimeZone(), cursor?: string) {
   if (!Number.isSafeInteger(accountId) || accountId <= 0) throw new Error('A positive safe account id is required.')
-  const query = encodeFilters(filters, timeZone)
+  const query = encodeFilters(filters, timeZone, cursor)
   const joiner = query ? '&' : '?'
   return readEndpoint({
     method: 'GET',

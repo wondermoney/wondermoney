@@ -18,7 +18,7 @@ describe('useTransactions', () => {
     mockRead.mockResolvedValue({ transactions: [] })
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactions({ needsReview: true }, 7), { wrapper })
-    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [] }))
+    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [], total: null, hasMore: false }))
     expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/account/7/transaction?unreviewedOnly=true&accountId=7' }))
     expect(client.getQueryCache().findAll({ queryKey: ['transactions', 9] })).toHaveLength(1)
     await hook.unmount(); client.clear()
@@ -33,7 +33,38 @@ describe('useTransactions', () => {
     expect(mockBlockAccess).toHaveBeenCalledTimes(code === 'invalid-response' ? 0 : 1)
     await hook.unmount(); client.clear()
   })
-  it('does not request an invalid account id', async () => {
+  it('reaches every row, a page at a time, keeping the first page\'s count', async () => {
+    // 230 rows answered 100 at a time, as the API does; it counts only on the first page.
+    mockRead.mockImplementation(async (endpoint: { path: string }) => {
+      const cursor = /[?&]cursor=(\d+)/.exec(endpoint.path)?.[1]
+      const start = cursor ? Number(cursor) : 0
+      const end = Math.min(start + 100, 230)
+      return {
+        transactions: Array.from({ length: end - start }, (_, index) => ({ transactionKey: start + index + 1 })),
+        total: cursor ? null : 230,
+        nextCursor: end < 230 ? String(end) : null,
+      }
+    })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useTransactions({ needsReview: true }), { wrapper })
+    await waitFor(() => expect(hook.result.current.data?.transactions).toHaveLength(100))
+    expect(hook.result.current.data).toMatchObject({ total: 230, hasMore: true })
+
+    await hook.result.current.fetchNextPage()
+    await waitFor(() => expect(hook.result.current.data?.transactions).toHaveLength(200))
+    await hook.result.current.fetchNextPage()
+    await waitFor(() => expect(hook.result.current.data?.hasMore).toBe(false))
+
+    expect(hook.result.current.data?.transactions.map((row) => row.transactionKey)).toEqual(Array.from({ length: 230 }, (_, index) => index + 1))
+    expect(hook.result.current.data?.total).toBe(230)
+    expect(mockRead.mock.calls.map(([endpoint]: [{ path: string }]) => endpoint.path)).toEqual([
+      '/v1/account/transaction?unreviewedOnly=true',
+      '/v1/account/transaction?unreviewedOnly=true&cursor=100',
+      '/v1/account/transaction?unreviewedOnly=true&cursor=200',
+    ])
+    await hook.unmount(); client.clear()
+  })
+    it('does not request an invalid account id', async () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactions({}, 0), { wrapper })
     expect(hook.result.current.isInvalidAccountId).toBe(true)
