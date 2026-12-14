@@ -10,7 +10,6 @@ import DatePickerWithRange, {
 import { cn } from "@/lib/utils";
 
 import {
-  allTimeDateRange,
   type DateRangePreset,
   type DateRangeValue,
   detectPresetForRange,
@@ -22,6 +21,9 @@ interface DateRangePickerProps {
   onChange: (range: DateRangeValue) => void;
   className?: string;
 }
+
+/** The earliest month the calendar shows. */
+const REPORT_CALENDAR_START = new Date(2000, 0, 1);
 
 const REPORT_PRESET_KEYS: readonly DateRangePreset[] = [
   "last3Months",
@@ -67,8 +69,10 @@ export function DateRangePicker({
       ariaLabel={t("dateRange")}
       displayLabel={displayLabel}
       showChevron
-      // Nothing before "All time" can be reported on (`MAX_REPORT_RANGE_DAYS`).
-      startMonth={allTimeDateRange().from}
+      // The API limits how long a range is (`MAX_REPORT_RANGE_DAYS`), not how
+      // far back it starts, so any short range since 2000 can be picked; a
+      // longer one is clamped by `buildReportFilters`.
+      startMonth={REPORT_CALENDAR_START}
       endMonth={new Date()}
       open={isOpen}
       onOpenChange={setIsOpen}

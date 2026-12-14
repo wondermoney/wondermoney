@@ -96,5 +96,18 @@ describe.each(["Europe/Lisbon", "America/New_York", "Australia/Sydney"])(
       expect(filters.fromDate).toBe(from);
       expect(filters.toDate).toBe(to);
     });
+
+    it("keeps a short range from before the All time start, since the limit is on length, not age", () => {
+      const from = new Date(2014, 4, 1).toISOString();
+      const to = new Date(2014, 5, 30, 23, 59, 59, 999).toISOString();
+      const filters = buildReportFilters(
+        new URLSearchParams({ from, to }),
+        zone,
+      );
+
+      expect(filters.fromDate).toBe(from);
+      expect(filters.toDate).toBe(to);
+      expect(isReportRangeAllowed(filters.fromDate, filters.toDate)).toBe(true);
+    });
   },
 );
