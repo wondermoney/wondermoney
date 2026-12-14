@@ -46,6 +46,8 @@ export interface RecurringScheduleOccurrence {
 }
 
 export interface RecurringScheduleRange {
+  /** A caller's expected dates by series when it has already projected the eligible cycles. */
+  expectedDates?: ReadonlyMap<number, readonly Date[]>;
   from: Date;
   to: Date;
   /** The day the statuses are judged against. Defaults to now. */
@@ -117,7 +119,8 @@ export function buildRecurringSchedule(
     const window = matchWindowDays(series.cadence) * DAY_MS;
     const expectedAmount = amountFor(series);
 
-    for (const expected of expandRecurringSchedule(series, range.from, range.to)) {
+    const expectedDates = range.expectedDates?.get(series.recurringSeriesKey) ?? expandRecurringSchedule(series, range.from, range.to);
+    for (const expected of expectedDates) {
       const match = nearestUnusedPayment(paid, used, expected, window);
       const occurrence = match === -1 ? undefined : paid[match];
       if (occurrence) {

@@ -32,7 +32,7 @@ export function partitionByEligibility(
   rows: readonly BudgetAllocationRow[],
   scope: { appuserKey: number; tenantKey: number },
 ): PartitionedAllocations {
-  const eligibleRows = rows.filter((row) => row.parentCategoryKey != null && new Big(row.amountBudgeted).gt(0));
+  const eligibleRows = rows.filter((row) => row.parentCategoryKey != null && (row.amountAvailable !== undefined || new Big(row.amountBudgeted).gt(0)));
   const budgets = new Map<number, BudgetAllocationRow[]>();
   for (const row of eligibleRows) {
     const budget = budgets.get(row.budgetKey) ?? [];
@@ -75,14 +75,4 @@ export function suppressionReasonForBudget(
  */
 export function uniqueAllocations(rows: readonly BudgetAllocationRow[]): BudgetAllocationRow[] {
   return [...new Map(rows.map((row) => [row.budgetTemplateCategoryKey, row])).values()];
-}
-
-/**
- * Account keys linked to one allocation, deduped and sorted ascending. Empty when no row for the
- * allocation carried an account link.
- */
-export function accountKeysForAllocation(rows: readonly BudgetAllocationRow[], allocationKey: number): number[] {
-  return [...new Set(
-    rows.flatMap((row) => (row.budgetTemplateCategoryKey === allocationKey && row.accountKey != null ? [row.accountKey] : [])),
-  )].sort((left, right) => left - right);
 }

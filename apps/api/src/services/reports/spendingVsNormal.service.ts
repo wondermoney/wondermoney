@@ -113,7 +113,7 @@ export function resolveSpendingVsNormalPeriod(monthKey: string, now: Date, timeZ
  */
 export class SpendingVsNormalReportService {
   constructor(
-    private readonly repository: TenantAggregationRepository = new MikroOrmTenantAggregationRepository(),
+    private readonly repository: Pick<TenantAggregationRepository, 'hasActiveMembership' | 'loadTransactions'> = new MikroOrmTenantAggregationRepository(),
     private readonly clock: () => Date = () => new Date(),
   ) {}
 

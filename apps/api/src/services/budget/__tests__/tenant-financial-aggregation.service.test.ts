@@ -70,14 +70,18 @@ const transaction = (overrides: Partial<TransactionAggregationRow> = {}): Transa
 describe('TenantFinancialAggregationService', () => {
   const hasActiveMembership = vi.fn();
   const loadBudgetAllocations = vi.fn();
+  const loadBudgetSpending = vi.fn();
   const loadTransactions = vi.fn();
-  const service = new TenantFinancialAggregationService({ hasActiveMembership, loadBudgetAllocations, loadTransactions });
+  const service = new TenantFinancialAggregationService({ hasActiveMembership, loadBudgetAllocations, loadBudgetSpending, loadTransactions });
+
+  const spend = (spent: number) => loadBudgetSpending.mockResolvedValue(new Map([[2, { complete: true, spent }]]));
 
   beforeEach(() => {
     vi.clearAllMocks();
     hasActiveMembership.mockResolvedValue(true);
     loadBudgetAllocations.mockResolvedValue([allocation()]);
     loadTransactions.mockResolvedValue([transaction()]);
+    spend(80);
   });
 
   it('requires an active undeleted membership before loading tenant facts', async () => {
@@ -115,7 +119,7 @@ describe('TenantFinancialAggregationService', () => {
       transaction({ assignmentKey: 401, effectiveAmount: '-80', transactionKey: 4 }),
       transaction({ assignmentKey: 401, effectiveAmount: '-80', transactionKey: 4 }),
     ]);
-    const result = await service.aggregateBudgetThresholds(input);
+    const result = await service.aggregateMonthlyInsights(input);
     expect(result).toMatchObject({
       diagnostics: {
         ambiguousCategoryAssignments: 1,
@@ -123,7 +127,7 @@ describe('TenantFinancialAggregationService', () => {
         excludedTransfers: 1,
         missingConvertedAmounts: 1,
       },
-      facts: [{ amountSpent: '80', state: 'near' }],
+      facts: { monthTotal: '80' },
     });
   });
 
@@ -132,18 +136,18 @@ describe('TenantFinancialAggregationService', () => {
       transaction({ effectiveAmount: '-50', transactionKey: 1 }),
       transaction({ effectiveAmount: '60', transactionKey: 2 }),
     ]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [] });
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '0' } });
 
     loadTransactions.mockResolvedValue([
       transaction({ effectiveAmount: '-100', transactionKey: 1 }),
       transaction({ effectiveAmount: '20', transactionKey: 2 }),
     ]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [{ amountSpent: '80' }] });
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '80' } });
   });
 
   it('does not count soft-deleted category assignments', async () => {
     loadTransactions.mockResolvedValue([transaction({ assignmentDeleted: true })]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
       diagnostics: { uncategorizedTransactions: 1 },
       facts: [],
     });
@@ -151,14 +155,13 @@ describe('TenantFinancialAggregationService', () => {
 
   it('fails closed and diagnoses an invalid transaction timestamp', async () => {
     loadTransactions.mockResolvedValue([transaction({ transactionDate: null })]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
       diagnostics: { invalidTransactionDates: 1 },
       facts: [],
     });
   });
 
   it('excludes loan principal and includes only interest plus fee', async () => {
-    loadBudgetAllocations.mockResolvedValue([allocation({ amountBudgeted: '12' })]);
     loadTransactions.mockResolvedValue([
       transaction({
         effectiveAmount: '-1000',
@@ -169,19 +172,19 @@ describe('TenantFinancialAggregationService', () => {
         loanLinkTenantKey: 11,
       }),
     ]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({
-      facts: [{ amountSpent: '12', claimThresholds: [80, 100], state: 'at_limit' }],
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({
+      facts: { monthTotal: '12' },
     });
   });
 
   describe('with rollover', () => {
     it('measures spend against the month\'s available amount, last month\'s surplus included', async () => {
       loadBudgetAllocations.mockResolvedValue([allocation({ amountAvailable: '140', amountBudgeted: '100' })]);
-      loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-100' })]);
+      spend(100);
       // 100 of 100 budgeted, but only 71% of the 140 available.
       await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [] });
 
-      loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-120' })]);
+      spend(120);
       await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({
         facts: [{ actualPercentage: '85.71', amountBudgeted: '140', amountSpent: '120', remainingOrOverAmount: '20', state: 'near' }],
       });
@@ -189,7 +192,7 @@ describe('TenantFinancialAggregationService', () => {
 
     it('alerts sooner when last month\'s overspend was carried in', async () => {
       loadBudgetAllocations.mockResolvedValue([allocation({ amountAvailable: '50', amountBudgeted: '100' })]);
-      loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-60' })]);
+      spend(60);
       await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({
         facts: [{ amountBudgeted: '50', remainingOrOverAmount: '10', state: 'over' }],
       });
@@ -198,6 +201,7 @@ describe('TenantFinancialAggregationService', () => {
     it('reports a month the carried overspend left nothing for as over once it spends, without an alert email', async () => {
       loadBudgetAllocations.mockResolvedValue([allocation({ amountAvailable: '-10', amountBudgeted: '100' })]);
       loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-5' })]);
+      spend(5);
       // There is no percentage of nothing to put in an alert; the budget badge still says over.
       await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [] });
       await expect(service.aggregateWeeklyInsights(input)).resolves.toMatchObject({ facts: { activeBudgetStatus: 'over' } });
@@ -205,26 +209,25 @@ describe('TenantFinancialAggregationService', () => {
 
     it('counts the available amount in the remaining headroom', async () => {
       loadBudgetAllocations.mockResolvedValue([allocation({ amountAvailable: '140', amountBudgeted: '100' })]);
-      loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-100' })]);
+      spend(100);
       await expect(service.aggregateBudgetRemaining(input)).resolves.toMatchObject({ facts: { remaining: '40', spent: '100', totalBudgeted: '140' } });
     });
   });
 
   it('returns a positive overage amount', async () => {
-    loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-125' })]);
+    spend(125);
     await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({
       facts: [{ remainingOrOverAmount: '25', state: 'over' }],
     });
   });
 
   it('sums distinct valid loan links despite assignment Cartesian rows and rejects any invalid active link', async () => {
-    loadBudgetAllocations.mockResolvedValue([allocation({ amountBudgeted: '10' })]);
     const first = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 1, loanLinkTenantKey: 11 });
     const second = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 2, loanLinkTenantKey: 11 });
     loadTransactions.mockResolvedValue([first, first, second, second]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [{ amountSpent: '10' }] });
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '10' } });
     loadTransactions.mockResolvedValue([first, transaction({ ...second, loanLinkTenantKey: 99 })]);
-    await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ diagnostics: { invalidLoanLinks: 1 }, facts: [] });
+    await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ diagnostics: { invalidLoanLinks: 1 }, facts: [] });
   });
 
   it('returns weekly deterministic facts, tie-breaks top category, omits zero comparison, and reports budget status', async () => {
@@ -310,7 +313,7 @@ describe('TenantFinancialAggregationService', () => {
     });
 
     it('floors total remaining at zero when overspent', async () => {
-      loadTransactions.mockResolvedValue([transaction({ effectiveAmount: '-150' })]);
+      spend(150);
       await expect(service.aggregateBudgetRemaining(input)).resolves.toMatchObject({
         facts: { remaining: '0', spent: '150', totalBudgeted: '100' },
         status: 'ok',
@@ -461,6 +464,10 @@ describe('TenantFinancialAggregationService', () => {
         allocation({ amountBudgeted: '100', categoryKey: 10, ...june }),
         allocation({ amountBudgeted: '50', budgetTemplateCategoryKey: 3, categoryKey: 20, categoryName: 'Transport', ...june }),
       ]);
+      loadBudgetSpending.mockResolvedValue(new Map([
+        [2, { complete: true, spent: 90 }],
+        [3, { complete: true, spent: 60 }],
+      ]));
       const inJune = new Date('2026-06-10T12:00:00Z');
       loadTransactions.mockImplementation((_appuserKey, _tenantKey, range) =>
         range.start.getTime() === subjectRange.start.getTime() || range.start.getTime() === june.period.start.getTime()

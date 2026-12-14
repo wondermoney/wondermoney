@@ -197,10 +197,10 @@ describe('spendingVsNormalInsights', () => {
 describe('budgetPaceInsights', () => {
   const input = (overrides: Partial<Parameters<typeof budgetPaceInsights>[0]> = {}) => ({
     allocations: [allocation()],
-    currentTransactions: [transaction({ amount: new Big(100) })],
     daysElapsed: 10,
     daysInMonth: 30,
     month: 11,
+    spending: new Map([[2, { complete: true, spent: 100 }]]),
     year: 2026,
     ...overrides,
   });
@@ -254,10 +254,10 @@ describe('generateInsights', () => {
     const insights = generateInsights({
       budgets: [{
         allocations: [allocation({ amountBudgeted: '50' })],
-        currentTransactions: [transaction({ amount: new Big(100) })],
         daysElapsed: 10,
         daysInMonth: 30,
         month: 11,
+        spending: new Map([[2, { complete: true, spent: 100 }]]),
         year: 2026,
       }],
       spending: spendingInput({ currentTransactions: [transaction({ amount: new Big(50) })] }),

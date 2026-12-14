@@ -126,11 +126,11 @@ export interface BudgetCategoryWithRollover extends BudgetSpendingCategory {
   category_rollover_incomplete: boolean;
 }
 
-export async function loadAvailableAmounts(
+export async function loadBudgetRollover(
   em: EntityManager,
   input: { budgetKeys: number[]; month: number; viewerAppuserKey: number; year: number },
-): Promise<Map<number, number>> {
-  const available = new Map<number, number>();
+): Promise<Map<number, RolloverMonthResult>> {
+  const available = new Map<number, RolloverMonthResult>();
   if (input.budgetKeys.length === 0) return available;
   const work = em.fork();
   const enabled = await work.count(BudgetTemplateCategory, { budgetKey: { budgetKey: { $in: input.budgetKeys } }, month: input.month, rolloverEnabled: true, year: input.year }, { filters: false });
@@ -155,7 +155,7 @@ export async function loadAvailableAmounts(
     });
     for (const row of rows) {
       const category = row.year === input.year && row.month === input.month ? rollover.get(row.categoryKey) : undefined;
-      if (category) available.set(row.budgetTemplateCategoryKey, category.available);
+      if (category) available.set(row.budgetTemplateCategoryKey, category);
     }
   }
   return available;

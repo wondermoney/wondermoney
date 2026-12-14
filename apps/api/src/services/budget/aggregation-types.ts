@@ -1,5 +1,6 @@
 import type { InstantRange, LisbonBudgetPeriod, LisbonWeeklyPeriod } from './aggregation-periods';
 import type { BudgetMonth } from './budget-period';
+import type { BudgetRowSpending } from './spending';
 
 export interface AggregationDiagnostics {
   ambiguousCategoryAssignments: number;
@@ -67,6 +68,8 @@ export interface BudgetAllocationRow {
    * transactions in it count towards the row.
    */
   period: InstantRange;
+  /** The rollover depends on past spending that still needs a currency conversion. */
+  rolloverIncomplete?: boolean;
 }
 
 /**
@@ -197,6 +200,7 @@ export interface TenantAggregationInput {
 export interface TenantAggregationRepository {
   hasActiveMembership(appuserKey: number, tenantKey: number): Promise<boolean>;
   loadBudgetAllocations(appuserKey: number, month: BudgetMonthSelector): Promise<BudgetAllocationRow[]>;
+  loadBudgetSpending(allocations: readonly BudgetAllocationRow[], scope: { appuserKey: number; before?: Date; tenantKey: number }): Promise<ReadonlyMap<number, BudgetRowSpending>>;
   loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange): Promise<TransactionAggregationRow[]>;
 }
 

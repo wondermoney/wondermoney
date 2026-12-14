@@ -1,3 +1,4 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { type Expression, type Kysely, sql, type SqlBool } from 'kysely';
 
 import { DI } from '@app/app';
@@ -30,6 +31,8 @@ export interface BudgetSpendingCategory {
 
 export interface BudgetSpendingInput {
   accountKeys: number[];
+  /** Count only dates before this instant, using the same budget date as the month bounds. */
+  before?: Date;
   /** The budget's currency: what its budgeted amounts are in, and what its spending is shown in. */
   currency: { code: string; currencyKey: number };
   /** Only what these members spent, or Shared (`member-attribution.ts`); absent: the household's. */
@@ -263,6 +266,7 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
     and ${anyOf('transaction.account_key', input.accountKeys)}
     and ${budgetDate} >= ${sql.raw(range.start)}
     and ${budgetDate} < ${sql.raw(range.end)}
+    ${input.before ? sql`and ${budgetDate} < ${input.before}` : sql``}
     and ${transactionScopeExpression('transaction', budgetScope(input))}`;
 }
 
@@ -316,13 +320,13 @@ export async function getBudgetSpending(input: BudgetSpendingInput): Promise<Bud
  * repayment's interest and fees need the loan currency's rate). A row the query does not return
  * (its category was deleted) spent nothing.
  */
-export async function getBudgetRowSpending(input: BudgetRowsInput): Promise<Map<number, BudgetRowSpending>> {
+export async function getBudgetRowSpending(input: BudgetRowsInput, em: EntityManager = DI.em): Promise<Map<number, BudgetRowSpending>> {
   const result = new Map<number, BudgetRowSpending>(input.templateKeys.map((key) => [key, { complete: true, spent: 0 }]));
   if (input.templateKeys.length === 0) return result;
-  const db = sqlQuery(DI.em);
+  const db = sqlQuery(em);
   const [foreignDays, repaymentDays, missing] = await Promise.all([foreignCurrencyDays(db, input, true), foreignLoanRepaymentDays(db, input, true), missingAmountCounts(db, input, true)]);
   const groups = [...foreignDays, ...repaymentDays];
-  const rateFor = await loadDailyRates(DI.em, input.currency.code, groups, rateScope(input.tenantKey));
+  const rateFor = await loadDailyRates(em, input.currency.code, groups, rateScope(input.tenantKey));
 
   const incomplete = new Set<number>(missing.map((row) => Number(row.templateKey)));
   // One row per currency and day: the spending query joins on them, so a repeat would double a row.

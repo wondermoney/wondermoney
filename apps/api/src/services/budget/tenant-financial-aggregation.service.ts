@@ -10,7 +10,7 @@ import {
   money,
 } from './aggregation-classifier';
 import { getLisbonBudgetPeriod, getLisbonWeeklyPeriod, priorLisbonMonth } from './aggregation-periods';
-import type { InstantRange, LisbonBudgetPeriod } from './aggregation-periods';
+import type { LisbonBudgetPeriod } from './aggregation-periods';
 import type {
   AggregationSuppressedResult,
   BudgetAggregationResult,
@@ -24,7 +24,8 @@ import type {
   TenantAggregationRepository,
   WeeklyAggregationResult,
 } from './aggregation-types';
-import { availableForAllocation, buildBudgetPressure, classifyAvailableThreshold, spendForAllocation } from './budget-spending-projection';
+import { availableForAllocation, buildBudgetPressure, classifyAvailableThreshold } from './budget-spending-projection';
+import type { BudgetRowSpending } from './spending';
 import { MikroOrmTenantAggregationRepository } from './tenant-aggregation.repository';
 import { partitionByEligibility, uniqueAllocations } from './tenant-budget-eligibility';
 
@@ -41,10 +42,11 @@ export class TenantFinancialAggregationService {
     // Each budget in the budget month today is in, measured over that month's days so far.
     const allocationRows = await this.repository.loadBudgetAllocations(input.appuserKey, { day: localDay(period) });
     const allocations = partitionByEligibility(allocationRows, { appuserKey: input.appuserKey, tenantKey: input.tenantKey });
-    const transactionRows = await this.repository.loadTransactions(input.appuserKey, input.tenantKey, until(covering(allocations.rows.map((row) => row.period), period.monthRange), period.scheduledFor));
-    const transactions = classifyTransactions(transactionRows, input.appuserKey, input.tenantKey, diagnostics);
-    const facts = allocations.rows.flatMap((allocation) => {
-      const spent = spendForAllocation(allocation, transactions, allocations.rows);
+    const spending = await this.repository.loadBudgetSpending(allocations.rows, { ...input, before: period.scheduledFor });
+    const facts = uniqueAllocations(allocations.rows).flatMap((allocation) => {
+      const observed = spending.get(allocation.budgetTemplateCategoryKey);
+      if (!observed?.complete || allocation.rolloverIncomplete) return [];
+      const spent = new Big(observed.spent);
       // Measured against what the month may spend, rollover included. With nothing available
       // there is no percentage to put in an alert; the budget badge still shows it over.
       const budgeted = availableForAllocation(allocation);
@@ -71,7 +73,7 @@ export class TenantFinancialAggregationService {
       }];
     });
 
-    return { appuserKey: input.appuserKey, diagnostics, facts: uniqueFacts(facts), period, status: 'ok', suppressedBudgets: allocations.suppressedBudgets, tenantKey: input.tenantKey };
+    return { appuserKey: input.appuserKey, diagnostics, facts, period, status: 'ok', suppressedBudgets: allocations.suppressedBudgets, tenantKey: input.tenantKey };
   }
 
   /** Total remaining budget headroom this month, summed across all validated allocations (not just those crossing a threshold). */
@@ -84,19 +86,17 @@ export class TenantFinancialAggregationService {
 
     const allocationRows = await this.repository.loadBudgetAllocations(input.appuserKey, { day: localDay(period) });
     const allocations = partitionByEligibility(allocationRows, { appuserKey: input.appuserKey, tenantKey: input.tenantKey });
-    if (allocations.rows.length === 0) {
+    const uniqueRows = uniqueAllocations(allocations.rows);
+    const spending = await this.repository.loadBudgetSpending(allocations.rows, input);
+    const observed = uniqueRows.map((allocation) => spending.get(allocation.budgetTemplateCategoryKey));
+    if (new Set(uniqueRows.map((allocation) => allocation.currencyCode)).size !== 1
+      || uniqueRows.some((allocation) => allocation.rolloverIncomplete)
+      || observed.some((row) => !row?.complete)) {
       return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_useful_sections', status: 'suppressed', tenantKey: input.tenantKey };
     }
 
-    const rows = await this.repository.loadTransactions(input.appuserKey, input.tenantKey, covering(allocations.rows.map((row) => row.period), period.monthRange));
-    const transactions = classifyTransactions(rows, input.appuserKey, input.tenantKey, diagnostics);
-    let totalBudgeted = new Big(0);
-    let totalSpent = new Big(0);
-    for (const allocation of uniqueAllocations(allocations.rows)) {
-      const spent = spendForAllocation(allocation, transactions, allocations.rows);
-      totalBudgeted = totalBudgeted.plus(availableForAllocation(allocation));
-      totalSpent = totalSpent.plus(spent);
-    }
+    const totalBudgeted = uniqueRows.reduce((total, allocation) => total.plus(availableForAllocation(allocation)), new Big(0));
+    const totalSpent = observed.reduce((total, row) => total.plus(row?.spent ?? 0), new Big(0));
     const remaining = totalBudgeted.minus(totalSpent);
 
     return {
@@ -320,8 +320,10 @@ export class TenantFinancialAggregationService {
     // The active budget badge reads each budget's current budget month, over that month's days.
     const allocationRows = await this.repository.loadBudgetAllocations(input.appuserKey, { day: localDay(getLisbonBudgetPeriod(input.scheduledFor)) });
     const allocations = partitionByEligibility(allocationRows, { appuserKey: input.appuserKey, tenantKey: input.tenantKey });
-    const transactionRange = until(covering([...allocations.rows.map((row) => row.period), period.comparisonWeek, period.subjectWeek], period.monthRange), period.scheduledFor);
-    const rows = await this.repository.loadTransactions(input.appuserKey, input.tenantKey, transactionRange);
+    const [rows, spending] = await Promise.all([
+      this.repository.loadTransactions(input.appuserKey, input.tenantKey, { end: period.subjectWeek.end, start: period.comparisonWeek.start }),
+      this.repository.loadBudgetSpending(allocations.rows, { ...input, before: period.scheduledFor }),
+    ]);
     const transactions = classifyTransactions(rows, input.appuserKey, input.tenantKey, diagnostics);
     const subject = transactions.filter((transaction) => inRange(transaction.transactionDate, period.subjectWeek));
     const comparison = transactions.filter((transaction) => inRange(transaction.transactionDate, period.comparisonWeek));
@@ -331,7 +333,7 @@ export class TenantFinancialAggregationService {
     const comparisonSignedTotal = comparison.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0));
     const comparisonTotal = floorMoney(comparison.reduce((sum, transaction) => sum.plus(transaction.amount), new Big(0)));
     const topCategory = subject.length ? topCategoryFor(subject) : { amount: '0', categoryKey: 0, displayName: '' };
-    const activeStatus = activeBudgetStatus(allocations.rows, transactions);
+    const activeStatus = activeBudgetStatus(allocations.rows, spending);
     const comparisonAvailable = comparison.length > 0 && comparisonTotal.gt(0);
     const weeklyComponents = { activeBudgetStatus: activeStatus, categoryTotals: signedCategoryTotalsFor(subject), comparisonSignedTotal: comparisonAvailable ? money(comparisonSignedTotal) : null, hasSubjectTransactions: subject.length > 0, subjectSignedTotal: money(subjectSignedTotal) };
     if (subject.length === 0) return { appuserKey: input.appuserKey, diagnostics, facts: [], period, reason: 'no_uniquely_categorized_transactions', status: 'suppressed', tenantKey: input.tenantKey, weeklyComponents };
@@ -369,34 +371,23 @@ export class TenantFinancialAggregationService {
     year: number,
   ): Promise<'near' | 'over' | 'within_plan' | null> {
     // The budget month named like the month the story narrates, over the days its start day gives it.
-    const allocations = await this.repository.loadBudgetAllocations(appuserKey, { month, year });
-    const validAllocations = allocations.filter(
-      (allocation) =>
-        allocation.accountKey != null &&
-        !allocation.accountClosed &&
-        !allocation.accountDeleted &&
-        allocation.accountTenantKey === tenantKey &&
-        allocation.accountOwnerAppuserKey === appuserKey &&
-        new Big(allocation.amountBudgeted).gt(0),
-    );
-    if (validAllocations.length === 0) return null;
-    const rows = await this.repository.loadTransactions(appuserKey, tenantKey, covering(validAllocations.map((allocation) => allocation.period)));
-    const diagnostics = createDiagnostics();
-    const transactions = classifyTransactions(rows, appuserKey, tenantKey, diagnostics);
-    const thresholds = validAllocations.map((allocation) =>
-      classifyAvailableThreshold(spendForAllocation(allocation, transactions, allocations), availableForAllocation(allocation)),
-    );
-    return buildBudgetPressure(thresholds);
+    const allocationRows = await this.repository.loadBudgetAllocations(appuserKey, { month, year });
+    const allocations = partitionByEligibility(allocationRows, { appuserKey, tenantKey });
+    const spending = await this.repository.loadBudgetSpending(allocations.rows, { appuserKey, tenantKey });
+    return activeBudgetStatus(allocations.rows, spending);
   }
 }
 
 function activeBudgetStatus(
   allocations: BudgetAllocationRow[],
-  transactions: ReturnType<typeof classifyTransactions>,
+  spending: ReadonlyMap<number, BudgetRowSpending>,
 ): 'near' | 'over' | 'within_plan' | null {
-  const thresholds = uniqueAllocations(allocations).map((allocation) =>
-    classifyAvailableThreshold(spendForAllocation(allocation, transactions, allocations), availableForAllocation(allocation)),
-  );
+  const rows = uniqueAllocations(allocations);
+  if (rows.some((allocation) => allocation.rolloverIncomplete || !spending.get(allocation.budgetTemplateCategoryKey)?.complete)) return null;
+  const thresholds = rows.map((allocation) => {
+    const spent = new Big(spending.get(allocation.budgetTemplateCategoryKey)!.spent);
+    return classifyAvailableThreshold(spent, availableForAllocation(allocation));
+  });
   return buildBudgetPressure(thresholds);
 }
 
@@ -419,15 +410,6 @@ function categoryTotalsFor(transactions: ReturnType<typeof classifyTransactions>
   return sorted.map((value) => ({ amount: money(value.amount), categoryKey: value.categoryKey, displayName: value.displayName }));
 }
 
-/** The smallest range holding every one of `ranges`. */
-function covering(ranges: readonly InstantRange[], ...more: InstantRange[]): InstantRange {
-  const all = [...ranges, ...more];
-  return {
-    end: new Date(Math.max(...all.map((range) => range.end.getTime()))),
-    start: new Date(Math.min(...all.map((range) => range.start.getTime()))),
-  };
-}
-
 function inRange(date: Date, range: { end: Date; start: Date }): boolean {
   return date >= range.start && date < range.end;
 }
@@ -448,13 +430,4 @@ function signedCategoryTotalsFor(transactions: ReturnType<typeof classifyTransac
 
 function topCategoryFor(transactions: ReturnType<typeof classifyTransactions>) {
   return categoryTotalsFor(transactions)[0]!;
-}
-
-function uniqueFacts<T extends { budgetTemplateCategoryKey: number }>(facts: T[]): T[] {
-  return [...new Map(facts.map((fact) => [fact.budgetTemplateCategoryKey, fact])).values()];
-}
-
-/** `range`, ending no later than `end`. */
-function until(range: InstantRange, end: Date): InstantRange {
-  return { end: new Date(Math.min(range.end.getTime(), end.getTime())), start: range.start };
 }

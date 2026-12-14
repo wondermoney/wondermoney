@@ -54,16 +54,19 @@ export class InsightsService {
   ) {}
 
   async getInsights(input: InsightsInput): Promise<InsightsResult> {
-    const period = resolveInsightsPeriod(input.month, input.now ?? this.clock());
-    if (period.daysElapsed < INSIGHTS.MIN_DAYS_ELAPSED) return { insights: [] };
+    const now = input.now ?? this.clock();
+    const period = resolveInsightsPeriod(input.month, now);
+    if (now < period.monthRange.start) return { insights: [] };
     if (!(await this.repository.hasActiveMembership(input.appuserKey, input.tenantKey))) return { insights: [] };
 
     const baselinePeriods = [1, 2, 3].map((monthsBack) => priorMonthPeriod(period, monthsBack));
     const oldestBaseline = baselinePeriods[baselinePeriods.length - 1] ?? period;
-    const rows = await this.repository.loadTransactions(input.appuserKey, input.tenantKey, {
-      end: period.asOf,
-      start: oldestBaseline.monthRange.start,
-    });
+    const rows = period.daysElapsed < INSIGHTS.MIN_DAYS_ELAPSED
+      ? []
+      : await this.repository.loadTransactions(input.appuserKey, input.tenantKey, {
+        end: period.asOf,
+        start: oldestBaseline.monthRange.start,
+      });
     const diagnostics = createDiagnostics();
     const transactions = classifyTransactions(rows, input.appuserKey, input.tenantKey, diagnostics);
 
@@ -86,11 +89,13 @@ export class InsightsService {
       period.isCurrent ? { day: lisbonDay(period.asOf) } : { month: period.month, year: period.year },
     );
     const allocations = partitionByEligibility(allocationRows, { appuserKey: input.appuserKey, tenantKey: input.tenantKey });
-    const spentSoFar = transactions.filter((transaction) => transaction.transactionDate < period.asOf);
+    const spending = await this.repository.loadBudgetSpending(allocations.rows, {
+      appuserKey: input.appuserKey, before: period.isCurrent ? period.asOf : undefined, tenantKey: input.tenantKey,
+    });
 
     return {
       insights: generateInsights({
-        budgets: budgetPaceInputs(allocations.rows, spentSoFar, period.asOf),
+        budgets: budgetPaceInputs(allocations.rows, spending, period.asOf),
         spending: {
           baselineComplete,
           baselineMonths,
@@ -128,9 +133,9 @@ export function resolveInsightsPeriod(month: string | undefined, now: Date): Res
 
 /**
  * One budget-pace input per budget: its rows, and how many days of its budget month (the days its
- * start day gives it) have passed by `asOf`'s Lisbon day. Spending is the transactions on those days.
+ * start day gives it) have passed by `asOf`'s Lisbon day. The budget's spending query measures its rows.
  */
-function budgetPaceInputs(allocations: readonly BudgetAllocationRow[], transactions: BudgetPaceInput['currentTransactions'], asOf: Date): BudgetPaceInput[] {
+function budgetPaceInputs(allocations: readonly BudgetAllocationRow[], spending: BudgetPaceInput['spending'], asOf: Date): BudgetPaceInput[] {
   const byBudget = new Map<number, BudgetAllocationRow[]>();
   for (const allocation of allocations) byBudget.set(allocation.budgetKey, [...(byBudget.get(allocation.budgetKey) ?? []), allocation]);
   return [...byBudget.values()].map((rows) => {
@@ -138,7 +143,7 @@ function budgetPaceInputs(allocations: readonly BudgetAllocationRow[], transacti
     const daysInMonth = Math.round((period.end.getTime() - period.start.getTime()) / 86_400_000);
     const today = lisbonDay(asOf);
     const daysElapsed = today >= period.end ? daysInMonth : today < period.start ? 0 : Math.floor((today.getTime() - period.start.getTime()) / 86_400_000) + 1;
-    return { allocations: rows, currentTransactions: transactions, daysElapsed, daysInMonth, month, year };
+    return { allocations: rows, daysElapsed, daysInMonth, month, spending, year };
   });
 }
 

@@ -1,5 +1,6 @@
 import type { CategorizedTransaction } from '@service/budget/aggregation-classifier';
 import type { BudgetAllocationRow } from '@service/budget/aggregation-types';
+import type { BudgetRowSpending } from '@service/budget/spending';
 
 export type InsightSeverity = 'critical' | 'info' | 'warning';
 
@@ -28,10 +29,10 @@ export interface BudgetPaceFacts {
 
 export interface BudgetPaceInput {
   allocations: readonly BudgetAllocationRow[];
-  currentTransactions: readonly CategorizedTransaction[];
   daysElapsed: number;
   daysInMonth: number;
   month: number;
+  spending: ReadonlyMap<number, BudgetRowSpending>;
   year: number;
 }
 
