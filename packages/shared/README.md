@@ -34,7 +34,7 @@ subpath entries listed below, straight from source. Build it with
   (arithmetic in amount fields), `/bank-sync` (the bank-sync error codes), `/crypto-wallet`
   (refusing a pasted private key or seed phrase), `/csv-escape` (RFC 4180 escaping and CSV
   formula-injection neutralization), `/dashboard-layout` (the home sections' order
-  and visibility), `/name-match` and `/analytics` (the product analytics event catalogue,
+  and visibility), `/report-range` (the longest date range a report accepts), `/name-match` and `/analytics` (the product analytics event catalogue,
   `lib/analytics/README.md`).
 
 ## Usage

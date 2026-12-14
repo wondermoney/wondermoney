@@ -44,6 +44,16 @@ describe('ReportFiltersBar custom range', () => {
     expect(onSelectPreset).not.toHaveBeenCalled()
   })
 
+  it('refuses a range longer than a report accepts with its own message', async () => {
+    const { view, onSelectPreset } = await renderBar('last3Months')
+    await openCustomRange(view, 'Last 3 months')
+    await fireEvent.changeText(view.getByLabelText('From'), '2000-01-01')
+    await fireEvent.changeText(view.getByLabelText('To'), '2026-08-17')
+    await fireEvent.press(view.getByRole('button', { name: 'Apply' }))
+    expect(view.getByRole('alert', { name: 'A range can be at most 10 years long.' })).toBeOnTheScreen()
+    expect(onSelectPreset).not.toHaveBeenCalled()
+  })
+
   it('shows the chosen range as the filter label', async () => {
     const { view } = await renderBar(customReportDateRange('2026-08-03', '2026-08-17'))
     expect(view.getByRole('button', { name: 'Date range, Aug 3, 2026 – Aug 17, 2026' })).toBeOnTheScreen()
