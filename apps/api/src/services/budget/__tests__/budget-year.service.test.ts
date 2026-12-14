@@ -67,6 +67,21 @@ describe('extending a budget into a new year', () => {
     }
   });
 
+  it('leaves a closed account out of the new year, and keeps it on the year it counted in', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const card = await addAccount(em, household, { name: 'Card' });
+    const { budget } = await addBudget(em, household, { lines: [{ accounts: [household.account, card], amount: 100, name: 'Groceries', year: 2026 }] });
+    card.closed = true;
+    await em.flush();
+
+    await ensureBudgetYear(db.em(), { budgetKey: budget.budgetKey, tenantKey: household.tenant.tenantKey, year: 2027 });
+
+    const linked = async (year: number) => (await budgetRows(db.em(), budget.budgetKey, { year })).map((row) => row.accounts.getItems().map((account) => account.accountKey).sort());
+    expect(await linked(2027)).toEqual(Array.from({ length: 12 }, () => [household.account.accountKey]));
+    expect(await linked(2026)).toEqual(Array.from({ length: 12 }, () => [household.account.accountKey, card.accountKey].sort()));
+  });
+
   it('creates no duplicates when it runs again', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

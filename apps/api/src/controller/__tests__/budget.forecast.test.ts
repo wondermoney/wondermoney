@@ -183,6 +183,24 @@ describe('budget forecast', () => {
     expect(body.basis.recurringItems).toEqual([]);
   });
 
+  it('counts what a closed account spent this month, and projects none of its recurring items', async () => {
+    const { budget, em, groceries, household } = await setup();
+    const card = await addAccount(em, household, { name: 'Card' });
+    const rows = await em.find((await import('@entity/BudgetTemplateCategory')).BudgetTemplateCategory, { budgetKey: budget }, { populate: ['accounts'] });
+    for (const template of rows) template.accounts.add(card);
+    await em.flush();
+    await addTransaction(em, household, { account: card, amount: -40, category: groceries, date: on(2026, 11, 3), status: 'BOOKED' });
+    await addSeries(em, household, { account: card, amount: 45, category: groceries, name: 'Veg box', nextExpectedAt: on(2026, 11, 20) });
+    card.closed = true;
+    await em.flush();
+
+    const body = await forecast(household, budget);
+
+    expect(body.months[0]).toMatchObject({ projectedSpend: 0, recurring: [], spent: 40 });
+    expect(body.months.slice(1).map((month) => month.projectedSpend)).toEqual([0, 0]);
+    expect(body.basis.recurringItems).toEqual([]);
+  });
+
   it('converts a recurring item in another currency at the latest rate, and leaves out one with no rate', async () => {
     const { budget, em, groceries, household } = await setup();
     const usd = await currencyFor(em, 'USD');

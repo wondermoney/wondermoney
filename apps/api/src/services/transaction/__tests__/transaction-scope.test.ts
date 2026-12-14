@@ -156,7 +156,7 @@ describe('transaction scope', () => {
     expect(await selected({ ...asOwner(), direction: 'out' })).toEqual(['owner private', 'shared']);
   });
 
-  it('selects open accounts, merchants and member currencies when asked', async () => {
+  it('keeps a closed account\'s rows, and selects merchants and member currencies when asked', async () => {
     const em = db.em();
     const closed = await addAccount(em, household, { name: 'Closed' });
     closed.closed = true;
@@ -167,8 +167,7 @@ describe('transaction scope', () => {
     await named('at the shop', addTransaction(em, household, { amount: -10, date: JULY_10, merchant: shop, status: 'BOOKED' }));
     await named('in dollars', addTransaction(em, household, { amount: -10, currency: usd, date: JULY_10, status: 'BOOKED' }));
 
-    expect(await selected({ ...asOwner(), openAccountsOnly: true })).not.toContain('closed account');
-    expect(await selected({ ...asOwner(), openAccountsOnly: false })).toContain('closed account');
+    expect(await selected(asOwner())).toContain('closed account');
     expect(await selected({ ...asOwner(), merchantKeys: [shop.transactionMerchantKey] })).toEqual(['at the shop']);
     expect(await selected({ ...asOwner(), memberCurrencyCode: 'USD' })).toEqual(['in dollars']);
   });

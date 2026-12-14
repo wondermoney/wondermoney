@@ -23,7 +23,7 @@ export interface BudgetSuggestionsResult {
 }
 
 export interface SuggestBudgetAmountsInput {
-  /** The budget's accounts; empty falls back to every account the viewer may see. */
+  /** The budget's accounts, of which the open ones count; empty falls back to every open account the viewer may see. */
   accountKeys: number[];
   budgetKey: number;
   months: 3 | 6 | 12;
@@ -50,14 +50,16 @@ export async function suggestBudgetAmounts(
   );
   if (!budget) throw new NotFoundError('Budget not found');
 
-  const accountKeys = input.accountKeys.length > 0
-    ? input.accountKeys
-    : (await em.find(Account, {
-        ...visibleAccountWhere(input.viewerAppuserKey),
-        closed: false,
-        deletedAt: undefined,
-        tenantKey: { tenantKey: input.tenantKey },
-      })).map((account) => account.accountKey);
+  // A suggestion is a limit for the months ahead, where a closed account spends nothing: measure
+  // the open ones only. With none linked, every open account the viewer may see; with only closed
+  // ones linked, none.
+  const accountKeys = (await em.find(Account, {
+    ...visibleAccountWhere(input.viewerAppuserKey),
+    ...(input.accountKeys.length > 0 && { accountKey: { $in: input.accountKeys } }),
+    closed: false,
+    deletedAt: undefined,
+    tenantKey: { tenantKey: input.tenantKey },
+  })).map((account) => account.accountKey);
 
   const categories = await budgetCategories(em, input.budgetKey, input.targetMonth);
   const currency = { code: budget.currencyKey.code, currencyKey: budget.currencyKey.currencyKey };
