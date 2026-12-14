@@ -1,0 +1,100 @@
+/**
+ * Every range the reports page sends must be one the API accepts: it refuses a
+ * span over `MAX_REPORT_RANGE_DAYS` with a 400, which left "All time" (then
+ * 2000-01-01 onwards) showing every report's error state.
+ *
+ * `isReportRangeAllowed` is the function the API's `reportFiltersSchema` runs,
+ * so checking against it checks against the API's rule.
+ */
+
+import {
+  isReportRangeAllowed,
+  MAX_REPORT_RANGE_DAYS,
+} from "@wondermoney/shared/report-range";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import {
+  allTimeDateRange,
+  buildReportFilters,
+  detectPresetForRange,
+  getPresetDateRange,
+} from "./useReportFilters";
+
+describe.each(["Europe/Lisbon", "America/New_York", "Australia/Sydney"])(
+  "the report date range in %s",
+  (zone) => {
+    let originalZone: string | undefined;
+    beforeEach(() => {
+      originalZone = process.env.TZ;
+      process.env.TZ = zone;
+    });
+    afterEach(() => {
+      if (originalZone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalZone;
+    });
+
+    it("sends an All time range the API accepts, whatever day it is", () => {
+      for (let offset = 0; offset < 366; offset += 1) {
+        const now = new Date(2026, 0, 1 + offset, 12);
+        const range = getPresetDateRange("allTime", now);
+        const filters = buildReportFilters(
+          new URLSearchParams({
+            from: range.from.toISOString(),
+            to: range.to.toISOString(),
+          }),
+          zone,
+        );
+
+        expect(isReportRangeAllowed(filters.fromDate, filters.toDate)).toBe(
+          true,
+        );
+        expect(filters.fromDate).toBe(range.from.toISOString());
+      }
+    });
+
+    it("starts All time at the beginning of a day about ten years back and ends it today", () => {
+      const now = new Date(2026, 11, 14, 9, 30);
+      const range = allTimeDateRange(now);
+
+      expect(range.from).toEqual(
+        new Date(2026, 11, 14 - (MAX_REPORT_RANGE_DAYS - 1)),
+      );
+      expect(range.to).toEqual(new Date(2026, 11, 14, 23, 59, 59, 999));
+      expect(detectPresetForRange(range, now)).toBe("allTime");
+    });
+
+    it("moves the start of an over-long link or hand-picked range to the earliest day allowed", () => {
+      const now = new Date();
+      const allTime = allTimeDateRange(now);
+      const filters = buildReportFilters(
+        new URLSearchParams({
+          from: new Date(2000, 0, 1).toISOString(),
+          to: allTime.to.toISOString(),
+        }),
+        zone,
+      );
+
+      expect(filters.fromDate).toBe(allTime.from.toISOString());
+      expect(filters.toDate).toBe(allTime.to.toISOString());
+      expect(isReportRangeAllowed(filters.fromDate, filters.toDate)).toBe(true);
+      expect(
+        detectPresetForRange({
+          from: new Date(filters.fromDate),
+          to: new Date(filters.toDate),
+        }),
+      ).toBe("allTime");
+    });
+
+    it("leaves a range within the limit as it was picked", () => {
+      const from = new Date(2024, 2, 3).toISOString();
+      const to = new Date(2026, 7, 17, 23, 59, 59, 999).toISOString();
+      const filters = buildReportFilters(
+        new URLSearchParams({ from, to }),
+        zone,
+      );
+
+      expect(filters.fromDate).toBe(from);
+      expect(filters.toDate).toBe(to);
+    });
+  },
+);

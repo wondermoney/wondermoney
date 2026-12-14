@@ -5080,7 +5080,8 @@
       "customRangeTo": "Al",
       "customRangeApply": "Applica",
       "customRangeInvalid": "Inserisci un intervallo di date valido.",
-      "customRangeOrder": "La data di inizio non può essere successiva alla data di fine."
+      "customRangeOrder": "La data di inizio non può essere successiva alla data di fine.",
+      "customRangeTooLong": "Un intervallo può durare al massimo {{years}} anni."
     },
     "budgetVsActual": {
       "title": "Budget e consuntivo",

@@ -5080,7 +5080,8 @@
       "customRangeTo": "To",
       "customRangeApply": "Apply",
       "customRangeInvalid": "Enter a valid date range.",
-      "customRangeOrder": "The start date must not be after the end date."
+      "customRangeOrder": "The start date must not be after the end date.",
+      "customRangeTooLong": "A range can be at most {{years}} years long."
     },
     "budgetVsActual": {
       "title": "Budget vs actual",

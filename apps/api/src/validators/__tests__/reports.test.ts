@@ -1,3 +1,4 @@
+import { earliestReportRangeStart } from '@wondermoney/shared';
 import { describe, expect, it } from 'vitest';
 
 import { REPORT_DEFAULT_TIME_ZONE } from '@service/reports/report-months';
@@ -17,6 +18,16 @@ const isoDaysApart = (days: number) => {
 describe('reportFiltersSchema date range', () => {
   it('accepts a range at the cap', () => {
     expect(reportFiltersSchema.safeParse(isoDaysApart(MAX_REPORT_RANGE_DAYS)).success).toBe(true);
+  });
+
+  it('accepts the web and mobile "All time" range, the earliest start allowed through the end of today', () => {
+    const now = new Date();
+    const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    const fromDate = earliestReportRangeStart(endOfToday);
+    const dayBefore = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate() - 1);
+
+    expect(reportFiltersSchema.safeParse({ fromDate: fromDate.toISOString(), toDate: endOfToday.toISOString() }).success).toBe(true);
+    expect(reportFiltersSchema.safeParse({ fromDate: dayBefore.toISOString(), toDate: endOfToday.toISOString() }).success).toBe(false);
   });
 
   it('rejects a range beyond the cap', () => {

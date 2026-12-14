@@ -18,6 +18,7 @@ export * from './decimal';
 export * from './amount-expression';
 export * from './loan-repayment';
 export * from './dashboard-layout';
+export * from './report-range';
 export * from './rule-presets';
 export * from './crypto-wallet';
 export * from './csv-escape';

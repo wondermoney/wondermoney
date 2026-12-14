@@ -10,7 +10,7 @@ import DatePickerWithRange, {
 import { cn } from "@/lib/utils";
 
 import {
-  ALL_TIME_START,
+  allTimeDateRange,
   type DateRangePreset,
   type DateRangeValue,
   detectPresetForRange,
@@ -67,7 +67,8 @@ export function DateRangePicker({
       ariaLabel={t("dateRange")}
       displayLabel={displayLabel}
       showChevron
-      startMonth={ALL_TIME_START}
+      // Nothing before "All time" can be reported on (`MAX_REPORT_RANGE_DAYS`).
+      startMonth={allTimeDateRange().from}
       endMonth={new Date()}
       open={isOpen}
       onOpenChange={setIsOpen}

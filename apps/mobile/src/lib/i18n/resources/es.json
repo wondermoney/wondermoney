@@ -5080,7 +5080,8 @@
       "customRangeTo": "Hasta",
       "customRangeApply": "Aplicar",
       "customRangeInvalid": "Introduce un intervalo de fechas válido.",
-      "customRangeOrder": "La fecha de inicio no puede ser posterior a la fecha de fin."
+      "customRangeOrder": "La fecha de inicio no puede ser posterior a la fecha de fin.",
+      "customRangeTooLong": "Un intervalo puede durar como máximo {{years}} años."
     },
     "budgetVsActual": {
       "title": "Presupuesto vs real",
