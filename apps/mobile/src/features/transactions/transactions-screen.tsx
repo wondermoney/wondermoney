@@ -119,6 +119,12 @@ type Props = Readonly<{
   onLoadMore?: () => void
   loadingMore?: boolean
   accountCount?: number
+  /**
+   * Whether the ledger holds any transaction at all, whatever the filters and dates. Only then is
+   * an empty list "nothing recorded yet"; otherwise the filters matched nothing. Omitted, an
+   * empty list reads as nothing recorded.
+   */
+  hasAnyTransactions?: boolean
   accountName?: string | null
   /** One account's ledger (`/accounts/[id]/transactions`): a back link, the account under the title, no lead figures. */
   perAccount?: boolean
@@ -230,6 +236,7 @@ function TransactionsContent({
   accountChoices = [],
   typeChoices = [],
   accountCount,
+  hasAnyTransactions,
   accountName,
   perAccount = false,
   lead,
@@ -1091,7 +1098,9 @@ function TransactionsContent({
       {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
     </View>
   )
-  const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 ? 'domain' : 'filtered'
+  // "Nothing recorded yet" only when there is nothing at all: a filter or a date range that
+  // matches nothing (rows older than the 60 days shown, say) keeps the filters and says so.
+  const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 && hasAnyTransactions !== true ? 'domain' : 'filtered'
   // Selection starts from a row's "…" menu (web has no toolbar toggle at phone
   // width), so the bar shows for the whole of selection mode and carries Done.
   const bulkOpen = selecting
@@ -1121,7 +1130,7 @@ function TransactionsContent({
             <Text tone="muted" variant="meta">{t(`transactions.empty.${emptyKind}.message`)}</Text>
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
+            {emptyKind === 'filtered' && advancedFilterCount > 0 ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />

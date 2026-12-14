@@ -858,7 +858,7 @@
       },
       "filtered": {
         "title": "Nessuna transazione corrispondente",
-        "message": "Prova un intervallo di date più ampio o cancella i filtri sui risultati caricati."
+        "message": "Prova un intervallo di date più ampio o cancella i filtri."
       }
     },
     "emptyReview": "Al momento nessuna transazione è da rivedere",
