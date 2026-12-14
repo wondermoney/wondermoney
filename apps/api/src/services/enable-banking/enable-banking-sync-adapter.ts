@@ -30,8 +30,8 @@ import { enableBankingErrorOf } from './enable-banking-error';
  * | `booking_date`                                  | `bookingDate`                                       | direct rename |
  * | `value_date`                                    | `valueDate`                                         | direct rename |
  * | `transaction_date`                              | `transactionDate`                                   | the operation date of a card row, which dates a credit-card account's rows; elsewhere the last-resort date (`bank-sync/synced-transaction-date.ts`) |
- * | `transaction_id`                                | `transactionId`                                     | direct rename; not an identity |
- * | `entry_reference`                                | `entryReference`                                    | direct rename; the row's identity when present |
+ * | `transaction_id`                                | `transactionId`                                     | direct rename, blank as absent; not an identity |
+ * | `entry_reference`                                | `entryReference`                                    | direct rename, blank as absent; the row's identity when present |
  * | `creditor.name`                                  | `creditorName`                                      | party object → flat name |
  * | `debtor.name`                                    | `debtorName`                                        | party object → flat name |
  * | `remittance_information[]`                       | `remittanceInformationUnstructured`                 | array joined with a single space |
@@ -77,8 +77,8 @@ import { enableBankingErrorOf } from './enable-banking-error';
  * The status takes no part in the stable id below, so re-classifying a row never changes its
  * identity: a row stored under an earlier classification is found by the same id and updated in place.
  *
- * **Stable-id input stays as it was.** A row with neither `transaction_id` nor `entry_reference`
- * is identified by a hash of its fields (`buildStableId` in the transaction sync service). That
+ * **Stable-id input stays as it was.** A row without an `entry_reference` is identified by a hash
+ * of its fields (`buildStableId` in the transaction sync service). That
  * hash is computed from the unsigned amount and a frozen indicator mapping (`CRDT`→`credit`,
  * `DBTR`→`debit`, `DBIT` passed through), and it is stored in `enableBankingTransactionId`. On a
  * credit-card account it reads `transaction_date` instead of the booking and value dates, which some
@@ -116,10 +116,11 @@ import { enableBankingErrorOf } from './enable-banking-error';
  * transactions are live provider calls, which is the actual point of running a sync.
  *
  * **Dedup / idempotency key:** this adapter passes `transaction_id` and `entry_reference` through
- * unchanged. The transaction sync service derives the `enableBankingTransactionId` it stores from
- * them (`enableBankingTransactionIdFor`): the `entry_reference`, which Enable Banking documents as
- * unique and immutable per account, then `transaction_id`, then a stable hash. `transaction_id`
- * "may change if the list of transactions is retrieved again", so it is not preferred.
+ * unchanged, except that a blank one (`""`) is dropped. The transaction sync service derives the
+ * `enableBankingTransactionId` it stores (`enableBankingTransactionIdFor`): the `entry_reference`,
+ * which Enable Banking documents as unique and immutable per account, otherwise the stable hash of
+ * the row's content. `transaction_id` "may change if the list of transactions is retrieved again",
+ * so no row is keyed on it; rows an earlier version stored under it are found and re-keyed.
  * Never written into `nordigenInternalTransactionId`.
  */
 
@@ -397,15 +398,20 @@ function mapTransaction(row: RawEnableBankingTransaction): AdaptedTransaction {
     creditDebitIndicator: rawIndicator ? direction ?? rawIndicator : undefined,
     creditorName: row.creditor?.name,
     debtorName: row.debtor?.name,
-    entryReference: row.entry_reference,
+    entryReference: nonEmpty(row.entry_reference),
     providerStatus: row.status,
     remittanceInformationUnstructured: row.remittance_information?.length ? row.remittance_information.join(' ') : undefined,
     stableIdFields: { amount: row.transaction_amount?.amount, creditDebitIndicator: rawIndicator ? STABLE_ID_INDICATOR_MAP[rawIndicator] ?? rawIndicator : undefined },
     transactionAmount: row.transaction_amount ? { amount: signAmount(row.transaction_amount.amount, direction), currency: row.transaction_amount.currency } : undefined,
     transactionDate: row.transaction_date,
-    transactionId: row.transaction_id,
+    transactionId: nonEmpty(row.transaction_id),
     valueDate: row.value_date,
   };
+}
+
+/** An id as sent, or undefined when it is missing or blank: a bank that sends `""` sent no id. */
+function nonEmpty(value: string | undefined): string | undefined {
+  return value?.trim() ? value : undefined;
 }
 
 /**

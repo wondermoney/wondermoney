@@ -152,6 +152,7 @@ export async function logDryRunPromotions(
     const matchablePendings = pendings.map((pending) => ({
       counterparty: pending.transactionMerchantKey?.name,
       currencyCode: pending.settlementCurrencyKey?.code ?? '',
+      otherNames: [pending.descriptionDirty],
       settlementAmount: pending.settlementAmount ?? 0,
       transactionDate: pending.transactionDate ?? new Date(0),
       transactionKey: pending.transactionKey,

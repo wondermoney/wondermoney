@@ -8,7 +8,7 @@ const booked = {
   settlementAmount: -20,
   transactionDate: new Date('2026-07-15T00:00:00.000Z'),
 };
-const pending = (over: Partial<typeof booked> & { transactionKey: number }) => ({ ...booked, ...over });
+const pending = (over: Partial<typeof booked> & { otherNames?: string[]; transactionKey: number }) => ({ ...booked, ...over });
 
 describe('findPromotablePendingMatch', () => {
   it('promotes the single pending row that matches amount, currency, counterparty and date window', () => {
@@ -31,6 +31,20 @@ describe('findPromotablePendingMatch', () => {
 
   it('does not match when the counterparty differs (both present)', () => {
     expect(findPromotablePendingMatch(booked, [pending({ counterparty: 'other', transactionKey: 5 })]).status).toBe('no_match');
+  });
+
+  it('matches a pending stored under its remittance text to a booked row that names the creditor', () => {
+    const remittanceNamed = pending({ counterparty: 'COMPRA 4321 PINGO DOCE LISBOA', transactionKey: 5 });
+    expect(findPromotablePendingMatch({ ...booked, counterparty: 'Pingo Doce' }, [remittanceNamed]).status).toBe('promote');
+  });
+
+  it('matches on another name either row goes by, such as the same description', () => {
+    const candidate = pending({ counterparty: 'COMPRA 4321 PD LX', otherNames: ['TRF 4321 PINGO DOCE'], transactionKey: 5 });
+    expect(findPromotablePendingMatch({ ...booked, counterparty: 'Pingo Doce SA', otherNames: ['TRF 4321 PINGO DOCE'] }, [candidate]).status).toBe('promote');
+  });
+
+  it('does not match merchants that share only some words', () => {
+    expect(findPromotablePendingMatch({ ...booked, counterparty: 'Cafe Central' }, [pending({ counterparty: 'Other Cafe', transactionKey: 5 })]).status).toBe('no_match');
   });
 
   it('treats amounts equal to the currency minor unit as matching (rounds to 2dp)', () => {
@@ -73,8 +87,17 @@ describe('findPendingMatch — loose pass', () => {
     expect(result).toMatchObject({ amountDifference: difference, pass: 'loose', status: 'promote' });
   });
 
+  it('promotes when the pending is stored under the remittance text its booked version also carries', () => {
+    const result = findPendingMatch(
+      { ...base, counterparty: 'Pingo Doce', otherNames: ['COMPRA 4321 PINGO DOCE LISBOA'], settlementAmount: -22 },
+      [candidate('COMPRA 4321 PINGO DOCE LISBOA', -20)],
+    );
+    expect(result).toMatchObject({ pass: 'loose', status: 'promote' });
+  });
+
   it.each([
     ['a different merchant (amount alone is never enough)', 'Other Cafe', 'Cafe Central', -20, -22],
+    ['a merchant named only in part', 'COMPRA 4321 PINGO DOCE LISBOA', 'Pingo Doce', -20, -22],
     ['an amount beyond 20% and the absolute margin', 'Cafe Central', 'Cafe Central', -20, -25],
     ['an opposite sign', 'Cafe Central', 'Cafe Central', -20, 22],
   ])('does not promote on %s', (_name, pendingCounterparty, bookedCounterparty, pendingAmount, bookedAmount) => {

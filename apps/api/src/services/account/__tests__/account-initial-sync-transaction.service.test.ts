@@ -46,8 +46,9 @@ interface TxRow { amount?: string; bookingDate: string; creditDebitIndicator?: s
 
 /**
  * The chain query (`loadChainRows`) is the only `find(Transaction, …)` that carries a
- * `transactionDate` predicate; the pending-reconciliation queries do not. `chainRows` therefore
- * stands in for the rows already stored on the account when the rebuild runs.
+ * `transactionDate` predicate and no provider id; the pending-reconciliation queries carry neither,
+ * and the lookup by content (which finds no row here) carries both. `chainRows` therefore stands in
+ * for the rows already stored on the account when the rebuild runs.
  */
 function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]; currency: unknown; exchangeRate: unknown; existing: unknown; pendings: unknown[]; persistRejects: unknown[]; status: unknown; tenant: unknown; type: unknown }> = {}) {
   const flush = vi.fn();
@@ -72,7 +73,7 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
 }
 
 function isChainQuery(where: Record<string, unknown> | undefined) {
-  return where !== undefined && Object.hasOwn(where, 'transactionDate');
+  return where !== undefined && Object.hasOwn(where, 'transactionDate') && !Object.hasOwn(where, 'enableBankingTransactionId');
 }
 
 const getTransactionsMock = vi.fn();
@@ -111,8 +112,9 @@ describe('account initial sync transaction service', () => {
     const em = createEm();
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', internalTransactionId: 'bank-internal-1', transactionId: 'bank-tx-1' }], pending: [{ amount: '5', bookingDate: '2026-01-02', currency: 'EUR', transactionId: 'bank-pending-1' }] }, 'acc-2': { booked: [], pending: [] } }) });
     const calls = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.map(([, data]) => data);
-    expect(calls[0]).toMatchObject({ enableBankingTransactionId: 'bank-pending-1', externalTransactionId: 'bank-pending-1', internalTransactionId: expect.any(String) });
-    expect(calls[1]).toMatchObject({ enableBankingTransactionId: 'bank-tx-1', externalTransactionId: 'bank-tx-1', internalTransactionId: expect.any(String) });
+    // Enable Banking's `transaction_id` may change between fetches: kept, but the row is keyed on its content.
+    expect(calls[0]).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'bank-pending-1', internalTransactionId: expect.any(String) });
+    expect(calls[1]).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'bank-tx-1', internalTransactionId: expect.any(String) });
   });
 
   it('updates pending transactions when the booked row arrives later', async () => {
@@ -120,7 +122,7 @@ describe('account initial sync transaction service', () => {
     const em = createEm({ existing });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'tx-1' }], pending: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'tx-1' }] }, 'acc-2': { booked: [], pending: [] } }) });
     const updated = em.persist.mock.calls[0]?.[0] as Record<string, unknown>;
-    expect(updated).toMatchObject({ enableBankingTransactionId: 'tx-1', externalTransactionId: 'tx-1', reviewed: true, transactionStatusKey: expect.objectContaining({ name: 'BOOKED' }) });
+    expect(updated).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'tx-1', reviewed: true, transactionStatusKey: expect.objectContaining({ name: 'BOOKED' }) });
   });
 
   it('updates a stored transaction without changing its household', async () => {
@@ -383,8 +385,8 @@ describe('account initial sync transaction service', () => {
       { connection: conn(1) },
       { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', transactionId: 'booked-1' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) },
     );
-    // Provider id rewritten to the incoming booked row's id → the persist loop updates this row in place (no duplicate).
-    expect(storedPending['enableBankingTransactionId']).toBe('booked-1');
+    // Provider id rewritten to the incoming booked row's id (its content hash, never its `transaction_id`) → the persist loop updates this row in place (no duplicate).
+    expect(storedPending['enableBankingTransactionId']).toEqual(expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/));
   });
 
   it('expires a stored pending that dropped from the feed past the grace window', async () => {
@@ -727,7 +729,7 @@ describe('account initial sync transaction service — Enable Banking', () => {
 
     expect(result).toMatchObject({ requisitionId: 'session-1', requisitionKey: 5, status: 'completed', transactionsCreated: 1 });
     const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => data['externalTransactionId'] === 't-1')?.[1];
-    expect(created).toMatchObject({ enableBankingTransactionId: 't-1' });
+    expect(created).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/) });
     expect(created?.['nordigenInternalTransactionId']).toBeUndefined();
   });
 
@@ -784,7 +786,7 @@ describe('Enable Banking amounts through the real adapter', () => {
     const storedPending = { appuserKey: { appuserKey: 9 }, enableBankingTransactionId: 'eb-pending-1', settlementAmount: -12.5, settlementCurrencyKey: { code: 'EUR' }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-03-01'), transactionKey: 55 } as Record<string, unknown>;
     const em = createEm({ accounts: oneAccount, pendings: [storedPending] });
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([debit]) });
-    expect(storedPending['enableBankingTransactionId']).toBe('eb-debit-1');
+    expect(storedPending['enableBankingTransactionId']).toEqual(expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/));
   });
 
   it('promotes a stored pending whose amount changed when the merchant normalises the same', async () => {
@@ -803,7 +805,7 @@ describe('Enable Banking amounts through the real adapter', () => {
 
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([tipped]) });
 
-    expect(storedPending['enableBankingTransactionId']).toBe('eb-tipped-1');
+    expect(storedPending['enableBankingTransactionId']).toEqual(expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/));
     const audits = em.persist.mock.calls.map(([entity]) => entity as Record<string, unknown>).filter((entity) => entity['eventType'] === 'pending_promoted');
     expect(audits).toContainEqual(expect.objectContaining({ changes: expect.objectContaining({ amountDifference: { from: null, to: 2 }, matchPass: { from: null, to: 'loose' } }) }));
   });
@@ -935,7 +937,7 @@ describe('Enable Banking transaction status through the real adapter', () => {
 
     expect(result.transactionsCreated).toBe(0);
     expect(createdRows(second)).toHaveLength(0);
-    expect(storedPending).toMatchObject({ enableBankingTransactionId: 'eb-book-1', settlementAmount: -12.5 });
+    expect(storedPending).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), settlementAmount: -12.5 });
     expect(statusOf(storedPending)).toBe('BOOKED');
   });
 
@@ -1093,16 +1095,16 @@ describe('Enable Banking transaction identity through the real adapter', () => {
     expect(rekeyed).toMatchObject({ enableBankingTransactionId: 'ER-1', settlementAmount: -12.5 });
   });
 
-  it('keeps storing a row with only a transaction_id under it', async () => {
+  it('stores a row with only a transaction_id under its content, never the transaction_id', async () => {
     const em = createEm({ accounts: oneAccount });
     await sync(em, [{ ...debit, entry_reference: undefined }]);
-    expect(createdRows(em)[0]).toMatchObject({ enableBankingTransactionId: 'tid-A' });
+    expect(createdRows(em)[0]).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'tid-A' });
   });
 
   it('ignores an empty entry_reference', async () => {
     const em = createEm({ accounts: oneAccount });
     await sync(em, [{ ...debit, entry_reference: '' }]);
-    expect(createdRows(em)[0]).toMatchObject({ enableBankingTransactionId: 'tid-A' });
+    expect(createdRows(em)[0]).toMatchObject({ enableBankingTransactionId: expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/), externalTransactionId: 'tid-A' });
   });
 
   it('promotes a stored pending to the booked row\'s entry_reference', async () => {
@@ -1182,7 +1184,8 @@ describe('Enable Banking transaction identity through the real adapter', () => {
       const result = await sync(em, [debit, { ...debit, booking_date: undefined, entry_reference: undefined, status: 'PDNG', transaction_date: '2026-03-03', transaction_id: 'tid-P' }]);
 
       expect(result).toMatchObject({ transactionsCreated: 0, transactionsFailed: 0 });
-      expect(pendingRow['enableBankingTransactionId']).toBe('tid-P');
+      // Still its own pending row, re-keyed from its `transaction_id` to its content.
+      expect(pendingRow['enableBankingTransactionId']).toEqual(expect.stringMatching(/^enable_banking:[0-9a-f]{64}$/));
       expect(statusOf(pendingRow)).toBe('PENDING');
       expect(statusOf(bookedRow)).toBe('BOOKED');
     });
