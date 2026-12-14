@@ -21,10 +21,10 @@
   },
   "dependencies": {
     "@scalar/api-client-react": "^2.0.64",
-    "fumadocs-core": "16.19.9",
+    "fumadocs-core": "16.20.0",
     "fumadocs-mdx": "15.6.5",
-    "fumadocs-openapi": "12.6.9",
-    "fumadocs-ui": "16.19.9",
+    "fumadocs-openapi": "12.6.12",
+    "fumadocs-ui": "16.20.0",
     "json-schema-typed": "^9.0.0",
     "lucide-react": "^1.17.0",
     "next": "16.5.0",
