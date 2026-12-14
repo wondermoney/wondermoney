@@ -1202,15 +1202,15 @@
   "bank-connection-return-error-title": "Não foi possível concluir a ligação ao banco",
   "bank-connection-return-error-description": "Não foram adicionados dados bancários. Verifica a tua aplicação Enable Banking abaixo e tenta ligar novamente.",
   "bank-connection-return-no-accounts-title": "Nenhuma conta foi partilhada",
-  "bank-connection-return-no-accounts-description": "O teu banco ligou-se, mas nenhuma conta chegou ao WonderMoney, por isso nada foi adicionado. Se usas a tua própria chave da Enable Banking, abre a tua aplicação na Enable Banking, escolhe “Link more accounts”, liga as contas deste banco e volta a ligar o banco. Se o teu servidor partilha a chave dele, fala com quem o gere.",
+  "bank-connection-return-no-accounts-description": "O teu banco ligou-se, mas nenhuma conta chegou ao WonderMoney, por isso nada foi adicionado. Se usas a tua própria chave da Enable Banking, abre a tua aplicação na Enable Banking, escolhe “Link accounts”, liga as contas deste banco e volta a ligar o banco. Se o teu servidor partilha a chave dele, fala com quem o gere.",
   "bank-link-guidance": {
     "first": {
       "title": "{bank} é o banco que ligaste na Enable Banking?",
-      "body": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela, e ativá-la ligou o teu primeiro banco. Se {bank} for outro banco, abre a tua aplicação na Enable Banking, escolhe “Link more accounts” e liga-o primeiro."
+      "body": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela, e ativá-la ligou o teu primeiro banco. Se {bank} for outro banco, abre a tua aplicação na Enable Banking, escolhe “Link accounts” e liga-o primeiro."
     },
     "later": {
       "title": "Primeiro, liga o banco na Enable Banking",
-      "body": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela. Abre a tua aplicação na Enable Banking, escolhe “Link more accounts”, liga as tuas contas de {bank} e depois continua. Já as ligaste? Continua."
+      "body": "A tua aplicação da Enable Banking só partilha as contas ligadas a ela. Abre a tua aplicação na Enable Banking, escolhe “Link accounts”, liga as tuas contas de {bank} e depois continua. Já as ligaste? Continua."
     },
     "open": "Abrir a Enable Banking"
   },
@@ -2771,16 +2771,19 @@
       "download": "Transferir certificado",
       "downloadAgain": "Transferir o certificado novamente",
       "copyCertificate": "Copiar certificado",
-      "fieldName": "Nome da aplicação",
-      "fieldDescription": "Descrição",
-      "fieldRedirectUrl": "URL de redirecionamento",
-      "fieldPrivacyUrl": "URL de privacidade",
-      "fieldTermsUrl": "URL dos termos",
+      "fieldName": "Application name",
+      "fieldRedirectUrl": "Allowed redirect URLs",
+      "fieldDescription": "Application description",
+      "fieldDataProtectionEmail": "Email for data protection matters",
+      "fieldPrivacyUrl": "Privacy URL of the application",
+      "fieldTermsUrl": "Terms URL of the application",
+      "dataProtectionEmailHint": "O teu próprio email: a aplicação é tua.",
       "copyValue": "Copiar {field}",
       "applicationIdPlaceholder": "p. ex. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Ativar",
       "totp": "Código do autenticador",
       "copied": "Copiado.",
+      "copiedShort": "Copiado",
       "copyFailed": "Não foi possível copiar. Seleciona o texto e copia-o.",
       "errorApplicationNotFound": "A Enable Banking não reconhece este ID de aplicação com esta chave. Verifica o ID, se a aplicação foi registada com este certificado e se o relógio deste servidor está certo.",
       "errorRefused": "A Enable Banking recusou esta chave. Confirma que a aplicação está ativada com \"Activate by linking accounts\" e tenta novamente.",
@@ -2806,12 +2809,12 @@
       },
       "create": {
         "title": "Criar a aplicação",
-        "body": "No Control Panel, abre Applications e adiciona uma nova aplicação com estes valores.",
+        "body": "No Control Panel, abre “API applications” e desce até “Add a new application”. Preenche o formulário de cima para baixo: estes valores seguem a mesma ordem.",
         "environment": "Environment: Production",
         "environmentWhy": "Não Sandbox. Uma aplicação Sandbox nunca chega a um banco real.",
-        "urlsRequired": "Em Production, os dois URLs são obrigatórios, embora o formulário não o indique.",
+        "allFieldsRequired": "Com Production escolhido, o formulário precisa de todos os campos.",
         "certificate": "Certificado público",
-        "certificateHint": "Escolhe \"Generate outside the browser and import public certificate\" e cola este certificado.",
+        "certificateHint": "No passo 2 do formulário, escolhe “Generate outside the browser and import public certificate”. Cola este certificado em “Public certificate in PEM format” e depois seleciona “Register”.",
         "waiting": "Há um certificado à espera até {date}, mas este servidor não o consegue mostrar novamente. Se não o registaste na Enable Banking, cria um novo.",
         "waitingSame": "Este certificado espera pelo ID da aplicação até {date}. Se já o registaste na Enable Banking, continua.",
         "haveKey": "Já tenho uma chave",
@@ -2874,6 +2877,12 @@
       "manual": {
         "action": "Adicionar uma conta manualmente",
         "hint": "Começa com um saldo que atualizas manualmente e depois importa um extrato ou adiciona transações. Podes ligar um banco mais tarde."
+      },
+      "floating": {
+        "open": "Manter os passos por cima",
+        "openHint": "Mostra estes passos numa pequena janela que fica por cima da Enable Banking enquanto preenches o formulário.",
+        "active": "Os passos estão numa pequena janela por cima das outras janelas. Fecha-a, ou traz os passos de volta para aqui, quando terminares.",
+        "bringBack": "Trazer os passos de volta"
       }
     }
   },

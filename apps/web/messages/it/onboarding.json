@@ -68,7 +68,7 @@
         "handoffError": "Non siamo riusciti ad avviare la connessione. Riprova o scegli un'altra banca.",
         "retry": "Riprova",
         "connectErrorBanner": "La connessione non è stata completata. Riprova o scegli un'altra banca.",
-        "noAccountsBanner": "La tua banca si è collegata, ma nessun conto è stato condiviso. Collega i conti della banca su Enable Banking con “Link more accounts”, poi riprova.",
+        "noAccountsBanner": "La tua banca si è collegata, ma nessun conto è stato condiviso. Collega i conti della banca su Enable Banking con “Link accounts”, poi riprova.",
         "manualTitle": "Aggiungi un conto manualmente",
         "manualBody": "Nessun collegamento necessario. Inizia con un saldo iniziale facoltativo. Puoi collegare il conto per gli aggiornamenti automatici in seguito.",
         "manualNameLabel": "Nome del conto",

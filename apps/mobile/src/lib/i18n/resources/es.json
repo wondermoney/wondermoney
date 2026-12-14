@@ -4395,7 +4395,7 @@
         },
         "noAccounts": {
           "title": "No se compartió ninguna cuenta",
-          "message": "Tu banco se conectó, pero ninguna cuenta llegó a WonderMoney. Si usas tu propia clave de Enable Banking, abre tu aplicación en Enable Banking, elige “Link more accounts”, vincula las cuentas de este banco y vuelve a conectarlo. Si tu servidor comparte su clave, pregunta a quien lo administra."
+          "message": "Tu banco se conectó, pero ninguna cuenta llegó a WonderMoney. Si usas tu propia clave de Enable Banking, abre tu aplicación en Enable Banking, elige “Link accounts”, vincula las cuentas de este banco y vuelve a conectarlo. Si tu servidor comparte su clave, pregunta a quien lo administra."
         }
       },
       "justStarted": {
@@ -4481,11 +4481,11 @@
       "guidance": {
         "firstBank": {
           "title": "Elige el banco que vinculaste en Enable Banking",
-          "message": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Elige el banco que vinculaste al activarla. Para otro banco, abre tu aplicación en Enable Banking, elige “Link more accounts” y vuelve aquí."
+          "message": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Elige el banco que vinculaste al activarla. Para otro banco, abre tu aplicación en Enable Banking, elige “Link accounts” y vuelve aquí."
         },
         "moreBanks": {
           "title": "Primero, vincula el banco en Enable Banking",
-          "message": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Antes de elegir un banco nuevo, o una cuenta nueva en un banco que ya usas, abre tu aplicación en Enable Banking, elige “Link more accounts” y vincúlalo allí. ¿Ya lo hiciste? Elige tu banco."
+          "message": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Antes de elegir un banco nuevo, o una cuenta nueva en un banco que ya usas, abre tu aplicación en Enable Banking, elige “Link accounts” y vincúlalo allí. ¿Ya lo hiciste? Elige tu banco."
         },
         "open": "Abrir Enable Banking"
       }
@@ -4553,11 +4553,11 @@
         "shareCertificate": "Compartir certificado",
         "shareTitle": "Certificado de Enable Banking",
         "shareFailed": "No se pudo abrir el menú para compartir. Copia el certificado en su lugar.",
-        "certificateHint": "En un teléfono, copiar es lo que mejor funciona: pega el certificado en “Public certificate” en Enable Banking. Compártelo para guardarlo en Archivos o enviarlo a un ordenador.",
+        "certificateHint": "En un teléfono, copiar es lo que mejor funciona: pega el certificado en “Public certificate in PEM format” en Enable Banking. Compártelo para guardarlo en Archivos o enviarlo a un ordenador.",
         "productionTitle": "Elige Production",
         "productionMessage": "Pon Environment en Production. Una aplicación Sandbox nunca llega a un banco real.",
-        "formIntro": "En Enable Banking, abre Applications y añade una aplicación nueva. Copia cada valor en su campo.",
-        "keyChoice": "En la generación de la clave, elige “Generate outside the browser and import public certificate” y pega el certificado.",
+        "formIntro": "En Enable Banking, abre “API applications” y baja hasta “Add a new application”. Copia cada valor en el campo con el mismo nombre: con Production elegido, el formulario los necesita todos.",
+        "keyChoice": "En el paso 2 del formulario, elige “Generate outside the browser and import public certificate”. Omite los comandos OpenSSL, pega el certificado en “Public certificate in PEM format” y selecciona “Register”.",
         "openControlPanel": "Abrir el Control Panel",
         "switchHint": {
           "ios": "Enable Banking se abre en Safari. Cambia entre Safari y WonderMoney para copiar cada valor: el formulario se queda como lo dejaste.",
@@ -4567,11 +4567,13 @@
       "fields": {
         "environment": "Entorno",
         "production": "Production",
-        "name": "Nombre de la aplicación",
-        "description": "Descripción",
-        "redirectUrl": "URL de redirección",
-        "privacyUrl": "URL de privacidad",
-        "termsUrl": "URL de los términos"
+        "name": "Application name",
+        "redirectUrl": "Allowed redirect URLs",
+        "description": "Application description",
+        "gdprEmail": "Email for data protection matters",
+        "privacyUrl": "Privacy URL of the application",
+        "termsUrl": "Terms URL of the application",
+        "gdprEmailHint": "Tu propio email: la aplicación es tuya."
       },
       "copyValue": "Copiar {{field}}",
       "copied": "Copiado.",

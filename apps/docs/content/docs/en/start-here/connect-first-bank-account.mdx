@@ -29,7 +29,7 @@ Open it from whichever of these you reach first:
 
 Keep the wizard open beside Enable Banking's Control Panel: it shows every value to enter, each with a copy button, and links back to this page. If you close it, it opens again where you left off.
 
-On a phone, select **Connect a bank** in the mobile app (under **More → Bank connections**, in first-run setup's account step, or on the home screen). Without a key, the app walks you through the same steps, with a copy button for each value, and opens Enable Banking in Safari on iPhone, or in a browser tab on Android. Switch between it and WonderMoney to copy each value: the form stays as you left it (on Android, return to the tab from your recent apps). Select **Copy certificate** and paste it into **Public certificate**; **Share certificate** saves it in Files or sends it to a computer.
+On a phone, select **Connect a bank** in the mobile app (under **More → Bank connections**, in first-run setup's account step, or on the home screen). Without a key, the app walks you through the same steps, with a copy button for each value, and opens Enable Banking in Safari on iPhone, or in a browser tab on Android. Switch between it and WonderMoney to copy each value: the form stays as you left it (on Android, return to the tab from your recent apps). Select **Copy certificate** and paste it into **Public certificate in PEM format**; **Share certificate** saves it in Files or sends it to a computer.
 
 ## Step 1: Sign in to Enable Banking
 
@@ -37,14 +37,21 @@ Select **Open Enable Banking**, or go to `enablebanking.com/sign-in/`, and enter
 
 ## Step 2: Create the application
 
-1. In the Control Panel, go to **Applications** (`enablebanking.com/cp/applications`) and click **Add a new application**.
-2. Set **Environment** to **Production** — see the warning below before you continue.
-3. Copy the **Application name** and **Description** from the wizard. The description is shown at your bank when you approve access.
-4. Copy the **Redirect URL** from the wizard, exactly as shown — see the note below.
-5. Copy the **Privacy URL** and **Terms URL** from the wizard — see the warning below before you submit.
-6. In the wizard, select **Create certificate**, then **Copy certificate** or **Download certificate**.
-7. In the Control Panel, under key generation, choose **Generate outside the browser and import public certificate**, and paste the certificate into **Public certificate**. Ignore the OpenSSL commands Enable Banking shows: the certificate already holds the key.
-8. Submit the form to register the application, then select **Next** in the wizard.
+In the Control Panel, open **API applications** (`enablebanking.com/cp/applications`) and scroll down to **Add a new application**. The form is on that page. Fill it in from top to bottom; the wizard shows each value with a copy button, in the same order.
+
+1. **Choose your application's environment**: select **Production** — see the warning below.
+2. For the key, choose **Generate outside the browser and import public certificate**.
+3. Fill out the six fields from the wizard:
+   - **Application name**
+   - **Allowed redirect URLs**: WonderMoney's redirect URL, exactly as shown — see the note below.
+   - **Application description**: shown at your bank when you approve access.
+   - **Email for data protection matters**: your own email. The application is yours, so the wizard fills in your WonderMoney account email.
+   - **Privacy URL of the application**
+   - **Terms URL of the application**
+4. In the wizard, select **Create certificate**, then **Copy certificate** or **Download certificate**. Paste it into **Public certificate in PEM format**, on the right of the form. Ignore the OpenSSL commands Enable Banking shows above it: the certificate already holds the key.
+5. Select **Register**, then select **Next** in the wizard.
+
+With **Production** selected, Enable Banking needs every field, and doesn't register the application while one is empty.
 
 WonderMoney creates the key pair on its server and keeps the private key encrypted there. You never see or store it; the certificate is only its public half. The certificate waits seven days for its application ID. Until then, step 2 offers **Download the certificate again** (on a phone, **Copy certificate** and **Share certificate**), so you can come back later, or from another device, and upload the same certificate. **Create a new certificate** asks you to confirm first: the certificate you already uploaded to Enable Banking stops working, and you have to upload the new one to your application as well. After seven days the waiting certificate lapses, and you create a new one.
 
@@ -56,8 +63,8 @@ WonderMoney creates the key pair on its server and keeps the private key encrypt
   On wonder.money it is `https://api.wonder.money/v1/banking/enable-banking/callback`, WonderMoney's own backend address. You're registering an application that talks to WonderMoney's servers, so this value is fixed — enter it exactly as shown, not your own domain. On a self-hosted server the wizard shows that server's own API address instead.
 </Callout>
 
-<Callout type="warn" title="Privacy URL and Terms URL are required for Production — even though the form doesn't say so">
-  Enable Banking's form doesn't mark these fields as required, but for a Production application it silently fails to submit if either is left blank, with no visible error message. The wizard suggests them; on wonder.money they are:
+<Callout type="info" title="Privacy and terms URLs">
+  On wonder.money the wizard suggests WonderMoney's own pages:
 
   - Privacy URL: `https://docs.wonder.money/about/privacy-policy`
   - Terms URL: `https://docs.wonder.money/about/terms-of-service`
@@ -100,13 +107,13 @@ Once the key is active, select **Choose your bank** in the wizard. Choose the ba
 
 Your application is in Enable Banking's restricted personal mode, and in that mode it can only read accounts that are linked to it in Enable Banking's Control Panel. Enable Banking leaves every other account out of what it sends WonderMoney. Activating the application in step 3 linked your first bank. To add another bank, or another account at a bank you already linked:
 
-1. Sign in at `enablebanking.com/sign-in/` and open your application under **Applications** (`enablebanking.com/cp/applications`).
-2. Select **Link more accounts**, choose the bank, and approve access to the accounts you want in WonderMoney.
+1. Sign in at `enablebanking.com/sign-in/` and open your application under **API applications** (`enablebanking.com/cp/applications`).
+2. Select **Link accounts**, choose the bank, and approve access to the accounts you want in WonderMoney.
 3. In WonderMoney, connect that bank as usual: **Accounts → Add account → Linked** on the web, or **More → Bank connections → Connect a bank** in the mobile app. Your key is already saved, so the bank list opens straight away.
 
 WonderMoney reminds you of this when you link with your own key. For your first bank it asks you to choose the bank you linked when you activated the application. For every later bank it shows **First, link the bank in Enable Banking**, with an **Open Enable Banking** button; if you've already linked that bank there, continue.
 
-If the bank connects but none of its accounts reach WonderMoney, WonderMoney says **No accounts were shared** and adds nothing. Link the accounts with **Link more accounts**, then connect the bank again. The same happens when you share no accounts on your bank's own screen.
+If the bank connects but none of its accounts reach WonderMoney, WonderMoney says **No accounts were shared** and adds nothing. Link the accounts with **Link accounts**, then connect the bank again. The same happens when you share no accounts on your bank's own screen.
 
 On a self-hosted server that shares one Enable Banking application with your household, you don't do this yourself: whoever runs the server links accounts to that application, so ask them.
 
@@ -132,7 +139,7 @@ To remove your key, select **Remove key** in **Settings → Bank Provider**. Sav
 ## Common issues
 
 - The application was created with **Sandbox** selected instead of **Production** — it will never find your real bank.
-- The application form didn't submit, because **Privacy URL** or **Terms URL** was left blank.
+- The application wasn't registered, because a field was left empty, often **Email for data protection matters**, **Privacy URL of the application** or **Terms URL of the application**.
 - **Request activation** was clicked instead of **Activate by linking accounts**, starting the business verification path by mistake.
 - The downloaded `.pem` file was lost before it was copied into WonderMoney.
 - The application ID was pasted with a certificate other than the one registered with it, for example after **Create a new certificate**. Upload the waiting certificate to the application (step 2 downloads it again), rather than creating another one.

@@ -52,7 +52,7 @@ const h = vi.hoisted(() => ({
   credential: null as EnableBankingCredentialResponse,
   session: { user: { id: "user-1", twoFactorEnabled: false } } as {
     session?: { createdAt: string };
-    user: { id: string; twoFactorEnabled: boolean };
+    user: { email?: string; id: string; twoFactorEnabled: boolean };
   },
   signOut: vi.fn(async () => {}),
   pasteDialog: null as null | { isUpdate?: boolean; open?: boolean; onSaved?: () => void },
@@ -180,9 +180,9 @@ test("step 2 lists this server's values to copy, warns about Production, and nee
   assert.ok(screen.getByText("Environment: Production"));
   assert.ok(screen.getByText(/never reaches a real bank/));
   for (const value of Object.values(SETUP)) assert.ok(screen.getByDisplayValue(value));
-  await user.click(screen.getByRole("button", { name: "Copy Redirect URL" }));
+  await user.click(screen.getByRole("button", { name: "Copy Allowed redirect URLs" }));
   assert.deepEqual(writeText.mock.calls.at(-1), [SETUP.redirectUrl]);
-  await user.click(screen.getByRole("button", { name: "Copy Privacy URL" }));
+  await user.click(screen.getByRole("button", { name: "Copy Privacy URL of the application" }));
   assert.deepEqual(writeText.mock.calls.at(-1), [SETUP.privacyUrl]);
 
   assert.equal((next() as HTMLButtonElement).disabled, true);
@@ -775,4 +775,118 @@ test("manual setup remains available before sensitive-session reauthentication",
   assert.equal(onChooseManual.mock.calls.length, 1);
   assert.equal(h.signOut.mock.calls.length, 0);
   assert.equal(h.create.mock.calls.length, 0);
+});
+
+test("step 2 lists the values in the order of Enable Banking's form, with the person's own email for data protection", async () => {
+  h.session = { user: { email: "person@example.test", id: "user-1", twoFactorEnabled: false } };
+  const { user } = await openWizard();
+  await user.click(next());
+
+  const copyButtons = screen
+    .getAllByRole("button", { name: /^Copy / })
+    .map((button) => button.getAttribute("aria-label"));
+  assert.deepEqual(copyButtons, [
+    "Copy Application name",
+    "Copy Allowed redirect URLs",
+    "Copy Application description",
+    "Copy Email for data protection matters",
+    "Copy Privacy URL of the application",
+    "Copy Terms URL of the application",
+  ]);
+  assert.ok(screen.getByDisplayValue("person@example.test"));
+  assert.ok(screen.getByText("Your own email: the application is yours."));
+  assert.ok(screen.getByText("With Production selected, the form needs every field."));
+});
+
+test("step 2 leaves out the data protection email when the session has none", async () => {
+  const { user } = await openWizard();
+  await user.click(next());
+
+  assert.equal(screen.queryByRole("button", { name: "Copy Email for data protection matters" }), null);
+  assert.ok(screen.getByRole("button", { name: "Copy Application name" }));
+});
+
+test("step 2 keeps a tick on every value copied, says a failed copy on its row, and starts again on the next visit", async () => {
+  const { user } = await openWizard();
+  const writeText = vi.spyOn(navigator.clipboard, "writeText");
+  await user.click(next());
+
+  await user.click(screen.getByRole("button", { name: "Copy Application name" }));
+  await user.click(screen.getByRole("button", { name: "Copy Allowed redirect URLs" }));
+  assert.equal(screen.getAllByText("Copied").length, 2);
+
+  writeText.mockRejectedValueOnce(new Error("denied"));
+  await user.click(screen.getByRole("button", { name: "Copy Terms URL of the application" }));
+  assert.match(screen.getByRole("alert").textContent ?? "", /Couldn't copy/);
+  assert.equal(screen.getAllByText("Copied").length, 2);
+
+  await user.click(screen.getByRole("button", { name: "Back" }));
+  await user.click(next());
+  assert.equal(screen.queryAllByText("Copied").length, 0);
+});
+
+/** A floating window as Document Picture-in-Picture opens one: its own document and clipboard. */
+function fakeFloatingWindow() {
+  // An iframe's document: like the floating window's, it has a window of its own.
+  const frame = document.createElement("iframe");
+  document.documentElement.appendChild(frame);
+  const floatingDocument = frame.contentDocument as Document;
+  const listeners = new Map<string, () => void>();
+  const clipboard = { writeText: vi.fn(async (_text: string) => {}) };
+  const floating = {
+    addEventListener: (type: string, listener: () => void) => listeners.set(type, listener),
+    close: vi.fn(() => listeners.get("pagehide")?.()),
+    document: floatingDocument,
+    navigator: { clipboard },
+    removeEventListener: (type: string) => listeners.delete(type),
+  };
+  const requestWindow = vi.fn(async () => floating as unknown as Window);
+  Object.defineProperty(window, "documentPictureInPicture", {
+    configurable: true,
+    value: { requestWindow },
+  });
+  return { clipboard, floating, floatingDocument, frame, requestWindow };
+}
+
+test("where the browser can, the steps move into a floating window above Enable Banking, and come back", async () => {
+  const { clipboard, floating, floatingDocument, frame, requestWindow } = fakeFloatingWindow();
+  try {
+    const { user } = await openWizard();
+    await user.click(next());
+
+    await user.click(screen.getByRole("button", { name: "Keep the steps on top" }));
+    assert.equal(requestWindow.mock.calls.length, 1);
+    assert.deepEqual(h.track.mock.calls.at(-1), [
+      "bank_key_setup_floating_guide_opened",
+      { step: "create_application" },
+    ]);
+
+    const inFloating = within(floatingDocument.body);
+    await waitFor(() => inFloating.getByRole("heading", { name: "Create the application" }));
+    assert.ok(inFloating.getByText("Step 2 of 4"));
+    // The page's dialog says where the steps went, and has nothing to copy any more.
+    assert.ok(screen.getByText(/The steps are in a small window/));
+    assert.equal(screen.queryByRole("button", { name: "Copy Application name" }), null);
+
+    // Copying from the floating window uses its own clipboard, where the click happened.
+    inFloating.getByRole("button", { name: "Copy Application name" }).click();
+    await waitFor(() => assert.deepEqual(clipboard.writeText.mock.calls.at(-1), [SETUP.applicationName]));
+    // Actions that open a dialog on the page stay out of the floating window.
+    assert.equal(inFloating.queryByRole("button", { name: "I already have a key" }), null);
+
+    await user.click(screen.getByRole("button", { name: "Bring the steps back here" }));
+    assert.equal(floating.close.mock.calls.length, 1);
+    heading("Create the application");
+    assert.ok(screen.getByRole("button", { name: "Copy Application name" }));
+  } finally {
+    frame.remove();
+    Reflect.deleteProperty(window, "documentPictureInPicture");
+  }
+});
+
+test("without Document Picture-in-Picture there is no floating window to offer", async () => {
+  const { user } = await openWizard();
+  await user.click(next());
+
+  assert.equal(screen.queryByRole("button", { name: "Keep the steps on top" }), null);
 });

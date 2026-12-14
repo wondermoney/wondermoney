@@ -103,20 +103,29 @@ export function pendingCertificatePem(credential: EnableBankingCredential | unde
   return credential?.pending?.certificatePem ?? null
 }
 
-export type EnableBankingControlPanelField = 'name' | 'description' | 'redirectUrl' | 'privacyUrl' | 'termsUrl'
+export type EnableBankingControlPanelField = 'name' | 'redirectUrl' | 'description' | 'gdprEmail' | 'privacyUrl' | 'termsUrl'
 
 export type EnableBankingControlPanelValue = Readonly<{ field: EnableBankingControlPanelField; value: string }>
 
 /**
- * The values to copy into the Control Panel's form, in the form's order. Environment is not
+ * The values to copy into the Control Panel's form, in the form's order: "Application name",
+ * "Allowed redirect URLs", "Application description", "Email for data protection matters",
+ * "Privacy URL of the application", "Terms URL of the application". With Production chosen the
+ * form needs every one. The data protection email is the person's own (the application is
+ * theirs); without it known yet, its row is left out rather than shown empty. Environment is not
  * here: it is a choice (Production), shown as a warning rather than a value to copy.
  */
-export function enableBankingControlPanelValues(setup: EnableBankingSetupValues | null): readonly EnableBankingControlPanelValue[] {
+export function enableBankingControlPanelValues(
+  setup: EnableBankingSetupValues | null,
+  email: string | null = null,
+): readonly EnableBankingControlPanelValue[] {
   if (!setup) return []
+  const gdprEmail = email?.trim()
   return [
     { field: 'name', value: setup.applicationName },
-    { field: 'description', value: setup.applicationDescription },
     { field: 'redirectUrl', value: setup.redirectUrl },
+    { field: 'description', value: setup.applicationDescription },
+    ...(gdprEmail ? [{ field: 'gdprEmail', value: gdprEmail } as const] : []),
     { field: 'privacyUrl', value: setup.privacyUrl },
     { field: 'termsUrl', value: setup.termsUrl },
   ]

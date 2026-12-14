@@ -1221,15 +1221,15 @@
   "bank-connection-return-error-title": "No se ha podido completar la conexión bancaria",
   "bank-connection-return-error-description": "No se han añadido datos bancarios. Revisa tu aplicación de Enable Banking abajo y vuelve a intentar la conexión.",
   "bank-connection-return-no-accounts-title": "No se compartió ninguna cuenta",
-  "bank-connection-return-no-accounts-description": "Tu banco se conectó, pero ninguna cuenta llegó a WonderMoney, así que no se añadió nada. Si usas tu propia clave de Enable Banking, abre tu aplicación en Enable Banking, elige “Link more accounts”, vincula las cuentas de este banco y vuelve a conectarlo. Si tu servidor comparte su clave, pregunta a quien lo administra.",
+  "bank-connection-return-no-accounts-description": "Tu banco se conectó, pero ninguna cuenta llegó a WonderMoney, así que no se añadió nada. Si usas tu propia clave de Enable Banking, abre tu aplicación en Enable Banking, elige “Link accounts”, vincula las cuentas de este banco y vuelve a conectarlo. Si tu servidor comparte su clave, pregunta a quien lo administra.",
   "bank-link-guidance": {
     "first": {
       "title": "¿Es {bank} el banco que vinculaste en Enable Banking?",
-      "body": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella, y al activarla vinculaste tu primer banco. Si {bank} es otro banco, abre tu aplicación en Enable Banking, elige “Link more accounts” y vincúlalo primero."
+      "body": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella, y al activarla vinculaste tu primer banco. Si {bank} es otro banco, abre tu aplicación en Enable Banking, elige “Link accounts” y vincúlalo primero."
     },
     "later": {
       "title": "Primero, vincula el banco en Enable Banking",
-      "body": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Abre tu aplicación en Enable Banking, elige “Link more accounts”, vincula tus cuentas de {bank} y después continúa. ¿Ya las vinculaste? Continúa."
+      "body": "Tu aplicación de Enable Banking solo comparte las cuentas vinculadas a ella. Abre tu aplicación en Enable Banking, elige “Link accounts”, vincula tus cuentas de {bank} y después continúa. ¿Ya las vinculaste? Continúa."
     },
     "open": "Abrir Enable Banking"
   },
@@ -2771,16 +2771,19 @@
       "download": "Descargar certificado",
       "downloadAgain": "Descargar el certificado de nuevo",
       "copyCertificate": "Copiar certificado",
-      "fieldName": "Nombre de la aplicación",
-      "fieldDescription": "Descripción",
-      "fieldRedirectUrl": "URL de redirección",
-      "fieldPrivacyUrl": "URL de privacidad",
-      "fieldTermsUrl": "URL de los términos",
+      "fieldName": "Application name",
+      "fieldRedirectUrl": "Allowed redirect URLs",
+      "fieldDescription": "Application description",
+      "fieldDataProtectionEmail": "Email for data protection matters",
+      "fieldPrivacyUrl": "Privacy URL of the application",
+      "fieldTermsUrl": "Terms URL of the application",
+      "dataProtectionEmailHint": "Tu propio email: la aplicación es tuya.",
       "copyValue": "Copiar {field}",
       "applicationIdPlaceholder": "p. ej. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Activar",
       "totp": "Código del autenticador",
       "copied": "Copiado.",
+      "copiedShort": "Copiado",
       "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",
       "errorApplicationNotFound": "Enable Banking no reconoce este ID de aplicación con esta clave. Revisa el ID, que la aplicación se registró con este certificado y que el reloj de este servidor está en hora.",
       "errorRefused": "Enable Banking rechazó esta clave. Comprueba que la aplicación está activada con \"Activate by linking accounts\" y vuelve a intentarlo.",
@@ -2806,12 +2809,12 @@
       },
       "create": {
         "title": "Crear la aplicación",
-        "body": "En el Control Panel, abre Applications y añade una aplicación nueva con estos valores.",
+        "body": "En el Control Panel, abre “API applications” y baja hasta “Add a new application”. Rellena el formulario de arriba abajo: estos valores siguen su orden.",
         "environment": "Environment: Production",
         "environmentWhy": "No Sandbox. Una aplicación Sandbox nunca llega a un banco real.",
-        "urlsRequired": "Production necesita las dos URL, aunque el formulario no las marque como obligatorias.",
+        "allFieldsRequired": "Con Production seleccionado, el formulario necesita todos los campos.",
         "certificate": "Certificado público",
-        "certificateHint": "Elige \"Generate outside the browser and import public certificate\" y pega este certificado.",
+        "certificateHint": "En el paso 2 del formulario, elige “Generate outside the browser and import public certificate”. Pega este certificado en “Public certificate in PEM format” y luego selecciona “Register”.",
         "waiting": "Hay un certificado esperando hasta el {date}, pero este servidor no puede mostrarlo de nuevo. Si no lo registraste en Enable Banking, crea uno nuevo.",
         "waitingSame": "Este certificado espera el ID de la aplicación hasta el {date}. Si ya lo registraste en Enable Banking, continúa.",
         "haveKey": "Ya tengo una clave",
@@ -2874,6 +2877,12 @@
       "manual": {
         "action": "Añadir una cuenta manualmente",
         "hint": "Empieza con un saldo que actualices tú, luego importa un extracto o añade transacciones. Puedes conectar un banco más adelante."
+      },
+      "floating": {
+        "open": "Mantener los pasos encima",
+        "openHint": "Muestra estos pasos en una ventana pequeña que se queda encima de Enable Banking mientras rellenas su formulario.",
+        "active": "Los pasos están en una ventana pequeña encima de tus otras ventanas. Ciérrala, o trae los pasos de vuelta aquí, cuando termines.",
+        "bringBack": "Traer los pasos aquí"
       }
     }
   },

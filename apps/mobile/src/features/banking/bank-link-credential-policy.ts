@@ -45,7 +45,7 @@ export function resolveBankLinkCredential(input: BankLinkCredentialInput): BankL
  * free personal one each person registers, shares only the accounts linked to it in Enable
  * Banking's Control Panel, and strips every other account from the consent. Its activation links
  * one bank, so the first link should be that bank (`first-bank`); every later bank, or a new
- * account at a bank already used, has to be linked there first, with “Link more accounts”
+ * account at a bank already used, has to be linked there first, with “Link accounts”
  * (`more-banks`).
  *
  * Only for the person's own key: the server's shared credential is its operator's to manage. A
