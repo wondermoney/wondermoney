@@ -82,7 +82,13 @@ export type EnableBankingSetupScreenProps = Readonly<{
   onSignInAgain: () => void
 }>
 
-type CopyState = Readonly<{ key: string; ok: boolean }> | null
+/**
+ * What was copied on this visit to the step, so each value keeps its tick and the person sees
+ * what is left; and the one copy that just failed, said on its own row.
+ */
+type CopyState = Readonly<{ copied: ReadonlySet<string>; failed: string | null }>
+
+const NO_COPIES: CopyState = { copied: new Set(), failed: null }
 
 /**
  * The Enable Banking key setup, step by step beside the Control Panel, which opens in Safari on
@@ -98,7 +104,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   const [step, setStep] = useState<EnableBankingSetupScreenStepId>(props.initialStep)
   const [applicationId, setApplicationId] = useState('')
   const [totpCode, setTotpCode] = useState('')
-  const [copyState, setCopyState] = useState<CopyState>(null)
+  const [copyState, setCopyState] = useState<CopyState>(NO_COPIES)
   const [notice, setNotice] = useState<string | null>(null)
   const [openFailed, setOpenFailed] = useState(false)
   // iOS opens Safari, Android a Custom Tab: the copy says how to go back and forth with each.
@@ -116,13 +122,18 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 
   const copy = async (key: string, value: string) => {
     setNotice(null)
-    setCopyState({ key, ok: await props.onCopy(value) })
+    const ok = await props.onCopy(value)
+    setCopyState((current) => {
+      const copied = new Set(current.copied)
+      if (ok) copied.add(key)
+      return { copied, failed: ok ? null : key }
+    })
   }
 
   const goTo = (next: EnableBankingSetupScreenStepId) => {
     // "Copied." and a paste or browser notice belong to the step they were said on.
     setNotice(null)
-    setCopyState(null)
+    setCopyState(NO_COPIES)
     setOpenFailed(false)
     setStep(next)
   }
@@ -142,7 +153,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     const landing = failure ? enableBankingSetupFailureLanding(failure.reason) : null
     if (landing) {
       setNotice(null)
-      setCopyState(null)
+      setCopyState(NO_COPIES)
       setStep(landing)
     }
   }
@@ -181,7 +192,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
         icon="share"
         label={t('banking.keySetup.create.shareCertificate')}
         onPress={async () => {
-          setCopyState(null)
+          setCopyState((current) => ({ ...current, failed: null }))
           setNotice((await props.onShareCertificate()) ? null : t('banking.keySetup.create.shareFailed'))
         }}
         variant="outline"
@@ -234,9 +245,9 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
     </SettingsField>
   ) : null
 
-  const copiedLine = (key: string) => copyState?.key === key ? (
-    <Text accessibilityLiveRegion="polite" tone={copyState.ok ? 'muted' : 'destructive'} variant="label">
-      {t(copyState.ok ? 'banking.keySetup.copied' : 'banking.keySetup.copyFailed')}
+  const copiedLine = (key: string) => copyState.failed === key || copyState.copied.has(key) ? (
+    <Text accessibilityLiveRegion="polite" tone={copyState.failed === key ? 'destructive' : 'muted'} variant="label">
+      {t(copyState.failed === key ? 'banking.keySetup.copyFailed' : 'banking.keySetup.copied')}
     </Text>
   ) : null
 
@@ -391,10 +402,12 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                         key={field}
                         label={label}
                         value={value}
-                        copied={copyState?.key === field && copyState.ok}
+                        copied={copyState.copied.has(field) && copyState.failed !== field}
+                        copiedText={t('banking.keySetup.copied')}
                         copyLabel={t('banking.keySetup.copyValue', { field: label })}
+                        hint={field === 'gdprEmail' ? t('banking.keySetup.fields.gdprEmailHint') : null}
                         onCopy={() => copy(field, value)}
-                        status={copyState?.key === field && !copyState.ok ? t('banking.keySetup.copyFailed') : null}
+                        status={copyState.failed === field ? t('banking.keySetup.copyFailed') : null}
                       />
                     )
                   })}
@@ -522,11 +535,15 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
 }
 
 /** One Control Panel value: its label, the value in Mono (selectable), and a copy button. */
-function ValueRow({ first = false, label, value, copied = false, copyLabel, onCopy, status = null }: {
+function ValueRow({ first = false, label, value, hint = null, copied = false, copiedText, copyLabel, onCopy, status = null }: {
   first?: boolean
   label: string
   value: string
+  /** A line under the value saying what it is, where the label alone doesn't. */
+  hint?: string | null
+  /** Copied on this visit to the step: the tick stays, with the words beside it. */
   copied?: boolean
+  copiedText?: string
   copyLabel?: string
   onCopy?: () => void
   status?: string | null
@@ -537,7 +554,9 @@ function ValueRow({ first = false, label, value, copied = false, copyLabel, onCo
       <View style={styles.valueText}>
         <Text tone="muted" variant="label">{label}</Text>
         <Text selectable variant="amountSmall">{value}</Text>
+        {hint ? <Text tone="muted" variant="label">{hint}</Text> : null}
         {status ? <Text accessibilityRole="alert" tone="destructive" variant="label">{status}</Text> : null}
+        {!status && copied && copiedText ? <Text tone="muted" variant="label">{copiedText}</Text> : null}
       </View>
       {onCopy && copyLabel ? (
         <Button icon={copied ? 'check' : 'copy'} label={copyLabel} onPress={onCopy} size="icon" variant="outline" />

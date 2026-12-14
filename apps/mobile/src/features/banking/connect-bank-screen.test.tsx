@@ -63,7 +63,7 @@ describe('ConnectBankScreen', () => {
     const onOpenEnableBanking = jest.fn()
     const { view } = await setup({ guidance: 'more-banks', onOpenEnableBanking })
     expect(view.getByText('First, link the bank in Enable Banking')).toBeOnTheScreen()
-    expect(view.getByText(/select “Link more accounts” and link it/)).toBeOnTheScreen()
+    expect(view.getByText(/select “Link accounts” and link it/)).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Open Enable Banking' }))
     expect(onOpenEnableBanking).toHaveBeenCalledTimes(1)
   })

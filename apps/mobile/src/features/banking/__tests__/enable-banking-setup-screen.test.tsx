@@ -13,8 +13,9 @@ jest.mock('expo-router', () => ({
 
 const values = [
   { field: 'name' as const, value: 'WonderMoney' },
-  { field: 'description' as const, value: 'Personal use: reads my own bank accounts into WonderMoney.' },
   { field: 'redirectUrl' as const, value: 'https://api.example.test/v1/banking/enable-banking/callback' },
+  { field: 'description' as const, value: 'Personal use: reads my own bank accounts into WonderMoney.' },
+  { field: 'gdprEmail' as const, value: 'person@example.test' },
   { field: 'privacyUrl' as const, value: 'https://docs.example.test/privacy' },
   { field: 'termsUrl' as const, value: 'https://docs.example.test/terms' },
 ]
@@ -192,28 +193,47 @@ describe('EnableBankingSetupScreen', () => {
       expect(view.getByText("Couldn't open the share sheet. Copy the certificate instead.")).toBeOnTheScreen()
     })
 
-    it('puts Production in a warning and gives every Control Panel value a copy button', async () => {
+    it('puts Production in a warning and gives every Control Panel value a copy button, named as the form names it', async () => {
       const { view, props } = await setup({ initialStep: 'create_application' })
       expect(view.getByText('Choose Production')).toBeOnTheScreen()
+      expect(view.getByText(/open “API applications” and scroll to “Add a new application”/)).toBeOnTheScreen()
+      expect(view.getByText(/paste the certificate into “Public certificate in PEM format”, then select “Register”/)).toBeOnTheScreen()
       for (const [label, value] of [
         ['Application name', 'WonderMoney'],
-        ['Redirect URL', 'https://api.example.test/v1/banking/enable-banking/callback'],
-        ['Privacy URL', 'https://docs.example.test/privacy'],
-        ['Terms URL', 'https://docs.example.test/terms'],
+        ['Allowed redirect URLs', 'https://api.example.test/v1/banking/enable-banking/callback'],
+        ['Application description', 'Personal use: reads my own bank accounts into WonderMoney.'],
+        ['Email for data protection matters', 'person@example.test'],
+        ['Privacy URL of the application', 'https://docs.example.test/privacy'],
+        ['Terms URL of the application', 'https://docs.example.test/terms'],
       ]) {
         await press(view, `Copy ${label}`)
         expect(props.onCopy).toHaveBeenLastCalledWith(value)
       }
-      await press(view, 'Copy Description')
-      expect(props.onCopy).toHaveBeenCalledTimes(5)
+      expect(props.onCopy).toHaveBeenCalledTimes(6)
+      expect(view.getByText('Your own email: the application is yours.')).toBeOnTheScreen()
       await press(view, 'Open Control Panel')
       expect(props.onOpenUrl).toHaveBeenCalledWith('https://enablebanking.com/cp/applications')
     })
 
-    it('says when a value could not be copied', async () => {
-      const { view } = await setup({ initialStep: 'create_application', onCopy: jest.fn().mockResolvedValue(false) })
-      await press(view, 'Copy Redirect URL')
+    it('keeps a tick on every value copied on the step, so what is left shows, until the person leaves it', async () => {
+      const { view } = await setup({ initialStep: 'create_application', certificatePem: CERTIFICATE })
+      expect(view.queryByText('Copied.')).not.toBeOnTheScreen()
+      await press(view, 'Copy Application name')
+      await press(view, 'Copy Allowed redirect URLs')
+      await press(view, 'Copy certificate')
+      expect(view.getAllByText('Copied.')).toHaveLength(3)
+      await press(view, 'Continue')
+      await press(view, 'Back')
+      expect(view.queryByText('Copied.')).not.toBeOnTheScreen()
+    })
+
+    it('says when a value could not be copied, on its row, and keeps the values already copied', async () => {
+      const onCopy = jest.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+      const { view } = await setup({ initialStep: 'create_application', onCopy })
+      await press(view, 'Copy Application name')
+      await press(view, 'Copy Allowed redirect URLs')
       expect(view.getByText("Couldn't copy. Press and hold the value to copy it instead.")).toBeOnTheScreen()
+      expect(view.getAllByText('Copied.')).toHaveLength(1)
     })
 
     it('with a certificate waiting that the server cannot show again, lets the person continue or replace it, once confirmed', async () => {

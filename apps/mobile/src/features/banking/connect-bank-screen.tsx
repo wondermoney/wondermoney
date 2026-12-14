@@ -39,7 +39,7 @@ export type ConnectBankScreenProps = {
   guidance?: BankLinkGuidance | null
   /** The last attempt to open Enable Banking found no browser to take it. */
   openFailed?: boolean
-  /** Opens Enable Banking's applications page, for “Link more accounts”. */
+  /** Opens Enable Banking's applications page, for “Link accounts”. */
   onOpenEnableBanking?: () => void
   onBack: () => void
   onRetry: () => void | Promise<void>

@@ -8,11 +8,13 @@ import {
   Copy,
   Download,
   ExternalLink,
+  PictureInPicture2,
   TriangleAlert,
   X,
 } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { type ClipboardEvent, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
@@ -44,6 +46,7 @@ import useEnableBankingCredential, {
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { authClient } from "@/lib/auth/client";
 import { enableBankingSetupDocsUrl } from "@/lib/docs-links";
+import { useFloatingWindow } from "@/lib/hooks/use-floating-window";
 
 import AuthenticatorCodeField from "./AuthenticatorCodeField";
 import { enableBankingErrorKey } from "./enable-banking-errors";
@@ -82,11 +85,18 @@ const TITLE_KEY = {
   [STEP.done]: "done.title",
 } as const satisfies Record<EnableBankingSetupStep, string>;
 
-function downloadCertificate(certificatePem: string) {
+/** The floating window's size: one column of steps beside Enable Banking's form. */
+const FLOATING_SIZE = { width: 420, height: 680 };
+
+/** In the floating window, the link is made in its own document, where the click happened. */
+function downloadCertificate(
+  certificatePem: string,
+  owner: Document = document,
+) {
   const url = URL.createObjectURL(
     new Blob([certificatePem], { type: "application/x-pem-file" }),
   );
-  const link = document.createElement("a");
+  const link = owner.createElement("a");
   link.href = url;
   link.download = CERTIFICATE_FILE_NAME;
   link.click();
@@ -118,6 +128,11 @@ interface Props {
  * means steps 2 to 4), then the step this browser remembers. The step ids are stable
  * (`ENABLE_BANKING_SETUP_STEP`), for analytics to name: each opening sends
  * `bank_key_setup_started`, then `bank_key_setup_step_viewed` once for each step it shows.
+ *
+ * Where the browser has Document Picture-in-Picture (desktop Chrome and Edge), the steps can move
+ * into a small window that stays on top of Enable Banking's tab, so the values to copy and what to
+ * press next stay in sight while the person fills in Enable Banking's form. It is this page,
+ * rendered into that window: WonderMoney never reads or touches Enable Banking's page.
  */
 export default function EnableBankingSetupWizard({
   entry,
@@ -134,6 +149,9 @@ export default function EnableBankingSetupWizard({
   const notifyIfRateLimited = useRateLimitToast();
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id;
+  const userEmail = session?.user?.email ?? null;
+  const floating = useFloatingWindow();
+  const floatingWindow = floating.window;
   // Both server calls need a session from the last 24 hours: say so before step 1, not at step 2.
   const { sessionFresh, twoFactorEnabled } = useSensitiveSession();
   const signInAgain = useSignInAgain();
@@ -164,7 +182,12 @@ export default function EnableBankingSetupWizard({
     revisit: EnableBankingSetupStep | null;
     signInAgain: boolean;
   } | null>(null);
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  // What was copied on this visit to the step, so the person sees what's left; and a copy that
+  // failed, said on its row (a toast would not show in the floating window).
+  const [copiedFields, setCopiedFields] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [copyFailedField, setCopyFailedField] = useState<string | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   // Replacing a waiting certificate is confirmed first: the one already uploaded stops working.
@@ -226,6 +249,8 @@ export default function EnableBankingSetupWizard({
     setChosenStep(next);
     setActivateError(null);
     setCertificateError(null);
+    setCopiedFields(new Set());
+    setCopyFailedField(null);
     if (next === STEP.done) forgetRememberedStep(userId);
     else rememberStep(userId, next);
   };
@@ -240,7 +265,9 @@ export default function EnableBankingSetupWizard({
       setTotpCode("");
       setActivateError(null);
       setCertificateError(null);
-      setCopiedField(null);
+      setCopiedFields(new Set());
+      setCopyFailedField(null);
+      floating.close();
     }
     onOpenChange(next);
   };
@@ -349,53 +376,78 @@ export default function EnableBankingSetupWizard({
     setPasteOpen(true);
   };
 
+  // From the floating window, its own clipboard: the click that allows the copy happened there.
   const copy = async (field: string, value: string) => {
     try {
-      await navigator.clipboard.writeText(value);
-      setCopiedField(field);
-      toast.success(tGenerated("copied"));
+      await (floatingWindow ?? window).navigator.clipboard.writeText(value);
+      setCopiedFields((copied) => new Set(copied).add(field));
+      setCopyFailedField(null);
+      if (!floatingWindow) toast.success(tGenerated("copied"));
     } catch {
-      toast.error(tGenerated("copyFailed"));
+      setCopyFailedField(field);
     }
   };
 
+  const copyFailedNote = (field: string) =>
+    copyFailedField === field ? (
+      <p role="alert" className="text-destructive-text text-xs">
+        {tGenerated("copyFailed")}
+      </p>
+    ) : null;
+
   const copyIcon = (field: string) =>
-    copiedField === field ? (
+    copiedFields.has(field) ? (
       <Check className="size-4" aria-hidden />
     ) : (
       <Copy className="size-4" aria-hidden />
     );
 
-  const controlPanelValues: { field: string; label: string; value: string }[] =
-    setup
-      ? [
-          {
-            field: "name",
-            label: tGenerated("fieldName"),
-            value: setup.applicationName,
-          },
-          {
-            field: "description",
-            label: tGenerated("fieldDescription"),
-            value: setup.applicationDescription,
-          },
-          {
-            field: "redirectUrl",
-            label: tGenerated("fieldRedirectUrl"),
-            value: setup.redirectUrl,
-          },
-          {
-            field: "privacyUrl",
-            label: tGenerated("fieldPrivacyUrl"),
-            value: setup.privacyUrl,
-          },
-          {
-            field: "termsUrl",
-            label: tGenerated("fieldTermsUrl"),
-            value: setup.termsUrl,
-          },
-        ]
-      : [];
+  // In the order of Enable Banking's form, labelled as its fields are (it is in English only). The
+  // data protection email is the person's own: the application is theirs.
+  const controlPanelValues: {
+    field: string;
+    label: string;
+    value: string;
+    hint?: string;
+  }[] = setup
+    ? [
+        {
+          field: "name",
+          label: tGenerated("fieldName"),
+          value: setup.applicationName,
+        },
+        {
+          field: "redirectUrl",
+          label: tGenerated("fieldRedirectUrl"),
+          value: setup.redirectUrl,
+        },
+        {
+          field: "description",
+          label: tGenerated("fieldDescription"),
+          value: setup.applicationDescription,
+        },
+        ...(userEmail
+          ? [
+              {
+                field: "dataProtectionEmail",
+                label: tGenerated("fieldDataProtectionEmail"),
+                value: userEmail,
+                hint: tGenerated("dataProtectionEmailHint"),
+              },
+            ]
+          : []),
+        {
+          field: "privacyUrl",
+          label: tGenerated("fieldPrivacyUrl"),
+          value: setup.privacyUrl,
+        },
+        {
+          field: "termsUrl",
+          label: tGenerated("fieldTermsUrl"),
+          value: setup.termsUrl,
+        },
+      ]
+    : [];
 
   const totpField = showTotp ? (
     <AuthenticatorCodeField
@@ -417,17 +469,46 @@ export default function EnableBankingSetupWizard({
     </a>
   );
 
+  const openFloating = async () => {
+    if (!step) return;
+    if (await floating.open(FLOATING_SIZE)) {
+      track("bank_key_setup_floating_guide_opened", { step });
+    }
+  };
+
+  // Offered beside each way out to Enable Banking, where the steps are about to go out of sight.
+  const floatingButton =
+    floating.supported && !floatingWindow ? (
+      <div className="flex flex-col gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          className="min-h-11 self-start"
+          onClick={() => void openFloating()}
+        >
+          <PictureInPicture2 className="size-4" aria-hidden />
+          {t("floating.open")}
+        </Button>
+        <Text variant="mutedText" className="text-xs">
+          {t("floating.openHint")}
+        </Text>
+      </div>
+    ) : null;
+
   const controlPanelLink = (
-    <Button asChild variant="secondary" className="min-h-11 self-start">
-      <a
-        href={ENABLE_BANKING_APPLICATIONS_URL}
-        target="_blank"
-        rel="noreferrer"
-      >
-        <ExternalLink className="size-4" aria-hidden />
-        {t("handoff.openControlPanel")}
-      </a>
-    </Button>
+    <>
+      <Button asChild variant="secondary" className="min-h-11 self-start">
+        <a
+          href={ENABLE_BANKING_APPLICATIONS_URL}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <ExternalLink className="size-4" aria-hidden />
+          {t("handoff.openControlPanel")}
+        </a>
+      </Button>
+      {floatingButton}
+    </>
   );
 
   const certificateButtons = (pem: string, again: boolean) => (
@@ -435,7 +516,7 @@ export default function EnableBankingSetupWizard({
       <Button
         type="button"
         variant="secondary"
-        onClick={() => downloadCertificate(pem)}
+        onClick={() => downloadCertificate(pem, floatingWindow?.document)}
       >
         <Download className="size-4" aria-hidden />
         {again ? tGenerated("downloadAgain") : tGenerated("download")}
@@ -448,6 +529,7 @@ export default function EnableBankingSetupWizard({
         {copyIcon("certificate")}
         {tGenerated("copyCertificate")}
       </Button>
+      {copyFailedNote("certificate")}
     </div>
   );
 
@@ -521,6 +603,7 @@ export default function EnableBankingSetupWizard({
             {t("signIn.open")}
           </a>
         </Button>
+        {floatingButton}
         <Text variant="mutedText" className="text-sm">
           {t("handoff.signInReturn")}
         </Text>
@@ -549,9 +632,17 @@ export default function EnableBankingSetupWizard({
         </Alert>
 
         <dl className="flex flex-col gap-4">
-          {controlPanelValues.map(({ field, label, value }) => (
+          {controlPanelValues.map(({ field, label, value, hint }) => (
             <div key={field} className="flex flex-col gap-1">
-              <dt className="text-muted-foreground text-xs">{label}</dt>
+              <dt className="text-muted-foreground flex items-center gap-2 text-xs">
+                {label}
+                {copiedFields.has(field) ? (
+                  <span className="text-success-text inline-flex items-center gap-1">
+                    <Check className="size-3" aria-hidden />
+                    {tGenerated("copiedShort")}
+                  </span>
+                ) : null}
+              </dt>
               <dd className="flex items-center gap-2">
                 <Input
                   readOnly
@@ -571,12 +662,18 @@ export default function EnableBankingSetupWizard({
                   {copyIcon(field)}
                 </Button>
               </dd>
+              {hint ? (
+                <Text variant="mutedText" className="text-xs">
+                  {hint}
+                </Text>
+              ) : null}
+              {copyFailedNote(field)}
             </div>
           ))}
         </dl>
         {setup ? (
           <Text variant="mutedText" className="-mt-2 text-xs">
-            {t("create.urlsRequired")}
+            {t("create.allFieldsRequired")}
           </Text>
         ) : null}
 
@@ -623,7 +720,8 @@ export default function EnableBankingSetupWizard({
               </Button>
             </>
           )}
-          {pendingExpiresAt ? (
+          {/* Its confirmation is a dialog on the page, out of sight from the floating window. */}
+          {pendingExpiresAt && !floatingWindow ? (
             <Button
               type="button"
               variant="link"
@@ -644,14 +742,16 @@ export default function EnableBankingSetupWizard({
         </section>
 
         <div className="flex flex-col gap-2">
-          <Button
-            type="button"
-            variant="link"
-            className="h-auto self-start p-0"
-            onClick={openPasteForm}
-          >
-            {t("create.haveKey")}
-          </Button>
+          {floatingWindow ? null : (
+            <Button
+              type="button"
+              variant="link"
+              className="h-auto self-start p-0"
+              onClick={openPasteForm}
+            >
+              {t("create.haveKey")}
+            </Button>
+          )}
           {guideLink}
         </div>
       </div>
@@ -844,55 +944,87 @@ export default function EnableBankingSetupWizard({
     );
   }
 
+  const title = needsSignIn
+    ? t("signInAgain.title")
+    : step
+      ? t(TITLE_KEY[step])
+      : t("title");
+  const progress =
+    step && step !== STEP.done && !needsSignIn
+      ? t("progress", {
+          current: stepIndex,
+          total: ENABLE_BANKING_SETUP_STEPS.length - 1,
+        })
+      : undefined;
+
+  // The steps are in the floating window: the dialog says where, and brings them back.
+  const floatingHere = open && floatingWindow !== null;
+
   return (
     <>
       <DrawerDialog
         open={open}
         onOpenChange={handleOpenChange}
-        title={
-          needsSignIn
-            ? t("signInAgain.title")
-            : step
-              ? t(TITLE_KEY[step])
-              : t("title")
-        }
-        description={
-          step && step !== STEP.done && !needsSignIn
-            ? t("progress", {
-                current: stepIndex,
-                total: ENABLE_BANKING_SETUP_STEPS.length - 1,
-              })
-            : undefined
-        }
-        footer={footer}
+        title={title}
+        description={progress}
+        footer={floatingHere ? undefined : footer}
       >
-        <div className="flex flex-col gap-6">
-          {body}
-          {step !== STEP.done ? (
-            <section className="border-border flex flex-col gap-2 border-t pt-4">
-              <Text variant="mutedText" className="text-sm">
-                {t("handoff.resume")}
-              </Text>
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-11 self-start"
-                disabled={createCertificate.isPending || activate.isPending}
-                onClick={() => {
-                  handleOpenChange(false);
-                  if (onChooseManual) onChooseManual();
-                  else setManualOpen(true);
-                }}
-              >
-                {t("manual.action")}
-              </Button>
-              <Text variant="mutedText" className="text-xs">
-                {t("manual.hint")}
-              </Text>
-            </section>
-          ) : null}
-        </div>
+        {floatingHere ? (
+          <div className="flex flex-col gap-3">
+            <Text className="text-sm">{t("floating.active")}</Text>
+            <Button
+              type="button"
+              variant="secondary"
+              className="min-h-11 self-start"
+              onClick={floating.close}
+            >
+              {t("floating.bringBack")}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
+            {body}
+            {step !== STEP.done ? (
+              <section className="border-border flex flex-col gap-2 border-t pt-4">
+                <Text variant="mutedText" className="text-sm">
+                  {t("handoff.resume")}
+                </Text>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11 self-start"
+                  disabled={createCertificate.isPending || activate.isPending}
+                  onClick={() => {
+                    handleOpenChange(false);
+                    if (onChooseManual) onChooseManual();
+                    else setManualOpen(true);
+                  }}
+                >
+                  {t("manual.action")}
+                </Button>
+                <Text variant="mutedText" className="text-xs">
+                  {t("manual.hint")}
+                </Text>
+              </section>
+            ) : null}
+          </div>
+        )}
       </DrawerDialog>
+      {floatingHere
+        ? createPortal(
+            <div className="bg-background text-foreground flex min-h-dvh flex-col gap-6 p-5">
+              <header className="flex flex-col gap-1">
+                {progress ? (
+                  <p className="text-muted-foreground text-xs">{progress}</p>
+                ) : null}
+                <h2 className="text-lg font-semibold">{title}</h2>
+              </header>
+              {body}
+              {footer}
+            </div>,
+            floatingWindow.document.body,
+          )
+        : null}
       {manualOpen ? (
         <ManualAccountFallback onClose={() => setManualOpen(false)} />
       ) : null}

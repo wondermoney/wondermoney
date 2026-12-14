@@ -29,7 +29,7 @@ Abre-o a partir do primeiro destes sítios a que chegares:
 
 Mantém o assistente aberto ao lado do Painel de Controlo da Enable Banking: mostra todos os valores a introduzir, cada um com um botão para copiar, e tem uma ligação para esta página. Se o fechares, volta a abrir onde ficaste.
 
-No telemóvel, seleciona **Ligar um banco** na aplicação móvel (em **Mais → Ligações bancárias**, no passo das contas da configuração inicial ou no ecrã inicial). Sem chave, a aplicação guia-te pelos mesmos passos, com um botão para copiar cada valor, e abre a Enable Banking no Safari, no iPhone, ou num separador do navegador, no Android. Alterna entre ele e o WonderMoney para copiares cada valor: o formulário fica como o deixaste (no Android, regressa ao separador pelas apps recentes). Seleciona **Copiar certificado** e cola-o em **Public certificate**; **Partilhar certificado** guarda-o em Ficheiros ou envia-o para um computador.
+No telemóvel, seleciona **Ligar um banco** na aplicação móvel (em **Mais → Ligações bancárias**, no passo das contas da configuração inicial ou no ecrã inicial). Sem chave, a aplicação guia-te pelos mesmos passos, com um botão para copiar cada valor, e abre a Enable Banking no Safari, no iPhone, ou num separador do navegador, no Android. Alterna entre ele e o WonderMoney para copiares cada valor: o formulário fica como o deixaste (no Android, regressa ao separador pelas apps recentes). Seleciona **Copiar certificado** e cola-o em **Public certificate in PEM format**; **Partilhar certificado** guarda-o em Ficheiros ou envia-o para um computador.
 
 ## Passo 1: Iniciar sessão na Enable Banking
 
@@ -37,14 +37,21 @@ Seleciona **Abrir a Enable Banking**, ou vai a `enablebanking.com/sign-in/`, e i
 
 ## Passo 2: Criar a aplicação
 
-1. No Painel de Controlo, vai a **Applications** (`enablebanking.com/cp/applications`) e clica em **Add a new application**.
-2. Define **Environment** como **Production** — lê o aviso abaixo antes de continuares.
-3. Copia o **Nome da aplicação** e a **Descrição** do assistente. A descrição aparece no teu banco quando aprovas o acesso.
-4. Copia o **URL de redirecionamento** do assistente, exatamente como aparece — lê a nota abaixo.
-5. Copia o **URL de privacidade** e o **URL dos termos** do assistente para **Privacy URL** e **Terms URL** — lê o aviso abaixo antes de submeteres o formulário.
-6. No assistente, seleciona **Criar certificado** e depois **Copiar certificado** ou **Transferir certificado**.
-7. No Painel de Controlo, na geração da chave, escolhe **Generate outside the browser and import public certificate** e cola o certificado em **Public certificate**. Ignora os comandos OpenSSL que a Enable Banking mostra: o certificado já contém a chave.
-8. Submete o formulário para registar a aplicação e depois seleciona **Seguinte** no assistente.
+No Painel de Controlo, abre **API applications** (`enablebanking.com/cp/applications`) e desce até **Add a new application**. O formulário está nessa página. Preenche-o de cima para baixo; o assistente mostra cada valor com um botão para copiar, pela mesma ordem.
+
+1. Em **Choose your application's environment**, seleciona **Production** — lê o aviso abaixo.
+2. Para a chave, escolhe **Generate outside the browser and import public certificate**.
+3. Preenche os seis campos a partir do assistente:
+   - **Application name**
+   - **Allowed redirect URLs**: o URL de redirecionamento do WonderMoney, exatamente como aparece — lê a nota abaixo.
+   - **Application description**: aparece no teu banco quando aprovas o acesso.
+   - **Email for data protection matters**: o teu próprio email. A aplicação é tua, por isso o assistente preenche o email da tua conta WonderMoney.
+   - **Privacy URL of the application**
+   - **Terms URL of the application**
+4. No assistente, seleciona **Criar certificado** e depois **Copiar certificado** ou **Transferir certificado**. Cola-o em **Public certificate in PEM format**, à direita do formulário. Ignora os comandos OpenSSL que a Enable Banking mostra por cima: o certificado já contém a chave.
+5. Seleciona **Register** e depois **Seguinte** no assistente.
+
+Com **Production** selecionado, a Enable Banking precisa de todos os campos e não regista a aplicação enquanto algum estiver vazio.
 
 O WonderMoney cria o par de chaves no servidor e guarda lá a chave privada, encriptada. Nunca a vês nem a guardas; o certificado é só a parte pública. O certificado espera sete dias pelo ID da aplicação. Até lá, o passo 2 oferece **Transferir o certificado novamente** (num telemóvel, **Copiar certificado** e **Partilhar certificado**), para voltares mais tarde, ou noutro dispositivo, e registares o mesmo certificado. **Criar um novo certificado** pede-te primeiro uma confirmação: o certificado que já registaste na Enable Banking deixa de funcionar, e tens de registar também o novo na tua aplicação. Passados sete dias, o certificado à espera caduca e crias um novo.
 
@@ -56,8 +63,8 @@ O WonderMoney cria o par de chaves no servidor e guarda lá a chave privada, enc
   Em wonder.money é `https://api.wonder.money/v1/banking/enable-banking/callback`, o endereço do próprio backend do WonderMoney. Estás a registar uma aplicação que fala com os servidores do WonderMoney, por isso este valor é fixo — introduz exatamente como aparece, não o teu próprio domínio. Num servidor próprio, o assistente mostra antes o endereço da API desse servidor.
 </Callout>
 
-<Callout type="warn" title="Privacy URL e Terms URL são obrigatórios em Production, mesmo que o formulário não o diga">
-  O formulário da Enable Banking não marca estes campos como obrigatórios, mas numa aplicação Production o envio falha em silêncio se algum ficar vazio, sem mostrar qualquer mensagem de erro. O assistente sugere-os; em wonder.money são:
+<Callout type="info" title="URLs de privacidade e dos termos">
+  Em wonder.money, o assistente sugere as páginas do próprio WonderMoney:
 
   - Privacy URL: `https://docs.wonder.money/about/privacy-policy`
   - Terms URL: `https://docs.wonder.money/about/terms-of-service`
@@ -100,13 +107,13 @@ Quando a chave estiver ativa, seleciona **Escolher o banco** no assistente. Esco
 
 A tua aplicação está no modo pessoal restrito da Enable Banking e, nesse modo, só consegue ler as contas ligadas a ela no Painel de Controlo da Enable Banking. A Enable Banking deixa todas as outras contas de fora do que envia ao WonderMoney. Ao ativares a aplicação no passo 3, ligaste o teu primeiro banco. Para adicionares outro banco, ou outra conta num banco que já ligaste:
 
-1. Inicia sessão em `enablebanking.com/sign-in/` e abre a tua aplicação em **Applications** (`enablebanking.com/cp/applications`).
-2. Seleciona **Link more accounts**, escolhe o banco e aprova o acesso às contas que queres no WonderMoney.
+1. Inicia sessão em `enablebanking.com/sign-in/` e abre a tua aplicação em **API applications** (`enablebanking.com/cp/applications`).
+2. Seleciona **Link accounts**, escolhe o banco e aprova o acesso às contas que queres no WonderMoney.
 3. No WonderMoney, liga esse banco como habitualmente: **Contas → Adicionar Conta → Ligada** na web, ou **Mais → Ligações bancárias → Ligar um banco** na aplicação móvel. A tua chave já está guardada, por isso a lista de bancos abre logo.
 
 O WonderMoney lembra-te disto quando ligas um banco com a tua própria chave. No primeiro banco, pede-te que escolhas o banco que ligaste ao ativar a aplicação. Em cada banco seguinte, mostra **Primeiro, liga o banco na Enable Banking**, com um botão **Abrir a Enable Banking**; se já ligaste esse banco lá, continua.
 
-Se o banco ficar ligado mas nenhuma das contas chegar ao WonderMoney, o WonderMoney diz **Nenhuma conta foi partilhada** e não adiciona nada. Liga as contas com **Link more accounts** e volta a ligar o banco. O mesmo acontece se não partilhares nenhuma conta no ecrã do próprio banco.
+Se o banco ficar ligado mas nenhuma das contas chegar ao WonderMoney, o WonderMoney diz **Nenhuma conta foi partilhada** e não adiciona nada. Liga as contas com **Link accounts** e volta a ligar o banco. O mesmo acontece se não partilhares nenhuma conta no ecrã do próprio banco.
 
 Num servidor próprio que partilhe uma aplicação Enable Banking com o teu agregado, não és tu que fazes isto: quem gere o servidor liga as contas a essa aplicação, por isso fala com essa pessoa.
 
@@ -132,7 +139,7 @@ Para remover a tua chave, seleciona **Remover chave** em **Definições → Forn
 ## Problemas comuns
 
 - A aplicação foi criada com **Sandbox** em vez de **Production** — nunca vai encontrar o teu banco real.
-- O formulário da aplicação não foi submetido porque **Privacy URL** ou **Terms URL** ficaram vazios.
+- A aplicação não foi registada porque um campo ficou vazio, muitas vezes **Email for data protection matters**, **Privacy URL of the application** ou **Terms URL of the application**.
 - Foi clicado **Request activation** em vez de **Activate by linking accounts**, iniciando por engano o caminho de verificação empresarial.
 - O ficheiro `.pem` descarregado perdeu-se antes de ser copiado para o WonderMoney.
 - O ID da aplicação foi colado com um certificado diferente do registado com ela, por exemplo depois de **Criar um novo certificado**. Regista na aplicação o certificado à espera (o passo 2 transfere-o novamente), em vez de criares outro.

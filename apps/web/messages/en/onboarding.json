@@ -68,7 +68,7 @@
         "handoffError": "We couldn't start the connection. Try again or pick another bank.",
         "retry": "Try again",
         "connectErrorBanner": "Connection wasn't completed. Try again or pick another bank.",
-        "noAccountsBanner": "Your bank connected, but no accounts were shared. Link the bank’s accounts in Enable Banking with “Link more accounts”, then try again.",
+        "noAccountsBanner": "Your bank connected, but no accounts were shared. Link the bank’s accounts in Enable Banking with “Link accounts”, then try again.",
         "manualTitle": "Add an account manually",
         "manualBody": "No connection needed. Start with an optional opening balance. You can connect it for automatic updates later.",
         "manualNameLabel": "Account name",

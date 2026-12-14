@@ -85,21 +85,27 @@ describe('Enable Banking setup steps', () => {
     expect(sessionTooOldForSetup('not a date', now)).toBe(false)
   })
 
-  it('lists the Control Panel values in the form\'s order, from the server', () => {
-    expect(enableBankingControlPanelValues(null)).toEqual([])
-    expect(enableBankingControlPanelValues({
+  it('lists the Control Panel values in the form\'s order, with the person\'s email for data protection', () => {
+    const setup = {
       applicationDescription: 'Personal use: reads my own bank accounts into WonderMoney.',
       applicationName: 'WonderMoney',
       privacyUrl: 'https://docs.example.test/privacy',
       redirectUrl: 'https://api.example.test/v1/banking/enable-banking/callback',
       termsUrl: 'https://docs.example.test/terms',
-    })).toEqual([
+    }
+    expect(enableBankingControlPanelValues(null, 'person@example.test')).toEqual([])
+    expect(enableBankingControlPanelValues(setup, ' person@example.test ')).toEqual([
       { field: 'name', value: 'WonderMoney' },
-      { field: 'description', value: 'Personal use: reads my own bank accounts into WonderMoney.' },
       { field: 'redirectUrl', value: 'https://api.example.test/v1/banking/enable-banking/callback' },
+      { field: 'description', value: 'Personal use: reads my own bank accounts into WonderMoney.' },
+      { field: 'gdprEmail', value: 'person@example.test' },
       { field: 'privacyUrl', value: 'https://docs.example.test/privacy' },
       { field: 'termsUrl', value: 'https://docs.example.test/terms' },
     ])
+    // Without the email known yet, its row is left out rather than shown empty.
+    expect(enableBankingControlPanelValues(setup, null).map(({ field }) => field))
+      .toEqual(['name', 'redirectUrl', 'description', 'privacyUrl', 'termsUrl'])
+    expect(enableBankingControlPanelValues(setup, '  ').map(({ field }) => field)).not.toContain('gdprEmail')
   })
 
   it.each([

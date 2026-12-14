@@ -189,7 +189,7 @@ describe('ConnectionsScreen after returning from the bank', () => {
   it('says no account was shared, as an alert, when the bank connected but shared none', async () => {
     const view = await renderScreen({ state: loadedState([]), justStarted: true, connectionResult: 'no_accounts' })
     expect(view.getByRole('alert')).toHaveTextContent('No accounts were shared')
-    expect(view.getByText(/select “Link more accounts”, link this bank's accounts/)).toBeOnTheScreen()
+    expect(view.getByText(/select “Link accounts”, link this bank's accounts/)).toBeOnTheScreen()
     expect(view.queryByText(await waitingTitle())).not.toBeOnTheScreen()
   })
 

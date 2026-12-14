@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
  * What a link with the person's own Enable Banking key needs before they leave for the bank. Their
  * application is a restricted (personal) one: Enable Banking shares only the accounts linked to it
  * in its Control Panel, and activating it linked the first bank. So the first link should be that
- * bank, and every later bank has to be linked there first ("Link more accounts"), or the bank
+ * bank, and every later bank has to be linked there first ("Link accounts"), or the bank
  * connects and no account reaches WonderMoney.
  */
 export default function BankLinkGuidance({
