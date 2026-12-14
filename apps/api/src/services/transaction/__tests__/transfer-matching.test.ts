@@ -1,19 +1,22 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addPartner, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addTransaction, currencyFor, type Household, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
+import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
+import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionType } from '@entity/TransactionType';
 
-import { planTransfers, reconcileTransfers, type TransferRow } from '../transfer-matching.service';
+import { planTransfers, reconcileTransfers, rematchTransfersAfterEdit, type TransferRow } from '../transfer-matching.service';
 
 /*
  * A synced credit is income unless it is one half of a transfer between two accounts of the
@@ -160,7 +163,7 @@ describe('transfer matching', () => {
   });
 
   it('resolves a tie once the closer match of one of its rows is taken', () => {
-    const base = { booked: true, counterpartKey: null, currencyKey: 1, deleted: false, hidden: false, privateTo: null, synced: true, transferRate: null, userTyped: false };
+    const base = { booked: true, counterpartKey: null, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
     const rows: TransferRow[] = [
       { ...base, accountKey: 1, cents: -10_000, day: 3, transactionKey: 1, typeName: 'PAYMENT' },
       { ...base, accountKey: 2, cents: 10_000, day: 3, transactionKey: 2, typeName: 'DEPOSIT' },
@@ -252,6 +255,21 @@ describe('transfer matching', () => {
     expect((await stored(out, into)).map((r) => r.type)).toEqual(['PAYMENT', 'DEPOSIT']);
   });
 
+  it('counts only type changes a user made in this household, never a note or another household\'s entry', async () => {
+    const ctx = await household();
+    const other = await seedHousehold(ctx.em);
+    const out = await row(ctx, { account: ctx.current, amount: -130, date: '2026-07-03' });
+    const into = await row(ctx, { account: ctx.savings, amount: 130, date: '2026-07-03' });
+    // A note a user wrote, and a type change filed under another household: neither is this household's user-set type.
+    ctx.em.create(TransactionAuditLog, { actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser, changes: { notes: { from: null, to: 'rent share' } }, eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: into }, { partial: true });
+    ctx.em.create(TransactionAuditLog, { actorType: TransactionAuditActorType.USER, appuserKey: other.appuser, changes: { transactionTypeKey: { from: 'TRANSFER_OUT', to: 'PAYMENT' } }, eventType: TransactionAuditEventType.USER_EDIT, tenantKey: other.tenant, transactionKey: out }, { partial: true });
+    await ctx.em.flush();
+
+    await reconcile(ctx.household.tenant.tenantKey);
+
+    expect((await stored(out, into)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN']);
+  });
+
   it('is idempotent: a second run changes nothing and writes no audit rows', async () => {
     const ctx = await household();
     await row(ctx, { account: ctx.current, amount: -500, date: '2026-07-03' });
@@ -333,6 +351,328 @@ describe('transfer matching', () => {
     await reconcile(ctx.household.tenant.tenantKey, { from: day('2026-07-01') });
 
     expect((await stored(oldOut, oldIn, newOut, newIn)).map((r) => r.type)).toEqual(['PAYMENT', 'DEPOSIT', 'TRANSFER_OUT', 'TRANSFER_IN']);
+  });
+
+  /*
+   * Income is not a transfer. Matching alone, on amount and dates, would hide a salary from income
+   * because a rent of the same amount left another account two days later. So a synced row in the
+   * built-in Income category or one under it is never re-typed as a transfer, whoever categorized
+   * it; only a guessed Income category gives way to a row a person typed as a transfer. No other
+   * category, whoever chose it, has a say.
+   */
+  describe('rows categorized as income', () => {
+    async function incomeCategory(em: EntityManager): Promise<Category> {
+      const found = await em.findOne(Category, { isSystemCategory: true, name: 'INCOME', tenantKey: null }, { filters: false });
+      if (found) return found;
+      const created = em.create(Category, { bgColor: '#bfdbfe', isSystemCategory: true, name: 'INCOME', textColor: '#111827' }, { partial: true });
+      await em.flush();
+      return created;
+    }
+
+    /** Puts `category` on `transaction` the way the categorizer that gave `reason` stores it. */
+    async function categorize(ctx: Awaited<ReturnType<typeof household>>, transaction: Transaction, category: Category, reason: string) {
+      const source = reason === 'user_edit' ? Source.USER : reason.startsWith('rule:') ? Source.RULE : Source.DETERMINISTIC;
+      ctx.em.create(AppuserTransactionCategory, { appuserKey: transaction.appuserKey ?? ctx.household.appuser, categoryKey: category, source, transactionKey: transaction }, { partial: true });
+      transaction.categorizationReason = reason;
+      await ctx.em.flush();
+    }
+
+    async function twoMembersSharing() {
+      const ctx = await household();
+      const partner = await addPartner(ctx.em, ctx.household);
+      // The partner's own account, shared with the household like the owner's current account.
+      const partnersShared = await addAccount(ctx.em, ctx.household, { name: "Partner's current", owner: partner });
+      return { ...ctx, partner, partnersShared };
+    }
+
+    it('leaves a salary categorized as income a deposit when a rent of the same amount leaves another member\'s shared account two days later', async () => {
+      const ctx = await twoMembersSharing();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const housing = await addCategory(ctx.em, ctx.household, 'Housing');
+      const salary = await row(ctx, { account: ctx.current, amount: 2000, date: '2026-07-01' });
+      const rent = await row(ctx, { account: ctx.partnersShared, amount: -2000, appuser: ctx.partner, date: '2026-07-03' });
+      // The learned categorizer put both: neither was a person's choice.
+      await categorize(ctx, salary, salaryCategory, 'stats_top_count');
+      await categorize(ctx, rent, housing, 'stats_top_count');
+
+      const result = await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(result).toMatchObject({ pairsMatched: 0, rowsChanged: 0 });
+      expect(await stored(salary, rent)).toEqual([{ counterpart: null, type: 'DEPOSIT' }, { counterpart: null, type: 'PAYMENT' }]);
+    });
+
+    it('never re-types a row in the Income category itself, nor an outgoing one', async () => {
+      const ctx = await household();
+      const income = await incomeCategory(ctx.em);
+      // A refund of a payment out, categorized as income by the categorizer.
+      const out = await row(ctx, { account: ctx.current, amount: -75, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 75, date: '2026-07-03' });
+      await categorize(ctx, out, income, 'ai_suggested');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(out, into)).map((r) => r.type)).toEqual(['PAYMENT', 'DEPOSIT']);
+    });
+
+    it('holds a split with one line in Income', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const out = await row(ctx, { account: ctx.current, amount: -300, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 300, date: '2026-07-03' });
+      ctx.em.create(TransactionSplit, { amount: 200, position: 0, tenantKey: ctx.household.tenant, transactionKey: into }, { partial: true });
+      ctx.em.create(TransactionSplit, { amount: 100, categoryKey: salaryCategory, position: 1, tenantKey: ctx.household.tenant, transactionKey: into }, { partial: true });
+      await ctx.em.flush();
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(out, into)).map((r) => r.type)).toEqual(['PAYMENT', 'DEPOSIT']);
+    });
+
+    it('lets a soft-deleted Income subcategory, and a split line removed since, hold nothing', async () => {
+      const ctx = await household();
+      const oldSalary = await addCategory(ctx.em, ctx.household, 'Old salary', await incomeCategory(ctx.em));
+      oldSalary.deletedAt = new Date();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const out = await row(ctx, { account: ctx.current, amount: -300, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 300, date: '2026-07-03' });
+      await categorize(ctx, into, oldSalary, 'stats_top_count');
+      ctx.em.create(TransactionSplit, { amount: 300, categoryKey: salaryCategory, deletedAt: new Date(), position: 0, tenantKey: ctx.household.tenant, transactionKey: into }, { partial: true });
+      await ctx.em.flush();
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(out, into)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN']);
+    });
+
+    it('pairs rows a person or a rule put in any other category, such as a household\'s own Transfers category on both sides', async () => {
+      const ctx = await household();
+      const transfers = await addCategory(ctx.em, ctx.household, 'Transfers');
+      const gifts = await addCategory(ctx.em, ctx.household, 'Gifts');
+      const ruleOut = await row(ctx, { account: ctx.current, amount: -250, date: '2026-07-03' });
+      const ruleIn = await row(ctx, { account: ctx.savings, amount: 250, date: '2026-07-03' });
+      const userOut = await row(ctx, { account: ctx.current, amount: -40, date: '2026-07-10' });
+      const userIn = await row(ctx, { account: ctx.savings, amount: 40, date: '2026-07-10' });
+      await categorize(ctx, ruleOut, transfers, 'rule:9');
+      await categorize(ctx, ruleIn, transfers, 'rule:9');
+      await categorize(ctx, userIn, gifts, 'user_edit');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(await stored(ruleOut, ruleIn, userOut, userIn)).toEqual([
+        { counterpart: ruleIn.transactionKey, type: 'TRANSFER_OUT' },
+        { counterpart: ruleOut.transactionKey, type: 'TRANSFER_IN' },
+        { counterpart: userIn.transactionKey, type: 'TRANSFER_OUT' },
+        { counterpart: userOut.transactionKey, type: 'TRANSFER_IN' },
+      ]);
+    });
+
+    it('still pairs uncategorized rows of two members\' shared accounts', async () => {
+      const ctx = await twoMembersSharing();
+      const out = await row(ctx, { account: ctx.current, amount: -500, date: '2026-07-01' });
+      const into = await row(ctx, { account: ctx.partnersShared, amount: 500, appuser: ctx.partner, date: '2026-07-03' });
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(await stored(out, into)).toEqual([{ counterpart: into.transactionKey, type: 'TRANSFER_OUT' }, { counterpart: out.transactionKey, type: 'TRANSFER_IN' }]);
+    });
+
+    it('pairs a guessed Income row with a transfer a person typed, and re-types it', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const manualOut = await row(ctx, { account: ctx.current, amount: -600, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const guessedIn = await row(ctx, { account: ctx.savings, amount: 600, date: '2026-07-04' });
+      await categorize(ctx, guessedIn, salaryCategory, 'bayes_suggested');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(await stored(manualOut, guessedIn)).toEqual([{ counterpart: guessedIn.transactionKey, type: 'TRANSFER_OUT' }, { counterpart: manualOut.transactionKey, type: 'TRANSFER_IN' }]);
+    });
+
+    it('never pairs an Income row a person, their merchant mapping or a rule chose, even with a transfer a person typed', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const rows = [];
+      for (const [index, reason] of ['user_edit', 'user_mapping', 'rule:5'].entries()) {
+        const date = `2026-07-${String(3 + index * 7).padStart(2, '0')}`;
+        const manualOut = await row(ctx, { account: ctx.current, amount: -600, date, manual: true, type: 'TRANSFER_OUT' });
+        const chosenIn = await row(ctx, { account: ctx.savings, amount: 600, date });
+        await categorize(ctx, chosenIn, salaryCategory, reason);
+        rows.push(manualOut, chosenIn);
+      }
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(...rows)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'DEPOSIT', 'TRANSFER_OUT', 'DEPOSIT', 'TRANSFER_OUT', 'DEPOSIT']);
+    });
+
+    it('still links a row a person typed as a transfer, whatever its own category', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03' });
+      const manualIn = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03', manual: true, type: 'TRANSFER_IN' });
+      await categorize(ctx, manualIn, salaryCategory, 'user_edit');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(await stored(out, manualIn)).toEqual([{ counterpart: manualIn.transactionKey, type: 'TRANSFER_OUT' }, { counterpart: out.transactionKey, type: 'TRANSFER_IN' }]);
+    });
+
+    it('dissolves a stored pair whose synced income side is categorized as income, and gives the salary its type back', async () => {
+      const ctx = await twoMembersSharing();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const salary = await row(ctx, { account: ctx.current, amount: 2000, date: '2026-07-01' });
+      const rent = await row(ctx, { account: ctx.partnersShared, amount: -2000, appuser: ctx.partner, date: '2026-07-03' });
+      // The pair an earlier run made.
+      await reconcile(ctx.household.tenant.tenantKey);
+      expect((await stored(salary, rent)).map((r) => r.type)).toEqual(['TRANSFER_IN', 'TRANSFER_OUT']);
+      await categorize(ctx, salary, salaryCategory, 'bayes_suggested');
+
+      const result = await reconcile(ctx.household.tenant.tenantKey, { from: day('2026-07-01') });
+
+      expect(result).toMatchObject({ pairsDissolved: 1, pairsMatched: 0, retypedAsIncome: 1, rowsChanged: 2 });
+      expect(await stored(salary, rent)).toEqual([{ counterpart: null, type: 'DEPOSIT' }, { counterpart: null, type: 'PAYMENT' }]);
+      // And it stays so.
+      expect(await reconcile(ctx.household.tenant.tenantKey)).toMatchObject({ rowsChanged: 0 });
+    });
+
+    it('keeps a stored pair a rule has since put in another category', async () => {
+      const ctx = await household();
+      const housing = await addCategory(ctx.em, ctx.household, 'Housing');
+      const out = await row(ctx, { account: ctx.current, amount: -900, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 900, date: '2026-07-03' });
+      await reconcile(ctx.household.tenant.tenantKey);
+      await categorize(ctx, out, housing, 'rule:3');
+
+      const result = await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(result).toMatchObject({ pairsDissolved: 0, rowsChanged: 0 });
+      expect((await stored(out, into)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN']);
+    });
+
+    it('reads only the household\'s own categories: another household\'s income never holds its rows, nor theirs its own', async () => {
+      const ctx = await household();
+      const other = await seedHousehold(ctx.em);
+      const otherSavings = await addAccount(ctx.em, other, { name: 'Their savings' });
+      const salaryCategory = await addCategory(ctx.em, other, 'Their salary', await incomeCategory(ctx.em));
+      const out = await row(ctx, { account: ctx.current, amount: -700, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 700, date: '2026-07-03' });
+      const theirOut = await row(ctx, { account: other.account, amount: -700, date: '2026-07-03' }, other);
+      const theirIn = await row(ctx, { account: otherSavings, amount: 700, date: '2026-07-03' }, other);
+      await categorize(ctx, theirIn, salaryCategory, 'stats_top_count');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+      await reconcile(other.tenant.tenantKey);
+
+      expect((await stored(out, into, theirOut, theirIn)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'PAYMENT', 'DEPOSIT']);
+    });
+
+    it('lets a guessed Income row give way only to a row a person typed as a transfer, in planning', () => {
+      const base = { booked: true, counterpartKey: null, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
+      const plan = (incoming: Partial<TransferRow>, outgoing: Partial<TransferRow>) => planTransfers([
+        { ...base, accountKey: 1, cents: -200_000, day: 3, transactionKey: 1, typeName: 'PAYMENT', ...outgoing },
+        { ...base, accountKey: 2, cents: 200_000, day: 1, transactionKey: 2, typeName: 'DEPOSIT', ...incoming },
+      ]).pairsMatched;
+      const anchor = { synced: false, typeName: 'TRANSFER_OUT' };
+
+      expect(plan({ incomeCategory: 'guessed' }, {})).toBe(0);
+      expect(plan({ incomeCategory: 'guessed' }, anchor)).toBe(1);
+      expect(plan({ incomeCategory: 'chosen' }, anchor)).toBe(0);
+      expect(plan({ incomeCategory: null }, {})).toBe(1);
+    });
+  });
+
+  /*
+   * After an edit, matching runs again over the edited rows' dates only: rows within the matching
+   * window of an edited date may change; rows one window further out are read, so a row at the
+   * edge is judged against every row it competes with, but never change; nothing else is read or
+   * changed. The other half of a stored pair is always read, wherever it is.
+   */
+  describe('a run bounded to edited dates', () => {
+    const rematch = (tenantKey: number, ...dates: string[]) => rematchTransfersAfterEdit(db.em(), { dates: dates.map(day), tenantKey });
+
+    it('leaves pairs and leftovers outside the bounded range as they are', async () => {
+      const ctx = await household();
+      // Far from the edit: a leftover transfer a full run would make a deposit, and a pair it would form.
+      const leftover = await row(ctx, { account: ctx.current, amount: 999, date: '2026-01-10', type: 'TRANSFER_IN' });
+      const farOut = await row(ctx, { account: ctx.current, amount: -400, date: '2026-03-10' });
+      const farIn = await row(ctx, { account: ctx.savings, amount: 400, date: '2026-03-10' });
+      // Around the edit: a pair that forms.
+      const out = await row(ctx, { account: ctx.current, amount: -50, date: '2025-06-10' });
+      const into = await row(ctx, { account: ctx.savings, amount: 50, date: '2025-06-11' });
+
+      const result = await rematch(ctx.household.tenant.tenantKey, '2025-06-10');
+
+      expect(result).toMatchObject({ pairsMatched: 1, rowsChanged: 2 });
+      expect((await stored(out, into, leftover, farOut, farIn)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'TRANSFER_IN', 'PAYMENT', 'DEPOSIT']);
+    });
+
+    it('pairs an edited row with a row a full window away, at the edge of the range', async () => {
+      const ctx = await household();
+      const out = await row(ctx, { account: ctx.current, amount: -60, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 60, date: '2026-07-06' });
+
+      await rematch(ctx.household.tenant.tenantKey, '2026-07-03');
+
+      expect(await stored(out, into)).toEqual([{ counterpart: into.transactionKey, type: 'TRANSFER_OUT' }, { counterpart: out.transactionKey, type: 'TRANSFER_IN' }]);
+    });
+
+    it('never pairs an edge row with an edited one when a row beyond the edge is closer to it', async () => {
+      const ctx = await household();
+      const third = await addAccount(ctx.em, ctx.household, { name: 'Joint' });
+      const edited = await row(ctx, { account: ctx.current, amount: -70, date: '2026-07-03' });
+      const edge = await row(ctx, { account: ctx.savings, amount: 70, date: '2026-07-06' });
+      // Two days from the edge row, three from the edited one: a full run pairs it with the edge row.
+      const beyond = await row(ctx, { account: third, amount: -70, date: '2026-07-08' });
+
+      const result = await rematch(ctx.household.tenant.tenantKey, '2026-07-03');
+
+      expect(result).toMatchObject({ rowsChanged: 0 });
+      expect((await stored(edited, edge, beyond)).map((r) => r.type)).toEqual(['PAYMENT', 'DEPOSIT', 'PAYMENT']);
+    });
+
+    it('dissolves a stored pair whose other half is dated far outside the range, and gives both their types back', async () => {
+      const ctx = await household();
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      await reconcile(ctx.household.tenant.tenantKey);
+      const em = db.em();
+      const moved = await em.findOneOrFail(Transaction, { transactionKey: into.transactionKey }, { filters: false });
+      moved.transactionDate = day('2026-09-30');
+      const voided = await em.findOneOrFail(Transaction, { transactionKey: out.transactionKey }, { filters: false });
+      voided.transactionStatusKey = ctx.household.statuses.EXPIRED;
+      await em.flush();
+
+      const result = await rematch(ctx.household.tenant.tenantKey, '2026-07-03');
+
+      expect(result).toMatchObject({ pairsDissolved: 1 });
+      expect(await stored(out, into)).toEqual([{ counterpart: null, type: 'PAYMENT' }, { counterpart: null, type: 'DEPOSIT' }]);
+    });
+
+    it('covers several edited dates far apart in one run, each with its own window', async () => {
+      const ctx = await household();
+      const julyOut = await row(ctx, { account: ctx.current, amount: -20, date: '2026-07-03' });
+      const julyIn = await row(ctx, { account: ctx.savings, amount: 20, date: '2026-07-04' });
+      const augustOut = await row(ctx, { account: ctx.current, amount: -30, date: '2026-08-01' });
+      const augustIn = await row(ctx, { account: ctx.savings, amount: 30, date: '2026-08-01' });
+      const decemberOut = await row(ctx, { account: ctx.current, amount: -40, date: '2026-12-01' });
+      const decemberIn = await row(ctx, { account: ctx.savings, amount: 40, date: '2026-12-02' });
+
+      await rematch(ctx.household.tenant.tenantKey, '2026-12-01', '2026-07-03');
+
+      expect((await stored(julyOut, julyIn, augustOut, augustIn, decemberOut, decemberIn)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'PAYMENT', 'DEPOSIT', 'TRANSFER_OUT', 'TRANSFER_IN']);
+    });
+
+    it('freezes rows outside the window in planning: they block a pair but never change', () => {
+      const base = { booked: true, counterpartKey: null, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
+      const rows: TransferRow[] = [
+        { ...base, accountKey: 1, cents: -100, day: 3, transactionKey: 1, typeName: 'PAYMENT' },
+        { ...base, accountKey: 2, cents: 100, day: 6, transactionKey: 2, typeName: 'DEPOSIT' },
+        { ...base, accountKey: 3, cents: -100, day: 8, frozen: true, transactionKey: 3, typeName: 'PAYMENT' },
+        { ...base, accountKey: 3, cents: 999, day: 8, frozen: true, transactionKey: 4, typeName: 'TRANSFER_IN' },
+      ];
+
+      expect(planTransfers(rows)).toEqual({ changes: [], pairsDissolved: 0, pairsMatched: 0 });
+    });
   });
 
   /*
@@ -663,7 +1003,7 @@ describe('transfer matching', () => {
     });
 
     it('accepts a difference of exactly the tolerance and nothing more', () => {
-      const base = { booked: true, counterpartKey: null, deleted: false, hidden: false, privateTo: null, synced: true, transferRate: null, userTyped: false };
+      const base = { booked: true, counterpartKey: null, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
       const rows: TransferRow[] = [
         { ...base, accountKey: 1, cents: -10_000, currencyKey: 1, day: 3, transactionKey: 1, typeName: 'PAYMENT' },
         // 100.00 at 1.02 is 102.00, exactly 2 percent of the 100.00 that arrived.

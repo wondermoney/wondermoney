@@ -246,7 +246,13 @@ Every integration is optional and fails closed: unconfigured, its feature report
   `TRANSFER_OUT`/`TRANSFER_IN`. Across currencies it converts the outgoing amount at the stored
   rate for its day (no rate, no pair) and accepts it within `TRANSFER_MATCH_FX_TOLERANCE`
   (default 0.02), only between accounts the same members can see. A user-set type is never
-  overwritten; the file header has the full rule.
+  overwritten, and a synced row in the Income tree (its category or a split line) is never
+  re-typed, unless a categorizer only guessed Income and the other side is a transfer a person
+  typed (`heldAsIncome`); a stored pair with such a side dissolves. Every category write (the
+  single and bulk edits, splits, once at the end of a rule run) calls
+  `rematchTransfersAfterEdit`, bounded to the edited days plus the matching window (rows a
+  window further out are read but frozen), best-effort (a failure is logged; the edit stands).
+  The file header has the full rule.
 - **Market data** goes through one registry (`services/market-data/registry.ts`) over the ordered
   `MARKET_DATA_PROVIDERS` (default `eodhd`; `stooq` and `coingecko` are opt-in for operators). It
   falls through per capability and per symbol, and stored prices record their `source`.

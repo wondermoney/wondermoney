@@ -44,7 +44,7 @@ import { dashboardScope, transactionScopeWhere } from '@service/transaction/tran
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -487,6 +487,12 @@ async function applyTransactionUpdate(
     if (previousCategory?.categoryKey !== category.categoryKey) {
       ruleSuggestion = await suggestRuleAfterRecategorization(em, { appuserKey: user.appuserKey, category, tenantKey, transactionKeys: [transaction.transactionKey] });
     }
+    // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
+    // match again now, so the pair ends or forms with this edit rather than at the next sync.
+    // Best-effort: a failure is logged, and the saved category still stands.
+    const matched = await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
+    // Matching ran on its own unit of work: read the row again so the response shows its new type.
+    if (matched && matched.rowsChanged > 0) await em.refresh(transaction, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE });
   }
   // `null` (or an empty note) clears it.
   if (notes !== undefined) {

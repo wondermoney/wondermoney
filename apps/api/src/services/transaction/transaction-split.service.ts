@@ -16,6 +16,7 @@ import { markUserCategorized } from '@service/transaction/categorization-confide
 import { allocateProRata, categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { big } from '@utils/money';
@@ -171,7 +172,7 @@ export function toSplitLineDtos(transaction: Transaction): SplitLineDto[] {
  * loan repayment. Sending the current lines again changes nothing.
  */
 export async function setTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number, lines: SplitLineInput[]): Promise<SplitTransactionDto> {
-  await em.transactional(async (txEm) => {
+  const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
     if (await txEm.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction }) > 0) {
       throw new ConflictError('A loan repayment cannot be split', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
@@ -181,7 +182,7 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
 
     const current = await liveSplits(txEm, transaction);
     assertNotGroupSplit(current);
-    if (sameLines(current, lines)) return;
+    if (sameLines(current, lines)) return null;
 
     const now = new Date();
     for (const line of current) line.deletedAt = now;
@@ -204,7 +205,10 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
       splits: { from: current.map(auditLine), to: lines.map((line) => ({ amount: line.amount, categoryKey: line.categoryKey })) },
     });
     await txEm.flush();
+    return { date: transaction.transactionDate };
   });
+  // A line in Income keeps the row out of a transfer pair: match again over its dates.
+  if (changed) await rematchTransfersAfterEdit(em, { dates: [changed.date], tenantKey: actor.tenantKey });
   return loadSplitTransaction(em, actor, transactionKey);
 }
 
@@ -213,14 +217,17 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
  * that is not split is returned unchanged. 404 when the member cannot see the transaction.
  */
 export async function removeTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number): Promise<SplitTransactionDto> {
-  await em.transactional(async (txEm) => {
+  const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
     const current = await liveSplits(txEm, transaction);
-    if (current.length === 0) return;
+    if (current.length === 0) return null;
     assertNotGroupSplit(current);
     await unsplit(txEm, transaction, current, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-splits-remove' });
     await txEm.flush();
+    return { date: transaction.transactionDate };
   });
+  // Its lines are gone, an Income one with them: match again over its dates.
+  if (changed) await rematchTransfersAfterEdit(em, { dates: [changed.date], tenantKey: actor.tenantKey });
   return loadSplitTransaction(em, actor, transactionKey);
 }
 
