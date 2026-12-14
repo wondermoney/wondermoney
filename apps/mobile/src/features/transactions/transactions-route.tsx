@@ -390,7 +390,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     seed={ruleSeed}
     visible={ruleSeed !== null}
   />
-  {savedRule ? <RuleApplyOffer key={savedRule.ruleKey} onApplied={() => { void query.refetch() }} onClose={() => setSavedRule(null)} rule={savedRule} /> : null}
+  {savedRule ? <RuleApplyOffer key={savedRule.ruleKey} onClose={() => setSavedRule(null)} rule={savedRule} /> : null}
   {ruleSuggestion && ruleSeed === null ? (
     <RuleSuggestionPrompt
       key={ruleSuggestion.fingerprint}

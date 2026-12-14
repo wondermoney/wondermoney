@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { categoriesKey } from './use-categories'
 import { categoryWriteDemoKey, categoryWriteUnknownKey, classifyCategoryWriteFailure, useCategoryWrite } from './use-category-write'
@@ -43,6 +44,40 @@ describe('guarded category writes', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: categoriesKey(4), exact: true })
     await act(async () => { resolve({ category: { categoryKey: 8 } }); await first })
     expect(client.getMutationCache().getAll()[0].options).toMatchObject({ retry: false, networkMode: 'always' })
+    await hook.unmount(); client.clear()
+  })
+
+  it('refreshes every screen that reads "counts as spending" when an edit changes it', async () => {
+    const { client, wrapper } = setup()
+    const affected = [
+      categoriesKey(4), ['account-insights', 4, 'category-spending'], ['account-insights', 4, 'cashflow'],
+      ['budgets', 'list', 4], ['budgets', 'month', 4, 1, 2026, 12], ['reports', 4, 'spending-by-category'],
+      ['insights', 4, 'current'], ['transactions', 4, 'aggregate', {}],
+    ]
+    const unaffected = [['accounts', 4], ['net-worth', 4], ['recurring', 4, 'items'], ['reports', 3, 'cashflow']]
+    seedQueries(client, [...affected.slice(1), ...unaffected])
+    mockWrite.mockImplementation(async (endpoint, options) => {
+      expect(endpoint).toMatchObject({ method: 'PATCH' })
+      options.commit({ category: { categoryKey: 1, name: 'FOOD', icon: 'cooking-pot', bgColor: '#AABBCC' } })
+      return { category: { categoryKey: 1 } }
+    })
+    const hook = await renderHook(() => useCategoryWrite(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ type: 'edit', categoryId: 1, payload: { countsAsSpending: false } }) })
+    expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
+    await hook.unmount(); client.clear()
+  })
+
+  it('refreshes only the categories when an edit leaves "counts as spending" alone', async () => {
+    const { client, wrapper } = setup()
+    const others = [['account-insights', 4, 'category-spending'], ['budgets', 'list', 4], ['reports', 4, 'cashflow'], ['insights', 4, 'current'], ['transactions', 4, 'aggregate', {}]]
+    seedQueries(client, others)
+    mockWrite.mockImplementation(async (_endpoint, options) => {
+      options.commit({ category: { categoryKey: 2, name: 'Dinner', icon: 'coffee', bgColor: '#123456' } })
+      return { category: { categoryKey: 2 } }
+    })
+    const hook = await renderHook(() => useCategoryWrite(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ type: 'edit', categoryId: 2, payload: { name: 'Dinner' } }) })
+    expect(invalidatedKeys(client, [categoriesKey(4), ...others])).toEqual([categoriesKey(4)])
     await hook.unmount(); client.clear()
   })
 

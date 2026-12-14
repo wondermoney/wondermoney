@@ -107,6 +107,9 @@ describe('usePortfolioImport', () => {
     expect(mockWrite.mock.calls[4]?.[0].path).toBe('/v1/portfolio-import-sessions/1/confirm')
     expect(hook.result.current.state).toEqual({ phase: 'succeeded', preview: succeededPreview })
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
+    const predicate = (invalidate.mock.calls.at(-1)?.[0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }).predicate
+    expect(predicate({ queryKey: ['portfolio-holdings', 9, 7] })).toBe(true)
+    expect(predicate({ queryKey: ['net-worth', 9, 'history', 12] })).toBe(true)
     // The funnel web sends; the rows written are the server's import_committed.
     expect(captured.mock.calls).toEqual([
       ['import_started', broker],

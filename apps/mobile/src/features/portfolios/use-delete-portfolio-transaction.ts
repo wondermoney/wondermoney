@@ -4,7 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
 import { createDeletePortfolioTransactionEndpoint, isValidPortfolioId } from './portfolios-contract'
-import { isPortfolioContentQueryForEpoch } from './query-keys'
+import { isPortfolioTradeAffectedQuery } from './query-keys'
 
 export type DeletePortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unknown' | 'request' | 'general'
 
@@ -35,7 +35,7 @@ export function useDeletePortfolioTransaction(portfolioId: number) {
       return runtime.apiClient.write(createDeletePortfolioTransactionEndpoint(portfolioId, transactionId), {
         commit: () => {
           void queryClient.invalidateQueries({
-            predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId),
+            predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId),
           })
         },
       })

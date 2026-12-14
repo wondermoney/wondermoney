@@ -4,7 +4,7 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
 import { createEditPortfolioTransactionEndpoint, freezePortfolioTransactionEdit, isValidPortfolioId, type PortfolioTransactionEditDraft } from './portfolios-contract'
-import { isPortfolioContentQueryForEpoch } from './query-keys'
+import { isPortfolioTradeAffectedQuery } from './query-keys'
 
 export type EditPortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'not-found' | 'cancelled' | 'unknown' | 'request' | 'general'
 
@@ -37,7 +37,7 @@ export function useEditPortfolioTransaction(portfolioId: number) {
         body,
         commit: () => {
           void queryClient.invalidateQueries({
-            predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId),
+            predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId),
           })
         },
       })

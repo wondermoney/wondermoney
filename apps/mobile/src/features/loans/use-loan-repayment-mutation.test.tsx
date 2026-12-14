@@ -44,7 +44,7 @@ describe('useLoanRepaymentMutation', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('matches only active-epoch transaction, insight, budget, and canonical net-worth families', () => {
+  it('matches only active-epoch transaction, insight, budget, and net-worth families', () => {
     const affected = [
       ['transactions', 8],
       ['transactions', 8, 'aggregate', { limit: 100 }],
@@ -58,12 +58,14 @@ describe('useLoanRepaymentMutation', () => {
       ['budgets', 'detail', 8, 3],
       ['budgets', 'month', 8, 3, 2026, 7],
       ['net-worth', 8],
+      ['net-worth', 8, 'history', 12],
+      ['net-worth', 8, 'member', 'shared'],
     ]
     const unrelated = [
       ['transactions', 7, 'aggregate'], ['account-insights', 7, 'metrics'], ['budgets', 'month', 7, 3], ['net-worth', 7],
       ['account-insights', 8], ['account-insights', 8, 'unknown'], ['account-insights', 8, 'metrics-extra'], ['account-insights-sibling', 8, 'metrics'],
       ['account-insights', 'metrics', 8], ['account-insights', 8, null], ['account-insights', 8, 0],
-      ['net-worth', 8, 'detail'], ['accounts', 8], ['portfolios', 8], ['goals', 8], ['recurring', 8], ['categories', 8],
+      ['accounts', 8], ['portfolios', 8], ['goals', 8], ['recurring', 8], ['categories', 8],
       ['budgets', 'unknown', 8],
     ]
     affected.forEach((key) => expect(isRepaymentDerivedQueryForEpoch(key, 8)).toBe(true))

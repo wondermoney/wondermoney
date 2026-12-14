@@ -9,7 +9,7 @@ import {
   isValidPortfolioId,
   type PortfolioTransactionCreateDraft,
 } from './portfolios-contract'
-import { isPortfolioContentQueryForEpoch } from './query-keys'
+import { isPortfolioTradeAffectedQuery } from './query-keys'
 
 export type CreatePortfolioTransactionFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'invalid' | 'invalid-response' | 'unknown' | 'general'
 
@@ -42,7 +42,7 @@ export function useCreatePortfolioTransaction(portfolioId: number) {
         body,
         commit: () => {
           void queryClient.invalidateQueries({
-            predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId),
+            predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId),
           })
         },
       })

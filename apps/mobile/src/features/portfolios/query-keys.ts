@@ -58,3 +58,15 @@ const PORTFOLIO_CONTENT_QUERY_TAGS = new Set([
 export const isPortfolioContentQueryForEpoch = (queryKey: readonly unknown[], epochId: number): boolean => (
   typeof queryKey[0] === 'string' && PORTFOLIO_CONTENT_QUERY_TAGS.has(queryKey[0]) && queryKey[1] === epochId
 )
+
+const TRADE_AFFECTED_REPORTS: ReadonlySet<unknown> = new Set(['portfolio-performance', 'net-worth-history'])
+
+/**
+ * What a trade (added, edited, deleted or imported) changes: the portfolio's own screens, net worth
+ * with its history and member filters, and the reports built on holdings.
+ */
+export const isPortfolioTradeAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
+  isPortfolioContentQueryForEpoch(queryKey, epochId)
+  || (queryKey[0] === 'net-worth' && queryKey[1] === epochId)
+  || (queryKey[0] === 'reports' && queryKey[1] === epochId && TRADE_AFFECTED_REPORTS.has(queryKey[2]))
+)
