@@ -28,8 +28,9 @@
  *   convention (a leading or trailing minus or brackets for a negative, an optional plus, a
  *   currency symbol or code beside the number, a fraction without its leading zero), read with
  *   that convention's separator, each row's amount is the exact decimal written, with its sign,
- *   rounded only past four decimals, once, half away from zero; a row whose amount cell is not
- *   a number is reported invalid, unless no transaction follows it (the statement's footer). `@wondermoney/shared/decimal`: "1.234,56" and "1,234.56" are
+ *   rounded only past four decimals, once, half away from zero. Unreadable rows are flagged,
+ *   including malformed amounts at the end of the statement. Trailing lines without a recognizable
+ *   amount are the statement footer. `@wondermoney/shared/decimal`: "1.234,56" and "1,234.56" are
  *   1234.56 in every locale. Decision by nip10 (GitHub nip10), 2026-12-04: an imported amount
  *   keeps the decimals the file states, up to the four the money columns store, and the law
  *   covers every way the reader accepts of writing a sign or a currency.
@@ -49,7 +50,8 @@
  * past four decimals. The driver records `inferFormats`' separator and the mapped amounts.
  *
  * Limits. Amounts sit in one amount column; debit and credit columns, a direction column and
- * `invertAmounts` are outside, and so is a statement whose amounts state different marks.
+ * `invertAmounts` are outside. Only the amount oracle exercises a conflicting mark, using the
+ * convention already selected in preview. Separator inference remains limited to one convention.
  */
 
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
@@ -75,8 +77,11 @@ interface StatementHistory { amounts: Amount[]; comma: boolean; language: Langua
 type StatementPlan = StatementHistory & { grid: string[][]; texts: string[]; };
 
 const DIGIT = fc.constantFrom('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
+const UNREADABLE_TEXT = ['n/a', '12a', '?', '(1250', '1250)', '--5'];
+const CONFLICTING_DECIMAL = 'opposite decimal separator';
+const MALFORMED_GROUPING = '1,234,56';
 
-const amountArb: fc.Arbitrary<Amount> = fc.record({
+const amountArb = (unreadableCells: string[]): fc.Arbitrary<Amount> => fc.record({
   currency: fc.constantFrom<Currency>('none', 'none', 'EUR ', '€', ' USD', '$'),
   dropZero: fc.boolean(),
   frac: fc.oneof(fc.string({ maxLength: 3, unit: DIGIT }), fc.string({ maxLength: 6, minLength: 4, unit: DIGIT })),
@@ -85,12 +90,11 @@ const amountArb: fc.Arbitrary<Amount> = fc.record({
   negative: fc.boolean(),
   plus: fc.boolean(),
   signStyle: fc.constantFrom<SignStyle>('leading', 'trailing', 'brackets'),
-  // Now and then a cell that is not a number at all, with no decimal mark to vote with.
-  unreadable: fc.oneof({ arbitrary: fc.constant(null), weight: 9 }, { arbitrary: fc.constantFrom('n/a', '12a', '?', '(1250', '1250)', '--5'), weight: 1 }),
+  unreadable: fc.oneof({ arbitrary: fc.constant(null), weight: 9 }, { arbitrary: fc.constantFrom(...unreadableCells), weight: 1 }),
 });
 
-const statementArb: fc.Arbitrary<StatementHistory> = fc.record({
-  amounts: fc.array(amountArb, { maxLength: 8, minLength: 1 }),
+const statementArb = (unreadableCells: string[]): fc.Arbitrary<StatementHistory> => fc.record({
+  amounts: fc.array(amountArb(unreadableCells), { maxLength: 8, minLength: 1 }),
   comma: fc.boolean(),
   language: fc.constantFrom<Language>('EN', 'PT', 'ES', 'IT'),
 });
@@ -108,7 +112,8 @@ function magnitudeText(a: Amount, comma: boolean): string {
 }
 
 /** The whole cell: the sign as this amount writes it, then its currency text; or the unreadable text. */
-function cellText(a: Amount, magnitude: string): string {
+function cellText(a: Amount, magnitude: string, comma: boolean): string {
+  if (a.unreadable === CONFLICTING_DECIMAL) return comma ? '0.50' : '0,50';
   if (a.unreadable !== null) return a.unreadable;
   const signed = !a.negative
     ? `${a.plus ? '+' : ''}${magnitude}`
@@ -122,11 +127,11 @@ function cellText(a: Amount, magnitude: string): string {
 }
 
 const resolve = (h: StatementHistory): StatementPlan => {
-  // An unreadable cell's text is '', which states nothing about the decimal mark.
+  // The models know which amounts were written. The grid retains the unreadable cell's original text.
   const texts = h.amounts.map((a) => (a.unreadable === null ? magnitudeText(a, h.comma) : ''));
   const grid = [
     ['Date', 'Description', 'Amount'],
-    ...h.amounts.map((a, i) => [`2026-03-${String(i + 1).padStart(2, '0')}`, `Shop ${i}`, cellText(a, texts[i] ?? '')]),
+    ...h.amounts.map((a, i) => [`2026-03-${String(i + 1).padStart(2, '0')}`, `Shop ${i}`, cellText(a, texts[i] ?? '', h.comma)]),
   ];
   return { ...h, grid, texts };
 };
@@ -296,7 +301,25 @@ const constructed = [
   },
 ];
 
-const histories = { arbitrary: statementArb, constructed, fixedSeeds: [1, 2, 3], measured: ['ES', 'IT'], runs: 100, states: [...STATES] };
+const histories = { arbitrary: statementArb(UNREADABLE_TEXT), constructed, fixedSeeds: [1, 2, 3], measured: ['ES', 'IT'], runs: 100, states: [...STATES] };
+const amountHistories = {
+  ...histories,
+  arbitrary: statementArb([...UNREADABLE_TEXT, CONFLICTING_DECIMAL, MALFORMED_GROUPING]),
+  constructed: [...constructed, {
+    build: (g: StatementHistory): StatementHistory => ({
+      amounts: [
+        amount(1 + (base(g) % 999), '25', true, false),
+        ...['n/a', '12a', '?', '(1250', '--5'].map((unreadable) => amount(0, '', false, false, { unreadable })),
+        amount(1 + (base(g) % 999), '75', false, false),
+        amount(0, '', false, false, { unreadable: CONFLICTING_DECIMAL }),
+      ],
+      comma: false,
+      language: 'EN',
+    }),
+    enters: ['unreadable cell', 'EN'],
+    name: 'unreadable cells and a conflicting decimal mark',
+  }],
+};
 
 const AS_WRITTEN = 'amount as written';
 const SEPARATOR = 'separator from the file, else the person\'s language';
@@ -331,29 +354,30 @@ oracleProperty<StatementHistory, { amounts: number[]; invalid: number }, Stateme
       observe('amounts', { threw: String(error) });
     }
   },
-  histories,
+  histories: amountHistories,
 
   id: 'statement amounts: amount as written',
   law: {
     authority:
-      'packages/shared lib/decimal/index.ts module comment ("1.234,56" and "1,234.56" are 1234.56 in every locale). applyStatementMapping\'s doc: a row with a date but no amount "is reported as invalid, except past the last transaction, where it is the footer". Decision by nip10 (GitHub nip10), 2026-12-04: an imported amount keeps the decimals the file states, up to the four the money columns store, and the law covers every way the reader accepts of writing a sign or a currency.',
+      'packages/shared lib/decimal/index.ts documents exact values and grouping. applyStatementMapping documents how a dated malformed amount differs from a footer. The import review decision marks malformed rows unreadable and keeps valid rows. Decision by nip10 (GitHub nip10), 2026-12-04: amounts keep up to four decimals and the law covers accepted signs and currencies.',
     limits: 'One amount column, no direction column and no invertAmounts; the separator is given, as when the person confirms the preview. Which separator to infer is the next law.',
     statement:
-      'For every statement whose amount column writes amounts in one convention (a leading or trailing minus or brackets for a negative, an optional plus, a currency symbol or code beside the number, a fraction without its leading zero), read with that convention\'s separator, each row\'s amount is the exact decimal written, with its sign, rounded only past four decimals, once, half away from zero; a row whose amount cell is not a number is reported invalid, unless no transaction follows it (the statement\'s footer).',
+      'Read each valid amount according to the selected convention, preserving signs and rounding only past four decimals, once, half away from zero. Report unreadable cells as invalid. Dated rows with malformed grouping or a conflicting decimal mark remain transactions. Trailing lines without a recognizable amount are the statement footer.',
   },
-  work: { ratio: 1.03 },
-  // The readable rows' exact amounts, in order, and how many rows are unreadable.
-  model: (plan) => ({
-    amounts: plan.amounts.flatMap((a, i) => (a.unreadable === null ? [exactAmount(plan.texts[i] ?? '', plan.comma ? ',' : '.', a.negative)] : [])),
-    // An unreadable row after the last readable one is the statement's footer, not an invalid row.
-    invalid: plan.amounts.filter((a, i) => a.unreadable !== null && plan.amounts.slice(i + 1).some((later) => later.unreadable === null)).length,
-  }),
+  model: (plan) => {
+    const lastTransaction = plan.amounts.findLastIndex(({ unreadable }) => unreadable === null || unreadable === CONFLICTING_DECIMAL || unreadable === MALFORMED_GROUPING);
+    return {
+      amounts: plan.amounts.flatMap((a, i) => (a.unreadable === null ? [exactAmount(plan.texts[i] ?? '', plan.comma ? ',' : '.', a.negative)] : [])),
+      invalid: plan.amounts.slice(0, lastTransaction + 1).filter((a) => a.unreadable !== null).length,
+    };
+  },
   owns: [
     'src/services/account/account-statement-reader.ts#parseStatementAmount',
     'src/services/account/account-statement-reader.ts#inferDecimalSeparator',
   ],
   reached: (plan) => reached(plan),
   resolve,
+  work: { ratio: 1.03 },
 });
 
 oracleProperty<StatementHistory, ',' | '.', StatementPlan>({
