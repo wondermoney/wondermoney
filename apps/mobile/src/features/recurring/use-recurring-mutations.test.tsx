@@ -10,12 +10,14 @@ import { useRecurringMutations } from './use-recurring-mutations'
 const mockWrite = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 14, apiClient: { write: mockWrite } } }) }))
 
-// Every recurring view, the occurrences calendar included, and the forecasts that project the series.
+// Every recurring view, the occurrences calendar included, the transaction rows that show the series,
+// and the forecasts that project it.
 const affected = [
   ['recurring', 14, 'items'], ['recurring', 14, 'summary'], ['recurring', 14, 'occurrences', '2026-12-01', '2027-01-31'],
+  ['transactions', 14, 'aggregate', {}], ['transactions', 14, 'account', 3, {}],
   ['account', 14, 3, 'forecast', 30],
 ]
-const unaffected = [['recurring', 13, 'items'], ['account', 14, 3], ['transactions', 14, 'aggregate', {}], ['net-worth', 14]]
+const unaffected = [['recurring', 13, 'items'], ['transactions', 13, 'aggregate', {}], ['account', 14, 3], ['net-worth', 14]]
 
 describe('useRecurringMutations', () => {
   beforeEach(() => mockWrite.mockReset())

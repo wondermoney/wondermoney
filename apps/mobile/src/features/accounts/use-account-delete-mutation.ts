@@ -34,6 +34,16 @@ export const isAccountDeleteAffectedQuery = (queryKey: readonly unknown[], epoch
   || isGoalProgressQueryForEpoch(queryKey, epochId)
 )
 
+/**
+ * The deleted account's own queries (its detail, forecast, statements and shares, its transaction
+ * lists and its insight metrics): removed rather than refetched, which would only return 404s.
+ */
+export const isDeletedAccountQuery = (queryKey: readonly unknown[], epochId: number, accountId: number): boolean => (
+  (queryKey[0] === 'account' && queryKey[1] === epochId && queryKey[2] === accountId)
+  || (queryKey[0] === 'transactions' && queryKey[1] === epochId && (queryKey[2] === 'account' || queryKey[2] === 'recent') && queryKey[3] === accountId)
+  || (queryKey[0] === 'account-insights' && queryKey[1] === epochId && queryKey[2] === 'account' && queryKey[3] === accountId)
+)
+
 export function useAccountDeleteMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useAccountDeleteMutation requires an authenticated runtime')
@@ -46,6 +56,7 @@ export function useAccountDeleteMutation() {
       if (!isValidAccountId(accountId)) throw new Error('A positive safe account id is required.')
       return runtime.apiClient.write(createDeleteAccountEndpoint(accountId), {
         commit: () => {
+          queryClient.removeQueries({ predicate: (query) => isDeletedAccountQuery(query.queryKey, runtime.epochId, accountId) })
           void queryClient.invalidateQueries({ predicate: (query) => isAccountDeleteAffectedQuery(query.queryKey, runtime.epochId) })
         },
       })

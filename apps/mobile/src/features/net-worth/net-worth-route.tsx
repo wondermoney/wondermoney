@@ -101,13 +101,15 @@ export function NetWorthRoute() {
 
   // On a new day the dated windows (cash flow, the top category, each budget's month) get new keys
   // and fetch themselves. These ask the server about "now" under keys without a date: ask again.
+  // A pull to refresh that moved the day waits on these refetches (`awaitNewDay`).
   const dayShown = useRef(today)
+  const awaitNewDay = useRef<((refetched: Promise<unknown>) => void) | null>(null)
   useEffect(() => {
     if (dayShown.current === today) return
     dayShown.current = today
-    void history.refetch()
-    void budgets.refetch()
-    void insights.refetch()
+    const refetched = Promise.all([history.refetch(), budgets.refetch(), insights.refetch()])
+    awaitNewDay.current?.(refetched)
+    awaitNewDay.current = null
   }, [budgets, history, insights, today])
 
   let state: NetWorthViewState
@@ -238,21 +240,24 @@ export function NetWorthRoute() {
       onLogout={signOut}
       onNavigate={(href) => router.push(href as Href)}
       onRefresh={async () => {
-        refreshToday()
+        const undated = [query.refetch(), accounts.refetch(), loans.refetch(), latest.refetch(), reviewSummary.refetch(), bankAlerts.refetch()]
+        if (refreshToday()) {
+          // A new day: the dated windows load under their new keys and the effect above asks
+          // history, budgets and insights again; refetching this render's queries would only
+          // fetch yesterday's windows, so the spinner waits on the effect's refetches instead.
+          const newDay = new Promise<unknown>((resolve) => { awaitNewDay.current = (refetched) => resolve(refetched) })
+          await Promise.all([...undated, newDay])
+          return
+        }
         await Promise.all([
-          query.refetch(),
+          ...undated,
           history.refetch(),
-          accounts.refetch(),
           budgets.refetch(),
           ...budgetMonths.map((monthQuery) => monthQuery.refetch()),
           cashflow.refetch(),
           cashflowComparison.refetch(),
-          loans.refetch(),
-          latest.refetch(),
-          reviewSummary.refetch(),
           insight.refetch(),
           insights.refetch(),
-          bankAlerts.refetch(),
         ])
       }}
       onRetryBudgets={() => void budgets.refetch()}

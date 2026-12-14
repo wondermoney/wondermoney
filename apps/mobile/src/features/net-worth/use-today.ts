@@ -10,6 +10,9 @@ const sameDay = (left: Date, right: Date) => (
  * It stays the same Date all day, so the keys stay put across renders, and moves to the new day
  * when the app comes back to the foreground or `refreshToday` runs (pull to refresh): a month that
  * turned while the app sat in the background takes effect without a restart.
+ *
+ * It moves only then, never on its own at midnight: a screen left open in the foreground across
+ * midnight keeps the old day until it is refreshed or the app leaves and returns.
  */
 export function useToday(): Readonly<{ today: Date; refreshToday: () => boolean }> {
   const [today, setToday] = useState(() => new Date())

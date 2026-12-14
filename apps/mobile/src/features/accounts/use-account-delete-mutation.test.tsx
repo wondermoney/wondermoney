@@ -21,8 +21,13 @@ describe('useAccountDeleteMutation', () => {
 
   it('deletes with no body and, after commit, refreshes every screen that showed the account', async () => {
     const { client, wrapper } = setup()
+    // The deleted account's own queries leave the cache instead of refetching into 404s.
+    const removed = [
+      ['account', 8, 12], ['account', 8, 12, 'forecast', 30], ['account', 8, 12, 'shares'],
+      ['transactions', 8, 'account', 12, {}], ['transactions', 8, 'recent', 12], ['account-insights', 8, 'account', 12, 'metrics', 'default'],
+    ]
     const affected = [
-      ['accounts', 8], ['account', 8, 12], ['account', 8, 12, 'forecast', 30], ['account', 8, 3],
+      ['accounts', 8], ['account', 8, 3], ['account', 8, 3, 'forecast', 30], ['transactions', 8, 'account', 3, {}],
       ['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared'],
       ['transactions', 8, 'aggregate', {}], ['transactions', 8, 'review-summary'],
       ['account-insights', 8, 'cashflow'], ['budgets', 'list', 8], ['budgets', 'month', 8, 1, 2026, 12],
@@ -30,7 +35,7 @@ describe('useAccountDeleteMutation', () => {
       ['goals', 8], ['goals', 'archived', 8], ['goal', 8, 4], ['goal-activity', 8, 4],
     ]
     const unaffected = [['accounts', 7], ['net-worth', 7], ['categories', 8], ['rules', 'read', 8], ['portfolio-create', 8, 'currencies']]
-    seedQueries(client, [...affected, ...unaffected])
+    seedQueries(client, [...removed, ...affected, ...unaffected])
     let committed = false
     mockWrite.mockImplementation(async (_endpoint, options) => {
       expect(invalidatedKeys(client, affected)).toEqual([])
@@ -45,6 +50,7 @@ describe('useAccountDeleteMutation', () => {
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'DELETE', path: '/v1/account/12' })
     expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
     expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
+    expect(removed.filter((key) => client.getQueryState(key) !== undefined)).toEqual([])
     await hook.unmount(); client.clear()
   })
 

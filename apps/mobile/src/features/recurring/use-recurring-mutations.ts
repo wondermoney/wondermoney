@@ -24,11 +24,12 @@ export type RecurringMutation =
 
 /**
  * What a series change (detect, confirm, dismiss, restore, edit) moves: every recurring view (the
- * items, the summary, the occurrences calendar) and each account's forecast, which projects the
- * confirmed series.
+ * items, the summary, the occurrences calendar), the transaction rows that show their series'
+ * name and kind, and each account's forecast, which projects the confirmed series.
  */
 export const isRecurringAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
   (queryKey[0] === 'recurring' && queryKey[1] === epochId)
+  || (queryKey[0] === 'transactions' && queryKey[1] === epochId)
   || (queryKey[0] === 'account' && queryKey[1] === epochId && queryKey[3] === 'forecast')
 )
 

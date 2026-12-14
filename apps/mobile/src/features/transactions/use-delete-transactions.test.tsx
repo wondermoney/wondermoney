@@ -10,16 +10,20 @@ const mockWrite = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 6, apiClient: { write: mockWrite } } }) }))
 
 // Everything creating a transaction refreshes (the account header, its forecast, net worth with its
-// history and member filter, budgets, recurring), plus the reports a deleted row leaves.
+// history and member filter, budgets, recurring), plus the reports and home insights a deleted row
+// leaves, the goals reading balances, and a deleted repayment's loan and the asset it secures.
 const affected = [
   ['transactions', 6, 'aggregate', {}], ['transactions', 6, 'account', 3, {}], ['transactions', 6, 'review-summary'],
   ['accounts', 6], ['account', 6, 3], ['account', 6, 3, 'forecast', 30],
   ['account-insights', 6, 'cashflow'], ['budgets', 'list', 6], ['budgets', 'month', 6, 1, 2026, 12],
   ['recurring', 6, 'items'], ['recurring', 6, 'occurrences', '2026-12-01', '2026-12-31'],
   ['net-worth', 6], ['net-worth', 6, 'history', 12], ['net-worth', 6, 'member', 'shared'],
-  ['reports', 6, 'cashflow'],
+  ['reports', 6, 'cashflow'], ['insights', 6, 'current'],
+  ['goals', 6], ['goals', 'archived', 6], ['goal', 6, 4], ['goal-activity', 6, 4],
+  ['loans', 'list', 6], ['loans', 'overview', 6], ['loans', 'detail', 6, 2], ['loans', 'repayments', 6, 2], ['loans', 'projection', 6, 2],
+  ['manual-assets', 'list', 6], ['manual-assets', 'detail', 6, 5],
 ]
-const unaffected = [['transactions', 5, 'aggregate', {}], ['categories', 6], ['rules', 'read', 6]]
+const unaffected = [['transactions', 5, 'aggregate', {}], ['loans', 'list', 5], ['manual-assets', 'list', 5], ['insights', 5, 'current'], ['categories', 6], ['rules', 'read', 6]]
 
 async function setup() {
   const client = new QueryClient()

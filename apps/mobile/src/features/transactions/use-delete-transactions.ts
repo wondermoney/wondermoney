@@ -1,7 +1,11 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isGoalProgressQueryForEpoch } from '@/features/goals/query-keys'
+import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
+import { isManualAssetQueryOfEpoch } from '@/features/manual-assets/query-keys'
+import { isLoanQueryOfEpoch } from '@/features/manual-assets/use-manual-asset-writes'
 
 import { createDeleteTransactionEndpoint, deleteTransactionsEndpoint, type DeleteTransactionsResult } from './transactions-contract'
 import { isTransferEditAffectedQuery } from './use-edit-transaction-transfer'
@@ -13,11 +17,23 @@ export const skippedBankSyncedIds = (result: DeleteTransactionsResult): number[]
   .flatMap((entry) => entry.transactionIds)
 
 /**
- * Delete transactions: one row by id, or a bulk selection (ids or the list's filter). A delete
- * undoes what creating the row did (running and account balances, the forecast, net worth,
- * budgets, cash flow, recurring) and moves the reports, so everything creating one refreshes, and
- * the reports, refetch once it commits. A bank-synced row is never deleted: alone it is a 409, and
- * in a bulk request it is skipped and reported.
+ * What deleting transactions changes: what creating one did (running and account balances, the
+ * forecast, net worth, budgets, cash flow, recurring), the reports and home's insights, the goals
+ * that read account balances, and, for a loan repayment (whose link the delete removes), the
+ * loans and the equity of the assets secured by them.
+ */
+export const isTransactionDeleteAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
+  isTransferEditAffectedQuery(queryKey, epochId)
+  || isInsightsQueryForEpoch(queryKey, epochId)
+  || isGoalProgressQueryForEpoch(queryKey, epochId)
+  || isLoanQueryOfEpoch(epochId)({ queryKey })
+  || isManualAssetQueryOfEpoch(epochId)({ queryKey })
+)
+
+/**
+ * Delete transactions: one row by id, or a bulk selection (ids or the list's filter). Everything
+ * `isTransactionDeleteAffectedQuery` names refetches once it commits. A bank-synced row is never
+ * deleted: alone it is a 409, and in a bulk request it is skipped and reported.
  */
 export function useDeleteTransactions() {
   const { runtime } = useProductRuntime()
@@ -25,7 +41,7 @@ export function useDeleteTransactions() {
   const queryClient = useQueryClient()
   const inFlight = useRef(false)
   const commit = () => {
-    void queryClient.invalidateQueries({ predicate: (query) => isTransferEditAffectedQuery(query.queryKey, runtime.epochId) })
+    void queryClient.invalidateQueries({ predicate: (query) => isTransactionDeleteAffectedQuery(query.queryKey, runtime.epochId) })
   }
   const guarded = async <T,>(run: () => Promise<T>): Promise<T> => {
     if (inFlight.current) throw new Error('A transaction change is already pending.')

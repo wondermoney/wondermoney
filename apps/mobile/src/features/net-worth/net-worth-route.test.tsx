@@ -206,12 +206,23 @@ describe('NetWorthRoute', () => {
       expect(mocks.insights!.refetch).toHaveBeenCalled()
     })
 
-    it('moves this month to the new one on pull to refresh', async () => {
+    it('moves this month to the new one on pull to refresh, and waits for the new month', async () => {
       await renderRoute()
       jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
-      await pullToRefresh()
+      let finishHistory!: () => void
+      mocks.history!.refetch.mockReturnValue(new Promise<void>((resolve) => { finishHistory = resolve }))
+      let settled = false
+      let refresh!: Promise<void>
+      await act(async () => { refresh = Promise.resolve(mockScreenProps!.onRefresh()).then(() => { settled = true }) })
       expect(mockTodayArgs.cashflow?.getMonth()).toBe(11)
       expect(mockTodayArgs.insight?.getMonth()).toBe(11)
+      // Yesterday's windows are not fetched again: they load under their new keys.
+      for (const name of ['cashflow', 'cashflowComparison', 'insight']) expect(mocks[name]!.refetch).not.toHaveBeenCalled()
+      for (const name of ['netWorth', 'accounts', 'loans', 'latest', 'reviewSummary', 'budgets', 'insights']) expect(mocks[name]!.refetch).toHaveBeenCalledTimes(1)
+      // The spinner holds until the new month's history (asked again on the new day) is in.
+      expect(settled).toBe(false)
+      await act(async () => { finishHistory(); await refresh })
+      expect(settled).toBe(true)
     })
   })
 
