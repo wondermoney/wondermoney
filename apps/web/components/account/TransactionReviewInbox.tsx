@@ -62,7 +62,10 @@ export default function TransactionReviewInbox({
     isTransactionPending(transaction),
   );
 
-  if (buckets.totalUnreviewed === 0) return <TransactionReviewEmptyState />;
+  // Never "all reviewed" while pages remain: the loaded rows can all be ones this member can't
+  // review (a view-only account's), with their own further on.
+  if (buckets.totalUnreviewed === 0 && !hasMore)
+    return <TransactionReviewEmptyState />;
 
   // While pages remain, the loaded rows are only the first of them: the count left is
   // the server's, and the split into the two sections is only known once all are in.

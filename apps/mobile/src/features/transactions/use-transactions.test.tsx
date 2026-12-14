@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { transactionsKey } from './query-keys'
 import { useTransactions } from './use-transactions'
 
 const mockRead = jest.fn()
@@ -64,7 +65,18 @@ describe('useTransactions', () => {
     ])
     await hook.unmount(); client.clear()
   })
-    it('does not request an invalid account id', async () => {
+    // The review lead reads `{ needsReview }` as one page under the same filters; opening the review
+  // list after it must not find a single page where it expects pages (or the other way round).
+  it('keeps its pages apart from a single page of the same filters', async () => {
+    mockRead.mockResolvedValue({ transactions: [{ transactionKey: 7 }], total: 1, nextCursor: null })
+    const { client, wrapper } = setup()
+    client.setQueryData(transactionsKey(9, { needsReview: true }), { transactions: [{ transactionKey: 7 }], total: 1 })
+    const hook = await renderHook(() => useTransactions({ needsReview: true, limit: 100 }), { wrapper })
+    await waitFor(() => expect(hook.result.current.data).toEqual({ transactions: [{ transactionKey: 7 }], total: 1, hasMore: false }))
+    expect(client.getQueryData(transactionsKey(9, { needsReview: true }))).toEqual({ transactions: [{ transactionKey: 7 }], total: 1 })
+    await hook.unmount(); client.clear()
+  })
+  it('does not request an invalid account id', async () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useTransactions({}, 0), { wrapper })
     expect(hook.result.current.isInvalidAccountId).toBe(true)

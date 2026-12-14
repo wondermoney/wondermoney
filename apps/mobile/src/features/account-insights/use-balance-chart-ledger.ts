@@ -22,10 +22,14 @@ export function useBalanceChartLedger(accountId: number) {
     return { fromDate: from.toISOString(), limit: 500 }
   })
   const query = useTransactions(filters, accountId)
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = query
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = query
   const loadedRows = query.data?.transactions.length ?? 0
+  // Paging stops at the cap, or at a page that failed (retrying it in a loop would hammer the
+  // API); the chart is then drawn from the rows loaded so far.
+  const stopped = isFetchNextPageError || loadedRows >= BALANCE_CHART_MAX_ROWS
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && loadedRows < BALANCE_CHART_MAX_ROWS) void fetchNextPage()
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadedRows])
-  return { ...query, complete: query.data !== undefined && !hasNextPage }
+    if (hasNextPage && !isFetchingNextPage && !stopped) void fetchNextPage()
+    // `loadedRows` too: a fast page can arrive without a render showing it in flight.
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadedRows, stopped])
+  return { ...query, complete: query.data !== undefined && (!hasNextPage || stopped) }
 }

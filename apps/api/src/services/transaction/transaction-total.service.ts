@@ -102,11 +102,6 @@ export function buildTransactionWhere(filters: TransactionFilterInput, viewer: P
   };
 }
 
-/**
- * Rows whose merchant's name contains `search`, compared as the merchant search compares them
- * (`normalizeMerchantName`: no case, no accents). The text is matched literally: `%`, `_` and
- * `\` are escaped, so a search never acts as a pattern.
- */
 export function listScope(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
   return {
     accountKeys: filters.accountKeys,
@@ -124,6 +119,11 @@ export function listScope(filters: TransactionFilterInput, viewer: Pick<Transact
   };
 }
 
+/**
+ * Rows whose merchant's name contains `search`, compared as the merchant search compares them
+ * (`normalizeMerchantName`: no case, no accents). The text is matched literally: `%`, `_` and
+ * `\` are escaped, so a search never acts as a pattern.
+ */
 function buildMerchantSearchWhere(search: string | undefined): Record<string, unknown> {
   const normalized = search ? normalizeMerchantName(search) : '';
   if (!normalized) return {};

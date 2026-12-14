@@ -75,3 +75,17 @@ test("splits the count into the two sections once every row is loaded", () => {
   assert.match(text, /50\s*need category/);
   assert.equal(screen.queryByRole("button", { name: "Load more" }), null);
 });
+
+test("never says everything is reviewed while more pages remain", async () => {
+  const onLoadMore = vi.fn();
+  renderInbox({
+    transactions: [],
+    hasMore: true,
+    onLoadMore,
+    serverTotal: 150,
+  });
+
+  assert.equal(screen.queryByText("All transactions reviewed"), null);
+  await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+  assert.equal(onLoadMore.mock.calls.length, 1);
+});

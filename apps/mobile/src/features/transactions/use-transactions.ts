@@ -20,9 +20,11 @@ export function useTransactions(filters: TransactionFilters, accountId: number |
   // A page at a time (the API answers `limit` rows, 100 by default); `fetchNextPage` loads the
   // next one, until the server's `nextCursor` runs out, so every row can be reached.
   const query = useInfiniteQuery({
-    queryKey: isAccountQuery
+    // Its own entry under the list's key: the review lead reads the same filters as one page
+    // (`useQuery`), and a paged entry and a single page can't share a cache entry.
+    queryKey: [...(isAccountQuery
       ? accountTransactionsKey(runtime.epochId, validAccount ? accountId : 0, filters)
-      : transactionsKey(runtime.epochId, filters),
+      : transactionsKey(runtime.epochId, filters)), 'pages'],
     queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(isAccountQuery
       ? createAccountTransactionsEndpoint(accountId!, filters, undefined, pageParam)
       : createAggregateTransactionsEndpoint(filters, undefined, pageParam)),

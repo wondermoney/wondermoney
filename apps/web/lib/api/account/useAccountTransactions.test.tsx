@@ -10,6 +10,7 @@ import { useAccountBalanceChartTransactions } from "./useAccountBalanceChartTran
 import { useInfiniteAccountTransactions } from "./useAccountTransactions";
 
 const api = vi.hoisted(() => ({
+  failCursor: undefined as string | undefined,
   calls: [] as {
     url: string;
     cursor?: string;
@@ -25,6 +26,10 @@ vi.mock("@/lib/api/api", () => ({
       config: { params: { cursor?: string } & Record<string, unknown> },
     ) => {
       const cursor = config.params.cursor;
+      if (cursor !== undefined && cursor === api.failCursor) {
+        api.calls.push({ url, cursor, params: config.params });
+        throw new Error("server error");
+      }
       api.calls.push({ url, cursor, params: config.params });
       const start = cursor ? Number(cursor) : 0;
       const end = Math.min(start + 100, 230);
@@ -45,6 +50,7 @@ vi.mock("@/lib/api/api", () => ({
 afterEach(() => {
   cleanup();
   api.calls = [];
+  api.failCursor = undefined;
 });
 
 const wrapper = ({ children }: { children: ReactNode }) => (
@@ -99,4 +105,25 @@ test("the balance chart gets every row of its window, without being asked page b
     assert.equal(call.params?.limit, 500);
     assert.ok(call.params?.fromDate !== undefined);
   }
+});
+
+test("the balance chart stops at a page that fails, and draws what it has", async () => {
+  api.failCursor = "100";
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const { result } = renderHook(
+    () => useAccountBalanceChartTransactions(7, true),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+
+  await waitFor(() => assert.equal(result.current.complete, true));
+  assert.equal(result.current.transactions?.length, 100);
+  // Give a runaway loop the chance to show itself.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(api.calls.length, 2);
 });

@@ -28,22 +28,26 @@ export function useAccountBalanceChartTransactions(
     { accountId, fromDate, limit: 500 },
     { enabled },
   );
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = query;
+  const {
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = query;
   const loadedRows = query.data?.transactions.length ?? 0;
+  // Paging stops at the cap, or at a page that failed (retrying it in a loop would hammer the
+  // API); the chart is then drawn from the rows loaded so far.
+  const stopped =
+    isFetchNextPageError || loadedRows >= 500 * BALANCE_CHART_MAX_PAGES;
   useEffect(() => {
-    if (
-      hasNextPage &&
-      !isFetchingNextPage &&
-      loadedRows < 500 * BALANCE_CHART_MAX_PAGES
-    ) {
-      void fetchNextPage();
-    }
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadedRows]);
+    if (hasNextPage && !isFetchingNextPage && !stopped) void fetchNextPage();
+    // `loadedRows` too: a fast page can arrive without a render showing it in flight.
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, loadedRows, stopped]);
 
   return {
     transactions: query.data?.transactions,
     isLoading: query.isLoading,
-    complete: query.data !== undefined && !hasNextPage,
+    complete: query.data !== undefined && (!hasNextPage || stopped),
     isError: query.isError,
   };
 }
