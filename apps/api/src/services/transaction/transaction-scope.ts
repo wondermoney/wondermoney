@@ -70,8 +70,6 @@ export interface TransactionScope {
   memberCurrencyCode?: string;
   /** Only rows with one of these merchants. */
   merchantKeys?: readonly number[];
-  /** Only accounts that are not closed. */
-  openAccountsOnly?: boolean;
   statuses: 'not-expired' | readonly TransactionStatusName[];
   tenantKey: number;
   /** The member looking: a private account is visible to its owner and the members it is shared with. */
@@ -127,7 +125,6 @@ export function transactionScopeSql(alias: string, scope: TransactionScope): Sql
     `scope_account."tenant_key" = ${tenantKey}`,
     'scope_account."deleted_at" is null',
     visibleAccountSql('scope_account', Number(viewer)),
-    ...(scope.openAccountsOnly ? ['scope_account."closed" = false'] : []),
     ...(scope.accountKeys && scope.accountKeys.length > 0 ? [`scope_account."account_key" = any(${integerList(scope.accountKeys, 'accountKeys')})`] : []),
     ...(scope.members ? [memberFilterSql(transactionAttributionSql(alias, 'scope_account', scope.tenantKey), scope.members)] : []),
     ...(scope.writableOnly ? [scope.viewerHouseholdRole === HouseholdRole.VIEWER ? 'false' : writableAccountSql('scope_account', Number(viewer))] : []),
