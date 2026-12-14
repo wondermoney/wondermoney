@@ -45,9 +45,13 @@ describe('stable ids of id-less rows', () => {
   });
 
   it('leaves the identity of rows that carry a provider id alone', () => {
-    const rows = withStableIdOccurrences(ACCOUNT_ID, [coffee({ entryReference: 'ref-1' }), coffee({ entryReference: 'ref-1' }), coffee({ transactionId: 'tx-1' }), coffee({ transactionId: 'tx-1' })]);
-    expect(rows.map((row) => enableBankingTransactionIdFor(ACCOUNT_ID, row))).toEqual(['ref-1', 'ref-1', 'tx-1', 'tx-1']);
+    const rows = withStableIdOccurrences(ACCOUNT_ID, [coffee({ entryReference: 'ref-1' }), coffee({ entryReference: 'ref-1' }), coffee({ transactionId: 'tx-1' }), coffee({ transactionId: 'tx-1' })], { prefix: 'nordigen' });
     expect(rows.map((row) => buildStableId(ACCOUNT_ID, row, 'nordigen'))).toEqual(['nordigen:ref-1', 'nordigen:ref-1', 'nordigen:tx-1', 'nordigen:tx-1']);
+  });
+
+  it('keys an Enable Banking row on its entry_reference only, numbering rows that carry just a transaction_id like id-less ones', () => {
+    const rows = withStableIdOccurrences(ACCOUNT_ID, [coffee({ entryReference: 'ref-1' }), coffee({ entryReference: 'ref-1' }), coffee({ transactionId: 'tx-1' }), coffee({ transactionId: 'tx-2' }), coffee({ entryReference: ' ', transactionId: '' })]);
+    expect(rows.map((row) => enableBankingTransactionIdFor(ACCOUNT_ID, row))).toEqual(['ref-1', 'ref-1', COFFEE_ID, `${COFFEE_ID}:1`, `${COFFEE_ID}:2`]);
   });
 });
 

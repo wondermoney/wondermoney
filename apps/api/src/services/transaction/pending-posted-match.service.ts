@@ -1,3 +1,4 @@
+import { merchantWords } from '@service/transaction-import/likely-duplicate-match';
 import { roundMoney } from '@utils/money';
 
 import { normalizeMerchantForMatch } from './merchant-normalization';
@@ -14,8 +15,12 @@ import { normalizeMerchantForMatch } from './merchant-normalization';
  * This module is the *decision* only — deliberately pure and conservative, because a false
  * promotion silently rewrites the wrong transaction's money. It runs two passes:
  *
- *   1. exact — same signed amount (rounded to the currency minor unit), same currency, same
- *      normalised counterparty when both sides have one, dates within a ±N day window.
+ *   1. exact — same signed amount (rounded to the currency minor unit), same currency, the same
+ *      normalised counterparty when both sides have one, dates within a ±N day window. One case
+ *      more: a row whose counterparty is bank text (`counterpartyFromText`: a pending the bank
+ *      sent without a creditor is stored under its remittance, "COMPRA 4321 PINGO DOCE LISBOA")
+ *      agrees with a real counterparty ("Pingo Doce") whose every word is in that text or in
+ *      another name of the row (`otherNames`). Two real counterparties are compared as they are.
  *   2. loose — only when the exact pass found nothing: same sign and currency, amount within 20%
  *      of the pending authorization (or a small absolute margin), and a normalised counterparty
  *      on both sides that matches. Amount alone is never enough.
@@ -27,6 +32,10 @@ import { normalizeMerchantForMatch } from './merchant-normalization';
 export interface MatchableTransaction {
   counterparty?: null | string;
   currencyCode: string;
+  /** The counterparty is bank text (a remittance line), not a party's name; see the module docblock. */
+  counterpartyFromText?: boolean;
+  /** Other text the row goes by (its description), compared only when its counterparty is bank text. */
+  otherNames?: (null | string | undefined)[];
   settlementAmount: number;
   transactionDate: Date;
   transactionKey?: number;
@@ -125,7 +134,7 @@ function amountDifference(bookedAmount: number, pendingAmount: number, decimals:
 function isExactMatch(booked: MatchableTransaction, pending: MatchableTransaction, dateWindowDays: number, decimals: number): boolean {
   if (booked.currencyCode !== pending.currencyCode) return false;
   if (roundTo(booked.settlementAmount, decimals) !== roundTo(pending.settlementAmount, decimals)) return false;
-  if (!counterpartyMatches(booked.counterparty, pending.counterparty)) return false;
+  if (booked.counterparty && pending.counterparty && !counterpartiesAgree(booked, pending)) return false;
   return withinDateWindow(booked, pending, dateWindowDays);
 }
 
@@ -133,7 +142,7 @@ function isLooseMatch(booked: MatchableTransaction, pending: MatchableTransactio
   if (booked.currencyCode !== pending.currencyCode) return false;
   // Never promote on amount alone: both sides must name the same merchant after normalisation.
   if (!booked.counterparty || !pending.counterparty) return false;
-  if (!counterpartyMatches(booked.counterparty, pending.counterparty)) return false;
+  if (!sameName(booked.counterparty, pending.counterparty)) return false;
 
   const bookedAmount = roundTo(booked.settlementAmount, decimals);
   const pendingAmount = roundTo(pending.settlementAmount, decimals);
@@ -143,17 +152,42 @@ function isLooseMatch(booked: MatchableTransaction, pending: MatchableTransactio
 }
 
 /**
- * Counterparties must agree only when both are present; a missing side is not disqualifying for
- * the exact pass. The loose pass checks presence itself.
+ * Whether a stored row's counterparty is bank text rather than a party's name: the merchant reads like
+ * a bank line, with filler such as `COMPRA`, `MB WAY` or a card number, and the description is that
+ * same text or empty (the sync drops a description that opens with bank filler). A row with a creditor
+ * and a remittance line stores two different texts; a creditor name carries no filler.
  */
-function counterpartyMatches(a: null | string | undefined, b: null | string | undefined): boolean {
-  if (!a || !b) return true;
-  return normalizeMerchantForMatch(a) === normalizeMerchantForMatch(b);
+export function counterpartyFromText(merchant: null | string | undefined, description: null | string | undefined): boolean {
+  if (!merchant) return false;
+  const normalised = normalizeMerchantForMatch(merchant);
+  if (!normalised) return false;
+  if (description?.trim() && normalizeMerchantForMatch(description) !== normalised) return false;
+  return merchantWords(merchant).size < normalised.split(' ').length;
 }
 
+/** Exact-pass counterparty agreement for two present counterparties; see the module docblock. */
+function counterpartiesAgree(booked: MatchableTransaction, pending: MatchableTransaction): boolean {
+  if (sameName(booked.counterparty, pending.counterparty)) return true;
+  // A missing flag is a party's name, as `false` is: two such names are compared as they are.
+  if (Boolean(booked.counterpartyFromText) === Boolean(pending.counterpartyFromText)) return false;
+  const [named, text] = booked.counterpartyFromText ? [pending, booked] : [booked, pending];
+  const words = merchantWords(named.counterparty);
+  if (words.size === 0) return false;
+  return [text.counterparty, ...(text.otherNames ?? [])].some((name) => {
+    const textWords = merchantWords(name);
+    return [...words].every((word) => textWords.has(word));
+  });
+}
+
+/** Whether two names are the same once normalised; a name that normalises to nothing names nobody. */
 function roundTo(value: number, decimals: number): number {
   // RAD-audit: float compare could miss a legitimate pending/posted match. Exact.
   return roundMoney(value, decimals);
+}
+
+function sameName(a: null | string | undefined, b: null | string | undefined): boolean {
+  const left = a ? normalizeMerchantForMatch(a) : '';
+  return left !== '' && left === (b ? normalizeMerchantForMatch(b) : '');
 }
 
 function withinDateWindow(booked: MatchableTransaction, pending: MatchableTransaction, dateWindowDays: number): boolean {

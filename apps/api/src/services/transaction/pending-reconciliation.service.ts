@@ -30,7 +30,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import type { TransactionStatus } from '@entity/TransactionStatus';
 import logger from '@utils/logger';
 
-import { findPendingMatchInPass, type MatchableTransaction, type MatchOptions, type PendingMatchPass } from './pending-posted-match.service';
+import { counterpartyFromText, findPendingMatchInPass, type MatchableTransaction, type MatchOptions, type PendingMatchPass } from './pending-posted-match.service';
 import { TransactionAuditService } from './transaction-audit.service';
 
 /** Feature flag for pending→posted reconciliation. `apply` (default/live) · `dry_run` · `off` (kill switch). */
@@ -151,7 +151,9 @@ export async function logDryRunPromotions(
 
     const matchablePendings = pendings.map((pending) => ({
       counterparty: pending.transactionMerchantKey?.name,
+      counterpartyFromText: counterpartyFromText(pending.transactionMerchantKey?.name, pending.descriptionDirty),
       currencyCode: pending.settlementCurrencyKey?.code ?? '',
+      otherNames: [pending.descriptionDirty],
       settlementAmount: pending.settlementAmount ?? 0,
       transactionDate: pending.transactionDate ?? new Date(0),
       transactionKey: pending.transactionKey,

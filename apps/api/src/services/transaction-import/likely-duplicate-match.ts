@@ -67,7 +67,7 @@ export interface LikelyDuplicateRow {
 }
 
 /** The words of a name that tell merchants apart: normalised, without codes, numbers and bank filler. */
-function merchantWords(name: null | string | undefined): Set<string> {
+export function merchantWords(name: null | string | undefined): Set<string> {
   if (!name) return new Set();
   return new Set(normalizeMerchantForMatch(name).split(' ').filter((word) => word.length >= 2 && !/^\d+$/.test(word) && !GENERIC_WORDS.has(word)));
 }
