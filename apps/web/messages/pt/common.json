@@ -953,6 +953,7 @@
   "invalid-position-data": "Os dados da posição precisam de revisão",
   "holding-data-unavailable": "Dados da posição indisponíveis",
   "holding-activity-unavailable": "A atividade está indisponível neste momento.",
+  "holding-activity-partial": "Estes totais incluem as {loaded} transações mais recentes de {total}; não foi possível carregar as mais antigas.",
   "market-data-unavailable": "Dados de mercado indisponíveis",
   "live-quote-unavailable": "Cotação em tempo real indisponível",
   "last-close-on": "Fecho de {date}",

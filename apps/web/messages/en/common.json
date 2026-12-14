@@ -853,6 +853,7 @@
   "invalid-position-data": "Position data needs review",
   "holding-data-unavailable": "Holding data unavailable",
   "holding-activity-unavailable": "Activity is unavailable right now.",
+  "holding-activity-partial": "These totals cover the {loaded} most recent of {total} transactions; the older ones could not be loaded.",
   "market-data-unavailable": "Market data unavailable",
   "live-quote-unavailable": "Live price not available",
   "last-close-on": "Last close · {date}",

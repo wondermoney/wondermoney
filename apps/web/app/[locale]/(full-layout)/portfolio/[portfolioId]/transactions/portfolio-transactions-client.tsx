@@ -3,7 +3,7 @@
 import { endOfDay, startOfDay, subDays } from "date-fns";
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
 import PortfolioTransactionAddModal from "@/components/portfolio/PortfolioTransactionAddModal";
@@ -12,6 +12,7 @@ import PortfolioTransactionsEmptyState from "@/components/portfolio/PortfolioTra
 import PortfolioTransactionsTable from "@/components/portfolio/PortfolioTransactionsTable";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
+import usePortfolioHoldings from "@/lib/api/portfolio/usePortfolioHoldings";
 import type { GetPortfolioTransactionsResponse } from "@/lib/api/portfolio/usePortfolioTransactions";
 import usePortfolioTransactions from "@/lib/api/portfolio/usePortfolioTransactions";
 import { createPortfolioImportHandoff } from "@/lib/portfolio/portfolio-modal-transition";
@@ -55,17 +56,41 @@ export default function PortfolioTransactionsClient({
     setTransactionDateRange(dateRange);
     setHasUsedDateFilter(true);
   };
+  // Filtered by the API, so a choice reaches trades not loaded yet.
+  const [tickerFilter, setTickerFilter] = useState<string[]>([]);
 
   const {
     data: portfolioTransactionsData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
     isLoading: isLoadingPortfolioTransactions,
   } = usePortfolioTransactions(
     {
       portfolioId: portfolioId,
       fromDate: transactionDateRange?.from,
       toDate: transactionDateRange?.to,
+      tickers: tickerFilter,
     },
-    serverSeed(initialPortfolioTransactionsData, serverRenderedAt),
+    // Only seed the query the server rendered: the default range with no ticker. Another range
+    // or a ticker is a new key, and seeding it would count the server's rows as fresh (per the
+    // global staleTime) and never fetch the ones asked for.
+    serverSeed(
+      hasUsedDateFilter || tickerFilter.length > 0
+        ? undefined
+        : initialPortfolioTransactionsData,
+      serverRenderedAt,
+    ),
+  );
+
+  // The ticker filter offers every asset the portfolio holds, not only those on the loaded pages.
+  const { data: holdingsData } = usePortfolioHoldings(portfolioId);
+  const tickerChoices = useMemo(
+    () =>
+      holdingsData?.holdings.map((holding) => ({
+        symbol: holding.financialAssetSymbol,
+      })),
+    [holdingsData],
   );
 
   const noTransactions =
@@ -73,7 +98,10 @@ export default function PortfolioTransactionsClient({
     portfolioTransactionsData?.transactions &&
     portfolioTransactionsData.transactions.length === 0;
   const showTransactionsEmptyState =
-    noTransactions && !hasUsedDateFilter && !hasAnyTransactions;
+    noTransactions &&
+    !hasUsedDateFilter &&
+    tickerFilter.length === 0 &&
+    !hasAnyTransactions;
 
   if (isLoadingPortfolioTransactions || !portfolioTransactionsData) {
     return <Spinner />;
@@ -161,9 +189,27 @@ export default function PortfolioTransactionsClient({
         </div>
         <PortfolioTransactionsTable
           transactions={portfolioTransactionsData.transactions}
+          serverTotal={portfolioTransactionsData.total}
+          paginationBoundsKnown={!hasNextPage}
           withPortfolioFilter={false}
+          tickerFilter={tickerFilter}
+          onTickerFilterChange={setTickerFilter}
+          tickerChoices={tickerChoices}
           transactionDateRange={transactionDateRange}
           setTransactionDateRange={handleDateRangeChange}
+          footerActions={
+            // Only when the API says there is another page.
+            hasNextPage ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? t("loading") : t("load-more")}
+              </Button>
+            ) : undefined
+          }
         />
       </section>
     </div>

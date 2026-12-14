@@ -1,51 +1,37 @@
-import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
-import { dateRangeParams } from "../date-range";
-import type { PortfolioTransaction } from "./portfolioTransactionTypes";
+import {
+  type PortfolioTransactionsPage,
+  type PortfolioTransactionsPageRequest,
+  portfolioTransactionsQueryParams,
+  usePortfolioTransactionPages,
+} from "./portfolioTransactionPages";
 
-export interface GetPortfoliosTransactionsResponse {
-  transactions: PortfolioTransaction[];
-}
+export type GetPortfoliosTransactionsResponse = PortfolioTransactionsPage;
 
-export interface GetPortfoliosTransactionsRequest {
-  ticker?: string;
-  fromDate?: Date;
-  limit?: number;
-  toDate?: Date;
-}
+export type GetPortfoliosTransactionsRequest = PortfolioTransactionsPageRequest;
 
+/** One page of every household portfolio's transactions. */
 export async function getPortfoliosTransactions(
   params: GetPortfoliosTransactionsRequest = {},
   apiClient: AxiosInstance = api,
 ): Promise<GetPortfoliosTransactionsResponse> {
-  const _params = {
-    ...params,
-    ...(params.limit && { limit: params.limit }),
-    ...dateRangeParams(params),
-  };
   const { data } = await apiClient.get<GetPortfoliosTransactionsResponse>(
     `/v1/portfolio/transactions`,
-    {
-      params: _params,
-    },
+    { params: portfolioTransactionsQueryParams(params) },
   );
   return data;
 }
 
-export default function usePortfoliosTransactions<
-  R = GetPortfoliosTransactionsResponse,
->(
-  params?: GetPortfoliosTransactionsRequest,
-  options?: Omit<
-    UseQueryOptions<GetPortfoliosTransactionsResponse, Error, R>,
-    "queryKey" | "queryFn"
-  >,
+/** Every portfolio's transactions, a page at a time (`usePortfolioTransactionPages`). */
+export default function usePortfoliosTransactions(
+  params: Omit<GetPortfoliosTransactionsRequest, "cursor"> = {},
+  options?: Parameters<typeof usePortfolioTransactionPages>[2],
 ) {
-  return useQuery({
-    queryKey: ["portfolios-transactions", params],
-    queryFn: () => getPortfoliosTransactions(params),
-    ...options,
-  });
+  return usePortfolioTransactionPages(
+    ["portfolios-transactions", params],
+    (cursor) => getPortfoliosTransactions({ ...params, cursor }),
+    options,
+  );
 }
