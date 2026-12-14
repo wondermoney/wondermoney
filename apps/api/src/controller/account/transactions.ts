@@ -148,7 +148,8 @@ export async function createTransaction(req: Request, res: Response, next: NextF
         accountKey: accountId,
         actorAppuserKey: authenticatedUser.appuserKey,
         actorType: TransactionAuditActorType.USER,
-        appuserKey: authenticatedUser.appuserKey,
+        // The row is the account owner's; the member who added it is the actor.
+        appuserKey: created.appuserKey?.appuserKey ?? authenticatedUser.appuserKey,
         changes: {
           flaggedAgainstTransactionKey: { from: null, to: duplicateMatch.existing.transactionKey },
           matchedOn: { from: null, to: duplicateMatch.matchedOn },

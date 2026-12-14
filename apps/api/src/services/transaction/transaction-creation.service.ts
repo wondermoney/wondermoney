@@ -12,6 +12,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
+import { assertAccountWritable } from '@service/account/account-access';
 import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
@@ -28,6 +29,10 @@ import { addMoney } from '@utils/money';
 
 export interface TransactionData {
   accountId: number;
+  /**
+   * The member adding the transaction. They need write access to the account (checked here too,
+   * so no caller can skip it); the row itself is the account owner's.
+   */
   appuserKey: number;
   categoryId?: null | number;
   /**
@@ -58,8 +63,11 @@ export interface TransactionData {
 
 interface PreparedTransaction {
   account: Account;
+  /** The member adding the transaction. */
   appuser: Appuser;
   appUserTenant: AppuserTenant;
+  /** Whose transaction it is: the account's owner, as for an imported or synced row. */
+  owner: Appuser;
   transaction: Transaction;
   transactionType: TransactionType;
 }
@@ -129,7 +137,7 @@ class TransactionCreationService {
         accountKey: data.accountId,
         actorAppuserKey: data.appuserKey,
         actorType: TransactionAuditActorType.USER,
-        appuserKey: data.appuserKey,
+        appuserKey: prepared.owner.appuserKey,
         changes: {
           transactionTypeKey: { from: null, to: prepared.transactionType.name },
           ...(tags.length > 0 ? { tagKeys: { from: [], to: tags.map((tag) => tag.tagKey).sort((a, b) => a - b) } } : {}),
@@ -181,17 +189,27 @@ class TransactionCreationService {
       throw new InternalServerError(`TransactionType not found: ${data.transactionTypeId}`);
     }
 
+    // Any member who may write to the account may add to it: its owner, and a member on a shared
+    // account or on a private one shared with them for writing (404 when they cannot see it, 403
+    // when they may only read it). The route guards check this too; it is repeated here so no
+    // caller can skip it.
+    await assertAccountWritable(DI.em, data.accountId, {
+      appuserKey: appuser.appuserKey,
+      householdRole: appUserTenant.role,
+      tenantKey: appUserTenant.tenantKey.tenantKey,
+    });
+
     const account = await DI.em.findOne(
       Account,
       {
         accountKey: data.accountId,
-        accountOwnerAppuserKey: appuser,
         deletedAt: undefined,
+        tenantKey: appUserTenant.tenantKey,
       },
-      { populate: ['currencyKey'] },
+      { populate: ['accountOwnerAppuserKey.currencyKey', 'currencyKey'] },
     );
     if (!account) {
-      throw new InternalServerError(`Account not found: ${data.accountId}`);
+      throw new NotFoundError(`Account not found: ${data.accountId}`);
     }
     if (account.closed) {
       throw new ConflictError('This account is closed');
@@ -203,6 +221,7 @@ class TransactionCreationService {
       account,
       appuser,
       appUserTenant,
+      owner: account.accountOwnerAppuserKey ?? appuser,
       transaction,
       transactionType,
     };
@@ -225,7 +244,7 @@ class TransactionCreationService {
       transaction.descriptionEditedByUser = !!data.description?.trim();
       transaction.merchantEditedByUser = true;
     }
-    transaction.appuserKey = prepared.appUserTenant.appuserKey;
+    transaction.appuserKey = prepared.owner;
     transaction.tenantKey = prepared.appUserTenant.tenantKey;
   }
 
@@ -238,7 +257,6 @@ class TransactionCreationService {
     prepared: PreparedTransaction,
   ): Promise<void> {
     const transactionTypeName = prepared.transactionType.name;
-    const appuser = prepared.appuser;
 
     // Handle original amount and currency
     if (data.originalAmount && data.originalCurrencyId) {
@@ -263,8 +281,8 @@ class TransactionCreationService {
     transaction.settlementAmount = signTransactionAmount(data.settlementAmount, transactionTypeName);
     transaction.settlementCurrencyKey = transactionCurrency;
 
-    // Calculate appuser currency amount
-    const userCurrency = appuser.currencyKey;
+    // In the owner's currency, like the account's other rows and its balance in that currency.
+    const userCurrency = prepared.owner.currencyKey;
     transaction.appuserCurrencyKey = userCurrency;
 
     // Through the one rate resolver: with no rate, no converted amount is stored (`missing`).

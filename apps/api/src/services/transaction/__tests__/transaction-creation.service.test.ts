@@ -37,6 +37,10 @@ vi.mock('@app/app', () => ({
   },
 }));
 
+// Account access reads the database directly; who may write is covered against a real database in
+// `controller/account/__tests__/transaction-create.shared-account.http.test.ts`.
+vi.mock('@service/account/account-access', () => ({ assertAccountWritable: vi.fn().mockResolvedValue(undefined) }));
+
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({
   triggerRecurringDetectionAfterTransactionIngestion: mocks.triggerRecurringDetectionAfterTransactionIngestion,
 }));
@@ -70,11 +74,12 @@ function resetMocks() {
 describe('transaction creation service security checks', () => {
   beforeEach(resetMocks);
 
-  it('scopes account lookup by current user ownership', async () => {
+  it('scopes account lookup by the household, not the member adding the transaction', async () => {
     const appuser = { appuserKey: 7, currencyKey: { currencyKey: 1 } };
+    const tenant = { tenantKey: 1 };
 
     mocks.getRepository.mockReturnValue({
-      getAppuserTenantByAppuser: vi.fn().mockResolvedValue({ appuserKey: appuser, tenantKey: { tenantKey: 1 } }),
+      getAppuserTenantByAppuser: vi.fn().mockResolvedValue({ appuserKey: appuser, tenantKey: tenant }),
     });
     mocks.findOne
       .mockResolvedValueOnce(appuser)
@@ -94,10 +99,10 @@ describe('transaction creation service security checks', () => {
     ).rejects.toThrow('Account not found');
 
     const accountLookup = mocks.findOne.mock.calls.find((call) => call[0] === Account);
-    expect(accountLookup?.[1]).toMatchObject({
+    expect(accountLookup?.[1]).toEqual({
       accountKey: 999,
-      accountOwnerAppuserKey: appuser,
       deletedAt: undefined,
+      tenantKey: tenant,
     });
   });
 
