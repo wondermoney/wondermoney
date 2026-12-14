@@ -8,6 +8,7 @@ import {
   getCategoryDisplayName,
   getCategorySearchKeywords,
   getSelectableCategories,
+  isIncomeCategory,
 } from "./categories";
 
 const makeCategory = (
@@ -167,5 +168,28 @@ test("a category counts as spending only when it and its parent both do", () => 
   assert.equal(
     countsAsSpending({ countsAsSpending: true }, { countsAsSpending: true }),
     true,
+  );
+});
+
+test("isIncomeCategory covers the built-in Income category and what sits under it", () => {
+  const income = { isSystemCategory: true, name: "INCOME" };
+
+  assert.equal(isIncomeCategory(income), true);
+  assert.equal(
+    isIncomeCategory({ isSystemCategory: true, name: "SALARY" }, income),
+    true,
+  );
+  assert.equal(
+    isIncomeCategory({ isSystemCategory: false, name: "Bonus" }, income),
+    true,
+  );
+  // A household's own category that happens to be called INCOME is not the built-in one.
+  assert.equal(
+    isIncomeCategory({ isSystemCategory: false, name: "INCOME" }),
+    false,
+  );
+  assert.equal(
+    isIncomeCategory({ isSystemCategory: true, name: "GROCERIES" }),
+    false,
   );
 });

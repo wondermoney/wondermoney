@@ -88,6 +88,17 @@ export function countsAsSpending(category: Pick<CategoryDto, 'countsAsSpending'>
   return category.countsAsSpending !== false && parent?.countsAsSpending !== false
 }
 
+type IncomeTreeCandidate = Pick<CategoryDto, 'isSystemCategory' | 'name'>
+
+/**
+ * The built-in Income category, or a category under it. Income always counts in the cash flow (the
+ * API ignores "counts as spending" there), so it has no switch.
+ */
+export function isIncomeCategory(category: IncomeTreeCandidate, parent?: IncomeTreeCandidate | null): boolean {
+  const isIncomeRoot = (candidate?: IncomeTreeCandidate | null) => candidate?.isSystemCategory === true && candidate.name === 'INCOME'
+  return isIncomeRoot(category) || isIncomeRoot(parent)
+}
+
 export function parseCategoryId(value: unknown): number | null {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return null
   const parsed = Number(value)

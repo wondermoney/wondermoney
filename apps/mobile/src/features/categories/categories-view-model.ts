@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import { systemCategoryKey } from '@/lib/formatters/category-name'
 
-import { countsAsSpending, type CategoriesResponse, type CategoryDto } from './categories-contract'
+import { countsAsSpending, isIncomeCategory, type CategoriesResponse, type CategoryDto } from './categories-contract'
 
 export type CategoryViewModel = Readonly<{
   id: number
@@ -15,6 +15,8 @@ export type CategoryViewModel = Readonly<{
   countsAsSpending: boolean
   /** Its main category does not count as spending, so neither can it: its switch is locked off. */
   lockedByParent?: boolean
+  /** Income: it always counts, so it has no switch. */
+  alwaysCounts?: boolean
   children: readonly CategoryViewModel[]
 }>
 
@@ -55,6 +57,7 @@ export const mapCategories = (response: CategoriesResponse, t: TFunction, locale
     icon: category.icon ?? null,
     countsAsSpending: countsAsSpending(category, parent),
     lockedByParent: parent !== null && !countsAsSpending(parent),
+    alwaysCounts: isIncomeCategory(category, parent),
     children: stableSort((category.childCategory ?? []).map((child) => map(child, category)), locale),
   })
   return stableSort(response.categories.map((category) => map(category)), locale)

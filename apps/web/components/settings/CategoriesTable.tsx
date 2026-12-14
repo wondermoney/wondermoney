@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import {
   countsAsSpending,
   getCategoryTranslationKey,
+  isIncomeCategory,
 } from "@/lib/utils/categories";
 import { invalidateCategories } from "@/lib/utils/queryInvalidation";
 
@@ -221,6 +222,8 @@ const CategoriesTable: React.FC<CategoriesTableProps> = ({
       id: "countsAsSpending",
       cell: (info) => {
         const parent = info.row.getParentRow()?.original;
+        // Income always counts in the cash flow: there is nothing to switch.
+        if (isIncomeCategory(info.row.original, parent)) return null;
         // Under a parent that doesn't count, a subcategory never counts either.
         const lockedByParent = parent != null && !countsAsSpending(parent);
         const name = categoryName(info.row.original);

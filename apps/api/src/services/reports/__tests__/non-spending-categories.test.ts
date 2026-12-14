@@ -246,3 +246,28 @@ describe('a household\'s choice for a built-in category', () => {
     expect(await cashflow(theirs)).toEqual([expect.objectContaining({ amount: 460 })]);
   });
 });
+
+describe('income switched off as spending', () => {
+  const db = useTestDatabase();
+
+  it('still shows in the dashboard\'s cash flow', async () => {
+    const em = db.em();
+    const income = em.create(Category, { bgColor: '#000', countsAsSpending: true, isSystemCategory: true, name: 'INCOME', textColor: '#fff' }, { partial: true });
+    const salary = em.create(Category, { bgColor: '#000', countsAsSpending: true, isSystemCategory: true, name: 'SALARY', parentCategory: income, textColor: '#fff' }, { partial: true });
+    await em.flush();
+    const household = await seedHousehold(em);
+    const food = await addCategory(em, household, 'Food');
+    await addTransaction(em, household, { amount: 1500, category: salary, date: new Date('2026-07-10T12:00:00Z'), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -400, category: food, date: new Date('2026-07-10T12:00:00Z'), status: 'BOOKED' });
+    await em.getConnection().execute(
+      'insert into tenant_category_setting (tenant_key, category_key, counts_as_spending, created_at, updated_at) values (?, ?, false, now(), now()), (?, ?, false, now(), now())',
+      [household.tenant.tenantKey, income.categoryKey, household.tenant.tenantKey, salary.categoryKey],
+    );
+
+    let body: Record<string, unknown> = {};
+    const res = { json: (payload: Record<string, unknown>) => { body = payload; return res; }, status: () => res } as unknown as Response;
+    await getAccountsCashflow({ body: {}, headers: {}, params: {}, query: { fromDate: '2026-07-01T00:00:00Z' }, tenant: household.tenant, user: household.appuser } as unknown as Request, res);
+
+    expect(body['cashflow']).toEqual([expect.objectContaining({ amount: 1100, expenses: 400, income: 1500 })]);
+  });
+});
