@@ -1030,6 +1030,9 @@
       "links": "Reimbursement links",
       "expiredLink": "Expired link",
       "expiredHint": "Totals exclude expired links. Unlink expired entries to free their amounts.",
+      "reducedLink": "Reduced offset",
+      "reducedHint": "Reduced links reserve their saved amounts. Unlink them to free that capacity.",
+      "stillIncome": "Still counted as income",
       "searchLabel": "Search expenses",
       "searchPlaceholder": "Merchant or description",
       "suggested": "Suggested expenses",
@@ -1056,11 +1059,13 @@
       "unlinkTitle": "Unlink this reimbursement?",
       "unlinkDescription": "{{amount}} linked with {{name}} counts as spending and income again.",
       "unlinkExpiredDescription": "This removes the expired link with {{name}} and frees {{amount}}.",
+      "unlinkInactiveDescription": "This removes the link with {{name}}.",
       "open": "Open {{name}}",
       "badges": {
         "reimbursed": "Reimbursed",
         "partly-reimbursed": "Partly reimbursed",
         "expired": "Expired reimbursement",
+        "review": "Review reimbursement",
         "reimbursement": "Reimbursement"
       },
       "errors": {

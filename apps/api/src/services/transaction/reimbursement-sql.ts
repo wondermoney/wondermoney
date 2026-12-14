@@ -3,6 +3,7 @@ import { groupTakenOffOfSql, groupTakenOffRowsSql } from '@service/expense-group
 import { accountAudienceSql } from '../account/account-visibility-sql';
 
 import { notExpiredTransactionSql } from './transaction-status';
+import { notTransferSql } from './transaction-type-sql';
 
 /**
  * The SQL side of reimbursement links (`TransactionReimbursement`): which links count, and how
@@ -19,8 +20,14 @@ import { notExpiredTransactionSql } from './transaction-status';
  * accounts, or both on private accounts seen by exactly the same people (owner and shares,
  * `accountAudienceSql`). Linking checks all of this; reading
  * checks it again, so a link whose side was deleted, expired or moved behind a private account
- * afterwards simply stops counting (on both sides at once) instead of leaking or double counting.
- * None of it depends on who is looking, so a total is the same for every member who can see it.
+ * afterwards stops counting on both sides at once. Both transactions must still have their
+ * original directions and neither can be a transfer.
+ *
+ * A smaller settlement apportions that side's capacity across its counting links in proportion
+ * to their saved amounts. Each link applies the smaller of its two allowances to both sides.
+ * The allowances are computed in four-decimal units, with the cumulative share assigning the
+ * rounding remainder in link order. This uses all the capacity of a single constrained side
+ * without moving saved allocations or exceeding a limit on either side.
  *
  * ## Expense groups
  *
@@ -29,20 +36,63 @@ import { notExpiredTransactionSql } from './transaction-status';
  * and the settlements linked to it. Totals read both as one amount, so they stay in step.
  */
 
-/** SQL: the link aliased `link` counts (see the module comment). `link` is an alias written by the caller. */
-export function countingReimbursementLinkSql(link: string): string {
-  return `(${link}.deleted_at is null and exists (
-    select 1 from "transaction" link_expense
+/** The filter is SQL supplied by a caller, with the reimbursement table aliased as `link`. */
+function countingLinksSql(filter: string): string {
+  const expense = '-coalesce(link_expense.edited_settlement_amount, link_expense.settlement_amount, 0)';
+  const refund = 'coalesce(link_refund.edited_settlement_amount, link_refund.settlement_amount, 0)';
+  return `select link.transaction_reimbursement_key, link.expense_transaction_key, link.reimbursement_transaction_key, link.amount,
+    ${expense} as expense_capacity, ${refund} as refund_capacity
+    from "transaction_reimbursement" link
+    join "transaction" link_expense on link_expense.transaction_key = link.expense_transaction_key
     join "account" link_expense_account on link_expense_account.account_key = link_expense.account_key
-    join "transaction" link_refund on link_refund.transaction_key = ${link}.reimbursement_transaction_key
+    join "transaction" link_refund on link_refund.transaction_key = link.reimbursement_transaction_key
     join "account" link_refund_account on link_refund_account.account_key = link_refund.account_key
-    where link_expense.transaction_key = ${link}.expense_transaction_key
+    where (${filter}) and link.deleted_at is null
       and link_expense.deleted_at is null and link_refund.deleted_at is null
       and link_expense_account.deleted_at is null and link_refund_account.deleted_at is null
-      and link_expense.tenant_key = ${link}.tenant_key and link_refund.tenant_key = ${link}.tenant_key
+      and link_expense.tenant_key = link.tenant_key and link_refund.tenant_key = link.tenant_key
       and link_expense.settlement_currency_key = link_refund.settlement_currency_key
       and ${accountAudienceSql('link_expense_account')} = ${accountAudienceSql('link_refund_account')}
-      and ${notExpiredTransactionSql('link_expense')} and ${notExpiredTransactionSql('link_refund')}))`;
+      and ${notExpiredTransactionSql('link_expense')} and ${notExpiredTransactionSql('link_refund')}
+      and link_expense.transfer_counterpart_key is null and link_refund.transfer_counterpart_key is null
+      and ${notTransferSql('link_expense')} and ${notTransferSql('link_refund')}
+      and ${expense} > 0 and ${refund} > 0`;
+}
+
+const TRANSACTION_COLUMN = { expense: 'expense_transaction_key', refund: 'reimbursement_transaction_key' } as const;
+type Side = keyof typeof TRANSACTION_COLUMN;
+
+function allowanceSql(side: Side): string {
+  const { capacity, through, total } = {
+    capacity: `saved.${side}_capacity`,
+    through: `saved.${side}_through`,
+    total: `saved.${side}_total`,
+  };
+  // Integer division gives the exact cumulative share in units of 0.0001. Differencing
+  // adjacent shares assigns the remainder without exceeding the side's settlement amount.
+  return `case when ${capacity} >= ${total} then saved.amount
+    else (div(${through} * ${capacity} * 10000, ${total})
+      - div((${through} - saved.amount) * ${capacity} * 10000, ${total})) * 0.0001 end`;
+}
+
+function appliedAmountsSql(savedAllocationsSql: string): string {
+  return `select saved.transaction_reimbursement_key, saved.expense_transaction_key, saved.reimbursement_transaction_key,
+    least(${allowanceSql('expense')}, ${allowanceSql('refund')}) as applied_amount
+    from (${savedAllocationsSql}) saved`;
+}
+
+/** Applied amounts for selected links, with their two allowances computed from indexed siblings. */
+export function appliedReimbursementLinksForSql(filter: string): string {
+  const totals = (side: Side) => {
+    const column = TRANSACTION_COLUMN[side];
+    return `select sum(sibling.amount) as ${side}_total,
+      sum(sibling.amount) filter (where sibling.transaction_reimbursement_key <= target.transaction_reimbursement_key) as ${side}_through
+      from (${countingLinksSql(`link.${column} = target.${column}`)}) sibling`;
+  };
+  return appliedAmountsSql(`select target.*, expense_totals.*, refund_totals.*
+    from (${countingLinksSql(filter)}) target
+    cross join lateral (${totals('expense')}) expense_totals
+    cross join lateral (${totals('refund')}) refund_totals`);
 }
 
 /**
@@ -52,9 +102,8 @@ export function countingReimbursementLinkSql(link: string): string {
  * it (see "Expense groups" above). 0 when it has none.
  */
 export function reimbursedAmountOfSql(transactionKeySql: string): string {
-  return `(coalesce((select sum(reimbursed_link.amount) from "transaction_reimbursement" reimbursed_link
-    where (reimbursed_link.expense_transaction_key = ${transactionKeySql} or reimbursed_link.reimbursement_transaction_key = ${transactionKeySql})
-      and ${countingReimbursementLinkSql('reimbursed_link')}), 0) + ${groupTakenOffOfSql(transactionKeySql)})`;
+  const links = appliedReimbursementLinksForSql(`link.expense_transaction_key = ${transactionKeySql} or link.reimbursement_transaction_key = ${transactionKeySql}`);
+  return `(coalesce((select sum(applied.applied_amount) from (${links}) applied), 0) + ${groupTakenOffOfSql(transactionKeySql)})`;
 }
 
 /**
@@ -65,13 +114,17 @@ export function reimbursedAmountOfSql(transactionKeySql: string): string {
  */
 export function reimbursedAmountsSql(tenantKey: number): string {
   if (!Number.isSafeInteger(tenantKey)) throw new TypeError('tenantKey must be an integer');
-  const side = (column: string) => `select link.${column} as transaction_key, link.amount
-      from "transaction_reimbursement" link
-      where link.tenant_key = ${tenantKey} and ${countingReimbursementLinkSql('link')}`;
+  const totals = (side: Side) => {
+    const partition = `partition by eligible.${TRANSACTION_COLUMN[side]}`;
+    return `sum(eligible.amount) over (${partition}) as ${side}_total,
+      sum(eligible.amount) over (${partition} order by eligible.transaction_reimbursement_key) as ${side}_through`;
+  };
+  const links = appliedAmountsSql(`select eligible.*, ${totals('expense')}, ${totals('refund')}
+    from (${countingLinksSql(`link.tenant_key = ${tenantKey}`)}) eligible`);
   return `(select side.transaction_key, sum(side.amount) as reimbursed_amount from (
-      ${side('expense_transaction_key')}
-      union all
-      ${side('reimbursement_transaction_key')}
+      select endpoint.transaction_key, applied.applied_amount as amount
+      from (${links}) applied
+      cross join lateral (values (applied.expense_transaction_key), (applied.reimbursement_transaction_key)) endpoint(transaction_key)
       union all
       ${groupTakenOffRowsSql(tenantKey)}
     ) side group by side.transaction_key)`;

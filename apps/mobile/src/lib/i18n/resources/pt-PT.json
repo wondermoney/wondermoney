@@ -1030,6 +1030,9 @@
       "links": "Associações de reembolso",
       "expiredLink": "Associação expirada",
       "expiredHint": "Os totais excluem as associações expiradas. Desassocia-as para libertar os montantes.",
+      "reducedLink": "Compensação reduzida",
+      "reducedHint": "As associações com compensação reduzida continuam a reservar os montantes guardados. Desassocia-as para libertar os montantes.",
+      "stillIncome": "Ainda conta como rendimento",
       "searchLabel": "Pesquisar despesas",
       "searchPlaceholder": "Comerciante ou descrição",
       "suggested": "Despesas sugeridas",
@@ -1056,11 +1059,13 @@
       "unlinkTitle": "Desassociar este reembolso?",
       "unlinkDescription": "Os {{amount}} associados a {{name}} voltam a contar como despesa e rendimento.",
       "unlinkExpiredDescription": "Isto remove a associação expirada a {{name}} e liberta {{amount}}.",
+      "unlinkInactiveDescription": "Isto remove a associação a {{name}}.",
       "open": "Abrir {{name}}",
       "badges": {
         "reimbursed": "Reembolsada",
         "partly-reimbursed": "Reembolsada em parte",
         "expired": "Reembolso expirado",
+        "review": "Rever reembolso",
         "reimbursement": "Reembolso"
       },
       "errors": {

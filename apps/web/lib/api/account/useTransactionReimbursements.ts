@@ -34,6 +34,8 @@ export interface ReimbursementLink {
   transactionReimbursementKey: number;
   /** Positive, in `currencyCode`. */
   amount: number;
+  /** The current offset on both sides. Optional for older servers. */
+  appliedAmount?: number;
   currencyCode: string;
   /** ISO. */
   createdAt: string;
@@ -43,7 +45,7 @@ export interface ReimbursementLink {
   reimbursement: LinkedTransaction;
 }
 
-/** Out is an expense, in is a reimbursement; null for a zero amount. */
+/** Out is an expense, in is a reimbursement. Transfers and zero amounts have no role. */
 export type ReimbursementRole = "expense" | "reimbursement";
 
 /** `GET .../reimbursements`: one transaction's links, in either role. */
@@ -53,6 +55,8 @@ export interface TransactionReimbursements {
   currencyCode: string | null;
   /** The sum of its live links, positive. */
   linkedAmount: number;
+  /** Its absolute amount after applied reimbursement offsets. */
+  netAmount?: number;
   /** Its absolute amount minus `linkedAmount`, never below zero. */
   remainingAmount: number;
   links: ReimbursementLink[];

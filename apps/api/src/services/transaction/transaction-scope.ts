@@ -7,6 +7,7 @@ import { type MemberFilter, memberFilterSql, transactionAttributionSql } from '@
 import { hasSpendingLineSql } from './category-lines';
 import { type TransactionDateRange, transactionDateRangeSql } from './transaction-date-range';
 import { notExpiredTransactionSql } from './transaction-status';
+import { notTransferSql } from './transaction-type-sql';
 
 /**
  * "The transactions in this period": which stored transactions a total, a report or the
@@ -71,20 +72,6 @@ export interface TransactionScope {
   tenantKey: number;
   /** The member looking: a private account is visible to its owner and the members it is shared with. */
   viewerAppuserKey: number;
-}
-
-/**
- * Transaction types that move money between the household's own accounts (a matched pair, or a row
- * a user marked as a transfer). Never income or spending.
- */
-export const TRANSFER_TYPE_NAMES = ['TRANSFER_IN', 'TRANSFER_OUT'] as const;
-
-/**
- * SQL: the row aliased `alias` (unquoted) is not a transfer. A row with no type is not one. `alias`
- * is a table alias written by the caller, never input.
- */
-export function notTransferSql(alias: string): string {
-  return `not exists (select 1 from "transaction_type" transfer_type where transfer_type."transaction_type_key" = "${alias}"."transaction_type_key" and transfer_type."name" in (${TRANSFER_TYPE_NAMES.map((name) => `'${name}'`).join(', ')}))`;
 }
 
 /**

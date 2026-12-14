@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl";
 import { Amount } from "@/components/ui/Amount";
 import { badgeVariants } from "@/components/ui/badge";
 import {
+  isReducedReimbursementLink,
   linkedTransactionTitle,
   otherSideOf,
   reimbursementBadgeKind,
+  reimbursementLinkAmount,
 } from "@/lib/account/transaction-reimbursement";
 import type { LinkedTransaction } from "@/lib/api/account/useTransactionReimbursements";
 import type { Transaction } from "@/lib/api/account/useTransactions";
@@ -85,7 +87,7 @@ export function TransactionReimbursementBadge({
   const label = t(`badge.${kind}`);
   const onlyLink = links.length === 1 ? links[0] : undefined;
   const single =
-    onlyLink && !onlyLink.expired
+    onlyLink && !onlyLink.expired && !isReducedReimbursementLink(onlyLink)
       ? otherSideOf(onlyLink, transaction.transactionKey)
       : null;
   return (
@@ -145,10 +147,16 @@ export function TransactionReimbursementLinksList({
             <>
               <LinkedTransactionSummary
                 transaction={other}
-                extra={link.expired ? t("expired-link") : null}
+                extra={
+                  link.expired
+                    ? t("expired-link")
+                    : isReducedReimbursementLink(link)
+                      ? t("reduced-link")
+                      : null
+                }
               />
               <Amount
-                value={link.amount}
+                value={reimbursementLinkAmount(link)}
                 currency={link.currencyCode}
                 className="shrink-0 font-mono text-sm"
               />

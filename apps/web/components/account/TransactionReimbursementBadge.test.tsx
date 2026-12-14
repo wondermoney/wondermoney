@@ -151,6 +151,17 @@ test("an expired reimbursement opens the expense's links", async () => {
   assert.equal(onOpenLinked.mock.calls.length, 0);
 });
 
+test("a reduced refund badge reflects the amount applied and shows the links", async () => {
+  const user = userEvent.setup();
+  const { onOpenLinked, onShowLinks } = renderBadge(
+    row({ reimbursements: [{ ...link(9, 50, refund), appliedAmount: 30 }] }),
+  );
+
+  await user.click(screen.getByRole("button", { name: "Partly reimbursed" }));
+  assert.equal(onShowLinks.mock.calls.length, 1);
+  assert.equal(onOpenLinked.mock.calls.length, 0);
+});
+
 test("only active links count toward the reimbursed badge", () => {
   renderBadge(
     row({
