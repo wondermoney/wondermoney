@@ -7,6 +7,23 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { LoanRepaymentCandidate } from "@/lib/api/loan/types";
 import { formatShortDateForLocale } from "@/lib/utils/formatDate";
+
+/** Why the API suggests a payment (`services/loan/loan-repayment-matching.service.ts`). */
+const REPAYMENT_REASONS = [
+  "amount_match",
+  "amount_mismatch",
+  "merchant_match",
+  "date_match",
+  "monthly_pattern",
+  "inflow_ineligible",
+] as const;
+
+function isRepaymentReason(
+  reason: string,
+): reason is (typeof REPAYMENT_REASONS)[number] {
+  return (REPAYMENT_REASONS as readonly string[]).includes(reason);
+}
+
 export default function RepaymentCandidateList({
   candidates,
   loading,
@@ -18,6 +35,14 @@ export default function RepaymentCandidateList({
 }) {
   const t = useTranslations("loans");
   const locale = useLocale();
+  // The API's reason codes, each as a label; a code this version doesn't know is left out rather
+  // than shown raw.
+  const reasonLabels = (reasons: readonly string[] | undefined) =>
+    (reasons ?? []).flatMap((reason) =>
+      isRepaymentReason(reason)
+        ? [t(`detail.repayments.reasons.${reason}`)]
+        : [],
+    );
   if (loading)
     return (
       <div className="text-muted-foreground text-sm">{t("detail.loading")}</div>
@@ -70,9 +95,8 @@ export default function RepaymentCandidateList({
                 })}
               </div>
               <div className="text-muted-foreground text-xs">
-                {candidate.reasons?.length
-                  ? candidate.reasons.join("; ")
-                  : t("detail.repayments.reasonsUnavailable")}
+                {reasonLabels(candidate.reasons).join(" · ") ||
+                  t("detail.repayments.reasonsUnavailable")}
               </div>
             </div>
             <div className="text-right">

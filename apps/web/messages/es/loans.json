@@ -146,6 +146,14 @@
         },
         "confidenceUnavailable": "no disponible",
         "reasonsUnavailable": "No se proporcionaron razones",
+        "reasons": {
+          "amount_match": "El importe coincide",
+          "amount_mismatch": "El importe es distinto",
+          "merchant_match": "Mismo comercio que el préstamo",
+          "date_match": "Cerca del día de pago",
+          "monthly_pattern": "Se repite cada mes",
+          "inflow_ineligible": "Entrada de dinero, no es un pago"
+        },
         "high": "alta",
         "medium": "media",
         "totalPayment": "Pago total",

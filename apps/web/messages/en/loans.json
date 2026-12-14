@@ -146,6 +146,14 @@
         },
         "confidenceUnavailable": "unavailable",
         "reasonsUnavailable": "No reasons provided",
+        "reasons": {
+          "amount_match": "Amount matches",
+          "amount_mismatch": "Amount differs",
+          "merchant_match": "Same merchant as the loan",
+          "date_match": "Near the payment day",
+          "monthly_pattern": "Repeats monthly",
+          "inflow_ineligible": "Money coming in, not a payment"
+        },
         "high": "high",
         "medium": "medium",
         "totalPayment": "Total payment",
