@@ -37,6 +37,7 @@ jest.mock('@/features/tags/use-tags', () => ({
 }))
 jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockUseAccounts() }))
 jest.mock('./use-transactions', () => ({ useTransactions: (...args: unknown[]) => mockUseTransactions(...args) }))
+jest.mock('./use-transaction-types', () => ({ useTransactionTypeNames: () => ['card_payment', 'income'] }))
 jest.mock('./use-transactions-lead', () => ({ useTransactionsLead: () => ({ flows: { status: 'loading' }, reviewCount: { status: 'loading' } }) }))
 jest.mock('./use-mark-reviewed', () => ({ useTransactionBulkActions: () => ({ mutateAsync: mockMutateAsync, isPending: false }) }))
 jest.mock('./use-delete-transactions', () => ({

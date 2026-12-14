@@ -401,11 +401,12 @@ async function loadRecurringSeries(transactions: Transaction[], tenantKey: numbe
 }
 
 async function syntheticOpeningBalanceRows(accounts: Account[], filters: TransactionFilterInput, viewerCurrencyCode: string, scope: RateScope, members: ReadonlyMap<number, string>): Promise<(FxDisplay & TransactionRow)[]> {
-  const { accountKeys, categoryKeys, fromDate, tagKeys, toDate, transactionTypes, unreviewedOnly } = filters;
+  const { accountKeys, categoryKeys, fromDate, merchantSearch, tagKeys, toDate, transactionTypes, unreviewedOnly } = filters;
   const namedCategoriesOnly = categoryKeys !== undefined && categoryKeys.keys.length > 0 && !categoryKeys.includeUncategorized;
   const tagged = tagKeys !== undefined && tagKeys.length > 0;
   // A report's rows are transactions only: an opening balance is no income, spending or transfer.
-  if (unreviewedOnly === true || (transactionTypes !== undefined && transactionTypes.length > 0) || namedCategoriesOnly || tagged || hasReportScope(filters)) return [];
+  // An opening balance has no merchant, so a merchant search never lists it.
+  if (merchantSearch !== undefined || unreviewedOnly === true || (transactionTypes !== undefined && transactionTypes.length > 0) || namedCategoriesOnly || tagged || hasReportScope(filters)) return [];
 
   const candidates = accounts.filter(
     (account) =>

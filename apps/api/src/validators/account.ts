@@ -102,6 +102,8 @@ const transactionScopeQuery = {
   excludeTransfers: queryBoolean,
   memberCurrency: z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes are three capital letters').optional(),
   merchantKeys: csvIntList,
+  /** Part of a merchant's name; matched ignoring case and accents, as text (no wildcards). */
+  merchantSearch: z.string().trim().min(1).max(200).optional(),
   statuses: csvList.pipe(z.array(z.enum(['BOOKED', 'PENDING'])).optional()),
 };
 

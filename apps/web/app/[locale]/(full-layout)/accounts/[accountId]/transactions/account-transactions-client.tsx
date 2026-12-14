@@ -321,6 +321,9 @@ export default function AccountTransactionsClient({
             layout="ledger"
             transactions={transactionsData?.transactions ?? []}
             categories={configsData?.categories ?? []}
+            transactionTypeChoices={configsData?.transactionTypes.map(
+              (type) => type.name,
+            )}
             showUnreviewedOnly={showUnreviewedOnly}
             transactionDateRange={transactionDateRange}
             setTransactionDateRange={handleDateRangeChange}

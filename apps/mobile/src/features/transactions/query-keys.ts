@@ -1,12 +1,12 @@
-import type { TransactionFilters } from './transactions-contract'
+import { transactionFilterParams, type TransactionFilters } from './transactions-contract'
 
+/**
+ * The cache identity of a list: every filter the request sends, and its page size. A filter left
+ * out here would let two different lists (two categories from two home insights) share an entry.
+ * The time zone is left out: it only qualifies the dates, which are in the key.
+ */
 const normalized = (filters: TransactionFilters) => ({
-  fromDate: filters.fromDate ?? null,
-  toDate: filters.toDate ?? null,
-  needsReview: filters.needsReview === true,
-  includeHidden: filters.includeHidden === true,
-  tagIds: [...(filters.tagIds ?? [])].sort((left, right) => left - right).join(','),
-  memberKeys: (filters.memberKeys ?? []).join(','),
+  ...transactionFilterParams(filters, ''),
   limit: filters.limit ?? 100,
 })
 

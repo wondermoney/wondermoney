@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native'
 import { Alert } from 'react-native'
 import { I18nextProvider } from 'react-i18next'
 
@@ -616,7 +616,7 @@ describe('TransactionsScreen', () => {
       expect(view.getByRole('switch', { name })).toBeDisabled()
     }
     expect(view.getByRole('checkbox', { name: 'Select Pending row 50' })).toBeDisabled()
-    expect(view.getByLabelText('Filter loaded results by merchant').props.editable).toBe(false)
+    expect(view.getByLabelText('Merchant').props.editable).toBe(false)
   })
   it('keeps rows visible and announces unavailable account and financial context', async () => {
     const unavailable = {
@@ -660,19 +660,34 @@ describe('TransactionsScreen', () => {
     expect(view.getByRole('button', { name: /Negative credit metadata.*-€25\.00, Debit/ })).toBeOnTheScreen()
     expect(view.getByRole('button', { name: /Positive debit metadata.*\+€25\.00, Credit/ })).toBeOnTheScreen()
   })
-  it('filters only the loaded window by merchant, account, category and type', async () => {
-    const second = { ...transactionFixture, transactionKey: 90, accountKey: { ...transactionFixture.accountKey, accountKey: 8, accountName: 'Savings' }, transactionMerchantKey: { name: 'Book shop' }, appuserTransactionCategories: [{ categoryKey: 9, name: 'Books', isSystemCategory: true }], transactionTypeKey: { name: 'credit' } }
-    const { view } = await renderLoaded([transactionFixture, second])
+  it('sends merchant, account, category and type to the server, so they reach every row', async () => {
+    const { view, changeFilters } = await renderLoaded([transactionFixture], {}, {
+      accountChoices: [{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }],
+      typeChoices: ['card_payment', 'credit'],
+    })
     await openFilters(view)
-    await fireEvent.changeText(view.getByLabelText('Filter loaded results by merchant'), 'book')
-    expect(view.getByText('Book shop')).toBeOnTheScreen()
-    expect(view.queryByText('Corner shop')).not.toBeOnTheScreen()
-    await fireEvent.changeText(view.getByLabelText('Filter loaded results by merchant'), '')
+    await fireEvent.changeText(view.getByLabelText('Merchant'), 'book')
+    // Sent once typing pauses, not on every key.
+    expect(changeFilters).not.toHaveBeenCalled()
+    await waitFor(() => expect(changeFilters).toHaveBeenCalledWith({ merchantSearch: 'book' }))
     await choose(view, 'Account', 'Savings')
-    await choose(view, 'Category', 'Books')
+    expect(changeFilters).toHaveBeenLastCalledWith({ accountIds: [8] })
+    // A main category brings its subcategories with it.
+    await choose(view, 'Category', 'Groceries')
+    expect(changeFilters).toHaveBeenLastCalledWith({ categoryIds: [7, 8] })
+    await choose(view, 'Category', 'Groceries › Cafes')
+    expect(changeFilters).toHaveBeenLastCalledWith({ categoryIds: [8] })
     await choose(view, 'Type', 'credit')
-    expect(view.getByText('Book shop')).toBeOnTheScreen()
-    expect(view.queryByText('Corner shop')).not.toBeOnTheScreen()
+    expect(changeFilters).toHaveBeenLastCalledWith({ transactionTypes: ['credit'] })
+  })
+  it('offers every category, account and type, not only those on the loaded rows', async () => {
+    const { view } = await renderLoaded([transactionFixture], {}, {
+      accountChoices: [{ id: 7, name: 'Daily account' }, { id: 8, name: 'Savings' }],
+      typeChoices: ['card_payment', 'credit'],
+    })
+    await openFilters(view)
+    await fireEvent.press(view.getByRole('button', { name: /^Account,/ }))
+    expect(view.getByRole('radio', { name: 'Savings' })).toBeOnTheScreen()
   })
   it('counts the loaded transactions in plain words', async () => {
     const rows = Array.from({ length: 99 }, (_, index) => ({ ...transactionFixture, transactionKey: index + 1, description: `Row ${index}`, transactionMerchantKey: undefined }))
@@ -713,15 +728,6 @@ describe('TransactionsScreen', () => {
   it('offers no more once the server has none', async () => {
     const { view } = await renderLoaded([transactionFixture], {}, { hasMore: false, onLoadMore: jest.fn() })
     expect(view.queryByRole('button', { name: 'Load more' })).not.toBeOnTheScreen()
-  })
-
-  it('resets loaded filters when the server scope changes', async () => {
-    const { view, i18n } = await renderLoaded([transactionFixture], {}, { hasMore: true, onLoadMore: jest.fn() })
-    await openFilters(view)
-    await fireEvent.changeText(view.getByLabelText('Filter loaded results by merchant'), 'missing')
-    expect(view.queryByText('Corner shop')).not.toBeOnTheScreen()
-    await view.rerender(<I18nextProvider i18n={i18n}><TransactionsScreen state={{ status: 'loaded', transactions: mapTransactions({ transactions: [transactionFixture] }), refreshing: false }} filters={{ needsReview: true }} onBack={jest.fn()} onFiltersChange={jest.fn()} onRefresh={jest.fn()} onMarkReviewed={jest.fn()} /></I18nextProvider>)
-    expect(view.getByText('Corner shop')).toBeOnTheScreen()
   })
 
   describe('custom date range', () => {
@@ -960,13 +966,11 @@ describe('TransactionsScreen bulk tag and delete', () => {
     expect(setHidden).toHaveBeenCalledWith('matching', true)
   })
 
-  it('does not offer every matching row while a filter over the loaded rows is on', async () => {
-    const { view } = await renderLoaded([shop(41, 'Corner shop'), shop(42, 'Bakery')], {}, { total: 240, hasMore: true, onBulkDelete: jest.fn() })
-    await openFilters(view)
-    await fireEvent.changeText(view.getByLabelText('Filter loaded results by merchant'), 'Bakery')
-    await fireEvent.press(view.getByRole('button', { name: 'Actions for Bakery' }))
-    await fireEvent.press(view.getByRole('menuitem', { name: 'Select' }))
-    expect(view.queryByRole('button', { name: /matching transactions/ })).not.toBeOnTheScreen()
+  it('offers every matching row under a merchant search, which the server applies', async () => {
+    const { view } = await renderLoaded([shop(41, 'Bakery'), shop(42, 'Bakery Two')], { merchantSearch: 'bakery' }, { total: 240, hasMore: true, onBulkDelete: jest.fn() })
+    await startSelecting(view, 'Bakery')
+    await fireEvent.press(view.getByRole('button', { name: 'Select all 2 loaded transactions' }))
+    expect(view.getByRole('button', { name: 'Select all 240 matching transactions' })).toBeOnTheScreen()
   })
 
   it('deletes one row from its menu, and explains a bank row instead of deleting it', async () => {

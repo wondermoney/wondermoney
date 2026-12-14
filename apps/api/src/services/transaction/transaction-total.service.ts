@@ -7,6 +7,7 @@ import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import type { MemberFilter } from '@service/household/member-attribution';
 import type { ReportCompleteness } from '@service/reports/report-currency';
 
+import { normalizeMerchantName } from './merchant-normalization';
 import { type TransactionScope, transactionScopeWhere, type TransactionStatusName } from './transaction-scope';
 import { getTransactionTotals } from './transaction-totals';
 
@@ -59,6 +60,8 @@ export interface TransactionFilterInput {
   members?: MemberFilter;
   /** Merchant keys; a transaction matches when it has one of them. */
   merchantKeys?: number[];
+  /** Part of a merchant's name: a row matches when its merchant's name contains it, ignoring case and accents. */
+  merchantSearch?: string;
   /** Only these statuses; absent means every status but EXPIRED, legacy rows with none included. */
   statuses?: TransactionStatusName[];
   /** Tag keys; a transaction matches when it carries any of them. Empty/absent means no tag filter. */
@@ -84,7 +87,7 @@ export interface TransactionViewer {
  * inbox: it is neither listed nor counted. Pending and status-less rows stay.
  */
 export function buildTransactionWhere(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'tenantKey' | 'viewerAppuserKey'>): FilterQuery<Transaction> {
-  const { categoryKeys, confidence, tagKeys, transactionTypes, unreviewedOnly } = filters;
+  const { categoryKeys, confidence, merchantSearch, tagKeys, transactionTypes, unreviewedOnly } = filters;
 
   return {
     ...transactionScopeWhere(listScope(filters, viewer)),
@@ -95,9 +98,15 @@ export function buildTransactionWhere(filters: TransactionFilterInput, viewer: P
       : {}),
     ...buildCategoryWhere(categoryKeys),
     ...buildTagWhere(tagKeys),
+    ...buildMerchantSearchWhere(merchantSearch),
   };
 }
 
+/**
+ * Rows whose merchant's name contains `search`, compared as the merchant search compares them
+ * (`normalizeMerchantName`: no case, no accents). The text is matched literally: `%`, `_` and
+ * `\` are escaped, so a search never acts as a pattern.
+ */
 export function listScope(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
   return {
     accountKeys: filters.accountKeys,
@@ -113,6 +122,13 @@ export function listScope(filters: TransactionFilterInput, viewer: Pick<Transact
     tenantKey: viewer.tenantKey,
     viewerAppuserKey: viewer.viewerAppuserKey,
   };
+}
+
+function buildMerchantSearchWhere(search: string | undefined): Record<string, unknown> {
+  const normalized = search ? normalizeMerchantName(search) : '';
+  if (!normalized) return {};
+  const literal = normalized.replace(/[\\%_]/g, (character) => `\\${character}`);
+  return { transactionMerchantKey: { normalizedName: { $like: `%${literal}%` } } };
 }
 
 /** Whether the request asked for a report's scope rather than the table's default one. */

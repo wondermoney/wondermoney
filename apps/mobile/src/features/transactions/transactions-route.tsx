@@ -38,6 +38,7 @@ import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transa
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
 import { useRemoveTransactionSplits, useSetTransactionSplits } from './use-transaction-splits'
+import { useTransactionTypeNames } from './use-transaction-types'
 import { useTransactions } from './use-transactions'
 import { useTransactionsLead } from './use-transactions-lead'
 import { useTransferDestinations } from './use-transfer-destinations'
@@ -126,6 +127,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const requestFilters = useMemo<TransactionFilters>(() => ({ ...filters, memberKeys: memberFilter === null ? undefined : [memberFilter] }), [filters, memberFilter])
   const query = useTransactions(requestFilters, perAccount ? accountId : null)
   const accountsQuery = useAccounts()
+  const typeNames = useTransactionTypeNames()
+  const accountChoices = useMemo(() => (accountsQuery.data?.accounts ?? []).map((account) => ({ id: account.accountKey, name: account.accountName ?? null })), [accountsQuery.data])
   const accountAttributions = useMemo(() => new Map<number, AccountAttributionDto>((accountsQuery.data?.accounts ?? []).flatMap((account) => (
     account.attribution ? [[account.accountKey, account.attribution] as const] : []
   ))), [accountsQuery.data])
@@ -305,6 +308,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     total={query.data?.total ?? null}
     hasMore={query.data?.hasMore}
     onLoadMore={() => { void query.fetchNextPage() }}
+    accountChoices={perAccount ? undefined : accountChoices}
+    typeChoices={typeNames}
     loadingMore={query.isFetchingNextPage}
     categories={categoryState}
     accountCount={accountsQuery.data?.accounts.length}
