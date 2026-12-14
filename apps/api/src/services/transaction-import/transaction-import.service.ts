@@ -6,7 +6,7 @@ import * as Sentry from '@sentry/node';
 import { transactionImport } from '@wondermoney/shared';
 
 import { statementImportLimits, type StatementImportLimits } from '@app/config/statement-import';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { enqueueTransactionImportJob, type TransactionImportJobMode } from '@app/jobs/transaction-import.queue';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
@@ -1219,9 +1219,16 @@ export class TransactionImportService {
     return { decisions, statuses };
   }
 
-  /** The person's session with this public id, in this household; anything else is not found. */
+  /**
+   * The person's session with this public id, in this household; anything else is not found. Read
+   * without the tenant filter, whose conditions the query states itself: under it, MikroORM empties
+   * the reference to an account the person can no longer see, and the access checks that follow
+   * would then find no account to refuse.
+   */
   private async find(scope: TransactionImportScope, id: string): Promise<TransactionImportSession> {
-    const session = /^[0-9a-f-]{36}$/i.test(id) ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { refresh: true }) : null;
+    const session = /^[0-9a-f-]{36}$/i.test(id)
+      ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { filters: { [TENANT_FILTER]: false }, refresh: true })
+      : null;
     if (!session) throw new NotFoundError('Import not found');
     return session;
   }

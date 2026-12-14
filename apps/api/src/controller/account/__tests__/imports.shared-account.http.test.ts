@@ -274,7 +274,10 @@ describe('a statement import into an account the caller may write to', () => {
       expect(await storedAmounts(account)).toEqual([]);
     });
 
-    it('neither reads again nor shows its duplicate matches once the person can no longer see the account', async () => {
+    it.each([
+      ['removed', (share: AccountShare) => db.em().nativeDelete(AccountShare, { accountShareKey: share.accountShareKey })],
+      ['soft-deleted', (share: AccountShare) => setShare(share, { deletedAt: new Date() })],
+    ])('neither reads again nor shows its duplicate matches once the share is %s and the person can no longer see the account', async (_how, takeBack) => {
       const { account, household, member, share } = await sharedForWriting();
       // A transaction already on the account that the file's first line repeats.
       await addTransaction(db.em(), household, { account, amount: -42.5, date: new Date('2026-09-02T00:00:00.000Z'), status: 'BOOKED' });
@@ -286,7 +289,7 @@ describe('a statement import into an account the caller may write to', () => {
       const before = await sessions.as(member).get(`/v1/transaction-import-sessions/${id}`);
       expect((before.body.rows.items as { matchedTransaction: unknown }[]).some((row) => row.matchedTransaction !== null)).toBe(true);
 
-      await setShare(share, { deletedAt: new Date() });
+      await takeBack(share);
 
       expect((await sessions.as(member).get(`/v1/transaction-import-sessions/${id}`)).status).toBe(404);
       expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/parse`).send({})).status).toBe(404);
