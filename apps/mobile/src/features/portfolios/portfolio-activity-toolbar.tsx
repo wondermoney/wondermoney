@@ -31,12 +31,20 @@ export function activityCalendarFilters(from: string, to: string): PortfolioActi
   return { ...(fromDate ? { fromDate } : {}), ...(toDate ? { toDate } : {}) }
 }
 
-/** The loaded-rows filters web's `PortfolioTransactionsTable` sheet offers (type, ticker, portfolio). */
+/**
+ * The filters web's `PortfolioTransactionsTable` sheet offers (type, ticker, portfolio). The ticker
+ * is the API's filter; type and portfolio narrow the loaded rows.
+ */
 export type PortfolioActivityRowFilters = Readonly<{ type: string | null; ticker: string | null; portfolio: string | null }>
 export const NO_ROW_FILTERS: PortfolioActivityRowFilters = { type: null, ticker: null, portfolio: null }
 
 const STOCK_SPLIT = 'STOCK_SPLIT'
 const ALL = ''
+/** Every type a portfolio transaction has, as web's filter lists them. */
+const ACTIVITY_TYPES = ['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', STOCK_SPLIT] as const
+
+/** What the filters offer beyond the loaded rows: every asset held and every portfolio, by name. */
+export type PortfolioActivityFilterChoices = Readonly<{ tickers?: readonly string[]; portfolios?: readonly string[] }>
 
 /** The filter key a row answers to: its API type, or the stock-split marker. */
 export const activityRowType = (row: PortfolioActivityRow) => (row.itemType === 'STOCK_SPLIT' ? STOCK_SPLIT : row.type)
@@ -55,7 +63,7 @@ export const activeRowFilterCount = (filters: PortfolioActivityRowFilters) => [f
  * preset and custom-range sheet, then "Filters" (with its count) opening the
  * type, ticker and (on the aggregate page) portfolio filters.
  */
-export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, onRowFiltersChange, aggregate }: {
+export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, onRowFiltersChange, aggregate, choices = {} }: {
   filters: PortfolioActivityFilters
   /** `all` is the explicit "All dates" choice; the route otherwise opens on the last 60 days. */
   onApply: (filters: PortfolioActivityFilters, options?: { all?: boolean }) => void
@@ -63,6 +71,7 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
   rowFilters: PortfolioActivityRowFilters
   onRowFiltersChange: (filters: PortfolioActivityRowFilters) => void
   aggregate: boolean
+  choices?: PortfolioActivityFilterChoices
 }) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
@@ -94,9 +103,12 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
     ? t('portfolioActivity.stockSplit')
     : t(`portfolioActivity.types.${type}`, { defaultValue: rows.find((row) => row.type === type)?.typeLabel ?? type }))
   const unique = (values: readonly (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))]
-  const types = unique(rows.map(activityRowType))
-  const tickers = unique(rows.map((row) => row.ticker)).sort((a, b) => a.localeCompare(b))
-  const portfolios = aggregate ? unique(rows.map((row) => row.portfolioName)).sort((a, b) => a.localeCompare(b)) : []
+  const sorted = (values: string[]) => values.sort((a, b) => a.localeCompare(b))
+  // The full lists, then anything a loaded row or the current choice adds, so no choice depends
+  // on which pages happen to be loaded.
+  const types = unique([...ACTIVITY_TYPES, ...rows.map(activityRowType), rowFilters.type])
+  const tickers = sorted(unique([...(choices.tickers ?? []), ...rows.map((row) => row.ticker), rowFilters.ticker]))
+  const portfolios = aggregate ? sorted(unique([...(choices.portfolios ?? []), ...rows.map((row) => row.portfolioName), rowFilters.portfolio])) : []
 
   return (
     <View accessibilityLabel={t('transactions.filters')} style={styles.row}>

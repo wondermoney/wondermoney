@@ -3715,7 +3715,10 @@
       "general": "Não foi possível alterar esta transação."
     },
     "loading": "A carregar atividade do portefólio",
-    "bounded": "A mostrar até 50 resultados mais recentes. Este pode não ser o histórico completo de atividade",
+    "loadMore": "Carregar mais",
+    "loadingMore": "A carregar mais…",
+    "loadMoreError": "Não foi possível carregar mais atividade. Tenta novamente",
+    "shownOfTotal": "A mostrar {{loaded}} de {{total}}",
     "empty": "Não existe atividade do portefólio para este intervalo de datas",
     "stale": "Não foi possível atualizar. A mostrar a atividade carregada anteriormente",
     "stockSplit": "Desdobramento de ações",

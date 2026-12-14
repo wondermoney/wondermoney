@@ -3715,7 +3715,10 @@
       "general": "No se pudo cambiar esta transacción."
     },
     "loading": "Cargando actividad de cartera",
-    "bounded": "Se muestran hasta 50 resultados recientes. Puede que no sea el historial de actividad completo",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más…",
+    "loadMoreError": "No se pudo cargar más actividad. Inténtalo de nuevo",
+    "shownOfTotal": "Se muestran {{loaded}} de {{total}}",
     "empty": "No hay actividad de cartera disponible para este intervalo de fechas",
     "stale": "No se pudo actualizar. Se muestra la actividad cargada anteriormente",
     "stockSplit": "Desdoblamiento de acciones",

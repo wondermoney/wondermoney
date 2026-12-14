@@ -162,11 +162,11 @@ describe('mobile product i18n', () => {
     expect(esI18n.t('insights.accountMetricsRange', { date: '1 jul' })).toContain('servidor')
   })
 
-  it('keeps portfolio activity, bounded results, 429, and analytics caveats translated', async () => {
+  it('keeps portfolio activity, paging, 429, and analytics caveats translated', async () => {
     const enI18n = await initMobileI18n('en')
     const pt = await initMobileI18n('pt-PT')
     const esI18n = await initMobileI18n('es')
-    expect(enI18n.t('portfolioActivity.bounded')).toContain('up to 50')
+    expect(enI18n.t('portfolioActivity.shownOfTotal', { loaded: 50, total: 120 })).toContain('120')
     expect(enI18n.t('portfolioActivity.splitRatioUnavailable')).toBe('Ratio details unavailable')
     expect(pt.t('portfolioActivity.splitReadOnly')).toContain('leitura apenas')
     expect(pt.t('portfolioActivity.splitRatioUnavailable')).toContain('indisponíveis')

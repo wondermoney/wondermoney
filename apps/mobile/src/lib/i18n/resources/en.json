@@ -3715,7 +3715,10 @@
       "general": "This transaction could not be changed."
     },
     "loading": "Loading portfolio activity",
-    "bounded": "Showing up to 50 newest results. This may not be the complete activity history",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "loadMoreError": "Could not load more activity. Try again",
+    "shownOfTotal": "Showing {{loaded}} of {{total}}",
     "empty": "No portfolio activity is available for this date range",
     "stale": "Could not refresh. Showing previously loaded activity",
     "stockSplit": "Stock split",

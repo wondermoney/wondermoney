@@ -21,16 +21,19 @@ import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-displa
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
-import { activeRowFilterCount, filterActivityRows, NO_ROW_FILTERS, PortfolioActivityToolbar, type PortfolioActivityRowFilters } from './portfolio-activity-toolbar'
+import { activeRowFilterCount, filterActivityRows, PortfolioActivityToolbar, type PortfolioActivityFilterChoices, type PortfolioActivityRowFilters } from './portfolio-activity-toolbar'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { type Palette, PortfolioFailure, PortfolioLoading, ScreenAction } from './portfolio-screen-parts'
 import type { PortfolioActivityFilters, PortfolioTransactionEditDraft } from './portfolios-contract'
 import { classifyDeletePortfolioTransactionFailure, type DeletePortfolioTransactionFailure } from './use-delete-portfolio-transaction'
 import { classifyEditPortfolioTransactionFailure, type EditPortfolioTransactionFailure } from './use-edit-portfolio-transaction'
 
+/** Where the loaded rows stand in the whole list: the API's count (null from one that does not page) and whether more can load. */
+export type PortfolioActivityPaging = Readonly<{ total: number | null; hasMore: boolean; loadingMore: boolean; loadMoreError: boolean }>
+
 export type PortfolioActivityViewState =
   | { status: 'access-transition' | 'error' | 'invalid-request' | 'invalid-response' | 'loading' | 'not-found' | 'rate-limited' }
-  | { status: 'loaded' | 'refresh-error' | 'rate-limited-cached'; rows: readonly PortfolioActivityRow[]; refreshing?: boolean }
+  | { status: 'loaded' | 'refresh-error' | 'rate-limited-cached'; rows: readonly PortfolioActivityRow[]; refreshing?: boolean; paging?: PortfolioActivityPaging }
 
 export { activityCalendarFilters } from './portfolio-activity-toolbar'
 
@@ -39,7 +42,7 @@ export function formatPortfolioActivityTimestamp(value: string | null, locale: s
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
-export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
+export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, ticker = null, onTickerChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
   state: PortfolioActivityViewState
   aggregate: boolean
   filters: PortfolioActivityFilters
@@ -47,6 +50,13 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   /** `all` is the explicit "All dates" choice; with no dates the route opens on the last 60 days. */
   onApplyFilters: (filters: PortfolioActivityFilters, options?: { all?: boolean }) => void
   onRefresh: () => void | Promise<unknown>
+  /** Reads the next page while `state.paging.hasMore`. */
+  onLoadMore?: () => void | Promise<unknown>
+  /** The ticker filter, applied by the API; the type and portfolio filters apply to the loaded rows. */
+  ticker?: string | null
+  onTickerChange?: (ticker: string | null) => void
+  /** Every asset and portfolio the filters offer, beyond those on the loaded rows. */
+  filterChoices?: PortfolioActivityFilterChoices
   onLogout: () => void | Promise<void>
   onDeleteTransaction?: (transactionKey: number) => Promise<void>
   onEditTransaction?: (transactionKey: number, draft: PortfolioTransactionEditDraft) => Promise<void>
@@ -58,7 +68,12 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [picking, setPicking] = useState(false)
-  const [rowFilters, setRowFilters] = useState<PortfolioActivityRowFilters>(NO_ROW_FILTERS)
+  const [localFilters, setLocalFilters] = useState<{ type: string | null; portfolio: string | null }>({ type: null, portfolio: null })
+  const rowFilters: PortfolioActivityRowFilters = { ...localFilters, ticker }
+  const setRowFilters = (next: PortfolioActivityRowFilters) => {
+    setLocalFilters({ type: next.type, portfolio: next.portfolio })
+    if (next.ticker !== ticker) onTickerChange?.(next.ticker)
+  }
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <PortfolioLoading label={t('portfolioActivity.loading')} palette={palette} onBack={aggregate ? undefined : onBack} backLabel={t('portfolioActivity.back')} />
   if (state.status === 'rate-limited') return <RateLimited onBack={onBack} onRetry={onRefresh} palette={palette} />
@@ -76,6 +91,8 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   }
   const visibleRows = filterActivityRows(state.rows, rowFilters)
   const groups = groupByMonth(visibleRows, locale)
+  const filtered = activeRowFilterCount(rowFilters) > 0
+  const paging = state.paging
   return (
     <View style={styles.safeArea}>
     <SafeAreaView style={[styles.safeArea, { backgroundColor: palette.background }]}>
@@ -84,14 +101,14 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
           {/* The aggregate page is a section tab (Overview | Transactions), as web: no back link. */}
           {!aggregate ? <BackControl fallback="/portfolio" onPress={onBack} label={t('portfolioActivity.back')} /> : null}
           <PageHeader title={aggregate ? t('portfolioActivity.aggregateTitle') : t('portfolioActivity.portfolioTitle')} />
-          <PortfolioActivityToolbar aggregate={aggregate} filters={filters} onApply={onApplyFilters} onRowFiltersChange={setRowFilters} rowFilters={rowFilters} rows={state.rows} />
+          <PortfolioActivityToolbar aggregate={aggregate} choices={filterChoices} filters={filters} onApply={onApplyFilters} onRowFiltersChange={setRowFilters} rowFilters={rowFilters} rows={state.rows} />
           {state.status === 'rate-limited-cached' ? <RateLimitBanner onRetry={onRefresh} palette={palette} /> : null}
           {state.status === 'refresh-error' ? <Notice message={t('portfolioActivity.stale')} /> : null}
           {visibleRows.length === 0 ? (
             <View style={styles.empty}>
               <UiText variant="bodyStrong">{t('portfolioActivity.emptyTitle')}</UiText>
-              <UiText tone="muted" variant="meta">{t(state.rows.length > 0 && activeRowFilterCount(rowFilters) > 0 ? 'portfolioActivity.emptyFiltered' : 'portfolioActivity.empty')}</UiText>
-              {state.rows.length > 0 && activeRowFilterCount(rowFilters) > 0 ? <View style={styles.emptyAction}><Button label={t('transactions.clearFilters')} onPress={() => setRowFilters(NO_ROW_FILTERS)} size="sm" variant="outline" /></View> : null}
+              <UiText tone="muted" variant="meta">{t(filtered ? 'portfolioActivity.emptyFiltered' : 'portfolioActivity.empty')}</UiText>
+              {filtered ? <View style={styles.emptyAction}><Button label={t('transactions.clearFilters')} onPress={() => setRowFilters({ type: null, ticker: null, portfolio: null })} size="sm" variant="outline" /></View> : null}
             </View>
           ) : (
             <View style={styles.list}>
@@ -103,7 +120,11 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
               ))}
             </View>
           )}
-          <UiText tone="muted" variant="meta">{t('portfolioActivity.bounded')}</UiText>
+          {paging?.total != null ? <UiText tone="muted" variant="meta">{t('portfolioActivity.shownOfTotal', { loaded: state.rows.length, total: paging.total })}</UiText> : null}
+          {paging?.loadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
+          {paging?.hasMore && onLoadMore ? (
+            <Button disabled={paging.loadingMore} label={paging.loadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMore() }} style={styles.loadMore} testID="portfolio-activity-load-more" variant="secondary" />
+          ) : null}
         </View>
       </ScrollView>
       <OptionSheet mode="menu" onClose={() => setPicking(false)} onSelect={(id) => onAddTransaction?.(id)} options={portfolioOptions} title={t('portfolios.selectPortfolio')} visible={picking} />
@@ -283,6 +304,7 @@ const styles = StyleSheet.create({
   editForm: { width: '100%', gap: themeTokens.spacing[3], paddingBottom: themeTokens.spacing[3] },
   empty: { width: '100%', gap: themeTokens.spacing[2] },
   emptyAction: { alignItems: 'flex-start' },
+  loadMore: { alignSelf: 'flex-start', minHeight: themeTokens.touchTarget.minimum },
   banner: { ...textStyles.meta, width: '100%', borderWidth: 1, borderRadius: themeTokens.radius.md, padding: themeTokens.spacing[4], gap: themeTokens.spacing[3] },
   centered: { flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center', justifyContent: 'center', gap: themeTokens.spacing[4], padding: themeTokens.layout.screenPadding },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: themeTokens.spacing[2] },
