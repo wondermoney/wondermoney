@@ -93,16 +93,17 @@ it("sends adjustments and rate changes to the loan's routes", async () => {
   );
 });
 
-it("refreshes the loan (with its schedule, projection and lists), the loan totals, net worth and the assets loans secure", async () => {
+it("refreshes the loan (with its schedule, projection and lists), the loan totals, net worth (today and over time) and the assets loans secure", async () => {
   apiMock.post.mockResolvedValue({});
   const invalidated = setup();
   fireEvent.click(screen.getByRole("button", { name: "Add adjustment" }));
 
-  await waitFor(() => expect(invalidated).toHaveLength(5));
+  await waitFor(() => expect(invalidated).toHaveLength(6));
   expect(invalidated).toEqual([
     ["loan", 5],
     ["loans"],
     ["net-worth"],
+    ["reports", "net-worth-history"],
     ["manual-assets"],
     ["manual-asset"],
   ]);

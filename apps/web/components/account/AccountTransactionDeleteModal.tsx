@@ -63,8 +63,8 @@ const AccountTransactionDeleteModal: React.FC<
 
   const onDelete = async () => {
     try {
+      // The hook refreshes every list and total the row was in.
       await deleteTransaction.mutateAsync(transaction.transactionKey);
-      await invalidateAfterTransactionDelete(qc);
       toast.success(tb("deleted-toast", { count: 1 }));
       closeModal();
     } catch (error) {

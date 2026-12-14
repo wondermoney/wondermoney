@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
+
 import api from "../api";
 import { invalidateSecuredAssets } from "./secured-assets";
 import type {
@@ -68,7 +70,8 @@ function useLoanHistoryMutations<Body>(
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ["loan", loanId] }),
       queryClient.invalidateQueries({ queryKey: ["loans"] }),
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] }),
+      // Net worth today and over time.
+      invalidateNetWorth(queryClient),
       invalidateSecuredAssets(queryClient),
     ]);
   const path = `/v1/loan/${loanId}/${resource}`;

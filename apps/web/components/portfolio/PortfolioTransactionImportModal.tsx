@@ -49,6 +49,7 @@ import {
   resolvePortfolioImportVisibleStep,
 } from "@/lib/portfolio/import-session-flow";
 import {
+  invalidateNetWorth,
   invalidatePortfolioDetail,
   invalidatePortfolios,
 } from "@/lib/utils/queryInvalidation";
@@ -760,7 +761,7 @@ const PortfolioTransactionImportModal: React.FC<
         invalidatePortfolioDetail(queryClient, preview.portfolioId),
       ),
       Promise.resolve(invalidatePortfolios(queryClient)),
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] }),
+      invalidateNetWorth(queryClient),
     ]);
   }, [
     activeImportSessionId,

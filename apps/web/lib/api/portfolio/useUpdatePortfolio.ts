@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { PortfolioAccountLinkInput } from "@/lib/portfolio/account-link";
+import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 import type { PortfolioCostBasisMethod } from "./usePortfolio";
@@ -39,9 +40,8 @@ const useUpdatePortfolio = () => {
       queryClient.invalidateQueries({ queryKey: ["portfolio-top-movers"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-calendar"] });
       queryClient.invalidateQueries({ queryKey: ["dividend-income"] });
-      // A link changes what net worth counts.
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] });
-      queryClient.invalidateQueries({ queryKey: ["net-worth-history"] });
+      // A link or an exclusion changes what net worth counts, today and over time.
+      void invalidateNetWorth(queryClient);
     },
   });
 };

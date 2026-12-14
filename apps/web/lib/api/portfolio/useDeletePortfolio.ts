@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
+  invalidateNetWorth,
   invalidatePortfolioDetail,
   invalidatePortfolios,
 } from "@/lib/utils/queryInvalidation";
@@ -18,8 +19,9 @@ export default function useDeletePortfolio() {
       void queryClient.invalidateQueries({
         queryKey: ["portfolio-holding-lots"],
       });
-      void queryClient.invalidateQueries({ queryKey: ["net-worth"] });
-      void queryClient.invalidateQueries({ queryKey: ["net-worth-history"] });
+      // Its points leave the net-worth history, or the change figure shows a
+      // drop that never happened.
+      void invalidateNetWorth(queryClient);
     },
   });
 }

@@ -308,8 +308,9 @@ export function AccountTransactionEditSheet({
       await invalidateSpendingTotals(queryClient);
     }
     if (dateChanged) {
+      // The net-worth history is among the reports invalidateSpendingTotals
+      // refreshed above.
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["net-worth-history"] }),
         queryClient.invalidateQueries({
           queryKey: ["transaction-history", transaction.transactionKey],
         }),

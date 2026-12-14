@@ -7,6 +7,7 @@ import {
 import type { AxiosInstance } from "axios";
 
 import type { HouseholdRole } from "@/lib/api/household/types";
+import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -90,10 +91,7 @@ export function useUpdateAccountOwnership(accountKey: number | string) {
       updateAccountOwnership(accountKey, body),
     onSuccess: async (data) => {
       queryClient.setQueryData(accountOwnershipQueryKey(accountKey), data);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["net-worth"] }),
-        queryClient.invalidateQueries({ queryKey: ["net-worth-history"] }),
-      ]);
+      await invalidateNetWorth(queryClient);
     },
   });
 }

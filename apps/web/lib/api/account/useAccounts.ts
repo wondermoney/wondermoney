@@ -3,7 +3,6 @@ import type { AxiosInstance } from "axios";
 
 import type { FxStatus } from "@/lib/fx/fx-status";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
-import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -438,6 +437,7 @@ export function useReorderAccounts() {
     mutationFn: async (accountIds: number[]) => {
       await api.put("/v1/account/order", { accountIds });
     },
-    onSuccess: () => invalidateAccounts(queryClient),
+    // Only the order moves: no balance, list or total changes.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["accounts"] }),
   });
 }

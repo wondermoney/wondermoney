@@ -8,6 +8,12 @@ import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
+import {
+  inScreenOrder,
+  screensRefetchedBy,
+  SPENDING_SCREENS,
+  TRANSACTION_SCREENS,
+} from "@/lib/query/refetch-test-utils";
 
 import enCategories from "../../messages/en/categories.json";
 import enCommon from "../../messages/en/common.json";
@@ -30,6 +36,26 @@ afterEach(() => {
   state.toast.mockReset();
   state.toast.success.mockReset();
 });
+
+const wrapperFor = (client: QueryClient) =>
+  function Wrapper({ children }: { children: ReactNode }) {
+    return (
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider
+          locale="en"
+          messages={{
+            ...enCommon,
+            ...enCategories,
+            ...enRules,
+            ...enTransactions,
+          }}
+          timeZone="UTC"
+        >
+          {children}
+        </NextIntlClientProvider>
+      </QueryClientProvider>
+    );
+  };
 
 function wrapper({ children }: { children: ReactNode }) {
   return (
@@ -96,4 +122,31 @@ test("categorizing without a suggestion only confirms the change", async () => {
 
   assert.equal(state.toast.success.mock.calls.length, 1);
   assert.equal(state.toast.mock.calls.length, 0);
+});
+
+test("categorizing from the review inbox refreshes the category totals, reports and budgets", async () => {
+  state.edit.mockResolvedValue({ data: { ruleSuggestion: null } });
+
+  const { refetched, twice } = await screensRefetchedBy(async (client) => {
+    const { result } = renderHook(() => useTransactionReviewActions(), {
+      wrapper: wrapperFor(client),
+    });
+    await act(() => result.current.categorizeTransactions(rows, "5"));
+  });
+
+  assert.deepEqual(twice, []);
+  assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
+});
+
+test("approving from the review inbox refreshes the lists and the review count, not the budgets", async () => {
+  state.edit.mockResolvedValue({ data: {} });
+
+  const { refetched } = await screensRefetchedBy(async (client) => {
+    const { result } = renderHook(() => useTransactionReviewActions(), {
+      wrapper: wrapperFor(client),
+    });
+    await act(() => result.current.approveTransactions(rows));
+  });
+
+  assert.deepEqual(refetched, inScreenOrder(TRANSACTION_SCREENS));
 });

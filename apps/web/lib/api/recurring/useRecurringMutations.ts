@@ -28,9 +28,7 @@ export const useConfirmRecurring = () => {
   return useMutation({
     mutationFn: (recurringSeriesKey: number) =>
       api.post(`/v1/recurring/${recurringSeriesKey}/confirm`),
-    onSuccess: () => {
-      invalidateRecurring(queryClient);
-    },
+    onSuccess: () => invalidateRecurring(queryClient),
   });
 };
 
@@ -39,9 +37,7 @@ export const useDismissRecurring = () => {
   return useMutation({
     mutationFn: (recurringSeriesKey: number) =>
       api.post(`/v1/recurring/${recurringSeriesKey}/dismiss`),
-    onSuccess: () => {
-      invalidateRecurring(queryClient);
-    },
+    onSuccess: () => invalidateRecurring(queryClient),
   });
 };
 
@@ -49,9 +45,7 @@ export const useDetectRecurring = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => api.post("/v1/recurring/detect"),
-    onSuccess: () => {
-      invalidateRecurring(queryClient);
-    },
+    onSuccess: () => invalidateRecurring(queryClient),
   });
 };
 
@@ -61,8 +55,6 @@ export const useUpdateRecurring = () => {
   return useMutation({
     mutationFn: ({ recurringSeriesKey, ...body }: UpdateRecurringRequest) =>
       api.patch(`/v1/recurring/${recurringSeriesKey}`, body),
-    onSuccess: () => {
-      invalidateRecurring(queryClient);
-    },
+    onSuccess: () => invalidateRecurring(queryClient),
   });
 };

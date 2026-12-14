@@ -9,7 +9,6 @@ import { toast } from "sonner";
 import { useRuleSuggestionPrompt } from "@/components/rules/useRuleSuggestionPrompt";
 import { Text } from "@/components/ui/Typography";
 import {
-  invalidateAfterTransactionDelete,
   skippedBankSyncedIds,
   useDeleteTransactions,
 } from "@/lib/api/account/useDeleteTransactions";
@@ -25,6 +24,7 @@ import {
   isDemoReadOnlyError,
 } from "@/lib/api/errors";
 import type { Tag } from "@/lib/api/tag/useTags";
+import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
 import { useDisclosure } from "@/lib/utils/useDIsclosure";
 
 import CategorySelect from "../CategorySelect";
@@ -120,14 +120,9 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
     useConfirmReplaceSplit();
   const [categoryPickerKey, setCategoryPickerKey] = useState(0);
 
-  const refresh = () =>
-    Promise.all(
-      [
-        ["accounts-transactions"],
-        ["accounts-transactions-infinite"],
-        ["account-transactions"],
-      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-    );
+  // A category, a hide or a tag moves the totals, reports and budgets as well
+  // as the lists.
+  const refresh = () => invalidateSpendingTotals(queryClient);
 
   const showError = (error: unknown, fallback: string) => {
     if (isDemoReadOnlyError(error)) {
@@ -205,7 +200,6 @@ const TransactionReviewControl: React.FC<TransactionReviewControlProps> = ({
           ? { filter: selectAllMatching.filter }
           : { transactionIds: persisted.map((row) => row.transactionKey) },
       );
-      await invalidateAfterTransactionDelete(queryClient);
       setDeleteOpen(false);
       onResetSelection();
       toggle();

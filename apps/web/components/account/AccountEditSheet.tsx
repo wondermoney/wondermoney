@@ -276,10 +276,8 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
       );
     } finally {
       if (jointChanged && accountSaved) {
-        await Promise.all([
-          invalidateSpendingTotals(qc),
-          qc.invalidateQueries({ queryKey: ["net-worth"] }),
-        ]);
+        // Net worth and its history are among the spending totals.
+        await invalidateSpendingTotals(qc);
       }
       await qc.invalidateQueries({ queryKey: ["accounts"], exact: true });
       await qc.invalidateQueries({ queryKey: ["account", accountKey] });
