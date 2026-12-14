@@ -36,6 +36,7 @@ export interface PortfolioImportSessionCreateResponse {
   importType?: PortfolioImportType;
 }
 
+/** The currencies the exchange-rate feed (the ECB) converts, so an import in one of them counts in totals. */
 export const PORTFOLIO_IMPORT_SUPPORTED_CURRENCIES = [
   "EUR",
   "USD",
@@ -48,6 +49,25 @@ export const PORTFOLIO_IMPORT_SUPPORTED_CURRENCIES = [
   "NOK",
   "BRL",
   "DKK",
+  "CNY",
+  "CZK",
+  "HKD",
+  "HUF",
+  "IDR",
+  "ILS",
+  "INR",
+  "ISK",
+  "KRW",
+  "MXN",
+  "MYR",
+  "NZD",
+  "PHP",
+  "PLN",
+  "RON",
+  "SGD",
+  "THB",
+  "TRY",
+  "ZAR",
 ] as const;
 
 export type PortfolioImportSupportedCurrencyCode =

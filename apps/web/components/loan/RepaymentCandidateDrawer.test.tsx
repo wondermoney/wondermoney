@@ -55,18 +55,18 @@ const loan: LoanDetail = {
   status: "ACTIVE",
   type: "MORTGAGE",
 };
+const repayment: LoanRepayment = {
+  feeAmount: 0,
+  interestAmount: 5,
+  loanKey: 5,
+  loanRepaymentLinkKey: 12,
+  paymentDate: "2026-03-10",
+  principalAmount: 50,
+  totalPaymentAmount: 55,
+  transaction: { transactionKey: 82 },
+};
 
 it("edits a saved repayment without looking for its transaction among new candidates", async () => {
-  const repayment: LoanRepayment = {
-    feeAmount: 0,
-    interestAmount: 5,
-    loanKey: 5,
-    loanRepaymentLinkKey: 12,
-    paymentDate: "2026-03-10",
-    principalAmount: 50,
-    totalPaymentAmount: 55,
-    transaction: { transactionKey: 82 },
-  };
   const onOpenChange = vi.fn();
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
@@ -101,6 +101,30 @@ it("edits a saved repayment without looking for its transaction among new candid
   );
   expect(mocks.link).not.toHaveBeenCalled();
   expect(onOpenChange).toHaveBeenCalledWith(false);
+});
+
+it("flags a one-cent difference between the split and total before saving", async () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RepaymentCandidateDrawer
+        initialRepayment={repayment}
+        loan={loan}
+        onOpenChange={vi.fn()}
+        open
+      />
+    </NextIntlClientProvider>,
+  );
+  fireEvent.change(screen.getByLabelText("Total payment"), {
+    target: { value: "55.01" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save allocation" }));
+
+  expect(
+    await screen.findByText(
+      "Principal, interest and fees must add up to the total payment.",
+    ),
+  ).toBeTruthy();
+  expect(mocks.update).not.toHaveBeenCalled();
 });
 
 it("prefills the suggested allocation and shows its review status", () => {

@@ -186,6 +186,13 @@ describe('ConnectionsScreen after returning from the bank', () => {
     expect(view.queryByText(await waitingTitle())).not.toBeOnTheScreen()
   })
 
+  it('says no account was shared, as an alert, when the bank connected but shared none', async () => {
+    const view = await renderScreen({ state: loadedState([]), justStarted: true, connectionResult: 'no_accounts' })
+    expect(view.getByRole('alert')).toHaveTextContent('No accounts were shared')
+    expect(view.getByText(/select “Link accounts”, link this bank's accounts/)).toBeOnTheScreen()
+    expect(view.queryByText(await waitingTitle())).not.toBeOnTheScreen()
+  })
+
   it('confirms a successful connection without raising an alert', async () => {
     const view = await renderScreen({ state: loadedState([]), justStarted: true, connectionResult: 'success' })
     expect(view.queryByRole('alert')).not.toBeOnTheScreen()

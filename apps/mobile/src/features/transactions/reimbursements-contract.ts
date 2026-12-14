@@ -31,19 +31,22 @@ export const reimbursementLinkSchema = z.object({
   transactionReimbursementKey: positiveId,
   /** Positive, in `currencyCode`. */
   amount: money.positive(),
+  appliedAmount: money.nonnegative().optional(),
   currencyCode,
   createdAt: z.string(),
   expense: linkedTransactionSchema,
+  expired: z.boolean().optional(),
   reimbursement: linkedTransactionSchema,
 })
 export type ReimbursementLinkDto = z.infer<typeof reimbursementLinkSchema>
 
 /** `GET /v1/account/transaction/:id/reimbursements`: the transaction's links, in either role. */
 export const transactionReimbursementsSchema = z.object({
-  /** By the amount's sign: money out is an expense, money in a reimbursement. */
+  /** By the amount's sign. Transfers and zero amounts have no role. */
   role: tolerantEnum(['expense', 'reimbursement'], null).nullable(),
   currencyCode: currencyCode.nullable(),
   linkedAmount: money.nonnegative(),
+  netAmount: money.nonnegative().optional(),
   remainingAmount: money.nonnegative(),
   links: z.array(reimbursementLinkSchema),
 })

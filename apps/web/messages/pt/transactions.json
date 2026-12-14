@@ -115,6 +115,10 @@
     "fully-linked-expense": "Todo este montante foi reembolsado.",
     "reimburses": "Reembolsa",
     "reimbursed-by": "Reembolsada por",
+    "expired-link": "Associação expirada",
+    "expired-hint": "Os totais excluem as associações expiradas. Desassocia-as para libertar os montantes.",
+    "reduced-link": "Compensação reduzida",
+    "reduced-hint": "As associações com compensação reduzida continuam a reservar os montantes guardados. Desassocia-as para libertar os montantes.",
     "net-spend": "Gasto líquido",
     "still-income": "Ainda contado como receita",
     "unlink": "Desassociar",
@@ -142,6 +146,8 @@
     "badge": {
       "reimbursed": "Reembolsada",
       "partly-reimbursed": "Parcialmente reembolsada",
+      "expired": "Reembolso expirado",
+      "review": "Rever reembolso",
       "reimbursement": "Reembolso"
     },
     "badge-open-label": "{label}: abrir {name}",

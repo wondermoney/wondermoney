@@ -11,8 +11,9 @@ import { parseConnectBankEntry } from './connect-bank-entry'
 import type { ConnectBankScreenState } from './connect-bank-screen'
 import { ConnectBankScreen } from './connect-bank-screen'
 import { EnableBankingSetupRoute } from './enable-banking-setup-route'
-import { ENABLE_BANKING_SETUP_STEP } from './enable-banking-setup-view-model'
-import type { BankLinkCredentialState } from './bank-link-credential-policy'
+import { ENABLE_BANKING_APPLICATIONS_URL, ENABLE_BANKING_SETUP_STEP } from './enable-banking-setup-view-model'
+import { type BankLinkCredentialState, resolveBankLinkGuidance } from './bank-link-credential-policy'
+import { openControlPanel } from './enable-banking-setup-device'
 import { mapBankInstitutions } from './institutions-view-model'
 import { useBankInstitutions } from './use-bank-institutions'
 import { useBankKeySetupAnalytics } from './use-bank-key-setup-analytics'
@@ -62,6 +63,7 @@ export function ConnectBankRoute() {
   const start = useStartBankConnection()
   const [startFailure, setStartFailure] = useState<StartBankConnectionFailure | null>(null)
   const [activated, setActivated] = useState(false)
+  const [openFailed, setOpenFailed] = useState(false)
 
   // The setup's last step is the bank list itself, once the key it just activated is in place.
   const bankListShown = activated && credential.status === 'ready'
@@ -110,6 +112,12 @@ export function ConnectBankRoute() {
     <ConnectBankScreen
       state={resolveViewState(credential, institutions)}
       keyActivated={activated}
+      guidance={resolveBankLinkGuidance(credential, activated)}
+      openFailed={openFailed}
+      onOpenEnableBanking={() => {
+        setOpenFailed(false)
+        void openControlPanel(ENABLE_BANKING_APPLICATIONS_URL).then((opened) => setOpenFailed(!opened))
+      }}
       pendingBankId={start.isPending ? (start.variables ?? null) : null}
       startFailure={startFailure}
       onBack={leave}
@@ -127,7 +135,8 @@ export function ConnectBankRoute() {
                 if (isBankConsentAbandoned(result)) captureAnalyticsEvent('bank_connection_abandoned', { provider: 'enable_banking' })
                 const connection = readBankConnectionResult(result)
                 if (onboardingVersion !== null) {
-                  if (connection !== 'error' && await completeOnboarding(onboardingVersion)) {
+                  // No account arriving is no more a finished connection than a failed one.
+                  if (connection !== 'error' && connection !== 'no_accounts' && await completeOnboarding(onboardingVersion)) {
                     router.replace(bankConnectionsHref(connection) as Href)
                   } else {
                     backToOnboarding()

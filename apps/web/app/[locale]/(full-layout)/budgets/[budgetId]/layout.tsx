@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import BankAccountSyncStatusBanner from "@/components/account/BankAccountSyncStatusBanner";
+import BankConnectionResultNotice from "@/components/account/BankConnectionResultNotice";
 import BudgetAccountSelectModal from "@/components/budget/BudgetAccountSelectModal";
 import { PersonalBudgetLabel } from "@/components/budget/PersonalBudgetLabel";
 import { BudgetsMonthlyViewOnboarding } from "@/components/onboarding/BudgetsMonthlyViewOnboarding";
@@ -166,6 +167,10 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
             onRetryBankConnection={onAddSyncAccountClick}
             onAddAccountManually={onAddOfflineAccountClick}
           />
+        </div>
+      ) : bankConnection === "no_accounts" ? (
+        <div className="my-2">
+          <BankConnectionResultNotice result="no_accounts" />
         </div>
       ) : null}
       {!budgetData || isLoadingBudget ? (

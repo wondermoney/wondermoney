@@ -15,6 +15,7 @@ import { FxStatus } from '@entity/Transaction';
 import goalRoutes from '@route/goal';
 import netWorthRoutes from '@route/net-worth';
 import reportRoutes from '@route/reports';
+import exchangeRateRefreshService from '@service/market-data/exchange-rate-refresh.service';
 
 /*
  * A household whose members keep their books in different currencies: the owner in EUR, the
@@ -107,6 +108,25 @@ describe('a household with members in two currencies', () => {
       const response = await netWorth.as(household.appuser).get('/v1/net-worth');
 
       expect(response.body).toMatchObject({ assets: { accounts: 1000 }, totalNetWorth: 1000, unsupportedCurrencies: { accounts: 1 } });
+    });
+
+    it('counts a zloty account for the dollar partner once the ECB rates are refreshed', async () => {
+      const { household, partner } = await mixedHousehold('USD', false);
+      const em = db.em();
+      await addAccount(em, household, { appuserCurrencyBalance: 100, balance: 400, currency: await currencyFor(em, 'PLN'), name: 'Konto' });
+      const yesterday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1)).toISOString().slice(0, 10);
+      const ecbXml = `<Cube><Cube time='${yesterday}'><Cube currency='USD' rate='1.25'/><Cube currency='PLN' rate='4'/></Cube></Cube>`;
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, text: () => Promise.resolve(ecbXml) }));
+      try {
+        await exchangeRateRefreshService.refreshExchangeRates();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      const response = await netWorth.as(partner).get('/v1/net-worth');
+
+      // 1000 EUR at 1.25, 500 USD, and 400 PLN at the cross rate 1.25 / 4.
+      expect(response.body).toMatchObject({ assets: { accounts: 1875 }, currencyCode: 'USD', totalNetWorth: 1875, unsupportedCurrencies: { accounts: 0 } });
     });
   });
 

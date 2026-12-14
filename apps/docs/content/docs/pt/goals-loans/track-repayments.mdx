@@ -42,8 +42,7 @@ Só a parte de capital reduz o saldo do empréstimo. Na tabela **Pagamentos** po
 
 ## Erros comuns
 
-- Ligar a mesma transação a dois empréstimos. Uma transação só pode ser ligada uma vez ao mesmo empréstimo, mas nada te impede de a ligar também a um segundo.
-- Introduzir um reembolso no empréstimo errado.
+- Escolher o empréstimo errado. Cada transação só pode estar ligada a um empréstimo de cada vez. Para mover um reembolso, remove a ligação existente e liga a transação ao empréstimo certo.
 - Assumir que um reembolso altera o saldo de um objetivo. Empréstimos e objetivos são separados.
 
 Se um pagamento foi devolvido ou revertido, remove a sua ligação para que deixe de reduzir o saldo.

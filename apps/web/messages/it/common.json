@@ -431,7 +431,7 @@
   "activation-source-of-truth-title": "I tuoi conti sono la fonte di verità",
   "activation-source-of-truth-description": "Mantieni saldi e transazioni accurati, così budget e approfondimenti restano affidabili.",
   "activation-budget-envelope-title": "Gestisci il budget con il metodo delle buste",
-  "activation-budget-envelope-description": "Assegna il denaro alle categorie e dai un compito a ogni euro prima di spenderlo.",
+  "activation-budget-envelope-description": "Imposta un importo mensile per ogni categoria. Ciò che non spendi può essere riportato al mese successivo.",
   "activation-portfolio-title": "Comprendi il tuo portafoglio",
   "activation-portfolio-description": "Guarda come stanno andando i tuoi investimenti e cosa determina i risultati.",
   "activation-review-transactions-description": "Controlla le transazioni recenti per confermare le importazioni e individuare ciò che richiede attenzione.",
@@ -1101,6 +1101,19 @@
   "bank-connection-return-success-description": "Stiamo importando i tuoi conti e le transazioni recenti. Compariranno a breve in Conti.",
   "bank-connection-return-error-title": "Non è stato possibile completare la connessione bancaria",
   "bank-connection-return-error-description": "Non è stato aggiunto nessun dato bancario. Controlla la tua applicazione Enable Banking qui sotto, poi prova di nuovo a collegarti.",
+  "bank-connection-return-no-accounts-title": "Nessun conto è stato condiviso",
+  "bank-connection-return-no-accounts-description": "La tua banca si è collegata, ma nessun conto è arrivato a WonderMoney, quindi non è stato aggiunto nulla. Se usi la tua chiave Enable Banking, apri la tua applicazione su Enable Banking, scegli “Link accounts”, collega i conti di questa banca, poi collegala di nuovo. Se il tuo server condivide la sua chiave, chiedi a chi lo gestisce.",
+  "bank-link-guidance": {
+    "first": {
+      "title": "{bank} è la banca che hai collegato su Enable Banking?",
+      "body": "La tua applicazione Enable Banking condivide solo i conti collegati a essa, e attivandola hai collegato la tua prima banca. Se {bank} è un’altra banca, apri la tua applicazione su Enable Banking, scegli “Link accounts” e collegala prima."
+    },
+    "later": {
+      "title": "Prima collega la banca su Enable Banking",
+      "body": "La tua applicazione Enable Banking condivide solo i conti collegati a essa. Apri la tua applicazione su Enable Banking, scegli “Link accounts”, collega i tuoi conti di {bank}, poi continua. Già fatto? Continua."
+    },
+    "open": "Apri Enable Banking"
+  },
   "account-sync-bank-issue-title": "La tua banca ha problemi di connessione",
   "account-sync-bank-issue-description": "Ricollega il conto quando la banca sarà di nuovo disponibile.",
   "account-sync-bank-issue-action": "Collega di nuovo il conto",
@@ -2758,16 +2771,19 @@
       "download": "Scarica certificato",
       "downloadAgain": "Scarica di nuovo il certificato",
       "copyCertificate": "Copia certificato",
-      "fieldName": "Nome dell'applicazione",
-      "fieldDescription": "Descrizione",
-      "fieldRedirectUrl": "URL di reindirizzamento",
-      "fieldPrivacyUrl": "URL della privacy",
-      "fieldTermsUrl": "URL dei termini",
+      "fieldName": "Application name",
+      "fieldRedirectUrl": "Allowed redirect URLs",
+      "fieldDescription": "Application description",
+      "fieldDataProtectionEmail": "Email for data protection matters",
+      "fieldPrivacyUrl": "Privacy URL of the application",
+      "fieldTermsUrl": "Terms URL of the application",
+      "dataProtectionEmailHint": "La tua email: l'applicazione è tua.",
       "copyValue": "Copia {field}",
       "applicationIdPlaceholder": "es. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Attiva",
       "totp": "Codice dell'autenticatore",
       "copied": "Copiato.",
+      "copiedShort": "Copiato",
       "copyFailed": "Impossibile copiare. Seleziona il testo e copialo.",
       "errorApplicationNotFound": "Enable Banking non riconosce questo ID dell'applicazione con questa chiave. Controlla l'ID, che l'applicazione sia stata registrata con questo certificato e che l'orologio di questo server sia corretto.",
       "errorRefused": "Enable Banking ha rifiutato questa chiave. Controlla che l'applicazione sia attivata con \"Activate by linking accounts\", poi riprova.",
@@ -2793,12 +2809,12 @@
       },
       "create": {
         "title": "Crea l'applicazione",
-        "body": "Nel Control Panel, apri Applications e aggiungi una nuova applicazione con questi valori.",
+        "body": "Nel Control Panel, apri “API applications” e scorri fino a “Add a new application”. Compila il modulo dall'alto in basso: questi valori ne seguono l'ordine.",
         "environment": "Environment: Production",
         "environmentWhy": "Non Sandbox. Un'applicazione Sandbox non raggiunge mai una banca reale.",
-        "urlsRequired": "In Production servono entrambi gli URL, anche se il modulo non li segna come obbligatori.",
+        "allFieldsRequired": "Con Production selezionato, il modulo richiede tutti i campi.",
         "certificate": "Certificato pubblico",
-        "certificateHint": "Scegli \"Generate outside the browser and import public certificate\" e incolla questo certificato.",
+        "certificateHint": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”. Incolla questo certificato in “Public certificate in PEM format”, poi seleziona “Register”.",
         "waiting": "Un certificato è in attesa fino al {date}, ma questo server non può mostrarlo di nuovo. Se non l'hai registrato su Enable Banking, creane uno nuovo.",
         "waitingSame": "Questo certificato attende l'ID dell'applicazione fino al {date}. Se l'hai già registrato su Enable Banking, continua.",
         "haveKey": "Ho già una chiave",
@@ -2861,6 +2877,12 @@
       "manual": {
         "action": "Aggiungi un conto manualmente",
         "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
+      },
+      "floating": {
+        "open": "Tieni i passaggi in primo piano",
+        "openHint": "Mostra questi passaggi in una piccola finestra che resta sopra Enable Banking mentre compili il suo modulo.",
+        "active": "I passaggi sono in una piccola finestra sopra le altre. Chiudila, o riporta qui i passaggi, quando hai finito.",
+        "bringBack": "Riporta qui i passaggi"
       }
     }
   },
@@ -2958,6 +2980,7 @@
   "import-review-pdf-failed-unreadable": "Non è stato possibile aprire questo file come PDF. Non è stato importato nulla e il file è stato eliminato.",
   "import-review-expired": "Questa importazione è scaduta prima di essere completata. Ricomincia con il file.",
   "import-review-unnamed": "Importazione del {date}",
+  "import-review-duplicate-review-changed": "Un pagamento usato per segnalare un duplicato è scaduto. Controlla le righe aggiornate prima di confermare di nuovo l’importazione.",
   "import-review-summary": "Nulla viene importato finché non confermi. Le nuove transazioni sono incluse; quelle già presenti nel conto e i possibili duplicati vengono saltati.",
   "import-review-filter": "Mostra",
   "import-review-filter-all": "Tutte ({count})",

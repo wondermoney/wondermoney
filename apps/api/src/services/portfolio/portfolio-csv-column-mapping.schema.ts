@@ -6,7 +6,8 @@ export const portfolioColumnMappingFields = ['transactionDate', 'transactionType
 const optionalString = z.preprocess((value) => value === null ? undefined : value, z.string().min(1).optional());
 const optionalInt = z.preprocess((value) => value === null ? undefined : value, z.number().int().min(0).optional());
 const optionalBoolean = z.preprocess((value) => value === null ? undefined : value, z.boolean().optional());
-const portfolioImportCurrencyCodeSchema = z.enum(['EUR', 'USD', 'JPY', 'GBP', 'AUD', 'CAD', 'CHF', 'SEK', 'NOK', 'BRL', 'DKK']);
+/** A fixed currency for every row of an import: one the ECB publishes a rate for, so the rows convert. */
+const portfolioImportCurrencyCodeSchema = z.enum(['EUR', 'USD', 'JPY', 'GBP', 'AUD', 'CAD', 'CHF', 'SEK', 'NOK', 'BRL', 'DKK', 'CNY', 'CZK', 'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'KRW', 'MXN', 'MYR', 'NZD', 'PHP', 'PLN', 'RON', 'SGD', 'THB', 'TRY', 'ZAR']);
 export const portfolioImportFixedValuesSchema = z.object({
   currency: portfolioImportCurrencyCodeSchema.optional(),
   transactionType: z.enum(['BUY', 'SELL']).optional(),

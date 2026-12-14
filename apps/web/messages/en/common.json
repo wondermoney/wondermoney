@@ -431,7 +431,7 @@
   "activation-source-of-truth-title": "Your accounts are the source of truth",
   "activation-source-of-truth-description": "Keep balances and transactions accurate so your budgets and insights stay reliable.",
   "activation-budget-envelope-title": "Budget with the envelope method",
-  "activation-budget-envelope-description": "Assign money to categories and give every euro a job before you spend it.",
+  "activation-budget-envelope-description": "Set a monthly amount for each category. What you don't spend can roll over to next month.",
   "activation-portfolio-title": "Understand your portfolio",
   "activation-portfolio-description": "See how your investments are performing and what is driving the results.",
   "activation-review-transactions-description": "Check recent transactions to confirm imports and spot anything that needs attention.",
@@ -1101,6 +1101,19 @@
   "bank-connection-return-success-description": "We’re importing your accounts and recent transactions. They’ll appear in Accounts shortly.",
   "bank-connection-return-error-title": "Bank connection could not be completed",
   "bank-connection-return-error-description": "No bank data was added. Check your Enable Banking application below, then try connecting again.",
+  "bank-connection-return-no-accounts-title": "No accounts were shared",
+  "bank-connection-return-no-accounts-description": "Your bank connected, but no accounts reached WonderMoney, so nothing was added. If you use your own Enable Banking key, open your application in Enable Banking, select “Link accounts”, link this bank's accounts, then connect the bank again. If your server shares its key, ask whoever runs it.",
+  "bank-link-guidance": {
+    "first": {
+      "title": "Is {bank} the bank you linked in Enable Banking?",
+      "body": "Your Enable Banking application only shares accounts linked to it, and activating it linked your first bank. If {bank} is a different bank, open your application in Enable Banking, select “Link accounts” and link it first."
+    },
+    "later": {
+      "title": "First, link the bank in Enable Banking",
+      "body": "Your Enable Banking application only shares accounts linked to it. Open your application in Enable Banking, select “Link accounts” and link your {bank} accounts, then continue. Already linked them? Continue."
+    },
+    "open": "Open Enable Banking"
+  },
   "account-sync-bank-issue-title": "Your bank is having connection issues",
   "account-sync-bank-issue-description": "Reconnect the account when the bank is available again.",
   "account-sync-bank-issue-action": "Connect account again",
@@ -2759,15 +2772,18 @@
       "downloadAgain": "Download the certificate again",
       "copyCertificate": "Copy certificate",
       "fieldName": "Application name",
-      "fieldDescription": "Description",
-      "fieldRedirectUrl": "Redirect URL",
-      "fieldPrivacyUrl": "Privacy URL",
-      "fieldTermsUrl": "Terms URL",
+      "fieldRedirectUrl": "Allowed redirect URLs",
+      "fieldDescription": "Application description",
+      "fieldDataProtectionEmail": "Email for data protection matters",
+      "fieldPrivacyUrl": "Privacy URL of the application",
+      "fieldTermsUrl": "Terms URL of the application",
+      "dataProtectionEmailHint": "Your own email: the application is yours.",
       "copyValue": "Copy {field}",
       "applicationIdPlaceholder": "e.g. 6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab",
       "activate": "Activate",
       "totp": "Authenticator code",
       "copied": "Copied.",
+      "copiedShort": "Copied",
       "copyFailed": "Couldn't copy. Select the text and copy it instead.",
       "errorApplicationNotFound": "Enable Banking doesn't recognise this application ID with this key. Check the ID, that the application was registered with this certificate, and that this server's clock is right.",
       "errorRefused": "Enable Banking refused this key. Check that the application is activated with \"Activate by linking accounts\", then try again.",
@@ -2793,12 +2809,12 @@
       },
       "create": {
         "title": "Create the application",
-        "body": "In the Control Panel, open Applications and add a new application with these values.",
+        "body": "In the Control Panel, open “API applications” and scroll down to “Add a new application”. Fill in the form from top to bottom: these values follow its order.",
         "environment": "Environment: Production",
         "environmentWhy": "Not Sandbox. A Sandbox application never reaches a real bank.",
-        "urlsRequired": "Production needs both URLs, even though the form doesn't mark them as required.",
+        "allFieldsRequired": "With Production selected, the form needs every field.",
         "certificate": "Public certificate",
-        "certificateHint": "Choose \"Generate outside the browser and import public certificate\", then paste this certificate.",
+        "certificateHint": "In the form's step 2, choose “Generate outside the browser and import public certificate”. Paste this certificate into “Public certificate in PEM format”, then select “Register”.",
         "waiting": "A certificate is waiting until {date}, but this server can't show it again. If you didn't upload it to Enable Banking, create a new one.",
         "waitingSame": "This certificate waits for its application ID until {date}. If you already uploaded it to Enable Banking, go on.",
         "haveKey": "I already have a key",
@@ -2861,6 +2877,12 @@
       "manual": {
         "action": "Add an account manually instead",
         "hint": "Start with a balance you update yourself, then import a statement or add transactions. You can connect a bank later."
+      },
+      "floating": {
+        "open": "Keep the steps on top",
+        "openHint": "Shows these steps in a small window that stays above Enable Banking while you fill in its form.",
+        "active": "The steps are in a small window on top of your other windows. Close it, or bring them back here, when you're done.",
+        "bringBack": "Bring the steps back here"
       }
     }
   },
@@ -2958,6 +2980,7 @@
   "import-review-pdf-failed-unreadable": "This file couldn't be opened as a PDF. Nothing was imported, and the file was deleted.",
   "import-review-expired": "This import expired before it was finished. Start again with the file.",
   "import-review-unnamed": "Import of {date}",
+  "import-review-duplicate-review-changed": "A payment used to flag a duplicate expired. Check the updated rows before confirming the import again.",
   "import-review-summary": "Nothing is imported until you confirm. New transactions are included; ones already in the account, and possible duplicates, are skipped.",
   "import-review-filter": "Show",
   "import-review-filter-all": "All ({count})",

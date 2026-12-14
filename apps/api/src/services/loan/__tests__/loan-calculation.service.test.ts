@@ -270,6 +270,17 @@ describe('validateRepaymentAllocation', () => {
       }),
     ).toEqual({ reason: 'ALLOCATION_TOTAL_MISMATCH', valid: false });
   });
+
+  it('keeps the component sum exact when converting it to a number would lose a cent', () => {
+    const allocation = {
+      feeAmount: 0,
+      interestAmount: 0.01,
+      principalAmount: 80_000_000_000_000,
+      totalPaymentAmount: 80_000_000_000_000.02,
+    };
+    expect(validateRepaymentAllocation(allocation)).toEqual({ reason: 'ALLOCATION_TOTAL_MISMATCH', valid: false });
+    expect(validateRepaymentAllocation({ ...allocation, interestAmount: 0.02 })).toEqual({ valid: true });
+  });
 });
 
 describe('calculateRemainingTermMonths', () => {

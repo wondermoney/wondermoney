@@ -83,8 +83,11 @@ export default function FirstRunAccountStep() {
   const [country, setCountry] = useState<string>(
     () => getCountryCodeClient() || "PT",
   );
-  // Sent back here by the Settings landing when the bank connection failed.
-  const returnedError = useBankConnectionResult() === "error";
+  // Sent back here by the Settings landing when the bank connection failed, or connected with no
+  // account shared (a bank not linked to the person's Enable Banking application).
+  const returnedResult = useBankConnectionResult();
+  const returnedError =
+    returnedResult === "error" || returnedResult === "no_accounts";
 
   // The user's own Enable Banking key, or the server's shared one when it covers this household.
   const {
@@ -220,7 +223,11 @@ export default function FirstRunAccountStep() {
                 role="alert"
                 className="border-destructive-text/30 text-destructive-text rounded-lg border p-3 text-sm"
               >
-                {t("connect.connectErrorBanner")}
+                {t(
+                  returnedResult === "no_accounts"
+                    ? "connect.noAccountsBanner"
+                    : "connect.connectErrorBanner",
+                )}
               </div>
             ) : null}
 

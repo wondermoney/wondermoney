@@ -1,6 +1,7 @@
+import { repaymentComponentsMatchTotal } from '@wondermoney/shared';
 import Big from 'big.js';
 
-import { big, DISPLAY_SCALE, moneyEquals, roundDisplay, subtractMoney, sumMoney } from '@utils/money';
+import { big, roundDisplay, subtractMoney } from '@utils/money';
 
 import { addMonthsClamped, monthlyLoanInterest, powPrec } from './amortization-schedule';
 import { type LoanRatePeriodInput, resolveLoanRate } from './rate-resolver';
@@ -158,26 +159,23 @@ export function estimateRepaymentAllocation(input: {
   principalAmount: number;
   totalPaymentAmount: number;
 } {
-  // Interest is money charged to a user and principal is the residual, so it absorbs every
-  // upstream rounding error. Computed exactly and rounded once, at display scale (the loan
-  // columns are 2dp).
   const periodOpeningDate = input.periodOpeningDate ?? (input.paymentDate
     ? previousRepaymentDate(input.paymentDate, input.paymentDayOfMonth)
     : undefined);
   const rate = periodOpeningDate
     ? resolveLoanRate(input.ratePeriods ?? [], periodOpeningDate, input.annualInterestRateBps)
     : input.annualInterestRateBps;
-  const interestAmount = monthlyLoanInterest(big(input.outstandingPrincipal), rate);
-  const principalAmount = subtractMoney(input.totalPaymentAmount, interestAmount, DISPLAY_SCALE);
-  const negativeAmortization = principalAmount < 0;
-  const cappedInterestAmount = negativeAmortization ? input.totalPaymentAmount : interestAmount;
+  const estimatedInterest = monthlyLoanInterest(big(Math.max(0, input.outstandingPrincipal)), rate);
+  const interestAmount = Math.min(input.totalPaymentAmount, estimatedInterest);
+  // The monthly interest is rounded to cents. Principal keeps the payment's ledger precision.
+  const principalAmount = subtractMoney(input.totalPaymentAmount, interestAmount);
 
   return {
     feeAmount: 0,
-    interestAmount: cappedInterestAmount,
+    interestAmount,
     needsReview: principalAmount <= 0 || exceedsRepaymentLimit(principalAmount, input.outstandingPrincipal),
-    negativeAmortization,
-    principalAmount: negativeAmortization ? 0 : principalAmount,
+    negativeAmortization: input.totalPaymentAmount < estimatedInterest,
+    principalAmount,
     totalPaymentAmount: input.totalPaymentAmount,
   };
 }
@@ -190,7 +188,7 @@ function previousRepaymentDate(paymentDate: Date, dueDay?: number): Date {
 }
 
 /** Both the transaction amount and outstanding principal allow a one-cent difference. */
-export function exceedsRepaymentLimit(amount: number, limit: number): boolean {
+export function exceedsRepaymentLimit(amount: Big | number, limit: number): boolean {
   return big(amount).gt(big(limit).plus('0.01'));
 }
 
@@ -200,10 +198,7 @@ export function validateRepaymentAllocation(input: {
   principalAmount: number;
   totalPaymentAmount: number;
 }): { reason: 'ALLOCATION_TOTAL_MISMATCH'; valid: false; } | { valid: true } {
-  // With exact arithmetic in the allocation above the parts sum to the whole exactly, so this
-  // is a real equality check rather than a float-noise tolerance.
-  const total = sumMoney([input.principalAmount, input.interestAmount, input.feeAmount], DISPLAY_SCALE);
-  return moneyEquals(total, input.totalPaymentAmount, DISPLAY_SCALE)
+  return repaymentComponentsMatchTotal(input)
     ? { valid: true }
     : { reason: 'ALLOCATION_TOTAL_MISMATCH', valid: false };
 }

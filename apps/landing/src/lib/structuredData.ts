@@ -129,7 +129,6 @@ export const SOFTWARE_PAGE_NAMESPACES = {
 	pageEtfTracker: "etfTracker",
 	pagePortfolioTracker: "portfolioTracker",
 	pageNetWorthTracker: "netWorthTracker",
-	pageYnabAlternative: "ynabAlternative",
 	pageFireCalculator: "fireCalculator",
 	pagePersonalFinanceApp: "personalFinanceApp",
 	pageOpenBankingApp: "openBankingApp",

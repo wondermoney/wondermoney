@@ -2,8 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const changeToError = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const changeToLinked = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const changeToNoAccountsShared = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const findByState = vi.hoisted(() => vi.fn());
-const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ changeToError, changeToLinked, findByState })) }));
+const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ changeToError, changeToLinked, changeToNoAccountsShared, findByState })) }));
+const revokeDeletedEnableBankingSession = vi.hoisted(() => vi.fn().mockResolvedValue(true));
+const recordServiceEvent = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const decryptForConnection = vi.hoisted(() => vi.fn());
 const createEnableBankingClient = vi.hoisted(() => vi.fn());
 const exchangeSession = vi.hoisted(() => vi.fn());
@@ -28,6 +31,8 @@ vi.mock('@service/enable-banking/enable-banking-credential.service', () => ({
   enableBankingCredentialService: { decryptForConnection },
 }));
 vi.mock('@service/enable-banking/enable-banking-initial-accounts.service', () => ({ createInitialEnableBankingAccounts }));
+vi.mock('@service/enable-banking/enable-banking-revocation', () => ({ revokeDeletedEnableBankingSession }));
+vi.mock('@service/analytics/service-events.service', async (importOriginal) => ({ ...await importOriginal<typeof import('@service/analytics/service-events.service')>(), recordServiceEvent }));
 vi.mock('@service/account/account-initial-sync-enqueue.service', () => ({ AccountInitialSyncQueueError, default: { enqueue } }));
 vi.mock('@utils/logger', () => ({ default: logger }));
 const sentry = vi.hoisted(() => ({ captureException: vi.fn() }));
@@ -56,7 +61,10 @@ describe('enableBankingCallback', () => {
     changeToError.mockReset().mockResolvedValue(undefined);
     changeToLinked.mockReset().mockResolvedValue(undefined);
     findByState.mockReset();
-    em.getRepository.mockReset().mockReturnValue({ changeToError, changeToLinked, findByState });
+    changeToNoAccountsShared.mockReset().mockResolvedValue(undefined);
+    revokeDeletedEnableBankingSession.mockReset().mockResolvedValue(true);
+    recordServiceEvent.mockReset().mockResolvedValue(undefined);
+    em.getRepository.mockReset().mockReturnValue({ changeToError, changeToLinked, changeToNoAccountsShared, findByState });
     em.findOneOrFail.mockReset().mockResolvedValue({ bankConnectionKey: 42 });
     // The person who started the link is still a member who may change the household.
     em.findOne.mockReset().mockResolvedValue({ role: HouseholdRole.MEMBER });
@@ -180,17 +188,44 @@ describe('enableBankingCallback', () => {
       expect(redirect).toHaveBeenCalledWith(ENABLE_BANKING_CALLBACK_REDIRECT_URL({ status: 'success' }));
     });
 
-    it('skips enqueueing when zero accounts were created, but still redirects to success', async () => {
+    it('skips enqueueing when the bank shared accounts but none could be created, and still redirects to success', async () => {
       findByState.mockResolvedValue(connection);
-      exchangeSession.mockResolvedValueOnce({ access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: [], sessionId: 'session-abc' });
-      createInitialEnableBankingAccounts.mockResolvedValueOnce({ accounts: [], accountsCreated: 0, accountsSkipped: 0, skippedReasons: [] });
+      exchangeSession.mockResolvedValueOnce({ access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: [{ uid: 'acc-1' }], sessionId: 'session-abc' });
+      createInitialEnableBankingAccounts.mockResolvedValueOnce({ accounts: [], accountsCreated: 0, accountsSkipped: 1, skippedReasons: ['unsupported currency'] });
       const { redirect, res } = createRes();
 
       await enableBankingCallback(createReq({ code: 'code-123', state: 'state-1' }), res);
 
       expect(enqueue).not.toHaveBeenCalled();
-      expect(logger.warn).toHaveBeenCalledWith(expect.objectContaining({ bankConnectionKey: 42 }), expect.stringMatching(/zero accounts/));
       expect(redirect).toHaveBeenCalledWith(ENABLE_BANKING_CALLBACK_REDIRECT_URL({ status: 'success' }));
+    });
+
+    // A restricted Enable Banking application strips every account not linked to it in the
+    // Control Panel, so a second bank that was never linked there comes back with none.
+    it('removes the connection, ends the session and redirects to no_accounts when the bank shared no accounts', async () => {
+      findByState.mockResolvedValue({ ...connection, appuserKey: { appuserKey: 5 }, returnTo: null });
+      exchangeSession.mockResolvedValueOnce({ access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: [], sessionId: 'session-abc' });
+      const { redirect, res } = createRes();
+
+      await enableBankingCallback(createReq({ code: 'code-123', state: 'state-1' }), res);
+
+      expect(changeToLinked).not.toHaveBeenCalled();
+      expect(changeToNoAccountsShared).toHaveBeenCalledWith(expect.objectContaining({ enableBankingConnectionKey: 42 }), 'session-abc');
+      expect(revokeDeletedEnableBankingSession).toHaveBeenCalled();
+      expect(createInitialEnableBankingAccounts).not.toHaveBeenCalled();
+      expect(enqueue).not.toHaveBeenCalled();
+      expect(recordServiceEvent).toHaveBeenCalledWith(em, { appuserKey: 5 }, 'bank_connection_failed', expect.objectContaining({ reason: 'no_accounts_shared' }), expect.anything());
+      expect(redirect).toHaveBeenCalledWith(ENABLE_BANKING_CALLBACK_REDIRECT_URL({ status: 'no_accounts' }));
+    });
+
+    it('sends a mobile-started link with no shared accounts back to the app with no_accounts', async () => {
+      findByState.mockResolvedValue({ ...connection, returnTo: 'mobile' });
+      exchangeSession.mockResolvedValueOnce({ access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: [], sessionId: 'session-abc' });
+      const { redirect, res } = createRes();
+
+      await enableBankingCallback(createReq({ code: 'code-123', state: 'state-1' }), res);
+
+      expect(redirect).toHaveBeenCalledWith(expect.stringMatching(/^wondermoney:\/\/more\/banking\?enableBankingConnection=no_accounts$/));
     });
 
     it('still redirects to success and logs a warning when account creation throws — the bank link itself already succeeded', async () => {
@@ -271,7 +306,7 @@ describe('enableBankingCallback', () => {
     });
 
     it('reports a database error by its name, SQLSTATE and constraint, never the row it quoted', async () => {
-      exchangeSession.mockResolvedValueOnce({ access: { validUntil: '2027-03-01T00:00:00Z' }, accounts: [], sessionId: 'session-1' });
+      exchangeSession.mockResolvedValueOnce({ access: { validUntil: '2027-03-01T00:00:00Z' }, accounts: [{ uid: 'acc-1' }], sessionId: 'session-1' });
       changeToLinked.mockRejectedValueOnce(new UniqueConstraintViolationException(Object.assign(
         new Error('update "enable_banking_connection" set "session_id" = \'session-1\', "aspsp_name" = \'Holiday Bank\' - duplicate key value violates unique constraint "ebc_session_unique"'),
         { code: '23505', constraint: 'ebc_session_unique', detail: 'Key (session_id)=(session-1) already exists.', severity: 'ERROR' },
@@ -336,7 +371,7 @@ describe('enableBankingCallback', () => {
       findByState.mockResolvedValue(connection);
       exchangeSession.mockResolvedValueOnce({
         access: { validUntil: '2027-06-01T00:00:00.000Z' },
-        accounts: [],
+        accounts: [{ uid: 'acc-1' }],
         sessionId: 'session-abc',
       });
       const { redirect, res } = createRes();

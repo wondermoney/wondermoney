@@ -6,9 +6,11 @@ import { useTranslations } from "next-intl";
 import { Amount } from "@/components/ui/Amount";
 import { badgeVariants } from "@/components/ui/badge";
 import {
+  isReducedReimbursementLink,
   linkedTransactionTitle,
   otherSideOf,
   reimbursementBadgeKind,
+  reimbursementLinkAmount,
 } from "@/lib/account/transaction-reimbursement";
 import type { LinkedTransaction } from "@/lib/api/account/useTransactionReimbursements";
 import type { Transaction } from "@/lib/api/account/useTransactions";
@@ -68,9 +70,8 @@ interface BadgeProps {
 }
 
 /**
- * The row's "Reimbursed" / "Partly reimbursed" / "Reimbursement" badge. It is a button: with one
- * link it opens the other transaction, with several it shows the list. Clicking it does not
- * also open the row.
+ * The row's reimbursement badge. One active link opens the other transaction.
+ * An expired link or several links open the list on the current transaction.
  */
 export function TransactionReimbursementBadge({
   transaction,
@@ -84,9 +85,10 @@ export function TransactionReimbursementBadge({
   if (!kind) return null;
 
   const label = t(`badge.${kind}`);
+  const onlyLink = links.length === 1 ? links[0] : undefined;
   const single =
-    links.length === 1
-      ? otherSideOf(links[0]!, transaction.transactionKey)
+    onlyLink && !onlyLink.expired && !isReducedReimbursementLink(onlyLink)
+      ? otherSideOf(onlyLink, transaction.transactionKey)
       : null;
   return (
     <button
@@ -97,7 +99,9 @@ export function TransactionReimbursementBadge({
               label,
               name: linkedTransactionTitle(single) ?? "—",
             })
-          : t("badge-list-label", { label, count: links.length })
+          : onlyLink
+            ? label
+            : t("badge-list-label", { label, count: links.length })
       }
       className={cn(
         badgeVariants({ variant: "secondary" }),
@@ -141,9 +145,18 @@ export function TransactionReimbursementLinksList({
           const other = otherSideOf(link, transaction.transactionKey);
           const content = (
             <>
-              <LinkedTransactionSummary transaction={other} />
+              <LinkedTransactionSummary
+                transaction={other}
+                extra={
+                  link.expired
+                    ? t("expired-link")
+                    : isReducedReimbursementLink(link)
+                      ? t("reduced-link")
+                      : null
+                }
+              />
               <Amount
-                value={link.amount}
+                value={reimbursementLinkAmount(link)}
                 currency={link.currencyCode}
                 className="shrink-0 font-mono text-sm"
               />
@@ -151,7 +164,7 @@ export function TransactionReimbursementLinksList({
           );
           return (
             <li key={link.transactionReimbursementKey}>
-              {canOpen(other.transactionKey) ? (
+              {!link.expired && canOpen(other.transactionKey) ? (
                 <button
                   type="button"
                   aria-label={t("open-label", {

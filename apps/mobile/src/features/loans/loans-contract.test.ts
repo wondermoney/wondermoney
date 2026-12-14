@@ -74,6 +74,14 @@ describe('loan contracts', () => {
     expect(candidate!.transaction).not.toHaveProperty('amount')
   })
 
+  it('keeps the settlement currency supplied with a repayment candidate', () => {
+    const [candidate] = loanRepaymentCandidatesResponseSchema.parse({ candidates: [{
+      ...repaymentCandidateFixture,
+      transaction: { ...repaymentCandidateFixture.transaction, currencyCode: 'USD' },
+    }] }).candidates
+    expect(candidate?.transaction).toHaveProperty('currencyCode', 'USD')
+  })
+
   it('accepts only explicit boolean inclusion or sparse descriptive fields', () => {
     expect(loanWriteSchema.parse({ includeInNetWorth: false })).toEqual({ includeInNetWorth: false })
     expect(loanWriteSchema.parse({ includeInNetWorth: true })).toEqual({ includeInNetWorth: true })

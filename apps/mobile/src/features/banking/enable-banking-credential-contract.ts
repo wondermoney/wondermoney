@@ -19,10 +19,12 @@ export const certificatePemSchema = z.string().refine(
  * generated, waiting for its application ID: when it lapses, and its certificate (public), to copy
  * or share again. Absent on an API older than generated keys; the certificate is absent on an API
  * older than keeping it, and null for a key made before that. One that is not a certificate block
- * reads as none.
+ * reads as none. `banksLinked` counts the banks already linked with the active key (the connect
+ * screen's first-or-later guidance); absent from an older API, and a malformed one reads as absent.
  */
 const credentialObjectSchema = z.object({
   applicationId: z.string().nullable().optional(),
+  banksLinked: z.number().int().nonnegative().optional().catch(undefined),
   pending: z.object({
     certificatePem: certificatePemSchema.nullable().optional().catch(null),
     expiresAt: z.string(),

@@ -19,6 +19,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
+import { getCashflowReport } from '@service/reports/cashflow.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
 import { reportFiltersSchema } from '@validators/reports';
@@ -130,6 +131,39 @@ describe('marking a transaction as a transfer', () => {
     expect((await patch(owner.appuser, deposit.transactionKey, { transactionType: 'PAYMENT' })).status).toBe(400);
     expect((await patch(owner.appuser, deposit.transactionKey, { transactionType: 'TRANSFER_IN' })).status).toBe(200);
     expect((await stored(deposit.transactionKey)).transactionTypeKey?.name).toBe('TRANSFER_IN');
+  });
+
+  it.each([
+    { expenses: 50, income: 0, retyped: 'refund' },
+    { expenses: 0, income: 20, retyped: 'expense' },
+  ] as const)('suspends both offsets when the $retyped is marked as a transfer', async ({ expenses, income, retyped }) => {
+    const { owner, types } = await households();
+    const expense = await synced(owner, { amount: -50 }, types);
+    const refund = await synced(owner, { amount: 20 }, types);
+    const as = http.as(owner.appuser);
+    const expenseLinks = `/v1/account/transaction/${expense.transactionKey}/reimbursements`;
+    await as.post(`/v1/account/transaction/${refund.transactionKey}/reimbursements`)
+      .send({ amount: 20, expenseTransactionId: expense.transactionKey }).expect(201);
+
+    const report = async () => (await getCashflowReport({
+      filters: reportFiltersSchema.parse({ fromDate: '2026-07-01T00:00:00Z', toDate: '2026-07-31T23:59:59Z' }),
+      tenant: owner.tenant,
+      user: owner.appuser,
+    })).data[0];
+    expect(await report()).toMatchObject({ expenses: 30, income: 0 });
+
+    const changed = retyped === 'expense' ? expense : refund;
+    const result = await patch(owner.appuser, changed.transactionKey, { transactionType: retyped === 'expense' ? 'TRANSFER_OUT' : 'TRANSFER_IN' });
+    expect(result.status).toBe(200);
+    expect(await report()).toMatchObject({ expenses, income });
+    const links = await as.get(expenseLinks).expect(200);
+    expect(links.body.links).toEqual([expect.objectContaining({ amount: 20, appliedAmount: 0 })]);
+    const changedLinks = await as.get(`/v1/account/transaction/${changed.transactionKey}/reimbursements`).expect(200);
+    expect(changedLinks.body).toMatchObject({ remainingAmount: 0, role: null });
+
+    const restored = await patch(owner.appuser, changed.transactionKey, { transactionType: retyped === 'expense' ? 'PAYMENT' : 'DEPOSIT' });
+    expect(restored.status).toBe(200);
+    expect(await report()).toMatchObject({ expenses: 30, income: 0 });
   });
 
   it('records a destination only on an outgoing transfer, and clears it when the row is no longer one', async () => {

@@ -6,6 +6,7 @@ import { Transaction } from '@entity/Transaction';
 
 import { mockEm } from '../../../__tests__/__helpers__/mock-em';
 import { findExistingTransaction, findExistingTransactionWithProvenance, findManualDuplicate, isPossibleManualDuplicate } from '../transaction-dedup.service';
+import { NOT_EXPIRED_TRANSACTION } from '../transaction-status';
 
 describe('findExistingTransaction', () => {
   it('returns null without querying when no identity criteria are supplied', async () => {
@@ -205,6 +206,7 @@ describe('isPossibleManualDuplicate', () => {
     const result = await isPossibleManualDuplicate(em, { accountKey: 5, amount: 10, transactionDate: date });
     expect(result).toBe(true);
     expect(em.findOne).toHaveBeenCalledWith(Transaction, {
+      $and: [NOT_EXPIRED_TRANSACTION],
       $or: [{ internalTransactionId: generateInternalTransactionId(date, 10) }],
       accountKey: 5,
       deletedAt: undefined,

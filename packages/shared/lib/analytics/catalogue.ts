@@ -495,6 +495,7 @@ export const ANALYTICS_EVENTS = {
           'authorization_denied',
           'invalid_callback',
           'account_setup_failed',
+          'no_accounts_shared',
           'rate_limited',
           'consent_expired',
           'authentication',
@@ -796,6 +797,20 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: ANALYTICS_BANK_KEY_SETUP_STEPS,
         description: "The step's stable id.",
+      },
+    },
+  },
+  bank_key_setup_floating_guide_opened: {
+    description:
+      'The Enable Banking key setup was moved into a small window that stays on top of other windows (Document Picture-in-Picture, desktop Chrome and Edge), so its steps stay visible over Enable Banking. Once per move.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'bank_connections',
+    properties: {
+      step: {
+        type: 'enum',
+        values: ANALYTICS_BANK_KEY_SETUP_STEPS,
+        description: 'The step shown when it moved.',
       },
     },
   },

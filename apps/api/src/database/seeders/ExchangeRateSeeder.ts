@@ -1,27 +1,25 @@
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-nocheck
 import type { Dictionary, EntityManager } from '@mikro-orm/core';
-
-import { ExchangeRate } from '@entity/ExchangeRate';
 import { Seeder } from '@mikro-orm/seeder';
 
-import exchangeRateList from './exchange_rate_eur_ecb_20200101_20221215.json' with { type: 'json' };
+import type { Currency } from '@entity/Currency';
+import { ExchangeRate } from '@entity/ExchangeRate';
+import { buildRows, type EcbSeries } from '@service/market-data/ecb-reference-rates';
 
+import ecbReferenceRates from './ecb_reference_rates_20191231_20221215.json' with { type: 'json' };
+
+/**
+ * The ECB's reference rates from 2019-12-31 to 2022-12-15 for the euro and 11 currencies, as the
+ * ECB published them, with every inverse and cross rate built as the refresh builds them: a
+ * refresh finds them equal and leaves them alone. The refresh stores the rest of the history,
+ * before and after, on its first run.
+ */
 export class ExchangeRateSeeder extends Seeder {
-  async run(em: EntityManager, ctx: Dictionary): Promise<void> {
-    const exchangeRateListParsed = exchangeRateList as {
-      d: string;
-      f: string;
-      r: number;
-      t: string;
-    }[];
-    exchangeRateListParsed.forEach((exchangeRate) => {
-      em.create(ExchangeRate, {
-        date: exchangeRate.d,
-        fromCurrency: ctx.currencies.find((c) => c.code === exchangeRate.f)!.currencyKey,
-        rate: exchangeRate.r,
-        toCurrency: ctx.currencies.find((c) => c.code === exchangeRate.t)!.currencyKey,
-      });
-    });
+  run(em: EntityManager, ctx: Dictionary): Promise<void> {
+    const currencies = new Map((ctx['currencies'] as Currency[]).map((currency) => [currency.currencyKey, currency] as const));
+    const currencyKeyMap = new Map([...currencies.values()].map((currency) => [currency.code, currency.currencyKey] as const));
+    for (const row of buildRows(ecbReferenceRates as EcbSeries[], currencyKeyMap)) {
+      em.create(ExchangeRate, { date: row.date, fromCurrency: currencies.get(row.from_currency_key)!, rate: row.rate, toCurrency: currencies.get(row.to_currency_key)! }, { partial: true });
+    }
+    return Promise.resolve();
   }
 }

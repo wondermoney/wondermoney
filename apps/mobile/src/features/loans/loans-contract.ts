@@ -1,3 +1,4 @@
+import { repaymentComponentsMatchTotal } from '@wondermoney/shared/loan-repayment'
 import { z } from 'zod'
 
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
@@ -163,8 +164,7 @@ export const loanRepaymentAllocationSchema = z.object({
   principalAmount: z.number().finite().positive(),
   totalPaymentAmount: z.number().finite().positive(),
 }).strict().superRefine((value, context) => {
-  const componentTotal = +(value.principalAmount + value.interestAmount + value.feeAmount).toFixed(2)
-  if (Math.abs(componentTotal - value.totalPaymentAmount) > 0.01) {
+  if (!repaymentComponentsMatchTotal(value)) {
     context.addIssue({ code: 'custom', message: 'Allocation components must reconcile to the total.', path: ['totalPaymentAmount'] })
   }
 })
@@ -188,7 +188,10 @@ export const loanRepaymentCandidateSchema = z.object({
   outstandingPrincipal: z.number().finite(),
   reasons: z.array(z.string()),
   suggestedAllocation: suggestedAllocationSchema,
-  transaction: loanRepaymentTransactionSchema.extend({ accountName: optionalNullableString }),
+  transaction: loanRepaymentTransactionSchema.extend({
+    accountName: optionalNullableString,
+    currencyCode: z.string().regex(/^[A-Z]{3}$/).nullable().optional().catch(null),
+  }),
 })
 
 export const loanRepaymentCandidatesResponseSchema = z.object({

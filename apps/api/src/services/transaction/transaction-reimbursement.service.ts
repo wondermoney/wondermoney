@@ -1,4 +1,5 @@
 import { type EntityManager, LockMode, raw } from '@mikro-orm/core';
+import type { EntityManager as PostgreSqlEntityManager } from '@mikro-orm/postgresql';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
@@ -8,15 +9,16 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadAccountAudiences, loadSharedAccountKeys, visibleAccountWhere } from '@service/account/account-access';
-import { transactionsInExpenseGroups } from '@service/expense-group/expense-group-roles';
+import { hasExpenseGroupRoleSql, transactionsInExpenseGroups } from '@service/expense-group/expense-group-roles';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { big, toNumber } from '@utils/money';
+import { big, sumMoney, toNumber } from '@utils/money';
 
+import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { TransactionAuditService } from './transaction-audit.service';
-import { notTransferSql, TRANSFER_TYPE_NAMES } from './transaction-scope';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
+import { notTransferSql, TRANSFER_TYPE_NAMES } from './transaction-type-sql';
 
 /**
  * Linking a refund (money in) to the expense it offsets (money out), so net spending is right.
@@ -33,8 +35,8 @@ import { excludeExpired, isExpiredStatusName } from './transaction-status';
  *   settlement currency, so the model is ready for links across currencies later.
  * - **Amounts.** `amount` is positive with at most 4 decimals, and the live links on either side
  *   never add up to more than that side's amount. Both transactions are locked while linking, so
- *   two concurrent links cannot together exceed one side. A later amount edit is not refused:
- *   totals then take off at most the whole amount (`netOfReimbursements`).
+ *   two concurrent links cannot together exceed one side. If the settlement changes later, the
+ *   saved amount still reserves capacity, and both totals reflect the same applied amount.
  * - **Tenancy and privacy.** Both sides are in the member's household and visible to them, and
  *   visible to the same members: both on shared accounts, or both on private accounts of the same
  *   owner. So a link never shows, or changes a total, for someone who cannot see both sides.
@@ -63,9 +65,13 @@ export interface LinkedTransactionDto {
 export interface ReimbursementLinkDto {
   /** Positive, in `currencyCode` (the expense's settlement currency). */
   amount: number;
+  /** What counts on both sides at the current settlement amounts, in the same currency. */
+  appliedAmount: number;
   createdAt: Date;
   currencyCode: null | string;
   expense: LinkedTransactionDto;
+  /** Either transaction expired. The saved link is available to unlink but stops offsetting totals. */
+  expired: boolean;
   reimbursement: LinkedTransactionDto;
   transactionReimbursementKey: number;
 }
@@ -81,6 +87,7 @@ export interface TransactionReimbursementsDto {
   currencyCode: null | string;
   linkedAmount: number;
   links: ReimbursementLinkDto[];
+  netAmount: number;
   remainingAmount: number;
   role: null | ReimbursementRole;
 }
@@ -97,9 +104,11 @@ const LINK_POPULATE = [
   'expenseTransactionKey.accountKey',
   'expenseTransactionKey.settlementCurrencyKey',
   'expenseTransactionKey.transactionMerchantKey',
+  'expenseTransactionKey.transactionStatusKey',
   'reimbursementTransactionKey.accountKey',
   'reimbursementTransactionKey.settlementCurrencyKey',
   'reimbursementTransactionKey.transactionMerchantKey',
+  'reimbursementTransactionKey.transactionStatusKey',
 ] as const;
 
 /** The effective settlement amount: the user's edit when there is one. */
@@ -113,6 +122,10 @@ export function reimbursementRoleOf(transaction: Pick<Transaction, 'editedSettle
   const amount = settlementOf(transaction);
   if (amount === null || amount === 0) return null;
   return amount < 0 ? 'expense' : 'reimbursement';
+}
+
+async function isLinkedLoanRepayment(em: EntityManager, transaction: Transaction): Promise<boolean> {
+  return (await em.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction })) > 0;
 }
 
 function isTransfer(transaction: Transaction): boolean {
@@ -133,26 +146,15 @@ function isVisibleTo(transaction: Transaction, actor: Actor, sharedAccountKeys: 
 }
 
 /** Whether the same members see both: both shared, or both private to the same owner. */
-async function findVisible(em: EntityManager, actor: Actor, transactionKey: number, lock = false): Promise<Transaction> {
-  const transaction = await em.findOne(
-    Transaction,
-    { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
-    { filters: { [HIDDEN_FILTER]: false }, populate: LINKED_TRANSACTION_POPULATE, ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {}) },
+async function appliedAmounts(em: PostgreSqlEntityManager, tenantKey: number, links: TransactionReimbursement[]): Promise<Map<number, number>> {
+  if (links.length === 0) return new Map();
+  const rows = await em.execute<{ applied_amount: number | string; transaction_reimbursement_key: number }[]>(
+    appliedReimbursementLinksForSql('link.tenant_key = ? and link.transaction_reimbursement_key in (?)'),
+    [tenantKey, links.map((link) => link.transactionReimbursementKey)],
   );
-  if (!transaction || !isVisibleTo(transaction, actor, await loadSharedAccountKeys(em, actor)) || isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new NotFoundError('Transaction not found');
-  return transaction;
+  return new Map(rows.map((row) => [row.transaction_reimbursement_key, toNumber(big(row.applied_amount), AMOUNT_SCALE)]));
 }
 
-async function sameVisibility(em: EntityManager, a: Transaction, b: Transaction): Promise<boolean> {
-  const first = a.accountKey;
-  const second = b.accountKey;
-  if (!first || !second) return false;
-  const audiences = await loadAccountAudiences(em, [first.accountKey, second.accountKey]);
-  const audience = audiences.get(first.accountKey);
-  return audience !== undefined && audience === audiences.get(second.accountKey);
-}
-
-/** The live links on `transactions` in `role`, summed per transaction. */
 async function audit(em: EntityManager, actor: Actor, transaction: Transaction, source: string, change: { from: unknown; to: unknown }): Promise<void> {
   await TransactionAuditService.log(em, {
     accountKey: transaction.accountKey?.accountKey ?? null,
@@ -176,6 +178,26 @@ function auditValue(link: TransactionReimbursement) {
   };
 }
 
+async function findVisible(em: EntityManager, actor: Actor, transactionKey: number, lock = false): Promise<Transaction> {
+  const transaction = await em.findOne(
+    Transaction,
+    { deletedAt: null, tenantKey: getRef(em, Tenant, actor.tenantKey), transactionKey },
+    { filters: { [HIDDEN_FILTER]: false }, populate: LINKED_TRANSACTION_POPULATE, ...(lock ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {}) },
+  );
+  if (!transaction || !isVisibleTo(transaction, actor, await loadSharedAccountKeys(em, actor)) || isExpiredStatusName(transaction.transactionStatusKey?.name)) throw new NotFoundError('Transaction not found');
+  return transaction;
+}
+
+async function sameVisibility(em: EntityManager, a: Transaction, b: Transaction): Promise<boolean> {
+  const first = a.accountKey;
+  const second = b.accountKey;
+  if (!first || !second) return false;
+  const audiences = await loadAccountAudiences(em, [first.accountKey, second.accountKey]);
+  const audience = audiences.get(first.accountKey);
+  return audience !== undefined && audience === audiences.get(second.accountKey);
+}
+
+/** The live links on `transactions` in `role`, summed per transaction. */
 async function linkedTotals(em: EntityManager, transactions: Transaction[], role: ReimbursementRole): Promise<Map<number, number>> {
   const totals = new Map<number, number>();
   if (transactions.length === 0) return totals;
@@ -195,12 +217,15 @@ function remainingOf(transaction: Transaction, linked: number): number {
   return remaining.lt(0) ? 0 : toNumber(remaining, AMOUNT_SCALE);
 }
 
-function toLinkDto(link: TransactionReimbursement): ReimbursementLinkDto {
+function toLinkDto(link: TransactionReimbursement, appliedAmount: number): ReimbursementLinkDto {
   return {
     amount: toNumber(big(link.amount), AMOUNT_SCALE),
+    appliedAmount,
     createdAt: link.createdAt,
     currencyCode: link.expenseTransactionKey.settlementCurrencyKey?.code ?? null,
     expense: toLinkedTransactionDto(link.expenseTransactionKey),
+    expired: isExpiredStatusName(link.expenseTransactionKey.transactionStatusKey?.name)
+      || isExpiredStatusName(link.reimbursementTransactionKey.transactionStatusKey?.name),
     reimbursement: toLinkedTransactionDto(link.reimbursementTransactionKey),
     transactionReimbursementKey: link.transactionReimbursementKey,
   };
@@ -223,7 +248,7 @@ function toLinkedTransactionDto(transaction: Transaction): LinkedTransactionDto 
  * Link `reimbursementTransactionKey` (money in) to `input.expenseTransactionKey` (money out) for
  * `input.amount`. See the module comment for every rule; 404 for anything the member cannot see.
  */
-export async function linkReimbursement(em: EntityManager, actor: Actor, reimbursementTransactionKey: number, input: { amount: number; expenseTransactionKey: number }): Promise<ReimbursementLinkDto> {
+export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Actor, reimbursementTransactionKey: number, input: { amount: number; expenseTransactionKey: number }): Promise<ReimbursementLinkDto> {
   const invalid = (message: string) => new BadRequestError(message, ERROR_CODE.REIMBURSEMENT_INVALID);
   const amount = big(input.amount);
   if (amount.lte(0) || !amount.round(AMOUNT_SCALE).eq(amount)) throw invalid(`The amount must be positive, with at most ${AMOUNT_SCALE} decimals`);
@@ -240,7 +265,7 @@ export async function linkReimbursement(em: EntityManager, actor: Actor, reimbur
     if (reimbursementRoleOf(reimbursement) !== 'reimbursement') throw invalid('Only money coming in can be a reimbursement');
     if (reimbursementRoleOf(expense) !== 'expense') throw invalid('Only money going out can be reimbursed');
     if (isTransfer(reimbursement) || isTransfer(expense)) throw invalid('A transfer between your own accounts cannot be a reimbursement');
-    if (await tx.count(LoanRepaymentLink, { deletedAt: null, transactionKey: expense }) > 0) throw invalid('A loan repayment cannot be reimbursed');
+    if (await isLinkedLoanRepayment(tx, expense)) throw invalid('A loan repayment cannot be reimbursed');
     // A shared expense's other people are paid back through settlements, never a reimbursement too.
     if ((await transactionsInExpenseGroups(tx, [expense.transactionKey, reimbursement.transactionKey])).size > 0) {
       throw new ConflictError('A transaction shared in an expense group or settling one cannot be a reimbursement', ERROR_CODE.TRANSACTION_IN_EXPENSE_GROUP);
@@ -277,7 +302,8 @@ export async function linkReimbursement(em: EntityManager, actor: Actor, reimbur
   });
 
   const link = await em.findOneOrFail(TransactionReimbursement, { transactionReimbursementKey: linkKey }, { filters: { [HIDDEN_FILTER]: false }, populate: LINK_POPULATE, refresh: true });
-  return toLinkDto(link);
+  const amounts = await appliedAmounts(em, actor.tenantKey, [link]);
+  return toLinkDto(link, amounts.get(linkKey) ?? 0);
 }
 
 /**
@@ -305,15 +331,16 @@ export async function unlinkReimbursement(em: EntityManager, actor: Actor, trans
 }
 
 /** The links of one transaction, either role, and how much is left to link on it. */
-export async function getTransactionReimbursements(em: EntityManager, actor: Actor, transactionKey: number): Promise<TransactionReimbursementsDto> {
+export async function getTransactionReimbursements(em: PostgreSqlEntityManager, actor: Actor, transactionKey: number): Promise<TransactionReimbursementsDto> {
   const transaction = await findVisible(em, actor, transactionKey);
-  const role = reimbursementRoleOf(transaction);
+  const role = isTransfer(transaction) ? null : reimbursementRoleOf(transaction);
   const links = (await loadReimbursementLinks(em, actor, [transaction])).get(transaction.transactionKey) ?? [];
   const linked = role === null ? 0 : ((await linkedTotals(em, [transaction], role)).get(transaction.transactionKey) ?? 0);
   return {
     currencyCode: transaction.settlementCurrencyKey?.code ?? null,
     linkedAmount: linked,
     links,
+    netAmount: remainingOf(transaction, sumMoney(links.map((link) => link.appliedAmount), AMOUNT_SCALE)),
     remainingAmount: role === null ? 0 : remainingOf(transaction, linked),
     role,
   };
@@ -323,7 +350,7 @@ export async function getTransactionReimbursements(em: EntityManager, actor: Act
  * The live links on `transactions` (either side) whose other side the member can also see, keyed by
  * transaction. One query for a page of rows.
  */
-export async function loadReimbursementLinks(em: EntityManager, actor: Actor, transactions: Transaction[]): Promise<Map<number, ReimbursementLinkDto[]>> {
+export async function loadReimbursementLinks(em: PostgreSqlEntityManager, actor: Actor, transactions: Transaction[]): Promise<Map<number, ReimbursementLinkDto[]>> {
   const byTransaction = new Map<number, ReimbursementLinkDto[]>();
   if (transactions.length === 0) return byTransaction;
   const links = await em.find(
@@ -333,9 +360,10 @@ export async function loadReimbursementLinks(em: EntityManager, actor: Actor, tr
   );
   const keys = new Set(transactions.map((transaction) => transaction.transactionKey));
   const shared = await loadSharedAccountKeys(em, actor);
-  for (const link of links) {
-    if (!isVisibleTo(link.expenseTransactionKey, actor, shared) || !isVisibleTo(link.reimbursementTransactionKey, actor, shared)) continue;
-    const dto = toLinkDto(link);
+  const visible = links.filter((link) => isVisibleTo(link.expenseTransactionKey, actor, shared) && isVisibleTo(link.reimbursementTransactionKey, actor, shared));
+  const amounts = await appliedAmounts(em, actor.tenantKey, visible);
+  for (const link of visible) {
+    const dto = toLinkDto(link, amounts.get(link.transactionReimbursementKey) ?? 0);
     for (const side of [link.expenseTransactionKey.transactionKey, link.reimbursementTransactionKey.transactionKey]) {
       if (!keys.has(side)) continue;
       byTransaction.set(side, [...(byTransaction.get(side) ?? []), dto]);
@@ -349,7 +377,8 @@ export async function loadReimbursementLinks(em: EntityManager, actor: Actor, tr
  * dated up to {@link SUGGESTION_WINDOW_DAYS} days before it, from the same merchant or for at
  * least its amount. For an expense: incoming transactions up to that many days after it, from the
  * same merchant or for no more than its amount. Always the same currency, visible to the same
- * members, with something left to link, and not already linked to it. With `search`, the window
+ * members, with something left to link, and not already linked to it. Neither side can play a
+ * role in an expense group, and the expense cannot be linked as a loan repayment. With `search`, the window
  * and the merchant-or-amount rule give way to the text, matched in the description or the
  * merchant's name. Same merchant first, then the closest in time.
  */
@@ -357,6 +386,8 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
   const anchor = await findVisible(em, actor, transactionKey);
   const role = reimbursementRoleOf(anchor);
   if (role === null || isTransfer(anchor) || !anchor.settlementCurrencyKey || !anchor.accountKey) return [];
+  if (role === 'expense' && await isLinkedLoanRepayment(em, anchor)) return [];
+  if ((await transactionsInExpenseGroups(em, [anchor.transactionKey])).size > 0) return [];
   const anchorAmount = big(settlementOf(anchor) ?? 0).abs();
   const anchorRemaining = remainingOf(anchor, (await linkedTotals(em, [anchor], role)).get(anchor.transactionKey) ?? 0);
   if (anchorRemaining <= 0) return [];
@@ -368,7 +399,14 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
     { [raw((alias: string) => `(${settlement(alias)} ${wantedRole === 'expense' ? '<' : '>'} 0)`)]: true },
     { [raw((alias: string) => `(${notTransferSql(alias)})`)]: true },
     { [raw((alias: string) => `("${alias}"."transfer_counterpart_key" is null)`)]: true },
+    { [raw((alias: string) => `not ${hasExpenseGroupRoleSql(`"${alias}"."transaction_key"`)}`)]: true },
   ];
+  if (wantedRole === 'expense') {
+    conditions.push({ [raw((alias) => `not exists (
+      select 1 from "loan_repayment_link" as link
+      where link.transaction_key = "${alias}"."transaction_key" and link.deleted_at is null
+    )`)]: true });
+  }
   if (search) {
     const pattern = `%${search.replace(/[\\%_]/gu, (match) => `\\${match}`)}%`;
     conditions.push({ $or: [{ description: { $ilike: pattern } }, { transactionMerchantKey: { name: { $ilike: pattern } } }] });

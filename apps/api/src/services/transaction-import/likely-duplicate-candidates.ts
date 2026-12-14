@@ -5,6 +5,7 @@ import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
 import { accountAccessOf } from '@service/account/account-access';
+import { excludeExpired } from '@service/transaction/transaction-status';
 import { addMoney, roundMoney, subtractMoney } from '@utils/money';
 
 import { LIKELY_DUPLICATE_WINDOW_DAYS, type LikelyDuplicateCandidate } from './likely-duplicate-match';
@@ -18,7 +19,7 @@ const HALF_CENT = 0.005;
  * The transactions a file's rows may repeat, for `matchLikelyDuplicates`: on the target
  * account only, and only while the importing person may see it in their household (their own, a
  * shared one, or a private one shared with them), so another household's rows and another
- * member's private accounts never take part. Soft-deleted rows are left out and hidden rows
+ * member's private accounts never take part. Soft-deleted and expired rows are left out and hidden rows
  * count, as for the exact match on ids (`findImportedTransactionIds`): a hidden row is still the
  * stored copy of that transaction. Read with explicit tenant and access predicates
  * (`accountAccessOf`), since the parse job runs without a tenant context. A transaction with no
@@ -51,7 +52,7 @@ export async function findLikelyDuplicateCandidates(
       tenantKey: scope.tenantKey,
       transactionDate: { $gte: from, $lt: to },
     } as FilterQuery<Transaction>;
-    const transactions = await em.find(Transaction, where, { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
+    const transactions = await em.find(Transaction, excludeExpired(where), { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
     for (const transaction of transactions) found.set(transaction.transactionKey, transaction);
   }
   return [...found.values()].map((transaction) => ({

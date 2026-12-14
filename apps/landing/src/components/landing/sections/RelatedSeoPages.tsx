@@ -5,17 +5,16 @@ import { toLocalizedPath, type RouteId } from "@/lib/routes";
 
 // Internal linking map per docs/strategy/SEO_LANDING_PAGES.md §"Internal Linking Map"
 const SEO_PAGE_ADJACENCY: Partial<Record<RouteId, ReadonlyArray<RouteId>>> = {
-  pageYnabAlternative: ["pageBudgetApp", "pageNetWorthTracker", "pagePortfolioTracker"],
   pageNetWorthTracker: ["pageHowToCalculateNetWorth", "featureAccounts", "pageFireCalculator"],
   pagePortfolioTracker: ["pageEtfTracker", "pageNetWorthTracker"],
   pageEtfTracker: ["pagePortfolioTracker", "pageNetWorthTracker"],
   pagePersonalFinanceApp: ["pageBudgetApp", "pageOpenBankingApp", "pageNetWorthTracker"],
   pageOpenBankingApp: ["featureAccounts", "pagePersonalFinanceApp", "pageBudgetApp"],
-  pageBudgetApp: ["pagePersonalFinanceApp", "pageYnabAlternative", "pageOpenBankingApp"],
+  pageBudgetApp: ["pagePersonalFinanceApp", "compareYnab", "pageOpenBankingApp"],
 };
 
 const TITLE_KEY_BY_ROUTE_ID: Partial<Record<RouteId, string>> = {
-  pageYnabAlternative: "lp.ynabAlternative.heroTitle",
+  compareYnab: "lp.compareYnab.heroTitle",
   pageNetWorthTracker: "lp.netWorthTracker.heroTitle",
   pagePortfolioTracker: "lp.portfolioTracker.heroTitle",
   pageFireCalculator: "lp.fireCalculator.heroTitle",

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isCompetitorCell, stringValueRanges } from "./competitor-cells.mjs";
 
 export const locales = ["en", "pt", "es", "fr", "de", "it"];
 export const root = fileURLToPath(new URL("../", import.meta.url));
@@ -13,8 +14,15 @@ const prohibitedPatterns = [
   ["crypto positioning", /\b(?:crypto(?:currenc(?:y|ies))?|cripto(?:moedas?|monedas?|valute)?|crypto-monnaies?|krypto(?:währungen?)?|cryptomonnaies?)\b/gimu],
   ["quantified adoption", /thousands of Europeans|milhares de europeus|miles de europeos|milliers d['’]Européens|Tausenden von Europäern|migliaia di europei/gimu],
   ["Europe-only positioning", /Europe(?:an)?[- ]only|only (?:available )?(?:in|for) Europe|apenas (?:na|para a) Europa|solo (?:en|para) Europa|uniquement (?:en|pour) (?:l['’])?Europe|nur (?:in|für) Europa|solo (?:in|per) Europa/gimu],
-  ["unsupported security/legal guarantee", /bank[- ]level (?:encryption|security)|(?:encryption|security) (?:at )?bank[- ]level|(?:cifrado|seguridad) de nivel bancario|(?:encriptação|segurança) de nível bancário|(?:chiffrement|sécurité) de niveau bancaire|(?:verschlüsselung|sicherheit) auf bankniveau|(?:crittografia|sicurezza) di livello bancario|256[- ]bit|256 bits?|end-to-end|ponta a ponta|extremo a extremo|bout en bout|durchgehend verschlüsselt|European data storage|(?:stored|hosted|storage)[^\n]{0,35}(?:Europe|EU)|(?:armazenad|alojad)[^\n]{0,35}(?:Europa|UE)|(?:almacenad|alojad)[^\n]{0,35}(?:Europa|UE)|(?:stock|héberg)[^\n]{0,35}(?:Europe|UE)|(?:gespeichert|gehostet)[^\n]{0,35}(?:Europa|EU)|(?:archiviat|hosted)[^\n]{0,35}(?:Europa|UE)|anonym(?:ous|ized|ised|amente|isiert|isée|izada|izado)?|(?:GDPR|RGPD|DSGVO)[- ]?(?:compliant|conforme|konform)|(?:conforme|conformidad|conformidade|cumplimiento|conformité)\D{0,15}(?:GDPR|RGPD)|(?:never|nunca|jamais|niemals|non)\s+(?:sell|share|sold|shared|vend\w*|partilh\w*|compart\w*|partag\w*|verkauf\w*|weitergegeben|condiv\w*)/gimu],
+  ["unsupported security/legal guarantee", /bank[- ]level (?:encryption|security)|(?:encryption|security) (?:at )?bank[- ]level|(?:cifrado|seguridad) de nivel bancario|(?:encriptação|segurança) de nível bancário|(?:chiffrement|sécurité) de niveau bancaire|(?:verschlüsselung|sicherheit) auf bankniveau|(?:crittografia|sicurezza) di livello bancario|256[- ]bit|256 bits?|end-to-end|ponta a ponta|extremo a extremo|bout en bout|durchgehend verschlüsselt|anonym(?:ous|ized|ised|amente|isiert|isée|izada|izado)?|(?:GDPR|RGPD|DSGVO)[- ]?(?:compliant|conforme|konform)|(?:conforme|conformidad|conformidade|cumplimiento|conformité)\D{0,15}(?:GDPR|RGPD)|(?:never|nunca|jamais|niemals|non)\s+(?:sell|share|sold|shared|vend\w*|partilh\w*|compart\w*|partag\w*|verkauf\w*|weitergegeben|condiv\w*)/gimu],
+  // Where data is stored: the region and the French verb must be whole words, so "stocks and ETFs
+  // ... valued" (the "ue" of "valued") is not a storage claim.
+  ["data storage location", /European data storage|(?:stored|hosted|storage)[^\n]{0,35}\b(?:Europe|EU\b)|(?:armazenad|alojad)[^\n]{0,35}\b(?:Europa|UE\b)|(?:almacenad|alojad)[^\n]{0,35}\b(?:Europa|UE\b)|(?:stock(?:é|e[rz]\b|age)|héberg)[^\n]{0,35}\b(?:Europe|UE\b)|(?:gespeichert|gehostet)[^\n]{0,35}\b(?:Europa|EU\b)|(?:archiviat|hosted)[^\n]{0,35}\b(?:Europa|UE\b)/gimu],
 ];
+
+// A competitor's cells on a comparison page may say it tracks crypto or stores data in a region
+// (see competitor-cells.mjs); every other rule still applies to them.
+const competitorCellRules = new Set(["crypto positioning", "data storage location"]);
 
 const ignoredFiles = new Set([
   "scripts/claims-alignment.mjs",
@@ -85,9 +93,18 @@ function cryptoTaxCopyRange(file, content) {
   return null;
 }
 
+const catalogueFile = /^(?:(?:src|public)\/locales\/(?:en|pt|es|fr|de|it)\/common\.json|src\/locales\/entries\/(?:en|pt|es|fr|de|it)\.js)$/;
+
+/** The `[start, end)` of each competitor cell's value in a catalogue or its generated entry script. */
+function competitorCellRanges(file, content) {
+  if (!catalogueFile.test(file)) return [];
+  return stringValueRanges(content).filter(({ key }) => isCompetitorCell(key));
+}
+
 export function scanContent(file, content) {
   const matches = [];
   const calculatorRange = cryptoTaxCopyRange(file, content);
+  const competitorCells = competitorCellRanges(file, content);
   for (const [rule, pattern] of prohibitedPatterns) {
     pattern.lastIndex = 0;
     for (const match of content.matchAll(pattern)) {
@@ -97,7 +114,9 @@ export function scanContent(file, content) {
       const calculatorCopy = calculatorRange && match.index >= calculatorRange[0] && match.index < calculatorRange[1];
       const calculatorRoute = file === "src/lib/routes.ts" && /"(?:portugal-crypto-capital-gains-calculator|krypto-gewinnsteuer-rechner-portugal|calcolatore-imposte-crypto-portogallo|crypto-tax)"/.test(context);
       const calculatorListing = /^llms-(?:en|pt|es|fr|de|it)\.txt$/.test(file) && /^- \[[^\]\n]+\]\(https:\/\/wonder\.money\/(?:en\/tools\/portugal-crypto-capital-gains-calculator|pt\/tools\/simulador-imposto-criptoativos|es\/tools\/calculadora-impuestos-criptoactivos-portugal|fr\/tools\/calculateur-impot-cryptoactifs-portugal|de\/tools\/krypto-gewinnsteuer-rechner-portugal|it\/tools\/calcolatore-imposte-crypto-portogallo)\): /.test(context);
-      const classification = rule === "crypto positioning" && (calculatorCopy || calculatorRoute || calculatorListing)
+      const competitorCell = competitorCellRules.has(rule)
+        && competitorCells.some(({ start, end }) => match.index >= start && match.index < end);
+      const classification = (rule === "crypto positioning" && (calculatorCopy || calculatorRoute || calculatorListing)) || competitorCell
         ? "not-claim" : classifyMatch(file, context);
       matches.push({ file, rule, text: match[0], classification });
     }

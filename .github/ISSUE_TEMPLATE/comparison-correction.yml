@@ -1,0 +1,41 @@
+name: Comparison correction
+description: Something on a "WonderMoney vs" comparison page is wrong or out of date.
+title: "Comparison: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking. Every statement about another product on wonder.money/compare is meant to be read on that product's own website, documentation, pricing page, app store listing or repository. Tell us what is wrong and where the product says otherwise, and we'll correct the page. Teams behind the products we compare are welcome to use this form too.
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the comparison page.
+      placeholder: https://wonder.money/en/compare/...
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What's wrong
+      description: Quote the row or sentence, and say what it should say instead.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: A page on the product's own website, documentation, pricing page, app store listing or repository that shows it. We can't use review sites or third-party lists.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: relationship
+    attributes:
+      label: Who are you?
+      description: Optional, so we know how to follow up.
+      options:
+        - I use the product
+        - I work on the product
+        - Neither

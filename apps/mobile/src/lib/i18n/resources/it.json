@@ -1027,6 +1027,12 @@
       "currencyHint": "Per ora si possono collegare solo spese in {{currency}}.",
       "reimbursedBy": "Rimborsata da",
       "reimburses": "Rimborsa",
+      "links": "Collegamenti del rimborso",
+      "expiredLink": "Collegamento scaduto",
+      "expiredHint": "I totali escludono i collegamenti scaduti. Scollegali per liberare gli importi.",
+      "reducedLink": "Compensazione ridotta",
+      "reducedHint": "I collegamenti con compensazione ridotta riservano ancora gli importi salvati. Scollegali per liberare gli importi.",
+      "stillIncome": "Conta ancora come entrata",
       "searchLabel": "Cerca spese",
       "searchPlaceholder": "Commerciante o descrizione",
       "suggested": "Spese suggerite",
@@ -1052,10 +1058,14 @@
       "unlinkNamed": "Scollega {{name}}",
       "unlinkTitle": "Scollegare questo rimborso?",
       "unlinkDescription": "{{amount}} collegati a {{name}} tornano a contare come spese ed entrate.",
+      "unlinkExpiredDescription": "Questo rimuove il collegamento scaduto con {{name}} e libera {{amount}}.",
+      "unlinkInactiveDescription": "Questo rimuove il collegamento con {{name}}.",
       "open": "Apri {{name}}",
       "badges": {
         "reimbursed": "Rimborsata",
         "partly-reimbursed": "Rimborsata in parte",
+        "expired": "Rimborso scaduto",
+        "review": "Controlla il rimborso",
         "reimbursement": "Rimborso"
       },
       "errors": {
@@ -1375,6 +1385,7 @@
       "skipAll": "Salta tutte",
       "commit_one": "Importa {{count}} transazione",
       "commit_other": "Importa {{count}} transazioni",
+      "duplicateReviewChanged": "Un pagamento usato per segnalare un duplicato è scaduto. Controlla le righe aggiornate prima di confermare di nuovo l’importazione.",
       "commitNothing": "Niente da importare",
       "cancel": "Annulla l'importazione",
       "page": "Pagina {{page}} di {{pages}}",
@@ -2667,7 +2678,7 @@
     "invalidTitle": "Impossibile verificare i dati del budget",
     "invalidMessage": "Non è stato possibile verificare i dati del budget ricevuti",
     "emptyTitle": "Gestisci il budget con il metodo delle buste",
-    "emptyMessage": "Assegna il denaro alle categorie e dai un compito a ogni euro prima di spenderlo.",
+    "emptyMessage": "Imposta un importo mensile per ogni categoria. Ciò che non spendi può essere riportato al mese successivo.",
     "planned": "Previsto",
     "spent": "Speso",
     "remaining": "Rimanente",
@@ -4386,6 +4397,10 @@
         "error": {
           "title": "Il collegamento non è stato completato",
           "message": "La tua banca non ha completato il collegamento. Prova a collegarla di nuovo."
+        },
+        "noAccounts": {
+          "title": "Nessun conto è stato condiviso",
+          "message": "La tua banca si è collegata, ma nessun conto è arrivato a WonderMoney. Se usi la tua chiave Enable Banking, apri la tua applicazione su Enable Banking, scegli “Link accounts”, collega i conti di questa banca, poi collegala di nuovo. Se il tuo server condivide la sua chiave, chiedi a chi lo gestisce."
         }
       },
       "justStarted": {
@@ -4467,7 +4482,18 @@
       "credentialRequired": {
         "sharedUnavailable": "La connessione bancaria condivisa di questo server copre una sola famiglia, quindi la tua ha bisogno di una chiave propria."
       },
-      "activated": "La tua chiave Enable Banking è attiva. Scegli la tua banca per collegarla."
+      "activated": "La tua chiave Enable Banking è attiva. Scegli la tua banca per collegarla.",
+      "guidance": {
+        "firstBank": {
+          "title": "Scegli la banca che hai collegato su Enable Banking",
+          "message": "La tua applicazione Enable Banking condivide solo i conti collegati a essa. Scegli la banca che hai collegato quando l'hai attivata. Per un'altra banca, apri la tua applicazione su Enable Banking, scegli “Link accounts”, poi torna qui."
+        },
+        "moreBanks": {
+          "title": "Prima collega la banca su Enable Banking",
+          "message": "La tua applicazione Enable Banking condivide solo i conti collegati a essa. Prima di scegliere una nuova banca, o un nuovo conto in una banca che usi già, apri la tua applicazione su Enable Banking, scegli “Link accounts” e collegalo lì. Già fatto? Scegli la tua banca."
+        },
+        "open": "Apri Enable Banking"
+      }
     },
     "simplefin": {
       "heading": "Collega con SimpleFIN",
@@ -4532,11 +4558,11 @@
         "shareCertificate": "Condividi certificato",
         "shareTitle": "Certificato Enable Banking",
         "shareFailed": "Impossibile aprire la condivisione. Copia il certificato invece.",
-        "certificateHint": "Su un telefono copiare funziona meglio: incolla il certificato in “Public certificate” su Enable Banking. Condividilo per salvarlo in File o inviarlo a un computer.",
+        "certificateHint": "Su un telefono copiare funziona meglio: incolla il certificato in “Public certificate in PEM format” su Enable Banking. Condividilo per salvarlo in File o inviarlo a un computer.",
         "productionTitle": "Scegli Production",
         "productionMessage": "Imposta Environment su Production. Un'applicazione Sandbox non raggiunge mai una banca reale.",
-        "formIntro": "Su Enable Banking, apri Applications e aggiungi una nuova applicazione. Copia ogni valore nel suo campo.",
-        "keyChoice": "Nella generazione della chiave, scegli “Generate outside the browser and import public certificate”, poi incolla il certificato.",
+        "formIntro": "Su Enable Banking, apri “API applications” e scorri fino a “Add a new application”. Copia ogni valore nel campo con lo stesso nome: con Production scelto, il modulo li richiede tutti.",
+        "keyChoice": "Al passo 2 del modulo, scegli “Generate outside the browser and import public certificate”. Salta i comandi OpenSSL, incolla il certificato in “Public certificate in PEM format”, poi seleziona “Register”.",
         "openControlPanel": "Apri il Control Panel",
         "switchHint": {
           "ios": "Enable Banking si apre in Safari. Passa da Safari a WonderMoney per copiare ogni valore: il modulo resta come l’hai lasciato.",
@@ -4546,11 +4572,13 @@
       "fields": {
         "environment": "Ambiente",
         "production": "Production",
-        "name": "Nome dell'applicazione",
-        "description": "Descrizione",
-        "redirectUrl": "URL di reindirizzamento",
-        "privacyUrl": "URL della privacy",
-        "termsUrl": "URL dei termini"
+        "name": "Application name",
+        "redirectUrl": "Allowed redirect URLs",
+        "description": "Application description",
+        "gdprEmail": "Email for data protection matters",
+        "privacyUrl": "Privacy URL of the application",
+        "termsUrl": "Terms URL of the application",
+        "gdprEmailHint": "La tua email: l'applicazione è tua."
       },
       "copyValue": "Copia {{field}}",
       "copied": "Copiato.",

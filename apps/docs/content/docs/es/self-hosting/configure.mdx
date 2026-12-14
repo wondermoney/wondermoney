@@ -219,7 +219,7 @@ Una aplicación nueva de Enable Banking funciona en modo Restricted Production, 
 - Los demás hogares ven el paso habitual "añade tu propia clave", con una línea que explica que la conexión compartida del servidor solo sirve a un hogar.
 - Si un segundo hogar se registra antes de que nadie conecte un banco, ningún hogar recibe la aplicación del servidor hasta que definas `ENABLE_BANKING_PRODUCTION_CONTRACT=true`.
 
-La cuenta de demostración nunca cuenta. La propia Enable Banking también aplica el límite: en modo Restricted Production, rechaza cuentas que no sean del dueño de la aplicación, incluidas las de las demás personas de su hogar. Comprueba en el Control Panel de Enable Banking a qué cuentas puede acceder tu aplicación.
+La cuenta de demostración nunca cuenta. La propia Enable Banking también aplica el límite: en modo Restricted Production, rechaza cuentas que no sean del dueño de la aplicación, incluidas las de las demás personas de su hogar. Comprueba en el Control Panel de Enable Banking a qué cuentas puede acceder tu aplicación. En este modo solo lee las cuentas vinculadas a ella allí: antes de conectar un banco nuevo con ella, vincula las cuentas de ese banco a la aplicación con **Link accounts**, o WonderMoney indica **No se compartió ninguna cuenta**.
 
 ## Inicio de sesión con Google
 
@@ -352,7 +352,7 @@ No se envía nada al proyecto WonderMoney. Cada servicio externo que tu instanci
 
 | Servicio | Lo contacta | Se activa con |
 |---|---|---|
-| Banco Central Europeo | El worker, una vez al día, para descargar los tipos de cambio del euro. No envía datos sobre ti ni sobre tus usuarios | Siempre activo |
+| Banco Central Europeo | El worker, una vez al día, para descargar los tipos de referencia del euro de las cerca de 30 monedas que publica el banco. La primera descarga, y la primera tras una actualización que añada monedas, trae el historial desde 1999: unos cinco millones de filas, unos 700 MB en la base de datos. Después, descarga solo el último día, o los últimos 90 días cuando va con más de un fin de semana de retraso, y guarda solo los días que faltan. No envía datos sobre ti ni sobre tus usuarios | Siempre activo |
 | Correo (tu servidor SMTP o Resend) | La API y el worker, para enviar restablecimientos de contraseña, invitaciones y notificaciones | `SMTP_HOST` o `RESEND_API_KEY` |
 | IA (tu endpoint compatible con OpenAI o Anthropic) | La API y el worker, con el recibo, las columnas del CSV, las páginas del extracto, las transacciones, los mensajes de chat o las frases del resumen mensual que necesita la función | `AI_BASE_URL` y `AI_MODEL`, o `AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY` y `AI_MODEL` |
 | IA (tu recurso de Azure OpenAI o Azure AI Foundry) | La API y el worker, con los mismos datos que la fila anterior | Los ajustes `AZURE_OPENAI_*` o `AZURE_AI_FOUNDRY_*` ([Azure](#azure)) |

@@ -31,6 +31,13 @@ export type ConnectionReconnectFailureState = Readonly<{ bankId: string; failure
 /** Rows whose consent has ended, or ends soon, offer "Reconnect". */
 const RECONNECTABLE_STATUSES: ReadonlySet<BankConnectionRow['status']> = new Set(['expiring', 'expired', 'revoked'])
 
+/** The copy under `banking.connections.result` for each outcome the callback reports. */
+const CONNECTION_RESULT_COPY = {
+  error: 'error',
+  no_accounts: 'noAccounts',
+  success: 'success',
+} as const satisfies Record<BankConnectionResult, string>
+
 /** SimpleFIN has no consent to renew: an ended connection is connected again with a new setup token. */
 function canReconnectRow(row: BankConnectionRow): boolean {
   return row.provider !== 'SimpleFIN' && row.bankId !== null && RECONNECTABLE_STATUSES.has(row.status)
@@ -103,15 +110,15 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
         ) : null}
 
         {connectionResult ? (
-          <View style={[styles.notice, { borderColor: connectionResult === 'error' ? palette.destructiveText : palette.border }]}>
+          <View style={[styles.notice, { borderColor: connectionResult === 'success' ? palette.border : palette.destructiveText }]}>
             <Text
               accessibilityLiveRegion="polite"
-              accessibilityRole={connectionResult === 'error' ? 'alert' : 'text'}
+              accessibilityRole={connectionResult === 'success' ? 'text' : 'alert'}
               variant="metaStrong"
             >
-              {t(`banking.connections.result.${connectionResult}.title`)}
+              {t(`banking.connections.result.${CONNECTION_RESULT_COPY[connectionResult]}.title`)}
             </Text>
-            <Text tone="muted" variant="meta">{t(`banking.connections.result.${connectionResult}.message`)}</Text>
+            <Text tone="muted" variant="meta">{t(`banking.connections.result.${CONNECTION_RESULT_COPY[connectionResult]}.message`)}</Text>
           </View>
         ) : justStarted ? (
           <SettingsNotice

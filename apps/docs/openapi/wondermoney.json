@@ -6341,7 +6341,11 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "Positive, in `currencyCode` (the expense’s settlement currency)."
+            "description": "The saved link amount, in `currencyCode` (the expense’s settlement currency)."
+          },
+          "appliedAmount": {
+            "type": "number",
+            "description": "The amount this link currently offsets on both sides, in `currencyCode`."
           },
           "createdAt": {
             "type": "string"
@@ -6355,6 +6359,10 @@
           "expense": {
             "$ref": "#/components/schemas/LinkedTransaction"
           },
+          "expired": {
+            "type": "boolean",
+            "description": "Either transaction expired. The saved link can still be removed and its amount is excluded from totals."
+          },
           "reimbursement": {
             "$ref": "#/components/schemas/LinkedTransaction"
           },
@@ -6364,9 +6372,11 @@
         },
         "required": [
           "amount",
+          "appliedAmount",
           "createdAt",
           "currencyCode",
           "expense",
+          "expired",
           "reimbursement",
           "transactionReimbursementKey"
         ],
@@ -7808,13 +7818,18 @@
             ]
           },
           "linkedAmount": {
-            "type": "number"
+            "type": "number",
+            "description": "The saved link amounts that reserve capacity on this transaction."
           },
           "links": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReimbursementLink"
             }
+          },
+          "netAmount": {
+            "type": "number",
+            "description": "The absolute settlement amount after the applied reimbursement offsets."
           },
           "remainingAmount": {
             "type": "number",
@@ -7830,13 +7845,14 @@
               "reimbursement",
               null
             ],
-            "description": "Money out is an expense, money in a reimbursement."
+            "description": "Money out is an expense, money in a reimbursement. Transfers and zero amounts have no role."
           }
         },
         "required": [
           "currencyCode",
           "linkedAmount",
           "links",
+          "netAmount",
           "remainingAmount",
           "role"
         ],

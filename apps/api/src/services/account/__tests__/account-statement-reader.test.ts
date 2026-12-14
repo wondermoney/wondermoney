@@ -75,6 +75,25 @@ describe('reading a bank statement export', () => {
     expect(result.invalid).toEqual([{ reason: 'Unreadable amount', row: 3 }]);
   });
 
+  it('flags malformed grouping while keeping the valid statement amounts', async () => {
+    const text = 'Date;Description;Amount\n2026-01-01;A;-1,200.75\n2026-01-02;B;1,234,56\n2026-01-03;C;-3.00\n2026-01-04;D;0,50\n';
+
+    const { result } = await readAndSuggest(text);
+
+    expect(result.rows.map((row) => row.amount)).toEqual([-1200.75, -3]);
+    expect(result.invalid).toEqual([{ reason: 'Unreadable amount', row: 3 }, { reason: 'Unreadable amount', row: 5 }]);
+  });
+
+  it('flags an unreadable debit even when the credit for that row is numeric', async () => {
+    const grid = await readStatementGrid(Buffer.from('Date;Description;Debit;Credit\n2026-01-01;A;1.20;\n2026-01-02;B;n/a;0\n2026-01-03;C;—;3.00\n'));
+    const result = applyStatementMapping(grid, {
+      columns: { credit: 3, date: 0, debit: 2, description: 1 }, dateFormat: 'YMD', decimalSeparator: '.', headerRowIndex: 0, invertAmounts: false,
+    });
+
+    expect(result.rows.map((row) => row.amount)).toEqual([-1.2, 3]);
+    expect(result.invalid).toEqual([{ reason: 'Unreadable amount', row: 3 }]);
+  });
+
   it('gives the same line the same id on every import, and repeated lines different ones', async () => {
     const text = 'Data;Descrição;Montante\n01-02-2026;CAFE;-1,20\n01-02-2026;CAFE;-1,20\n';
 
@@ -261,6 +280,12 @@ describe('statement values', () => {
   it.each(['', 'abc', '1,2,3,4x', '--'])('rejects %j as an amount', (value) => {
     expect(parseStatementAmount(value, ',')).toBeUndefined();
   });
+
+  it.each([['0,50', '.'], ['1,234,56', '.'], ['12.34', ','], ['12 34,56', ',']] as const)(
+    'rejects %s under the selected %s convention', (value, separator) => {
+      expect(parseStatementAmount(value, separator)).toBeUndefined();
+    },
+  );
 
   it.each([
     ['31/01/2026', 'DMY', '2026-01-31'],

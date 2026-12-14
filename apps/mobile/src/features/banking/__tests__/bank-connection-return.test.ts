@@ -18,6 +18,7 @@ describe('the bank connection return link', () => {
   it('reads the outcome', () => {
     expect(parseBankConnectionReturnUrl(returnLink('success'))).toBe('success')
     expect(parseBankConnectionReturnUrl(returnLink('error'))).toBe('error')
+    expect(parseBankConnectionReturnUrl(returnLink('no_accounts'))).toBe('no_accounts')
   })
 
   it('ignores an outcome it does not know, or none', () => {
@@ -54,14 +55,17 @@ describe('readBankConnectionResult', () => {
 describe('bankConnectionsHref', () => {
   it('opens the polling connections list, with the outcome when known', () => {
     expect(bankConnectionsHref('success')).toEqual({ pathname: '/more/banking', params: { justStarted: '1', connection: 'success' } })
+    expect(bankConnectionsHref('no_accounts')).toEqual({ pathname: '/more/banking', params: { justStarted: '1', connection: 'no_accounts' } })
     expect(bankConnectionsHref(null)).toEqual({ pathname: '/more/banking', params: { justStarted: '1' } })
   })
 })
 
 describe('parseBankConnectionResultParam', () => {
-  it('accepts only success and error', () => {
+  it('accepts only the outcomes the callback reports', () => {
     expect(parseBankConnectionResultParam('success')).toBe('success')
     expect(parseBankConnectionResultParam('error')).toBe('error')
+    expect(parseBankConnectionResultParam('no_accounts')).toBe('no_accounts')
+    expect(parseBankConnectionResultParam('noAccounts')).toBeNull()
     expect(parseBankConnectionResultParam('other')).toBeNull()
     expect(parseBankConnectionResultParam(['success'])).toBeNull()
     expect(parseBankConnectionResultParam(undefined)).toBeNull()

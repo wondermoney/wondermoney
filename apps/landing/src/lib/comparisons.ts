@@ -5,86 +5,430 @@
  * Copy: the shared labels and WonderMoney's column are `lp.comparison.*`; each page's own copy,
  * including the competitor's column (`rows.<row>`), is `lp.<ns>.*`, in all six locales.
  *
- * Every statement about a competitor must be read on its own site or docs (listed in `sources`)
- * on the `checked` date, never from a third party; quote its prices as it publishes them, in its
- * currency. Re-check every entry each quarter, and when a competitor announces a change: update
- * the copy in all six locales and bump `checked`, which the page prints.
+ * Every statement about a competitor must be read on its own site, docs, pricing page, app store
+ * listing or repository (listed in `sources`) on the `checked` date, never from a third party;
+ * quote its prices as it publishes them, in its currency, with the billing period. Re-check every
+ * entry each quarter, and when a competitor announces a change: update the copy in all six locales
+ * and bump `checked`, which the page prints. `comparisons.test.ts` fails once `checked` is more
+ * than COMPARISON_STALE_AFTER_DAYS old.
  */
+import { GITHUB_URL } from "./openSource"
 import { COMPARISON_ROUTE_IDS, type ComparisonRouteId } from "./routes"
 
-/** A row of the comparison table: its label and WonderMoney's cell are `lp.comparison.rows.<row>`. */
+/**
+ * A row of the comparison table, in the order the page shows them: its label and WonderMoney's
+ * cell are `lp.comparison.rows.<row>`. Keep the keys: every page's copy is keyed by them.
+ */
 export const COMPARISON_ROWS = [
 	"price",
 	"openSource",
+	"since",
 	"hosting",
 	"platforms",
+	"offline",
 	"europeanBanks",
 	"northAmericanBanks",
 	"budgeting",
+	"rules",
+	"reports",
 	"investments",
+	"multiCurrency",
 	"household",
+	"importExport",
+	"api",
 ] as const
 
 export type ComparisonRow = (typeof COMPARISON_ROWS)[number]
 
-// A row is left out where the competitor's own pages don't settle it, rather than guessed.
-const ROWS_WITHOUT_HOUSEHOLD = COMPARISON_ROWS.filter((row) => row !== "household")
+/** How old `checked` may get before the tests ask for the competitor's sources to be read again. */
+export const COMPARISON_STALE_AFTER_DAYS = 100
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Whole days from `checked` (YYYY-MM-DD) to `today`, both read as UTC dates. */
+export function daysSinceChecked(checked: string, today: Date): number {
+	const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
+	return Math.floor((todayUtc - Date.parse(`${checked}T00:00:00Z`)) / DAY_MS)
+}
+
+/** The issue form a reader, or the competitor's team, reports a mistake on a page with. */
+export const COMPARISON_CORRECTION_TEMPLATE = "comparison-correction.yml"
+
+/** A new issue on the correction form, with the page's address filled in. */
+export function comparisonCorrectionUrl(pageUrl: string): string {
+	const params = new URLSearchParams({ template: COMPARISON_CORRECTION_TEMPLATE, page: pageUrl })
+	return `${GITHUB_URL}/issues/new?${params.toString()}`
+}
+
+/** The rows a page shows, in table order; `rows` may list them in any order. */
+function inTableOrder(rows: ReadonlyArray<ComparisonRow>): ReadonlyArray<ComparisonRow> {
+	return COMPARISON_ROWS.filter((row) => rows.includes(row))
+}
 
 export type ComparisonSource = Readonly<{ title: string; url: string }>
+
+/**
+ * The headings the roundup ("The best budgeting apps for Europe", `bestBudgetingApps.ts`) lists
+ * apps under, in the order it shows them: what each app does best. A competitor's group is backed
+ * by its own page: the row in ROUNDUP_GROUP_ROW must be one where it is `ahead`, and
+ * `openSource` needs `selfHostable`.
+ */
+export const ROUNDUP_GROUPS = ["budgetingMethod", "investments", "multiCurrency", "openSource"] as const
+
+export type RoundupGroup = (typeof ROUNDUP_GROUPS)[number]
+
+/** The `ahead` row a competitor needs to be listed under a group; `openSource` is backed by `selfHostable` instead. */
+export const ROUNDUP_GROUP_ROW = {
+	budgetingMethod: "budgeting",
+	investments: "investments",
+	multiCurrency: "multiCurrency",
+} as const satisfies Record<Exclude<RoundupGroup, "openSource">, ComparisonRow>
 
 export type Comparison = Readonly<{
 	/** The translation namespace under `lp`. */
 	ns: string
 	/** The competitor's name as it publishes it; not translated. */
 	competitor: string
-	/** The rows the page shows, in order; the competitor's cells are `lp.<ns>.rows.<row>`. */
+	/**
+	 * The rows the page shows, in table order; the competitor's cells are `lp.<ns>.rows.<row>`.
+	 * A row the competitor's own pages don't settle is left out, rather than guessed.
+	 */
 	rows: ReadonlyArray<ComparisonRow>
+	/** The rows where the competitor is ahead: every page has at least one, and its verdict says so. */
+	ahead: ReadonlyArray<ComparisonRow>
 	/** The day every statement about the competitor was last read on `sources` (YYYY-MM-DD). */
 	checked: string
 	/** The competitor's own pages the statements were read on. */
 	sources: ReadonlyArray<ComparisonSource>
+	/**
+	 * The page prints its own trademark line, `lp.<ns>.trademark`, instead of the shared
+	 * "{{name}} is a trademark of its owner": for a competitor whose own pages say otherwise.
+	 */
+	ownTrademarkLine?: true
+	/**
+	 * Whether someone living in Europe can sign up and use it, as its own `europeanBanks` and
+	 * `hosting` cells say. The roundup lists only these, and says why it leaves the others out.
+	 */
+	availableInEurope: boolean
+	/** Open source and runs on your own server, as its own `openSource` and `hosting` cells say. */
+	selfHostable: boolean
+	/** What the roundup lists it under (see ROUNDUP_GROUPS); null when it isn't available in Europe. */
+	roundupGroup: RoundupGroup | null
 }>
+
+/** The translation key of the trademark line under a page's sources. */
+export function comparisonTrademarkKey(comparison: Pick<Comparison, "ns" | "ownTrademarkLine">): string {
+	return comparison.ownTrademarkLine ? `lp.${comparison.ns}.trademark` : "lp.comparison.trademark"
+}
 
 export const COMPARISONS = {
 	compareActualBudget: {
 		ns: "compareActualBudget",
 		competitor: "Actual Budget",
-		rows: ROWS_WITHOUT_HOUSEHOLD,
-		checked: "2026-12-01",
+		// No household row: its docs don't settle sharing a budget between people.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "offline", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "importExport", "api",
+		]),
+		ahead: ["since", "offline", "reports"],
+		checked: "2026-12-11",
 		sources: [
-			{ title: "Actual Budget docs: Installing Actual", url: "https://actualbudget.org/docs/install/" },
-			{ title: "Actual Budget docs: Connecting Your Bank", url: "https://actualbudget.org/docs/advanced/bank-sync" },
+			{ title: "Actual Budget on GitHub (licence, README and contributors)", url: "https://github.com/actualbudget/actual" },
+			{ title: "Actual Budget blog: Roadmap for 2025", url: "https://actualbudget.org/blog/roadmap-for-2025" },
+			{ title: "Actual Budget blog: Release 26.12.0", url: "https://actualbudget.org/blog/release-26.12.0" },
 			{ title: "Actual Budget docs: Frequently Asked Questions", url: "https://actualbudget.org/docs/faq" },
+			{ title: "Actual Budget docs: Installing Actual", url: "https://actualbudget.org/docs/install/" },
+			{ title: "Actual Budget docs: Syncing across devices", url: "https://actualbudget.org/docs/getting-started/sync" },
+			{ title: "Actual Budget docs: Connecting Your Bank", url: "https://actualbudget.org/docs/advanced/bank-sync" },
+			{ title: "Actual Budget docs: Enable Banking", url: "https://actualbudget.org/docs/advanced/bank-sync/enable-banking" },
+			{ title: "Actual Budget docs: GoCardless", url: "https://actualbudget.org/docs/advanced/bank-sync/gocardless" },
+			{ title: "Actual Budget docs: Pluggy.ai", url: "https://actualbudget.org/docs/advanced/bank-sync/pluggyai" },
+			{ title: "Actual Budget docs: Budgeting", url: "https://actualbudget.org/docs/budgeting/" },
+			{ title: "Actual Budget docs: Rules", url: "https://actualbudget.org/docs/budgeting/rules/" },
+			{ title: "Actual Budget docs: Reports", url: "https://actualbudget.org/docs/reports/" },
 			{ title: "Actual Budget docs: Accounts", url: "https://actualbudget.org/docs/accounts/" },
-			{ title: "Actual Budget on GitHub (licence)", url: "https://github.com/actualbudget/actual" },
+			{ title: "Actual Budget docs: Multi-currency", url: "https://actualbudget.org/docs/budgeting/multi-currency" },
+			{ title: "Actual Budget docs: Importing transactions", url: "https://actualbudget.org/docs/transactions/importing" },
+			{ title: "Actual Budget docs: Migration", url: "https://actualbudget.org/docs/migration/" },
+			{ title: "Actual Budget docs: Settings (export)", url: "https://actualbudget.org/docs/settings/" },
+			{ title: "Actual Budget docs: API", url: "https://actualbudget.org/docs/api/" },
 		],
+		// Open source (MIT) and run on your own server, or on one device: hosting cell.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: "openSource",
 	},
 	compareFireflyIii: {
 		ns: "compareFireflyIii",
 		competitor: "Firefly III",
-		rows: ROWS_WITHOUT_HOUSEHOLD,
-		checked: "2026-12-01",
+		// No household row: its docs don't settle sharing between people. No offline row: its docs
+		// don't say how it behaves without a connection.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "importExport", "api",
+		]),
+		ahead: ["since", "rules", "api"],
+		checked: "2026-12-11",
 		sources: [
+			{ title: "Firefly III on GitHub (licence and contributors)", url: "https://github.com/firefly-iii/firefly-iii" },
 			{ title: "Firefly III docs: Introduction", url: "https://docs.firefly-iii.org/explanation/firefly-iii/about/introduction/" },
+			{ title: "Firefly III docs: Support", url: "https://docs.firefly-iii.org/explanation/support/" },
 			{ title: "Firefly III docs: General FAQ", url: "https://docs.firefly-iii.org/references/faq/firefly-iii/general/" },
-			{ title: "Firefly III docs: The data importer", url: "https://docs.firefly-iii.org/explanation/data-importer/introduction/" },
-			{ title: "Firefly III docs: Zero-based budgeting", url: "https://docs.firefly-iii.org/explanation/firefly-iii/background/zero-based-budgeting/" },
+			{ title: "Firefly III docs: What it's not", url: "https://docs.firefly-iii.org/explanation/more-information/what-its-not/" },
+			{ title: "Firefly III docs: Third-party hosting", url: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/host/" },
 			{ title: "Firefly III docs: Third-party apps", url: "https://docs.firefly-iii.org/references/firefly-iii/third-parties/apps/" },
-			{ title: "Firefly III on GitHub (licence)", url: "https://github.com/firefly-iii/firefly-iii" },
+			{ title: "Firefly III docs: The data importer", url: "https://docs.firefly-iii.org/explanation/data-importer/introduction/" },
+			{ title: "Firefly III docs: Third-party data providers", url: "https://docs.firefly-iii.org/how-to/data-importer/import/third-party-providers/" },
+			{ title: "Firefly III docs: Budgets", url: "https://docs.firefly-iii.org/explanation/financial-concepts/budgets/" },
+			{ title: "Firefly III docs: Zero-based budgeting", url: "https://docs.firefly-iii.org/explanation/firefly-iii/background/zero-based-budgeting/" },
+			{ title: "Firefly III docs: Rules", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/rules/" },
+			{ title: "Firefly III docs: Reports", url: "https://docs.firefly-iii.org/how-to/firefly-iii/finances/reports/" },
+			{ title: "Firefly III docs: Currencies", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/currencies/" },
+			{ title: "Firefly III docs: Exchange rates", url: "https://docs.firefly-iii.org/explanation/financial-concepts/exchange-rates/" },
+			{ title: "Firefly III docs: Exporting data", url: "https://docs.firefly-iii.org/tutorials/firefly-iii/exporting-data/" },
+			{ title: "Firefly III docs: The API", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/api/" },
+			{ title: "Firefly III docs: Webhooks", url: "https://docs.firefly-iii.org/how-to/firefly-iii/features/webhooks/" },
 		],
+		// AGPL, on your own server or a third-party host: openSource and hosting cells.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: "openSource",
 	},
 	compareMonarch: {
 		ns: "compareMonarch",
 		competitor: "Monarch Money",
-		rows: COMPARISON_ROWS,
-		checked: "2026-12-01",
+		// No offline row: Monarch's pages don't say how it behaves without a connection.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "northAmericanBanks", "rules", "reports", "investments"],
+		checked: "2026-12-11",
 		sources: [
 			{ title: "Monarch: Pricing", url: "https://www.monarch.com/pricing" },
+			{ title: "Monarch: Home page", url: "https://www.monarch.com/" },
+			{ title: "Monarch: About", url: "https://www.monarch.com/about" },
 			{ title: "Monarch: Monarch now available in Canada", url: "https://www.monarch.com/canada" },
+			{ title: "Monarch: Mint alternative", url: "https://www.monarch.com/compare/mint-alternative" },
 			{ title: "Monarch: Budgeting", url: "https://www.monarch.com/features/budgeting" },
 			{ title: "Monarch: Tracking", url: "https://www.monarch.com/features/tracking" },
+			{ title: "Monarch Money on the App Store", url: "https://apps.apple.com/us/app/monarch-money/id1459319842" },
 			{ title: "Monarch help center: Monarch FAQs", url: "https://help.monarch.com/hc/en-us/articles/19985735202068-Monarch-FAQs" },
+			{ title: "Monarch help center: Pricing", url: "https://help.monarch.com/hc/en-us/articles/9136169422996-Pricing" },
+			{ title: "Monarch help center: Understanding data providers and connections", url: "https://help.monarch.com/hc/en-us/articles/33707613533972-Understanding-Data-Providers-and-Connections" },
+			{ title: "Monarch help center: Using the Retail Sync extension", url: "https://help.monarch.com/hc/en-us/articles/36463599367188-Using-the-Retail-Sync-Extension" },
+			{ title: "Monarch help center: Transaction rules", url: "https://help.monarch.com/hc/en-us/articles/360048393372-Transaction-Rules" },
+			{ title: "Monarch help center: AI in Monarch", url: "https://help.monarch.com/hc/en-us/articles/37526856682260-AI-in-Monarch" },
+			{ title: "Monarch help center: Using reports", url: "https://help.monarch.com/hc/en-us/articles/21846787088916-Using-Reports" },
+			{ title: "Monarch help center: Investments in Monarch", url: "https://help.monarch.com/hc/en-us/articles/41855507661076-Investments-in-Monarch" },
+			{ title: "Monarch help center: International accounts and currency", url: "https://help.monarch.com/hc/en-us/articles/360048393552-International-Accounts-and-Currency" },
+			{ title: "Monarch help center: Working with a financial professional", url: "https://help.monarch.com/hc/en-us/articles/50397064205588-Working-with-a-Financial-Professional-in-Monarch" },
+			{ title: "Monarch help center: Importing balances and transactions", url: "https://help.monarch.com/hc/en-us/articles/41843105489300-Importing-Balances-and-Transactions-Manually" },
+			{ title: "Monarch help center: Downloading transaction or account history", url: "https://help.monarch.com/hc/en-us/articles/15526600975764-Downloading-Transaction-or-Account-History" },
+			{ title: "Monarch help center: Monarch MCP connector", url: "https://help.monarch.com/hc/en-us/articles/50207234679956-Monarch-MCP-Connector" },
 		],
+		// "Not offered: Monarch is available in the United States and Canada": europeanBanks cell.
+		availableInEurope: false,
+		selfHostable: false,
+		roundupGroup: null,
+	},
+	compareWalletBudgetbakers: {
+		ns: "compareWalletBudgetbakers",
+		competitor: "Wallet by BudgetBakers",
+		// Every row is settled by its own pages. They publish no monthly or yearly price (the help
+		// center says the app shows them), so the price cell quotes only the App Store's Lifetime
+		// Premium, the one in-app purchase whose name carries its period; and no list of the
+		// countries its bank sync covers, so the bank rows name none.
+		rows: COMPARISON_ROWS,
+		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "multiCurrency"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "BudgetBakers: Wallet", url: "https://budgetbakers.com/en/products/wallet/" },
+			{ title: "BudgetBakers: Bank sync", url: "https://budgetbakers.com/en/products/wallet/features/bank-sync/" },
+			{ title: "BudgetBakers: Cash flow insights", url: "https://budgetbakers.com/en/products/wallet/features/cashflow-insights/" },
+			{ title: "BudgetBakers: AISP open banking", url: "https://budgetbakers.com/en/products/aisp-open-banking/" },
+			{ title: "BudgetBakers: Wallet REST API", url: "https://budgetbakers.com/en/products/wallet/integrations/rest-api/" },
+			{ title: "BudgetBakers: Wallet MCP", url: "https://budgetbakers.com/en/products/wallet/integrations/mcp/" },
+			{ title: "BudgetBakers: About us", url: "https://budgetbakers.com/en/about-us/" },
+			{ title: "BudgetBakers: Security", url: "https://budgetbakers.com/en/security/" },
+			{ title: "BudgetBakers: Account information service terms (Salt Edge)", url: "https://budgetbakers.com/en/legal/budgetbakers-ais-terms/" },
+			{ title: "BudgetBakers: Yodlee terms", url: "https://budgetbakers.com/en/legal/yodlee-terms/" },
+			{ title: "Wallet on the App Store (Portugal)", url: "https://apps.apple.com/pt/app/wallet-daily-budget-profit/id1032467659" },
+			{ title: "Wallet Help Center: Everything about Premium", url: "https://support.budgetbakers.com/hc/en-us/articles/7151349344018-Everything-about-Premium" },
+			{ title: "Wallet Help Center: Wallet Web App", url: "https://support.budgetbakers.com/hc/en-us/articles/7181432342034-Wallet-Web-App" },
+			{ title: "Wallet Help Center: Backup measures and data loss", url: "https://support.budgetbakers.com/hc/en-us/articles/10105401036690-Backup-Measures-and-Data-Loss" },
+			{ title: "Wallet Help Center: Connect, disconnect or reconnect your bank", url: "https://support.budgetbakers.com/hc/en-us/articles/7076796545554-Connect-disconnect-or-reconnect-your-bank" },
+			{ title: "Wallet Help Center: Setup budgets", url: "https://support.budgetbakers.com/hc/en-us/articles/7076953735314-Setup-Budgets" },
+			{ title: "Wallet Help Center: Automatic rules", url: "https://support.budgetbakers.com/hc/en-us/articles/7149319175826-Automatic-Rules" },
+			{ title: "Wallet Help Center: Investments (stocks/ETF)", url: "https://support.budgetbakers.com/hc/en-us/articles/14785418453522-Investments-Stocks-ETF" },
+			{ title: "Wallet Help Center: Multiple currencies and exchange rates", url: "https://support.budgetbakers.com/hc/en-us/articles/7149418777746-Multiple-Currencies-Exchange-Rates" },
+			{ title: "Wallet Help Center: Everything about Group Sharing", url: "https://support.budgetbakers.com/hc/en-us/articles/7149394922002-Everything-about-Group-Sharing" },
+			{ title: "Wallet Help Center: Import your transactions or files", url: "https://support.budgetbakers.com/hc/en-us/articles/7077275632274-Import-your-transactions-or-files" },
+			{ title: "Wallet Help Center: How to export transactions from Wallet", url: "https://support.budgetbakers.com/hc/en-us/articles/7151606064018-How-to-export-transactions-from-Wallet" },
+			{ title: "Wallet Help Center: REST API/MCP", url: "https://support.budgetbakers.com/hc/en-us/articles/10761479741586-Rest-API-MCP" },
+		],
+		// From a Prague company, with bank sync for European banks in Premium: since and europeanBanks cells.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
+	},
+	compareYnab: {
+		ns: "compareYnab",
+		competitor: "YNAB",
+		// Every row: YNAB's own pages settle all of them. The offline cell says only what its help
+		// centre states, that the phone apps open plans already downloaded to the device.
+		rows: COMPARISON_ROWS,
+		ahead: ["since", "offline", "europeanBanks", "northAmericanBanks", "budgeting"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "YNAB: Pricing", url: "https://www.ynab.com/pricing" },
+			{ title: "YNAB: Our app lineup", url: "https://www.ynab.com/apps" },
+			{ title: "YNAB: Origin story timeline", url: "https://www.ynab.com/about/timeline" },
+			{ title: "YNAB: Terms of Service", url: "https://www.ynab.com/terms" },
+			{ title: "YNAB help: The YNAB app", url: "https://support.ynab.com/en_us/the-ynab-app-SyP94gTjkx" },
+			{ title: "YNAB help: Navigating multiple plans (offline)", url: "https://support.ynab.com/en_us/navigating-multiple-plans-r1qeOvbC5" },
+			{ title: "YNAB help: How Direct Import works", url: "https://support.ynab.com/en_us/how-direct-import-works-H1IGYLgnxl" },
+			{ title: "YNAB help: Direct Import in Europe", url: "https://support.ynab.com/en_us/direct-import-in-europe-Syae1z_A9" },
+			{ title: "YNAB help: Apple Wallet authorized bank connections", url: "https://support.ynab.com/en_us/apple-third-party-H1gE_0CRyg" },
+			{ title: "YNAB help: YNAB glossary", url: "https://support.ynab.com/en_us/ynab-glossary-a-guide-BJd80SORq" },
+			{ title: "YNAB help: When the month rolls over", url: "https://support.ynab.com/en_us/when-the-month-rolls-over-a-guide-rkyyd6qC9" },
+			{ title: "YNAB help: Renaming rules", url: "https://support.ynab.com/en_us/how-to-rename-payees-BkotNUSyo" },
+			{ title: "YNAB help: Categorizing transactions", url: "https://support.ynab.com/en_us/categorizing-transactions-a-guide-HyRl60sks" },
+			{ title: "YNAB help: Account types", url: "https://support.ynab.com/en_us/account-types-an-overview-BkmGM0qCq" },
+			{ title: "YNAB help: Net worth", url: "https://support.ynab.com/en_us/net-worth-BkwQO5WA5" },
+			{ title: "YNAB help: How to export reflection data", url: "https://support.ynab.com/en_us/how-to-export-reflection-data-Bykou09" },
+			{ title: "YNAB help: Using multiple currencies", url: "https://support.ynab.com/en_us/using-multiple-currencies-in-ynab-a-guide-SyBF6PHno" },
+			{ title: "YNAB help: YNAB Together", url: "https://support.ynab.com/en_us/ynab-together-B1nS78Cki" },
+			{ title: "YNAB help: File-based import", url: "https://support.ynab.com/en_us/file-based-import-a-guide-Bkj4Sszyo" },
+			{ title: "YNAB help: How to export plan data", url: "https://support.ynab.com/en_us/how-to-export-plan-data-Sy_CouWA9" },
+			{ title: "YNAB API", url: "https://api.ynab.com/" },
+			{ title: "YNAB help: YNAB's MCP server", url: "https://support.ynab.com/en_us/mcp-S1wvNaXAMe" },
+		],
+		// Plaid reaches banks in 18 European countries: europeanBanks cell.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "budgetingMethod",
+	},
+	compareFinary: {
+		ns: "compareFinary",
+		competitor: "Finary",
+		// No offline row: Finary's pages don't say how it behaves without a connection. No
+		// importExport row: they describe a few imports and exports, but not whether you can export
+		// all your data.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "reports", "investments"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "Finary: Pricing", url: "https://finary.com/en/pricing" },
+			{ title: "Finary help center: Subscribe to Finary, monthly plan (French)", url: "https://help.finary.com/fr/articles/11906434-s-abonner-a-finary-abonnement-mensuel" },
+			{ title: "Finary: About us", url: "https://finary.com/en/about-us" },
+			{ title: "Finary: General terms of use", url: "https://finary.com/en/terms" },
+			{ title: "Finary: Security", url: "https://finary.com/en/security" },
+			{ title: "Finary: Track your wealth", url: "https://finary.com/en/wealth-tracking" },
+			{ title: "Finary: Budget", url: "https://finary.com/en/budget" },
+			{ title: "Finary: AI connector", url: "https://finary.com/en/mcp" },
+			{ title: "Finary on the App Store", url: "https://apps.apple.com/fr/app/finary-patrimoine-budget/id1569413444" },
+			{ title: "Finary on Google Play", url: "https://play.google.com/store/apps/details?id=com.finary.main" },
+			{ title: "Finary help center: How does synchronization via Powens work?", url: "https://help.finary.com/en/articles/6519095-how-does-synchronization-via-powens-work" },
+			{ title: "Finary help center: How does synchronization via Plaid work?", url: "https://help.finary.com/en/articles/11641228-how-does-synchronization-via-plaid-work" },
+			{ title: "Finary help center: Limitations on adding assets with the free version", url: "https://help.finary.com/en/articles/9767248-limitations-on-adding-assets-with-the-free-version" },
+			{ title: "Finary help center: Create and manage smart rules for my budget", url: "https://help.finary.com/en/articles/8998964-create-and-manage-smart-rules-for-my-budget" },
+			{ title: "Finary help center: Generate a wealth statement", url: "https://help.finary.com/en/articles/7845481-generate-a-wealth-statement" },
+			{ title: "Finary help center: List of available assets you can add on Finary", url: "https://help.finary.com/en/articles/6525213-list-of-available-assets-you-can-add-on-finary" },
+			{ title: "Finary help center: Manage my account's default currency", url: "https://help.finary.com/en/articles/6521853-manage-my-finary-account-s-default-currency" },
+			{ title: "Finary help center: Managing family members and their assets", url: "https://help.finary.com/en/articles/6521889-managing-family-members-and-their-assets" },
+			{ title: "Finary help center: Separate logins per member in family mode (French)", url: "https://help.finary.com/fr/articles/11898562-identifiants-et-comptes-finary-par-membre-en-mode-famille" },
+		],
+		// A Paris company whose bank sync is built in for European banks: since and europeanBanks cells.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "investments",
+	},
+	compareSure: {
+		ns: "compareSure",
+		competitor: "Sure",
+		// No offline row: Sure's pages disagree on what its test mobile app does without a connection.
+		// No reports row: its docs don't describe its reports.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "europeanBanks", "northAmericanBanks", "rules", "investments", "multiCurrency", "api"],
+		checked: "2026-12-11",
+		// Sure's README: "'Maybe' is a trademark of Maybe Finance, Inc." and "'Sure' is not".
+		ownTrademarkLine: true,
+		sources: [
+			{ title: "Sure on GitHub (licence, README and contributors)", url: "https://github.com/we-promise/sure" },
+			{ title: "Sure on GitHub: Releases", url: "https://github.com/we-promise/sure/releases" },
+			{ title: "Sure on GitHub: Sure Clients", url: "https://github.com/we-promise/sure/blob/main/docs/clients.md" },
+			{ title: "Sure on GitHub: Sure Mobile", url: "https://github.com/we-promise/sure/blob/main/mobile/README.md" },
+			{ title: "Sure on GitHub: Sure Desktop (macOS)", url: "https://github.com/we-promise/sure/blob/main/desktop/README.md" },
+			{ title: "Maybe Finance on GitHub: final release v0.6.0", url: "https://github.com/maybe-finance/maybe/releases/tag/v0.6.0" },
+			{ title: "Sure: Pricing", url: "https://sure.am/pricing_free" },
+			{ title: "Sure: Demo sign-in", url: "https://app.sure.am/sessions/new" },
+			{ title: "Sure docs: Self-hosting with Docker", url: "https://docs.sure.am/self-hosting" },
+			{ title: "Sure docs: Providers overview", url: "https://docs.sure.am/providers/overview" },
+			{ title: "Sure docs: Enable Banking", url: "https://docs.sure.am/providers/enable-banking" },
+			{ title: "Sure docs: Lunch Flow", url: "https://docs.sure.am/providers/lunchflow" },
+			{ title: "Sure docs: SimpleFIN", url: "https://docs.sure.am/providers/simplefin" },
+			{ title: "Sure docs: Plaid", url: "https://docs.sure.am/providers/plaid" },
+			{ title: "Sure docs: Sophtron", url: "https://docs.sure.am/providers/sophtron" },
+			{ title: "Sure docs: Budgets", url: "https://docs.sure.am/guides/app-features/budgets" },
+			{ title: "Sure docs: Transactions (rules)", url: "https://docs.sure.am/guides/app-features/transactions" },
+			{ title: "Sure docs: LLM support", url: "https://docs.sure.am/llm-support" },
+			{ title: "Sure docs: Managing investment accounts", url: "https://docs.sure.am/guides/key-concepts/investment-accounts" },
+			{ title: "Sure docs: Market data providers", url: "https://docs.sure.am/providers/market-data" },
+			{ title: "Sure docs: FAQ (currencies)", url: "https://docs.sure.am/guides/knowledge-base/faq" },
+			{ title: "Sure docs: Family Sharing", url: "https://docs.sure.am/guides/app-features/family-sharing" },
+			{ title: "Sure docs: CSV imports", url: "https://docs.sure.am/guides/app-features/csv-imports" },
+			{ title: "Sure docs: Settings (data exports)", url: "https://docs.sure.am/guides/app-features/settings" },
+			{ title: "Sure docs: API keys", url: "https://docs.sure.am/guides/app-features/api-keys" },
+			{ title: "Sure docs: Model Context Protocol", url: "https://docs.sure.am/development/mcp" },
+		],
+		// AGPL, on your own server or a third-party host, with Enable Banking for European banks:
+		// openSource, hosting and europeanBanks cells. Listed for investments: synced brokers and exchanges.
+		availableInEurope: true,
+		selfHostable: true,
+		roundupGroup: "investments",
+	},
+	compareLunchMoney: {
+		ns: "compareLunchMoney",
+		competitor: "Lunch Money",
+		// No offline row: Lunch Money's pages don't say how it behaves without a connection.
+		// Prices are the euro ones /netherlands and /pricing publish; the App Store's one in-app
+		// purchase is the top of the annual range, not the price.
+		rows: inTableOrder([
+			"price", "openSource", "since", "hosting", "platforms", "europeanBanks", "northAmericanBanks",
+			"budgeting", "rules", "reports", "investments", "multiCurrency", "household", "importExport", "api",
+		]),
+		ahead: ["since", "northAmericanBanks", "budgeting", "reports", "multiCurrency", "api"],
+		checked: "2026-12-11",
+		sources: [
+			{ title: "Lunch Money: Pricing", url: "https://lunchmoney.app/pricing" },
+			{ title: "Lunch Money in the Netherlands (euro pricing)", url: "https://lunchmoney.app/netherlands" },
+			{ title: "Lunch Money: About", url: "https://lunchmoney.app/about" },
+			{ title: "Lunch Money: Web-first", url: "https://lunchmoney.app/features/web-first" },
+			{ title: "Lunch Money on the App Store", url: "https://apps.apple.com/us/app/lunch-money/id6739028463" },
+			{ title: "Lunch Money on GitHub", url: "https://github.com/lunch-money" },
+			{ title: "Lunch Money knowledge base: Automatic imports", url: "https://support.lunchmoney.app/guides/automatic-imports" },
+			{ title: "Lunch Money knowledge base: Adding accounts", url: "https://support.lunchmoney.app/setup/accounts/adding-accounts" },
+			{ title: "Lunch Money knowledge base: Migrating to Budgeting v2", url: "https://support.lunchmoney.app/migrating-to-budgeting-v2" },
+			{ title: "Lunch Money knowledge base: Rules", url: "https://support.lunchmoney.app/setup/rules" },
+			{ title: "Lunch Money knowledge base: Analyze", url: "https://support.lunchmoney.app/finances/analyze" },
+			{ title: "Lunch Money knowledge base: Multicurrency", url: "https://support.lunchmoney.app/settings/multicurrency" },
+			{ title: "Lunch Money knowledge base: Collaborators", url: "https://support.lunchmoney.app/settings/collaborators" },
+			{ title: "Lunch Money knowledge base: Transactions, other features (export)", url: "https://support.lunchmoney.app/finances/transactions/other-features" },
+			{ title: "Lunch Money knowledge base: Net Worth Tracker", url: "https://support.lunchmoney.app/home/net-worth" },
+			{ title: "Lunch Money: Developers", url: "https://lunchmoney.app/developers" },
+		],
+		// Plaid for banks in 17 European countries, and its own service only: europeanBanks and
+		// hosting cells. Listed for currencies: it converts more than 160.
+		availableInEurope: true,
+		selfHostable: false,
+		roundupGroup: "multiCurrency",
 	},
 } as const satisfies Record<ComparisonRouteId, Comparison>
 

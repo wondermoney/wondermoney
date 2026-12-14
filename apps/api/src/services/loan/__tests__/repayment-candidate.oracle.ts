@@ -6,7 +6,7 @@ import { type LoanRepaymentCandidateScore, scoreLoanRepaymentCandidate } from '.
 interface Candidate {
   candidate: null | number;
   direction: 'INFLOW' | 'OUTFLOW' | null;
-  expected: number;
+  expected: null | number;
   lender: null | string;
   merchant: null | string;
   paymentDay: null | number;
@@ -35,7 +35,8 @@ const candidate = (patch: Partial<Candidate> = {}): Candidate => ({
   ...patch,
 });
 
-function amountMatches({ candidate, expected }: Candidate): boolean {
+function amountMatches({ candidate, expected }: Candidate): boolean | null {
+  if (expected === null) return null;
   const magnitude = Math.abs(expected);
   const difference = Math.abs(Math.abs(candidate ?? expected) - magnitude);
   return difference * 50 <= Math.max(UNIT * 50, magnitude);
@@ -65,6 +66,14 @@ oracleProperty<Candidate, LoanRepaymentCandidateScore>({
       law: EVIDENCE,
       name: 'measures February as though it had 31 days',
     },
+    {
+      corrupt: (trace) => trace.map((item) => item.checkpoint === 'repayment confidence'
+        ? { ...item, value: { confidence: 'HIGH', reasons: ['amount_match', 'merchant_match', 'date_match'], score: 95 } }
+        : item),
+      history: { constructed: 'the lender and date match but the loan payment is unknown' },
+      law: EVIDENCE,
+      name: 'counts a payment as matching itself',
+    },
   ],
   check: (_candidate, seen, expected) =>
     differs('repayment confidence', EVIDENCE, seen.find((item) => item.checkpoint === 'repayment confidence')?.value, expected) ?? pass,
@@ -72,7 +81,7 @@ oracleProperty<Candidate, LoanRepaymentCandidateScore>({
     const { candidate, direction, expected, lender, merchant, paymentDay, posted, recurring } = input;
     try {
       observe('repayment confidence', scoreLoanRepaymentCandidate({
-        amount: expected / UNIT,
+        amount: expected === null ? undefined : expected / UNIT,
         candidateAmount: candidate === null ? undefined : candidate / UNIT,
         loanMerchantName: lender ?? undefined,
         merchantName: merchant ?? undefined,
@@ -89,7 +98,7 @@ oracleProperty<Candidate, LoanRepaymentCandidateScore>({
     arbitrary: fc.record({
       candidate: fc.option(fc.integer({ max: 50_000_000, min: -50_000_000 })),
       direction: fc.option(fc.constantFrom('INFLOW', 'OUTFLOW')),
-      expected: fc.integer({ max: 50_000_000, min: -50_000_000 }),
+      expected: fc.option(fc.integer({ max: 50_000_000, min: -50_000_000 })),
       lender: fc.option(fc.constantFrom(...merchantNames)),
       merchant: fc.option(fc.constantFrom(...merchantNames)),
       paymentDay: fc.option(fc.integer({ max: 31, min: 1 })),
@@ -113,10 +122,12 @@ oracleProperty<Candidate, LoanRepaymentCandidateScore>({
       { build: () => candidate({ recurring: true }), enters: ['amount match'], name: 'combined evidence cannot score above one hundred' },
       { build: () => candidate({ direction: 'INFLOW', recurring: true }), enters: ['inflow'], name: 'an incoming transaction cannot be a repayment candidate' },
       { build: () => candidate({ candidate: null, lender: 'Other Bank', paymentDay: null, posted: null, recurring: true }), enters: ['amount match'], name: 'recurrence without a payment day does not earn credit' },
+      { build: () => candidate({ expected: null }), enters: ['amount unavailable'], name: 'the lender and date match but the loan payment is unknown' },
+      { build: () => candidate({ expected: null, lender: null, paymentDay: null }), enters: ['amount unavailable'], name: 'no expected payment or other evidence scores zero' },
     ],
     fixedSeeds: [1, 2, 3],
     runs: 40,
-    states: ['amount match', 'amount mismatch', 'inflow'],
+    states: ['amount match', 'amount mismatch', 'amount unavailable', 'inflow'],
   },
   id: 'repayment confidence uses decimal amount tolerance and calendar dates',
   law: {
@@ -130,11 +141,11 @@ oracleProperty<Candidate, LoanRepaymentCandidateScore>({
     const lender = input.lender && input.merchant ? normalize(input.lender) === normalize(input.merchant) : false;
     const date = calendarMatch(input);
     const recurring = input.recurring && input.paymentDay !== null;
-    const raw = (amount ? 60 : -30) + (lender ? 20 : 0) + (date ? 15 : 0) + (recurring ? 10 : 0);
+    const raw = (amount === null ? 0 : amount ? 60 : -30) + (lender ? 20 : 0) + (date ? 15 : 0) + (recurring ? 10 : 0);
     return {
       confidence: !amount ? 'LOW' : lender && (date || recurring) ? 'HIGH' : 'MEDIUM',
       reasons: [
-        amount ? 'amount_match' : 'amount_mismatch',
+        ...(amount === null ? [] : [amount ? 'amount_match' : 'amount_mismatch']),
         ...(lender ? ['merchant_match'] : []),
         ...(date ? ['date_match'] : []),
         ...(recurring ? ['monthly_pattern'] : []),
@@ -143,5 +154,9 @@ oracleProperty<Candidate, LoanRepaymentCandidateScore>({
     };
   },
   owns: ['src/services/loan/loan-repayment-matching.service.ts#scoreLoanRepaymentCandidate'],
-  reached: (input) => [input.direction === 'INFLOW' ? 'inflow' : amountMatches(input) ? 'amount match' : 'amount mismatch'],
+  reached: (input) => {
+    if (input.direction === 'INFLOW') return ['inflow'];
+    const amount = amountMatches(input);
+    return [amount === null ? 'amount unavailable' : amount ? 'amount match' : 'amount mismatch'];
+  },
 });

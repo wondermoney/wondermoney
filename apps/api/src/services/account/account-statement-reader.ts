@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { decimalSeparatorForLocale, detectDecimalSeparator, transactionImport } from '@wondermoney/shared';
+import { decimalSeparatorForLocale, detectDecimalSeparator, parseDecimal, transactionImport } from '@wondermoney/shared';
 import { parse } from 'csv-parse/sync';
 
 import { CsvLimitError, DEFAULT_CSV_UPLOAD_LIMITS, isSpreadsheetUpload, parseSpreadsheetRows } from '@service/account/csv-upload-boundary.service';
@@ -161,7 +161,8 @@ export function inferDateFormat(values: string[]): { ambiguous: boolean; format:
   return { ambiguous: !dayFirst && !monthFirst, format: 'DMY' };
 }
 
-const NUMBER_PATTERN = /^[+-]?\(?[+-]?[\s',.]*\d[\s\d',.]*\)?-?$/;
+const NUMBER_BODY = String.raw`[\s',.]*\d[\s\d',.]*`;
+const NUMBER_PATTERN = new RegExp(String.raw`^(?:[+-]?${NUMBER_BODY}|\(${NUMBER_BODY}\)|${NUMBER_BODY}-)$`);
 
 /** A number with optional signs, brackets and separators; the pattern itself requires a digit. */
 export function isNumberLike(value: string) {
@@ -169,17 +170,13 @@ export function isNumberLike(value: string) {
 }
 
 export function parseStatementAmount(value: string, decimalSeparator: ',' | '.'): number | undefined {
-  let text = stripCurrency(value);
-  if (!isNumberLike(text)) return undefined;
-  let negative = false;
-  if (text.startsWith('(') && text.endsWith(')')) { negative = true; text = text.slice(1, -1); }
-  if (text.endsWith('-')) { negative = true; text = text.slice(0, -1); }
-  if (text.startsWith('-')) { negative = !negative; text = text.slice(1); } else if (text.startsWith('+')) text = text.slice(1);
-  text = text.replace(/[\s']/g, '');
-  text = decimalSeparator === ',' ? text.replace(/\./g, '').replace(',', '.') : text.replace(/,/g, '');
-  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) return undefined;
-  // Exactly the decimals the file wrote, up to the four the money columns keep.
-  return transactionImport.roundImportAmount(`${negative ? '-' : ''}${text}`);
+  const text = stripCurrency(value);
+  if (!NUMBER_PATTERN.test(text)) return undefined;
+  const signed = text.endsWith('-') ? `-${text.slice(0, -1).trimEnd()}` : text;
+  const stated = detectDecimalSeparator([signed]);
+  if (stated !== null && stated !== decimalSeparator) return undefined;
+  const decimal = parseDecimal(signed, { decimalSeparator });
+  return decimal === null ? undefined : transactionImport.roundImportAmount(decimal);
 }
 
 function isNumericCell(value: StatementCell) {
@@ -456,8 +453,8 @@ export function inferFormats(grid: StatementGrid, headerRowIndex: number, column
 
 /**
  * The file's transactions under `mapping`. A row with neither a date nor an amount is not a
- * transaction (a blank line, a subtotal, a footer) and is passed over; a row with one but not the
- * other is reported as invalid, except past the last transaction, where it is the footer.
+ * transaction and is passed over. A dated row with an amount-like cell can still be a transaction
+ * when that amount is malformed. Other incomplete rows past the last transaction are the footer.
  */
 export function applyStatementMapping(grid: StatementGrid, mapping: StatementMapping): AppliedStatement {
   const { columns } = mapping;
@@ -470,6 +467,8 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     .map((row) => cellText(row[referenceColumn]));
   const referencesUnique = references !== undefined && references.length > 0 && references.every(Boolean) && new Set(references).size === references.length;
   const occurrences = new Map<string, number>();
+  const amountColumns = columns.amount === undefined ? [columns.debit, columns.credit] : [columns.amount];
+  let lastTransactionRow = 0;
 
   for (let index = mapping.headerRowIndex + 1; index < grid.length; index++) {
     const cells = grid[index]!;
@@ -478,6 +477,7 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     const date = parseStatementDate(cellText(cell(columns.date)), mapping.dateFormat);
     const amount = readAmount(cell, mapping);
     const sourceRow = index + 1;
+    if (date && (amount !== undefined || amountColumns.some((column) => isNumericCell(cell(column))))) lastTransactionRow = sourceRow;
     if (!date && amount === undefined) continue;
     if (!date || amount === undefined) {
       invalid.push({ reason: !date ? 'Unreadable date' : 'Unreadable amount', row: sourceRow });
@@ -499,9 +499,12 @@ export function applyStatementMapping(grid: StatementGrid, mapping: StatementMap
     });
   }
 
-  // Unreadable rows after the last transaction are the statement's footer, not failures.
-  const lastRow = rows.at(-1)?.sourceRow ?? 0;
-  return { invalid: invalid.filter((entry) => entry.row < lastRow), rows };
+  return { invalid: invalid.filter((entry) => entry.row <= lastTransactionRow), rows };
+}
+
+/** A blank or a single dash can stand for the unused debit or credit column. */
+function isAmountPlaceholder(cell: StatementCell): boolean {
+  return typeof cell === 'string' && /^[–—-]?$/.test(cell.trim());
 }
 
 function readAmount(cell: (column: number | undefined) => StatementCell, mapping: StatementMapping): number | undefined {
@@ -512,9 +515,12 @@ function readAmount(cell: (column: number | undefined) => StatementCell, mapping
     const direction = columns.direction === undefined ? undefined : directionOf(cellText(cell(columns.direction)));
     if (amount !== undefined && direction !== undefined) amount = Math.abs(amount) * direction;
   } else {
-    const debit = parseAmountCell(cell(columns.debit), decimalSeparator);
-    const credit = parseAmountCell(cell(columns.credit), decimalSeparator);
+    const debitCell = cell(columns.debit);
+    const creditCell = cell(columns.credit);
+    const debit = parseAmountCell(debitCell, decimalSeparator);
+    const credit = parseAmountCell(creditCell, decimalSeparator);
     if (debit === undefined && credit === undefined) return undefined;
+    if ((debit === undefined && !isAmountPlaceholder(debitCell)) || (credit === undefined && !isAmountPlaceholder(creditCell))) return undefined;
     amount = Math.abs(credit ?? 0) - Math.abs(debit ?? 0);
   }
   if (amount === undefined) return undefined;

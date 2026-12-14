@@ -31,8 +31,8 @@ import { reportFiltersSchema } from '@validators/reports';
  * own, in every total: budgets, every report, the dashboard, the transaction list's total, the
  * monthly emails and the assistant. Each test builds two households with the same categories:
  *
- * - "linked" pays 50 split 30 Groceries / 20 Homeware and gets 20 back, linked to the payment; and
- *   pays 50 USD in Groceries (stored as 45.6789 EUR) and gets 20 USD back, linked;
+ * - "linked" pays 50 split 30 Groceries / 20 Homeware and pays 50 USD in Groceries (stored as
+ *   45.6789 EUR). Both refunds were linked at their pending amounts and end up settling for 20;
  * - "net" pays 18 Groceries and 12 Homeware (the split, pro rata on the 30 left), and 30 USD in
  *   Groceries (stored as 27.4073 EUR, the same conversion).
  *
@@ -88,14 +88,17 @@ describe('a linked reimbursement counts like the net expense', () => {
     await addTransaction(em, household, { amount: 500, date: JULY_10, status: 'BOOKED' });
     const card = await addTransaction(em, household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
     await setTransactionSplits(db.em(), actor, card.transactionKey, [{ amount: -30, categoryKey: groceries.categoryKey }, { amount: -20, categoryKey: homeware.categoryKey }]);
-    const refund = await addTransaction(em, household, { amount: 20, date: JULY_15, status: 'BOOKED' });
-    await linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 20, expenseTransactionKey: card.transactionKey });
+    const refund = await addTransaction(em, household, { amount: 40, date: JULY_15, status: 'PENDING' });
+    await linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 40, expenseTransactionKey: card.transactionKey });
+    await em.nativeUpdate(Transaction, { transactionKey: refund.transactionKey }, { appuserSettlementAmount: 20, originalAmount: 20, settlementAmount: 20, transactionStatusKey: household.statuses.BOOKED });
 
     const usd = await addTransaction(em, household, { account: dollars, amount: -50, category: groceries, date: JULY_12, status: 'BOOKED' });
     await inDollars(usd, -50, -45.6789);
-    const usdRefund = await addTransaction(em, household, { account: dollars, amount: 20, date: JULY_15, status: 'BOOKED' });
+    const usdRefund = await addTransaction(em, household, { account: dollars, amount: 30, date: JULY_15, status: 'PENDING' });
+    await inDollars(usdRefund, 30, 27.4073);
+    await linkReimbursement(db.em(), actor, usdRefund.transactionKey, { amount: 30, expenseTransactionKey: usd.transactionKey });
     await inDollars(usdRefund, 20, 18.2716);
-    await linkReimbursement(db.em(), actor, usdRefund.transactionKey, { amount: 20, expenseTransactionKey: usd.transactionKey });
+    await em.nativeUpdate(Transaction, { transactionKey: usdRefund.transactionKey }, { transactionStatusKey: household.statuses.BOOKED });
     return { accountKeys: [household.account.accountKey, dollars.accountKey], groceries, homeware, household, templateKeys: await budgetFor(household, [groceries, homeware]) };
   }
 

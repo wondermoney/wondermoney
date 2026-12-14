@@ -217,7 +217,8 @@ export const ENABLE_BANKING_CALLBACK_REDIRECT_URL = ({
   status,
 }: {
   returnTo?: EnableBankingReturnTo | null;
-  status: 'error' | 'success';
+  /** `no_accounts`: the consent went through but no account was shared, so nothing was linked. */
+  status: 'error' | 'no_accounts' | 'success';
 }) => {
   if (returnTo === EnableBankingReturnTo.MOBILE) {
     return `${MOBILE_APP_SCHEME}://more/banking?enableBankingConnection=${status}`;

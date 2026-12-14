@@ -7,6 +7,7 @@ import { useServerSwitch } from '@/components/providers/server-switch-provider'
 import { canAddBankKey } from '@/features/household/household-permissions'
 import { useHousehold } from '@/features/household/use-household'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useProfile } from '@/features/self/use-self-resource'
 import { requestReturnAfterSignIn, type ReturnAfterSignInHref } from '@/lib/auth/return-after-sign-in'
 import { useEnableBankingSetup } from '@/lib/server/use-instance'
 
@@ -56,6 +57,8 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const server = useServerSwitch()?.apiBaseUrl ?? null
   const credential = useEnableBankingCredential()
   const setup = useEnableBankingSetup()
+  // The data protection email Enable Banking's form asks for: the person's own.
+  const email = useProfile().data?.profile.emailAddress ?? null
   const householdQuery = useHousehold()
   const household = useHouseholdMembers()
   const createCertificate = useCreateEnableBankingCertificate()
@@ -100,7 +103,7 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       gate={gate}
       initialStep={initialEnableBankingSetupStep(credential.data ?? undefined)}
       sharedUnavailable={sharedUnavailable}
-      values={enableBankingControlPanelValues(setup.values)}
+      values={enableBankingControlPanelValues(setup.values, email)}
       valuesStatus={setup.status}
       onRetryValues={setup.retry}
       certificatePem={certificatePem}

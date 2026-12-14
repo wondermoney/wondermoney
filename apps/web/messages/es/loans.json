@@ -149,6 +149,7 @@
         "high": "alta",
         "medium": "media",
         "totalPayment": "Pago total",
+        "splitMismatch": "El principal, los intereses y las comisiones deben sumar el total del pago.",
         "saveAllocation": "Guardar asignación",
         "editAllocation": "Editar asignación",
         "removeAssociation": "Eliminar asociación",

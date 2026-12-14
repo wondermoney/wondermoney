@@ -4,6 +4,7 @@ import { suggestCategory } from "@wondermoney/shared/name-match";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/Alert";
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -276,7 +277,15 @@ export default function TransactionImportReview({
       aria-live="polite"
     >
       <ImportName session={session} />
-      <p className="text-muted-foreground">{t("import-review-summary")}</p>
+      {session.errorCode === "duplicate_review_changed" ? (
+        <Alert variant="info">
+          <AlertDescription>
+            {t("import-review-duplicate-review-changed")}
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <p className="text-muted-foreground">{t("import-review-summary")}</p>
+      )}
 
       {reconciliation ? (
         <BalanceCheck
@@ -831,7 +840,11 @@ function BalanceCheck({
                     : undefined
                 }
               >
-                <Amount value={line.value} currency={currency} maximumFractionDigits={4} />
+                <Amount
+                  value={line.value}
+                  currency={currency}
+                  maximumFractionDigits={4}
+                />
               </dd>
             </div>
           ))}

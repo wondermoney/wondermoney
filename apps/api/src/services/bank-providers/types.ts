@@ -52,6 +52,11 @@ export interface BankCompleteConnectionResult {
   /** Accounts the provider linked, already persisted as `Account` rows. */
   accountsCreated: number;
   bankConnectionKey: number;
+  /**
+   * The consent went through but the provider shared no accounts (an Enable Banking restricted
+   * application strips accounts not linked to it). Nothing was linked and the connection is removed.
+   */
+  noAccountsShared?: boolean;
   /** Set when the consent linked but persisting accounts failed; the link itself succeeded. */
   postLinkError?: unknown;
   /** Where the callback should send the browser afterwards. */

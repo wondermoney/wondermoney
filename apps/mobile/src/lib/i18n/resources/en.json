@@ -1027,6 +1027,12 @@
       "currencyHint": "Only expenses in {{currency}} can be linked for now.",
       "reimbursedBy": "Reimbursed by",
       "reimburses": "Reimburses",
+      "links": "Reimbursement links",
+      "expiredLink": "Expired link",
+      "expiredHint": "Totals exclude expired links. Unlink expired entries to free their amounts.",
+      "reducedLink": "Reduced offset",
+      "reducedHint": "Reduced links reserve their saved amounts. Unlink them to free that capacity.",
+      "stillIncome": "Still counted as income",
       "searchLabel": "Search expenses",
       "searchPlaceholder": "Merchant or description",
       "suggested": "Suggested expenses",
@@ -1052,10 +1058,14 @@
       "unlinkNamed": "Unlink {{name}}",
       "unlinkTitle": "Unlink this reimbursement?",
       "unlinkDescription": "{{amount}} linked with {{name}} counts as spending and income again.",
+      "unlinkExpiredDescription": "This removes the expired link with {{name}} and frees {{amount}}.",
+      "unlinkInactiveDescription": "This removes the link with {{name}}.",
       "open": "Open {{name}}",
       "badges": {
         "reimbursed": "Reimbursed",
         "partly-reimbursed": "Partly reimbursed",
+        "expired": "Expired reimbursement",
+        "review": "Review reimbursement",
         "reimbursement": "Reimbursement"
       },
       "errors": {
@@ -1375,6 +1385,7 @@
       "skipAll": "Skip all",
       "commit_one": "Import {{count}} transaction",
       "commit_other": "Import {{count}} transactions",
+      "duplicateReviewChanged": "A payment used to flag a duplicate expired. Check the updated rows before confirming the import again.",
       "commitNothing": "Nothing to import",
       "cancel": "Cancel import",
       "page": "Page {{page}} of {{pages}}",
@@ -2667,7 +2678,7 @@
     "invalidTitle": "Could not verify budget data",
     "invalidMessage": "The budget data received could not be verified",
     "emptyTitle": "Budget with the envelope method",
-    "emptyMessage": "Assign money to categories and give every euro a job before you spend it.",
+    "emptyMessage": "Set a monthly amount for each category. What you don't spend can roll over to next month.",
     "planned": "Planned",
     "spent": "Spent",
     "remaining": "Remaining",
@@ -4386,6 +4397,10 @@
         "error": {
           "title": "Connection wasn't completed",
           "message": "Your bank didn't finish the connection. Try connecting again."
+        },
+        "noAccounts": {
+          "title": "No accounts were shared",
+          "message": "Your bank connected, but no accounts reached WonderMoney. If you use your own Enable Banking key, open your application in Enable Banking, select “Link accounts”, link this bank's accounts, then connect the bank again. If your server shares its key, ask whoever runs it."
         }
       },
       "justStarted": {
@@ -4467,7 +4482,18 @@
       "credentialRequired": {
         "sharedUnavailable": "This server's shared bank connection covers one household only, so yours needs its own key."
       },
-      "activated": "Your Enable Banking key is active. Choose your bank to connect it."
+      "activated": "Your Enable Banking key is active. Choose your bank to connect it.",
+      "guidance": {
+        "firstBank": {
+          "title": "Choose the bank you linked in Enable Banking",
+          "message": "Your Enable Banking application only shares accounts linked to it. Pick the bank you linked when you activated it. For another bank, open your application in Enable Banking, select “Link accounts”, then come back."
+        },
+        "moreBanks": {
+          "title": "First, link the bank in Enable Banking",
+          "message": "Your Enable Banking application only shares accounts linked to it. Before you pick a new bank, or a new account at a bank you already use, open your application in Enable Banking, select “Link accounts” and link it. Already linked? Pick your bank."
+        },
+        "open": "Open Enable Banking"
+      }
     },
     "simplefin": {
       "heading": "Connect with SimpleFIN",
@@ -4532,11 +4558,11 @@
         "shareCertificate": "Share certificate",
         "shareTitle": "Enable Banking certificate",
         "shareFailed": "Couldn't open the share sheet. Copy the certificate instead.",
-        "certificateHint": "On a phone, copying works best: paste the certificate into “Public certificate” in Enable Banking. Share it to save it in Files or send it to a computer.",
+        "certificateHint": "On a phone, copying works best: paste the certificate into “Public certificate in PEM format” in Enable Banking. Share it to save it in Files or send it to a computer.",
         "productionTitle": "Choose Production",
         "productionMessage": "Set Environment to Production. A Sandbox application never reaches a real bank.",
-        "formIntro": "In Enable Banking, open Applications and add a new application. Copy each value into its field.",
-        "keyChoice": "Under key generation, choose “Generate outside the browser and import public certificate”, then paste the certificate.",
+        "formIntro": "In Enable Banking, open “API applications” and scroll to “Add a new application”. Copy each value into the field with the same name: with Production chosen, the form needs all of them.",
+        "keyChoice": "In step 2 of the form, choose “Generate outside the browser and import public certificate”. Skip the OpenSSL commands, paste the certificate into “Public certificate in PEM format”, then select “Register”.",
         "openControlPanel": "Open Control Panel",
         "switchHint": {
           "ios": "Enable Banking opens in Safari. Switch between Safari and WonderMoney to copy each value: the form stays as you left it.",
@@ -4547,10 +4573,12 @@
         "environment": "Environment",
         "production": "Production",
         "name": "Application name",
-        "description": "Description",
-        "redirectUrl": "Redirect URL",
-        "privacyUrl": "Privacy URL",
-        "termsUrl": "Terms URL"
+        "redirectUrl": "Allowed redirect URLs",
+        "description": "Application description",
+        "gdprEmail": "Email for data protection matters",
+        "privacyUrl": "Privacy URL of the application",
+        "termsUrl": "Terms URL of the application",
+        "gdprEmailHint": "Your own email: the application is yours."
       },
       "copyValue": "Copy {{field}}",
       "copied": "Copied.",

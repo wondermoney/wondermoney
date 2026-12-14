@@ -4,8 +4,9 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { DI } from '@app/database/di';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
+import { NOT_EXPIRED_TRANSACTION } from '@service/transaction/transaction-status';
 
-import { buildRecurringSchedule, type RecurringScheduleEntry } from './recurring-schedule';
+import { buildRecurringSchedule, type RecurringScheduleEntry, type RecurringScheduleOccurrence } from './recurring-schedule';
 import { RecurringSeriesStatus } from './recurring-types';
 
 /**
@@ -36,20 +37,7 @@ export async function loadRecurringSchedule(input: LoadRecurringScheduleInput): 
     tenantSeriesWhere(input.tenantKey, { status: RecurringSeriesStatus.confirmed }),
     { populate: ['currencyKey'] },
   );
-  if (series.length === 0) return [];
-
-  const occurrences = await em.find(
-    RecurringOccurrence,
-    {
-      deletedAt: null,
-      occurrenceDate: {
-        $gte: new Date(input.from.getTime() - OCCURRENCE_MATCH_WINDOW_MS),
-        $lte: new Date(input.to.getTime() + OCCURRENCE_MATCH_WINDOW_MS),
-      },
-      recurringSeriesKey: { $in: series },
-    },
-    { populate: ['currencyKey'] },
-  );
+  const occurrences = await loadRecurringScheduleOccurrences(em, series, input);
 
   return buildRecurringSchedule(
     series.map((item) => ({
@@ -63,15 +51,38 @@ export async function loadRecurringSchedule(input: LoadRecurringScheduleInput): 
       nextExpectedAt: item.nextExpectedAt,
       recurringSeriesKey: item.recurringSeriesKey,
     })),
-    occurrences.map((occurrence) => ({
-      amount: occurrence.amount,
-      currency: occurrence.currencyKey?.code ?? null,
-      date: occurrence.occurrenceDate,
-      matchStatus: occurrence.matchStatus,
-      seriesKey: occurrence.recurringSeriesKey.recurringSeriesKey,
-    })),
+    occurrences,
     { from: input.from, to: input.to },
   );
+}
+
+/** Match payments for the calendar and forecast using the series each caller can see. */
+export async function loadRecurringScheduleOccurrences(
+  em: EntityManager, series: RecurringSeries[], { from, to }: Pick<LoadRecurringScheduleInput, 'from' | 'to'>,
+): Promise<RecurringScheduleOccurrence[]> {
+  if (series.length === 0) return [];
+  const occurrences = await em.find(
+    RecurringOccurrence,
+    {
+      // The saved match can outlive an expired charge. Standalone manual occurrences still count.
+      $or: [{ transactionKey: null }, { transactionKey: NOT_EXPIRED_TRANSACTION }],
+      deletedAt: null,
+      occurrenceDate: {
+        $gte: new Date(from.getTime() - OCCURRENCE_MATCH_WINDOW_MS),
+        $lte: new Date(to.getTime() + OCCURRENCE_MATCH_WINDOW_MS),
+      },
+      recurringSeriesKey: { $in: series },
+    },
+    // The series scope the occurrences. Hiding a linked charge does not change whether it expired.
+    { filters: false, populate: ['currencyKey'] },
+  );
+  return occurrences.map((occurrence) => ({
+    amount: occurrence.amount,
+    currency: occurrence.currencyKey?.code ?? null,
+    date: occurrence.occurrenceDate,
+    matchStatus: occurrence.matchStatus,
+    seriesKey: occurrence.recurringSeriesKey.recurringSeriesKey,
+  }));
 }
 
 /**

@@ -1,6 +1,17 @@
 import type { WebBrowserAuthSessionResult } from 'expo-web-browser'
 
-export type BankConnectionResult = 'success' | 'error'
+/**
+ * `no_accounts`: the bank connected, but no account reached WonderMoney. A restricted Enable
+ * Banking application strips every account not linked to it in Enable Banking's Control Panel, or
+ * the person shared none at the bank.
+ */
+export type BankConnectionResult = 'success' | 'error' | 'no_accounts'
+
+const BANK_CONNECTION_RESULTS: readonly string[] = ['success', 'error', 'no_accounts'] satisfies readonly BankConnectionResult[]
+
+function isBankConnectionResult(value: unknown): value is BankConnectionResult {
+  return typeof value === 'string' && BANK_CONNECTION_RESULTS.includes(value)
+}
 
 const APP_SCHEME = 'wondermoney:'
 const RETURN_HOST = 'more'
@@ -9,7 +20,7 @@ const RESULT_PARAM = 'enableBankingConnection'
 
 /**
  * Where the API's Enable Banking callback sends a connection the app started
- * (`returnTo=mobile`), with `?enableBankingConnection=success|error` appended.
+ * (`returnTo=mobile`), with `?enableBankingConnection=success|error|no_accounts` appended.
  * The auth session closes when the browser reaches it.
  */
 export const BANK_CONNECTION_RETURN_URL = `${APP_SCHEME}//${RETURN_HOST}${RETURN_PATH}`
@@ -64,7 +75,7 @@ export function bankConnectionsHref(connection: BankConnectionResult | null) {
   } as const
 }
 
-/** Accepts only the two outcomes this app writes into the connections route's params. */
+/** Accepts only the outcomes this app writes into the connections route's params. */
 export function parseBankConnectionResultParam(value: string | string[] | undefined): BankConnectionResult | null {
-  return value === 'success' || value === 'error' ? value : null
+  return isBankConnectionResult(value) ? value : null
 }

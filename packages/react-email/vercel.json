@@ -1,8 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build",
+  "installCommand": "pnpm install --frozen-lockfile --filter @wondermoney/react-email... --include-workspace-root --node-linker=isolated",
+  "git": {
+    "deploymentEnabled": {
+      "develop": false
+    }
+  },
+  "buildCommand": "pnpm_config_verify_deps_before_run=false pnpm build",
   "outputDirectory": ".react-email/.next",
   "ignoreCommand": "bash ../../scripts/vercel-ignore-build.sh . ../../pnpm-lock.yaml"
 }

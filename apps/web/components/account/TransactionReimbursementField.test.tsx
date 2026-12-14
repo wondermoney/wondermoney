@@ -352,6 +352,87 @@ test("an expense shows what reimbursed it and its net spending", async () => {
   );
 });
 
+test("an expired refund reserves the link amount and can be unlinked from the expense", async () => {
+  const user = userEvent.setup();
+  links = {
+    role: "expense",
+    currencyCode: "EUR",
+    linkedAmount: 50,
+    remainingAmount: 0,
+    links: [{ ...link({ amount: 50 }), expired: true }],
+  };
+  apiMock.delete.mockImplementation(async () => {
+    links = { ...links, linkedAmount: 0, remainingAmount: 50, links: [] };
+    return { data: { transactionReimbursementKey: 9 } };
+  });
+  renderField(row({ transactionKey: 1, settlementAmount: -50 }));
+
+  assert.ok(
+    await screen.findByText(/Unlink expired entries to free their amounts/),
+  );
+  assert.ok(screen.getByText("Left to link"));
+  assert.equal(screen.queryByText("All of this has been reimbursed."), null);
+  await user.click(
+    screen.getByRole("button", { name: "Unlink Shoe shop refund" }),
+  );
+  assert.ok(
+    await screen.findByRole("button", { name: "Link a reimbursement" }),
+  );
+  assert.deepEqual(apiMock.delete.mock.calls[0], [
+    "/v1/account/transaction/1/reimbursements/9",
+  ]);
+});
+
+test("an expense shows the amount still counted and its separate link capacity", async () => {
+  links = {
+    role: "expense",
+    currencyCode: "EUR",
+    linkedAmount: 50,
+    netAmount: 20,
+    remainingAmount: 0,
+    links: [link({ amount: 50, appliedAmount: 30 })],
+  };
+  renderField(row({ transactionKey: 1, settlementAmount: -50 }));
+
+  assert.ok(await screen.findByText(/Reduced offset/));
+  assert.match(
+    screen.getByText("Net spending").parentElement?.textContent ?? "",
+    /€20\.00/,
+  );
+  assert.match(
+    screen.getByText("Left to link").parentElement?.textContent ?? "",
+    /€0\.00/,
+  );
+  assert.equal(screen.queryByText("All of this has been reimbursed."), null);
+});
+
+test("a saved link can still be removed when settlement goes to zero", async () => {
+  const savedLink = link({ amount: 50, appliedAmount: 0 });
+  links = {
+    role: null,
+    currencyCode: "EUR",
+    linkedAmount: 0,
+    netAmount: 0,
+    remainingAmount: 0,
+    links: [savedLink],
+  };
+  renderField(
+    row({
+      transactionKey: 1,
+      settlementAmount: 0,
+      reimbursements: [savedLink],
+    }),
+  );
+
+  assert.ok(
+    await screen.findByRole("button", { name: "Unlink Shoe shop refund" }),
+  );
+  assert.equal(
+    screen.queryByRole("button", { name: "Link a reimbursement" }),
+    null,
+  );
+});
+
 test("an expense links the money in it chooses as its reimbursement", async () => {
   const user = userEvent.setup();
   links = { ...links, role: "expense", remainingAmount: 50 };

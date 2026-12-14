@@ -39,7 +39,7 @@ the maintainer's to settle; the skills that read this file treat them as open.
 **Emotional tension:** Not being sure where one stands financially, and not trusting an app with bank access.
 
 ## Competitive Landscape
-**Direct:** YNAB: built for the US, budgeting only, paid. The landing page has a "YNAB alternative" page.
+**Direct:** YNAB: paid (in US dollars), strict zero-based budgeting, bank import in the US, Canada and 18 European countries, investments as balances only. The landing site compares it at `/{locale}/compare/wondermoney-vs-ynab`, which replaced the old "YNAB alternative" page; the other comparison pages are under `/{locale}/compare/`.
 **Open-source alternatives:** Sure and Securo. **To confirm:** where WonderMoney is stronger and weaker than each; the competitor report holds the comparison.
 **Mobile reference:** Guito (Portugal). **To confirm:** how to position against it.
 **Indirect:** Spreadsheets, and each bank's own app.

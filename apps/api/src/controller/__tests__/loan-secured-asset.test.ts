@@ -12,8 +12,10 @@ import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
+import { Transaction } from '@entity/Transaction';
 import loanRoutes from '@route/loan';
 import manualAssetRoutes from '@route/manual-asset';
+import netWorthRoutes from '@route/net-worth';
 import { LoanAdjustmentType } from '@service/loan/loan-types';
 
 /*
@@ -23,10 +25,11 @@ import { LoanAdjustmentType } from '@service/loan/loan-types';
  * shows is against the viewer's loans.
  */
 describe('a loan secured against an asset', () => {
-  const db = useTestDatabase();
+  const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   useRequestContextEm(db);
   const loans = tenantHttp('/v1/loan', loanRoutes);
   const assets = tenantHttp('/v1/manual-assets', manualAssetRoutes);
+  const netWorth = tenantHttp('/v1/net-worth', netWorthRoutes);
 
   interface LinkedLoan { currency: string; loanKey: number; name: string; outstandingPrincipal: number; outstandingPrincipalInAssetCurrency: null | number }
   interface AssetDto { equity: null | number; linkedDebt: null | number; linkedLoans: LinkedLoan[]; manualAssetKey: number; unconvertedLoanCurrencies: string[]; value: null | number }
@@ -70,6 +73,108 @@ describe('a loan secured against an asset', () => {
     expect(response.status).toBe(200);
     return response.body.loan as LoanDto;
   }
+
+  it('removes an expired repayment from balances, schedule, and net worth in the same way', async () => {
+    const owner = await seedHousehold(db.em());
+    const home = await createAsset(owner.appuser, owner);
+    const loan = await createLoan(owner.appuser, owner.currency, {
+      annualInterestRateBps: 0,
+      firstPaymentDate: '2026-03-10',
+      includeInNetWorth: true,
+      openingPrincipalBalance: 1000,
+      regularPaymentAmount: 333,
+      securedAssetKey: home.manualAssetKey,
+      termMonths: 3,
+    });
+    const secondLoan = await createLoan(owner.appuser, owner.currency, {
+      includeInNetWorth: true,
+      openingBalanceDate: '2026-04-01',
+      openingPrincipalBalance: 50,
+      securedAssetKey: home.manualAssetKey,
+    });
+    const api = loans.as(owner.appuser);
+    const report = netWorth.as(owner.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const em = db.em();
+    const booked = await addTransaction(em, owner, { amount: -200, date: new Date('2026-03-12'), status: 'BOOKED' });
+    const pending = await addTransaction(em, owner, { amount: -100, date: new Date('2026-04-12'), status: 'PENDING' });
+    await addTransaction(em, owner, { amount: -20, date: new Date('2026-04-20'), status: 'BOOKED' });
+    await api.post(`${base}/adjustments`).send({ amount: 25, effectiveDate: '2026-03-13', type: LoanAdjustmentType.FEE }).expect(201);
+    await api.post(`/v1/loan/${secondLoan.loanKey}/adjustments`).send({ amount: 10, effectiveDate: '2026-04-15', type: LoanAdjustmentType.FEE }).expect(201);
+    for (const [transaction, amount] of [[booked, 200], [pending, 100]] as const) {
+      await api.post(`${base}/repayments/link?transactionKey=${transaction.transactionKey}`)
+        .send({ feeAmount: 0, interestAmount: 0, principalAmount: amount, totalPaymentAmount: amount })
+        .expect(201);
+    }
+
+    async function readBalances() {
+      const [details, asset, schedule, repayments, candidates, today, history, list, overview, projection] = await Promise.all([
+        loanFor(owner.appuser, loan),
+        assetFor(owner.appuser, home),
+        api.get(`${base}/schedule`).expect(200),
+        api.get(`${base}/repayments`).expect(200),
+        api.get(`${base}/repayment-candidates?amount=20`).expect(200),
+        report.get('/v1/net-worth').expect(200),
+        report.get('/v1/net-worth/history?months=2&toDate=2026-04-30').expect(200),
+        api.get('/v1/loan').expect(200),
+        api.get('/v1/loan/overview').expect(200),
+        api.get(`${base}/projection`).expect(200),
+      ]);
+      const points = history.body.points as { date: string; loansTotal: number }[];
+      return {
+        aprilDebt: points.find(({ date }) => date === '2026-04-30')?.loansTotal,
+        candidateDebt: candidates.body.candidates[0]?.outstandingPrincipal as number | undefined,
+        linkedDebt: asset.linkedDebt,
+        listedDebt: (list.body.loans as LoanDto[]).find(({ loanKey }) => loanKey === loan.loanKey)?.outstandingPrincipal,
+        loanDebt: details.outstandingPrincipal,
+        marchDebt: points.find(({ date }) => date === '2026-03-31')?.loansTotal,
+        overviewDebt: overview.body.overview.totalOutstandingDebt as number,
+        paidRows: (schedule.body.schedule.rows as { paid: boolean }[]).map(({ paid }) => paid),
+        projectedDebt: projection.body.projection.series[0]?.baselineBalance as number | undefined,
+        repaymentCount: (repayments.body.repayments as unknown[]).length,
+        todayDebt: today.body.liabilities.loans as number,
+      };
+    }
+
+    const counted = {
+      aprilDebt: 785,
+      candidateDebt: 725,
+      linkedDebt: 785,
+      listedDebt: 725,
+      loanDebt: 725,
+      marchDebt: 825,
+      overviewDebt: 785,
+      paidRows: [true, true, false],
+      projectedDebt: 725,
+      repaymentCount: 2,
+      todayDebt: 785,
+    };
+    expect(await readBalances()).toEqual(counted);
+
+    const setStatus = (status: 'BOOKED' | 'EXPIRED') =>
+      em.nativeUpdate(Transaction, { transactionKey: pending.transactionKey }, { transactionStatusKey: owner.statuses[status] });
+    await setStatus('EXPIRED');
+    const excluded = {
+      ...counted,
+      aprilDebt: 885,
+      candidateDebt: 825,
+      linkedDebt: 885,
+      listedDebt: 825,
+      loanDebt: 825,
+      overviewDebt: 885,
+      paidRows: [true, false, false],
+      projectedDebt: 825,
+      repaymentCount: 1,
+      todayDebt: 885,
+    };
+    expect(await readBalances()).toEqual(excluded);
+
+    await setStatus('BOOKED');
+    expect(await readBalances()).toEqual(counted);
+
+    await em.nativeUpdate(Transaction, { transactionKey: pending.transactionKey }, { deletedAt: new Date() });
+    expect(await readBalances()).toEqual(excluded);
+  });
 
   describe('linking', () => {
     it('links a new loan to an asset and names the asset on the loan', async () => {

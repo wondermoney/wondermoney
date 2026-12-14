@@ -22,6 +22,11 @@ export function sqlQuery(em: EntityManager): Kysely<SqlDatabase> {
   return em.getKysely<SqlDatabase>();
 }
 
+/** Escape literal input before including it in a Postgres LIKE or ILIKE pattern. */
+export function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
 /** A `date`/`timestamptz` value from a hand-written query as a `Date`. */
 export function toDate(value: Date | string): Date {
   return value instanceof Date ? value : new Date(value);
