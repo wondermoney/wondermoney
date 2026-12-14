@@ -59,9 +59,10 @@ export async function loadRecurringSchedule(input: LoadRecurringScheduleInput): 
 
 /** Match payments for the calendar and forecast using the series each caller can see. */
 export async function loadRecurringScheduleOccurrences(
-  em: EntityManager, series: RecurringSeries[], { from, to }: Pick<LoadRecurringScheduleInput, 'from' | 'to'>,
+  em: EntityManager, series: RecurringSeries[], { excludeHidden, from, to }: Pick<LoadRecurringScheduleInput, 'from' | 'to'> & { excludeHidden?: boolean },
 ): Promise<RecurringScheduleOccurrence[]> {
   return loadPaidRecurringOccurrences(em, series, {
+    excludeHidden,
     from: new Date(from.getTime() - OCCURRENCE_MATCH_WINDOW_MS),
     to: new Date(to.getTime() + OCCURRENCE_MATCH_WINDOW_MS),
   });
