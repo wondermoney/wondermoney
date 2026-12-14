@@ -979,6 +979,12 @@ export const portfolioTransactionSchema = open('PortfolioTransaction', {
   transactionType: z.string(),
 });
 
+export const portfolioTransactionPageSchema = open('PortfolioTransactionPage', {
+  nextCursor: nullableString.openapi({ description: 'Pass back as `cursor` for the next page; null on the last.' }),
+  total: nullableNumber.openapi({ description: 'Rows across every page, stock splits included; the first page\u2019s, null on later pages.' }),
+  transactions: z.array(portfolioTransactionSchema),
+});
+
 export const portfolioDashboardSchema = open('PortfolioDashboard', {
   dashboard: z.record(z.string(), z.unknown()),
 });

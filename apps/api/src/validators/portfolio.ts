@@ -216,24 +216,40 @@ export const getPortfolioRequestSchema = z.object({
   }),
 });
 
+/**
+ * One symbol, several comma-separated (`?ticker=AAPL,MSFT`) or repeated (`?ticker=AAPL&ticker=MSFT`);
+ * a row matches any of them. A symbol never holds a comma, so the list cannot split one.
+ */
+const tickerListSchema = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((value) => (value === undefined ? [] : (Array.isArray(value) ? value : [value]).flatMap((entry) => entry.split(','))))
+  .pipe(z.array(tickerSymbolSchema).max(50))
+  .transform((tickers) => (tickers.length > 0 ? tickers : undefined))
+  .describe('Only these assets\' rows: one symbol, or several comma-separated or repeated (at most 50).');
+
+/**
+ * The portfolio transaction lists' query: a keyset page (`cursor` is a previous page's
+ * `nextCursor`), newest first, of at most `limit` real rows. A client that sends no cursor gets the
+ * first page, as before paging existed.
+ */
+const portfolioTransactionListQuery = {
+  cursor: z.string().trim().max(64).regex(/^-?\d+_\d+$/, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
+  fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+  limit: boundedLimit({ defaultValue: 100, max: 1000 }),
+  ticker: tickerListSchema,
+  toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+};
+
 export const getPortfoliosTransactionRequestSchema = z.object({
-  query: z.object({
-    fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-    limit: boundedLimit({ defaultValue: 100, max: 1000 }).optional(),
-    ticker: tickerSymbolSchema.optional(),
-    toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-  }),
+  query: z.object(portfolioTransactionListQuery),
 });
 
 export const getPortfolioTransactionRequestSchema = z.object({
   params: z.object({
     portfolioId: positiveIntId,
   }),
-  query: z.object({
-    fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-    limit: boundedLimit({ defaultValue: 100, max: 1000 }).optional(),
-    toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-  }),
+  query: z.object(portfolioTransactionListQuery),
 });
 
 export const getPortfolioHoldingsRequestSchema = z.object({

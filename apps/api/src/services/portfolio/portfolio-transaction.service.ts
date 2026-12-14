@@ -1,7 +1,7 @@
 /* eslint-disable perfectionist/sort-classes */
 import { randomUUID } from 'node:crypto';
 
-import { type EntityManager, QueryOrder, TransactionPropagation, UniqueConstraintViolationException } from '@mikro-orm/core';
+import { type EntityManager, type FilterQuery, QueryOrder, TransactionPropagation, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { normalizePortfolioTransactionQuantity } from '@wondermoney/shared';
 import { pick } from 'lodash-es';
 
@@ -146,6 +146,62 @@ function requireMaintenanceEnqueue(enqueue: Enqueue | undefined): Enqueue {
   return enqueue;
 }
 
+/** A page of `listPortfolioTransactions`; see there. */
+export interface PortfolioTransactionListRequest {
+  /** Opaque keyset cursor from the previous page's `nextCursor`; absent for the first page. */
+  cursor?: string;
+  fromDate?: Date;
+  /** The most real rows on the page; stock splits come on top. */
+  limit: number;
+  /** One portfolio's list; absent for every portfolio the household has. */
+  portfolioId?: number;
+  /** Only these assets' rows (by symbol); absent or empty for every asset. */
+  tickers?: readonly string[];
+  toDate?: Date;
+}
+
+export interface PortfolioTransactionPage {
+  nextCursor: null | string;
+  /** Real rows plus stock splits across every page; null after the first. */
+  total: null | number;
+  transactions: (ReturnType<PortfolioTransactionService['toTransactionListRow']> | SyntheticSplitRow)[];
+}
+
+/** `<epochMs>_<transactionKey>` of the last row on a page (before 1970 the time is negative). Opaque to clients. */
+function encodePortfolioTransactionCursor(transaction: FinancialTransaction): null | string {
+  const date = transaction.transactionDate;
+  return date ? `${date.getTime()}_${transaction.transactionKey}` : null;
+}
+
+function parsePortfolioTransactionCursor(cursor: string | undefined): null | { key: number; time: number } {
+  const [rawTime, rawKey] = cursor?.split('_') ?? [];
+  const time = Number(rawTime);
+  const key = Number(rawKey);
+  return cursor && Number.isSafeInteger(time) && Number.isSafeInteger(key) ? { key, time } : null;
+}
+
+/** The time a cursor names: the upper end of the page it asks for. */
+function cursorTime(cursor: string | undefined): Date | undefined {
+  const parsed = parsePortfolioTransactionCursor(cursor);
+  return parsed ? new Date(parsed.time) : undefined;
+}
+
+/**
+ * The keyset predicate for `(transactionDate DESC, transactionKey DESC)`: strictly older, or the
+ * same instant with a smaller key. An absent or malformed cursor yields none: the first page.
+ */
+function decodePortfolioTransactionCursor(cursor: string | undefined): FilterQuery<FinancialTransaction> | null {
+  const parsed = parsePortfolioTransactionCursor(cursor);
+  if (!parsed) return null;
+  const at = new Date(parsed.time);
+  return { $or: [{ transactionDate: { $lt: at } }, { transactionDate: at, transactionKey: { $lt: parsed.key } }] };
+}
+
+/** A page spans `[its last row's date, the cursor's date)`; the first page has no upper end and the last no lower one. */
+function isWithinPage(date: Date, before: Date | undefined, from: Date | undefined): boolean {
+  return (!before || date < before) && (!from || date >= from);
+}
+
 function sameCalendarDate(left: Date, right: Date): boolean {
   return left.toISOString().slice(0, 10) === right.toISOString().slice(0, 10);
 }
@@ -175,18 +231,18 @@ class PortfolioTransactionService {
     appuser: Appuser;
     fromDate?: Date;
     portfolioId?: number;
-    ticker?: string;
+    tickers?: readonly string[];
     toDate?: Date;
   }): Promise<
     SyntheticSplitRow[]
   > {
-    const { fromDate, portfolioId, ticker, toDate } = params;
+    const { fromDate, portfolioId, tickers, toDate } = params;
     const txFilter: Record<string, unknown> = {
       deletedAt: undefined,
       financialTransactionTypeKey: { financialTransactionTypeKey: { $in: [FINANCIAL_TRANSACTION_TYPES.BUY, FINANCIAL_TRANSACTION_TYPES.SELL] } },
       portfolioKey: { deletedAt: null, ...(portfolioId ? { portfolioKey: portfolioId } : {}) },
     };
-    if (ticker) txFilter['financialAssetKey'] = { symbol: ticker };
+    if (tickers?.length) txFilter['financialAssetKey'] = { symbol: { $in: tickers } };
 
     const ownershipHistory = await DI.em.find(FinancialTransaction, txFilter, {
       orderBy: { transactionDate: QueryOrder.ASC },
@@ -197,7 +253,7 @@ class PortfolioTransactionService {
     if (!relevantAssetKeys.length) return [];
 
     const splitFilter: Record<string, unknown> = { adjustmentType: 'SPLIT', deletedAt: undefined, financialAssetKey: { financialAssetKey: { $in: relevantAssetKeys } } };
-    if (ticker) splitFilter['financialAssetKey'] = { financialAssetKey: { $in: relevantAssetKeys }, symbol: ticker };
+    if (tickers?.length) splitFilter['financialAssetKey'] = { financialAssetKey: { $in: relevantAssetKeys }, symbol: { $in: tickers } };
     if (fromDate && toDate) splitFilter['date'] = { $gte: fromDate, $lte: toDate };
     else if (fromDate) splitFilter['date'] = { $gte: fromDate };
     else if (toDate) splitFilter['date'] = { $lte: toDate };
@@ -347,7 +403,7 @@ class PortfolioTransactionService {
     });
   }
 
-  private toTransactionListRow(transaction: FinancialTransaction) {
+  toTransactionListRow(transaction: FinancialTransaction) {
     return pick(transaction, [
       'transactionKey',
       'transactionDate',
@@ -455,70 +511,53 @@ class PortfolioTransactionService {
   }
 
   /**
-   * Get transactions for a specific portfolio
+   * One page of a portfolio's transactions, or of every portfolio's in the household, newest
+   * first: `GET /v1/portfolio/transactions` and `GET /v1/portfolio/:portfolioId/transactions`.
+   *
+   * Real rows are ordered `(transactionDate DESC, transactionKey DESC)` and paged with a keyset
+   * cursor on that pair, as the account transaction list is (`transaction-list.service.ts`), so a
+   * trade added or removed between pages cannot skip or repeat another. `limit` bounds the real
+   * rows; a stock split (a synthetic, read-only row) goes on the page whose date span holds it:
+   * `[its last row's date, the cursor's date)`, unbounded at the start and the end of the list.
+   *
+   * `total` (real rows plus splits) is counted on the first page only; later pages answer null and
+   * `nextCursor` says whether there is another. Rows are read through the request's tenant filter,
+   * so another household's portfolio answers an empty list.
    */
-  async getPortfolioTransactions(appuser: Appuser, portfolioId: number, fromDate?: Date, toDate?: Date, limit?: number) {
-    const transactions = await DI.em.find(
-      FinancialTransaction,
-      {
-        deletedAt: undefined,
-        portfolioKey: { deletedAt: null, portfolioKey: portfolioId },
-        ...(fromDate && !toDate && { transactionDate: { $gte: fromDate } }),
-        ...(toDate && !fromDate && { transactionDate: { $lte: toDate } }),
-        ...(fromDate && toDate && { transactionDate: { $gte: fromDate, $lte: toDate } }),
-      },
-      {
-        orderBy: { transactionDate: QueryOrder.DESC },
-        ...(limit ? { limit } : {}),
-        populate: [
-          'settlementCurrencyKey',
-          'originalCurrencyKey',
-          'portfolioKey',
-          'financialAssetKey',
-          'financialBrokerKey',
-          'financialTransactionTypeKey',
-          'feeCurrencyKey',
-        ],
-      },
-    );
+  async listPortfolioTransactions(appuser: Appuser, request: PortfolioTransactionListRequest): Promise<PortfolioTransactionPage> {
+    const { cursor, fromDate, limit, portfolioId, tickers, toDate } = request;
+    const tickerList = tickers?.length ? tickers : undefined;
+    const where: FilterQuery<FinancialTransaction> = {
+      deletedAt: undefined,
+      portfolioKey: { deletedAt: null, ...(portfolioId ? { portfolioKey: portfolioId } : {}) },
+      ...(tickerList && { financialAssetKey: { symbol: { $in: tickerList } } }),
+      ...(fromDate && !toDate && { transactionDate: { $gte: fromDate } }),
+      ...(toDate && !fromDate && { transactionDate: { $lte: toDate } }),
+      ...(fromDate && toDate && { transactionDate: { $gte: fromDate, $lte: toDate } }),
+    };
+    const keyset = decodePortfolioTransactionCursor(cursor);
+    const transactions = await DI.em.find(FinancialTransaction, keyset ? { $and: [where, keyset] } : where, {
+      limit,
+      orderBy: { transactionDate: QueryOrder.DESC, transactionKey: QueryOrder.DESC },
+      populate: [
+        'settlementCurrencyKey',
+        'originalCurrencyKey',
+        'portfolioKey',
+        'financialAssetKey',
+        'financialBrokerKey',
+        'financialTransactionTypeKey',
+        'feeCurrencyKey',
+      ],
+    });
 
-    const splitRows = await this.loadSyntheticSplitRows({ appuser, fromDate, portfolioId, toDate });
-    const timeline = this.sortTransactionTimeline([...transactions.map((transaction) => this.toTransactionListRow(transaction)), ...splitRows]);
-    return limit ? timeline.slice(0, limit) : timeline;
-  }
-
-  /**
-   * Get transactions across all portfolios for a user
-   */
-  async getPortfoliosTransactions(appuser: Appuser, fromDate?: Date, toDate?: Date, ticker?: string, limit?: number) {
-    const transactions = await DI.em.find(
-      FinancialTransaction,
-      {
-        deletedAt: undefined,
-        portfolioKey: { deletedAt: null },
-        ...(ticker && { financialAssetKey: { symbol: ticker } }),
-        ...(fromDate && !toDate && { transactionDate: { $gte: fromDate } }),
-        ...(toDate && !fromDate && { transactionDate: { $lte: toDate } }),
-        ...(fromDate && toDate && { transactionDate: { $gte: fromDate, $lte: toDate } }),
-      },
-      {
-        orderBy: { transactionDate: QueryOrder.DESC },
-        ...(limit ? { limit } : {}),
-        populate: [
-          'settlementCurrencyKey',
-          'originalCurrencyKey',
-          'portfolioKey',
-          'financialAssetKey',
-          'financialBrokerKey',
-          'financialTransactionTypeKey',
-          'feeCurrencyKey',
-        ],
-      },
-    );
-
-    const splitRows = await this.loadSyntheticSplitRows({ appuser, fromDate, ticker, toDate });
-    const timeline = this.sortTransactionTimeline([...transactions.map((transaction) => this.toTransactionListRow(transaction)), ...splitRows]);
-    return limit ? timeline.slice(0, limit) : timeline;
+    const lastRow = transactions.at(-1);
+    // Null when this page ends the list, so a client stops without another request.
+    const nextCursor = lastRow && transactions.length >= limit ? encodePortfolioTransactionCursor(lastRow) : null;
+    const splitRows = await this.loadSyntheticSplitRows({ appuser, fromDate, portfolioId, tickers: tickerList, toDate });
+    const pageSplitRows = splitRows.filter((row) => isWithinPage(row.transactionDate, cursorTime(cursor), nextCursor ? lastRow?.transactionDate : undefined));
+    const timeline = this.sortTransactionTimeline([...transactions.map((transaction) => this.toTransactionListRow(transaction)), ...pageSplitRows]);
+    const total = cursor ? null : (await DI.em.count(FinancialTransaction, where)) + splitRows.length;
+    return { nextCursor, total, transactions: timeline };
   }
 
   /**

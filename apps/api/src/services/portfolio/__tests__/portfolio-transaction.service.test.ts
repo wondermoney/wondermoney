@@ -32,7 +32,7 @@ import { FinancialTransactionType } from '@entity/FinancialTransactionType';
 import { Portfolio } from '@entity/Portfolio';
 import { BadRequestError, ConflictError } from '@utils/errors';
 
-import portfolioTransactionService from '../portfolio-transaction.service';
+import portfolioTransactionService, { type PortfolioTransactionListRequest } from '../portfolio-transaction.service';
 
 interface TimelineTransaction {
   deletedAt?: Date | null;
@@ -89,6 +89,10 @@ describe('portfolio transaction service', () => {
     deps: TransactionDeps = backfillDeps,
   ) => portfolioTransactionService.updatePortfolioTransaction(appuser, portfolioId, transactionId, params, deps);
 
+  /** The rows of a list's first page. Paging itself is tested on a database (`portfolio-transaction.list.test.ts`). */
+  const listRows = async (request: Partial<PortfolioTransactionListRequest> = {}) =>
+    (await portfolioTransactionService.listPortfolioTransactions(appuser, { limit: 100, ...request })).transactions;
+
   function transaction(overrides: Partial<TimelineTransaction>): TimelineTransaction {
     return {
       financialAssetKey: asset,
@@ -130,12 +134,12 @@ describe('portfolio transaction service', () => {
         const date = row.transactionDate?.getTime() ?? 0;
         const from = criteria?.transactionDate?.$gte?.getTime?.();
         const to = criteria?.transactionDate?.$lte?.getTime?.();
-        const ticker = criteria?.financialAssetKey?.symbol;
+        const tickers: string[] | undefined = criteria?.financialAssetKey?.symbol?.$in;
         const portfolioFilter = criteria?.portfolioKey?.portfolioKey;
         const typeFilter = criteria?.financialTransactionTypeKey?.financialTransactionTypeKey?.$in;
         if (from && date && date < from) return false;
         if (to && date && date > to) return false;
-        if (ticker && row.financialAssetKey?.symbol !== ticker) return false;
+        if (tickers && !tickers.includes(row.financialAssetKey?.symbol ?? '')) return false;
         if (portfolioFilter && row.portfolioKey?.portfolioKey !== portfolioFilter) return false;
         if (typeFilter && !typeFilter.includes(row.financialTransactionTypeKey?.financialTransactionTypeKey)) return false;
         return true;
@@ -151,6 +155,7 @@ describe('portfolio transaction service', () => {
     const transactionType = options.transactionType ?? buyType;
 
     Object.assign(DI.em, {
+      count: vi.fn().mockResolvedValue(options.findRows?.length ?? 0),
       create: createMock,
       find: findMock,
       findOne: vi.fn().mockImplementation((entity) => {
@@ -1094,7 +1099,7 @@ describe('portfolio transaction service', () => {
 
     setupEntityManager({ findRows: [buy], splitRows: [split] });
 
-    const rows = await portfolioTransactionService.getPortfolioTransactions(appuser, portfolio.portfolioKey);
+    const rows = await listRows({ portfolioId: portfolio.portfolioKey });
 
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({
@@ -1111,36 +1116,10 @@ describe('portfolio transaction service', () => {
     expect(rows[1]).toMatchObject({ transactionKey: 10 });
   });
 
-  it('applies limit after merging real transactions and split rows', async () => {
-    const heldAsset = { esgScore: 88, financialAssetKey: 7, logoUrl: 'logo', name: 'Apple', symbol: 'AAPL' } as FinancialAsset;
-    const split = {
-      date: new Date('2026-01-03T00:00:00Z'),
-      denominator: 1,
-      financialAssetKey: heldAsset,
-      financialAssetStockAdjustmentKey: 1,
-      numerator: 2,
-      splitRatio: 2,
-    } as FinancialAssetStockAdjustment;
-    const buy = transaction({ financialAssetKey: heldAsset, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 });
-
-    setupEntityManager({ findRows: [buy], splitRows: [split] });
-
-    const rows = (await portfolioTransactionService.getPortfolioTransactions(
-      appuser,
-      portfolio.portfolioKey,
-      undefined,
-      undefined,
-      1,
-    )) as { itemType?: string }[];
-
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ itemType: 'STOCK_SPLIT' });
-  });
-
   it('keeps real transaction row shape unchanged', async () => {
     setupEntityManager({ findRows: [transaction({ transactionKey: 10 })] });
 
-    const rows = await portfolioTransactionService.getPortfolioTransactions(appuser, portfolio.portfolioKey);
+    const rows = await listRows({ portfolioId: portfolio.portfolioKey });
 
     expect(rows[0]).toMatchObject({
       financialAssetKey: { financialAssetKey: 7, symbol: 'AAPL' },
@@ -1165,12 +1144,7 @@ describe('portfolio transaction service', () => {
     const buy = transaction({ financialAssetKey: heldAsset, transactionDate: new Date('2026-01-01T00:00:00Z'), transactionKey: 10 });
     setupEntityManager({ findRows: [buy], splitRows: [split] });
 
-    const rows = (await portfolioTransactionService.getPortfolioTransactions(
-      appuser,
-      portfolio.portfolioKey,
-      new Date('2026-01-02T00:00:00Z'),
-      new Date('2026-01-04T00:00:00Z'),
-    )) as { id: string; itemType: string }[];
+    const rows = (await listRows({ fromDate: new Date('2026-01-02T00:00:00Z'), portfolioId: portfolio.portfolioKey, toDate: new Date('2026-01-04T00:00:00Z') })) as { id: string; itemType: string }[];
 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ id: 'stock-split:1:11:7', itemType: 'STOCK_SPLIT' });
@@ -1194,7 +1168,7 @@ describe('portfolio transaction service', () => {
       splitRows: [split],
     });
 
-    const rows = (await portfolioTransactionService.getPortfolioTransactions(appuser, portfolio.portfolioKey)) as { itemType?: string }[];
+    const rows = (await listRows({ portfolioId: portfolio.portfolioKey })) as { itemType?: string }[];
 
     expect(rows.some((row) => row.itemType === 'STOCK_SPLIT')).toBe(false);
   });
@@ -1211,12 +1185,7 @@ describe('portfolio transaction service', () => {
       splitRows: [reverseSplit, laterSplit],
     });
 
-    const rows = (await portfolioTransactionService.getPortfolioTransactions(
-      appuser,
-      portfolio.portfolioKey,
-      new Date('2026-01-04T00:00:00Z'),
-      new Date('2026-01-04T00:00:00Z'),
-    )) as { itemType?: string }[];
+    const rows = (await listRows({ fromDate: new Date('2026-01-04T00:00:00Z'), portfolioId: portfolio.portfolioKey, toDate: new Date('2026-01-04T00:00:00Z') })) as { itemType?: string }[];
 
     expect(rows.some((row) => row.itemType === 'STOCK_SPLIT')).toBe(false);
   });
@@ -1239,12 +1208,7 @@ describe('portfolio transaction service', () => {
       splitRows: [split],
     });
 
-    const rows = (await portfolioTransactionService.getPortfolioTransactions(
-      appuser,
-      portfolio.portfolioKey,
-      new Date('2026-01-03T00:00:00Z'),
-      new Date('2026-01-03T00:00:00Z'),
-    )) as { itemType?: string }[];
+    const rows = (await listRows({ fromDate: new Date('2026-01-03T00:00:00Z'), portfolioId: portfolio.portfolioKey, toDate: new Date('2026-01-03T00:00:00Z') })) as { itemType?: string }[];
 
     expect(rows.some((row) => row.itemType === 'STOCK_SPLIT')).toBe(true);
   });
@@ -1268,7 +1232,7 @@ describe('portfolio transaction service', () => {
       splitRows: [split],
     });
 
-    const rows = (await portfolioTransactionService.getPortfoliosTransactions(appuser)) as { id: string; itemType?: string }[];
+    const rows = (await listRows()) as { id: string; itemType?: string }[];
     const splitRows = rows.filter((row) => row.itemType === 'STOCK_SPLIT');
 
     expect(splitRows.map((row) => row.id).sort()).toEqual(['stock-split:1:11:7', 'stock-split:1:12:7']);
@@ -1302,7 +1266,7 @@ describe('portfolio transaction service', () => {
       splitRows: [firstSplit, secondSplit],
     });
 
-    const rows = (await portfolioTransactionService.getPortfoliosTransactions(appuser)) as { id: string; itemType?: string }[];
+    const rows = (await listRows()) as { id: string; itemType?: string }[];
     const splitRows = rows.filter((row) => row.itemType === 'STOCK_SPLIT');
 
     expect(splitRows.map((row) => row.id)).toEqual([
@@ -1322,7 +1286,7 @@ describe('portfolio transaction service', () => {
       splitRows: [matchingSplit, otherSplit],
     });
 
-    const rows = (await portfolioTransactionService.getPortfoliosTransactions(appuser, undefined, undefined, 'AAPL')) as { financialAssetKey?: { financialAssetKey?: number }; id: string; itemType?: string }[];
+    const rows = (await listRows({ tickers: ['AAPL'] })) as { financialAssetKey?: { financialAssetKey?: number }; id: string; itemType?: string }[];
 
     expect(rows.some((row) => row.financialAssetKey?.financialAssetKey === 8)).toBe(false);
     expect(rows.some((row) => row.id === 'stock-split:2:11:8')).toBe(false);
@@ -1336,13 +1300,13 @@ describe('portfolio transaction service', () => {
       ],
     });
 
-    await portfolioTransactionService.getPortfoliosTransactions(appuser, undefined, undefined, 'AAPL');
+    await listRows({ tickers: ['AAPL'] });
     expect(
       findMock.mock.calls.some(
         ([entity, criteria]) =>
           entity === FinancialAssetStockAdjustment &&
           criteria?.financialAssetKey?.financialAssetKey?.$in?.includes(7) &&
-          criteria?.financialAssetKey?.symbol === 'AAPL',
+          criteria?.financialAssetKey?.symbol?.$in?.includes('AAPL'),
       ),
     ).toBe(true);
   });
@@ -1350,7 +1314,7 @@ describe('portfolio transaction service', () => {
   it('does not query global splits when no owned assets exist', async () => {
     const { findMock } = setupEntityManager({ findRows: [] });
 
-    const rows = await portfolioTransactionService.getPortfoliosTransactions(appuser);
+    const rows = await listRows();
 
     expect(rows).toHaveLength(0);
     expect(findMock).toHaveBeenCalledTimes(2);
@@ -1367,12 +1331,7 @@ describe('portfolio transaction service', () => {
     } as FinancialAssetStockAdjustment;
     setupEntityManager({ findRows: [transaction({ transactionDate: new Date('2026-01-01T00:00:00Z') })], splitRows: [split] });
 
-    const rows = await portfolioTransactionService.getPortfolioTransactions(
-      appuser,
-      portfolio.portfolioKey,
-      new Date('2026-01-04T00:00:00Z'),
-      new Date('2026-01-05T00:00:00Z'),
-    );
+    const rows = await listRows({ fromDate: new Date('2026-01-04T00:00:00Z'), portfolioId: portfolio.portfolioKey, toDate: new Date('2026-01-05T00:00:00Z') });
 
     expect(rows).toHaveLength(0);
   });
@@ -1386,7 +1345,7 @@ describe('portfolio transaction service', () => {
       splitRows: [matchingSplit, otherSplit],
     });
 
-    const rows = (await portfolioTransactionService.getPortfoliosTransactions(appuser, undefined, undefined, 'AAPL')) as { id: string; itemType?: string }[];
+    const rows = (await listRows({ tickers: ['AAPL'] })) as { id: string; itemType?: string }[];
 
     expect(rows.some((row) => row.itemType === 'STOCK_SPLIT' && row.id === 'stock-split:1:11:7')).toBe(true);
     expect(rows.some((row) => row.itemType === 'STOCK_SPLIT' && row.id === 'stock-split:2:11:8')).toBe(false);
@@ -1397,7 +1356,7 @@ describe('portfolio transaction service', () => {
     const lateBuy = transaction({ financialAssetKey: asset, transactionDate: new Date('2026-01-04T00:00:00Z'), transactionKey: 10 });
     setupEntityManager({ findRows: [lateBuy], splitRows: [split] });
 
-    const rows = (await portfolioTransactionService.getPortfolioTransactions(appuser, portfolio.portfolioKey)) as { itemType?: string }[];
+    const rows = (await listRows({ portfolioId: portfolio.portfolioKey })) as { itemType?: string }[];
 
     expect(rows.some((row) => row.itemType === 'STOCK_SPLIT')).toBe(false);
   });

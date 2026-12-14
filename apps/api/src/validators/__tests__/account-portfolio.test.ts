@@ -23,6 +23,18 @@ describe('account, portfolio, and financial market validators', () => {
     expect(getPortfoliosTransactionRequestSchema.parse({ query: { limit: 1 } }).query.limit).toBe(1);
   });
 
+  it('reads portfolio transaction pages: default size, a cursor, and one or several tickers', () => {
+    const portfolio = (query: Record<string, unknown>) => getPortfolioTransactionRequestSchema.safeParse({ params: { portfolioId: 1 }, query });
+    expect(portfolio({}).data?.query).toEqual({ limit: 100 });
+    expect(portfolio({ cursor: '1767225600000_42', ticker: 'AAPL' }).data?.query).toMatchObject({ cursor: '1767225600000_42', ticker: ['AAPL'] });
+    // A trade before 1970 pages on a negative time.
+    expect(portfolio({ cursor: '-2208988800000_7' }).success).toBe(true);
+    expect(getPortfoliosTransactionRequestSchema.parse({ query: { ticker: 'AAPL,MSFT' } }).query.ticker).toEqual(['AAPL', 'MSFT']);
+    expect(getPortfoliosTransactionRequestSchema.parse({ query: { ticker: ['AAPL', 'MSFT'] } }).query.ticker).toEqual(['AAPL', 'MSFT']);
+    expect(portfolio({ cursor: 'next-page' }).success).toBe(false);
+    expect(portfolio({ ticker: 'AAPL,MSFT!' }).success).toBe(false);
+  });
+
   it('strips the retired portfolio mapping consent field', () => {
     expect(suggestPortfolioImportColumnMappingRequestSchema.parse({ body: { aiAssistConsent: true }, params: { importSessionId: 1 } }).body).toEqual({});
   });
