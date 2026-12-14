@@ -12,7 +12,10 @@ import {
 import { pickDateAxisTicks } from "@/components/ui/charts/chart-axis";
 import { getAccountChartCurrencyCode } from "@/lib/account/account-display-logic";
 import { mergeForecastIntoChartData } from "@/lib/account/account-forecast-chart-data";
-import { buildAccountTransactionsChartData } from "@/lib/account/account-transactions-chart-data";
+import {
+  buildAccountTransactionsChartData,
+  type ChartAccountBalance,
+} from "@/lib/account/account-transactions-chart-data";
 import type { ForecastPoint } from "@/lib/api/account/useAccountForecast";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
@@ -21,6 +24,12 @@ import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import type { ChartConfig } from "../ui/chart";
 
 interface AccountTransactionsLineChartProps {
+  /**
+   * Every account the chart sums, with its balance: one with no row among `transactions`
+   * counts at that balance at every point. Leave it out to sum only the rows' accounts.
+   */
+  accounts?: readonly ChartAccountBalance[];
+  /** The chart's currency; required when `transactions` may be empty. */
   currencyCode?: string;
   /** The account's projected daily balances; drawn dashed after today when in the chart's currency. */
   forecast?: { currency: string; points: ForecastPoint[] } | null;
@@ -32,6 +41,7 @@ interface AccountTransactionsLineChartProps {
 const AccountTransactionsChart: React.FC<AccountTransactionsLineChartProps> =
   React.memo(
     ({
+      accounts,
       currencyCode: displayCurrencyCode,
       forecast,
       transactions,
@@ -44,7 +54,7 @@ const AccountTransactionsChart: React.FC<AccountTransactionsLineChartProps> =
       const currencyCode = useMemo(
         () =>
           getAccountChartCurrencyCode(
-            transactions[0]!.accountKey.currencyKey.code,
+            transactions[0]?.accountKey.currencyKey.code ?? "EUR",
             displayCurrencyCode,
           ),
         [displayCurrencyCode, transactions],
@@ -54,13 +64,14 @@ const AccountTransactionsChart: React.FC<AccountTransactionsLineChartProps> =
           mergeForecastIntoChartData(
             buildAccountTransactionsChartData({
               transactions,
+              accounts,
               fromDate,
               toDate,
             }),
             forecast,
             currencyCode,
           ).map((point) => ({ ...point, x: localCalendarDay(point.x) })),
-        [transactions, fromDate, toDate, forecast, currencyCode],
+        [transactions, accounts, fromDate, toDate, forecast, currencyCode],
       );
       const xTicks = useMemo(
         () =>

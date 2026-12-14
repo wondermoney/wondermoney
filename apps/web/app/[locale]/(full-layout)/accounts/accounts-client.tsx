@@ -46,6 +46,7 @@ import {
 } from "@/lib/account/accounts-overview-state";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
+import { useAccountsBalanceChartTransactions } from "@/lib/api/account/useAccountBalanceChartTransactions";
 import type {
   Account,
   GetAccountsResponse,
@@ -134,11 +135,13 @@ export default function AccountsClient({
     isLoading: isLoadingAccountsData,
   } = useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
 
-  const {
-    data: transactionsData,
-    isLoading: isLoadingTransactionsData,
-    isPlaceholderData: isTransactionsPlaceholderData,
-  } = useTransactions({ includeEmptyAccounts: true, fromDate, toDate });
+  const { data: transactionsData, isLoading: isLoadingTransactionsData } =
+    useTransactions({ includeEmptyAccounts: true, fromDate, toDate });
+  // The Balance growth chart's own rows: every row of the period, not the list's first page.
+  const balanceChart = useAccountsBalanceChartTransactions({
+    fromDate,
+    toDate,
+  });
 
   const cashflowFromDate = useMemo(
     () => getAccountsCashflowFromDate(fromDate),
@@ -383,6 +386,7 @@ export default function AccountsClient({
     : null;
 
   const accountsFreshness = getAggregateFreshness(accountsData?.accounts);
+  const chartAccounts = accountsData?.accounts ?? [];
 
   return (
     <div className="flex flex-col gap-6 sm:gap-10 lg:gap-12">
@@ -545,16 +549,23 @@ export default function AccountsClient({
         title={t("balance-growth")}
       >
         <div>
-          {isLoadingTransactionsData && !isTransactionsPlaceholderData ? (
+          {!balanceChart.complete && !balanceChart.isError ? (
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
-          ) : transactionsData?.transactions &&
-            transactionsData.transactions.length > 0 ? (
+          ) : balanceChart.complete &&
+            ((balanceChart.transactions?.length ?? 0) > 0 ||
+              chartAccounts.some(
+                (account) => account.appuserCurrencyBalance !== null,
+              )) ? (
+            // Every account counts at every point: one with no row in the period at its balance.
+            // When paging stopped short, the newest rows are loaded and the line starts at the
+            // oldest of them rather than drawing a guessed flat stretch back to the period start.
             <AccountTransactionsChart
+              accounts={chartAccounts}
               currencyCode={userCurrency}
-              transactions={transactionsData.transactions}
-              fromDate={fromDate}
+              transactions={balanceChart.transactions ?? []}
+              fromDate={balanceChart.truncated ? undefined : fromDate}
               toDate={toDate}
             />
           ) : (

@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 import React from "react";
 
 import useDeleteAccount from "@/lib/api/account/useDeleteAccount";
+import {
+  invalidateAccounts,
+  invalidateTransactions,
+} from "@/lib/utils/queryInvalidation";
 
 import {
   AlertDialog,
@@ -39,18 +43,9 @@ const AccountDeleteModal: React.FC<AccountDeleteModalProps> = ({
       { accountKey },
       {
         onSuccess: () => {
-          // accounts, accounts-metrics, accounts-transactions TODO: we should be able to just
-          // invalidate "accounts" since it invalidates the other two (start with), but for some
-          // reason its not working
-          qc.invalidateQueries({
-            queryKey: ["accounts"],
-          });
-          qc.invalidateQueries({
-            queryKey: ["accounts-transactions"],
-          });
-          qc.invalidateQueries({
-            queryKey: ["accounts-metrics"],
-          });
+          // The account's rows leave every list, chart and total with it.
+          void invalidateAccounts(qc);
+          invalidateTransactions(qc);
           closeModal();
         },
       },
