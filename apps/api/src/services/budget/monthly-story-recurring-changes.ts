@@ -55,7 +55,7 @@ export async function computeMonthlyRecurringChanges(
   } as FilterQuery<RecurringSeries>);
   if (series.length === 0) return [];
 
-  const occurrences = await loadPaidRecurringOccurrences(em, series, { to: monthRange.end });
+  const occurrences = await loadPaidRecurringOccurrences(em, series, { excludeHidden: true, to: monthRange.end });
   const bySeries = Map.groupBy(occurrences, (occurrence) => occurrence.seriesKey);
   const changes: MonthlyStoryRecurringChange[] = [];
   for (const item of series) {
@@ -67,6 +67,7 @@ export async function computeMonthlyRecurringChanges(
     const isNew = item.firstSeenAt != null && isWithinRange(item.firstSeenAt, monthRange);
     if (isNew) {
       changes.push({
+        currencyCode: latestInMonth.currency ?? undefined,
         displayName: item.displayName,
         kind: 'new',
         newAmount: toMoneyString(current),
@@ -85,6 +86,7 @@ export async function computeMonthlyRecurringChanges(
     const relativeDelta = previous.gt(0) ? absoluteDelta.div(previous) : new Big(0);
     if (relativeDelta.gte(RELATIVE_CHANGE_THRESHOLD) && absoluteDelta.gte(ABSOLUTE_CHANGE_THRESHOLD_EUR)) {
       changes.push({
+        currencyCode: latestInMonth.currency ?? priorOccurrence.currency ?? undefined,
         displayName: item.displayName,
         kind: 'changed',
         newAmount: toMoneyString(current),

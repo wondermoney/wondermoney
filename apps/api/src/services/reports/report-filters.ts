@@ -2,7 +2,8 @@ import type { Appuser } from '@entity/Appuser';
 import type { Tenant } from '@entity/Tenant';
 import type { Transaction } from '@entity/Transaction';
 import { parseMemberFilter } from '@service/household/member-attribution';
-import { type CategoryLine, hasLineInCategories } from '@service/transaction/category-lines';
+import { type CategoryLine, spendingLinesOf } from '@service/transaction/category-lines';
+import type { CategorySpendingFlags } from '@service/transaction/category-spending';
 import type { TransactionDateRange } from '@service/transaction/transaction-date-range';
 import { type TransactionScope, transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { buildTagWhere, type TransactionFilterInput } from '@service/transaction/transaction-total.service';
@@ -99,12 +100,11 @@ export function listFiltersForReport(filters: ReportFilters): TransactionFilterI
 }
 
 /**
- * JS-side category filter: a transaction matches when any of its category lines is in the list
- * (its category, or any line of a split). Populate `CATEGORY_LINE_POPULATE` first. A report that
- * totals amounts counts only the matching lines (`lineMatchesCategoryKeys`).
+ * The lines the report can count, including the category filter when one is present.
+ * Pass a null amount to check eligibility before counting a missing conversion.
  */
-export function transactionMatchesCategoryKeys(transaction: Transaction, categoryKeys: string[]): boolean {
-  return hasLineInCategories(transaction, categoryKeys);
+export function reportSpendingLines(transaction: Transaction, amount: null | number, flags: CategorySpendingFlags, categoryKeys: string[] | undefined): CategoryLine[] {
+  return spendingLinesOf(transaction, amount, flags).filter((line) => lineMatchesCategoryKeys(line, categoryKeys));
 }
 
 /** Whether one category line passes the report's category filter (no filter: every line). */

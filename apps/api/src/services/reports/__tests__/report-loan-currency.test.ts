@@ -16,8 +16,11 @@ import { ExchangeRate } from '@entity/ExchangeRate';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { FxStatus, type Transaction } from '@entity/Transaction';
+import { MikroOrmTenantAggregationRepository } from '@service/budget/tenant-aggregation.repository';
+import { TenantFinancialAggregationService } from '@service/budget/tenant-financial-aggregation.service';
 import { LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { getBudgetVsActualReport } from '@service/reports/budgetVsActual.service';
+import { getMonthComparisonReport } from '@service/reports/monthComparison.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
 import { reportFiltersSchema } from '@validators/reports';
 
@@ -101,6 +104,50 @@ describe('reports: loan repayment costs and unconverted currencies', () => {
     getSpendingByCategoryReport({ filters: reportFiltersSchema.parse(RANGE), tenant: household.tenant, user: viewer });
   const budgetVsActual = (household: Household, viewer: Appuser) =>
     getBudgetVsActualReport({ filters: reportFiltersSchema.parse(RANGE), tenant: household.tenant, user: viewer });
+
+  it('counts separate missing conversions in cash flow and category totals', async () => {
+    const { addLoan, em, eur, household, partner, partnerAccount, repay, usd } = await mixedHousehold({ withRates: false });
+    const foreign = await addLoan(household.appuser, usd);
+    const local = await addLoan(household.appuser, eur);
+    await repay({ account: household.account, amount: -240, appuser: household.appuser, currency: eur, day: 6, fee: 0, interest: 25, loan: foreign });
+    const payment = await repay({ account: partnerAccount, amount: -300, appuser: partner, currency: usd, day: 8, fee: 5, interest: 30, loan: local });
+    payment.appuserSettlementAmount = null;
+    payment.fxStatus = FxStatus.MISSING;
+    await em.flush();
+
+    const report = await getMonthComparisonReport({ filters: reportFiltersSchema.parse(RANGE), tenant: household.tenant, user: household.appuser }, { base: '2025-07', compare: '2025-06' });
+
+    expect(report.data.base.expenses).toBe(240);
+    expect(report.data.categories).toEqual([expect.objectContaining({ base: 35, name: 'Car loan' })]);
+    expect(report.completeness).toMatchObject({ isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 2 });
+  });
+
+  it.each([{ expectedSpending: '50', missing: 0, withRates: true }, { expectedSpending: '35', missing: 2, withRates: false }])('values the monthly story’s loan costs with the repayment-date rates ($withRates)', async ({ expectedSpending, missing, withRates }) => {
+    const { addLoan, carLoan, em, eur, household, repay, usd } = await mixedHousehold({ withRates });
+    const foreign = await addLoan(household.appuser, usd);
+    const local = await addLoan(household.appuser, eur);
+    carLoan.appuserKey = household.appuser;
+    if (carLoan.parentCategory) carLoan.parentCategory.appuserKey = household.appuser;
+    for (const month of [3, 4, 5]) {
+      await addTransaction(em, household, { amount: -40, category: carLoan, date: new Date(Date.UTC(2025, month, 15, 12)), status: 'BOOKED' });
+    }
+
+    await repay({ account: household.account, amount: -240, appuser: household.appuser, currency: eur, day: 6, fee: 10, interest: 40, loan: foreign });
+    await repay({ account: household.account, amount: -240, appuser: household.appuser, currency: eur, day: 22, fee: 0, interest: 20, loan: foreign });
+    if (!withRates) {
+      const localPayment = await repay({ account: household.account, amount: -240, appuser: household.appuser, currency: eur, day: 8, fee: 5, interest: 30, loan: local });
+      localPayment.appuserSettlementAmount = null;
+      localPayment.fxStatus = FxStatus.MISSING;
+      await em.flush();
+    }
+
+    const service = new TenantFinancialAggregationService(new MikroOrmTenantAggregationRepository(db.em()));
+    await expect(service.aggregateMonthlyStory({ appuserKey: household.appuser.appuserKey, scheduledFor: '2025-08-01T09:00:00Z', tenantKey: household.tenant.tenantKey })).resolves.toMatchObject({
+      diagnostics: { missingConvertedAmounts: missing },
+      facts: { spendingBaseline: '40', spendingSubject: expectedSpending },
+      status: 'ok',
+    });
+  });
 
   describe('spending by category', () => {
     it('adds a dollar loan\'s interest and fees in the viewer\'s currency, at each repayment\'s rate', async () => {

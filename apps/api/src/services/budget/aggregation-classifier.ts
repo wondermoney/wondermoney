@@ -73,11 +73,6 @@ export function classifyTransactions(
       diagnostics.invalidTransactionDates += 1;
       continue;
     }
-    if (first.effectiveAmount == null) {
-      diagnostics.missingConvertedAmounts += 1;
-      continue;
-    }
-
     const loanLinks = uniqueBy(
       transactionRows.filter((row) => row.loanLinkKey != null && !row.loanLinkDeleted),
       (row) => row.loanLinkKey ?? 0,
@@ -91,12 +86,16 @@ export function classifyTransactions(
         diagnostics.invalidLoanLinks += 1;
         continue;
       }
-      amount = validLinks.reduce(
-        (sum, link) => sum.plus(link.loanInterestAmount ?? 0).plus(link.loanFeeAmount ?? 0),
-        new Big(0),
-      );
-    } else {
+      if (validLinks.some((link) => link.loanCostAmount === null)) {
+        diagnostics.missingConvertedAmounts += 1;
+        continue;
+      }
+      amount = validLinks.reduce((sum, link) => sum.plus(link.loanCostAmount ?? 0), new Big(0));
+    } else if (first.effectiveAmount != null) {
       amount = new Big(first.effectiveAmount).times(-1);
+    } else {
+      diagnostics.missingConvertedAmounts += 1;
+      continue;
     }
 
     const countableCategory = (row: TransactionAggregationRow) =>

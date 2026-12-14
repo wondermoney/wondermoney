@@ -1,3 +1,4 @@
+import { RawQueryFragment } from '@mikro-orm/core';
 import { differs, oracleProperty, pass } from '@tanstack/oracles';
 import fc from 'fast-check';
 import { vi } from 'vitest';
@@ -70,10 +71,17 @@ oracleProperty<History, Percentages>({
     try {
       const { data: spending } = await getSpendingByCategoryReport(input);
       const { data: budget } = await getBudgetVsActualReport(input);
-      const months = [rows('2026-08', (baselineCents + deltaCents) * 100), rows('2026-07', baselineCents * 100)];
-      let nextMonth = 0;
-      // The service reads both months for cash flow, then both for category spending.
-      database.find.mockImplementation((entity: { name: string }) => Promise.resolve(entity.name === 'Transaction' ? months[nextMonth++ % 2] : []));
+      const monthRows = [...rows('2026-08', (baselineCents + deltaCents) * 100), ...rows('2026-07', baselineCents * 100)];
+      database.find.mockImplementation((entity: { name: string }, where: object) => {
+        if (entity.name !== 'Transaction') return Promise.resolve([]);
+        const dates = Object.getOwnPropertySymbols(where)
+          .flatMap((key) => RawQueryFragment.getKnownFragment(key)?.params ?? [])
+          .filter((param) => param instanceof Date);
+        const from = dates[0];
+        const to = dates.at(-1);
+        if (!from || !to) throw new Error('The report did not request a bounded month');
+        return Promise.resolve(monthRows.filter((row) => row.transactionDate >= from && row.transactionDate <= to));
+      });
       const { data: comparison } = await getMonthComparisonReport(input, { base: '2026-08', compare: '2026-07' });
       observe('report percentages', {
         budgetUsed: budget[0]?.percentUsed,
