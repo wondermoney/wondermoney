@@ -49,6 +49,7 @@ export function useBalanceChartLedger(accountId: number) {
  * row among them added nothing). Pass a memoized scope: its dates are the query's key.
  */
 export function useAccountsBalanceChartLedger(scope: DateScope) {
-  const filters = useMemo<TransactionFilters>(() => ({ fromDate: scope.fromDate, toDate: scope.toDate, limit: 500 }), [scope])
+  // Hidden rows too: they are in the balance chain and move the balance like any other.
+  const filters = useMemo<TransactionFilters>(() => ({ fromDate: scope.fromDate, toDate: scope.toDate, includeHidden: true, limit: 500 }), [scope])
   return useEveryPage(useTransactions(filters))
 }

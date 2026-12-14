@@ -15,7 +15,7 @@ function makeTransaction({
   transactionKey,
 }: {
   accountKey: number;
-  appuserCurrencyBalance: number;
+  appuserCurrencyBalance: number | null;
   appuserSettlementAmount: number;
   transactionDate: string;
   transactionKey: number;
@@ -30,7 +30,8 @@ function makeTransaction({
     appuserCurrencyKey: { code: "EUR" as const },
     appuserSettlementAmount,
     appuserTransactionCategories: [],
-    balance: appuserCurrencyBalance,
+    // The chart never reads `balance` (the account's currency); any number will do.
+    balance: appuserCurrencyBalance ?? 0,
     description: "Test",
     descriptionDirty: "Test",
     hidden: false,
@@ -308,4 +309,103 @@ test("a period with no row at all is a flat line at the accounts' balances", () 
     }),
     [],
   );
+});
+
+// A pending row is not in the balance chain: it has no running balance.
+test("a pending row neither seeds nor moves its account's balance", () => {
+  const period = {
+    accounts: [{ accountKey: 1, appuserCurrencyBalance: 2000 }],
+    fromDate: new Date("2026-11-01T00:00:00.000Z"),
+    toDate: new Date("2026-12-14T12:00:00.000Z"),
+  };
+  const pending = makeTransaction({
+    accountKey: 1,
+    appuserCurrencyBalance: null,
+    appuserSettlementAmount: -30,
+    transactionDate: "2026-12-13T10:00:00.000Z",
+    transactionKey: 11,
+  });
+
+  const withBooked = buildAccountTransactionsChartData({
+    ...period,
+    transactions: [
+      makeTransaction({
+        accountKey: 1,
+        appuserCurrencyBalance: 2000,
+        appuserSettlementAmount: -50,
+        transactionDate: "2026-11-10T10:00:00.000Z",
+        transactionKey: 10,
+      }),
+      pending,
+    ],
+  });
+  assert.deepEqual(
+    withBooked.map((point) => point.balance),
+    [2050, 2000, 2000],
+  );
+
+  // With only the pending row, the account counts at the accounts list's balance.
+  const pendingOnly = buildAccountTransactionsChartData({
+    ...period,
+    transactions: [pending],
+  });
+  assert.deepEqual(
+    pendingOnly.map((point) => point.balance),
+    [2000, 2000],
+  );
+});
+
+test("an edited amount in the account's currency does not skew the opening balance in the viewer's", () => {
+  // A USD account seen in EUR at 0.9: edited to -100 USD, -90 EUR, leaving 900 EUR.
+  const edited = {
+    ...makeTransaction({
+      accountKey: 2,
+      appuserCurrencyBalance: 900,
+      appuserSettlementAmount: -90,
+      transactionDate: "2026-11-10T10:00:00.000Z",
+      transactionKey: 20,
+    }),
+    editedSettlementAmount: -100,
+  };
+  const chartData = buildAccountTransactionsChartData({
+    transactions: [edited],
+    accounts: [{ accountKey: 2, appuserCurrencyBalance: 900 }],
+    fromDate: new Date("2026-11-01T00:00:00.000Z"),
+    toDate: new Date("2026-12-14T12:00:00.000Z"),
+  });
+
+  assert.deepEqual(
+    chartData.map((point) => point.balance),
+    [990, 900, 900],
+  );
+  assert.equal(chartData[1]?.dailyAmount, 90);
+});
+
+test("a future-dated row under All time keeps the axis running forwards", () => {
+  const chartData = buildAccountTransactionsChartData({
+    transactions: [
+      makeTransaction({
+        accountKey: 1,
+        appuserCurrencyBalance: 100,
+        appuserSettlementAmount: 100,
+        transactionDate: "2026-11-10T10:00:00.000Z",
+        transactionKey: 1,
+      }),
+      makeTransaction({
+        accountKey: 1,
+        appuserCurrencyBalance: 80,
+        appuserSettlementAmount: -20,
+        transactionDate: "2027-01-05T10:00:00.000Z",
+        transactionKey: 2,
+      }),
+    ],
+    today: new Date("2026-12-14T12:00:00.000Z"),
+  });
+
+  const times = chartData.map((point) => point.x.getTime());
+  assert.deepEqual(
+    times,
+    times.toSorted((a, b) => a - b),
+  );
+  assert.equal(chartData.length, 2);
 });

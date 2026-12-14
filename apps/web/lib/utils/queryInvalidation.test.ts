@@ -34,6 +34,21 @@ test("invalidateAccounts invalidates net-worth for home refresh", async () => {
   assert.ok(includesQueryKey(queryKeys, "net-worth"));
 });
 
+test("invalidateAccounts refreshes the paged lists and the overview's balance chart", async () => {
+  const { qc, queryKeys } = createQueryClientRecorder();
+
+  await invalidateAccounts(qc as never);
+
+  for (const key of [
+    "accounts-transactions",
+    "accounts-transactions-infinite",
+    "account-transactions",
+    "account-transaction-review-summary",
+  ]) {
+    assert.ok(includesQueryKey(queryKeys, key), `${key} should be invalidated`);
+  }
+});
+
 test("invalidateCategories refreshes transaction dropdown config categories", async () => {
   const { qc, queryKeys } = createQueryClientRecorder();
 
@@ -80,8 +95,8 @@ test("invalidateBudgets refreshes route-backed budget overview data", async () =
   });
 
   assert.ok(
-    queryKeys.some((queryKey) =>
-      Array.isArray(queryKey) && queryKey[0] === "budgets-full",
+    queryKeys.some(
+      (queryKey) => Array.isArray(queryKey) && queryKey[0] === "budgets-full",
     ),
     "budget edit/delete should invalidate the full budgets list used by overview rows",
   );

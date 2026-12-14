@@ -40,6 +40,7 @@ describe('useAccountsBalanceChartLedger (issue #1398)', () => {
       expect(query.get('limit')).toBe('500')
       expect(query.get('fromDate')).toBe(String(Date.parse(scope.fromDate)))
       expect(query.get('toDate')).toBe(String(Date.parse(scope.toDate)))
+      expect(query.get('includeHidden')).toBe('true')
     }
     await hook.unmount(); client.clear()
   })

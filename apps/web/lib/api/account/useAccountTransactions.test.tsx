@@ -158,6 +158,7 @@ test("the overview's balance chart gets every row of the period, from the all-ac
     assert.equal(call.params?.limit, 500);
     assert.ok(call.params?.fromDate !== undefined);
     assert.ok(call.params?.toDate !== undefined);
+    assert.equal(call.params?.includeHidden, true);
   }
 });
 

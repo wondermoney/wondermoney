@@ -55,7 +55,11 @@ export interface Transaction extends FxFields {
   appuserSettlementAmount: number | null;
   appuserCurrencyKey: { code: SupportedCurrencyCodes };
   balance: number;
-  appuserCurrencyBalance: number;
+  /**
+   * The account's balance after this row, in the viewer's currency. Null on a pending row, which
+   * is not in the balance chain until it books.
+   */
+  appuserCurrencyBalance: number | null;
   appuserTransactionCategories: Category[];
   /**
    * The household tags on the row, by name. Optional because an older API does

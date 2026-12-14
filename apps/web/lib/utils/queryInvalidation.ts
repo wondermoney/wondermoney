@@ -9,7 +9,10 @@ export const invalidateAccounts = async (qc: QueryClient) => {
     qc.invalidateQueries({ queryKey: ["account"] }),
     qc.invalidateQueries({ queryKey: ["accounts"] }),
     qc.invalidateQueries({ queryKey: ["accounts-transactions"] }),
+    // The paged lists, and the accounts overview's Balance growth chart.
+    qc.invalidateQueries({ queryKey: ["accounts-transactions-infinite"] }),
     qc.invalidateQueries({ queryKey: ["account-transactions"] }),
+    qc.invalidateQueries({ queryKey: ["account-transaction-review-summary"] }),
     qc.invalidateQueries({ queryKey: ["accounts-metrics"] }),
     qc.invalidateQueries({ queryKey: ["account-metrics"] }),
     qc.invalidateQueries({ queryKey: ["accounts-cashflow"] }),

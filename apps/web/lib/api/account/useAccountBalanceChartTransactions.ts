@@ -99,6 +99,8 @@ export function useAccountsBalanceChartTransactions({
   const query = useInfiniteTransactions({
     fromDate,
     toDate,
+    // Hidden rows are in the balance chain: they move the balance like any other.
+    includeHidden: true,
     limit: BALANCE_CHART_PAGE_SIZE,
   });
   return useEveryPage(query);

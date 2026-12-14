@@ -21,7 +21,6 @@ interface ProcessedTransaction {
   accountKey: {
     accountKey: number;
   };
-  editedSettlementAmount?: number;
   /** Null when no exchange rate converts it; such a row adds nothing to the chart. */
   appuserSettlementAmount: number | null;
   appuserCurrencyBalance: number;
@@ -40,15 +39,27 @@ interface BuildChartDataOptions {
   today?: Date;
 }
 
+/**
+ * The rows in the balance chain, oldest first. A pending row has no running balance (it is not in
+ * the chain until it books), so it is left out: its account counts at its booked rows' balance, or
+ * at the accounts list's balance when it has no booked row.
+ */
 function processTransactions(
   transactions: Transaction[],
 ): ProcessedTransaction[] {
   return transactions
-    .map((tx, originalIndex) => ({
-      ...tx,
-      originalIndex,
-      transactionDate: new Date(tx.transactionDate),
-    }))
+    .flatMap((tx, originalIndex) =>
+      tx.appuserCurrencyBalance === null
+        ? []
+        : [
+            {
+              ...tx,
+              appuserCurrencyBalance: tx.appuserCurrencyBalance,
+              originalIndex,
+              transactionDate: new Date(tx.transactionDate),
+            },
+          ],
+    )
     .toSorted((a, b) => {
       const dateDifference =
         a.transactionDate.getTime() - b.transactionDate.getTime();
@@ -62,8 +73,12 @@ function processTransactions(
     .map(({ originalIndex, ...tx }) => tx);
 }
 
+/**
+ * The row's amount in the viewer's currency, the balance's currency. (`editedSettlementAmount` is
+ * in the account's currency, so it cannot be set against `appuserCurrencyBalance`.)
+ */
 function signedAmount(tx: ProcessedTransaction): number {
-  return tx.editedSettlementAmount ?? tx.appuserSettlementAmount ?? 0;
+  return tx.appuserSettlementAmount ?? 0;
 }
 
 /**
@@ -141,8 +156,11 @@ export function buildAccountTransactionsChartData({
     chartData.push({ x: day, balance: totalBalance(), dailyAmount });
   }
 
+  // Only after the last point: a future-dated row under "All time" would otherwise put today
+  // after it and run the axis backwards.
   const endBoundary = endOfDay(toDate ?? today);
-  if (chartData.at(-1)?.x.getTime() !== endBoundary.getTime()) {
+  const last = chartData.at(-1);
+  if (!last || endBoundary.getTime() > last.x.getTime()) {
     chartData.push({ x: endBoundary, balance: totalBalance(), dailyAmount: 0 });
   }
 
