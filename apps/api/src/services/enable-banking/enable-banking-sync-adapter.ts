@@ -78,7 +78,8 @@ import { enableBankingErrorOf } from './enable-banking-error';
  * identity: a row stored under an earlier classification is found by the same id and updated in place.
  *
  * **Stable-id input stays as it was.** A row without an `entry_reference` is identified by a hash
- * of its fields (`buildStableId` in the transaction sync service). That
+ * of its fields (`buildStableId` in the transaction sync service), keyed on the account itself, not
+ * on the session's `uid`, which changes with every reconnect (`stableIdentityOf`). That
  * hash is computed from the unsigned amount and a frozen indicator mapping (`CRDT`→`credit`,
  * `DBTR`→`debit`, `DBIT` passed through), and it is stored in `enableBankingTransactionId`. On a
  * credit-card account it reads `transaction_date` instead of the booking and value dates, which some

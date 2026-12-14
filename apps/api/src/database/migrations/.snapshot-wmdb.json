@@ -352,6 +352,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "identification_hash": {
+          "name": "identification_hash",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "is_joint": {
           "name": "is_joint",
           "type": "boolean",
@@ -385,6 +402,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "boolean"
+        },
+        "legacy_stable_id_account_id": {
+          "name": "legacy_stable_id_account_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "nordigen_requisition_key": {
           "name": "nordigen_requisition_key",

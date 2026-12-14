@@ -32,7 +32,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionStatus } from '@entity/TransactionStatus';
-import { type BankSyncTransaction, enableBankingTransactionIdFor, legacyEnableBankingTransactionIdFor, otherSchemeStableId, pendingNotListedAsBooked, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
+import { type BankSyncTransaction, enableBankingTransactionIdFor, legacyEnableBankingTransactionIdFor, otherSchemeStableId, pendingNotListedAsBooked, stableIdentityOf, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
 import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
 import { type AdaptedTransactionsResponse, classifyStatus, createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { loadChainRows, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
@@ -122,7 +122,8 @@ function isoDate(date: Date) { return date.toISOString().slice(0, 10); }
 
 async function repairAccount(em: EntityManager, accountKey: number, response: AdaptedTransactionsResponse, requestedFrom: string, apply: boolean): Promise<AccountReport> {
   const account = await em.findOneOrFail(Account, { accountKey }, { populate: ['accountTypeKey', 'tenantKey'] });
-  const accountId = account.accountId ?? String(account.accountKey);
+  const identity = stableIdentityOf(account, true);
+  const accountId = identity.id;
   const card = isCardAccount(account);
   const report: AccountReport = { accountKey, balanceRowsMoved: 0, byChange: {}, changed: 0, coverageFrom: null, review: [], skipped: 0, tenantKey: account.tenantKey.tenantKey };
 
@@ -140,9 +141,12 @@ async function repairAccount(em: EntityManager, accountKey: number, response: Ad
   report.coverageFrom = isoDate(coverageFrom);
   // A row is stored under its `entry_reference`, or under its `transaction_id` if it was stored
   // before ids moved to `entry_reference` and not re-synced since, and an id-less one possibly under
-  // its other hash (`otherSchemeStableId`). Legacy ids go first so a current id always wins a clash.
-  const reportAs = (id: (accountId: string, row: BankSyncTransaction) => string | undefined) => providerRows.flatMap((row) => { const reportedId = id(accountId, row); return reportedId ? [{ classification: classifyStatus(row.providerStatus), id: reportedId, providerStatus: row.providerStatus }] : []; });
-  const reported: ReportedRow[] = [...reportAs((id, row) => otherSchemeStableId(id, row, 'enable_banking', { card })), ...reportAs((id, row) => legacyEnableBankingTransactionIdFor(id, row, { card })), ...reportAs((id, row) => enableBankingTransactionIdFor(id, row, { card }))];
+  // its other hash (`otherSchemeStableId`), and one not synced since id-less rows were keyed on the
+  // account under the hashes of its `uid` (`stableIdentityOf`). Legacy ids go first so a current id
+  // always wins a clash.
+  const reportAs = (hashedWith: string, id: (accountId: string, row: BankSyncTransaction) => string | undefined) => providerRows.flatMap((row) => { const reportedId = id(hashedWith, row); return reportedId ? [{ classification: classifyStatus(row.providerStatus), id: reportedId, providerStatus: row.providerStatus }] : []; });
+  const reportedUnder = (hashedWith: string) => [...reportAs(hashedWith, (id, row) => otherSchemeStableId(id, row, 'enable_banking', { card })), ...reportAs(hashedWith, (id, row) => legacyEnableBankingTransactionIdFor(id, row, { card }))];
+  const reported: ReportedRow[] = [...(identity.previous ? reportedUnder(identity.previous) : []), ...reportedUnder(accountId), ...reportAs(accountId, (id, row) => enableBankingTransactionIdFor(id, row, { card }))];
 
   // Counterparts can sit up to five days before the coverage start; stored rows are loaded from there.
   const stored = await em.find(

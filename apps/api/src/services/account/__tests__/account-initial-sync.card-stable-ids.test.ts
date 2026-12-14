@@ -14,7 +14,7 @@ import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
-import service, { type BankSyncTransaction, buildStableId, enableBankingTransactionIdFor, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
+import service, { type BankSyncTransaction, buildStableId, enableBankingTransactionIdFor, stableIdentityOf, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
 import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 
 /*
@@ -65,6 +65,13 @@ describe('syncing id-less rows on a card account', () => {
   const db = useTestDatabase({ schema: 'migrations' });
   let testAppuserId = 0;
   let testTenantId = 0;
+  /**
+   * The identity the sync hashes the linked account's id-less rows with (the account, not its `uid`),
+   * and the ids it stores `purchase()` under with it. The `*_ID` constants are the ids rows synced
+   * before carry, hashed with the `uid`.
+   */
+  let accountIdentity = '';
+  let ids = { booked1128: '', card: '', nonCard: '' };
 
   async function linkedHousehold({ card }: { card: boolean }) {
     const em = db.em();
@@ -78,6 +85,12 @@ describe('syncing id-less rows on a card account', () => {
     household.account.accountId = ACCOUNT_ID;
     household.account.enableBankingConnectionKey = await em.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey });
     await em.persist(household.account).flush();
+    accountIdentity = stableIdentityOf(household.account, true).id;
+    ids = {
+      booked1128: buildStableId(accountIdentity, purchase(), 'enable_banking', { card: false }),
+      card: buildStableId(accountIdentity, purchase(), 'enable_banking', { card: true }),
+      nonCard: buildStableId(accountIdentity, purchase({ valueDate: '2026-11-27' }), 'enable_banking', { card: false }),
+    };
     if (card) await markCard(household.account);
     return { connection, em, household };
   }
@@ -111,7 +124,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [purchase({ bookingDate: '2026-11-29' })] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect((await summary()).map(({ date, id, status }) => ({ date, id, status }))).toEqual([{ date: '2026-11-25', id: CARD_ID, status: 'BOOKED' }]);
+    expect((await summary()).map(({ date, id, status }) => ({ date, id, status }))).toEqual([{ date: '2026-11-25', id: ids.card, status: 'BOOKED' }]);
   });
 
   it('matches a card row stored under its booking-dated hash on the first sync after the change, and keeps it through a later booking move', async () => {
@@ -121,9 +134,9 @@ describe('syncing id-less rows on a card account', () => {
     const first = await sync(connection.enableBankingConnectionKey, { booked: [purchase({ bookingDate: '2026-11-28' })] });
     expect(first.transactionsCreated).toBe(0);
     // Re-keyed in place to the card identity, and re-dated by the purchase.
-    expect(await summary()).toEqual([{ date: '2026-11-25', id: CARD_ID, key: stored.transactionKey, status: 'BOOKED' }]);
+    expect(await summary()).toEqual([{ date: '2026-11-25', id: ids.card, key: stored.transactionKey, status: 'BOOKED' }]);
     const rekeyed = await db.em().fork().find(TransactionAuditLog, { eventType: TransactionAuditEventType.DEDUP_SKIPPED, transactionKey: { transactionKey: stored.transactionKey } }, { filters: false });
-    expect(rekeyed.some((audit) => JSON.stringify(audit.changes).includes(CARD_ID))).toBe(true);
+    expect(rekeyed.some((audit) => JSON.stringify(audit.changes).includes(ids.card))).toBe(true);
 
     const next = await sync(connection.enableBankingConnectionKey, { booked: [purchase({ bookingDate: '2026-11-30' })] });
     expect(next.transactionsCreated).toBe(0);
@@ -134,14 +147,14 @@ describe('syncing id-less rows on a card account', () => {
     const { connection, household } = await linkedHousehold({ card: false });
     await sync(connection.enableBankingConnectionKey, { booked: [purchase()] });
     const [before] = await summary();
-    expect(before?.id).toBe(BOOKED_1128_ID);
+    expect(before?.id).toBe(ids.booked1128);
 
     await markCard(household.account);
     const switched = await sync(connection.enableBankingConnectionKey, { booked: [purchase()] });
     const moved = await sync(connection.enableBankingConnectionKey, { booked: [purchase({ bookingDate: '2026-11-29' })] });
 
     expect(switched.transactionsCreated + moved.transactionsCreated).toBe(0);
-    expect(await summary()).toEqual([{ date: '2026-11-25', id: CARD_ID, key: before?.key, status: 'BOOKED' }]);
+    expect(await summary()).toEqual([{ date: '2026-11-25', id: ids.card, key: before?.key, status: 'BOOKED' }]);
   });
 
   it('matches the rows a card stored once the account is no longer a card', async () => {
@@ -151,7 +164,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [purchase()] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect(await summary()).toEqual([{ date: '2026-11-28', id: BOOKED_1128_ID, key: stored.transactionKey, status: 'BOOKED' }]);
+    expect(await summary()).toEqual([{ date: '2026-11-28', id: ids.booked1128, key: stored.transactionKey, status: 'BOOKED' }]);
   });
 
   it('keeps two identical purchases on one day as two rows, through a booking move', async () => {
@@ -161,7 +174,7 @@ describe('syncing id-less rows on a card account', () => {
     const moved = await sync(connection.enableBankingConnectionKey, { booked: [purchase({ bookingDate: '2026-11-29' }), purchase({ bookingDate: '2026-11-29' })] });
 
     expect([first.transactionsCreated, moved.transactionsCreated]).toEqual([2, 0]);
-    expect((await summary()).map((row) => row.id)).toEqual([CARD_ID, `${CARD_ID}:1`]);
+    expect((await summary()).map((row) => row.id)).toEqual([ids.card, `${ids.card}:1`]);
   });
 
   it('matches two identical purchases stored under their booking-dated hashes, one per booking day', async () => {
@@ -176,7 +189,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [bookedFirst, bookedSecond] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect((await summary()).map((row) => [row.key, row.id])).toEqual([[stored[0]?.transactionKey, CARD_ID], [stored[1]?.transactionKey, `${CARD_ID}:1`]]);
+    expect((await summary()).map((row) => [row.key, row.id])).toEqual([[stored[0]?.transactionKey, ids.card], [stored[1]?.transactionKey, `${ids.card}:1`]]);
   });
 
   it('books a pending card row in place, and keeps it one row while the bank lists it as pending and booked', async () => {
@@ -185,7 +198,7 @@ describe('syncing id-less rows on a card account', () => {
 
     await sync(connection.enableBankingConnectionKey, { pending: [hold] });
     const [pending] = await summary();
-    expect(pending).toMatchObject({ date: '2026-11-25', id: CARD_ID, status: 'PENDING' });
+    expect(pending).toMatchObject({ date: '2026-11-25', id: ids.card, status: 'PENDING' });
 
     const auditsBefore = await dedupAudits(pending?.key);
     const both = await sync(connection.enableBankingConnectionKey, { booked: [purchase()], pending: [hold] });
@@ -198,7 +211,7 @@ describe('syncing id-less rows on a card account', () => {
 
     expect(await dedupAudits(pending?.key)).toBe(auditsBooked + 1);
     expect([both.transactionsCreated, booked.transactionsCreated, bothAgain.transactionsCreated]).toEqual([0, 0, 0]);
-    expect(await summary()).toEqual([{ date: '2026-11-25', id: CARD_ID, key: pending?.key, status: 'BOOKED' }]);
+    expect(await summary()).toEqual([{ date: '2026-11-25', id: ids.card, key: pending?.key, status: 'BOOKED' }]);
   });
 
   it('keeps a card row the user deleted deleted when the bank lists it again under its booking-dated hash', async () => {
@@ -212,7 +225,7 @@ describe('syncing id-less rows on a card account', () => {
 
     expect([first.transactionsCreated, moved.transactionsCreated]).toEqual([0, 0]);
     // It takes the card identity, still deleted, so the unique id keeps refusing the insert.
-    expect(await allRows()).toEqual([{ deleted: true, id: CARD_ID, key: deleted.transactionKey }]);
+    expect(await allRows()).toEqual([{ deleted: true, id: ids.card, key: deleted.transactionKey }]);
     // Only its id is written: it is not refreshed from the bank like a live row, nor logged as matched.
     const row = await db.em().fork().findOneOrFail(Transaction, { transactionKey: deleted.transactionKey }, { filters: false, populate: ['transactionStatusKey'] });
     expect([row.transactionStatusKey?.name, row.transactionDate?.toISOString().slice(0, 10)]).toEqual(['BOOKED', '2026-11-28']);
@@ -228,7 +241,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [purchase()] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect(await allRows()).toEqual([{ deleted: true, id: BOOKED_1128_ID, key: deleted.transactionKey }]);
+    expect(await allRows()).toEqual([{ deleted: true, id: ids.booked1128, key: deleted.transactionKey }]);
   });
 
   it('keeps a row the user deleted while the account was a card deleted once it is not a card', async () => {
@@ -240,7 +253,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [purchase()] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect(await allRows()).toEqual([{ deleted: true, id: BOOKED_1128_ID, key: deleted.transactionKey }]);
+    expect(await allRows()).toEqual([{ deleted: true, id: ids.booked1128, key: deleted.transactionKey }]);
   });
 
   it('numbers a card row without a purchase day among the booking-dated twins it was stored with', async () => {
@@ -252,7 +265,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [purchase(), purchase({ transactionDate: undefined })] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect((await summary()).map((row) => [row.key, row.id])).toEqual([[first.transactionKey, CARD_ID], [second.transactionKey, `${BOOKED_1128_ID}:1`]]);
+    expect((await summary()).map((row) => [row.key, row.id])).toEqual([[first.transactionKey, ids.card], [second.transactionKey, `${ids.booked1128}:1`]]);
   });
 
   it('keeps a pending card row stored under its booking-dated hash pending, not expired, while the bank still lists it', async () => {
@@ -264,7 +277,7 @@ describe('syncing id-less rows on a card account', () => {
     const result = await sync(connection.enableBankingConnectionKey, { pending: [hold] });
 
     expect(result.transactionsCreated).toBe(0);
-    expect(await summary()).toEqual([{ date: '2026-01-05', id: buildStableId(ACCOUNT_ID, hold, 'enable_banking', { card: true }), key: stored.transactionKey, status: 'PENDING' }]);
+    expect(await summary()).toEqual([{ date: '2026-01-05', id: buildStableId(accountIdentity, hold, 'enable_banking', { card: true }), key: stored.transactionKey, status: 'PENDING' }]);
     const expired = await db.em().fork().find(TransactionAuditLog, { eventType: TransactionAuditEventType.PENDING_EXPIRED, transactionKey: { transactionKey: stored.transactionKey } }, { filters: false });
     expect(expired).toEqual([]);
   });
@@ -290,6 +303,6 @@ describe('syncing id-less rows on a card account', () => {
     const again = await sync(connection.enableBankingConnectionKey, { booked: [purchase({ valueDate: '2026-11-27' })] });
 
     expect([first.transactionsCreated, again.transactionsCreated]).toEqual([1, 0]);
-    expect(await summary()).toMatchObject([{ date: '2026-11-28', id: NON_CARD_ID }]);
+    expect(await summary()).toMatchObject([{ date: '2026-11-28', id: ids.nonCard }]);
   });
 });
