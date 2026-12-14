@@ -45,7 +45,9 @@ import useAccountMetrics from "@/lib/api/account/useAccountMetrics";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
 import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
-import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
+import useAccountTransactions, {
+  useAccountBalanceChartTransactions,
+} from "@/lib/api/account/useAccountTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { accountFxView } from "@/lib/fx/fx-status";
@@ -103,6 +105,28 @@ export default function AccountClient({
       ...serverSeed(initialTransactionsData, serverRenderedAt),
     },
   );
+
+  // The balance chart's own rows: every row of its window, not the list's first page. An
+  // account with nothing in the window keeps the latest rows, so its chart is not empty.
+  const balanceChart = useAccountBalanceChartTransactions(
+    accountId,
+    !!accountId && !Number.isNaN(accountId),
+  );
+  const chartTransactions = useMemo(() => {
+    // A failed window falls back to the latest rows rather than spinning.
+    if (!balanceChart.complete && !balanceChart.isError) return undefined;
+    const windowRows = balanceChart.complete
+      ? (balanceChart.transactions ?? [])
+      : [];
+    return hasRealTransaction(windowRows)
+      ? windowRows
+      : transactionsData?.transactions;
+  }, [
+    balanceChart.complete,
+    balanceChart.isError,
+    balanceChart.transactions,
+    transactionsData?.transactions,
+  ]);
 
   const transactionsForTable = useMemo(
     () => transactionsData?.transactions.slice(0, 5),
@@ -243,12 +267,14 @@ export default function AccountClient({
       {/* Balance chart */}
       <Section id="balance-growth-heading" title={t("balance-growth")}>
         <div>
-          {isLoadingTransactionsData && !isTransactionsPlaceholderData ? (
+          {(isLoadingTransactionsData && !isTransactionsPlaceholderData) ||
+          (chartTransactions === undefined &&
+            !balanceChart.complete &&
+            !balanceChart.isError) ? (
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
-          ) : transactionsData?.transactions &&
-            transactionsData.transactions.length > 0 ? (
+          ) : chartTransactions && chartTransactions.length > 0 ? (
             <>
               <AccountTransactionsChart
                 currencyCode={currency}
@@ -260,7 +286,7 @@ export default function AccountClient({
                       }
                     : null
                 }
-                transactions={transactionsData.transactions}
+                transactions={chartTransactions}
               />
               {accountForecast ? (
                 <div className="mt-4">

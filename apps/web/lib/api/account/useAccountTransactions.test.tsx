@@ -6,18 +6,28 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
-import { useInfiniteAccountTransactions } from "./useAccountTransactions";
+import {
+  useAccountBalanceChartTransactions,
+  useInfiniteAccountTransactions,
+} from "./useAccountTransactions";
 
 const api = vi.hoisted(() => ({
-  calls: [] as { url: string; cursor?: string }[],
+  calls: [] as {
+    url: string;
+    cursor?: string;
+    params?: Record<string, unknown>;
+  }[],
 }));
 
 // One account with 230 rows, answered 100 at a time as the endpoint does.
 vi.mock("@/lib/api/api", () => ({
   default: {
-    get: async (url: string, config: { params: { cursor?: string } }) => {
+    get: async (
+      url: string,
+      config: { params: { cursor?: string } & Record<string, unknown> },
+    ) => {
       const cursor = config.params.cursor;
-      api.calls.push({ url, cursor });
+      api.calls.push({ url, cursor, params: config.params });
       const start = cursor ? Number(cursor) : 0;
       const end = Math.min(start + 100, 230);
       return {
@@ -75,4 +85,20 @@ test("reaches every transaction of an account, a page at a time", async () => {
       ["/v1/account/7/transaction", "200"],
     ],
   );
+});
+
+test("the balance chart gets every row of its window, without being asked page by page", async () => {
+  const { result } = renderHook(
+    () => useAccountBalanceChartTransactions(7, true),
+    { wrapper },
+  );
+
+  await waitFor(() => assert.equal(result.current.complete, true));
+  assert.equal(result.current.transactions?.length, 230);
+  assert.equal(api.calls.length, 3);
+  // A window of days, in pages as large as the API allows.
+  for (const call of api.calls) {
+    assert.equal(call.params?.limit, 500);
+    assert.ok(call.params?.fromDate !== undefined);
+  }
 });

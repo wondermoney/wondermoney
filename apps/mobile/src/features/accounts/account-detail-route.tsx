@@ -5,8 +5,10 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { buildBalanceSeries } from '@/features/account-insights/balance-growth'
+import { useBalanceChartLedger } from '@/features/account-insights/use-balance-chart-ledger'
 import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountMetrics } from '@/features/account-insights/use-account-metrics'
+import { hasRealTransaction } from '@/features/transactions/real-transactions'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { useTransactions } from '@/features/transactions/use-transactions'
 import type { RecentTransactionsSectionState } from '@/features/transactions/recent-transactions-section'
@@ -57,7 +59,9 @@ export function AccountDetailRoute() {
   const recent = useRecentTransactions(accountId)
   // The projected low point and the recurring payments still to come.
   const forecast = useAccountForecast(accountId)
-  // The account's ledger feeds the Balance growth chart, as on web.
+  // The Balance growth chart: every row of its window, as on web. An account with nothing in the
+  // window keeps its latest rows (the ledger's first page), so its chart is not empty.
+  const chartLedger = useBalanceChartLedger(accountId ?? 0)
   const noFilters = useMemo(() => ({}), [])
   const ledger = useTransactions(noFilters, accountId ?? 0)
   const recalculation = useAccountRecalculation()
@@ -72,10 +76,13 @@ export function AccountDetailRoute() {
   let state: AccountDetailViewState
 
   if (query.isInvalidId) state = { status: 'invalid-id' }
-  else if (query.isAccessTransition || metrics.isAccessTransition || ledger.isAccessTransition || forecast.isAccessTransition) state = { status: 'access-transition' }
+  else if (query.isAccessTransition || metrics.isAccessTransition || ledger.isAccessTransition || chartLedger.isAccessTransition || forecast.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
-    const ledgerRows = ledger.data ? mapTransactions(ledger.data) : null
+    // A failed window falls back to the latest rows rather than spinning.
+    const chartReady = chartLedger.complete || chartLedger.isError
+    const chartSource = chartLedger.complete && chartLedger.data && hasRealTransaction(chartLedger.data.transactions) ? chartLedger.data : ledger.data
+    const ledgerRows = chartReady && chartSource ? mapTransactions(chartSource) : null
     const forecastSeries = forecast.data?.accounts.find((series) => series.accountKey === accountId) ?? null
     const data: AccountDetailData = {
       ...mapAccountDetail(query.data.account),
@@ -84,7 +91,7 @@ export function AccountDetailRoute() {
         : metrics.isLoading ? { status: 'loading' } : { status: 'error' },
       balance: ledgerRows
         ? { status: 'loaded', data: buildBalanceSeries(ledgerRows) }
-        : ledger.isLoading ? { status: 'loading' } : { status: 'error' },
+        : ledger.isLoading || !chartReady ? { status: 'loading' } : { status: 'error' },
       forecast: forecastSeries
         ? { status: 'loaded', series: forecastSeries }
         : forecast.isLoading ? { status: 'loading' } : forecast.data ? { status: 'unavailable' } : { status: 'error' },
@@ -118,7 +125,7 @@ export function AccountDetailRoute() {
        onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/accounts') }}
       onRetry={async () => {
         await Promise.all([
-          query.refetch(), metrics.refetch(), ledger.refetch(), forecast.refetch(),
+          query.refetch(), metrics.refetch(), ledger.refetch(), chartLedger.refetch(), forecast.refetch(),
           ...(creditCard ? [installmentPlans.refetch(), installmentCommitments.refetch(), installmentSuggestions.refetch()] : []),
         ])
       }}
