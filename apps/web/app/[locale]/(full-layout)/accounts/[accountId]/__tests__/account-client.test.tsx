@@ -58,6 +58,8 @@ vi.mock("@/lib/api/account/useAccountTransactions", () => ({
     isLoading: false,
     isPlaceholderData: false,
   }),
+}));
+vi.mock("@/lib/api/account/useAccountBalanceChartTransactions", () => ({
   useAccountBalanceChartTransactions: () => ({
     transactions: h.transactions,
     isLoading: false,

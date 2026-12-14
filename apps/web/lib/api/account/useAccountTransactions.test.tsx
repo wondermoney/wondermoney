@@ -6,10 +6,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
-import {
-  useAccountBalanceChartTransactions,
-  useInfiniteAccountTransactions,
-} from "./useAccountTransactions";
+import { useAccountBalanceChartTransactions } from "./useAccountBalanceChartTransactions";
+import { useInfiniteAccountTransactions } from "./useAccountTransactions";
 
 const api = vi.hoisted(() => ({
   calls: [] as {

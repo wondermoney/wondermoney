@@ -38,6 +38,7 @@ import {
 import { hasRealTransaction } from "@/lib/account/real-transactions";
 import type { GetAccountResponse } from "@/lib/api/account/useAccount";
 import useAccount from "@/lib/api/account/useAccount";
+import { useAccountBalanceChartTransactions } from "@/lib/api/account/useAccountBalanceChartTransactions";
 import type { GetAccountForecastResponse } from "@/lib/api/account/useAccountForecast";
 import useAccountForecast from "@/lib/api/account/useAccountForecast";
 import type { GetAccountMetricsResponse } from "@/lib/api/account/useAccountMetrics";
@@ -45,9 +46,7 @@ import useAccountMetrics from "@/lib/api/account/useAccountMetrics";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
 import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
-import useAccountTransactions, {
-  useAccountBalanceChartTransactions,
-} from "@/lib/api/account/useAccountTransactions";
+import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { accountFxView } from "@/lib/fx/fx-status";
