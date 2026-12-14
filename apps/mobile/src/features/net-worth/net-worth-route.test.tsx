@@ -1,5 +1,6 @@
-import { fireEvent, render, waitFor, within } from '@testing-library/react-native'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react-native'
 import { I18nextProvider } from 'react-i18next'
+import { AppState, type AppStateStatus } from 'react-native'
 
 import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
@@ -30,6 +31,16 @@ jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
 // The member each hook was last asked for (the member filter), by hook.
 const mockMemberArgs: Record<string, unknown> = {}
+// The "today" each date-scoped hook was last asked for, by hook.
+const mockTodayArgs: Record<string, Date | undefined> = {}
+// The screen renders as is; its last props give the test Home's pull to refresh.
+let mockScreenProps: { onRefresh: () => void | Promise<void> } | null = null
+jest.mock('./net-worth-screen', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react')
+  const actual = jest.requireActual<typeof import('./net-worth-screen')>('./net-worth-screen')
+  return { ...actual, NetWorthScreen: (props: Parameters<typeof actual.NetWorthScreen>[0]) => { mockScreenProps = props; return createElement(actual.NetWorthScreen, props) } }
+})
+const pullToRefresh = () => act(async () => { await mockScreenProps!.onRefresh() })
 let mockHouseholdMembers: unknown = null
 jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => mockHouseholdMembers ?? jest.requireActual('@/features/household/member-attribution').NO_HOUSEHOLD_MEMBERS,
@@ -46,12 +57,12 @@ jest.mock('@/features/transactions/use-transactions', () => ({
 jest.mock('@/features/transactions/use-transaction-review-summary', () => ({
   useTransactionReviewSummary: () => mocks.reviewSummary,
 }))
-jest.mock('@/features/account-insights/use-top-spending-category', () => ({ useTopSpendingCategory: (_now: unknown, member?: string) => { mockMemberArgs.insight = member; return mocks.insight } }))
+jest.mock('@/features/account-insights/use-top-spending-category', () => ({ useTopSpendingCategory: (now: Date | undefined, member?: string) => { mockTodayArgs.insight = now; mockMemberArgs.insight = member; return mocks.insight } }))
 jest.mock('@/features/insights/use-insights', () => ({ useInsights: () => mocks.insights }))
 jest.mock('./use-home-data', () => ({
   useHomeBudgetMonths: () => mockMonths,
-  useHomeCashflow: (_today: Date, member?: string) => { mockMemberArgs.cashflow = member; return mocks.cashflow },
-  useHomeCashflowComparison: (_today: Date, member?: string) => { mockMemberArgs.cashflowComparison = member; return mocks.cashflowComparison },
+  useHomeCashflow: (today: Date, member?: string) => { mockTodayArgs.cashflow = today; mockMemberArgs.cashflow = member; return mocks.cashflow },
+  useHomeCashflowComparison: (today: Date, member?: string) => { mockTodayArgs.cashflowComparison = today; mockMemberArgs.cashflowComparison = member; return mocks.cashflowComparison },
   useHomePortfolios: () => mocks.portfolios,
 }))
 let mockBankAlertBanner: unknown = null
@@ -150,6 +161,58 @@ describe('NetWorthRoute', () => {
     await fireEvent.press(view.getByTestId('member-filter'))
     await fireEvent.press(view.getByRole('radio', { name: 'Shared' }))
     expect(mockMemberArgs).toMatchObject({ netWorth: 'shared', cashflow: 'shared', latest: { memberKeys: ['shared'] } })
+  })
+
+  it('asks every section again on pull to refresh, the top spending category included', async () => {
+    await renderRoute()
+    await pullToRefresh()
+    for (const name of ['netWorth', 'history', 'accounts', 'budgets', 'cashflow', 'cashflowComparison', 'loans', 'latest', 'reviewSummary', 'insight', 'insights']) {
+      expect(mocks[name]!.refetch).toHaveBeenCalled()
+    }
+  })
+
+  describe('after a month turns while the app is in the background', () => {
+    let listeners: ((state: AppStateStatus) => void)[]
+    // Only Date is faked: the renderer's timers stay real.
+    beforeEach(() => {
+      listeners = []
+      jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+        listeners.push(listener as (state: AppStateStatus) => void)
+        return { remove: jest.fn() } as never
+      })
+      jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'hrtime', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'] })
+      jest.setSystemTime(new Date(2026, 10, 30, 21, 0))
+    })
+    afterEach(() => {
+      jest.useRealTimers()
+      jest.restoreAllMocks()
+    })
+
+    it('moves this month to the new one when the app returns to the foreground', async () => {
+      await renderRoute()
+      expect(mockTodayArgs.cashflow?.getMonth()).toBe(10)
+      expect(mockTodayArgs.insight?.getMonth()).toBe(10)
+      expect(mocks.insights!.refetch).not.toHaveBeenCalled()
+
+      jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
+      await act(() => { listeners.forEach((listener) => listener('active')) })
+
+      expect(mockTodayArgs.cashflow?.getMonth()).toBe(11)
+      expect(mockTodayArgs.cashflowComparison?.getMonth()).toBe(11)
+      expect(mockTodayArgs.insight?.getMonth()).toBe(11)
+      // What the server answers for "now" under keys without a date is asked again.
+      expect(mocks.history!.refetch).toHaveBeenCalled()
+      expect(mocks.budgets!.refetch).toHaveBeenCalled()
+      expect(mocks.insights!.refetch).toHaveBeenCalled()
+    })
+
+    it('moves this month to the new one on pull to refresh', async () => {
+      await renderRoute()
+      jest.setSystemTime(new Date(2026, 11, 1, 7, 30))
+      await pullToRefresh()
+      expect(mockTodayArgs.cashflow?.getMonth()).toBe(11)
+      expect(mockTodayArgs.insight?.getMonth()).toBe(11)
+    })
   })
 
   it('renders Home with the figure and the oldest balance refresh', async () => {

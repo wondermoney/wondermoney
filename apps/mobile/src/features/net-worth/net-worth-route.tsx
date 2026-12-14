@@ -1,5 +1,5 @@
 import { type Href, useRouter } from 'expo-router'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -44,6 +44,7 @@ import { mapNetWorthSummary } from './net-worth-view-model'
 import { showsPortfolioLinkSuggestion, type PortfolioLinkSuggestionModel } from './portfolio-link-suggestion'
 import { usePortfolioLinkSuggestionDismissal } from './use-portfolio-link-suggestion-dismissal'
 import { useSetupChecklistDismissal } from './use-setup-checklist-dismissal'
+import { useToday } from './use-today'
 
 /** Twelve month-closing points: web's home reads "since the end of December 2025" in November 2026. */
 const HOME_HISTORY_MONTHS = 12
@@ -64,8 +65,9 @@ export function NetWorthRoute() {
   const router = useRouter()
   const { signOut } = useProductRuntime()
   const { t } = useTranslation()
-  // One "today" per mount, so the month windows and keys stay stable.
-  const today = useMemo(() => new Date(), [])
+  // One "today" per calendar day, so the month windows and keys stay stable; it moves on when the
+  // app returns to the foreground or Home is pulled to refresh on a later day.
+  const { today, refreshToday } = useToday()
   // The member filter (households of more than one): net worth, its history, cash flow, the top
   // category and the latest transactions follow it; budgets stay the household's.
   const members = useHouseholdMembers()
@@ -88,7 +90,7 @@ export function NetWorthRoute() {
   const latest = useTransactions(latestFilters)
   const reviewSummary = useTransactionReviewSummary()
   const portfolios = useHomePortfolios()
-  const insight = useTopSpendingCategory(undefined, member)
+  const insight = useTopSpendingCategory(today, member)
   const insights = useInsights()
   const setupDismissal = useSetupChecklistDismissal()
   const linkDismissal = usePortfolioLinkSuggestionDismissal()
@@ -96,6 +98,17 @@ export function NetWorthRoute() {
   const bankAlerts = useBankAlertBanner()
   const dashboardLayout = useDashboardLayout()
   const fileStorage = useConfirmedFeature((features) => features.fileStorage)
+
+  // On a new day the dated windows (cash flow, the top category, each budget's month) get new keys
+  // and fetch themselves. These ask the server about "now" under keys without a date: ask again.
+  const dayShown = useRef(today)
+  useEffect(() => {
+    if (dayShown.current === today) return
+    dayShown.current = today
+    void history.refetch()
+    void budgets.refetch()
+    void insights.refetch()
+  }, [budgets, history, insights, today])
 
   let state: NetWorthViewState
   if (query.isLoading) state = { status: 'loading' }
@@ -225,6 +238,7 @@ export function NetWorthRoute() {
       onLogout={signOut}
       onNavigate={(href) => router.push(href as Href)}
       onRefresh={async () => {
+        refreshToday()
         await Promise.all([
           query.refetch(),
           history.refetch(),
@@ -236,6 +250,7 @@ export function NetWorthRoute() {
           loans.refetch(),
           latest.refetch(),
           reviewSummary.refetch(),
+          insight.refetch(),
           insights.refetch(),
           bankAlerts.refetch(),
         ])
