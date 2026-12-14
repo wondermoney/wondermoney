@@ -89,3 +89,37 @@ it("uses unavailable copy for missing account and confidence", () => {
   expect(screen.getByText("Account unavailable")).toBeTruthy();
   expect(screen.getByText("Confidence: unavailable")).toBeTruthy();
 });
+
+it.each([
+  [
+    "en",
+    ["amount_mismatch", "date_match"],
+    "Amount differs · Near the payment day",
+  ],
+  [
+    "pt",
+    ["amount_match", "merchant_match"],
+    "O valor coincide · Mesmo comerciante do empréstimo",
+  ],
+  ["es", ["monthly_pattern"], "Se repite cada mes"],
+] as const)(
+  "shows the API's reasons in %s as labels, not codes",
+  (locale, reasons, labels) => {
+    renderCandidate({ ...candidate, reasons: [...reasons] }, locale);
+    expect(screen.getByText(labels)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/_match|_mismatch|_pattern/);
+  },
+);
+
+it("leaves out a reason code it doesn't know, and says so when none is left", () => {
+  renderCandidate({
+    ...candidate,
+    reasons: ["amount_match", "new_server_reason"],
+  });
+  expect(screen.getByText("Amount matches")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("new_server_reason");
+  cleanup();
+
+  renderCandidate({ ...candidate, reasons: ["new_server_reason"] });
+  expect(screen.getByText("No reasons provided")).toBeTruthy();
+});
