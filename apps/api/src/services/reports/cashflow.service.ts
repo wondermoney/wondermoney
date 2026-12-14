@@ -1,15 +1,15 @@
 import { DI } from '@app/database/di';
 import { Transaction } from '@entity/Transaction';
 import { rateScope } from '@service/currency/exchange-rate';
-import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
+import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 import { addMoney, sumMoney } from '@utils/money';
 import { savingsRateNumber } from '@utils/savings-rate';
 
 import { round2, toCsv } from './csv';
-import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
-import { buildTransactionWhere, lineMatchesCategoryKeys, type ReportServiceInput, transactionMatchesCategoryKeys } from './report-filters';
+import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
+import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 import { getMonthStartIso, resolveReportTimeZone } from './report-months';
 
 /**
@@ -67,7 +67,7 @@ export async function getCashflowCsv(input: ReportServiceInput): Promise<string>
   return buildCashflowCsv((await getCashflowReport(input)).data);
 }
 
-export async function getCashflowReport(input: ReportServiceInput): Promise<ReportResult<CashflowRow[]>> {
+export async function getCashflowReport(input: ReportServiceInput): Promise<TransactionReportResult<CashflowRow[]>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -81,14 +81,14 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Repo
   const monthlyTotals = new Map<string, { expenses: number; income: number; }>();
   for (const transaction of transactions) {
     if (!transaction.transactionDate) continue;
-    if (categoryKeys !== undefined && !transactionMatchesCategoryKeys(transaction, categoryKeys)) continue;
+    if (categoryKeys !== undefined && reportSpendingLines(transaction, null, spendingFlags, categoryKeys).length === 0) continue;
 
     // In the viewer's currency; a row no rate converts is left out and counted. A line in a category
     // that is not spending (investments, savings) is left out, in and out; with a category filter,
     // a split transaction counts only its matching lines.
     const converted = amounts.amountOf(transaction);
     if (converted === null) continue;
-    const lines = spendingLinesOf(transaction, converted, spendingFlags).filter((line) => lineMatchesCategoryKeys(line, categoryKeys));
+    const lines = reportSpendingLines(transaction, converted, spendingFlags, categoryKeys);
     if (lines.length === 0) continue;
     const amount = sumMoney(lines.map((line) => line.amount));
     // A bank booking is in the month of its own date.
@@ -114,5 +114,5 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Repo
         savingsRate: savingsRateNumber(income, expenses),
       };
     });
-  return { completeness: amounts.completeness(), data };
+  return amounts.transactionReport(data);
 }

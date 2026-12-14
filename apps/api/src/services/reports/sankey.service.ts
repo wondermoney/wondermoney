@@ -1,14 +1,14 @@
 import { DI } from '@app/database/di';
 import { Transaction } from '@entity/Transaction';
 import { rateScope } from '@service/currency/exchange-rate';
-import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
+import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { accountNameOrNull } from '@utils/account-name';
 import { addMoney, DISPLAY_SCALE, Money, sumMoney } from '@utils/money';
 
 import { round2, toCsv } from './csv';
 import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
-import { buildTransactionWhere, lineMatchesCategoryKeys, type ReportServiceInput, transactionMatchesCategoryKeys } from './report-filters';
+import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
 export interface SankeyData {
   links: SankeyLink[];
@@ -81,7 +81,6 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
 
   const categoryKeys = filters.categoryKeys;
-  const visible = categoryKeys === undefined ? transactions : transactions.filter((transaction) => transactionMatchesCategoryKeys(transaction, categoryKeys));
 
   const incomeByCategory = new Map<string, { color?: string; label: string; value: number }>();
   const expenseByCategory = new Map<string, { color?: string; label: string; value: number }>();
@@ -91,12 +90,13 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   // One flow per category line: a split transaction feeds each of its lines' categories. A line in a
   // category that is not spending (investments, savings) is no flow, and neither is a line with
   // nothing left (a refund wholly taken off the expense it is linked to, `category-lines.ts`).
-  const flows = visible.flatMap((transaction) => {
+  const flows = transactions.flatMap((transaction) => {
+    if (categoryKeys !== undefined && reportSpendingLines(transaction, null, spendingFlags, categoryKeys).length === 0) return [];
     // In the viewer's currency; a row no rate converts is left out and counted.
     const converted = amounts.amountOf(transaction);
     if (converted === null) return [];
-    return spendingLinesOf(transaction, converted, spendingFlags)
-      .filter((line) => lineMatchesCategoryKeys(line, categoryKeys) && line.amount !== 0)
+    return reportSpendingLines(transaction, converted, spendingFlags, categoryKeys)
+      .filter((line) => line.amount !== 0)
       .map((line) => ({ account: transaction.accountKey, amount: line.amount ?? 0, assignedCategory: line.category }));
   });
 

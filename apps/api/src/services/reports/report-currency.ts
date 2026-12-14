@@ -39,6 +39,11 @@ export interface ReportResult<T> {
   data: T;
 }
 
+/** Transaction keys stay inside the service so a composed report can deduplicate its omissions. */
+export interface TransactionReportResult<T> extends ReportResult<T> {
+  unconvertedTransactionKeys: ReadonlySet<number>;
+}
+
 /**
  * A currency's primary key for inlining into a raw SQL expression (so that a select and a group-by
  * can repeat the same text). Refuses anything but an integer.
@@ -168,6 +173,10 @@ export class ReportCurrencyAmounts {
       unconvertedCurrencies: [...this.unconvertedCurrencies].sort(),
       unconvertedTransactions: this.unconverted.size,
     };
+  }
+
+  transactionReport<T>(data: T): TransactionReportResult<T> {
+    return { completeness: this.completeness(), data, unconvertedTransactionKeys: this.unconverted };
   }
 
   /**

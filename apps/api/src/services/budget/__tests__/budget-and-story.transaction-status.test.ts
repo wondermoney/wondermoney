@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { addCategory, addTransaction, ONE_OF_EACH_STATUS, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addCategory, addTransaction, currencyFor, ONE_OF_EACH_STATUS, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
@@ -14,6 +14,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 import { computeMonthlyRecurringChanges } from '../monthly-story-recurring-changes';
 import { getBudgetSpending } from '../spending';
 import { MikroOrmTenantAggregationRepository } from '../tenant-aggregation.repository';
+import { TenantFinancialAggregationService } from '../tenant-financial-aggregation.service';
 
 const JULY = { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') };
 const MID_JULY = new Date('2026-07-15T12:00:00Z');
@@ -54,6 +55,27 @@ describe('budget and monthly story aggregates and transaction status', () => {
     expect(rows.map((row) => row.transactionKey).sort()).toEqual(kept.sort());
   });
 
+  it('leaves hidden payments out of the story and its baseline', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const food = await addCategory(em, household, 'Food');
+    const groceries = await addCategory(em, household, 'Groceries', food);
+    for (const category of [food, groceries]) category.appuserKey = household.appuser;
+    await em.flush();
+
+    for (const month of [3, 4, 5, 6]) {
+      const date = new Date(Date.UTC(2026, month, 15, 12));
+      await addTransaction(em, household, { amount: -40, category: groceries, date, status: 'BOOKED' });
+      await addTransaction(em, household, { amount: -200, category: groceries, date, hidden: true, status: 'BOOKED' });
+    }
+
+    const service = new TenantFinancialAggregationService(new MikroOrmTenantAggregationRepository(db.em()));
+    await expect(service.aggregateMonthlyStory({ appuserKey: household.appuser.appuserKey, scheduledFor: '2026-08-01T09:00:00Z', tenantKey: household.tenant.tenantKey })).resolves.toMatchObject({
+      facts: { spendingBaseline: '40', spendingSubject: '40' },
+      status: 'ok',
+    });
+  });
+
   async function seedSeriesWithJulyOccurrenceOn(julyStatus: StatusName) {
     const em = db.em();
     const household = await seedHousehold(em);
@@ -86,5 +108,23 @@ describe('budget and monthly story aggregates and transaction status', () => {
     });
 
     await expect(computeMonthlyRecurringChanges(db.em(), household.tenant.tenantKey, household.appuser.appuserKey, JULY)).resolves.toEqual([]);
+  });
+
+  it('leaves a hidden recurring charge out of the story', async () => {
+    const { household, july } = await seedSeriesWithJulyOccurrenceOn('BOOKED');
+    await db.em().nativeUpdate(Transaction, { transactionKey: july.transactionKey }, { hidden: true });
+
+    await expect(computeMonthlyRecurringChanges(db.em(), household.tenant.tenantKey, household.appuser.appuserKey, JULY)).resolves.toEqual([]);
+  });
+
+  it('carries the currency used to compare recurring charges into the story', async () => {
+    const { household } = await seedSeriesWithJulyOccurrenceOn('BOOKED');
+    const em = db.em();
+    const usd = await currencyFor(em, 'USD');
+    await em.nativeUpdate(Transaction, { tenantKey: household.tenant }, { appuserCurrencyKey: usd });
+
+    await expect(computeMonthlyRecurringChanges(db.em(), household.tenant.tenantKey, household.appuser.appuserKey, JULY)).resolves.toEqual([
+      expect.objectContaining({ currencyCode: 'USD', kind: 'changed', newAmount: '20.00', previousAmount: '10.00' }),
+    ]);
   });
 });

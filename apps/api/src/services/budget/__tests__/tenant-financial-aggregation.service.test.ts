@@ -50,8 +50,7 @@ const transaction = (overrides: Partial<TransactionAggregationRow> = {}): Transa
   categoryOwnerAppuserKey: 7,
   categorySystem: false,
   effectiveAmount: '-80',
-  loanFeeAmount: null,
-  loanInterestAmount: null,
+  loanCostAmount: null,
   loanLinkDeleted: null,
   loanLinkedByAppuserKey: null,
   loanLinkKey: null,
@@ -163,8 +162,7 @@ describe('TenantFinancialAggregationService', () => {
     loadTransactions.mockResolvedValue([
       transaction({
         effectiveAmount: '-1000',
-        loanFeeAmount: '2',
-        loanInterestAmount: '10',
+        loanCostAmount: '12',
         loanLinkDeleted: false,
         loanLinkedByAppuserKey: 7,
         loanLinkKey: 70,
@@ -221,8 +219,8 @@ describe('TenantFinancialAggregationService', () => {
 
   it('sums distinct valid loan links despite assignment Cartesian rows and rejects any invalid active link', async () => {
     loadBudgetAllocations.mockResolvedValue([allocation({ amountBudgeted: '10' })]);
-    const first = transaction({ loanFeeAmount: '1', loanInterestAmount: '4', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 1, loanLinkTenantKey: 11 });
-    const second = transaction({ loanFeeAmount: '2', loanInterestAmount: '3', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 2, loanLinkTenantKey: 11 });
+    const first = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 1, loanLinkTenantKey: 11 });
+    const second = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 2, loanLinkTenantKey: 11 });
     loadTransactions.mockResolvedValue([first, first, second, second]);
     await expect(service.aggregateBudgetThresholds(input)).resolves.toMatchObject({ facts: [{ amountSpent: '10' }] });
     loadTransactions.mockResolvedValue([first, transaction({ ...second, loanLinkTenantKey: 99 })]);

@@ -69,7 +69,7 @@ export async function loadRecurringScheduleOccurrences(
 
 /** Read the current details of matched charges and the saved details of manual payments. */
 export async function loadPaidRecurringOccurrences(
-  em: EntityManager, series: readonly RecurringSeries[], { from, to }: { from?: Date; to: Date },
+  em: EntityManager, series: readonly RecurringSeries[], { excludeHidden, from, to }: { excludeHidden?: boolean; from?: Date; to: Date },
 ): Promise<RecurringScheduleOccurrence[]> {
   if (series.length === 0) return [];
   const date = 'coalesce(charge.transaction_date, occurrence.occurrence_date)';
@@ -94,6 +94,7 @@ export async function loadPaidRecurringOccurrences(
       and ${date} <= ? ${from ? `and ${date} >= ?` : ''}
       and (occurrence.transaction_key is null or (
         account.account_key is not null and account.deleted_at is null and charge.deleted_at is null
+        ${excludeHidden ? 'and charge.hidden = false' : ''}
         and (series.account_key = account.account_key or (series.account_key is null and account.is_private = false))
         and charge.transfer_counterpart_key is null and ${notTransferSql('charge')} and ${notExpiredTransactionSql('charge')}
         and coalesce(${settlement}, charge.appuser_settlement_amount, 0) < 0))

@@ -175,6 +175,7 @@ export interface MonthlyStoryInsufficientResult {
 }
 
 export interface MonthlyStoryRecurringChange {
+  currencyCode?: string;
   displayName: string;
   kind: 'changed' | 'new';
   newAmount: string;
@@ -222,8 +223,8 @@ export interface TransactionAggregationRow {
   effectiveAmount: null | string;
   /** This category line's share of `effectiveAmount` (the whole of it for an unsplit transaction). */
   lineAmount?: null | string;
-  loanFeeAmount: null | string;
-  loanInterestAmount: null | string;
+  /** Loan interest and fees in the recipient's currency, or null when the conversion is missing. */
+  loanCostAmount: null | string;
   loanLinkDeleted: boolean | null;
   loanLinkedByAppuserKey: null | number;
   loanLinkKey: null | number;

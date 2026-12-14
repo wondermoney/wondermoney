@@ -19,6 +19,7 @@ const makeInput = (overrides: Partial<ReportFilters> = {}): ReportServiceInput =
   }) as unknown as ReportServiceInput;
 
 const completeness = { currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 };
+const complete = { completeness, unconvertedTransactionKeys: new Set<number>() };
 
 const cashflowRow = (month: string, income: number, expenses: number) => ({
   expenses,
@@ -62,12 +63,12 @@ describe('monthRange', () => {
 describe('getMonthComparisonReport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.cashflow.mockResolvedValue({ completeness, data: [] });
-    mocks.spending.mockResolvedValue({ completeness, data: [] });
+    mocks.cashflow.mockResolvedValue({ ...complete, data: [] });
+    mocks.spending.mockResolvedValue({ ...complete, data: [] });
   });
 
   it('asks each report for exactly one month, in the caller calendar', async () => {
-    mocks.cashflow.mockResolvedValue({ completeness, data: [cashflowRow('2026-08', 1000, 400)] });
+    mocks.cashflow.mockResolvedValue({ ...complete, data: [cashflowRow('2026-08', 1000, 400)] });
 
     await getMonthComparisonReport(makeInput({ timezone: 'Europe/Lisbon' }), { base: '2026-08', compare: '2026-07' });
 
@@ -88,7 +89,7 @@ describe('getMonthComparisonReport', () => {
   it('reports both months\' totals, with an absent month measured as zero', async () => {
     mocks.cashflow.mockImplementation(({ filters }: ReportServiceInput) =>
       Promise.resolve({
-        completeness,
+        ...complete,
         data: filters.fromDate === '2026-07-31T23:00:00.000Z'
           ? [cashflowRow('2026-08', 1000, 400)]
           : [],
@@ -103,7 +104,7 @@ describe('getMonthComparisonReport', () => {
   it('joins categories present in only one month and differences them', async () => {
     mocks.spending.mockImplementation(({ filters }: ReportServiceInput) =>
       Promise.resolve({
-        completeness,
+        ...complete,
         data: filters.fromDate === '2026-07-31T23:00:00.000Z'
           ? [spendingRow('10', 'Food', 150), spendingRow('11', 'Rent', 900)]
           : [spendingRow('10', 'Food', 100), spendingRow('12', 'Travel', 40)],
@@ -121,7 +122,7 @@ describe('getMonthComparisonReport', () => {
   it('sorts by absolute delta, so a large fall leads a small rise', async () => {
     mocks.spending.mockImplementation(({ filters }: ReportServiceInput) =>
       Promise.resolve({
-        completeness,
+        ...complete,
         data: filters.fromDate === '2026-07-31T23:00:00.000Z'
           ? [spendingRow('10', 'Food', 10), spendingRow('11', 'Rent', 100)]
           : [spendingRow('10', 'Food', 20), spendingRow('11', 'Rent', 900)],
@@ -145,6 +146,7 @@ describe('getMonthComparisonReport', () => {
           unconvertedTransactions: 1,
         },
         data: [],
+        unconvertedTransactionKeys: new Set([filters.fromDate === '2026-07-31T23:00:00.000Z' ? 1 : 2]),
       }));
 
     const { completeness: merged } = await getMonthComparisonReport(makeInput(), { base: '2026-08', compare: '2026-07' });
@@ -178,19 +180,19 @@ describe('buildMonthComparisonCsv', () => {
 describe('getMonthComparisonCsv', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.cashflow.mockResolvedValue({ completeness, data: [] });
-    mocks.spending.mockResolvedValue({ completeness, data: [] });
+    mocks.cashflow.mockResolvedValue({ ...complete, data: [] });
+    mocks.spending.mockResolvedValue({ ...complete, data: [] });
   });
 
   it('exports exactly the rows the JSON response returns', async () => {
     mocks.cashflow.mockImplementation(({ filters }: ReportServiceInput) =>
       Promise.resolve({
-        completeness,
+        ...complete,
         data: filters.fromDate === '2026-07-31T23:00:00.000Z' ? [cashflowRow('2026-08', 1000, 400)] : [cashflowRow('2026-07', 900, 300)],
       }));
     mocks.spending.mockImplementation(({ filters }: ReportServiceInput) =>
       Promise.resolve({
-        completeness,
+        ...complete,
         data: filters.fromDate === '2026-07-31T23:00:00.000Z' ? [spendingRow('10', 'Food', 150)] : [spendingRow('10', 'Food', 100)],
       }));
 

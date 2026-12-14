@@ -40,6 +40,14 @@ describe('households with monthly story activity', () => {
     await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
   });
 
+  it('does not send a story when the only activity is hidden', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    await addTransaction(em, household, { amount: -12, date: MID_JULY, hidden: true, status: 'BOOKED' });
+
+    await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
+  });
+
   it('leaves out a member with no accounts of their own, however active the household', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

@@ -12,6 +12,9 @@ import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { FxStatus, type Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import { getCashflowReport } from '@service/reports/cashflow.service';
+import { getMonthComparisonReport } from '@service/reports/monthComparison.service';
+import { getSankeyReport } from '@service/reports/sankey.service';
 import { getSpendingByCategoryReport } from '@service/reports/spendingByCategory.service';
 import { setTransactionSplits } from '@service/transaction/transaction-split.service';
 import { reportFiltersSchema } from '@validators/reports';
@@ -140,5 +143,34 @@ describe('spending by category: expenses with no converted amount', () => {
 
     expect(result.data).toEqual([expect.objectContaining({ name: 'Groceries', totalAmount: 276 })]);
     expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 });
+  });
+
+  it.each([['cash flow', getCashflowReport], ['Sankey', getSankeyReport]] as const)('reports missing conversion in %s only for included split lines', async (_name, getReport) => {
+    const { addMissing, dining, em, groceries, household, partner } = await mixedHousehold();
+    dining.countsAsSpending = false;
+    await em.flush();
+    const split = await addMissing({ amount: -50, category: groceries });
+    await setTransactionSplits(db.em(), { appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey }, split.transactionKey, [
+      { amount: -30, categoryKey: groceries.categoryKey },
+      { amount: -20, categoryKey: dining.categoryKey },
+    ]);
+
+    const filters = (category: Category) => reportFiltersSchema.parse({ ...RANGE, categoryKeys: [String(category.categoryKey)] });
+    const input = { tenant: household.tenant, user: household.appuser };
+    const excluded = await getReport({ ...input, filters: filters(dining) });
+    const included = await getReport({ ...input, filters: filters(groceries) });
+
+    expect(excluded.completeness).toMatchObject({ isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 });
+    expect(included.completeness).toMatchObject({ isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
+  });
+
+  it('counts an unconverted transaction once when comparing the same month', async () => {
+    const { addMissing, groceries, household } = await mixedHousehold();
+    await addMissing({ amount: -50, category: groceries });
+
+    const result = await getMonthComparisonReport({ filters: reportFiltersSchema.parse(RANGE), tenant: household.tenant, user: household.appuser }, { base: '2025-07', compare: '2025-07' });
+
+    expect(result.data.base).toEqual(result.data.compare);
+    expect(result.completeness).toMatchObject({ isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
   });
 });
