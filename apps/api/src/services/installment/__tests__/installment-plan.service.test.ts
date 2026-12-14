@@ -5,6 +5,7 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 
 import { addAccount, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { setTenantContext } from '@app/database/filters/tenant-filter';
 import type { Account } from '@entity/Account';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
@@ -31,7 +32,8 @@ const utc = (day: string) => new Date(`${day}T12:00:00.000Z`);
  * posted row stays the only record of the money.
  */
 describe('installment plans', () => {
-  const db = useTestDatabase();
+  const postgresUrl = process.env['TEST_POSTGRES_URL'];
+  const db = useTestDatabase({ postgresUrl });
 
   async function household() {
     const em = db.em();
@@ -156,6 +158,113 @@ describe('installment plans', () => {
     expect((await em.fork().findOneOrFail(Transaction, { transactionKey: dropped.transactionKey }, { filters: false })).installmentPlanKey).toBeNull();
   });
 
+  it.each([
+    ['EXPIRED', 'manual link'],
+    ['EXPIRED', 'bank sync'],
+    ['PENDING', 'manual link'],
+    ['PENDING', 'bank sync'],
+  ] as const)('can replace an installment payment that became %s through %s', async (status, method) => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const old = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, old.transactionKey);
+    await em.nativeUpdate(Transaction, { transactionKey: old.transactionKey }, { transactionStatusKey: owner.statuses[status] });
+
+    const next = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-11');
+    const write = db.em();
+    if (method === 'manual link') await linkInstallment(write, purchase, 1, next.transactionKey);
+    else await linkPostedInstallments(write, { tenantKey: owner.tenant.tenantKey });
+
+    const described = await describePlan(db.em(), purchase, utc('2026-01-12'));
+    expect(described.installments[0]).toMatchObject({ status: 'paid', transactionKey: next.transactionKey });
+    expect(await db.em().findOneOrFail(Transaction, { transactionKey: old.transactionKey }, { filters: false })).toMatchObject({ installmentNumber: null, installmentPlanKey: null });
+  });
+
+  it('keeps the previous link when a replacement rolls back', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const old = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, old.transactionKey);
+    await em.nativeUpdate(Transaction, { transactionKey: old.transactionKey }, { transactionStatusKey: owner.statuses.EXPIRED });
+    const next = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-11');
+
+    await expect(db.em().transactional(async (tx) => {
+      await linkInstallment(tx, purchase, 1, next.transactionKey);
+      throw new Error('transaction stopped');
+    })).rejects.toThrow('transaction stopped');
+
+    const original = await db.em().findOneOrFail(Transaction, { transactionKey: old.transactionKey }, { filters: false });
+    expect(original.installmentPlanKey?.installmentPlanKey).toBe(purchase.installmentPlanKey);
+    expect((await db.em().findOneOrFail(Transaction, { transactionKey: next.transactionKey })).installmentPlanKey).toBeNull();
+  });
+
+  it.runIf(postgresUrl)('lets just one of two concurrent replacements claim an expired installment', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const old = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, old.transactionKey);
+    await em.nativeUpdate(Transaction, { transactionKey: old.transactionKey }, { transactionStatusKey: owner.statuses.EXPIRED });
+    const first = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-11');
+    const second = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-12');
+
+    const results = await Promise.allSettled([
+      linkInstallment(db.em(), purchase, 1, first.transactionKey),
+      linkInstallment(db.em(), purchase, 1, second.transactionKey),
+    ]);
+
+    expect(results).toEqual(expect.arrayContaining([
+      { status: 'fulfilled', value: undefined },
+      { reason: expect.objectContaining({ code: 'installment_already_paid' }), status: 'rejected' },
+    ]));
+    const linked = await db.em().findOneOrFail(Transaction, { deletedAt: null, installmentNumber: 1, installmentPlanKey: purchase });
+    expect([first.transactionKey, second.transactionKey]).toContain(linked.transactionKey);
+  });
+
+  it.runIf(postgresUrl)('keeps the original installment payment when it posts during replacement', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const old = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, old.transactionKey);
+    const oldKey = { transactionKey: old.transactionKey };
+    await em.nativeUpdate(Transaction, oldKey, { transactionStatusKey: owner.statuses.PENDING });
+    const next = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-11');
+    const booking = db.em();
+    const replacement = db.em();
+    setTenantContext(replacement, { appuserKey: owner.appuser.appuserKey, tenantKey: owner.tenant.tenantKey });
+    await booking.begin();
+    const [{ pid }] = await booking.getConnection().execute<[{ pid: number }]>('select pg_backend_pid() as pid', [], 'all', booking.getTransactionContext());
+    await booking.nativeUpdate(Transaction, oldKey, { transactionStatusKey: owner.statuses.BOOKED });
+
+    const result = Promise.allSettled([linkInstallment(replacement, purchase, 1, next.transactionKey)]);
+    try {
+      await expect.poll(async () => {
+        const [{ blocked }] = await em.getConnection().execute<[{ blocked: boolean }]>('select exists (select 1 from pg_stat_activity where ? = any(pg_blocking_pids(pid))) as blocked', [pid]);
+        return blocked;
+      }).toBe(true);
+    } finally {
+      await booking.commit();
+      await result;
+    }
+
+    expect(await result).toEqual([{ reason: expect.objectContaining({ code: 'installment_already_paid' }), status: 'rejected' }]);
+    const linked = await db.em().findOneOrFail(Transaction, { deletedAt: null, installmentNumber: 1, installmentPlanKey: purchase });
+    expect(linked.transactionKey).toBe(old.transactionKey);
+  });
+
+  it('only counts a saved installment payment while its transaction is posted', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const linked = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, linked.transactionKey);
+    const key = { transactionKey: linked.transactionKey };
+
+    await em.nativeUpdate(Transaction, key, { transactionStatusKey: owner.statuses.PENDING });
+    expect((await describePlan(db.em(), purchase, utc('2026-01-09'))).installments[0]).toMatchObject({ status: 'upcoming', transactionKey: null });
+
+    await em.nativeUpdate(Transaction, key, { transactionStatusKey: owner.statuses.BOOKED });
+    expect((await describePlan(db.em(), purchase, utc('2026-01-12'))).installments[0]).toMatchObject({ status: 'paid', transactionKey: linked.transactionKey });
+  });
+
   it('leaves a row that does not fit the plan for the user to link', async () => {
     const { em, owner } = await household();
     const otherCard = await addAccount(em, owner, { name: 'Other card' });
@@ -204,6 +313,20 @@ describe('installment plans', () => {
     expect(described.installments.map((row) => row.amount)).toEqual([33.33, 33.33, 33.35]);
     expect(described.paidCount).toBe(2);
     await expect(updateInstallmentPlan(em, created, { installmentCount: 1 }, context)).rejects.toThrow(/already paid/);
+  });
+
+  it.each(['PENDING', 'EXPIRED'] as const)('clears a %s link to an installment removed from the schedule', async (status) => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const payment = await charge(em, owner, 'LOJAS X PARC 03/03', -33.34, '2026-03-10');
+    await linkInstallment(em, purchase, 3, payment.transactionKey);
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { transactionStatusKey: owner.statuses[status] });
+    const context = { tenant: owner.tenant, tenantKey: owner.tenant.tenantKey, user: owner.appuser };
+
+    await updateInstallmentPlan(db.em(), purchase, { installmentCount: 2 }, context);
+
+    const transaction = await db.em().findOneOrFail(Transaction, { transactionKey: payment.transactionKey });
+    expect(transaction).toMatchObject({ installmentNumber: null, installmentPlanKey: null });
   });
 
   it('sums the upcoming installments of every plan on a card as its remaining commitment', async () => {

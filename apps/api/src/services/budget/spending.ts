@@ -7,6 +7,7 @@ import type { MemberFilter } from '@service/household/member-attribution';
 import { completenessFromCounts, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
 import { type TransactionScope, transactionScopeExpression } from '@service/transaction/transaction-scope';
+import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { buildEffectiveSpendingAmountSql } from '@utils/account-amounts';
 
 import { budgetPeriodRangeSql } from './budget-period';
@@ -256,7 +257,7 @@ export function budgetScope(input: Pick<BudgetRowsInput, 'members' | 'tenantKey'
  */
 function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
   const range = budgetPeriodRangeSql('"budget_template_category"."year"', '"budget_template_category"."month"', input.periodStartDay);
-  const budgetDate = sql.raw(budgetDateSql('"transaction"'));
+  const budgetDate = sql.raw(budgetDateSql('transaction'));
   return sql<SqlBool>`"category_line"."transaction_key" = "transaction"."transaction_key"
     and "category_line"."counts_as_spending"
     and ${anyOf('transaction.account_key', input.accountKeys)}
@@ -273,11 +274,12 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
  * Future installments are projections with no transaction, so no budget counts them.
  */
 export function budgetDateSql(transactionAlias: string): string {
-  return `(CASE WHEN ${transactionAlias}."installment_plan_key" IS NULL THEN ${transactionAlias}."transaction_date"
+  const transaction = `"${transactionAlias}"`;
+  return `(CASE WHEN ${transaction}."installment_plan_key" IS NULL OR NOT (${postedTransactionSql(transactionAlias)}) THEN ${transaction}."transaction_date"
     ELSE COALESCE((select installment_row."scheduled_date"::timestamp AT TIME ZONE 'UTC' from "installment" installment_row
-      where installment_row."installment_plan_key" = ${transactionAlias}."installment_plan_key"
-        and installment_row."installment_number" = ${transactionAlias}."installment_number"
-        and installment_row."deleted_at" is null), ${transactionAlias}."transaction_date") END)`;
+      where installment_row."installment_plan_key" = ${transaction}."installment_plan_key"
+        and installment_row."installment_number" = ${transaction}."installment_number"
+        and installment_row."deleted_at" is null), ${transaction}."transaction_date") END)`;
 }
 
 /**
