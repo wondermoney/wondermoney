@@ -54,7 +54,7 @@ import { canSplitWithGroup, groupShareOf } from '@/features/expense-groups/expen
 
 import { FormNotice, TextField } from './form-field'
 import type { LinkedTransactionDto, ReimbursementLinkDto } from './reimbursements-contract'
-import { canMarkAsReimbursement, linkedSide, linkedTitle, reimbursementBadge, reimbursementRoleOf, type ReimbursementFailure } from './reimbursements-view-model'
+import { canMarkAsReimbursement, isReducedReimbursementLink, linkedSide, linkedTitle, reimbursementBadge, reimbursementLinkAmount, reimbursementRoleOf, unlinkDescriptionKey, type ReimbursementFailure } from './reimbursements-view-model'
 import { SelectField } from './select-field'
 import { TransactionAttachmentsSection } from './transaction-attachments-section'
 import { TransactionSplitScreen } from './transaction-split-screen'
@@ -676,7 +676,7 @@ function TransactionsContent({
     const name = linkedTitle(linkedSide(link, transaction.id)) ?? t('transactions.unnamed')
     Alert.alert(
       t('transactions.reimbursement.unlinkTitle'),
-      t(link.expired ? 'transactions.reimbursement.unlinkExpiredDescription' : 'transactions.reimbursement.unlinkDescription', { amount: formatMoneyForDisplay(link.amount, { locale, currency: link.currencyCode }, amountsHidden), name }),
+      t(unlinkDescriptionKey(link), { amount: formatMoneyForDisplay(reimbursementLinkAmount(link), { locale, currency: link.currencyCode }, amountsHidden), name }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -1379,6 +1379,7 @@ const TransactionRow = memo(function TransactionRow({
   const badgeKind = reimbursementBadge(item)
   const badgeLabel = badgeKind ? t(`transactions.reimbursement.badges.${badgeKind}`) : null
   const hasExpiredLink = item.reimbursements.some((link) => link.expired)
+  const hasReducedLink = item.reimbursements.some(isReducedReimbursementLink)
   const role = reimbursementRoleOf(item)
   const memberMark = attributionMark(item.attribution, members)
   const memberName = memberMark ? attributionName(memberMark, t) : null
@@ -1482,13 +1483,14 @@ const TransactionRow = memo(function TransactionRow({
           ) : null}
           {item.reimbursements.length > 0 ? (
             <View style={styles.detail} testID="transaction-reimbursements">
-              <Text tone="muted" variant="label">{hasExpiredLink ? t('transactions.reimbursement.links') : role === 'expense' ? t('transactions.reimbursement.reimbursedBy') : t('transactions.reimbursement.reimburses')}</Text>
+              <Text tone="muted" variant="label">{hasExpiredLink || hasReducedLink ? t('transactions.reimbursement.links') : role === 'expense' ? t('transactions.reimbursement.reimbursedBy') : t('transactions.reimbursement.reimburses')}</Text>
               <View style={styles.splitLines}>
                 {item.reimbursements.map((link) => {
                   const other = linkedSide(link, item.id)
                   const name = linkedTitle(other) ?? t('transactions.unnamed')
                   const when = other.transactionDate ? formatShortDate(other.transactionDate, locale) : null
-                  const meta = [when, other.accountName, link.expired ? t('transactions.reimbursement.expiredLink') : null].filter(Boolean).join(' · ')
+                  const status = link.expired ? t('transactions.reimbursement.expiredLink') : isReducedReimbursementLink(link) ? t('transactions.reimbursement.reducedLink') : null
+                  const meta = [when, other.accountName, status].filter(Boolean).join(' · ')
                   const description = (
                     <View style={styles.flex}>
                       <Text style={link.expired ? undefined : styles.underlined} variant="meta">{name}</Text>
@@ -1509,7 +1511,7 @@ const TransactionRow = memo(function TransactionRow({
                           <Icon color={palette.mutedForeground} name="chevron-right" size={14} />
                         </Pressable>
                       )}
-                      <Amount currency={link.currencyCode} locale={locale} size="amountSmall" value={link.amount} />
+                      <Amount currency={link.currencyCode} locale={locale} size="amountSmall" value={reimbursementLinkAmount(link)} />
                       {editable && onUnlinkReimbursement ? (
                         <UiButton
                           accessibilityLabel={t('transactions.reimbursement.unlinkNamed', { name })}

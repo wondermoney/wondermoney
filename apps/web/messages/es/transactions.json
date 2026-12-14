@@ -117,6 +117,8 @@
     "reimbursed-by": "Reembolsado por",
     "expired-link": "Vínculo caducado",
     "expired-hint": "Los totales excluyen los vínculos caducados. Desvincúlalos para liberar los importes.",
+    "reduced-link": "Compensación reducida",
+    "reduced-hint": "Los vínculos reducidos siguen reservando el importe guardado. Desvincúlalos para liberarlo.",
     "net-spend": "Gasto neto",
     "still-income": "Aún contado como ingreso",
     "unlink": "Desvincular",
@@ -145,6 +147,7 @@
       "reimbursed": "Reembolsado",
       "partly-reimbursed": "Reembolsado en parte",
       "expired": "Reembolso caducado",
+      "review": "Revisar reembolso",
       "reimbursement": "Reembolso"
     },
     "badge-open-label": "{label}: abrir {name}",

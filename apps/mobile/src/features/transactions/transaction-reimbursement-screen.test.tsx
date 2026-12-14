@@ -94,6 +94,21 @@ beforeEach(() => {
 })
 
 describe('Mark as reimbursement', () => {
+  it('distinguishes the applied offset, income and capacity after a settlement changes', async () => {
+    serve({ links: {
+      role: 'reimbursement', currencyCode: 'EUR', linkedAmount: 20, netAmount: 12, remainingAmount: 0,
+      links: [{ ...existingLink, amount: 20, appliedAmount: 8 }],
+    } })
+    const { view, client } = await renderScreen()
+
+    expect(await view.findByText(/Reduced offset/)).toBeOnTheScreen()
+    expect(view.getByText('Still counted as income')).toBeOnTheScreen()
+    expect(view.getByText('€12.00')).toBeOnTheScreen()
+    expect(view.getByText('€8.00')).toBeOnTheScreen()
+    expect(view.getByTestId('transaction-reimbursement-remaining')).toHaveTextContent('Left to link€0.00')
+    client.clear()
+  })
+
   it('lists suggested expenses with the same-merchant hint and says which currency can be linked', async () => {
     serve()
     const { view, client } = await renderScreen()

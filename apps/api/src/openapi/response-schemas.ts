@@ -304,7 +304,8 @@ export const linkedTransactionSchema = open('LinkedTransaction', {
 });
 
 export const reimbursementLinkSchema = open('ReimbursementLink', {
-  amount: money.openapi({ description: 'Positive, in `currencyCode` (the expense’s settlement currency).' }),
+  amount: money.openapi({ description: 'The saved link amount, in `currencyCode` (the expense’s settlement currency).' }),
+  appliedAmount: money.openapi({ description: 'The amount this link currently offsets on both sides, in `currencyCode`.' }),
   createdAt: dateTime,
   currencyCode: nullableString,
   expense: linkedTransactionSchema,
@@ -315,10 +316,11 @@ export const reimbursementLinkSchema = open('ReimbursementLink', {
 
 export const transactionReimbursementsSchema = open('TransactionReimbursements', {
   currencyCode: nullableString,
-  linkedAmount: money,
+  linkedAmount: money.openapi({ description: 'The saved link amounts that reserve capacity on this transaction.' }),
   links: z.array(reimbursementLinkSchema),
+  netAmount: money.openapi({ description: 'The absolute settlement amount after the applied reimbursement offsets.' }),
   remainingAmount: money.openapi({ description: 'What can still be linked: the absolute amount less `linkedAmount`.' }),
-  role: z.enum(['expense', 'reimbursement']).nullable().openapi({ description: 'Money out is an expense, money in a reimbursement.' }),
+  role: z.enum(['expense', 'reimbursement']).nullable().openapi({ description: 'Money out is an expense, money in a reimbursement. Transfers and zero amounts have no role.' }),
 });
 
 export const reimbursementSuggestionSchema = linkedTransactionSchema.extend({

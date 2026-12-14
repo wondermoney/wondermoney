@@ -21,9 +21,12 @@ import type { LinkedTransactionDto, ReimbursementLinkDto, ReimbursementSuggestio
 import {
   classifyReimbursementFailure,
   defaultLinkAmountUnits,
+  isReducedReimbursementLink,
   linkedSide,
   linkedTitle,
   readLinkAmount,
+  reimbursementLinkAmount,
+  unlinkDescriptionKey,
 } from './reimbursements-view-model'
 import { formatShortDate } from './transactions-date-range'
 import { amountToUnits, formatUnitsForInput, unitsToDecimal, unitsToNumber } from './transactions-split-view-model'
@@ -75,9 +78,11 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
   const currency = links.data?.currencyCode ?? transaction.settlementCurrency
   const existing: readonly ReimbursementLinkDto[] = links.data?.links ?? transaction.reimbursements
   const hasExpiredLink = existing.some((item) => item.expired)
+  const hasReducedLink = existing.some(isReducedReimbursementLink)
   // What is left of this refund to link: the server's figure once it is in, else the row's own.
   const remaining = links.data?.remainingAmount
     ?? Math.max(0, (transaction.settlementAmount ?? 0) - existing.reduce((sum, item) => sum + item.amount, 0))
+  const net = links.data?.netAmount ?? remaining
   const capUnits = chosen ? defaultLinkAmountUnits(remaining, chosen.remainingAmount) : 0n
   const read = useMemo(() => readLinkAmount(amount, capUnits, locale), [amount, capUnits, locale])
   const fullyLinked = links.data !== undefined && amountToUnits(remaining) === 0n
@@ -114,7 +119,7 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
     const name = linkedTitle(other) ?? t('transactions.unnamed')
     Alert.alert(
       t('transactions.reimbursement.unlinkTitle'),
-      t(item.expired ? 'transactions.reimbursement.unlinkExpiredDescription' : 'transactions.reimbursement.unlinkDescription', { amount: formatMoneyForDisplay(item.amount, { locale, currency: item.currencyCode }, amountsHidden), name }),
+      t(unlinkDescriptionKey(item), { amount: formatMoneyForDisplay(reimbursementLinkAmount(item), { locale, currency: item.currencyCode }, amountsHidden), name }),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
@@ -160,12 +165,18 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
               <Text tone="muted" variant="meta">{t('transactions.reimbursement.left')}</Text>
               <Amount currency={currency} locale={locale} size="amount" value={remaining} />
             </View>
+            {net !== remaining ? (
+              <View style={styles.figureRow}>
+                <Text tone="muted" variant="meta">{t('transactions.reimbursement.stillIncome')}</Text>
+                <Amount currency={currency} locale={locale} size="amount" value={net} />
+              </View>
+            ) : null}
             {currency ? <Text tone="muted" variant="label">{t('transactions.reimbursement.currencyHint', { currency })}</Text> : null}
           </View>
 
           {existing.length > 0 ? (
             <View style={styles.section}>
-              <Text accessibilityRole="header" variant="metaStrong">{t(hasExpiredLink ? 'transactions.reimbursement.links' : 'transactions.reimbursement.reimburses')}</Text>
+              <Text accessibilityRole="header" variant="metaStrong">{t(hasExpiredLink || hasReducedLink ? 'transactions.reimbursement.links' : 'transactions.reimbursement.reimburses')}</Text>
               <View style={[styles.group, { borderColor: palette.border }]}>
                 {existing.map((item, index) => (
                   <LinkLine
@@ -180,11 +191,12 @@ export function TransactionReimbursementScreen({ transaction, locale, onClose }:
                 ))}
               </View>
               {hasExpiredLink ? <Text tone="muted" variant="label">{t('transactions.reimbursement.expiredHint')}</Text> : null}
+              {hasReducedLink ? <Text tone="muted" variant="label">{t('transactions.reimbursement.reducedHint')}</Text> : null}
             </View>
           ) : null}
 
           {fullyLinked ? (
-            hasExpiredLink ? null : <Text tone="muted" variant="meta">{t('transactions.reimbursement.fullyLinked')}</Text>
+            hasExpiredLink || hasReducedLink ? null : <Text tone="muted" variant="meta">{t('transactions.reimbursement.fullyLinked')}</Text>
           ) : (
             <View style={styles.section}>
               <TextField
@@ -324,14 +336,15 @@ function LinkLine({ item, other, first, locale, pending, onUnlink }: Readonly<{
   const { t } = useTranslation()
   const palette = usePalette()
   const name = linkedTitle(other) ?? t('transactions.unnamed')
-  const where = [describeWhere(other, locale), item.expired ? t('transactions.reimbursement.expiredLink') : null].filter(Boolean).join(' · ')
+  const status = item.expired ? t('transactions.reimbursement.expiredLink') : isReducedReimbursementLink(item) ? t('transactions.reimbursement.reducedLink') : null
+  const where = [describeWhere(other, locale), status].filter(Boolean).join(' · ')
   return (
     <View style={[styles.line, !first && { borderTopWidth: 1, borderTopColor: palette.border }]} testID={`reimbursement-link-${item.transactionReimbursementKey}`}>
       <View style={styles.flex}>
         <Text numberOfLines={1} variant="metaStrong">{name}</Text>
         {where ? <Text numberOfLines={1} tone="muted" variant="label">{where}</Text> : null}
       </View>
-      <Amount currency={item.currencyCode} locale={locale} size="amount" value={item.amount} />
+      <Amount currency={item.currencyCode} locale={locale} size="amount" value={reimbursementLinkAmount(item)} />
       <Button
         accessibilityLabel={t('transactions.reimbursement.unlinkNamed', { name })}
         disabled={pending}

@@ -34,7 +34,21 @@ export function canMarkAsReimbursement(transaction: TransactionViewModel): boole
     && transaction.settlementAmount !== null && transaction.settlementAmount > 0
 }
 
-export type ReimbursementBadge = 'expired' | 'reimbursed' | 'partly-reimbursed' | 'reimbursement'
+export type ReimbursementBadge = 'expired' | 'reimbursed' | 'partly-reimbursed' | 'reimbursement' | 'review'
+
+export function reimbursementLinkAmount(link: ReimbursementLinkDto): number {
+  return link.expired ? link.amount : (link.appliedAmount ?? link.amount)
+}
+
+export function isReducedReimbursementLink(link: ReimbursementLinkDto): boolean {
+  return reimbursementLinkAmount(link) < link.amount
+}
+
+export function unlinkDescriptionKey(link: ReimbursementLinkDto) {
+  if (link.expired) return 'transactions.reimbursement.unlinkExpiredDescription'
+  if (reimbursementLinkAmount(link) === 0) return 'transactions.reimbursement.unlinkInactiveDescription'
+  return 'transactions.reimbursement.unlinkDescription'
+}
 
 /**
  * The row's badge reflects the amount covered by active links. An expired link stays visible
@@ -44,11 +58,12 @@ export function reimbursementBadge(transaction: TransactionViewModel): Reimburse
   if (transaction.reimbursements.length === 0) return null
   const active = transaction.reimbursements.filter((link) => !link.expired)
   if (active.length === 0) return 'expired'
+  if (active.every((link) => reimbursementLinkAmount(link) === 0)) return 'review'
   const role = reimbursementRoleOf(transaction)
   if (role === 'reimbursement') return 'reimbursement'
   if (role !== 'expense') return null
   if (transaction.settlementAmount === null) return 'reimbursed'
-  const linked = active.reduce((sum, link) => sum + amountToUnits(link.amount), 0n)
+  const linked = active.reduce((sum, link) => sum + amountToUnits(reimbursementLinkAmount(link)), 0n)
   return linked >= amountToUnits(transaction.settlementAmount) ? 'reimbursed' : 'partly-reimbursed'
 }
 

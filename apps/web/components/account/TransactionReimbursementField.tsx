@@ -14,9 +14,11 @@ import { MoneyInput } from "@/components/ui/MoneyInput";
 import {
   defaultLinkUnits,
   effectiveAmount,
+  isReducedReimbursementLink,
   linkedTransactionTitle,
   otherSideOf,
   reimbursementErrorKey,
+  reimbursementLinkAmount,
   reimbursementRoleOf,
 } from "@/lib/account/transaction-reimbursement";
 import {
@@ -349,10 +351,16 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
 
   const links = query.data?.links ?? [];
   const hasExpiredLink = links.some((link) => link.expired);
+  const hasReducedLink = links.some(isReducedReimbursementLink);
   const currency =
     query.data?.currencyCode ?? transaction.settlementCurrencyKey.code;
   const remaining =
     query.data?.remainingAmount ?? Math.abs(effectiveAmount(transaction));
+  const canLink =
+    query.data?.role !== null && reimbursementRoleOf(transaction) !== null;
+  const net = canLink
+    ? (query.data?.netAmount ?? (hasExpiredLink ? undefined : remaining))
+    : undefined;
   const titleId = `edit-transaction-reimbursements-${transactionKey}`;
 
   const onUnlink = async (link: ReimbursementLink) => {
@@ -390,7 +398,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
       {links.length > 0 ? (
         <div className="space-y-1">
           <p className="text-muted-foreground text-xs">
-            {hasExpiredLink
+            {hasExpiredLink || hasReducedLink
               ? t("links")
               : role === "expense"
                 ? t("reimbursed-by")
@@ -406,11 +414,17 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
                 >
                   <LinkedTransactionSummary
                     transaction={other}
-                    extra={link.expired ? t("expired-link") : null}
+                    extra={
+                      link.expired
+                        ? t("expired-link")
+                        : isReducedReimbursementLink(link)
+                          ? t("reduced-link")
+                          : null
+                    }
                   />
                   <div className="flex shrink-0 items-center gap-1">
                     <Amount
-                      value={link.amount}
+                      value={reimbursementLinkAmount(link)}
                       currency={link.currencyCode}
                       className="font-mono text-sm"
                     />
@@ -431,27 +445,34 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
               );
             })}
           </ul>
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">
-              {hasExpiredLink
-                ? t("left-to-link")
-                : role === "expense"
-                  ? t("net-spend")
-                  : t("still-income")}
-            </span>
-            <Amount
-              value={remaining}
-              currency={currency}
-              className="font-mono"
-            />
-          </div>
+          {net !== undefined ? (
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted-foreground">
+                {role === "expense" ? t("net-spend") : t("still-income")}
+              </span>
+              <Amount value={net} currency={currency} className="font-mono" />
+            </div>
+          ) : null}
+          {canLink && (hasExpiredLink || net !== remaining) ? (
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="text-muted-foreground">{t("left-to-link")}</span>
+              <Amount
+                value={remaining}
+                currency={currency}
+                className="font-mono"
+              />
+            </div>
+          ) : null}
+          {canLink && hasReducedLink ? (
+            <p className="text-muted-foreground text-xs">{t("reduced-hint")}</p>
+          ) : null}
           {hasExpiredLink ? (
             <p className="text-muted-foreground text-xs">{t("expired-hint")}</p>
           ) : null}
         </div>
       ) : null}
 
-      {picking ? (
+      {canLink && picking ? (
         <ReimbursementPicker
           transactionKey={transactionKey}
           role={role}
@@ -461,7 +482,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
           onCancel={() => setPicking(false)}
           onLinked={() => setPicking(false)}
         />
-      ) : remaining > 0 ? (
+      ) : canLink && remaining > 0 ? (
         <div className="flex items-center justify-between gap-3">
           <p className="text-muted-foreground text-xs">{t(`hint-${role}`)}</p>
           <Button
@@ -475,7 +496,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
             {role === "reimbursement" ? t("mark") : t("find")}
           </Button>
         </div>
-      ) : !hasExpiredLink ? (
+      ) : canLink && !hasExpiredLink && !hasReducedLink ? (
         <p className="text-muted-foreground text-xs">
           {t(`fully-linked-${role}`)}
         </p>
@@ -488,7 +509,7 @@ function ReimbursementSection({ transaction, role, disabled }: SectionProps) {
  * The edit sheet's reimbursement part. On money in: "Mark as reimbursement", which links it to
  * the expense it pays back. On an expense: what reimbursed it, and "Link a reimbursement". Both
  * list the links with "Unlink". Links save at once, apart from the sheet's Save. Nothing shows
- * for what cannot be linked: a transfer, a loan repayment, a zero amount.
+ * for a transaction that cannot be linked and has no saved links to remove.
  */
 export function TransactionReimbursementField({
   transaction,
@@ -497,7 +518,14 @@ export function TransactionReimbursementField({
   transaction: Transaction;
   disabled?: boolean;
 }) {
-  const role = reimbursementRoleOf(transaction);
+  const savedLink = transaction.reimbursements?.[0];
+  const role =
+    reimbursementRoleOf(transaction) ??
+    (savedLink
+      ? savedLink.expense.transactionKey === transaction.transactionKey
+        ? "expense"
+        : "reimbursement"
+      : null);
   // A transaction shared in an expense group plays that part only (the API answers 409
   // `transaction_in_expense_group` to a link).
   if (!role || sharedGroupOf(transaction) !== null) return null;

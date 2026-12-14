@@ -1030,6 +1030,9 @@
       "links": "Collegamenti del rimborso",
       "expiredLink": "Collegamento scaduto",
       "expiredHint": "I totali escludono i collegamenti scaduti. Scollegali per liberare gli importi.",
+      "reducedLink": "Compensazione ridotta",
+      "reducedHint": "I collegamenti con compensazione ridotta riservano ancora gli importi salvati. Scollegali per liberare gli importi.",
+      "stillIncome": "Conta ancora come entrata",
       "searchLabel": "Cerca spese",
       "searchPlaceholder": "Commerciante o descrizione",
       "suggested": "Spese suggerite",
@@ -1056,11 +1059,13 @@
       "unlinkTitle": "Scollegare questo rimborso?",
       "unlinkDescription": "{{amount}} collegati a {{name}} tornano a contare come spese ed entrate.",
       "unlinkExpiredDescription": "Questo rimuove il collegamento scaduto con {{name}} e libera {{amount}}.",
+      "unlinkInactiveDescription": "Questo rimuove il collegamento con {{name}}.",
       "open": "Apri {{name}}",
       "badges": {
         "reimbursed": "Rimborsata",
         "partly-reimbursed": "Rimborsata in parte",
         "expired": "Rimborso scaduto",
+        "review": "Controlla il rimborso",
         "reimbursement": "Rimborso"
       },
       "errors": {
