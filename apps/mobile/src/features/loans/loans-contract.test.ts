@@ -35,7 +35,7 @@ describe('loan contracts', () => {
   })
 
   it('pins candidate and repayment write paths, query placement, statuses, bodies, and responses', () => {
-    expect(createLoanRepaymentCandidatesEndpoint(7)).toMatchObject({ method: 'GET', path: '/v1/loan/7/repayment-candidates' })
+    expect(createLoanRepaymentCandidatesEndpoint(7)).toMatchObject({ method: 'GET', path: '/v1/loan/7/repayment-candidates?includeUnpriced=true' })
     expect(createLinkLoanRepaymentEndpoint(7, 82)).toMatchObject({ method: 'POST', path: '/v1/loan/7/repayments/link?transactionKey=82', successStatuses: [201] })
     expect(createUpdateLoanRepaymentEndpoint(7, 21)).toMatchObject({ method: 'PATCH', path: '/v1/loan/7/repayments/21', successStatuses: [200] })
     expect(createDeleteLoanRepaymentEndpoint(7, 21)).toMatchObject({ method: 'DELETE', path: '/v1/loan/7/repayments/21', successStatuses: [204] })

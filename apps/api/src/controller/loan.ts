@@ -37,7 +37,7 @@ import {
 } from '@service/loan/loan-calculation.service';
 import { buildLoanProjection } from '@service/loan/loan-projection.service';
 import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matching.service';
-import { repaymentFitsTransaction } from '@service/loan/loan-repayment-validity';
+import { fundingSettlementAmount, repaymentFitsTransaction, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
 import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
@@ -45,7 +45,7 @@ import { effectiveSettlementAmount, isSplit } from '@service/transaction/transac
 import { excludeExpired, isPostedStatusName, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, UnprocessableEntityError } from '@utils/errors';
-import { big, roundDisplay } from '@utils/money';
+import { big, convertMoney, roundDisplay } from '@utils/money';
 import {
   createLoanAdjustmentSchema,
   createLoanRatePeriodSchema,
@@ -85,8 +85,8 @@ interface LoanPatchInput {
   type?: string;
 }
 
-export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, transaction: Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'settlementAmount'>) {
-  if (allocationExceedsTransaction(totalPaymentAmount, transaction)) {
+export function assertAllocationWithinTransactionAmount(totalPaymentAmount: number, maximumPaymentAmount: null | number) {
+  if (maximumPaymentAmount !== null && exceedsRepaymentLimit(totalPaymentAmount, maximumPaymentAmount)) {
     throw new BadRequestError('totalPaymentAmount exceeds transaction amount');
   }
 }
@@ -415,7 +415,7 @@ export async function linkLoanRepayment(req: Request, res: Response) {
 
     const paymentDate = transaction.transactionDate ?? new Date();
     assertPrincipalWithinOutstanding(body.principalAmount, await currentOutstandingPrincipal(loan, paymentDate, undefined, em));
-    assertAllocationWithinTransactionAmount(body.totalPaymentAmount, transaction);
+    assertAllocationWithinTransactionAmount(body.totalPaymentAmount, repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey));
     const allocation = validateRepaymentAllocation(body);
     if (!allocation.valid) throw new BadRequestError(allocation.reason);
     const repayment = em.create(LoanRepaymentLink, {
@@ -463,6 +463,12 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
   const pattern = search ? `%${escapeLike(search)}%` : undefined;
   // Match the link endpoint's eligibility checks for existing classifications.
   const matching = await DI.em.find(Transaction, excludeExpired({
+    $and: [
+      ...repaymentOutflow(query.amount).$and,
+      ...(pattern ? [{
+        $or: [{ description: { $ilike: pattern } }, { transactionMerchantKey: { name: { $ilike: pattern } } }],
+      }] : []),
+    ],
     deletedAt: undefined,
     [raw((alias) => `not exists (
       select 1 from "expense_group_settlement" as settlement
@@ -488,63 +494,74 @@ export async function listLoanRepaymentCandidates(req: Request, res: Response) {
         and split."tenant_key" = "${alias}"."tenant_key"
         and split."deleted_at" is null
     )`)]: true,
-    ...repaymentOutflow(query.amount),
-    ...(pattern ? {
-      $and: [{
-        $or: [{ description: { $ilike: pattern } }, { transactionMerchantKey: { name: { $ilike: pattern } } }],
-      }],
-    } : {}),
     tenantKey: tenant,
     ...(query.accountKey ? { accountKey: query.accountKey } : {}),
     ...(query.endDate || query.startDate ? { transactionDate: { ...(query.startDate ? { $gte: query.startDate } : {}), ...(query.endDate ? { $lte: query.endDate } : {}) } } : {}),
-  } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'settlementCurrencyKey', 'accountKey.currencyKey'] });
+  } as FilterQuery<Transaction>), { orderBy: { transactionDate: QueryOrder.DESC }, populate: ['transactionMerchantKey', 'settlementCurrencyKey', 'originalCurrencyKey', 'accountKey.currencyKey'] });
 
   const candidates = await onlyWritableTransactions(DI.em, matching, accountActor(req));
   const now = new Date();
-  const latestPaymentDate = candidates.reduce((latest, { transactionDate }) =>
-    transactionDate && transactionDate > latest ? transactionDate : latest, now);
-  const [balances, ratePeriods] = await Promise.all([
-    loadLoanBalances(DI.em, [loan], latestPaymentDate),
+  const payments = candidates.map((transaction) => ({
+    currencyCode: transaction.settlementCurrencyKey?.code ?? transaction.originalCurrencyKey?.code ?? transaction.accountKey?.currencyKey.code ?? null,
+    maximumPaymentAmount: repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey),
+    paymentDate: transaction.transactionDate ?? now,
+    transaction,
+  }));
+  const window = payments.reduce(({ from, to }, { paymentDate }) => ({
+    from: paymentDate < from ? paymentDate : from,
+    to: paymentDate > to ? paymentDate : to,
+  }), { from: now, to: now });
+  const currencies = new Set(payments.flatMap(({ currencyCode, maximumPaymentAmount }) =>
+    maximumPaymentAmount === null && currencyCode ? [currencyCode] : []));
+  const pairs = [...currencies].map((from) => ({ from, to: loan.currencyKey.code }));
+  const [balances, ratePeriods, rates] = await Promise.all([
+    loadLoanBalances(DI.em, [loan], window.to),
     loadRatePeriods(loan),
+    loadRateTable(DI.em, pairs, window, rateScope(tenant)),
   ]);
   const balancesByDate = new Map<number, number>();
 
   return res.json({
-    candidates: candidates.map((transaction) => {
-      const paymentDate = transaction.transactionDate ?? now;
+    candidates: payments.flatMap(({ currencyCode, maximumPaymentAmount, paymentDate, transaction }) => {
+      const settlement = effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0;
+      const amount = Math.abs(settlement);
+      const rate = maximumPaymentAmount === null && currencyCode ? rates.rateOn(currencyCode, loan.currencyKey.code, paymentDate) : null;
+      const loanPaymentAmount = maximumPaymentAmount ?? (rate === null ? 0 : convertMoney(-fundingSettlementAmount(transaction), rate));
+      const hasEstimate = loanPaymentAmount > 0;
+      // Released mobile apps require a positive suggested total. Current clients can also show a blank allocation.
+      if (!hasEstimate && !query.includeUnpriced) return [];
       const time = paymentDate.getTime();
       let outstandingPrincipal = balancesByDate.get(time);
       if (outstandingPrincipal === undefined) {
         outstandingPrincipal = balances.outstandingPrincipal(loan, paymentDate);
         balancesByDate.set(time, outstandingPrincipal);
       }
-      const settlement = effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0;
-      const amount = Math.abs(settlement);
-      const currencyCode = transaction.settlementCurrencyKey?.code ?? transaction.accountKey?.currencyKey.code ?? null;
-      const expectedAmount = currencyCode === loan.currencyKey.code ? loan.regularPaymentAmount ?? undefined : undefined;
+      const expectedAmount = maximumPaymentAmount === null ? undefined : loan.regularPaymentAmount ?? undefined;
       const merchantName = (transaction.transactionMerchantKey as undefined | { name?: string })?.name;
       const score = scoreLoanRepaymentCandidate({
         amount: expectedAmount,
-        candidateAmount: amount,
+        candidateAmount: maximumPaymentAmount ?? undefined,
         loanMerchantName: loan.providerName,
         merchantName,
         paymentDayOfMonth: loan.paymentDayOfMonth,
         transactionDate: transaction.transactionDate ?? undefined,
         transactionDirection: settlement < 0 ? 'OUTFLOW' : 'INFLOW',
       });
-      return {
+      const estimate = hasEstimate ? buildSuggestedAllocation(loanPaymentAmount, loan, outstandingPrincipal, ratePeriods, paymentDate) : null;
+      return [{
         amount,
         candidateScore: score.score,
         confidence: score.confidence,
+        maximumPaymentAmount,
         outstandingPrincipal,
         reasons: score.reasons,
-        suggestedAllocation: buildSuggestedAllocation(amount, loan, outstandingPrincipal, ratePeriods, paymentDate),
+        suggestedAllocation: estimate && { ...estimate, needsReview: maximumPaymentAmount === null || estimate.needsReview },
         transaction: {
           ...summarizeTransaction(transaction),
           accountName: accountNameOrNull(transaction.accountKey?.accountName),
           currencyCode,
         },
-      };
+      }];
     }),
   });
 }
@@ -635,7 +652,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     if (!transaction) return null;
     const repayment = await em.refresh(existing);
     if (!repayment || repayment.deletedAt) return null;
-    if ((effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0) >= 0) {
+    if (fundingSettlementAmount(transaction) >= 0) {
       throw new BadRequestError('Repayment transaction is no longer an outflow');
     }
     const mergedAllocation = {
@@ -646,7 +663,7 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     };
     const validation = validateRepaymentAllocation(mergedAllocation);
     if (!validation.valid) throw new BadRequestError(validation.reason);
-    assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, transaction);
+    assertAllocationWithinTransactionAmount(mergedAllocation.totalPaymentAmount, repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey));
     const outstandingPrincipal = await currentOutstandingPrincipal(loan, repaymentDateOf(repayment, transaction), repayment, em);
     assertPrincipalWithinOutstanding(mergedAllocation.principalAmount, outstandingPrincipal);
     em.assign(repayment, body);
@@ -693,11 +710,6 @@ export function validateMergedLoanUpdate(
       throw new BadRequestError(`Loan schedule must fall between ${MIN_LOAN_YEAR} and ${MAX_LOAN_HORIZON_YEAR}`);
     }
   }
-}
-
-function allocationExceedsTransaction(totalPaymentAmount: number, transaction: Pick<Transaction, 'editedSettlementAmount' | 'originalAmount' | 'settlementAmount'>): boolean {
-  const transactionAmount = Math.abs(effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0);
-  return exceedsRepaymentLimit(totalPaymentAmount, transactionAmount);
 }
 
 function assertLoanActive(loan: Pick<Loan, 'status'>) {
@@ -765,7 +777,7 @@ async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, te
       'feeAmount', 'interestAmount', 'loanKey', 'needsReview', 'paymentDate', 'totalPaymentAmount',
       'transactionKey.editedSettlementAmount', 'transactionKey.originalAmount', 'transactionKey.originalCurrencyKey',
       'transactionKey.settlementAmount', 'transactionKey.settlementCurrencyKey', 'transactionKey.transactionDate',
-      'transactionKey.transactionStatusKey.name',
+      'transactionKey.transactionStatusKey.name', 'transactionKey.uneditedSettlementAmount',
     ],
     filters: false,
     populate: ['transactionKey.transactionStatusKey'],
@@ -897,7 +909,10 @@ async function lockOwnedOutflowTransaction(em: EntityManager, transactionKey: nu
 function repaymentOutflow(amount?: number) {
   const matches = amount === undefined ? { $lt: 0 } : { $eq: -amount };
   return {
-    $or: [{ editedSettlementAmount: matches }, { editedSettlementAmount: null, settlementAmount: matches }],
+    $and: [
+      { $or: [{ editedSettlementAmount: matches }, { editedSettlementAmount: null, settlementAmount: matches }] },
+      { $or: [{ uneditedSettlementAmount: null }, { uneditedSettlementAmount: { $lt: 0 } }] },
+    ],
   } satisfies FilterQuery<Transaction>;
 }
 
@@ -908,6 +923,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
     feeAmount: repayment.feeAmount,
     interestAmount: repayment.interestAmount,
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
+    maximumPaymentAmount: repaymentPaymentMaximum(transaction, loan.currencyKey.currencyKey),
     needsReview: repayment.needsReview || !repaymentFitsTransaction(repayment, transaction, loan),
     notes: repayment.notes ?? null,
     paymentDate: repaymentDateOf(repayment, transaction),

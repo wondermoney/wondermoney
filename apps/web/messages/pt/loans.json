@@ -156,6 +156,8 @@
         },
         "high": "alta",
         "medium": "média",
+        "manualAmount": "Introduz os montantes do extrato do empréstimo em {currency}.",
+        "abovePaymentAmount": "O pagamento total excede o montante registado pelo banco.",
         "totalPayment": "Pagamento total",
         "splitMismatch": "O capital, os juros e as comissões têm de somar o total do pagamento.",
         "saveAllocation": "Guardar alocação",

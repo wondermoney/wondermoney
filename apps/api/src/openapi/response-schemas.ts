@@ -846,10 +846,23 @@ export const loanRatePeriodSchema = open('LoanRatePeriod', {
 });
 
 export const loanRepaymentSchema = open('LoanRepayment', {
-  amount: money,
-  paidAt: nullableString,
-  repaymentLinkId: id.optional(),
-  transactionKey: nullableNumber,
+  allocationSource: z.enum(['AMORTIZATION_ESTIMATE', 'AUTO_MATCHED', 'MANUAL']),
+  feeAmount: money,
+  interestAmount: money,
+  loanRepaymentLinkKey: id,
+  maximumPaymentAmount: nullableNumber.describe('The bank-confirmed cap in the loan currency, or null when the bank did not record that currency.'),
+  needsReview: z.boolean(),
+  notes: nullableString,
+  paymentDate: dateTime,
+  principalAmount: money,
+  totalPaymentAmount: money,
+  transaction: z.object({
+    description: nullableString,
+    merchantName: z.string().optional(),
+    settlementAmount: nullableNumber,
+    transactionDate: dateTime.nullable(),
+    transactionKey: id,
+  }),
 });
 
 /** One of the viewer's loans secured against an asset. */
@@ -1283,9 +1296,10 @@ export const installmentSuggestionSchema = open('InstallmentSuggestion', {
 });
 /** A transaction that could be a loan's repayment, scored, with how it would split. */
 export const loanRepaymentCandidateSchema = open('LoanRepaymentCandidate', {
-  amount: money.openapi({ description: 'The payment, positive.' }),
+  amount: money.openapi({ description: 'The positive payment amount in the transaction’s settlement currency.' }),
   candidateScore: z.number(),
   confidence: z.enum(['HIGH', 'LOW', 'MEDIUM']),
+  maximumPaymentAmount: nullableNumber.describe('The bank-confirmed cap in the loan currency, or null when only an estimate or manual allocation is available.'),
   outstandingPrincipal: money.openapi({ description: 'Outstanding loan principal on the payment date, or today if the payment has no date.' }),
   reasons: z.array(z.string()),
   suggestedAllocation: z.object({
@@ -1295,7 +1309,7 @@ export const loanRepaymentCandidateSchema = open('LoanRepaymentCandidate', {
     negativeAmortization: z.boolean(),
     principalAmount: money,
     totalPaymentAmount: money,
-  }),
+  }).nullable().describe('A suggested split in the loan currency. Null if unavailable and includeUnpriced is enabled.'),
   transaction: z.object({
     accountName: nullableString,
     currencyCode: nullableString,

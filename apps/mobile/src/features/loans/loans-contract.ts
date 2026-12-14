@@ -123,6 +123,7 @@ export const loanRepaymentSchema = z.object({
   loanRepaymentLinkKey: positiveSafeId,
   feeAmount: finiteMoney,
   interestAmount: finiteMoney,
+  maximumPaymentAmount: optionalNullableMoney,
   needsReview: z.boolean(),
   notes: optionalNullableString,
   paymentDate: date,
@@ -185,9 +186,10 @@ export const loanRepaymentCandidateSchema = z.object({
   amount: z.number().finite().positive(),
   candidateScore: z.number().finite(),
   confidence: tolerantEnum(['HIGH', 'LOW', 'MEDIUM'], 'UNKNOWN'),
+  maximumPaymentAmount: optionalNullableMoney,
   outstandingPrincipal: z.number().finite(),
   reasons: z.array(z.string()),
-  suggestedAllocation: suggestedAllocationSchema,
+  suggestedAllocation: suggestedAllocationSchema.nullable(),
   transaction: loanRepaymentTransactionSchema.extend({
     accountName: optionalNullableString,
     currencyCode: z.string().regex(/^[A-Z]{3}$/).nullable().optional().catch(null),
@@ -262,7 +264,7 @@ export function createLoanProjectionEndpoint(loanId: number, extra?: number) {
 
 export function createLoanRepaymentCandidatesEndpoint(loanId: number) {
   if (!isValidLoanId(loanId)) throw new Error('A positive safe loan id is required.')
-  return readEndpoint({ method: 'GET', path: `/v1/loan/${loanId}/repayment-candidates`, schema: loanRepaymentCandidatesResponseSchema })
+  return readEndpoint({ method: 'GET', path: `/v1/loan/${loanId}/repayment-candidates?includeUnpriced=true`, schema: loanRepaymentCandidatesResponseSchema })
 }
 
 export function createLinkLoanRepaymentEndpoint(loanId: number, transactionKey: number) {

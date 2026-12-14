@@ -156,6 +156,8 @@
         },
         "high": "high",
         "medium": "medium",
+        "manualAmount": "Enter the amounts from your loan statement in {currency}.",
+        "abovePaymentAmount": "Total payment exceeds the amount recorded by the bank.",
         "totalPayment": "Total payment",
         "splitMismatch": "Principal, interest and fees must add up to the total payment.",
         "saveAllocation": "Save allocation",

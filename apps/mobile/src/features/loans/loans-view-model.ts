@@ -55,6 +55,7 @@ export type LoanRepaymentViewModel = Readonly<{
   interest: number
   fee: number
   total: number
+  maximumPaymentAmount?: number | null
   allocationSource: LoanRepaymentDto['allocationSource']
   needsReview: boolean
   notes: string | null
@@ -136,6 +137,7 @@ export const mapRepayments = (response: { repayments: LoanRepaymentDto[] }): Loa
     interest: dto.interestAmount,
     fee: dto.feeAmount,
     total: dto.totalPaymentAmount,
+    maximumPaymentAmount: dto.maximumPaymentAmount,
     allocationSource: dto.allocationSource,
     needsReview: dto.needsReview,
     notes: dto.notes ?? null,

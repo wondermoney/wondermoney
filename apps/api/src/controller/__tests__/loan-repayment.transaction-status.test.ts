@@ -103,7 +103,7 @@ describe('loan repayments and transaction status', () => {
     const dollarPayment = await addTransaction(em, household, { amount: -200, currency: usd, date, status: 'BOOKED' });
     const euroPayment = await addTransaction(em, household, { account: dollarAccount, amount: -200, date, status: 'BOOKED' });
 
-    const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) } });
+    const { body } = await call(listLoanRepaymentCandidates, household, { params: { loanId: String(loan.loanKey) }, query: { includeUnpriced: 'true' } });
 
     expect(body?.['candidates']).toEqual(expect.arrayContaining([
       expect.objectContaining({ candidateScore: 0, confidence: 'LOW', reasons: [], transaction: expect.objectContaining({ currencyCode: 'USD', transactionKey: dollarPayment.transactionKey }) }),

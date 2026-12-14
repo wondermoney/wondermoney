@@ -2062,6 +2062,7 @@
     "allocateLink": "Distribuir pago candidato",
     "allocateEdit": "Editar distribución del pago",
     "readOnlyClassification": "Las notas y el estado de revisión se muestran desde el servidor, pero esta API no permite modificarlos.",
+    "manualAmount": "Introduce los importes del extracto del préstamo en {{currency}}.",
     "suggestionNeedsReview": "El servidor marca esta distribución sugerida como pendiente de revisión.",
     "serverNotes": "Notas del servidor: {{notes}}",
     "serverNeedsReview": "Esta distribución vinculada está marcada como pendiente de revisión.",

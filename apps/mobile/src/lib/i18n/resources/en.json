@@ -2062,6 +2062,7 @@
     "allocateLink": "Allocate candidate repayment",
     "allocateEdit": "Edit repayment allocation",
     "readOnlyClassification": "Notes and review classification are shown from the server but are not writable by this API.",
+    "manualAmount": "Enter the amounts from your loan statement in {{currency}}.",
     "suggestionNeedsReview": "The server marks this suggested allocation as needing review.",
     "serverNotes": "Server notes: {{notes}}",
     "serverNeedsReview": "This linked allocation is marked as needing review.",
