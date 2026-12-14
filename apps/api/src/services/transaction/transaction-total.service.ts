@@ -80,7 +80,7 @@ export interface TransactionFilterInput {
 export interface TransactionViewer {
   currency: { code: string; currencyKey: number };
   /** The member's household role (`req.householdRole`): a viewer has nothing to review. */
-  householdRole?: HouseholdRole;
+  householdRole: HouseholdRole | undefined;
   tenantKey: number;
   viewerAppuserKey: number;
 }

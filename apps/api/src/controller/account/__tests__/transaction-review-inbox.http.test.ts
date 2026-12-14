@@ -120,6 +120,19 @@ describe('the review inbox holds the rows the member can change', () => {
     expect(await inbox(viewer, 100)).toEqual({ firstPage: [], keys: [], total: 0 });
   });
 
+  it('leaves out the rows of an account whose write share was removed', async () => {
+    const { owner, partner, partnersReviewable } = await household();
+    const em = db.em();
+    const formerlyWritable = await addAccount(em, owner, { isPrivate: true, name: 'Owner travel card' });
+    const share = await addShare(em, owner, formerlyWritable, partner, 'write');
+    share.deletedAt = new Date();
+    await em.flush();
+    await addTransaction(em, owner, { account: formerlyWritable, amount: -60, date: march(25), status: 'BOOKED' });
+
+    expect((await summary(partner)).count).toBe(partnersReviewable.length);
+    expect((await inbox(partner, 100)).keys).toEqual(partnersReviewable);
+  });
+
   it('never counts another household\'s rows', async () => {
     const { neighbour } = await household();
 

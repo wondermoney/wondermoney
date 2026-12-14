@@ -14,6 +14,7 @@ import {
 } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { Transaction } from '@entity/Transaction';
@@ -55,6 +56,7 @@ describe('transaction review summary', () => {
   async function listCount(household: Household, viewer: Appuser): Promise<number> {
     const page = await listTransactions({
       filters: { excludeTransfers: true, unreviewedOnly: true },
+      householdRole: viewer === household.appuser ? HouseholdRole.OWNER : HouseholdRole.MEMBER,
       limit: 1,
       scope: 'all-accounts',
       tenantKey: household.tenant.tenantKey,
@@ -112,6 +114,7 @@ describe('transaction review summary', () => {
 
     it('counts the rows the list counts, and sums what they add up to', async () => {
       const summary = await getTransactionReviewSummary({
+        householdRole: HouseholdRole.OWNER,
         tenantKey: household.tenant.tenantKey,
         viewerAppuserKey: household.appuser.appuserKey,
       });
@@ -122,10 +125,12 @@ describe('transaction review summary', () => {
 
     it("keeps each member's private rows to their owner, in both directions", async () => {
       const owner = await getTransactionReviewSummary({
+        householdRole: HouseholdRole.OWNER,
         tenantKey: household.tenant.tenantKey,
         viewerAppuserKey: household.appuser.appuserKey,
       });
       const member = await getTransactionReviewSummary({
+        householdRole: HouseholdRole.MEMBER,
         tenantKey: household.tenant.tenantKey,
         viewerAppuserKey: partner.appuserKey,
       });
@@ -164,10 +169,12 @@ describe('transaction review summary', () => {
       });
 
       const owner = await getTransactionReviewSummary({
+        householdRole: HouseholdRole.OWNER,
         tenantKey: household.tenant.tenantKey,
         viewerAppuserKey: household.appuser.appuserKey,
       });
       const member = await getTransactionReviewSummary({
+        householdRole: HouseholdRole.MEMBER,
         tenantKey: household.tenant.tenantKey,
         viewerAppuserKey: partner.appuserKey,
       });
@@ -181,6 +188,7 @@ describe('transaction review summary', () => {
     const household = await seedHousehold(db.em());
 
     const summary = await getTransactionReviewSummary({
+      householdRole: HouseholdRole.OWNER,
       tenantKey: household.tenant.tenantKey,
       viewerAppuserKey: household.appuser.appuserKey,
     });

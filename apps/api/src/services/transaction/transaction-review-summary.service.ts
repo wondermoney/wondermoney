@@ -33,7 +33,7 @@ export interface TransactionReviewSummary {
 
 export async function getTransactionReviewSummary(input: {
   /** The viewer's household role (`req.householdRole`): a viewer has nothing to review. */
-  householdRole?: HouseholdRole;
+  householdRole: HouseholdRole | undefined;
   tenantKey: number;
   viewerAppuserKey: number;
 }): Promise<TransactionReviewSummary> {

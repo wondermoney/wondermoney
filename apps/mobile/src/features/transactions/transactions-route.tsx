@@ -91,7 +91,8 @@ export function linkedTransactionHref(linked: LinkedTransactionDto): Href {
  * so the ledger opens on exactly the rows the card counted; otherwise the last 60 days.
  */
 function initialFilters(params: RouteParams, reviewOnly: boolean): TransactionFilters {
-  if (reviewOnly) return { limit: 100, needsReview: true }
+  // Home's review count leaves transfers out, as web's inbox does; the list it opens agrees.
+  if (reviewOnly) return { excludeTransfers: true, limit: 100, needsReview: true }
   const fromDate = firstParam(params.fromDate)
   const toDate = firstParam(params.toDate)
   // A followed link opens on the linked row's day, in both directions, transfers included.

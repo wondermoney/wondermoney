@@ -8,6 +8,7 @@ import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Transaction } from '@entity/Transaction';
 import { accountAccessOf, assertAccountWritable, resolveAccountAccess, writableAccountWhere } from '@service/account/account-access';
+import { writableAccountSql } from '@service/account/account-visibility-sql';
 import { transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { ERROR_CODE } from '@utils/errors';
 
@@ -70,6 +71,22 @@ describe('account sharing: who sees and who changes an account', () => {
     await expect(em.count(Account, { accountKey: account.accountKey, ...writableAccountWhere(member.appuserKey) })).resolves.toBe(writableByRule(HouseholdRole.MEMBER));
     const writableRows = transactionScopeWhere({ includeHidden: false, includeNonSpending: true, includeTransfers: true, statuses: 'not-expired', tenantKey: household.tenant.tenantKey, viewerAppuserKey: member.appuserKey, viewerHouseholdRole: role, writableOnly: true });
     await expect(em.count(Transaction, { accountKey: { accountKey: account.accountKey }, ...writableRows })).resolves.toBe(writableByRule(role));
+  });
+
+  it('grants nothing through a removed write share, in any shape of the write rule', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const member = await addPartner(em, household);
+    const account = await addAccount(em, household, { isPrivate: true, name: 'Joint savings' });
+    const share = await addShare(em, household, account, member, 'write');
+    share.deletedAt = new Date();
+    await em.flush();
+    const actor = { appuserKey: member.appuserKey, householdRole: HouseholdRole.MEMBER, tenantKey: household.tenant.tenantKey };
+
+    await expect(accountAccessOf(em, account.accountKey, actor)).resolves.toBeNull();
+    await expect(em.count(Account, { accountKey: account.accountKey, ...writableAccountWhere(member.appuserKey) }, { filters: false })).resolves.toBe(0);
+    const [row] = await em.getConnection().execute<{ n: number }[]>(`select count(*)::int as n from "account" a where a."account_key" = ? and ${writableAccountSql('a', member.appuserKey)}`, [account.accountKey]);
+    expect(row?.n).toBe(0);
   });
 
   it('keeps today\'s behaviour with no shares: a shared account for everyone, a private one for its owner', async () => {

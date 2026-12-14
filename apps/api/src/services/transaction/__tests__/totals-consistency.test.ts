@@ -11,6 +11,7 @@ import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
@@ -181,7 +182,7 @@ describe('report and dashboard totals equal the transaction list total', () => {
   });
 
   async function list(filters: TransactionFilterInput) {
-    const page = await listTransactions({ filters, limit: 500, scope: 'all-accounts', tenantKey: scenario.household.tenant.tenantKey, viewerAppuserKey: scenario.viewer.appuserKey });
+    const page = await listTransactions({ filters, householdRole: HouseholdRole.OWNER, limit: 500, scope: 'all-accounts', tenantKey: scenario.household.tenant.tenantKey, viewerAppuserKey: scenario.viewer.appuserKey });
     if (page.totalAmount === null || page.completeness === null || page.moneyIn === null || page.moneyOut === null) throw new Error('The first page carries the total');
     return { amount: roundDisplay(page.totalAmount), completeness: page.completeness, count: page.total, moneyIn: roundDisplay(page.moneyIn), moneyOut: roundDisplay(page.moneyOut), rows: page.transactions };
   }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { Transaction } from '@entity/Transaction';
@@ -47,7 +48,7 @@ function loanLink(transactionKey: number, loanKey: number, name: string, amounts
 }
 
 function request(overrides: Partial<TransactionListRequest> = {}): TransactionListRequest {
-  return { filters: {}, limit: 100, scope: 'all-accounts', tenantKey: 11, viewerAppuserKey: 1, ...overrides };
+  return { filters: {}, householdRole: HouseholdRole.OWNER, limit: 100, scope: 'all-accounts', tenantKey: 11, viewerAppuserKey: 1, ...overrides };
 }
 
 function transaction(transactionKey: number, accountKey: number) {

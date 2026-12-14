@@ -16,7 +16,7 @@ export type TransactionListFilter = Omit<z.infer<typeof getTransactionsRequestSc
 /** Which transactions a bulk request acts on: a list of ids, or every row a list filter matches. */
 export interface SelectionViewer {
   /** The member's household role, which `unreviewedOnly` reads as the list does. */
-  householdRole?: HouseholdRole;
+  householdRole: HouseholdRole | undefined;
   tenant: Tenant;
   viewerAppuserKey: number;
 }
@@ -51,16 +51,7 @@ export async function loadTransactionSelection<Hint extends string = never>(
   selection: TransactionSelection,
   options: { populate?: Populate<Transaction, Hint> } = {},
 ): Promise<Transaction[]> {
-  if (selection.transactionIds !== undefined) {
-    const transactionIds = [...new Set(selection.transactionIds)];
-    const transactions = await em.find(
-      Transaction,
-      { deletedAt: undefined, tenantKey: viewer.tenant, transactionKey: { $in: transactionIds } },
-      { filters: { [HIDDEN_FILTER]: false }, populate: options.populate },
-    );
-    if (transactions.length !== transactionIds.length) throw new NotFoundError('Transaction not found');
-    return transactions;
-  }
+  if (selection.transactionIds !== undefined) return loadTransactionsById(em, viewer, selection.transactionIds, options);
 
   const input = toTransactionFilterInput(selection.filter);
   const where = buildTransactionWhere(input, { householdRole: viewer.householdRole, tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey });
@@ -74,5 +65,26 @@ export async function loadTransactionSelection<Hint extends string = never>(
   if (transactions.length > BULK_TRANSACTION_LIMIT) {
     throw new BadRequestError(`The filter matches more than ${BULK_TRANSACTION_LIMIT} transactions; narrow it and try again`, ERROR_CODE.BULK_SELECTION_TOO_LARGE);
   }
+  return transactions;
+}
+
+/**
+ * The by-id half of {@link loadTransactionSelection}: each id must be a live row the member can see,
+ * or the whole request is a 404. Named rows need no household role: whether the member may change
+ * them is the caller's check (`assertTransactionsWritable`).
+ */
+export async function loadTransactionsById<Hint extends string = never>(
+  em: EntityManager,
+  viewer: Pick<SelectionViewer, 'tenant'>,
+  ids: readonly number[],
+  options: { populate?: Populate<Transaction, Hint> } = {},
+): Promise<Transaction[]> {
+  const transactionIds = [...new Set(ids)];
+  const transactions = await em.find(
+    Transaction,
+    { deletedAt: undefined, tenantKey: viewer.tenant, transactionKey: { $in: transactionIds } },
+    { filters: { [HIDDEN_FILTER]: false }, populate: options.populate },
+  );
+  if (transactions.length !== transactionIds.length) throw new NotFoundError('Transaction not found');
   return transactions;
 }

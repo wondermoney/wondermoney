@@ -35,7 +35,7 @@ export interface TransactionListRequest {
   /** Filters as parsed from the query string. With `accountKey` set, `accountKeys` is ignored. */
   filters: TransactionFilterInput;
   /** The viewer's household role (`req.householdRole`), for `unreviewedOnly`: a viewer has nothing to review. */
-  householdRole?: HouseholdRole;
+  householdRole: HouseholdRole | undefined;
   limit: number;
   /** One account's list (`GET /:accountId/transaction`), or every account the viewer can see. */
   scope: 'all-accounts' | { accountKey: number };
