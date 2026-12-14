@@ -15,6 +15,14 @@ export function isIncomeCategory(category: CategoryInTree): boolean {
   return isIncomeRoot(category) || isIncomeRoot(category.parentCategory);
 }
 
+/** The SQL counterpart of {@link isIncomeCategory}, for the category row aliased `categoryAlias`. */
+export function isIncomeCategorySql(categoryAlias: string): string {
+  return `((${categoryAlias}.is_system_category and ${categoryAlias}.name = '${INCOME_CATEGORY_NAME}')
+    or exists (select 1 from "category" income_root
+      where income_root.category_key = ${categoryAlias}.parent_category_category_key
+        and income_root.is_system_category and income_root.name = '${INCOME_CATEGORY_NAME}'))`;
+}
+
 /**
  * Whether money in a category counts as spending, for one household. The single source of truth for
  * every spending total (reports, budgets, monthly emails and budget alerts, the dashboard, the
@@ -70,10 +78,7 @@ export async function loadCategorySpendingFlags(em: EntityManager, tenantKey: nu
 export function effectiveCountsAsSpendingSql(categoryAlias: string, tenantKey: number): string {
   if (!Number.isSafeInteger(tenantKey)) throw new TypeError('tenantKey must be an integer');
   // Rule 3 first: the Income category itself, or a category whose parent is it.
-  return `((${categoryAlias}.is_system_category and ${categoryAlias}.name = '${INCOME_CATEGORY_NAME}')
-    or exists (select 1 from "category" income_root
-      where income_root.category_key = ${categoryAlias}.parent_category_category_key
-        and income_root.is_system_category and income_root.name = '${INCOME_CATEGORY_NAME}')
+  return `(${isIncomeCategorySql(categoryAlias)}
     or coalesce((select setting.counts_as_spending from "tenant_category_setting" setting
       where setting.tenant_key = ${tenantKey} and setting.category_key = ${categoryAlias}.category_key and setting.deleted_at is null),
     ${categoryAlias}.counts_as_spending, true))`;

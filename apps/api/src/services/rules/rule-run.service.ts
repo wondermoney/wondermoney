@@ -11,6 +11,7 @@ import backgroundOperationService from '@service/operations/background-operation
 import { type JobLease, JobLeaseError } from '@service/operations/job-lease';
 import { finishLeasedJob } from '@service/operations/leased-job';
 import type { Enqueue } from '@service/queue/enqueue';
+import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -40,6 +41,7 @@ import type { EvaluableRule } from './rule-engine';
 
 const RULE_RUN_OPERATION = 'rule.apply';
 const BATCH_SIZE = 500;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export interface RuleRunScope {
   /** The member applying the rules. */
@@ -156,6 +158,8 @@ export async function runRuleRun(em: EntityManager, lease: JobLease, options: Ru
   }
 
   const limit = options.batchSize ?? BATCH_SIZE;
+  // The days of every row this delivery recategorized, for one transfer-matching run at the end.
+  const recategorizedDays = new Set<number>();
   while (rules.length > 0) {
     let next = progress;
     const batch = await applyRulesToBatch(
@@ -167,9 +171,16 @@ export async function runRuleRun(em: EntityManager, lease: JobLease, options: Ru
       },
     );
     progress = next;
+    for (const date of batch.recategorizedDates) recategorizedDays.add(Math.floor(date.getTime() / MS_PER_DAY));
     await options.afterBatch?.(progress);
     if (batch.lastKey === null || batch.scanned < limit) break;
   }
+
+  // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
+  // match again once, over the recategorized rows' dates only. Best-effort: a failure is logged,
+  // the categories stand, and the next sync matches again. A delivery that died took its own
+  // batches' dates with it; those rows wait for the next sync, as they would on any failure.
+  await rematchTransfersAfterEdit(em, { dates: [...recategorizedDays].map((day) => new Date(day * MS_PER_DAY)), tenantKey });
 
   // Transactions that arrived during the run were gone through too.
   const final = { ...progress, total: Math.max(progress.total, progress.processed) };

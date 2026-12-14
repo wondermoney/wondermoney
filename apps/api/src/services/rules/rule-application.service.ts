@@ -166,6 +166,11 @@ export interface RuleBatchInput {
 
 export interface RuleBatchResult {
   changed: number;
+  /**
+   * The dates of the rows whose category the batch changed, for transfer matching to run over
+   * once the whole run is done (`rematchTransfersAfterEdit`). Empty on a dry run.
+   */
+  recategorizedDates: Date[];
   /** The last key read; null when no transaction was left. */
   lastKey: null | number;
   scanned: number;
@@ -201,7 +206,9 @@ export async function applyRulesToBatch(
     );
     const writer = new ChangeWriter(batchEm, input.tenantKey, input.rules, { dryRun: input.dryRun });
     const applied = await evaluateAndWrite(writer, input.rules, transactions, input.tenantKey);
-    const result = { changed: applied.length, lastKey: transactions.at(-1)?.transactionKey ?? null, scanned: transactions.length };
+    const recategorized = new Set(input.dryRun ? [] : applied.filter((evaluation) => evaluation.changes.category).map((evaluation) => evaluation.transactionKey));
+    const recategorizedDates = transactions.flatMap((transaction) => (recategorized.has(transaction.transactionKey) && transaction.transactionDate ? [transaction.transactionDate] : []));
+    const result = { changed: applied.length, lastKey: transactions.at(-1)?.transactionKey ?? null, recategorizedDates, scanned: transactions.length };
     if (!input.dryRun) {
       await batchEm.flush();
       await beforeCommit?.(batchEm, result);

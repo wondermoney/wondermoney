@@ -8,6 +8,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { changeTransactionTags } from '@service/tag/tag.service';
 import { MANUAL_CATEGORIZATION_SOURCE, TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import logger from '@utils/logger';
 
@@ -125,8 +126,11 @@ export async function applyBulkTransactionChange(
       logger.warn({ audited, errorMessage: error instanceof Error ? error.message : 'Unknown error' }, 'Bulk update audit log write failed');
     }
   }
-  const recategorizedTransactionKeys = category
-    ? transactions.filter((transaction) => originalCategoryByTransaction.get(transaction.transactionKey)?.categoryKey !== category.categoryKey).map((transaction) => transaction.transactionKey)
+  const recategorized = category
+    ? transactions.filter((transaction) => originalCategoryByTransaction.get(transaction.transactionKey)?.categoryKey !== category.categoryKey)
     : [];
-  return { recategorizedTransactionKeys };
+  // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
+  // match again over the earliest recategorized date on, so pairs end or form with this change.
+  if (recategorized.length > 0) await rematchTransfersAfterEdit(em, { dates: recategorized.map((transaction) => transaction.transactionDate), tenantKey: tenant.tenantKey });
+  return { recategorizedTransactionKeys: recategorized.map((transaction) => transaction.transactionKey) };
 }
