@@ -15,7 +15,19 @@ import AccountsClient from "../accounts-client";
  * does, and an account added by hand opens on its own page.
  */
 
-type Account = { accountKey: number; myAccess: "owner" | "read" };
+type Account = {
+  accountKey: number;
+  myAccess: "owner" | "read";
+  appuserCurrencyBalance?: number | null;
+};
+
+type BalanceChart = {
+  transactions: unknown[];
+  isLoading: boolean;
+  complete: boolean;
+  truncated: boolean;
+  isError: boolean;
+};
 
 const h = vi.hoisted(() => ({
   accounts: [] as Account[],
@@ -25,13 +37,21 @@ const h = vi.hoisted(() => ({
     null | ((account: { accountKey: number } | null) => Promise<void>),
   push: vi.fn(),
   replace: vi.fn(),
+  balanceChart: null as null | BalanceChart,
+  // The props each code-split chart was drawn with.
+  chartProps: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQueryClient: () => ({}),
 }));
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/dynamic", () => ({
+  default: () => (props: Record<string, unknown>) => {
+    h.chartProps.push(props);
+    return null;
+  },
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -59,6 +79,16 @@ vi.mock("@/lib/api/account/useTransactions", () => ({
     isLoading: false,
     isPlaceholderData: false,
   }),
+}));
+vi.mock("@/lib/api/account/useAccountBalanceChartTransactions", () => ({
+  useAccountsBalanceChartTransactions: () =>
+    h.balanceChart ?? {
+      transactions: [],
+      isLoading: false,
+      complete: true,
+      truncated: false,
+      isError: false,
+    },
 }));
 vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
   default: () => ({
@@ -149,6 +179,8 @@ afterEach(() => {
   h.importOpen = false;
   h.importAccounts = null;
   h.offlineSuccess = null;
+  h.balanceChart = null;
+  h.chartProps = [];
   h.push.mockClear();
   h.replace.mockClear();
 });
@@ -198,4 +230,53 @@ test("an account added by hand opens on its own page", async () => {
 
   await act(() => h.offlineSuccess!({ accountKey: 5 }));
   assert.deepEqual(h.push.mock.calls, [["/accounts/5"]]);
+});
+
+// Issue #1398: the Balance growth chart summed only the accounts with rows among the first 100.
+const balanceChartProps = () =>
+  h.chartProps.filter((props) => "accounts" in props).at(-1);
+
+test("the balance chart sums every account, one with no row in the period too", () => {
+  h.accounts = [
+    { accountKey: 1, myAccess: "owner", appuserCurrencyBalance: 1149 },
+    { accountKey: 2, myAccess: "owner", appuserCurrencyBalance: 10_000 },
+  ];
+  // Every account was quiet over the period: still a line, at their balances.
+  renderPage();
+
+  const props = balanceChartProps();
+  assert.ok(props, "the chart is drawn with no row in the period");
+  assert.deepEqual(
+    (props.accounts as Account[]).map((account) => account.accountKey),
+    [1, 2],
+  );
+  assert.ok(props.fromDate instanceof Date);
+});
+
+test("the balance chart waits for every page, and starts at the oldest row loaded when paging stopped short", () => {
+  h.accounts = [
+    { accountKey: 1, myAccess: "owner", appuserCurrencyBalance: 5 },
+  ];
+  h.balanceChart = {
+    transactions: [],
+    isLoading: false,
+    complete: false,
+    truncated: false,
+    isError: false,
+  };
+  renderPage();
+  assert.equal(balanceChartProps(), undefined);
+  cleanup();
+
+  h.balanceChart = {
+    transactions: [{ transactionKey: 1 }],
+    isLoading: false,
+    complete: true,
+    truncated: true,
+    isError: true,
+  };
+  renderPage();
+  const props = balanceChartProps();
+  assert.ok(props);
+  assert.equal(props.fromDate, undefined);
 });

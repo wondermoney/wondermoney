@@ -14,6 +14,8 @@ const mockUseInsights = jest.fn()
 const mockUseAccountMetrics = jest.fn()
 const mockUseRecentTransactions = jest.fn()
 let mockFileStorage = true
+const mockUseTransactions = jest.fn()
+let mockAccountsState: unknown
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
@@ -39,9 +41,10 @@ jest.mock('@/features/installments/use-installment-plans', () => ({
   useInstallmentCommitments: installmentQuery({ commitments: [{ accountKey: 42, accountName: 'Card', currency: 'EUR', remainingAmount: 90, remainingCount: 9, activePlanCount: 1, nextInstallment: null }] }),
   useInstallmentSuggestions: installmentQuery({ suggestions: [] }),
 }))
-jest.mock('@/features/transactions/use-transactions', () => ({ useTransactions: () => ({ data: { transactions: [] }, isAccessTransition: false, isLoading: false, isRefreshing: false, isRefreshFailure: false, error: null, refetch: jest.fn() }) }))
+jest.mock('@/features/transactions/use-transactions', () => ({ useTransactions: (...args: unknown[]) => mockUseTransactions(...args) }))
 jest.mock('./accounts-screen', () => ({
-  AccountsScreen: ({ onSelectAccount, onCreateAccount, onViewTransactions, onConnectBank, onCreateTransaction, onEditAccount, onImportTransactions }: { onSelectAccount: (id: number) => void; onCreateAccount: () => void; onViewTransactions: () => void; onConnectBank: () => void; onCreateTransaction: () => void; onEditAccount: (id: number) => void; onImportTransactions?: () => void }) => {
+  AccountsScreen: ({ state, onSelectAccount, onCreateAccount, onViewTransactions, onConnectBank, onCreateTransaction, onEditAccount, onImportTransactions }: { state: unknown; onSelectAccount: (id: number) => void; onCreateAccount: () => void; onViewTransactions: () => void; onConnectBank: () => void; onCreateTransaction: () => void; onEditAccount: (id: number) => void; onImportTransactions?: () => void }) => {
+    mockAccountsState = state
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const item = (label: string, onPress: () => void) => <Native.Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}><Native.Text>{label}</Native.Text></Native.Pressable>
     return <>{[item('Account row', () => onSelectAccount(42)), item('Create', onCreateAccount), item('Transactions', onViewTransactions), item('Connect', onConnectBank), item('Add transaction', onCreateTransaction), item('Edit', () => onEditAccount(42)), ...(onImportTransactions ? [item('Import', onImportTransactions)] : [])]}</>
@@ -74,6 +77,27 @@ describe('accounts route adapters', () => {
     mockUseRecentTransactions.mockReturnValue({ ...resource({ transactions: [] }), isInvalidId: false })
     mockParams = {}
     mockFileStorage = true
+    mockUseTransactions.mockReset()
+    mockUseTransactions.mockReturnValue(resource({ transactions: [] }))
+    mockAccountsState = undefined
+  })
+
+  // Issue #1398: the chart summed only the accounts with rows among the list's first 100.
+  it('charts every account over the whole period, one with no row in it at its balance', async () => {
+    const account = (accountKey: number, balance: number) => ({ accountFinancialInstitutionKey: null, accountKey, accountName: null, accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: balance, balance, currencyKey: { code: 'EUR' }, isOwnedByViewer: true, isPrivate: false, refreshedAt: null, myAccess: 'owner', source: 'manual' })
+    mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [account(1, 1149), account(2, 10_000)] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
+    const { transactionFixture } = jest.requireActual<typeof import('@/features/transactions/test-fixtures')>('@/features/transactions/test-fixtures')
+    const recent = { ...transactionFixture, transactionKey: 20, transactionDate: new Date().toISOString(), accountKey: { ...transactionFixture.accountKey, accountKey: 1 }, appuserSettlementAmount: -51, appuserCurrencyBalance: 1149 }
+    // The list asks for one page; the chart for every page of 500 over the period.
+    mockUseTransactions.mockImplementation((filters: { limit?: number }) => ({ data: { transactions: filters.limit === 500 ? [recent] : [] }, hasNextPage: false, isAccessTransition: false, isLoading: false, isRefreshing: false, isRefreshFailure: false, error: null, refetch: jest.fn() }))
+    await render(<AccountsRoute />)
+
+    expect(mockUseTransactions).toHaveBeenCalledWith(expect.objectContaining({ limit: 500, fromDate: expect.any(String), toDate: expect.any(String) }))
+    const balance = (mockAccountsState as { data: { insights: { balance: { status: string; data: readonly { balance: number }[] } } } }).data.insights.balance
+    expect(balance.status).toBe('loaded')
+    // Savings' 10,000 counts at every point: 11,200 before today's row, 11,149 after it.
+    expect(balance.data.map((point) => point.balance).every((value) => value === 11_200 || value === 11_149)).toBe(true)
+    expect(balance.data.at(-1)!.balance).toBe(11_149)
   })
 
   it('pushes numeric account 42 from the list presentation', async () => {

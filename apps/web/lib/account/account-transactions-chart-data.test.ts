@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { endOfDay } from "date-fns";
 import { test } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
@@ -95,7 +96,7 @@ test("sorts transactions chronologically regardless of API order", () => {
   assert.equal(chartData[1]?.balance, 150);
 });
 
-test("end boundary balance aggregates the latest balance from every account", () => {
+test("end boundary balance aggregates the latest balance from every account, each counted from the start", () => {
   const chartData = buildAccountTransactionsChartData({
     transactions: [
       makeTransaction({
@@ -118,7 +119,8 @@ test("end boundary balance aggregates the latest balance from every account", ()
   });
 
   assert.equal(chartData[0]?.x.toISOString(), "2026-01-07T23:59:59.999Z");
-  assert.equal(chartData[0]?.balance, 250);
+  // The second account's opening balance counts before its own row, not only after it.
+  assert.equal(chartData[0]?.balance, 1250);
   assert.equal(chartData[1]?.x.toISOString(), "2026-02-01T23:59:59.999Z");
   assert.equal(chartData[1]?.balance, 1250);
   assert.equal(chartData.at(-1)?.x.toISOString(), "2026-02-10T23:59:59.999Z");
@@ -214,4 +216,96 @@ test("boundary balance aggregates opening balances across accounts", () => {
   });
 
   assert.equal(chartData[0]?.balance, 300);
+});
+
+// Issue #1398: the accounts overview summed only the accounts with rows among those loaded.
+test("an account with no row in the period counts at its balance at every point", () => {
+  const chartData = buildAccountTransactionsChartData({
+    transactions: [
+      makeTransaction({
+        accountKey: 1,
+        appuserCurrencyBalance: 1149,
+        appuserSettlementAmount: -51,
+        transactionDate: "2026-11-20T10:00:00.000Z",
+        transactionKey: 20,
+      }),
+    ],
+    accounts: [
+      { accountKey: 1, appuserCurrencyBalance: 1149 },
+      // Savings, last moved in January: before this period.
+      { accountKey: 2, appuserCurrencyBalance: 10_000 },
+    ],
+    fromDate: new Date("2026-11-01T00:00:00.000Z"),
+    toDate: new Date("2026-12-14T12:00:00.000Z"),
+  });
+
+  assert.deepEqual(
+    chartData.map((point) => point.balance),
+    [11_200, 11_149, 11_149],
+  );
+});
+
+test("the first point is the sum of every account's balance at the period start", () => {
+  const chartData = buildAccountTransactionsChartData({
+    transactions: [
+      makeTransaction({
+        accountKey: 2,
+        appuserCurrencyBalance: 450,
+        appuserSettlementAmount: -50,
+        transactionDate: "2026-03-10T10:00:00.000Z",
+        transactionKey: 31,
+      }),
+      makeTransaction({
+        accountKey: 1,
+        appuserCurrencyBalance: 300,
+        appuserSettlementAmount: 100,
+        transactionDate: "2026-02-01T10:00:00.000Z",
+        transactionKey: 12,
+      }),
+    ],
+    accounts: [
+      { accountKey: 1, appuserCurrencyBalance: 300 },
+      { accountKey: 2, appuserCurrencyBalance: 450 },
+      { accountKey: 3, appuserCurrencyBalance: 75 },
+    ],
+    fromDate: new Date("2026-01-01T00:00:00.000Z"),
+    toDate: new Date("2026-03-31T00:00:00.000Z"),
+  });
+
+  // 200 before account 1's row, 500 before account 2's, and 75 that never moved.
+  assert.equal(chartData[0]?.x.toISOString(), "2026-01-01T00:00:00.000Z");
+  assert.equal(chartData[0]?.balance, 775);
+  // Account 2 counts at its opening balance on 1 February, before its own first row.
+  assert.equal(chartData[1]?.balance, 875);
+  assert.equal(chartData[2]?.balance, 825);
+  assert.equal(chartData.at(-1)?.balance, 825);
+});
+
+test("a period with no row at all is a flat line at the accounts' balances", () => {
+  const chartData = buildAccountTransactionsChartData({
+    transactions: [],
+    accounts: [
+      { accountKey: 1, appuserCurrencyBalance: 10_000 },
+      { accountKey: 2, appuserCurrencyBalance: -250.5 },
+      // No exchange rate: it adds nothing rather than a wrong amount.
+      { accountKey: 3, appuserCurrencyBalance: null },
+    ],
+    fromDate: new Date("2026-12-01T00:00:00.000Z"),
+    toDate: new Date("2026-12-14T12:00:00.000Z"),
+  });
+
+  assert.deepEqual(
+    chartData.map((point) => [point.x.toISOString(), point.balance]),
+    [
+      ["2026-12-01T00:00:00.000Z", 9749.5],
+      [endOfDay(new Date("2026-12-14T12:00:00.000Z")).toISOString(), 9749.5],
+    ],
+  );
+  assert.deepEqual(
+    buildAccountTransactionsChartData({
+      transactions: [],
+      accounts: [{ accountKey: 3, appuserCurrencyBalance: null }],
+    }),
+    [],
+  );
 });

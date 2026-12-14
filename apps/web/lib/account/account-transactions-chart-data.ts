@@ -1,4 +1,4 @@
-import { endOfDay, isAfter } from "date-fns";
+import { endOfDay } from "date-fns";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
 
@@ -6,6 +6,13 @@ export interface ChartDataPoint {
   x: Date;
   balance: number;
   dailyAmount: number;
+}
+
+/** An account's balance in the viewer's currency, as the accounts list gives it. */
+export interface ChartAccountBalance {
+  accountKey: number;
+  /** Null when no exchange rate converts it; the account then adds nothing. */
+  appuserCurrencyBalance: number | null;
 }
 
 interface ProcessedTransaction {
@@ -22,12 +29,20 @@ interface ProcessedTransaction {
 
 interface BuildChartDataOptions {
   transactions: Transaction[];
+  /**
+   * Every account the chart sums, with its current balance. An account with no row among
+   * `transactions` did not move over them, so it counts at this balance at every point;
+   * without it, the chart summed only the accounts that happened to have rows.
+   */
+  accounts?: readonly ChartAccountBalance[];
   fromDate?: Date;
   toDate?: Date;
   today?: Date;
 }
 
-function processTransactions(transactions: Transaction[]): ProcessedTransaction[] {
+function processTransactions(
+  transactions: Transaction[],
+): ProcessedTransaction[] {
   return transactions
     .map((tx, originalIndex) => ({
       ...tx,
@@ -35,7 +50,8 @@ function processTransactions(transactions: Transaction[]): ProcessedTransaction[
       transactionDate: new Date(tx.transactionDate),
     }))
     .toSorted((a, b) => {
-      const dateDifference = a.transactionDate.getTime() - b.transactionDate.getTime();
+      const dateDifference =
+        a.transactionDate.getTime() - b.transactionDate.getTime();
       if (dateDifference !== 0) return dateDifference;
 
       const transactionKeyDifference = a.transactionKey - b.transactionKey;
@@ -46,94 +62,88 @@ function processTransactions(transactions: Transaction[]): ProcessedTransaction[
     .map(({ originalIndex, ...tx }) => tx);
 }
 
-function getUniqueDates(transactions: ProcessedTransaction[]): Date[] {
-  return [...new Set(transactions.map((tx) => endOfDay(tx.transactionDate).getTime()))].map(
-    (timestamp) => new Date(timestamp),
-  );
+function signedAmount(tx: ProcessedTransaction): number {
+  return tx.editedSettlementAmount ?? tx.appuserSettlementAmount ?? 0;
 }
 
-function getAccountKeys(transactions: ProcessedTransaction[]): number[] {
-  return [...new Set(transactions.map((tx) => tx.accountKey.accountKey))];
+/**
+ * An account's balance before its first row: the row's balance less its amount. A synthetic
+ * "Initial balance" row (a negative key) stands for the balance the account opened with, so the
+ * account counts at it from the start.
+ */
+function openingBalance(first: ProcessedTransaction): number {
+  return first.transactionKey > 0
+    ? first.appuserCurrencyBalance - signedAmount(first)
+    : first.appuserCurrencyBalance;
 }
 
-function calculateDailyAmount(transactions: ProcessedTransaction[], date: Date): number {
-  return transactions
-    .filter((tx) => endOfDay(tx.transactionDate).getTime() === date.getTime())
-    .reduce((sum, tx) => sum + Math.abs(tx.editedSettlementAmount ?? tx.appuserSettlementAmount ?? 0), 0);
+function sum(values: Iterable<number>): number {
+  let total = 0;
+  for (const value of values) total += value;
+  return total;
 }
 
-function calculateBalanceAtDate(transactions: ProcessedTransaction[], date: Date, accountKeys: number[]): number {
-  return accountKeys.reduce((acc, accountKey) => {
-    const relevantTransactions = transactions.filter(
-      (tx) => tx.accountKey.accountKey === accountKey && !isAfter(tx.transactionDate, date),
-    );
-
-    const latestRelevantTransaction = relevantTransactions.at(-1);
-
-    return latestRelevantTransaction ? acc + latestRelevantTransaction.appuserCurrencyBalance : acc;
-  }, 0);
-}
-
-function calculateOpeningBalance(transactions: ProcessedTransaction[], accountKeys: number[]): number {
-  return accountKeys.reduce((acc, accountKey) => {
-    const firstTransactionForAccount = transactions.find((tx) => tx.accountKey.accountKey === accountKey);
-    if (!firstTransactionForAccount) {
-      return acc;
-    }
-
-    const transactionAmount = firstTransactionForAccount.editedSettlementAmount ?? firstTransactionForAccount.appuserSettlementAmount ?? 0;
-
-    return acc + (firstTransactionForAccount.transactionKey > 0
-      ? firstTransactionForAccount.appuserCurrencyBalance - transactionAmount
-      : firstTransactionForAccount.appuserCurrencyBalance);
-  }, 0);
-}
-
+/**
+ * The balance series: for each day with rows, the sum over every account of its balance at the
+ * end of that day; an opening point at `fromDate` (each account's balance before its first row,
+ * or its current balance when it has none) and a closing point at `toDate` (or today), so the
+ * line spans the whole period. An account counts at every point, before its first row too.
+ */
 export function buildAccountTransactionsChartData({
   transactions,
+  accounts = [],
   fromDate,
   toDate,
   today = new Date(),
 }: BuildChartDataOptions): ChartDataPoint[] {
   const processedTransactions = processTransactions(transactions);
-  if (processedTransactions.length === 0) return [];
 
-  const uniqueDates = getUniqueDates(processedTransactions);
-  const accountKeys = getAccountKeys(processedTransactions);
+  // Each account's balance as of the point being drawn, starting from its opening balance.
+  const running = new Map<number, number>();
+  for (const tx of processedTransactions) {
+    const accountKey = tx.accountKey.accountKey;
+    if (!running.has(accountKey)) running.set(accountKey, openingBalance(tx));
+  }
+  // Accounts with no row hold their balance throughout.
+  const quietBalances = accounts.flatMap((account) =>
+    !running.has(account.accountKey) && account.appuserCurrencyBalance !== null
+      ? [account.appuserCurrencyBalance]
+      : [],
+  );
+  if (processedTransactions.length === 0 && quietBalances.length === 0)
+    return [];
+  const quietAccountsTotal = sum(quietBalances);
 
-  const chartData: ChartDataPoint[] = uniqueDates.map((date) => ({
-    x: date,
-    balance: calculateBalanceAtDate(processedTransactions, date, accountKeys),
-    dailyAmount: calculateDailyAmount(processedTransactions, date),
-  }));
+  // Summed afresh at each point (not adjusted in place), so no rounding error builds up.
+  const totalBalance = () => quietAccountsTotal + sum(running.values());
+  const chartData: ChartDataPoint[] = [];
 
-  if (fromDate) {
-    const boundaryDate = fromDate;
-    const hasTransactionOnBoundaryDate = processedTransactions.some(
-      (tx) => endOfDay(tx.transactionDate).getTime() === endOfDay(boundaryDate).getTime(),
-    );
+  const firstDay = processedTransactions[0]
+    ? endOfDay(processedTransactions[0].transactionDate).getTime()
+    : undefined;
+  if (fromDate && firstDay !== endOfDay(fromDate).getTime()) {
+    chartData.push({ x: fromDate, balance: totalBalance(), dailyAmount: 0 });
+  }
 
-    if (!hasTransactionOnBoundaryDate) {
-      const firstTransaction = processedTransactions[0]!;
-      chartData.unshift({
-        x: boundaryDate,
-        balance: calculateOpeningBalance(processedTransactions, accountKeys),
-        dailyAmount: 0,
-      });
+  for (let index = 0; index < processedTransactions.length;) {
+    const day = endOfDay(processedTransactions[index]!.transactionDate);
+    let dailyAmount = 0;
+    while (
+      index < processedTransactions.length &&
+      endOfDay(processedTransactions[index]!.transactionDate).getTime() ===
+        day.getTime()
+    ) {
+      const tx = processedTransactions[index]!;
+      running.set(tx.accountKey.accountKey, tx.appuserCurrencyBalance);
+      dailyAmount += Math.abs(signedAmount(tx));
+      index += 1;
     }
+    chartData.push({ x: day, balance: totalBalance(), dailyAmount });
   }
 
   const endBoundary = endOfDay(toDate ?? today);
-  const hasTransactionToday = processedTransactions.some(
-    (tx) => endOfDay(tx.transactionDate).getTime() === endBoundary.getTime(),
-  );
-
-  if (!hasTransactionToday) {
-    chartData.push({
-      x: endBoundary,
-      balance: calculateBalanceAtDate(processedTransactions, endBoundary, accountKeys),
-      dailyAmount: 0,
-    });
+  if (chartData.at(-1)?.x.getTime() !== endBoundary.getTime()) {
+    chartData.push({ x: endBoundary, balance: totalBalance(), dailyAmount: 0 });
   }
 
   return chartData;

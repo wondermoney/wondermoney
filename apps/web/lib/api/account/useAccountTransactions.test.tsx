@@ -6,7 +6,10 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
-import { useAccountBalanceChartTransactions } from "./useAccountBalanceChartTransactions";
+import {
+  useAccountBalanceChartTransactions,
+  useAccountsBalanceChartTransactions,
+} from "./useAccountBalanceChartTransactions";
 import { useInfiniteAccountTransactions } from "./useAccountTransactions";
 
 const api = vi.hoisted(() => ({
@@ -123,6 +126,58 @@ test("the balance chart stops at a page that fails, and draws what it has", asyn
 
   await waitFor(() => assert.equal(result.current.complete, true));
   assert.equal(result.current.transactions?.length, 100);
+  // Give a runaway loop the chance to show itself.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(api.calls.length, 2);
+});
+
+// The accounts overview's chart (issue #1398): every row of every account over the period.
+const PERIOD = {
+  fromDate: new Date("2026-01-01T00:00:00.000Z"),
+  toDate: new Date("2026-12-14T12:00:00.000Z"),
+};
+
+test("the overview's balance chart gets every row of the period, from the all-accounts list", async () => {
+  const { result } = renderHook(
+    () => useAccountsBalanceChartTransactions(PERIOD),
+    { wrapper },
+  );
+
+  await waitFor(() => assert.equal(result.current.complete, true));
+  assert.equal(result.current.transactions?.length, 230);
+  assert.equal(result.current.truncated, false);
+  assert.deepEqual(
+    api.calls.map(({ url, cursor }) => [url, cursor]),
+    [
+      ["/v1/account/transaction", undefined],
+      ["/v1/account/transaction", "100"],
+      ["/v1/account/transaction", "200"],
+    ],
+  );
+  for (const call of api.calls) {
+    assert.equal(call.params?.limit, 500);
+    assert.ok(call.params?.fromDate !== undefined);
+    assert.ok(call.params?.toDate !== undefined);
+  }
+});
+
+test("the overview's balance chart stops at a page that fails, and says the period is cut short", async () => {
+  api.failCursor = "100";
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const { result } = renderHook(
+    () => useAccountsBalanceChartTransactions(PERIOD),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+
+  await waitFor(() => assert.equal(result.current.complete, true));
+  assert.equal(result.current.transactions?.length, 100);
+  assert.equal(result.current.truncated, true);
   // Give a runaway loop the chance to show itself.
   await new Promise((resolve) => setTimeout(resolve, 100));
   assert.equal(api.calls.length, 2);

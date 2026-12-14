@@ -5,11 +5,12 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { DEFAULT_ACCOUNTS_TIMEFRAME, getAccountsTimeframeScope, type AccountsTimeframe } from '@/features/account-insights/accounts-timeframe'
-import { buildBalanceSeries } from '@/features/account-insights/balance-growth'
+import { buildBalanceSeries, type BalanceAccount, type BalancePoint } from '@/features/account-insights/balance-growth'
 import { mapCashflow, mapCategorySpending } from '@/features/account-insights/insights-view-model'
 import type { MetricsSectionState } from '@/features/account-insights/metrics-stats'
 import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
+import { useAccountsBalanceChartLedger } from '@/features/account-insights/use-balance-chart-ledger'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { useTransactions } from '@/features/transactions/use-transactions'
@@ -29,6 +30,24 @@ function section<T, R>(query: Resource<T>, map: (data: T) => R): SectionState<R>
   return { status: 'error' }
 }
 
+/**
+ * The Balance growth line, once every page of the period is in (or paging stopped short). Every
+ * account counts at every point, one with no row in the period at its balance. When paging
+ * stopped short the newest rows are in, and the line starts at the oldest of them rather than
+ * drawing a guessed flat stretch back to the period start.
+ */
+function balanceSection(
+  ledger: ReturnType<typeof useAccountsBalanceChartLedger>,
+  accounts: readonly BalanceAccount[],
+  fromDate: string | undefined,
+): SectionState<readonly BalancePoint[]> {
+  if (ledger.complete && ledger.data) {
+    return { status: 'loaded', data: buildBalanceSeries(mapTransactions(ledger.data), { accounts, fromDate: ledger.truncated ? undefined : fromDate }) }
+  }
+  if (ledger.isError) return { status: 'error' }
+  return { status: 'loading' }
+}
+
 export function AccountsRoute() {
   const query = useAccounts()
   // A statement upload needs the server's file storage; without it no import is offered.
@@ -40,13 +59,15 @@ export function AccountsRoute() {
   const insights = useAccountInsights(scope, 6)
   const transactionFilters = useMemo(() => ({ fromDate: scope.fromDate, toDate: scope.toDate }), [scope])
   const transactions = useTransactions(transactionFilters)
+  // The Balance growth chart's own rows: every row of the period, not the list's first page.
+  const chartLedger = useAccountsBalanceChartLedger(scope)
   const { signOut } = useProductRuntime()
   const members = useHouseholdMembers()
   const router = useRouter()
   let state: AccountsViewState
 
   // Only the accounts list gates the page; each insight section loads and fails on its own.
-  const insightQueries = [insights.metrics, insights.cashflow, insights.categories, transactions]
+  const insightQueries = [insights.metrics, insights.cashflow, insights.categories, transactions, chartLedger]
   if (query.isAccessTransition || insightQueries.some((item) => item.isAccessTransition)) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
@@ -64,9 +85,7 @@ export function AccountsRoute() {
         categoriesCompleteness: insights.categories.data?.completeness,
         cashflow: section(insights.cashflow, (data) => mapCashflow(data.cashflow, currency)),
         transactions: mappedTransactions,
-        balance: mappedTransactions.status === 'loaded'
-          ? { status: 'loaded', data: buildBalanceSeries(mappedTransactions.data, scope.fromDate) }
-          : mappedTransactions,
+        balance: balanceSection(chartLedger, accounts, scope.fromDate),
       } satisfies AccountsInsights,
     }
     const refreshing = query.isRefreshing || insightQueries.some((item) => item.isRefreshing)
