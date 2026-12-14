@@ -1,4 +1,5 @@
-import { type EntityManager, LockMode } from '@mikro-orm/core';
+import { LockMode } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { escapeLike } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
@@ -27,6 +28,7 @@ import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@util
 import { big, toNumber } from '@utils/money';
 
 import { type BalanceExpense, type BalanceSettlement, computeBalances, computeShares, type CurrencyBalances, type ShareInput, type SplitMethod } from './expense-group-math';
+import { appliedGroupSettlementsSql } from './expense-group-sql';
 
 /**
  * Expense groups: people who share costs, what each of them owes, and how they settle up.
@@ -121,8 +123,10 @@ export interface GroupExpenseDto {
 }
 
 export interface GroupSettlementDto {
-  /** Positive, in `currencyCode`. */
+  /** The recorded amount, in `currencyCode`. */
   amount: number;
+  /** The amount currently counted in the group's balances, in `currencyCode`. */
+  appliedAmount: number;
   createdAt: Date;
   currencyCode: string;
   expenseGroupKey: number;
@@ -409,7 +413,7 @@ export async function listGroupSettlements(em: EntityManager, actor: Actor, expe
   const settlements = await loadSettlements(em, group);
   const shared = await loadSharedAccountKeys(em, actor);
   return settlements
-    .sort((a, b) => b.settledOn.localeCompare(a.settledOn) || b.expenseGroupSettlementKey - a.expenseGroupSettlementKey)
+    .sort((a, b) => b.settlement.settledOn.localeCompare(a.settlement.settledOn) || b.settlement.expenseGroupSettlementKey - a.settlement.expenseGroupSettlementKey)
     .map((settlement) => toSettlementDto(settlement, actor, shared));
 }
 
@@ -463,7 +467,7 @@ export async function recordGroupSettlement(em: EntityManager, actor: Actor, exp
     await tx.flush();
     return settlement.expenseGroupSettlementKey;
   });
-  const settlement = (await loadSettlements(em, await findGroup(em, actor, expenseGroupKey))).find((row) => row.expenseGroupSettlementKey === key)!;
+  const settlement = (await loadSettlements(em, await findGroup(em, actor, expenseGroupKey))).find((row) => row.settlement.expenseGroupSettlementKey === key)!;
   return toSettlementDto(settlement, actor, await loadSharedAccountKeys(em, actor));
 }
 
@@ -623,12 +627,14 @@ async function balancesOf(em: EntityManager, actor: Actor, group: ExpenseGroup):
       shares: lines.map((line) => ({ amount: line.amount, memberKey: line.expenseGroupMemberKey!.expenseGroupMemberKey })),
     }];
   });
-  const balanceSettlements: BalanceSettlement[] = settlements.filter(isActiveSettlement).map((settlement) => ({
-    amount: settlement.amount,
-    currencyCode: settlement.currencyKey.code,
-    fromMemberKey: settlement.fromMemberKey.expenseGroupMemberKey,
-    toMemberKey: settlement.toMemberKey.expenseGroupMemberKey,
-  }));
+  const balanceSettlements: BalanceSettlement[] = settlements
+    .filter(({ appliedAmount }) => appliedAmount > 0)
+    .map(({ appliedAmount, settlement }) => ({
+      amount: appliedAmount,
+      currencyCode: settlement.currencyKey.code,
+      fromMemberKey: settlement.fromMemberKey.expenseGroupMemberKey,
+      toMemberKey: settlement.toMemberKey.expenseGroupMemberKey,
+    }));
   return computeBalances(liveMembers(group).map((member) => member.expenseGroupMemberKey), balanceExpenses, balanceSettlements, group.currencyKey.code);
 }
 
@@ -687,23 +693,37 @@ function isVisibleTo(transaction: Transaction, actor: Actor, sharedAccountKeys: 
 }
 
 /** 403 `account_read_only` when the member may only view the transaction's account. */
-async function assertTransactionAccountWritable(em: EntityManager, transaction: Transaction, actor: Actor): Promise<void> {
-  if (transaction.accountKey) await assertAccountsWritable(em, [transaction.accountKey], actor);
+interface AppliedSettlement {
+  appliedAmount: number;
+  settlement: ExpenseGroupSettlement;
 }
 
-function isActiveSettlement(settlement: ExpenseGroupSettlement): boolean {
-  return !isExpiredStatusName(settlement.transactionKey?.transactionStatusKey?.name);
+async function assertTransactionAccountWritable(em: EntityManager, transaction: Transaction, actor: Actor): Promise<void> {
+  if (transaction.accountKey) await assertAccountsWritable(em, [transaction.accountKey], actor);
 }
 
 function liveMembers(group: ExpenseGroup): ExpenseGroupMember[] {
   return group.members.getItems().filter((member) => !member.deletedAt).sort((a, b) => a.position - b.position || a.expenseGroupMemberKey - b.expenseGroupMemberKey);
 }
 
-async function loadSettlements(em: EntityManager, group: ExpenseGroup): Promise<ExpenseGroupSettlement[]> {
-  return em.find(ExpenseGroupSettlement, { deletedAt: null, expenseGroupKey: group }, {
+async function loadSettlements(em: EntityManager, group: ExpenseGroup): Promise<AppliedSettlement[]> {
+  const settlements = await em.find(ExpenseGroupSettlement, { deletedAt: null, expenseGroupKey: group }, {
     filters: false,
     populate: ['currencyKey', 'transactionKey.accountKey', 'transactionKey.settlementCurrencyKey', 'transactionKey.transactionMerchantKey', 'transactionKey.transactionStatusKey'],
   });
+  const transactionKeys = [...new Set(settlements.flatMap(({ transactionKey }) => transactionKey && !transactionKey.deletedAt ? [transactionKey.transactionKey] : []))];
+  // Keep the other groups' links in the allocation until each transaction's amount is shared.
+  const offsets = transactionKeys.length === 0 ? [] : await em.execute<{ amount: number | string; expense_group_settlement_key: number }[]>(
+    appliedGroupSettlementsSql('link.tenant_key = ? and link.transaction_key in (?)'),
+    [group.tenantKey.tenantKey, transactionKeys],
+  );
+  const byKey = new Map(offsets.map((row) => [row.expense_group_settlement_key, toNumber(big(row.amount), AMOUNT_SCALE)]));
+  return settlements.map((settlement) => ({
+    appliedAmount: settlement.transactionKey && !settlement.transactionKey.deletedAt
+      ? byKey.get(settlement.expenseGroupSettlementKey) ?? 0
+      : toNumber(big(settlement.amount), AMOUNT_SCALE),
+    settlement,
+  }));
 }
 
 /**
@@ -808,11 +828,12 @@ function toMemberDto(member: ExpenseGroupMember, actor: Actor): ExpenseGroupMemb
   };
 }
 
-function toSettlementDto(settlement: ExpenseGroupSettlement, actor: Actor, sharedAccountKeys: ReadonlySet<number>): GroupSettlementDto {
+function toSettlementDto({ appliedAmount, settlement }: AppliedSettlement, actor: Actor, sharedAccountKeys: ReadonlySet<number>): GroupSettlementDto {
   const linked = settlement.transactionKey;
-  const shown = linked && !linked.deletedAt && isActiveSettlement(settlement) && isVisibleTo(linked, actor, sharedAccountKeys) ? toTransactionDto(linked) : null;
+  const shown = linked && !isExpiredStatusName(linked.transactionStatusKey?.name) && isVisibleTo(linked, actor, sharedAccountKeys) ? toTransactionDto(linked) : null;
   return {
     amount: toNumber(big(settlement.amount), AMOUNT_SCALE),
+    appliedAmount,
     createdAt: settlement.createdAt,
     currencyCode: settlement.currencyKey.code,
     expenseGroupKey: settlement.expenseGroupKey.expenseGroupKey,

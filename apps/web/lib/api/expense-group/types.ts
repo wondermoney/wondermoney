@@ -107,8 +107,10 @@ export interface GroupSettlement {
   expenseGroupKey: number;
   fromMemberKey: number;
   toMemberKey: number;
-  /** Positive, in `currencyCode`. */
+  /** The recorded amount, in `currencyCode`. */
   amount: number;
+  /** The amount applied to the group balance. Optional for older servers. */
+  appliedAmount?: number;
   currencyCode: string;
   /** `YYYY-MM-DD`. */
   settledOn: string;

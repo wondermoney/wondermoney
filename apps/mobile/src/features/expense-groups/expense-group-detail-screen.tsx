@@ -310,20 +310,25 @@ function LoadedGroup({ state, canWrite, candidates, currencies: currencyChoices,
               <Text tone="muted" variant="meta">{t('expenseGroups.detail.noSettlements')}</Text>
             ) : (
               <List>
-                {state.settlements.map((settlement, index) => (
-                  <ListRow
-                    badge={settlement.isLinked ? <Badge label={t('expenseGroups.detail.linked')} tone="outline" /> : undefined}
-                    figure={<Amount currency={settlement.currencyCode} locale={locale} size="amount" value={settlement.amount} />}
-                    key={settlement.expenseGroupSettlementKey}
-                    meta={[formatShortDate(settlement.settledOn, locale), settlement.notes]}
-                    separated={index > 0}
-                    title={t('expenseGroups.detail.paid', { from: nameOf(settlement.fromMemberKey), to: nameOf(settlement.toMemberKey) })}
-                  >
-                    {canWrite ? (
-                      <Button disabled={pending} label={t('expenseGroups.detail.deleteSettlement')} onPress={() => confirmDeleteSettlement(settlement)} size="sm" style={styles.hug} variant="ghost" />
-                    ) : null}
-                  </ListRow>
-                ))}
+                {state.settlements.map((settlement, index) => {
+                  const appliedAmount = settlement.appliedAmount ?? settlement.amount
+                  const adjusted = appliedAmount !== settlement.amount
+                  const recorded = adjusted ? t('expenseGroups.detail.recordedSettlement', { amount: money(settlement.amount, settlement.currencyCode) }) : null
+                  return (
+                    <ListRow
+                      badge={settlement.isLinked ? <Badge label={t('expenseGroups.detail.linked')} tone="outline" /> : undefined}
+                      figure={<Amount currency={settlement.currencyCode} locale={locale} size="amount" value={appliedAmount} />}
+                      key={settlement.expenseGroupSettlementKey}
+                      meta={[formatShortDate(settlement.settledOn, locale), settlement.notes, recorded]}
+                      separated={index > 0}
+                      title={t(adjusted ? 'expenseGroups.detail.adjustedSettlement' : 'expenseGroups.detail.paid', { from: nameOf(settlement.fromMemberKey), to: nameOf(settlement.toMemberKey) })}
+                    >
+                      {canWrite ? (
+                        <Button disabled={pending} label={t('expenseGroups.detail.deleteSettlement')} onPress={() => confirmDeleteSettlement(settlement)} size="sm" style={styles.hug} variant="ghost" />
+                      ) : null}
+                    </ListRow>
+                  )
+                })}
               </List>
             )}
           </Section>

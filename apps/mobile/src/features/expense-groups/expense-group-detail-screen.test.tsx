@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api/errors'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { ExpenseGroupDetailScreen, type ExpenseGroupDetailState } from './expense-group-detail-screen'
-import { groupFixture } from './test-fixtures'
+import { groupFixture, settlementFixture } from './test-fixtures'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
@@ -27,7 +27,7 @@ const loaded: ExpenseGroupDetailState = {
   refreshing: false,
 }
 
-async function renderScreen(canWrite: boolean) {
+async function renderScreen(canWrite: boolean, state = loaded) {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: 0 } } })
   const view = await render(
@@ -40,7 +40,7 @@ async function renderScreen(canWrite: boolean) {
           onBack={jest.fn()}
           onDeleted={jest.fn()}
           onRefresh={jest.fn()}
-          state={loaded}
+          state={state}
         />
       </I18nextProvider>
     </QueryClientProvider>,
@@ -54,6 +54,14 @@ beforeEach(() => {
   mockRead.mockReset()
   mockWrite.mockReset()
   mockWrite.mockImplementation(async (_endpoint, options: { commit: () => void }) => { options.commit(); return { group: groupFixture } })
+})
+
+it('shows how much of a reduced settlement counted on the group balance', async () => {
+  const { view } = await renderScreen(true, { ...loaded, settlements: [settlementFixture({ amount: 20, appliedAmount: 12.5, isLinked: true })] })
+
+  expect(view.getByText('Rui to You')).toBeOnTheScreen()
+  expect(view.getByLabelText('€12.50')).toBeOnTheScreen()
+  expect(view.getByText(/Recorded €20\.00/)).toBeOnTheScreen()
 })
 
 describe('Edit group', () => {

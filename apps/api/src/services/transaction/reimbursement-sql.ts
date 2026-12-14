@@ -2,6 +2,7 @@ import { groupTakenOffOfSql, groupTakenOffRowsSql } from '@service/expense-group
 
 import { accountAudienceSql } from '../account/account-visibility-sql';
 
+import { proportionalAllowanceSql } from './proportional-allowance-sql';
 import { notExpiredTransactionSql } from './transaction-status';
 import { notTransferSql } from './transaction-type-sql';
 
@@ -63,16 +64,7 @@ const TRANSACTION_COLUMN = { expense: 'expense_transaction_key', refund: 'reimbu
 type Side = keyof typeof TRANSACTION_COLUMN;
 
 function allowanceSql(side: Side): string {
-  const { capacity, through, total } = {
-    capacity: `saved.${side}_capacity`,
-    through: `saved.${side}_through`,
-    total: `saved.${side}_total`,
-  };
-  // Integer division gives the exact cumulative share in units of 0.0001. Differencing
-  // adjacent shares assigns the remainder without exceeding the side's settlement amount.
-  return `case when ${capacity} >= ${total} then saved.amount
-    else (div(${through} * ${capacity} * 10000, ${total})
-      - div((${through} - saved.amount) * ${capacity} * 10000, ${total})) * 0.0001 end`;
+  return proportionalAllowanceSql('saved.amount', `saved.${side}_capacity`, `saved.${side}_total`, `saved.${side}_through`);
 }
 
 function appliedAmountsSql(savedAllocationsSql: string): string {

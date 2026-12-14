@@ -98,6 +98,8 @@
       "title": "Rimborsi",
       "empty": "Ancora nessun rimborso.",
       "line": "{from} ha pagato {to}",
+      "adjusted-line": "Da {from} a {to}",
+      "recorded": "Importo registrato",
       "linked": "Collegato a una transazione",
       "linked-hidden": "Collegato a una transazione che non puoi vedere",
       "delete": "Elimina",

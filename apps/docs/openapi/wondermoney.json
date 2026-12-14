@@ -3760,7 +3760,11 @@
           },
           "amount": {
             "type": "number",
-            "description": "Positive, in `currencyCode`."
+            "description": "The recorded amount, in `currencyCode`."
+          },
+          "appliedAmount": {
+            "type": "number",
+            "description": "The amount currently counted in the group balances, in `currencyCode`."
           },
           "currencyCode": {
             "type": "string"
@@ -3801,6 +3805,7 @@
           "fromMemberKey",
           "toMemberKey",
           "amount",
+          "appliedAmount",
           "currencyCode",
           "settledOn",
           "notes",

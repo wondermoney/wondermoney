@@ -1,3 +1,7 @@
+import { proportionalAllowanceSql } from '../transaction/proportional-allowance-sql';
+import { notExpiredTransactionSql } from '../transaction/transaction-status';
+import { notTransferSql } from '../transaction/transaction-type-sql';
+
 /**
  * The SQL side of expense groups in the household's totals: how much of a transaction is not the
  * household's own money in or out, because it belongs to someone outside the household.
@@ -16,8 +20,9 @@
  *   counts as usual. A 60 dinner shared by three, one of them you, counts 20.
  * - **Linked settlements.** A friend paying back 20 into the household's account is not income,
  *   and the household paying a friend back is not spending: a settlement linked to the
- *   transaction takes its amount off, as a reimbursement link does. It counts while it is live and
- *   its transaction is settled in the settlement's currency.
+ *   transaction takes its applied amount off. This amount is also what changes the group's
+ *   balances. All links backed by one transaction share its current amount in proportion to
+ *   the saved links, including across groups.
  *
  * The service keeps a transaction in one of these roles at a time (shared expense, settlement,
  * reimbursement), so nothing is taken off twice; the totals' `max(|amount| - taken off, 0)` floor
@@ -30,11 +35,23 @@ export function outsideShareLineSql(line: string): string {
     where share_member.expense_group_member_key = ${line}.expense_group_member_key and share_member.appuser_key is null))`;
 }
 
-/** SQL: the settlement aliased `settlement` counts against its linked transaction. */
-function countingSettlementLinkSql(settlement: string): string {
-  return `(${settlement}.deleted_at is null and ${settlement}.transaction_key is not null and exists (select 1 from "transaction" settled
-    where settled.transaction_key = ${settlement}.transaction_key and settled.tenant_key = ${settlement}.tenant_key
-      and settled.settlement_currency_key = ${settlement}.currency_key))`;
+/** Applied offsets for all links on the transactions included by the caller's SQL filter. */
+export function appliedGroupSettlementsSql(filter: string): string {
+  const amount = 'coalesce(settled.edited_settlement_amount, settled.settlement_amount, 0)';
+  const allowance = proportionalAllowanceSql('saved.amount', 'saved.capacity', 'saved.total', 'saved.through');
+  return `select saved.expense_group_settlement_key, saved.transaction_key, ${allowance} as amount
+    from (select link.expense_group_settlement_key, link.transaction_key, link.amount, abs(${amount}) as capacity,
+      sum(link.amount) over (partition by link.transaction_key) as total,
+      sum(link.amount) over (partition by link.transaction_key order by link.expense_group_settlement_key) as through
+      from "expense_group_settlement" link
+      join "transaction" settled on settled.transaction_key = link.transaction_key and settled.tenant_key = link.tenant_key
+      join "expense_group_member" payer on payer.expense_group_member_key = link.from_member_key
+      join "expense_group_member" recipient on recipient.expense_group_member_key = link.to_member_key
+      where (${filter}) and link.deleted_at is null and settled.deleted_at is null
+        and settled.settlement_currency_key = link.currency_key
+        and settled.transfer_counterpart_key is null and ${notTransferSql('settled')} and ${notExpiredTransactionSql('settled')}
+        and ((payer.appuser_key is null and recipient.appuser_key is not null and ${amount} > 0)
+          or (payer.appuser_key is not null and recipient.appuser_key is null and ${amount} < 0))) saved`;
 }
 
 /**
@@ -44,8 +61,7 @@ function countingSettlementLinkSql(settlement: string): string {
 export function groupTakenOffOfSql(transactionKeySql: string): string {
   return `(coalesce((select sum(abs(outside_line.amount)) from "transaction_split" outside_line
       where outside_line.transaction_key = ${transactionKeySql} and outside_line.deleted_at is null and ${outsideShareLineSql('outside_line')}), 0)
-    + coalesce((select sum(linked_settlement.amount) from "expense_group_settlement" linked_settlement
-      where linked_settlement.transaction_key = ${transactionKeySql} and ${countingSettlementLinkSql('linked_settlement')}), 0))`;
+    + coalesce((select sum(applied.amount) from (${appliedGroupSettlementsSql(`link.transaction_key = ${transactionKeySql}`)}) applied), 0))`;
 }
 
 /**
@@ -59,7 +75,6 @@ export function groupTakenOffRowsSql(tenantKey: number): string {
       from "transaction_split" outside_line
       where outside_line.tenant_key = ${tenantKey} and outside_line.deleted_at is null and ${outsideShareLineSql('outside_line')}
       union all
-      select linked_settlement.transaction_key, linked_settlement.amount
-      from "expense_group_settlement" linked_settlement
-      where linked_settlement.tenant_key = ${tenantKey} and ${countingSettlementLinkSql('linked_settlement')}`;
+      select applied.transaction_key, applied.amount
+      from (${appliedGroupSettlementsSql(`link.tenant_key = ${tenantKey}`)}) applied`;
 }

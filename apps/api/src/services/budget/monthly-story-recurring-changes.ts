@@ -2,12 +2,11 @@ import type { EntityManager, FilterQuery } from '@mikro-orm/postgresql';
 import Big from 'big.js';
 
 import { visibleAccountCond } from '@app/database/filters/tenant-filter';
-import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import type { InstantRange } from '@service/budget/aggregation-periods';
 import type { MonthlyStoryRecurringChange } from '@service/budget/aggregation-types';
+import { loadPaidRecurringOccurrences } from '@service/recurring/recurring-schedule.service';
 import { RecurringSeriesStatus } from '@service/recurring/recurring-types';
-import { NOT_EXPIRED_TRANSACTION } from '@service/transaction/transaction-status';
 
 // A change is only worth surfacing to the user if it clears both thresholds: a purely
 // relative move (e.g. EUR 0.50 -> EUR 1.00) can be 100% but still noise, and a purely
@@ -56,18 +55,12 @@ export async function computeMonthlyRecurringChanges(
   } as FilterQuery<RecurringSeries>);
   if (series.length === 0) return [];
 
+  const occurrences = await loadPaidRecurringOccurrences(em, series, { to: monthRange.end });
+  const bySeries = Map.groupBy(occurrences, (occurrence) => occurrence.seriesKey);
   const changes: MonthlyStoryRecurringChange[] = [];
   for (const item of series) {
-    // An occurrence whose transaction later EXPIRED (a retracted charge) never happened, so
-    // it is neither this month's amount nor the previous one. Occurrences with no transaction stay.
-    const occurrences = await em.find(
-      RecurringOccurrence,
-      { $or: [{ transactionKey: null }, { transactionKey: NOT_EXPIRED_TRANSACTION }], deletedAt: null, recurringSeriesKey: item },
-      { orderBy: { occurrenceDate: 'asc' } },
-    );
-
-    const withinMonth = occurrences.filter((occurrence) => occurrence.amount != null && isWithinRange(occurrence.occurrenceDate, monthRange));
-    const latestInMonth = withinMonth.at(-1);
+    const paid = bySeries.get(item.recurringSeriesKey) ?? [];
+    const latestInMonth = paid.findLast((occurrence) => occurrence.amount != null && isWithinRange(occurrence.date, monthRange));
     if (!latestInMonth?.amount) continue;
 
     const current = new Big(latestInMonth.amount);
@@ -83,8 +76,9 @@ export async function computeMonthlyRecurringChanges(
       continue;
     }
 
-    const priorOccurrence = [...occurrences].reverse().find((occurrence) => occurrence.amount != null && occurrence.occurrenceDate < monthRange.start);
+    const priorOccurrence = paid.findLast((occurrence) => occurrence.amount != null && occurrence.date < monthRange.start);
     if (!priorOccurrence?.amount) continue;
+    if (priorOccurrence.currency && latestInMonth.currency && priorOccurrence.currency !== latestInMonth.currency) continue;
 
     const previous = new Big(priorOccurrence.amount);
     const absoluteDelta = current.minus(previous).abs();

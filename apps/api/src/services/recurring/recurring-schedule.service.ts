@@ -2,12 +2,13 @@ import type { FilterQuery } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
-import { RecurringOccurrence } from '@entity/RecurringOccurrence';
+import { toDate } from '@app/database/sql';
 import { RecurringSeries } from '@entity/RecurringSeries';
-import { NOT_EXPIRED_TRANSACTION } from '@service/transaction/transaction-status';
+import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { notTransferSql } from '@service/transaction/transaction-type-sql';
 
 import { buildRecurringSchedule, type RecurringScheduleEntry, type RecurringScheduleOccurrence } from './recurring-schedule';
-import { RecurringSeriesStatus } from './recurring-types';
+import { RecurringOccurrenceMatchStatus, RecurringSeriesStatus } from './recurring-types';
 
 /**
  * How far outside the requested range occurrences are read, so a payment a few days before or
@@ -60,28 +61,52 @@ export async function loadRecurringSchedule(input: LoadRecurringScheduleInput): 
 export async function loadRecurringScheduleOccurrences(
   em: EntityManager, series: RecurringSeries[], { from, to }: Pick<LoadRecurringScheduleInput, 'from' | 'to'>,
 ): Promise<RecurringScheduleOccurrence[]> {
+  return loadPaidRecurringOccurrences(em, series, {
+    from: new Date(from.getTime() - OCCURRENCE_MATCH_WINDOW_MS),
+    to: new Date(to.getTime() + OCCURRENCE_MATCH_WINDOW_MS),
+  });
+}
+
+/** Read the current details of matched charges and the saved details of manual payments. */
+export async function loadPaidRecurringOccurrences(
+  em: EntityManager, series: readonly RecurringSeries[], { from, to }: { from?: Date; to: Date },
+): Promise<RecurringScheduleOccurrence[]> {
   if (series.length === 0) return [];
-  const occurrences = await em.find(
-    RecurringOccurrence,
-    {
-      // The saved match can outlive an expired charge. Standalone manual occurrences still count.
-      $or: [{ transactionKey: null }, { transactionKey: NOT_EXPIRED_TRANSACTION }],
-      deletedAt: null,
-      occurrenceDate: {
-        $gte: new Date(from.getTime() - OCCURRENCE_MATCH_WINDOW_MS),
-        $lte: new Date(to.getTime() + OCCURRENCE_MATCH_WINDOW_MS),
-      },
-      recurringSeriesKey: { $in: series },
-    },
-    // The series scope the occurrences. Hiding a linked charge does not change whether it expired.
-    { filters: false, populate: ['currencyKey'] },
-  );
+  const date = 'coalesce(charge.transaction_date, occurrence.occurrence_date)';
+  const settlement = 'coalesce(charge.edited_settlement_amount, charge.settlement_amount)';
+  const hasConvertedAmount = 'charge.appuser_settlement_amount is not null and charge.appuser_currency_key is not null';
+  // A linked occurrence inherits account visibility from its series. A series with no account
+  // can only use a charge from a shared account. Standalone manual occurrences keep their values.
+  const query = `select
+    case when occurrence.transaction_key is null then occurrence.amount
+      when ${hasConvertedAmount} then abs(charge.appuser_settlement_amount) else abs(${settlement}) end as amount,
+    currency.code as currency, ${date} as date,
+    occurrence.match_status as "matchStatus", occurrence.recurring_series_key as "seriesKey"
+    from "recurring_occurrence" occurrence
+    join "recurring_series" series on series.recurring_series_key = occurrence.recurring_series_key
+    left join "transaction" charge on charge.transaction_key = occurrence.transaction_key and charge.tenant_key = series.tenant_key
+    left join "account" account on account.account_key = charge.account_key and account.tenant_key = series.tenant_key
+    left join "currency" currency on currency.currency_key = case
+      when occurrence.transaction_key is null then occurrence.currency_key
+      when ${hasConvertedAmount} then charge.appuser_currency_key else charge.settlement_currency_key end
+    where occurrence.recurring_series_key in (?) and occurrence.deleted_at is null
+      and occurrence.match_status in ('${RecurringOccurrenceMatchStatus.matched}', '${RecurringOccurrenceMatchStatus.manual_added}')
+      and ${date} <= ? ${from ? `and ${date} >= ?` : ''}
+      and (occurrence.transaction_key is null or (
+        account.account_key is not null and account.deleted_at is null and charge.deleted_at is null
+        and (series.account_key = account.account_key or (series.account_key is null and account.is_private = false))
+        and charge.transfer_counterpart_key is null and ${notTransferSql('charge')} and ${notExpiredTransactionSql('charge')}
+        and coalesce(${settlement}, charge.appuser_settlement_amount, 0) < 0))
+    order by date, occurrence.recurring_occurrence_key`;
+  const occurrences = await em.execute<(Omit<RecurringScheduleOccurrence, 'amount' | 'date'> & { amount: null | number | string; date: Date | string })[]>(query, [
+    series.map((item) => item.recurringSeriesKey),
+    to,
+    ...(from ? [from] : []),
+  ]);
   return occurrences.map((occurrence) => ({
-    amount: occurrence.amount,
-    currency: occurrence.currencyKey?.code ?? null,
-    date: occurrence.occurrenceDate,
-    matchStatus: occurrence.matchStatus,
-    seriesKey: occurrence.recurringSeriesKey.recurringSeriesKey,
+    ...occurrence,
+    amount: occurrence.amount === null ? null : Number(occurrence.amount),
+    date: toDate(occurrence.date),
   }));
 }
 
