@@ -5,6 +5,7 @@ import { DI } from '@app/database/di';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { rateScope } from '@service/currency/exchange-rate';
 import { transactionAttributionSql } from '@service/household/member-attribution';
+import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
 import { loadDailyRates, transactionDaySql } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
 import { netOfReimbursementsSql, reimbursedAmountsSql } from '@service/transaction/reimbursement-sql';
@@ -190,7 +191,7 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
        left join ${categoryLinesSql(tenantKey)} line on line."transaction_key" = tx."transaction_key"
        left join "category" category on category."category_key" = line."category_key"
        left join "category" parent on parent."category_key" = category."parent_category_category_key"
-       left join "loan_repayment_link" loan on loan."transaction_key" = tx."transaction_key"
+       left join "loan_repayment_link" loan on loan."transaction_key" = tx."transaction_key" and ${appliedRepaymentSql('loan', 'tx')}
        left join "loan" loan_definition on loan_definition."loan_key" = loan."loan_key" and loan_definition."tenant_key" = tx."tenant_key"
        left join "currency" loan_currency on loan_currency."currency_key" = loan_definition."currency_key"
        where tx."appuser_key" = ? and tx."tenant_key" = ?

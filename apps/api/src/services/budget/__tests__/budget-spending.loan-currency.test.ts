@@ -76,6 +76,7 @@ describe('budget spending: loan repayments in another currency', () => {
         transactionKey: transaction,
       }, { partial: true });
       await em.flush();
+      return transaction;
     };
 
     const spending = async () => {
@@ -94,6 +95,16 @@ describe('budget spending: loan repayments in another currency', () => {
 
     return { em, eur, household, partner, partnerAccount, repay, spending, usd };
   }
+
+  it('uses the settled transaction amount when the saved repayment is too large', async () => {
+    const { em, eur, household, repay, spending } = await mixedHousehold();
+    const loan = await addLoan(em, household, household.appuser, eur);
+    const transaction = await repay({ account: household.account, amount: -300, appuser: household.appuser, currency: eur, day: 6, fee: 0, interest: 40, loan });
+    transaction.settlementAmount = transaction.appuserSettlementAmount = -200;
+    await em.flush();
+
+    await expect(spending()).resolves.toMatchObject({ amount: 200, completeness: { isComplete: true } });
+  });
 
   it('adds a dollar loan\'s interest and fees to the euro budget in euros', async () => {
     const { em, household, partner, partnerAccount, repay, spending, usd } = await mixedHousehold();

@@ -8,6 +8,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { Transaction } from '@entity/Transaction';
 import loanRoutes from '@route/loan';
 import { LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
@@ -118,6 +119,10 @@ describe('GET /v1/loan/:loanId/schedule', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.schedule.rows.map((row: { paid: boolean }) => row.paid)).toEqual([true, false, false]);
+
+    await em.nativeUpdate(Transaction, { transactionKey: transaction.transactionKey }, { settlementAmount: -100 });
+    const afterSettlement = await http.as(household.appuser).get(`/v1/loan/${loan.loanKey}/schedule`).expect(200);
+    expect(afterSettlement.body.schedule.rows.map((row: { paid: boolean }) => row.paid)).toEqual([false, false, false]);
   });
 
   it('returns 422 with a reason when the loan lacks the rate a schedule needs', async () => {

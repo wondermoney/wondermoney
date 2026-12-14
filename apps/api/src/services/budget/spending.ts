@@ -5,6 +5,7 @@ import { DI } from '@app/app';
 import { anyOf, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { rateScope } from '@service/currency/exchange-rate';
 import type { MemberFilter } from '@service/household/member-attribution';
+import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
 import { type TransactionScope, transactionScopeExpression } from '@service/transaction/transaction-scope';
@@ -197,7 +198,7 @@ function buildRowSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetRowsInput, 
     .leftJoin(categoryLines(input), 'child_category.category_key', 'category_line.category_key')
     .leftJoin('transaction', (join) => join.on(budgetTransactionMatch(input)))
     .leftJoin('loan_repayment_link', (join) =>
-      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on('loan_repayment_link.deleted_at', 'is', null))
+      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on(sql<SqlBool>`${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))}`))
     .leftJoin(sql<{ currency_key: number; day: string; rate: number }>`(${rateRows})`.as('budget_rate'), (join) =>
       join.on(sql<SqlBool>`budget_rate.currency_key = "transaction".appuser_currency_key and budget_rate.day = ${sql.raw(transactionDaySql('"transaction"'))}`))
     .leftJoin('loan', 'loan.loan_key', 'loan_repayment_link.loan_key')
@@ -360,7 +361,7 @@ async function foreignLoanRepaymentDays(db: Kysely<SqlDatabase>, input: BudgetRo
   const templateKey = rowKey(byRow);
   const rows = await budgetRows(db, input)
     .innerJoin('loan_repayment_link', (join) =>
-      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on('loan_repayment_link.deleted_at', 'is', null))
+      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on(sql<SqlBool>`${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))}`))
     .innerJoin('loan', 'loan.loan_key', 'loan_repayment_link.loan_key')
     .innerJoin('currency', 'currency.currency_key', 'loan.currency_key')
     .select([templateKey.as('templateKey'), 'loan.currency_key as currencyKey', 'currency.code as currencyCode', day.as('day'), sql<string>`count(distinct transaction.transaction_key)`.as('transactions')])
@@ -410,7 +411,7 @@ function rowKey(byRow: boolean) {
  */
 function matchedTransactions(db: Kysely<SqlDatabase>, input: BudgetRowsInput) {
   return budgetRows(db, input)
-    .where(sql<SqlBool>`not exists (select 1 from loan_repayment_link where loan_repayment_link.transaction_key = transaction.transaction_key and loan_repayment_link.deleted_at is null)`);
+    .where(sql<SqlBool>`not exists (select 1 from loan_repayment_link where loan_repayment_link.transaction_key = transaction.transaction_key and ${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))})`);
 }
 
 /** The transactions the budget's rows count, with the same predicates as the spending query. */
