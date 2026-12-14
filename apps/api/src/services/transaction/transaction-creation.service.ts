@@ -214,6 +214,12 @@ class TransactionCreationService {
     if (account.closed) {
       throw new ConflictError('This account is closed');
     }
+    // The row is the owner's and is converted into their currency, the one the account's running
+    // balance is kept in. Never the member's: their currency would break that chain.
+    const owner = account.accountOwnerAppuserKey;
+    if (!owner) {
+      throw new InternalServerError(`Account has no owner: ${data.accountId}`);
+    }
 
     const transaction = new Transaction();
 
@@ -221,7 +227,7 @@ class TransactionCreationService {
       account,
       appuser,
       appUserTenant,
-      owner: account.accountOwnerAppuserKey ?? appuser,
+      owner,
       transaction,
       transactionType,
     };

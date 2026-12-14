@@ -6,13 +6,16 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 // A follow-up job after a create; it has no bearing on the stored row.
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 
-import { addAccount, addPartner, addShare, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addShare, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
-import { Transaction } from '@entity/Transaction';
+import type { Category } from '@entity/Category';
+import type { Currency } from '@entity/Currency';
+import { ExchangeRate } from '@entity/ExchangeRate';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 import accountRoutes from '@route/account';
@@ -32,18 +35,27 @@ describe('adding a transaction to an account the caller may write to', () => {
 
   const DATE = '2026-09-02T00:00:00.000Z';
 
-  function manualBody(household: Household) {
+  /** What the person picked beyond the amount: a category, and the currency it was paid in (default the household's). */
+  interface Choices {
+    category?: Category;
+    currency?: Currency;
+  }
+
+  function manualBody(household: Household, choices: Choices) {
     return {
       settlementAmount: '42.50',
-      settlementCurrencyId: String(household.currency.currencyKey),
+      settlementCurrencyId: String((choices.currency ?? household.currency).currencyKey),
       transactionDate: DATE,
       transactionMerchantName: 'Corner Shop',
       transactionTypeId: String(household.types.cardPayment.transactionTypeKey),
     };
   }
 
-  const addByHand = (user: Appuser, account: Account, household: Household) =>
-    http.as(user).post(`/v1/account/${account.accountKey}/transaction`).send(manualBody(household));
+  const addByHand = (user: Appuser, account: Account, household: Household, choices: Choices = {}) =>
+    http.as(user).post(`/v1/account/${account.accountKey}/transaction`).send({
+      ...manualBody(household, choices),
+      ...(choices.category ? { categoryId: String(choices.category.categoryKey) } : {}),
+    });
 
   /** A receipt `user` scanned, waiting to be confirmed. */
   async function scannedReceipt(user: Appuser, household: Household): Promise<TransactionOCRImport> {
@@ -53,11 +65,12 @@ describe('adding a transaction to an account the caller may write to', () => {
     return receipt;
   }
 
-  async function confirmReceipt(user: Appuser, account: Account, household: Household) {
+  async function confirmReceipt(user: Appuser, account: Account, household: Household, choices: Choices = {}) {
     const receipt = await scannedReceipt(user, household);
-    const { settlementAmount, settlementCurrencyId, transactionDate, transactionMerchantName, transactionTypeId } = manualBody(household);
+    const { settlementAmount, settlementCurrencyId, transactionDate, transactionMerchantName, transactionTypeId } = manualBody(household, choices);
     return http.as(user).put(`/v1/account/transaction/ocr/${receipt.transactionOCRImportKey}/confirm`).send({
       accountId: account.accountKey,
+      ...(choices.category ? { categoryIds: [String(choices.category.categoryKey)] } : {}),
       settlementAmount,
       settlementCurrencyId: Number(settlementCurrencyId),
       transactionDate,
@@ -118,6 +131,77 @@ describe('adding a transaction to an account the caller may write to', () => {
       const rows = await storedRows(household.account);
       expect(rows.map((row) => keyOf(row.appuserKey))).toEqual([household.appuser.appuserKey]);
       expect(keyOf((await creationAudit(rows[0])).actorAppuserKey)).toBe(household.appuser.appuserKey);
+    });
+
+    describe('paid in a currency other than the account owner\'s', () => {
+      /**
+       * The owner keeps their money in EUR; their shared account is in USD, with a running balance
+       * of 80 EUR. The member adding the row keeps theirs in GBP, a currency nothing converts to.
+       */
+      async function dollarAccount() {
+        const household = await seedHousehold(db.em());
+        const usd = await currencyFor(db.em(), 'USD');
+        const member = await addPartner(db.em(), household, { currency: await currencyFor(db.em(), 'GBP') });
+        const account = await addAccount(db.em(), household, { appuserCurrencyBalance: 80, balance: 100, currency: usd });
+        return { account, household, member, usd };
+      }
+
+      async function addRate(from: Currency, to: Currency, rate: number, date: string) {
+        const em = db.em();
+        em.create(ExchangeRate, { date: new Date(date), fromCurrency: from, rate, toCurrency: to }, { partial: true });
+        await em.flush();
+      }
+
+      const inOwnerCurrency = (row: Transaction | undefined) => ({
+        appuserCurrency: row?.appuserCurrencyKey?.code,
+        appuserCurrencyBalance: row?.appuserCurrencyBalance,
+        appuserSettlementAmount: row?.appuserSettlementAmount,
+        balance: row?.balance,
+        fxStatus: row?.fxStatus,
+        rate: row?.appuserCurrencyExchangeRate,
+      });
+
+      it('converts it into the owner\'s currency at the rate for the transaction\'s date', async () => {
+        const { account, household, member, usd } = await dollarAccount();
+        // The transaction is on 2 September: the rate of 1 September applies, not an older or a later one.
+        await addRate(usd, household.currency, 0.6, '2026-08-01T00:00:00.000Z');
+        await addRate(usd, household.currency, 0.8, '2026-09-01T00:00:00.000Z');
+        await addRate(usd, household.currency, 0.5, '2026-09-05T00:00:00.000Z');
+
+        const response = await add(member, account, household, { currency: usd });
+
+        expect(response.status).toBe(201);
+        const rows = await storedRows(account);
+        expect(rows.map(inOwnerCurrency)).toEqual([
+          { appuserCurrency: 'EUR', appuserCurrencyBalance: 46, appuserSettlementAmount: -34, balance: 57.5, fxStatus: FxStatus.EXACT, rate: 0.8 },
+        ]);
+      });
+
+      it('leaves the converted amount and the running balance in the owner\'s currency empty when there is no rate', async () => {
+        const { account, household, member, usd } = await dollarAccount();
+
+        const response = await add(member, account, household, { currency: usd });
+
+        expect(response.status).toBe(201);
+        const rows = await storedRows(account);
+        expect(rows.map(inOwnerCurrency)).toEqual([
+          { appuserCurrency: 'EUR', appuserCurrencyBalance: null, appuserSettlementAmount: null, balance: 57.5, fxStatus: FxStatus.MISSING, rate: null },
+        ]);
+      });
+    });
+
+    it('shows the category a member picked on the owner\'s list of the account', async () => {
+      const household = await seedHousehold(db.em());
+      const member = await addPartner(db.em(), household);
+      const groceries = await addCategory(db.em(), household, 'Groceries');
+
+      const response = await add(member, household.account, household, { category: groceries });
+
+      expect(response.status).toBe(201);
+      const list = await http.as(household.appuser).get(`/v1/account/${household.account.accountKey}/transaction`);
+      expect(list.status).toBe(200);
+      const rows = (list.body as { transactions: { appuserTransactionCategories: { categoryKey: number }[] }[] }).transactions;
+      expect(rows.map((row) => row.appuserTransactionCategories.map((category) => category.categoryKey))).toEqual([[groceries.categoryKey]]);
     });
 
     it('refuses a household viewer as read-only', async () => {
