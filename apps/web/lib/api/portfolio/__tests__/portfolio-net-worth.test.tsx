@@ -26,10 +26,11 @@ afterEach(() => {
 test("deleting a portfolio takes its points out of the net-worth history", async () => {
   apiMock.delete.mockResolvedValue({ data: {} });
 
-  const { refetched } = await screensRefetchedBy((client) =>
+  const { refetched, twice } = await screensRefetchedBy((client) =>
     runMutation(client, useDeletePortfolio, 3),
   );
 
+  assert.deepEqual(twice, []);
   assert.deepEqual(refetched, ["netWorth", "netWorthHistory", "portfolios"]);
 });
 

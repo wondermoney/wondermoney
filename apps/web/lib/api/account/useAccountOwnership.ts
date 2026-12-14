@@ -7,7 +7,6 @@ import {
 import type { AxiosInstance } from "axios";
 
 import type { HouseholdRole } from "@/lib/api/household/types";
-import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -83,7 +82,10 @@ export default function useAccountOwnership<R = AccountOwnershipResponse>(
   });
 }
 
-/** Saves the shares. They move every member's net worth (and its history), never the household's. */
+/**
+ * Saves the shares. They move every member's net worth (and its history), never the household's;
+ * the caller refreshes those, once with everything else it saved (`refreshAfterAccountEdit`).
+ */
 export function useUpdateAccountOwnership(accountKey: number | string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -91,7 +93,6 @@ export function useUpdateAccountOwnership(accountKey: number | string) {
       updateAccountOwnership(accountKey, body),
     onSuccess: async (data) => {
       queryClient.setQueryData(accountOwnershipQueryKey(accountKey), data);
-      await invalidateNetWorth(queryClient);
     },
   });
 }

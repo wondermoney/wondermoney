@@ -14,6 +14,7 @@ import {
 
 import { useUpdateAccountOwnership } from "../useAccountOwnership";
 import { useReorderAccounts } from "../useAccounts";
+import { useUpdateAccountShares } from "../useAccountShares";
 import useDeleteAccount from "../useDeleteAccount";
 import {
   useDeleteTransaction,
@@ -97,14 +98,20 @@ test("an inline category change refreshes the paged ledgers, the review count an
   assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
 });
 
-test("saving an account's ownership shares refreshes net worth today and the chart's history", async () => {
+test("saving ownership or sharing leaves the refresh to the edit sheet, which runs it once", async () => {
   apiMock.put.mockResolvedValue({ data: { members: [] } });
 
-  const { refetched } = await screensRefetchedBy((client) =>
-    runMutation(client, () => useUpdateAccountOwnership(7), {
-      shares: [],
-    } as never),
-  );
-
-  assert.deepEqual(refetched, ["netWorth", "netWorthHistory"]);
+  for (const run of [
+    (client: Parameters<typeof runMutation>[0]) =>
+      runMutation(client, () => useUpdateAccountOwnership(7), {
+        shares: [],
+      } as never),
+    (client: Parameters<typeof runMutation>[0]) =>
+      runMutation(client, () => useUpdateAccountShares(7), {
+        members: [],
+      } as never),
+  ]) {
+    const { refetched } = await screensRefetchedBy(run);
+    assert.deepEqual(refetched, []);
+  }
 });

@@ -18,6 +18,10 @@ import {
 } from "@/components/ui/Form";
 import { accountAccessErrorKey } from "@/lib/account/access-error-messages";
 import {
+  type AccountEditSaved,
+  refreshAfterAccountEdit,
+} from "@/lib/account/account-edit-refresh";
+import {
   initialOwnershipState,
   ownershipChanged,
   ownershipRequest,
@@ -45,7 +49,6 @@ import {
   isHouseholdReadOnlyError,
 } from "@/lib/api/errors";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
 
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -230,21 +233,29 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
     // Sent only when it changed: who the spending belongs to moves every member total.
     const jointChanged = canSetJoint && data.isJoint !== isJoint;
     let step: "account" | "ownership" | "sharing" = "account";
-    let accountSaved = false;
+    // What went through, even when a later step fails: refreshed once, in `finally`.
+    const saved: AccountEditSaved = {
+      account: false,
+      joint: jointChanged,
+      sharing: false,
+      ownership: false,
+    };
     try {
       await editAccountMutation.mutateAsync({
         accountKey,
         accountName: data.accountName,
         ...(jointChanged ? { isJoint: data.isJoint } : {}),
       });
-      accountSaved = true;
+      saved.account = true;
       if (sharesBody) {
         step = "sharing";
         await updateShares.mutateAsync(sharesBody);
+        saved.sharing = true;
       }
       if (ownershipCheck?.ok) {
         step = "ownership";
         await updateOwnership.mutateAsync(ownershipCheck.body);
+        saved.ownership = true;
       }
       toast.success(t("account-updated"));
       onOpenChange(false);
@@ -275,15 +286,7 @@ const AccountEditSheet: React.FC<AccountEditSheetProps> = ({
         ),
       );
     } finally {
-      if (jointChanged && accountSaved) {
-        // Net worth and its history are among the spending totals.
-        await invalidateSpendingTotals(qc);
-      }
-      await qc.invalidateQueries({ queryKey: ["accounts"], exact: true });
-      await qc.invalidateQueries({ queryKey: ["account", accountKey] });
-      await qc.invalidateQueries({
-        queryKey: ["credit-card-statements", accountKey],
-      });
+      await refreshAfterAccountEdit(qc, accountKey, saved);
     }
   };
 

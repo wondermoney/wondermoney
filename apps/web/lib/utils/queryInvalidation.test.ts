@@ -6,6 +6,7 @@ import { test } from "vitest";
 import {
   ACCOUNT_SCREENS,
   inScreenOrder,
+  RECURRING_SCREENS,
   type Screen,
   screensRefetchedBy,
   SPENDING_SCREENS,
@@ -46,7 +47,7 @@ test("invalidateSpendingTotals adds the reports and the budgets", async () => {
   );
 });
 
-test("invalidateAccounts refreshes the accounts and everything built from their rows, the reports included", async () => {
+test("invalidateAccounts refreshes the accounts, their forecast and bills calendar, and everything built from their rows", async () => {
   await assertRefreshesOnce((qc) => invalidateAccounts(qc), ACCOUNT_SCREENS);
 });
 
@@ -60,13 +61,7 @@ test("invalidateCategories refreshes the category lists and every spending total
 test("invalidateRecurring refreshes the bills calendar and both forecasts, not the rest of the budget", async () => {
   await assertRefreshesOnce(
     (qc) => invalidateRecurring(qc),
-    [
-      "recurringItems",
-      "recurringSummary",
-      "billsCalendar",
-      "accountForecast",
-      "budgetForecast",
-    ],
+    [...RECURRING_SCREENS, "budgetForecast"],
   );
 });
 

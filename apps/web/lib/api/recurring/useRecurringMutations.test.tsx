@@ -5,7 +5,11 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, test, vi } from "vitest";
 
 import { runMutation } from "@/lib/query/mutation-test-utils";
-import { screensRefetchedBy } from "@/lib/query/refetch-test-utils";
+import {
+  inScreenOrder,
+  RECURRING_SCREENS,
+  screensRefetchedBy,
+} from "@/lib/query/refetch-test-utils";
 
 import {
   useConfirmRecurring,
@@ -21,13 +25,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const PROJECTIONS = [
-  "budgetForecast",
-  "recurringItems",
-  "recurringSummary",
-  "billsCalendar",
-  "accountForecast",
-];
+const PROJECTIONS = inScreenOrder([...RECURRING_SCREENS, "budgetForecast"]);
 
 test("confirming, dismissing or editing a series refreshes the bills calendar and both forecasts", async () => {
   apiMock.post.mockResolvedValue({ data: {} });

@@ -32,6 +32,10 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import {
+  refreshAfterTransactionEdit,
+  type TransactionEditSaved,
+} from "@/lib/account/transaction-edit-refresh";
 import { amountToUnits, toSplitRequest } from "@/lib/account/transaction-split";
 import {
   buildTransferEdit,
@@ -40,14 +44,11 @@ import {
 } from "@/lib/account/transaction-transfer";
 import useEditTransaction from "@/lib/api/account/useEditTransaction";
 import { Transaction } from "@/lib/api/account/useTransactions";
-import {
-  invalidateTransactionSplits,
-  useSetTransactionSplits,
-} from "@/lib/api/account/useTransactionSplits";
+import { useSetTransactionSplits } from "@/lib/api/account/useTransactionSplits";
 import type { Category } from "@/lib/api/category/useCategories";
 import { getApiErrorMessage, isDemoReadOnlyError } from "@/lib/api/errors";
 import type { Rule } from "@/lib/api/rule/useRules";
-import { invalidateTags, useSetTransactionTags } from "@/lib/api/tag/useTags";
+import { useSetTransactionTags } from "@/lib/api/tag/useTags";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
 import { formFromTransaction } from "@/lib/rules/rule-draft";
 import {
@@ -56,7 +57,6 @@ import {
   parseAmountInput,
   zLocaleNumber,
 } from "@/lib/utils/number";
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 import { useMediaQuery } from "@/lib/utils/useMediaQuery";
 
@@ -254,18 +254,29 @@ export function AccountTransactionEditSheet({
     const amountChanged = data.updatedAmount !== transaction.settlementAmount;
     const dateChanged =
       savedDate !== undefined && data.transactionDate !== savedDate;
+    // What went through, even when a later step fails: refreshed once, in `finally`.
+    const saved: TransactionEditSaved = {
+      amount: false,
+      transfer: false,
+      split: false,
+      tags: false,
+      date: false,
+    };
+    let done = false;
     try {
       if (amountChanged) {
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
           updatedAmount: data.updatedAmount,
         });
+        saved.amount = true;
       }
       if (transferChanged) {
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
           ...transferEdit,
         });
+        saved.transfer = true;
       }
       if (split.changed) {
         try {
@@ -273,16 +284,11 @@ export function AccountTransactionEditSheet({
             transactionKey: transaction.transactionKey,
             lines: toSplitRequest(split.lines, split.summary),
           });
+          saved.split = true;
         } catch (error) {
           const key = splitSaveErrorKey(error);
           if (key) {
             toast.error(t(`transactionSplit.${key}`), { duration: 9000 });
-            // An amount saved just before is in; refresh so the sheet's source row is too.
-            if (amountChanged) {
-              await queryClient.invalidateQueries({
-                queryKey: ["accounts-transactions"],
-              });
-            }
             return;
           }
           throw error;
@@ -293,38 +299,26 @@ export function AccountTransactionEditSheet({
           transactionKey: transaction.transactionKey,
           tagKeys,
         });
+        saved.tags = true;
       }
       if (dateChanged) {
         await editTransactionMutation.mutateAsync({
           transactionKey: transaction.transactionKey,
           transactionDate: data.transactionDate,
         });
+        saved.date = true;
       }
+      done = true;
     } catch (error) {
       notifyError(error);
-      return;
-    }
-    if (amountChanged || transferChanged || dateChanged) {
-      await invalidateSpendingTotals(queryClient);
-    }
-    if (dateChanged) {
-      // The net-worth history is among the reports invalidateSpendingTotals
-      // refreshed above.
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["transaction-history", transaction.transactionKey],
-        }),
-        queryClient.invalidateQueries({ queryKey: ["loans"] }),
-        queryClient.invalidateQueries({ queryKey: ["loan"] }),
-      ]);
-    }
-    if (split.changed) {
-      await invalidateTransactionSplits(
+    } finally {
+      await refreshAfterTransactionEdit(
         queryClient,
         transaction.transactionKey,
+        saved,
       );
     }
-    if (tagsChanged) await invalidateTags(queryClient);
+    if (!done) return;
     reset();
     onOpenChange(false);
   };

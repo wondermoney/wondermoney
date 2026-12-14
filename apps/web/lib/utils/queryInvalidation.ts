@@ -12,16 +12,31 @@ import { reportsKeys } from "@/lib/api/reports/keys";
  */
 
 /**
+ * The recurring series and their projections. The API runs recurring detection
+ * after every transaction it inserts (manual, receipt, import, first sync),
+ * which can mark an occurrence paid, move a series' next date or add a series,
+ * and the balance forecast starts from the account's current balance.
+ */
+const RECURRING_KEYS = [
+  ["recurring-items"],
+  ["recurring-summary"],
+  ["recurring-occurrences"],
+  ["account-forecast"],
+] as const;
+
+/**
  * After anything that moves an account's rows or balance (a transaction added,
  * imported or deleted, an account recalculated, synced or deleted): the
- * accounts themselves, and every list, total, report and budget built from
- * their rows.
+ * accounts themselves, their balance forecast and the bills calendar, and
+ * every list, total, report and budget built from their rows (the budget
+ * forecast among the budgets).
  */
 export const invalidateAccounts = async (qc: QueryClient) => {
   await Promise.all([
     qc.invalidateQueries({ queryKey: ["account"] }),
     qc.invalidateQueries({ queryKey: ["accounts"] }),
     qc.invalidateQueries({ queryKey: ["categories"] }),
+    ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
     invalidateSpendingTotals(qc),
   ]);
 };
@@ -152,10 +167,7 @@ export const invalidateTransactions = async (qc: QueryClient) => {
  */
 export const invalidateRecurring = async (qc: QueryClient) => {
   await Promise.all([
-    qc.invalidateQueries({ queryKey: ["recurring-items"] }),
-    qc.invalidateQueries({ queryKey: ["recurring-summary"] }),
-    qc.invalidateQueries({ queryKey: ["recurring-occurrences"] }),
-    qc.invalidateQueries({ queryKey: ["account-forecast"] }),
+    ...RECURRING_KEYS.map((queryKey) => qc.invalidateQueries({ queryKey })),
     // `["budget", budgetKey, "forecast", months]`: only the forecast, not the
     // rest of the budget.
     qc.invalidateQueries({

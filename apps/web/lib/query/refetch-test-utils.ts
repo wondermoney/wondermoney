@@ -79,7 +79,11 @@ export const SCREENS = {
   billsCalendar: ["recurring-occurrences", "2026-12-01", "2026-12-31"],
   accountForecast: ["account-forecast", "all", 30],
   loans: ["loans"],
+  loan: ["loan", 5],
   portfolios: ["portfolios"],
+  tags: ["tags"],
+  transactionHistory: ["transaction-history", 31],
+  cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
 } as const satisfies Record<string, QueryKey>;
 
 export type Screen = keyof typeof SCREENS;
@@ -109,11 +113,20 @@ export const SPENDING_SCREENS: Screen[] = [
   "budgetMonth",
 ];
 
+/** The recurring series and their projections, but the budget forecast. */
+export const RECURRING_SCREENS: Screen[] = [
+  "recurringItems",
+  "recurringSummary",
+  "billsCalendar",
+  "accountForecast",
+];
+
 /** What `invalidateAccounts` refreshes. */
 export const ACCOUNT_SCREENS: Screen[] = [
   "account",
   "accounts",
   "categories",
+  ...RECURRING_SCREENS,
   ...SPENDING_SCREENS,
 ];
 
