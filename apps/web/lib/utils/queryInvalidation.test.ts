@@ -56,7 +56,9 @@ test("invalidateTransactions refreshes every visible account transaction surface
   for (const key of [
     "transactions",
     "accounts-transactions",
+    "accounts-transactions-infinite",
     "account-transactions",
+    "account-transaction-review-summary",
     "accounts-metrics",
     "account-metrics",
     "accounts-cashflow",

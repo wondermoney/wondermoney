@@ -21,12 +21,23 @@ import { useTransactionReviewActions } from "./useTransactionReviewActions";
 
 interface TransactionReviewInboxProps {
   categories: Category[];
+  /** The rows loaded so far: the first pages of the unreviewed list. */
   transactions: Transaction[];
+  /** The server has more unreviewed rows than {@link transactions} holds. */
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
+  /** Every unreviewed row the list matches, loaded or not. */
+  serverTotal?: number;
 }
 
 export default function TransactionReviewInbox({
   categories,
   transactions,
+  hasMore = false,
+  isLoadingMore = false,
+  onLoadMore,
+  serverTotal,
 }: TransactionReviewInboxProps) {
   const t = useTranslations();
   const buckets = useMemo(
@@ -53,6 +64,13 @@ export default function TransactionReviewInbox({
 
   if (buckets.totalUnreviewed === 0) return <TransactionReviewEmptyState />;
 
+  // While pages remain, the loaded rows are only the first of them: the count left is
+  // the server's, and the split into the two sections is only known once all are in.
+  const remaining =
+    hasMore && serverTotal !== undefined
+      ? Math.max(serverTotal, buckets.totalUnreviewed)
+      : buckets.totalUnreviewed;
+
   const figure = (chunks: ReactNode) => (
     <span className="text-foreground block font-mono text-xl font-semibold tabular-nums">
       {chunks}
@@ -74,22 +92,26 @@ export default function TransactionReviewInbox({
         <ul className="text-muted-foreground flex flex-wrap gap-x-8 gap-y-4 text-sm">
           <li>
             {t.rich("transaction-review-left", {
-              count: buckets.totalUnreviewed,
+              count: remaining,
               figure,
             })}
           </li>
-          <li>
-            {t.rich("transaction-review-needs-category-count", {
-              count: buckets.needsCategory.length,
-              figure,
-            })}
-          </li>
-          <li>
-            {t.rich("transaction-review-suggested-count", {
-              count: buckets.suggestedCategory.length,
-              figure,
-            })}
-          </li>
+          {!hasMore && (
+            <>
+              <li>
+                {t.rich("transaction-review-needs-category-count", {
+                  count: buckets.needsCategory.length,
+                  figure,
+                })}
+              </li>
+              <li>
+                {t.rich("transaction-review-suggested-count", {
+                  count: buckets.suggestedCategory.length,
+                  figure,
+                })}
+              </li>
+            </>
+          )}
         </ul>
       </div>
 
@@ -204,6 +226,19 @@ export default function TransactionReviewInbox({
           </ul>
         </section>
       )}
+
+      {hasMore && onLoadMore ? (
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+          >
+            {isLoadingMore ? t("loading") : t("load-more")}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

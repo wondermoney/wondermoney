@@ -462,13 +462,20 @@ async function applyTransactionUpdate(
   if (categoryKey) {
     const category = await findAssignableCategory(em, tenant, categoryKey);
     if (!category) throw new NotFoundError('Category not found');
+    // Choosing a category is reviewing the transaction, as it is for many at once
+    // (`applyBulkTransactionChange`): it leaves the review inbox.
+    const wasReviewed = transaction.reviewed;
+    transaction.reviewed = true;
     const previousCategory = (await applyUserCategorization(em, { actor: user, category, transactions: [transaction] })).get(transaction.transactionKey);
     await TransactionAuditService.log(em, {
       accountKey: transaction.accountKey?.accountKey ?? null,
       actorAppuserKey: user.appuserKey,
       actorType: TransactionAuditActorType.USER,
       appuserKey: user.appuserKey,
-      changes: { categoryKey: { from: previousCategory?.categoryKey ?? null, to: category.categoryKey } },
+      changes: {
+        categoryKey: { from: previousCategory?.categoryKey ?? null, to: category.categoryKey },
+        ...(wasReviewed ? {} : { reviewed: { from: false, to: true } }),
+      },
       eventType: TransactionAuditEventType.CATEGORIZED,
       source: MANUAL_CATEGORIZATION_SOURCE.USER_EDIT,
       tenantKey: tenant.tenantKey,
