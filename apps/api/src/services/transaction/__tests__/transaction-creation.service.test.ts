@@ -37,6 +37,10 @@ vi.mock('@app/app', () => ({
   },
 }));
 
+// Account access reads the database directly; who may write is covered against a real database in
+// `controller/account/__tests__/transaction-create.shared-account.http.test.ts`.
+vi.mock('@service/account/account-access', () => ({ assertAccountWritable: vi.fn().mockResolvedValue(undefined) }));
+
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({
   triggerRecurringDetectionAfterTransactionIngestion: mocks.triggerRecurringDetectionAfterTransactionIngestion,
 }));
@@ -70,11 +74,12 @@ function resetMocks() {
 describe('transaction creation service security checks', () => {
   beforeEach(resetMocks);
 
-  it('scopes account lookup by current user ownership', async () => {
+  it('scopes account lookup by the household, not the member adding the transaction', async () => {
     const appuser = { appuserKey: 7, currencyKey: { currencyKey: 1 } };
+    const tenant = { tenantKey: 1 };
 
     mocks.getRepository.mockReturnValue({
-      getAppuserTenantByAppuser: vi.fn().mockResolvedValue({ appuserKey: appuser, tenantKey: { tenantKey: 1 } }),
+      getAppuserTenantByAppuser: vi.fn().mockResolvedValue({ appuserKey: appuser, tenantKey: tenant }),
     });
     mocks.findOne
       .mockResolvedValueOnce(appuser)
@@ -94,11 +99,41 @@ describe('transaction creation service security checks', () => {
     ).rejects.toThrow('Account not found');
 
     const accountLookup = mocks.findOne.mock.calls.find((call) => call[0] === Account);
-    expect(accountLookup?.[1]).toMatchObject({
+    expect(accountLookup?.[1]).toEqual({
       accountKey: 999,
-      accountOwnerAppuserKey: appuser,
       deletedAt: undefined,
+      tenantKey: tenant,
     });
+  });
+
+  it('refuses, and stores nothing, for an account with no owner to convert into the currency of', async () => {
+    const currency = { code: 'EUR', currencyKey: 1 };
+    const appuser = { appuserKey: 8, currencyKey: currency };
+
+    mocks.getRepository.mockReturnValue({
+      getAppuserTenantByAppuser: vi.fn().mockResolvedValue({ appuserKey: appuser, tenantKey: { tenantKey: 1 } }),
+    });
+    const rows = new Map<unknown, unknown>([
+      [Account, { accountKey: 5, balance: 0, currencyKey: currency }],
+      [Appuser, appuser],
+      [Currency, currency],
+      [TransactionType, { name: 'card_payment', transactionTypeKey: 1 }],
+    ]);
+    mocks.findOne.mockImplementation((entity: unknown) => Promise.resolve(rows.get(entity) ?? null));
+
+    await expect(
+      transactionCreationService.createTransaction({
+        accountId: 5,
+        appuserKey: 8,
+        settlementAmount: 10,
+        settlementCurrencyId: 1,
+        transactionDate: new Date('2026-01-01'),
+        transactionMerchantName: 'Store',
+        transactionTypeId: 1,
+      }),
+    ).rejects.toThrow('Account has no owner');
+    expect(mocks.persist).not.toHaveBeenCalled();
+    expect(mocks.flush).not.toHaveBeenCalled();
   });
 
   it('resolves the category against the household, not the member who created it, and skips deleted ones', async () => {
@@ -112,7 +147,7 @@ describe('transaction creation service security checks', () => {
       getAppuserTenantByAppuser: vi.fn().mockResolvedValue({ appuserKey: appuser, tenantKey: tenant }),
     });
     const rows = new Map<unknown, unknown>([
-      [Account, { accountKey: 5, balance: 0, currencyKey: currency }],
+      [Account, { accountKey: 5, accountOwnerAppuserKey: { appuserKey: 7, currencyKey: currency }, balance: 0, currencyKey: currency }],
       [Appuser, appuser],
       [Currency, currency],
       [TransactionType, { name: 'card_payment', transactionTypeKey: 1 }],
@@ -701,7 +736,7 @@ describe('running balance chain', () => {
     transactionTypeKey?: number;
   }
 
-  let account: { appuserCurrencyBalance: number; balance: number; createdAt: Date };
+  let account: { accountOwnerAppuserKey: typeof appuser; appuserCurrencyBalance: number; balance: number; createdAt: Date };
   let stored: Transaction[];
   let nextTransactionKey: number;
 
@@ -736,7 +771,7 @@ describe('running balance chain', () => {
 
   beforeEach(() => {
     resetMocks();
-    account = { appuserCurrencyBalance: OPENING_BALANCE, balance: OPENING_BALANCE, createdAt: ACCOUNT_CREATED_AT };
+    account = { accountOwnerAppuserKey: appuser, appuserCurrencyBalance: OPENING_BALANCE, balance: OPENING_BALANCE, createdAt: ACCOUNT_CREATED_AT };
     stored = [];
     nextTransactionKey = 1;
 
