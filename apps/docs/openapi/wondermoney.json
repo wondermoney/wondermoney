@@ -7885,7 +7885,7 @@
           "count": {
             "type": "integer",
             "minimum": 0,
-            "description": "Transactions awaiting review: the `total` of `GET /v1/account/transaction` with `unreviewedOnly=true`. Transfers are left out."
+            "description": "Transactions awaiting review that the caller can change: the `total` of `GET /v1/account/transaction` with `unreviewedOnly=true`. Transfers are left out, and so are the rows of an account the caller may only view; a household viewer has none."
           },
           "currency": {
             "type": "string",

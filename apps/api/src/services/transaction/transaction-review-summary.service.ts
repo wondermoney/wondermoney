@@ -1,5 +1,6 @@
 import { DI } from '@app/database/di';
 import { Appuser } from '@entity/Appuser';
+import type { HouseholdRole } from '@entity/AppuserTenant';
 import { NotFoundError } from '@utils/errors';
 import { addMoney } from '@utils/money';
 
@@ -13,7 +14,9 @@ import { getTransactionTotal } from './transaction-total.service';
  * list's default scope with `unreviewedOnly` and `excludeTransfers`, and the count and sum come from
  * `getTransactionTotal`, the same query behind `GET /v1/account/transaction`'s `total`. So the
  * count is the list's `total` for `unreviewedOnly=true`, and the tenant and privacy rules
- * (`transaction-scope.ts`) are applied once, where the list applies them.
+ * (`transaction-scope.ts`) are applied once, where the list applies them. Like the list, it counts
+ * only the rows the viewer may change: none on an account shared with them to view, and none at all
+ * for a household viewer.
  *
  * `totalAbs` is what is at stake rather than a net movement: a refund awaiting review adds to it
  * like a payment does. A row with no exchange rate is left out of the sum and still counted, as
@@ -29,6 +32,8 @@ export interface TransactionReviewSummary {
 }
 
 export async function getTransactionReviewSummary(input: {
+  /** The viewer's household role (`req.householdRole`): a viewer has nothing to review. */
+  householdRole?: HouseholdRole;
   tenantKey: number;
   viewerAppuserKey: number;
 }): Promise<TransactionReviewSummary> {
@@ -38,7 +43,7 @@ export async function getTransactionReviewSummary(input: {
   const currency = { code: viewer.currencyKey.code, currencyKey: viewer.currencyKey.currencyKey };
   const total = await getTransactionTotal(
     { excludeTransfers: true, unreviewedOnly: true },
-    { currency, tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey },
+    { currency, householdRole: input.householdRole, tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey },
   );
 
   return { count: total.count, currency: currency.code, totalAbs: addMoney(total.moneyIn, total.moneyOut) };

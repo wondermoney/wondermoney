@@ -7,7 +7,8 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Transaction } from '@entity/Transaction';
-import { accountAccessOf, assertAccountWritable, resolveAccountAccess } from '@service/account/account-access';
+import { accountAccessOf, assertAccountWritable, resolveAccountAccess, writableAccountWhere } from '@service/account/account-access';
+import { transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { ERROR_CODE } from '@utils/errors';
 
 import { setTenantContext } from '../filters/tenant-filter';
@@ -16,7 +17,8 @@ import { setTenantContext } from '../filters/tenant-filter';
  * Who sees an account, and who changes it, for every combination of the account's private flag,
  * the member's share on it and the member's household role. The account belongs to the household
  * owner; the member asking is someone else. The tenant filter (accounts, transactions, recurring
- * series, installment plans) and the write rule must agree.
+ * series, installment plans), the write rule and its query shapes (`writableAccountWhere`, which
+ * leaves the household role to its caller, and a transaction scope's `writableOnly`) must agree.
  */
 type Expected = 'hidden' | 'read' | 'write';
 type Share = 'none' | 'read' | 'write';
@@ -63,6 +65,11 @@ describe('account sharing: who sees and who changes an account', () => {
     const refusal = await assertAccountWritable(em, account.accountKey, actor).then(() => null, (error: unknown) => ({ code: (error as { code?: string }).code, status: (error as { status?: number }).status }));
     const expectedRefusal = { hidden: { code: ERROR_CODE.NOT_FOUND, status: 404 }, read: { code: ERROR_CODE.ACCOUNT_READ_ONLY, status: 403 }, write: null }[want];
     expect(refusal).toEqual(expectedRefusal);
+
+    const writableByRule = (forRole: HouseholdRole) => (expected(isPrivate, share, forRole) === 'write' ? 1 : 0);
+    await expect(em.count(Account, { accountKey: account.accountKey, ...writableAccountWhere(member.appuserKey) })).resolves.toBe(writableByRule(HouseholdRole.MEMBER));
+    const writableRows = transactionScopeWhere({ includeHidden: false, includeNonSpending: true, includeTransfers: true, statuses: 'not-expired', tenantKey: household.tenant.tenantKey, viewerAppuserKey: member.appuserKey, viewerHouseholdRole: role, writableOnly: true });
+    await expect(em.count(Transaction, { accountKey: { accountKey: account.accountKey }, ...writableRows })).resolves.toBe(writableByRule(role));
   });
 
   it('keeps today\'s behaviour with no shares: a shared account for everyone, a private one for its owner', async () => {

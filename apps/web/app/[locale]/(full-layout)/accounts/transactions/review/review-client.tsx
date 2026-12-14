@@ -8,7 +8,6 @@ import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import AccountsTransactionsEmptyState from "@/components/account/AccountsTransactionsEmptyState";
 import TransactionReviewInbox from "@/components/account/TransactionReviewInbox";
 import { Spinner } from "@/components/ui/Spinner";
-import { readOnlyAccountKeys } from "@/lib/account/account-access";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
@@ -62,7 +61,8 @@ export default function ReviewTransactionsClient({
   );
 
   // The API answers a page at a time (100 rows); the inbox counts from its `total`
-  // and loads the next page on request.
+  // and loads the next page on request. `unreviewedOnly` lists only the rows the
+  // member can change, so a view-only account's rows never reach the inbox.
   const {
     data: transactionsData,
     isLoading: isLoadingTransactions,
@@ -120,17 +120,10 @@ export default function ReviewTransactionsClient({
     return <Spinner />;
   }
 
-  // Reviewing is categorising and approving, which a view-only account's rows do not allow.
-  const viewOnlyAccountKeys = readOnlyAccountKeys(accountsData?.accounts);
-  const reviewable = transactionsData.transactions.filter(
-    (transaction) =>
-      !viewOnlyAccountKeys.has(transaction.accountKey.accountKey),
-  );
-
   return (
     <TransactionReviewInbox
       categories={configsData?.categories ?? []}
-      transactions={reviewable}
+      transactions={transactionsData.transactions}
       hasMore={hasNextPage}
       isLoadingMore={isFetchingNextPage}
       onLoadMore={() => fetchNextPage()}

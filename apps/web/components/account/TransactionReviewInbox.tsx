@@ -62,8 +62,8 @@ export default function TransactionReviewInbox({
     isTransactionPending(transaction),
   );
 
-  // Never "all reviewed" while pages remain: the loaded rows can all be ones this member can't
-  // review (a view-only account's), with their own further on.
+  // Never "all reviewed" while pages remain: every loaded row can be done with more on the next
+  // page. The server lists only rows this member can change (`unreviewedOnly`).
   if (buckets.totalUnreviewed === 0 && !hasMore)
     return <TransactionReviewEmptyState />;
 

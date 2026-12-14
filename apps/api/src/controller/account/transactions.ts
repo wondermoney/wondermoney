@@ -186,6 +186,7 @@ export async function getAccountTransactions(req: Request, res: Response) {
   const page = await listTransactions({
     cursor,
     filters: { categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    householdRole: req.householdRole,
     limit,
     scope: { accountKey },
     tenantKey: tenant.tenantKey,
@@ -350,6 +351,7 @@ export async function getTransactions(req: Request, res: Response) {
   const page = await listTransactions({
     cursor,
     filters: { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    householdRole: req.householdRole,
     limit,
     scope: 'all-accounts',
     tenantKey: tenant.tenantKey,
@@ -361,7 +363,7 @@ export async function getTransactions(req: Request, res: Response) {
 /** The home's review status: the review inbox's count and the amount at stake. */
 export async function getTransactionReviewSummary(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
-  return res.json(await getReviewSummary({ tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey }));
+  return res.json(await getReviewSummary({ householdRole: req.householdRole, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey }));
 }
 
 export async function getTransactionTypes(_req: Request, res: Response) {
@@ -674,7 +676,7 @@ export async function updateTransactions(req: Request, res: Response, next: Next
   try {
     transactions = await loadTransactionSelection(
       DI.em,
-      { tenant, viewerAppuserKey: authenticatedUser.appuserKey },
+      { householdRole: req.householdRole, tenant, viewerAppuserKey: authenticatedUser.appuserKey },
       filter ? { filter } : { transactionIds: transactionIds ?? [] },
       { populate: BULK_CHANGE_POPULATE },
     );
@@ -719,7 +721,7 @@ export async function deleteTransactions(req: Request, res: Response) {
   const { body } = await zParse(deleteTransactionsRequestSchema, req);
   const { appuserKey, tenant } = authedContext(req);
   const selection = body.filter ? { filter: body.filter } : { transactionIds: body.transactionIds ?? [] };
-  const transactions = await writableSelection(req, await loadTransactionSelection(DI.em, { tenant, viewerAppuserKey: appuserKey }, selection, { populate: ['accountKey'] }), Boolean(body.filter));
+  const transactions = await writableSelection(req, await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, selection, { populate: ['accountKey'] }), Boolean(body.filter));
   const result = await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions);
   return res.json(result);
 }
@@ -730,7 +732,7 @@ export async function deleteTransaction(req: Request, res: Response) {
     params: { transactionId },
   } = await zParse(deleteTransactionRequestSchema, req);
   const { appuserKey, tenant } = authedContext(req);
-  const transactions = await loadTransactionSelection(DI.em, { tenant, viewerAppuserKey: appuserKey }, { transactionIds: [transactionId] }, { populate: ['accountKey'] });
+  const transactions = await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, { transactionIds: [transactionId] }, { populate: ['accountKey'] });
   await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions);
   return res.sendStatus(204);
 }

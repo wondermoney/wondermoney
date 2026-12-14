@@ -2,6 +2,7 @@ import { type EntityManager, type Populate, QueryOrder } from '@mikro-orm/core';
 import type { z } from 'zod';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import type { HouseholdRole } from '@entity/AppuserTenant';
 import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -14,6 +15,8 @@ export type TransactionListFilter = Omit<z.infer<typeof getTransactionsRequestSc
 
 /** Which transactions a bulk request acts on: a list of ids, or every row a list filter matches. */
 export interface SelectionViewer {
+  /** The member's household role, which `unreviewedOnly` reads as the list does. */
+  householdRole?: HouseholdRole;
   tenant: Tenant;
   viewerAppuserKey: number;
 }
@@ -60,7 +63,7 @@ export async function loadTransactionSelection<Hint extends string = never>(
   }
 
   const input = toTransactionFilterInput(selection.filter);
-  const where = buildTransactionWhere(input, { tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey });
+  const where = buildTransactionWhere(input, { householdRole: viewer.householdRole, tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey });
   const transactions = await em.find(Transaction, where, {
     ...(input.includeHidden ? { filters: { [HIDDEN_FILTER]: false } } : {}),
     // One past the cap, so a selection that is too large is known without counting it first.
