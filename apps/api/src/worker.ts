@@ -1,3 +1,6 @@
+// First: `.env` must be loaded before any module below reads `process.env` while it loads.
+import '@app/config/preload-dotenv';
+
 import '@service/sentry';
 
 import * as Sentry from '@sentry/node';

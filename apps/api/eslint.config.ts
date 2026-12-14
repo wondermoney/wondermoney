@@ -152,17 +152,23 @@ export default defineConfig(
       // https://github.com/eslint-community/eslint-plugin-n/issues/472
       'n/no-unpublished-bin': 'off',
 
-      // Import ordering: sentry first, then external packages, then internal (path aliases)
+      // Import ordering: `.env` first (modules below read `process.env` while they load), then
+      // sentry, then external packages, then internal (path aliases)
       'perfectionist/sort-imports': [
         'error',
         {
           customGroups: [
+            {
+              elementNamePattern: '@app/config/preload-dotenv',
+              groupName: 'side-effect-dotenv',
+            },
             {
               elementNamePattern: '@service/sentry',
               groupName: 'side-effect-sentry',
             },
           ],
           groups: [
+            'side-effect-dotenv',
             'side-effect-sentry',
             'side-effect',
             ['value-builtin', 'type-builtin'],
