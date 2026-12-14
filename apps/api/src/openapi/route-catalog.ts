@@ -172,7 +172,7 @@ import {
   portfolioCalendarSchema,
   portfolioDashboardSchema,
   portfolioSchema,
-  portfolioTransactionSchema,
+  portfolioTransactionPageSchema,
   realizedGainsSchema,
   recurringInstallmentSchema,
   recurringOccurrenceSchema,
@@ -879,8 +879,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/transactions': {
     tag: 'Portfolio',
     summary: 'List portfolio transactions across portfolios',
+    description: 'Keyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.',
     request: getPortfoliosTransactionRequestSchema,
-    response: listResponse('PortfolioTransactionList', 'transactions', portfolioTransactionSchema),
+    response: portfolioTransactionPageSchema,
   },
   'GET /v1/portfolio/holdings': {
     tag: 'Portfolio',
@@ -985,8 +986,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/:portfolioId/transactions': {
     tag: 'Portfolio',
     summary: 'List a portfolio’s transactions',
+    description: 'Keyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.',
     request: getPortfolioTransactionRequestSchema,
-    response: listResponse('PortfolioTransactionList', 'transactions', portfolioTransactionSchema),
+    response: portfolioTransactionPageSchema,
   },
   'GET /v1/portfolio/:portfolioId/holdings': {
     tag: 'Portfolio',

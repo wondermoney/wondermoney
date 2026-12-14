@@ -18,7 +18,7 @@ function setup() {
   return { client, wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> }
 }
 
-const activity = { transactions: [] }
+const activity = { transactions: [], total: 0 }
 const allocation = { byType: [], byAssetClass: [], unclassifiedHoldings: [] }
 const dividends = { byAsset: [], totalDividends: 0 }
 const metrics = { metrics: { annualYield: null, assetAllocation: {}, currentValue: 0, maxDrawdown: null, readiness: { allocation: { status: 'ready' }, holdings: { status: 'ready' }, performance: { status: 'empty' }, riskMetrics: { status: 'insufficient_history' } }, riskLevel: null, sharpeRatio: null, totalReturn: 0, volatility: null } }
@@ -36,6 +36,43 @@ describe('portfolio activity and analytics queries', () => {
     expect(client.getQueryCache().getAll()[0]?.options).toMatchObject({ retry: false, refetchInterval: false, refetchOnMount: false, refetchOnReconnect: false, refetchOnWindowFocus: false, staleTime: Infinity })
     await act(async () => { hook.rerender({}) })
     expect(mockRead).toHaveBeenCalledTimes(1)
+    await hook.unmount(); client.clear()
+  })
+
+  it('pages with the API cursor, keeping every loaded row, the first page total and the ticker', async () => {
+    const row = (transactionKey: number) => ({ transactionKey, transactionDate: '2026-07-20T00:00:00.000Z', financialAssetKey: { financialAssetKey: 8, name: 'Apple', symbol: 'AAPL' } })
+    mockRead
+      .mockResolvedValueOnce({ transactions: [row(3), row(2)], nextCursor: '1784505600000_2', total: 3 })
+      .mockResolvedValueOnce({ transactions: [row(1)], nextCursor: null, total: null })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioActivity(3, {}, { ticker: 'AAPL' }), { wrapper })
+    await waitFor(() => expect(hook.result.current.data?.transactions).toHaveLength(2))
+    expect(hook.result.current).toMatchObject({ hasMore: true, data: { total: 3 } })
+
+    await act(async () => { await hook.result.current.loadMore() })
+
+    await waitFor(() => expect(hook.result.current.data?.transactions.map((item) => ('transactionKey' in item ? item.transactionKey : null))).toEqual([3, 2, 1]))
+    expect(hook.result.current).toMatchObject({ hasMore: false, data: { total: 3 } })
+    expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path)).toEqual([
+      '/v1/portfolio/3/transactions?limit=50&ticker=AAPL',
+      '/v1/portfolio/3/transactions?limit=50&ticker=AAPL&cursor=1784505600000_2',
+    ])
+    await hook.unmount(); client.clear()
+  })
+
+  it('keeps the loaded rows when the next page fails, as a load-more error and not a failed refresh', async () => {
+    mockRead
+      .mockResolvedValueOnce({ transactions: [], nextCursor: '1784505600000_2', total: 3 })
+      .mockRejectedValueOnce(new ApiError('network'))
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => usePortfolioActivity('aggregate', {}), { wrapper })
+    await waitFor(() => expect(hook.result.current.hasMore).toBe(true))
+
+    await act(async () => { await hook.result.current.loadMore() })
+
+    await waitFor(() => expect(hook.result.current.isLoadMoreError).toBe(true))
+    expect(hook.result.current.isRefreshFailure).toBe(false)
+    expect(hook.result.current.data).toEqual({ transactions: [], total: 3 })
     await hook.unmount(); client.clear()
   })
 

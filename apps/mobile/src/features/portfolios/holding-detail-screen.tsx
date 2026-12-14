@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
 import { BackControl } from '@/components/ui/back-control'
+import { Button } from '@/components/ui/button'
 import { pageColumn } from '@/components/ui/content-column'
 import { assetMark, EntityMark } from '@/components/ui/entity-mark'
 import { HeadlineFigure } from '@/components/ui/headline-figure'
@@ -26,16 +27,18 @@ export type HoldingDetailViewState =
   | { status: 'error' }
   | { status: 'not-found' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean }
+  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean }
 
 export type HoldingDetailScreenProps = {
   state: HoldingDetailViewState
   onBack: () => void
   onRefresh: () => void | Promise<void>
   onLogout: () => void | Promise<void>
+  /** Reads the asset's next page of activity while `activityHasMore`. */
+  onLoadMoreActivity?: () => void | Promise<unknown>
 }
 
-export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout }: HoldingDetailScreenProps) {
+export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoadMoreActivity }: HoldingDetailScreenProps) {
   const formatMoney = useFormatMoney()
   const formatQuantity = useFormatQuantity()
   const { t, i18n } = useTranslation()
@@ -124,6 +127,10 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout }: Hold
                 {activity.map((row) => <ActivityRow key={row.id} row={row} locale={locale} currency={holding.currency} />)}
               </List>
             )}
+            {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
+            {state.activityHasMore && onLoadMoreActivity ? (
+              <Button disabled={state.activityLoadingMore} label={state.activityLoadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMoreActivity() }} size="sm" testID="holding-activity-load-more" variant="secondary" />
+            ) : null}
           </Section>
         </View>
       </ScrollView>

@@ -1,37 +1,63 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
-import { createPortfolioActivityEndpoint, type PortfolioActivityFilters, isValidPortfolioId } from './portfolios-contract'
+import { createPortfolioActivityEndpoint, type PortfolioActivityDto, type PortfolioActivityFilters, isValidPortfolioId } from './portfolios-contract'
 import { portfolioActivityKey } from './query-keys'
 import { conservativePortfolioQueryOptions, isAccessError, isInvalidResponse, isNotFound, isRateLimited, usePortfolioAccessErrors } from './query-state'
 
-export function usePortfolioActivity(portfolioId: number | null | 'aggregate', filters: PortfolioActivityFilters | null) {
+/** Every loaded page of activity as one list, with the API's count across all of them (null from an API that does not page). */
+export type PortfolioActivityData = Readonly<{ transactions: PortfolioActivityDto['transactions']; total: number | null }>
+
+/**
+ * A portfolio's activity (or every portfolio's), a page at a time: `loadMore` reads the next page
+ * with the API's cursor while `hasMore`. `ticker` is filtered by the API, so it reaches rows not
+ * loaded yet. `enabled: false` holds the read until the caller knows what to ask for.
+ */
+export function usePortfolioActivity(
+  portfolioId: number | null | 'aggregate',
+  filters: PortfolioActivityFilters | null,
+  options: { ticker?: string | null; enabled?: boolean } = {},
+) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('usePortfolioActivity requires an authenticated runtime')
-  const validPortfolio = portfolioId === 'aggregate' || (portfolioId !== null && isValidPortfolioId(portfolioId))
-  const enabled = validPortfolio && filters !== null
-  const query = useQuery({
-    queryKey: portfolioActivityKey(runtime.epochId, portfolioId ?? 0, filters?.fromDate, filters?.toDate),
-    queryFn: () => runtime.apiClient.read(createPortfolioActivityEndpoint(portfolioId === 'aggregate' ? null : portfolioId!, filters!)),
+  const ticker = options.ticker ?? undefined
+  const validRequest = (portfolioId === 'aggregate' || (portfolioId !== null && isValidPortfolioId(portfolioId))) && filters !== null
+  const enabled = validRequest && options.enabled !== false
+  const query = useInfiniteQuery({
+    queryKey: portfolioActivityKey(runtime.epochId, portfolioId ?? 0, filters?.fromDate, filters?.toDate, ticker),
+    queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(createPortfolioActivityEndpoint(portfolioId === 'aggregate' ? null : portfolioId!, filters!, { cursor: pageParam, ticker })),
+    initialPageParam: undefined as string | undefined,
+    // A nullish cursor ends the list: the last page, or an API that does not page.
+    getNextPageParam: (lastPage: PortfolioActivityDto) => lastPage.nextCursor ?? undefined,
     enabled,
     ...conservativePortfolioQueryOptions,
   })
   const accessErrors = useMemo(() => [query.error], [query.error])
   usePortfolioAccessErrors(accessErrors, blockAccess)
-  const hasData = query.data !== undefined
+  const pages = query.data?.pages
+  const data = useMemo<PortfolioActivityData | undefined>(() => pages
+    ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null }
+    : undefined, [pages])
+  const hasData = data !== undefined
   const suppressData = isAccessError(query.error) || isInvalidResponse(query.error) || isNotFound(query.error)
+  const loadMoreFailed = query.isFetchNextPageError && !isRateLimited(query.error)
   return {
-    data: hasData && !suppressData ? query.data : undefined,
+    data: hasData && !suppressData ? data : undefined,
+    hasMore: query.hasNextPage,
     isAccessTransition: isAccessError(query.error),
     isInitialLoading: enabled && !hasData && query.error === null,
-    isInvalidRequest: !enabled,
+    isInvalidRequest: !validRequest,
     isInvalidResponse: isInvalidResponse(query.error),
+    isLoadingMore: query.isFetchingNextPage,
+    // A failed "Load more" keeps every loaded row; it is not a failed refresh.
+    isLoadMoreError: hasData && loadMoreFailed,
     isNotFound: isNotFound(query.error),
     isRateLimited: isRateLimited(query.error),
-    isRefreshFailure: hasData && query.error !== null && !suppressData,
-    isRefreshing: hasData && query.isFetching,
+    isRefreshFailure: hasData && query.error !== null && !suppressData && !loadMoreFailed,
+    isRefreshing: hasData && query.isFetching && !query.isFetchingNextPage,
+    loadMore: query.fetchNextPage,
     refetch: query.refetch,
   }
 }

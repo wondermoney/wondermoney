@@ -330,6 +330,11 @@ const stockSplitWireSchema = z.object({
 })
 
 export const portfolioActivityResponseSchema = z.object({
+  // A page of activity: `nextCursor` asks for the next one (null on the last) and `total` counts
+  // every page's rows, on the first page only. An API older than paging sends neither, and its
+  // one page is all there is.
+  nextCursor: z.string().min(1).max(64).nullable().optional(),
+  total: z.number().int().nonnegative().nullable().optional(),
   transactions: z.array(z.union([stockSplitWireSchema, normalPortfolioTransactionWireSchema])),
 })
 
@@ -441,19 +446,30 @@ export function parsePortfolioActivityFilters(fromDate: unknown, toDate: unknown
   return result.data
 }
 
-function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}): string {
+/** Rows per activity page. */
+export const PORTFOLIO_ACTIVITY_PAGE_SIZE = 50
+
+/**
+ * Which page of activity, and which asset's: `cursor` is the previous page's `nextCursor` (the
+ * API's to define, never built here) and `ticker` an asset symbol the API filters by.
+ */
+export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string }>
+
+function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}): string {
   if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
   if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) throw new Error('The from date must not be after the to date.')
-  const params = new URLSearchParams({ limit: '50' })
+  const params = new URLSearchParams({ limit: String(PORTFOLIO_ACTIVITY_PAGE_SIZE) })
   if (filters.fromDate !== undefined) params.set('fromDate', explicitDateSchema.parse(filters.fromDate))
   if (filters.toDate !== undefined) params.set('toDate', explicitDateSchema.parse(filters.toDate))
+  if (page.ticker) params.set('ticker', page.ticker)
+  if (page.cursor) params.set('cursor', page.cursor)
   const base = portfolioId === null ? '/v1/portfolio/transactions' : portfolioPath(portfolioId, '/transactions')
   return `${base}?${params.toString()}`
 }
 
-export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}) => readEndpoint({
+export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}) => readEndpoint({
   method: 'GET' as const,
-  path: portfolioActivityPath(portfolioId, filters),
+  path: portfolioActivityPath(portfolioId, filters, page),
   schema: portfolioActivityResponseSchema,
 })
 

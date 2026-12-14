@@ -3,7 +3,7 @@
 import { endOfDay, startOfDay, subDays } from "date-fns";
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
 import PortfolioCreateDialog from "@/components/portfolio/PortfolioCreateDialog";
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import type { GetPortfoliosResponse } from "@/lib/api/portfolio/usePortfolios";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
+import usePortfoliosHoldings from "@/lib/api/portfolio/usePortfoliosHoldings";
 import type { GetPortfoliosTransactionsResponse } from "@/lib/api/portfolio/usePortfoliosTransactions";
 import usePortfoliosTransactions from "@/lib/api/portfolio/usePortfoliosTransactions";
 import { serverSeed } from "@/lib/query/server-seed";
@@ -69,27 +70,57 @@ export default function PortfolioTransactionsClient({
     setTransactionDateRange(dateRange);
     setHasUsedDateFilter(true);
   };
+  // Filtered by the API, so a choice reaches trades not loaded yet.
+  const [tickerFilter, setTickerFilter] = useState<string[]>([]);
 
   const { data: portfoliosData, isLoading: isLoadingPortfoliosData } =
     usePortfolios(serverSeed(initialPortfoliosData, serverRenderedAt));
 
+  const hasPortfolios = Boolean(
+    portfoliosData?.portfolios && portfoliosData.portfolios.length > 0,
+  );
   const {
     data: portfoliosTransactionsData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
     isLoading: isLoadingPortfoliosTransactions,
   } = usePortfoliosTransactions(
-    { fromDate: transactionDateRange?.from, toDate: transactionDateRange?.to },
     {
-      enabled:
-        portfoliosData?.portfolios && portfoliosData.portfolios.length > 0,
-      // Only seed with the SSR-fetched data for the default range. Once the
-      // user picks a different range, initialData must not be passed —
-      // otherwise React Query treats the new query key as fresh (per the
-      // global staleTime) and never fires the actual fetch for it.
+      fromDate: transactionDateRange?.from,
+      toDate: transactionDateRange?.to,
+      tickers: tickerFilter,
+    },
+    {
+      enabled: hasPortfolios,
+      // Only seed with the SSR-fetched data for the query the server rendered:
+      // the default range with no ticker. Another range or a ticker is a new
+      // key, and seeding it would count the server's rows as fresh (per the
+      // global staleTime) and never fetch the ones asked for.
       ...serverSeed(
-        hasUsedDateFilter ? undefined : initialPortfoliosTransactionsData,
+        hasUsedDateFilter || tickerFilter.length > 0
+          ? undefined
+          : initialPortfoliosTransactionsData,
         serverRenderedAt,
       ),
     },
+  );
+
+  // The ticker filter offers every asset held, not only those on the loaded pages.
+  const { data: holdingsData } = usePortfoliosHoldings({
+    enabled: hasPortfolios,
+  });
+  const tickerChoices = useMemo(
+    () =>
+      holdingsData?.holdings.map((holding) => ({
+        symbol: holding.financialAssetSymbol,
+        logoUrl: holding.financialAssetLogoUrl,
+      })),
+    [holdingsData],
+  );
+  const portfolioChoices = useMemo(
+    () => portfoliosData?.portfolios.map((portfolio) => portfolio.name),
+    [portfoliosData],
   );
 
   const isLoading = isLoadingPortfoliosData || isLoadingPortfoliosTransactions;
@@ -104,7 +135,10 @@ export default function PortfolioTransactionsClient({
     portfoliosTransactionsData?.transactions &&
     portfoliosTransactionsData.transactions.length === 0;
   const showTransactionsEmptyState =
-    noTransactions && !hasUsedDateFilter && !hasAnyTransactions;
+    noTransactions &&
+    !hasUsedDateFilter &&
+    tickerFilter.length === 0 &&
+    !hasAnyTransactions;
 
   if (isLoading) {
     return <Spinner />;
@@ -197,8 +231,27 @@ export default function PortfolioTransactionsClient({
       </div>
       <PortfolioTransactionsTable
         transactions={portfoliosTransactionsData?.transactions ?? []}
+        serverTotal={portfoliosTransactionsData?.total}
+        paginationBoundsKnown={!hasNextPage}
+        tickerFilter={tickerFilter}
+        onTickerFilterChange={setTickerFilter}
+        tickerChoices={tickerChoices}
+        portfolioChoices={portfolioChoices}
         transactionDateRange={transactionDateRange}
         setTransactionDateRange={handleDateRangeChange}
+        footerActions={
+          // Only when the API says there is another page.
+          hasNextPage ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+            >
+              {isFetchingNextPage ? t("loading") : t("load-more")}
+            </Button>
+          ) : undefined
+        }
       />
     </div>
   );

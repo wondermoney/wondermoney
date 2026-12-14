@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native'
+import { act, render } from '@testing-library/react-native'
 
 import { PortfolioActivityRoute } from './portfolio-activity-route'
 
@@ -7,7 +7,7 @@ const mockReplace = jest.fn()
 const mockDeleteMutateAsync = jest.fn()
 const mockEditMutateAsync = jest.fn()
 let mockParams: Record<string, string | string[] | undefined> = {}
-type CapturedProps = { state: { status: string }; aggregate: boolean; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
+type CapturedProps = { state: { status: string }; aggregate: boolean; onTickerChange?: (ticker: string | null) => void; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
 let captured: CapturedProps | null = null
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
@@ -47,14 +47,22 @@ describe('PortfolioActivityRoute', () => {
     mockParams = { range: 'all' }
     mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
     await render(<PortfolioActivityRoute aggregate />)
-    expect(mockUseActivity).toHaveBeenCalledWith('aggregate', {})
+    expect(mockUseActivity).toHaveBeenCalledWith('aggregate', {}, { ticker: null })
+  })
+
+  it('asks the API for the ticker the filter picks', async () => {
+    mockParams = { range: 'all' }
+    mockUseActivity.mockReturnValue({ ...base, data: { transactions: [], total: 0 } })
+    await render(<PortfolioActivityRoute aggregate />)
+    await act(async () => { captured?.onTickerChange?.('AAPL') })
+    expect(mockUseActivity).toHaveBeenLastCalledWith('aggregate', {}, { ticker: 'AAPL' })
   })
 
   it('strictly parses per-ID routes and maps initial/cached 429 states', async () => {
     mockParams = { portfolioId: '3', range: 'all' }
     mockUseActivity.mockReturnValue({ ...base, isRateLimited: true })
     const initial = await render(<PortfolioActivityRoute aggregate={false} />)
-    expect(mockUseActivity).toHaveBeenCalledWith(3, {})
+    expect(mockUseActivity).toHaveBeenCalledWith(3, {}, { ticker: null })
     expect(initial.getByText('rate-limited')).toBeOnTheScreen()
     mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] }, isRateLimited: true, isRefreshFailure: true })
     await initial.rerender(<PortfolioActivityRoute aggregate={false} />)
@@ -65,7 +73,7 @@ describe('PortfolioActivityRoute', () => {
     mockParams = { portfolioId: '03', fromDate: 'bad' }
     mockUseActivity.mockReturnValue({ ...base, isInvalidRequest: true })
     const view = await render(<PortfolioActivityRoute aggregate={false} />)
-    expect(mockUseActivity).toHaveBeenCalledWith(null, null)
+    expect(mockUseActivity).toHaveBeenCalledWith(null, null, { ticker: null })
     expect(view.getByText('invalid-request')).toBeOnTheScreen()
   })
 

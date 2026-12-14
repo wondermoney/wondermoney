@@ -5756,9 +5756,23 @@
         ],
         "additionalProperties": {}
       },
-      "PortfolioTransactionList": {
+      "PortfolioTransactionPage": {
         "type": "object",
         "properties": {
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass back as `cursor` for the next page; null on the last."
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Rows across every page, stock splits included; the first page’s, null on later pages."
+          },
           "transactions": {
             "type": "array",
             "items": {
@@ -5767,6 +5781,8 @@
           }
         },
         "required": [
+          "nextCursor",
+          "total",
           "transactions"
         ],
         "additionalProperties": {}
@@ -21667,7 +21683,7 @@
     },
     "/v1/portfolio/transactions": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nKeyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.",
         "security": [
           {
             "bearerAuth": []
@@ -21681,6 +21697,18 @@
           "read"
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^-?\\d+_\\d+$",
+              "description": "The previous page's `nextCursor`; absent for the first page."
+            },
+            "required": false,
+            "description": "The previous page's `nextCursor`; absent for the first page.",
+            "name": "cursor",
+            "in": "query"
+          },
           {
             "schema": {
               "type": "string"
@@ -21708,12 +21736,21 @@
           },
           {
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50)."
             },
             "required": false,
+            "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50).",
             "name": "ticker",
             "in": "query"
           },
@@ -21732,7 +21769,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortfolioTransactionList"
+                  "$ref": "#/components/schemas/PortfolioTransactionPage"
                 }
               }
             }
@@ -22654,7 +22691,7 @@
     },
     "/v1/portfolio/{portfolioId}/transactions": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nKeyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.",
         "security": [
           {
             "bearerAuth": []
@@ -22686,6 +22723,18 @@
           },
           {
             "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^-?\\d+_\\d+$",
+              "description": "The previous page's `nextCursor`; absent for the first page."
+            },
+            "required": false,
+            "description": "The previous page's `nextCursor`; absent for the first page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -22711,6 +22760,26 @@
           },
           {
             "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50)."
+            },
+            "required": false,
+            "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50).",
+            "name": "ticker",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -22724,7 +22793,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortfolioTransactionList"
+                  "$ref": "#/components/schemas/PortfolioTransactionPage"
                 }
               }
             }

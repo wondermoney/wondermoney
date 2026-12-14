@@ -8,9 +8,8 @@ import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import type { PortfolioTransaction } from "@/lib/api/portfolio/portfolioTransactionTypes";
+import useHoldingTransactions from "@/lib/api/portfolio/useHoldingTransactions";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
-import usePortfoliosTransactions from "@/lib/api/portfolio/usePortfoliosTransactions";
-import usePortfolioTransactions from "@/lib/api/portfolio/usePortfolioTransactions";
 import {
   buildHoldingActivitySummary,
   buildHoldingPositionSummary,
@@ -85,21 +84,12 @@ const PortfolioHoldingDetailsModal: React.FC<
 > = ({ isOpen, closeModal, holding, portfolioId }) => {
   const t = useTranslations();
   const ticker = holding?.financialAssetSymbol;
-  const portfolioTransactionsQuery = usePortfolioTransactions(
-    { portfolioId: portfolioId ?? "" },
-    {
-      enabled: isOpen && Boolean(portfolioId) && Boolean(ticker),
-    },
-  );
-  const portfoliosTransactionsQuery = usePortfoliosTransactions(
-    ticker ? { ticker } : undefined,
-    {
-      enabled: isOpen && !portfolioId && Boolean(ticker),
-    },
-  );
-  const transactionsQuery = portfolioId
-    ? portfolioTransactionsQuery
-    : portfoliosTransactionsQuery;
+  // Every trade of the asset, so the totals below add up all of them, not only the newest page.
+  const transactionsQuery = useHoldingTransactions({
+    ticker,
+    portfolioId,
+    enabled: isOpen,
+  });
   const portfoliosData = transactionsQuery.data;
   const isTransactionsError = transactionsQuery.isError;
   const isTransactionsLoading = transactionsQuery.isLoading;
@@ -182,6 +172,15 @@ const PortfolioHoldingDetailsModal: React.FC<
                     }
                     currency={positionSummary.currency}
                   />
+                  {portfoliosData.complete ? null : (
+                    <Text variant="smallText" className="text-muted-foreground">
+                      {t("holding-activity-partial", {
+                        loaded: filteredTransactions.length,
+                        total:
+                          portfoliosData.total ?? filteredTransactions.length,
+                      })}
+                    </Text>
+                  )}
                   <PortfolioTransactionsTable
                     transactions={filteredTransactions}
                     withTickerFilter={false}

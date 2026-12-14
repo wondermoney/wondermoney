@@ -3713,7 +3713,10 @@
       "general": "Impossibile modificare questa transazione."
     },
     "loading": "Caricamento dell'attività del portafoglio",
-    "bounded": "Vengono mostrati fino a 50 risultati più recenti. Potrebbe non essere lo storico completo dell'attività",
+    "loadMore": "Carica altro",
+    "loadingMore": "Caricamento in corso…",
+    "loadMoreError": "Impossibile caricare altra attività. Riprova",
+    "shownOfTotal": "{{loaded}} di {{total}} mostrati",
     "empty": "Nessuna attività del portafoglio disponibile per questo intervallo di date",
     "stale": "Impossibile aggiornare. Viene mostrata l'attività caricata in precedenza",
     "stockSplit": "Frazionamento azionario",
