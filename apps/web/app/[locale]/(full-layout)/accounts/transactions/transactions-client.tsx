@@ -46,8 +46,11 @@ interface AccountsTransactionsClientProps {
   serverRenderedAt: number;
   initialAccountsData: GetAccountsResponse;
   initialTransactionsData: GetTransactionsResponse;
-  /** One row of the household's transactions, whatever the date or filters (`ANY_TRANSACTION_REQUEST`). */
-  initialAnyTransactionsData: GetTransactionsResponse;
+  /**
+   * One row of the household's transactions, whatever the date or filters
+   * (`ANY_TRANSACTION_REQUEST`); absent when the server's request failed, and the client asks.
+   */
+  initialAnyTransactionsData?: GetTransactionsResponse;
   initialConfigsData: GetConfigsResponse;
   defaultDateRange: { from: Date; to: Date };
   /** The rows behind a report total, when a report linked here. */

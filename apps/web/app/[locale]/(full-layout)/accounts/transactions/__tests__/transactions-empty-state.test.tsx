@@ -25,7 +25,11 @@ type TableFilters = {
   transactionTypes: string[];
 };
 
-const h = vi.hoisted(() => ({ get: vi.fn() }));
+const h = vi.hoisted(() => ({
+  get: vi.fn(),
+  /** What the API does when the add dialog saves. */
+  create: null as null | (() => void),
+}));
 
 vi.mock("@/lib/api/api", () => ({ default: { get: h.get } }));
 vi.mock("@/i18n/navigation", () => ({
@@ -102,9 +106,32 @@ vi.mock("@/components/household/MemberFilterSelect", () => ({
 vi.mock("@/components/onboarding/AccountsTransactionsOnboarding", () => ({
   AccountsTransactionsOnboarding: () => null,
 }));
-vi.mock("@/components/account/AccountTransactionAddModal", () => ({
-  default: () => null,
-}));
+// The dialog's form has its own tests; here saving does what its success does: the API holds the
+// new row, and the app's own invalidation refreshes what shows it.
+vi.mock("@/components/account/AccountTransactionAddModal", async () => {
+  const { useQueryClient } = await import("@tanstack/react-query");
+  const { invalidateAccounts } = await import("@/lib/utils/queryInvalidation");
+  return {
+    default: function FakeAddModal(props: {
+      isOpen: boolean;
+      setOpen: (open: boolean) => void;
+    }) {
+      const queryClient = useQueryClient();
+      return props.isOpen ? (
+        <button
+          type="button"
+          onClick={async () => {
+            h.create?.();
+            await invalidateAccounts(queryClient);
+            props.setOpen(false);
+          }}
+        >
+          Save transaction
+        </button>
+      ) : null;
+    },
+  };
+});
 vi.mock("@/components/account/AccountTransactionImportModal", () => ({
   default: () => null,
 }));
@@ -112,11 +139,13 @@ vi.mock("@/components/account/AccountTransactionImportModal", () => ({
 afterEach(() => {
   cleanup();
   h.get.mockReset();
+  h.create = null;
 });
 
 const row = (transactionKey: number) => ({ transactionKey });
+// A copy: the API's rows change when the add dialog saves, and a response must not change with them.
 const page = (transactions: { transactionKey: number }[]) => ({
-  transactions,
+  transactions: [...transactions],
   total: transactions.length,
   nextCursor: null,
 });
@@ -137,6 +166,7 @@ function serve({
   h.get.mockImplementation(
     async (_url: string, config: { params: Record<string, unknown> }) => {
       const { params } = config;
+      // Read on every request, so a row the add dialog saves shows up in the next fetch.
       if (params.limit === 1) return { data: page(all.slice(0, 1)) };
       if (params.categoryKeys) return { data: page([]) };
       const from = new Date(String(params.fromDate));
@@ -146,13 +176,16 @@ function serve({
   return { all, window };
 }
 
-function renderPage({
-  all,
-  window,
-}: {
-  all: { transactionKey: number }[];
-  window: { transactionKey: number }[];
-}) {
+function renderPage(
+  {
+    all,
+    window,
+  }: {
+    all: { transactionKey: number }[];
+    window: { transactionKey: number }[];
+  },
+  { anyFailed = false } = {},
+) {
   // The app's queries stay fresh for a minute, so a seeded key never refetches on its own.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
@@ -164,7 +197,9 @@ function renderPage({
           serverRenderedAt={Date.now()}
           initialAccountsData={{ accounts: [] } as never}
           initialTransactionsData={page(window) as never}
-          initialAnyTransactionsData={page(all.slice(0, 1)) as never}
+          initialAnyTransactionsData={
+            anyFailed ? undefined : (page(all.slice(0, 1)) as never)
+          }
           initialConfigsData={{} as never}
           defaultDateRange={{
             from: new Date(2026, 9, 1),
@@ -222,6 +257,41 @@ test("a household whose only rows are opening balances keeps the ledger when a f
   screen.getByText("1 rows");
 
   await userEvent.click(screen.getByRole("button", { name: "Filter Groceries" }));
+
+  await waitFor(() => screen.getByText("No matching rows"));
+  assert.equal(firstRun(), null);
+});
+
+test("a first transaction added from the first-run state brings in the ledger with its row", async () => {
+  const api = serve({ all: [], window: [] });
+  renderPage(api);
+  assert.notEqual(firstRun(), null);
+  h.create = () => {
+    api.all.push(row(5));
+    api.window.push(row(5));
+  };
+
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: commonMessages["accounts-transactions-empty-add-first"],
+    }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+
+  await waitFor(() => screen.getByText("1 rows"));
+  assert.equal(firstRun(), null);
+});
+
+test("when the server cannot tell whether there is any transaction, an empty list keeps the ledger", async () => {
+  serve({ all: [], window: [] });
+  const answer = h.get.getMockImplementation()!;
+  h.get.mockImplementation(
+    async (url: string, config: { params: Record<string, unknown> }) => {
+      if (config.params.limit === 1) throw new Error("unavailable");
+      return answer(url, config);
+    },
+  );
+  renderPage({ all: [], window: [] }, { anyFailed: true });
 
   await waitFor(() => screen.getByText("No matching rows"));
   assert.equal(firstRun(), null);

@@ -39,7 +39,8 @@ export default async function AccountsTransactionsPage({
         api,
       ),
       // Whether the household has any transaction at all, whatever the date range or filters.
-      getTransactions(ANY_TRANSACTION_REQUEST, api),
+      // Not worth failing the page over: the client asks again, and keeps the ledger meanwhile.
+      getTransactions(ANY_TRANSACTION_REQUEST, api).catch(() => undefined),
       getConfigs(api),
     ]);
 
