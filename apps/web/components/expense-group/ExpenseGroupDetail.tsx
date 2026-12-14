@@ -322,6 +322,9 @@ function SettlementsSection({
           <ul className="divide-border divide-y">
             {settlements.map((settlement) => {
               const settledOn = parseDateInputValue(settlement.settledOn);
+              const appliedAmount =
+                settlement.appliedAmount ?? settlement.amount;
+              const adjusted = appliedAmount !== settlement.amount;
               return (
                 <li
                   key={settlement.expenseGroupSettlementKey}
@@ -329,8 +332,20 @@ function SettlementsSection({
                 >
                   <span className="min-w-0 space-y-0.5">
                     <span className="block">
-                      {t("line", names(settlement))}
+                      {t(
+                        adjusted ? "adjusted-line" : "line",
+                        names(settlement),
+                      )}
                     </span>
+                    {adjusted ? (
+                      <span className="text-muted-foreground block text-xs">
+                        {t("recorded")}{" "}
+                        <Amount
+                          value={settlement.amount}
+                          currency={settlement.currencyCode}
+                        />
+                      </span>
+                    ) : null}
                     <span className="text-muted-foreground block text-xs">
                       {[
                         settledOn ? formatShortDate(settledOn) : null,
@@ -357,7 +372,7 @@ function SettlementsSection({
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <Amount
-                      value={settlement.amount}
+                      value={appliedAmount}
                       currency={settlement.currencyCode}
                       className="font-mono"
                     />

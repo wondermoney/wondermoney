@@ -2303,6 +2303,8 @@
       "settlements": "Rimborsi",
       "noSettlements": "Ancora nessun rimborso.",
       "paid": "{{from}} ha pagato {{to}}",
+      "adjustedSettlement": "Da {{from}} a {{to}}",
+      "recordedSettlement": "Importo registrato {{amount}}",
       "linked": "Collegato",
       "deleteSettlement": "Elimina",
       "deleteSettlementTitle": "Eliminare questo rimborso?",

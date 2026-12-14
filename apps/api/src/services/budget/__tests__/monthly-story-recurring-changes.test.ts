@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import type { RecurringSeries } from '@entity/RecurringSeries';
 import type { InstantRange } from '@service/budget/aggregation-periods';
-import { RecurringSeriesStatus } from '@service/recurring/recurring-types';
+import { RecurringOccurrenceMatchStatus, RecurringSeriesStatus } from '@service/recurring/recurring-types';
 
 import { computeMonthlyRecurringChanges } from '../monthly-story-recurring-changes';
 
@@ -16,22 +16,17 @@ let nextSeriesKey = 1;
 let nextOccurrenceKey = 1;
 
 function fakeEmWith({ occurrences, series }: { occurrences: RecurringOccurrence[]; series: RecurringSeries[] }): EntityManager {
-  const find = vi.fn((entity: { name: string }, where: Record<string, unknown>) => {
-    if (entity.name === 'RecurringOccurrence') {
-      const filterSeries = where['recurringSeriesKey'] as RecurringSeries;
-      return Promise.resolve(
-        occurrences
-          .filter((occurrence) => occurrence.recurringSeriesKey === filterSeries)
-          .slice()
-          .sort((a, b) => a.occurrenceDate.getTime() - b.occurrenceDate.getTime()),
-      );
-    }
-    return Promise.resolve(
-      series.filter((item) => item.tenantKey === where['tenantKey'] && item.status === where['status'] && item.deletedAt === where['deletedAt']),
-    );
-  });
+  const find = vi.fn((_entity: { name: string }, where: Record<string, unknown>) => Promise.resolve(
+    series.filter((item) => item.tenantKey === where['tenantKey'] && item.status === where['status'] && item.deletedAt === where['deletedAt']),
+  ));
+  const execute = vi.fn((_query: string, [seriesKeys, end]: [number[], Date]) => Promise.resolve(
+    occurrences
+      .filter((occurrence) => seriesKeys.includes(occurrence.recurringSeriesKey.recurringSeriesKey) && occurrence.occurrenceDate <= end)
+      .sort((a, b) => a.occurrenceDate.getTime() - b.occurrenceDate.getTime())
+      .map((occurrence) => ({ amount: occurrence.amount, currency: null, date: occurrence.occurrenceDate, matchStatus: RecurringOccurrenceMatchStatus.matched, seriesKey: occurrence.recurringSeriesKey.recurringSeriesKey })),
+  ));
 
-  return { find } as unknown as EntityManager;
+  return { execute, find } as unknown as EntityManager;
 }
 
 function occurrenceFixture(overrides: { amount?: null | number; occurrenceDate: Date; recurringSeriesKey: RecurringSeries }): RecurringOccurrence {

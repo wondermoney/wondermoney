@@ -7,7 +7,10 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
-import type { ExpenseGroup } from "@/lib/api/expense-group/types";
+import type {
+  ExpenseGroup,
+  GroupSettlement,
+} from "@/lib/api/expense-group/types";
 
 import enCommon from "../../messages/en/common.json";
 import enExpenseGroups from "../../messages/en/expense-groups.json";
@@ -67,11 +70,13 @@ const trip: ExpenseGroup = {
 };
 
 let group: ExpenseGroup;
+let settlements: GroupSettlement[];
 
 beforeEach(() => {
   vi.clearAllMocks();
   viewer.value = false;
   group = trip;
+  settlements = [];
   apiMock.get.mockImplementation(async (url: string) => {
     switch (url) {
       case "/v1/expense-groups/4":
@@ -81,7 +86,7 @@ beforeEach(() => {
       case "/v1/expense-groups/4/shares":
         return { data: { expenses: [] } };
       case "/v1/expense-groups/4/settlements":
-        return { data: { settlements: [] } };
+        return { data: { settlements } };
       case "/v1/account/currencies":
         return {
           data: {
@@ -115,6 +120,42 @@ function renderDetail() {
     </QueryClientProvider>,
   );
 }
+
+test("a reduced settlement shows the recorded and applied amounts", async () => {
+  group = {
+    ...trip,
+    members: [
+      ...trip.members,
+      {
+        ...trip.members[0]!,
+        expenseGroupMemberKey: 2,
+        name: "Sam",
+        isYou: false,
+      },
+    ],
+  };
+  settlements = [
+    {
+      amount: 20,
+      appliedAmount: 12.5,
+      createdAt: trip.createdAt,
+      currencyCode: "EUR",
+      expenseGroupKey: 4,
+      expenseGroupSettlementKey: 3,
+      fromMemberKey: 2,
+      isLinked: true,
+      notes: null,
+      settledOn: "2026-11-03",
+      toMemberKey: 1,
+      transaction: null,
+    },
+  ];
+  renderDetail();
+
+  const row = (await screen.findByText("Sam to Ana")).closest("li");
+  assert.match(row?.textContent ?? "", /Recorded €20\.00/);
+  assert.match(row?.textContent ?? "", /€12\.50/);
+});
 
 test("a writer renames the group, and the page shows the saved name", async () => {
   const user = userEvent.setup();

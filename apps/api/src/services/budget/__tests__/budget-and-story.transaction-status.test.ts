@@ -6,6 +6,7 @@ import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
+import { Transaction } from '@entity/Transaction';
 import { RecurringSeriesStatus } from '@service/recurring/recurring-types';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -63,18 +64,27 @@ describe('budget and monthly story aggregates and transaction status', () => {
     em.create(RecurringOccurrence, { amount: 10, occurrenceDate: june.transactionDate, recurringSeriesKey: series, transactionKey: june }, { partial: true });
     em.create(RecurringOccurrence, { amount: 20, occurrenceDate: july.transactionDate, recurringSeriesKey: series, transactionKey: july }, { partial: true });
     await em.flush();
-    return household;
+    return { household, july };
   }
 
   it('does not report a recurring price change from an expired occurrence', async () => {
-    const household = await seedSeriesWithJulyOccurrenceOn('EXPIRED');
+    const { household } = await seedSeriesWithJulyOccurrenceOn('EXPIRED');
 
     await expect(computeMonthlyRecurringChanges(db.em(), household.tenant.tenantKey, household.appuser.appuserKey, JULY)).resolves.toEqual([]);
   });
 
   it('still reports a recurring price change from a pending occurrence', async () => {
-    const household = await seedSeriesWithJulyOccurrenceOn('PENDING');
+    const { household } = await seedSeriesWithJulyOccurrenceOn('PENDING');
 
     await expect(computeMonthlyRecurringChanges(db.em(), household.tenant.tenantKey, household.appuser.appuserKey, JULY)).resolves.toEqual([expect.objectContaining({ kind: 'changed', newAmount: '20.00', previousAmount: '10.00' })]);
+  });
+
+  it('uses the booked charge when a pending recurring payment settles for less', async () => {
+    const { household, july } = await seedSeriesWithJulyOccurrenceOn('PENDING');
+    await db.em().nativeUpdate(Transaction, { transactionKey: july.transactionKey }, {
+      appuserSettlementAmount: -10, settlementAmount: -10, transactionStatusKey: household.statuses.BOOKED,
+    });
+
+    await expect(computeMonthlyRecurringChanges(db.em(), household.tenant.tenantKey, household.appuser.appuserKey, JULY)).resolves.toEqual([]);
   });
 });

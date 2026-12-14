@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { addMerchant, addTransaction, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addMerchant, addTransaction, seedHousehold, type StatusName } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
+import { Transaction } from '@entity/Transaction';
+import { TransactionType } from '@entity/TransactionType';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
@@ -30,6 +32,25 @@ describe('recurring detection and transaction status', () => {
 
   it('does not find a series that only exists because of an expired charge', async () => {
     const { household } = await seedMonthlyCharges(['BOOKED', 'BOOKED', 'EXPIRED']);
+
+    await detectRecurringCandidatesForTenant(household.tenant.tenantKey, { referenceDate: new Date('2026-03-20T00:00:00Z') });
+
+    await expect(db.em().count(RecurringSeries, {})).resolves.toBe(0);
+  });
+
+  it.each(['marked', 'matched'] as const)('does not build a recurring bill from a %s transfer', async (kind) => {
+    const { household, keys } = await seedMonthlyCharges(['BOOKED', 'BOOKED', 'PENDING']);
+    const em = db.em();
+    const target = { transactionKey: keys['PENDING'] };
+    if (kind === 'marked') {
+      const transfer = em.create(TransactionType, { displayName: 'Transfer out', name: 'TRANSFER_OUT' }, { partial: true });
+      await em.flush();
+      await em.nativeUpdate(Transaction, target, { transactionTypeKey: transfer });
+    } else {
+      const account = await addAccount(em, household);
+      const counterpart = await addTransaction(em, household, { account, amount: 10.99, date: new Date('2026-03-05T12:00:00Z'), status: 'BOOKED' });
+      await em.nativeUpdate(Transaction, target, { transferCounterpartKey: counterpart });
+    }
 
     await detectRecurringCandidatesForTenant(household.tenant.tenantKey, { referenceDate: new Date('2026-03-20T00:00:00Z') });
 

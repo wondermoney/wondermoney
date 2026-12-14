@@ -98,6 +98,8 @@
       "title": "Settlements",
       "empty": "No settlements yet.",
       "line": "{from} paid {to}",
+      "adjusted-line": "{from} to {to}",
+      "recorded": "Recorded",
       "linked": "Linked to a transaction",
       "linked-hidden": "Linked to a transaction you cannot see",
       "delete": "Delete",

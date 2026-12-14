@@ -2303,6 +2303,8 @@
       "settlements": "Liquidaciones",
       "noSettlements": "Aún no hay liquidaciones.",
       "paid": "{{from}} pagó a {{to}}",
+      "adjustedSettlement": "De {{from}} a {{to}}",
+      "recordedSettlement": "Importe registrado {{amount}}",
       "linked": "Vinculada",
       "deleteSettlement": "Eliminar",
       "deleteSettlementTitle": "¿Eliminar esta liquidación?",

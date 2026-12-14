@@ -2303,6 +2303,8 @@
       "settlements": "Settlements",
       "noSettlements": "No settlements yet.",
       "paid": "{{from}} paid {{to}}",
+      "adjustedSettlement": "{{from}} to {{to}}",
+      "recordedSettlement": "Recorded {{amount}}",
       "linked": "Linked",
       "deleteSettlement": "Delete",
       "deleteSettlementTitle": "Delete this settlement?",

@@ -2303,6 +2303,8 @@
       "settlements": "Acertos",
       "noSettlements": "Ainda não há acertos.",
       "paid": "{{from}} pagou a {{to}}",
+      "adjustedSettlement": "De {{from}} para {{to}}",
+      "recordedSettlement": "Montante registado {{amount}}",
       "linked": "Associado",
       "deleteSettlement": "Eliminar",
       "deleteSettlementTitle": "Eliminar este acerto?",
