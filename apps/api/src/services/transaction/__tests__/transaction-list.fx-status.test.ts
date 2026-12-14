@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { FxStatus, Transaction } from '@entity/Transaction';
@@ -19,7 +20,7 @@ describe('transaction list and how each row was converted', () => {
   const db = useTestDatabase();
 
   const list = (household: Household) =>
-    listTransactions({ filters: {}, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+    listTransactions({ filters: {}, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
 
   async function aForeignRow(household: Household, input: { amount: null | number; date: Date; fxStatus: FxStatus | null }) {
     const em = db.em();

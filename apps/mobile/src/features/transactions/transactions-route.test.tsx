@@ -158,7 +158,8 @@ describe('TransactionsRoute', () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: true, refetch: jest.fn() })
     await render(<TransactionsRoute />)
     // No date range: an unreviewed row older than the list's 60-day default must still show.
-    expect(mockUseTransactions).toHaveBeenCalledWith({ limit: 100, needsReview: true }, null)
+    // No transfers: Home's count leaves them out, so the list it opens does too.
+    expect(mockUseTransactions).toHaveBeenCalledWith({ excludeTransfers: true, limit: 100, needsReview: true }, null)
   })
   it('passes the validated nested account id and maps not found', async () => {
     mockParams = { accountId: '7' }

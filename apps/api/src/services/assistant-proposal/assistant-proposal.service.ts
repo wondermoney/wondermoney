@@ -13,7 +13,7 @@ import { isAiHidden } from '@service/ai/ai-availability';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
 import { updateTransactionNote } from '@service/transaction/transaction-note.service';
-import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
+import { loadTransactionsById } from '@service/transaction/transaction-selection.service';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -284,12 +284,7 @@ async function checkTargets(em: EntityManager, viewer: ProposalViewer, parsed: P
 
   let transactions: Transaction[];
   try {
-    transactions = await loadTransactionSelection(
-      em,
-      { tenant: viewer.tenant, viewerAppuserKey: viewer.appuser.appuserKey },
-      { transactionIds: transactionIdsOf(parsed) },
-      { populate: [...BULK_CHANGE_POPULATE] },
-    );
+    transactions = await loadTransactionsById(em, { tenant: viewer.tenant }, transactionIdsOf(parsed), { populate: [...BULK_CHANGE_POPULATE] });
   } catch (error) {
     if (error instanceof NotFoundError) return { ok: false, reason: 'transaction_unavailable' };
     throw error;

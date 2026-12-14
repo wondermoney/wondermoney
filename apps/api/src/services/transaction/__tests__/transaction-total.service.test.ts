@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { CategorizationConfidence } from '@entity/Transaction';
 import { buildTransactionWhere } from '@service/transaction/transaction-total.service';
 
@@ -10,7 +11,7 @@ import { buildTransactionWhere } from '@service/transaction/transaction-total.se
  * against real data rather than inferred from the shape.
  */
 describe('buildTransactionWhere', () => {
-  const VIEWER = { tenantKey: 1, viewerAppuserKey: 2 };
+  const VIEWER = { householdRole: HouseholdRole.MEMBER, tenantKey: 1, viewerAppuserKey: 2 };
 
   it('applies no filter clauses when nothing is selected', () => {
     const where = buildTransactionWhere({}, VIEWER) as Record<string, unknown>;

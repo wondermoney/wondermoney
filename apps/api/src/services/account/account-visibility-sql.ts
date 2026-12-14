@@ -25,6 +25,18 @@ export function visibleAccountSql(alias: string, appuserKey: number): string {
 }
 
 /**
+ * SQL: `appuserKey` may change the account aliased `alias` and its data: a shared account, their
+ * own, or a private one shared with them for `write`. The SQL twin of `writableAccountWhere` in
+ * `account-access.ts`, and like it silent on the household role: a household viewer changes no
+ * account, which the caller decides. The key is inlined, validated as an integer.
+ */
+export function writableAccountSql(alias: string, appuserKey: number): string {
+  const account = tableAlias(alias);
+  const member = integer(appuserKey, 'appuserKey');
+  return `(${account}."is_private" = false or ${account}."account_owner_appuser_key" = ${member} or exists (select 1 from "account_share" writable_share where writable_share."account_key" = ${account}."account_key" and writable_share."appuser_key" = ${member} and writable_share."access" = 'write' and writable_share."deleted_at" is null))`;
+}
+
+/**
  * SQL: who sees the account aliased `alias`, as one comparable text: `*` for a shared account, else
  * the sorted keys of its owner and the members it is shared with. Two accounts with the same text
  * are seen by exactly the same members, which is when a link between them (a transfer pair, a

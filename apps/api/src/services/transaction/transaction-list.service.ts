@@ -5,6 +5,7 @@ import { DI } from '@app/app';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
+import type { HouseholdRole } from '@entity/AppuserTenant';
 import type { Currency } from '@entity/Currency';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
@@ -33,6 +34,8 @@ export interface TransactionListRequest {
   cursor?: string;
   /** Filters as parsed from the query string. With `accountKey` set, `accountKeys` is ignored. */
   filters: TransactionFilterInput;
+  /** The viewer's household role (`req.householdRole`), for `unreviewedOnly`: a viewer has nothing to review. */
+  householdRole: HouseholdRole | undefined;
   limit: number;
   /** One account's list (`GET /:accountId/transaction`), or every account the viewer can see. */
   scope: 'all-accounts' | { accountKey: number };
@@ -77,12 +80,12 @@ export interface TransactionRecurringSeriesDto {
 type TransactionRow = ReturnType<typeof toTransactionRow>;
 
 export async function listTransactions(request: TransactionListRequest) {
-  const { cursor, limit, scope, tenantKey, viewerAppuserKey } = request;
+  const { cursor, householdRole, limit, scope, tenantKey, viewerAppuserKey } = request;
 
   const viewer = await DI.em.findOne(Appuser, { appuserKey: viewerAppuserKey }, { populate: ['currencyKey'] });
   if (!viewer) throw new NotFoundError('User not found');
 
-  const transactionViewer: TransactionViewer = { currency: { code: viewer.currencyKey.code, currencyKey: viewer.currencyKey.currencyKey }, tenantKey, viewerAppuserKey };
+  const transactionViewer: TransactionViewer = { currency: { code: viewer.currencyKey.code, currencyKey: viewer.currencyKey.currencyKey }, householdRole, tenantKey, viewerAppuserKey };
   const accounts = await loadScopeAccounts(scope, transactionViewer);
   if (accounts.length === 0) {
     const totals = cursor ? { completeness: null, moneyIn: null, moneyOut: null, totalAmount: null } : { completeness: completenessFromCounts(transactionViewer.currency.code, []), moneyIn: 0, moneyOut: 0, totalAmount: 0 };

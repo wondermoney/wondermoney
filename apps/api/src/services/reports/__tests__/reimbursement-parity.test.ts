@@ -8,6 +8,7 @@ import { addAccount, addCategory, addTransaction, currencyFor, type Household, s
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
@@ -209,7 +210,7 @@ describe('a linked reimbursement counts like the net expense', () => {
     const { linked, net } = await both(async (scenario) => {
       const total = await getTransactionTotal(
         { categoryKeys: { includeUncategorized: false, keys: [scenario.groceries.categoryKey] }, fromDate: new Date(RANGE.fromDate), toDate: new Date(RANGE.toDate) },
-        { currency: EUR(scenario), tenantKey: scenario.household.tenant.tenantKey, viewerAppuserKey: scenario.household.appuser.appuserKey },
+        { currency: EUR(scenario), householdRole: HouseholdRole.OWNER, tenantKey: scenario.household.tenant.tenantKey, viewerAppuserKey: scenario.household.appuser.appuserKey },
       );
       return { amount: total.amount, moneyIn: total.moneyIn, moneyOut: total.moneyOut };
     });
