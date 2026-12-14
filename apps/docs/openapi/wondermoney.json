@@ -9146,6 +9146,16 @@
           },
           {
             "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "merchantSearch",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -9575,6 +9585,11 @@
                             }
                           }
                         ]
+                      },
+                      "merchantSearch": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "statuses": {
                         "anyOf": [
@@ -12260,6 +12275,16 @@
             },
             "required": false,
             "name": "merchantKeys",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "merchantSearch",
             "in": "query"
           },
           {
