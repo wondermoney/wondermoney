@@ -180,7 +180,7 @@ describe('account initial sync transaction service', () => {
   it('dedups sync rows on the provider id only — no undefined-external and no fingerprint branch', async () => {
     const em = createEm();
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });
-    const query = em.findOne.mock.calls.find((call) => (call[0] as { name?: string }).name === 'Transaction')?.[1] as { $or?: { externalTransactionId?: string; internalTransactionId?: string; nordigenInternalTransactionId?: string }[] };
+    const query = em.findOne.mock.calls.find((call) => (call[0] as { name?: string }).name === 'Transaction' && Object.hasOwn(call[1] as object, '$or'))?.[1] as { $or?: { externalTransactionId?: string; internalTransactionId?: string; nordigenInternalTransactionId?: string }[] };
     // No `externalTransactionId` (the booked row carries no transactionId) and — because a
     // provider id is present — no synthetic `internalTransactionId` fingerprint branch
     // either, so a fingerprint collision can never skip a distinct sync row.
@@ -739,7 +739,7 @@ describe('account initial sync transaction service — Enable Banking', () => {
     // undefined and the only provider-id `$or` term is the Enable Banking one — mirrors the
     // "dedups sync rows on the provider id only" test above.
     await service.syncTransactionsForRequisition({ connection: conn(5) }, { em: asEm(em), provider: enableBankingFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR', entryReference: 'entry-1' }], pending: [] } }) });
-    const query = em.findOne.mock.calls.find((call) => (call[0] as { name?: string }).name === 'Transaction')?.[1] as { $or?: Record<string, string>[] };
+    const query = em.findOne.mock.calls.find((call) => (call[0] as { name?: string }).name === 'Transaction' && Object.hasOwn(call[1] as object, '$or'))?.[1] as { $or?: Record<string, string>[] };
     expect(query.$or).toEqual([{ enableBankingTransactionId: 'entry-1' }]);
   });
 });
@@ -942,7 +942,8 @@ describe('Enable Banking transaction status through the real adapter', () => {
   });
 
   it('moves an already-ingested booked copy of a still-pending row back to pending, out of the running balance', async () => {
-    const stored: Stored = { accountKey: { accountKey: 11 }, appuserCurrencyBalance: 75, appuserKey: tenant.appuserKey, balance: 75, enableBankingTransactionId: 'eb-pdng-1', settlementAmount: -12.5, tenantKey: { tenantKey: 3 }, transactionKey: 71, transactionStatusKey: { name: 'BOOKED' } };
+    // Stored before rows were keyed on their content: found under its `transaction_id`, as the same transaction.
+    const stored: Stored = { accountKey: { accountKey: 11 }, appuserCurrencyBalance: 75, appuserKey: tenant.appuserKey, balance: 75, enableBankingTransactionId: 'eb-pdng-1', originalAmount: -12.5, settlementAmount: -12.5, settlementCurrencyKey: { code: 'EUR', currencyKey: 1 }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-03-02'), transactionKey: 71, transactionStatusKey: { name: 'BOOKED' } };
     const em = emWithStored([stored]);
     const result = await sync(em, [pendingDebit]);
 
@@ -975,7 +976,7 @@ describe('Enable Banking transaction status through the real adapter', () => {
     });
 
     it('retracts a copy ingested before: expired, out of the running balance, audited', async () => {
-      const stored: Stored = { accountKey: { accountKey: 11 }, appuserCurrencyBalance: 75, appuserKey: tenant.appuserKey, balance: 75, enableBankingTransactionId: 'eb-void-1', settlementAmount: -12.5, tenantKey: { tenantKey: 3 }, transactionKey: 73, transactionStatusKey: { name: 'BOOKED' } };
+      const stored: Stored = { accountKey: { accountKey: 11 }, appuserCurrencyBalance: 75, appuserKey: tenant.appuserKey, balance: 75, enableBankingTransactionId: 'eb-void-1', originalAmount: -12.5, settlementAmount: -12.5, settlementCurrencyKey: { code: 'EUR', currencyKey: 1 }, tenantKey: { tenantKey: 3 }, transactionDate: new Date('2026-03-03'), transactionKey: 73, transactionStatusKey: { name: 'BOOKED' } };
       const em = emWithStored([stored]);
       await sync(em, [voided]);
 

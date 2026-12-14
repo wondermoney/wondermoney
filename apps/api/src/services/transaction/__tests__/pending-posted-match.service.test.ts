@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findPendingMatch, findPromotablePendingMatch } from '../pending-posted-match.service';
+import { counterpartyFromText, findPendingMatch, findPromotablePendingMatch } from '../pending-posted-match.service';
 
 const booked = {
   counterparty: 'acme',
@@ -8,7 +8,7 @@ const booked = {
   settlementAmount: -20,
   transactionDate: new Date('2026-07-15T00:00:00.000Z'),
 };
-const pending = (over: Partial<typeof booked> & { otherNames?: string[]; transactionKey: number }) => ({ ...booked, ...over });
+const pending = (over: Partial<typeof booked> & { counterpartyFromText?: boolean; otherNames?: string[]; transactionKey: number }) => ({ ...booked, ...over });
 
 describe('findPromotablePendingMatch', () => {
   it('promotes the single pending row that matches amount, currency, counterparty and date window', () => {
@@ -34,17 +34,19 @@ describe('findPromotablePendingMatch', () => {
   });
 
   it('matches a pending stored under its remittance text to a booked row that names the creditor', () => {
-    const remittanceNamed = pending({ counterparty: 'COMPRA 4321 PINGO DOCE LISBOA', transactionKey: 5 });
+    const remittanceNamed = pending({ counterparty: 'COMPRA 4321 PINGO DOCE LISBOA', counterpartyFromText: true, transactionKey: 5 });
     expect(findPromotablePendingMatch({ ...booked, counterparty: 'Pingo Doce' }, [remittanceNamed]).status).toBe('promote');
   });
 
-  it('matches on another name either row goes by, such as the same description', () => {
-    const candidate = pending({ counterparty: 'COMPRA 4321 PD LX', otherNames: ['TRF 4321 PINGO DOCE'], transactionKey: 5 });
-    expect(findPromotablePendingMatch({ ...booked, counterparty: 'Pingo Doce SA', otherNames: ['TRF 4321 PINGO DOCE'] }, [candidate]).status).toBe('promote');
-  });
-
-  it('does not match merchants that share only some words', () => {
-    expect(findPromotablePendingMatch({ ...booked, counterparty: 'Cafe Central' }, [pending({ counterparty: 'Other Cafe', transactionKey: 5 })]).status).toBe('no_match');
+  it.each([
+    ['a creditor that is not in the pending\'s text', 'Lidl', { counterparty: 'COMPRA 4321 PINGO DOCE LISBOA', counterpartyFromText: true }],
+    ['two creditors that share some words', 'Cafe Central', { counterparty: 'Other Cafe' }],
+    ['two creditors, one named within the other', 'Amazon', { counterparty: 'AMAZON PRIME VIDEO', otherNames: ['AMAZON PRIME VIDEO'] }],
+    ['two creditors with the same generic description', 'Lidl', { counterparty: 'Continente', otherNames: ['Card payment'] }],
+    ['transfers to two people', 'Joao Silva', { counterparty: 'MB WAY para Maria Costa', otherNames: ['MB WAY para Maria Costa'] }],
+    ['a generic text naming no merchant', 'Lidl', { counterparty: 'Card payment', counterpartyFromText: true, otherNames: ['Card payment'] }],
+  ])('does not match %s', (_label, bookedCounterparty, pendingNames) => {
+    expect(findPromotablePendingMatch({ ...booked, counterparty: bookedCounterparty }, [pending({ ...pendingNames, transactionKey: 5 })]).status).toBe('no_match');
   });
 
   it('treats amounts equal to the currency minor unit as matching (rounds to 2dp)', () => {
@@ -87,12 +89,12 @@ describe('findPendingMatch — loose pass', () => {
     expect(result).toMatchObject({ amountDifference: difference, pass: 'loose', status: 'promote' });
   });
 
-  it('promotes when the pending is stored under the remittance text its booked version also carries', () => {
+  it('compares counterparties only, never a description or a pending\'s text', () => {
     const result = findPendingMatch(
-      { ...base, counterparty: 'Pingo Doce', otherNames: ['COMPRA 4321 PINGO DOCE LISBOA'], settlementAmount: -22 },
-      [candidate('COMPRA 4321 PINGO DOCE LISBOA', -20)],
+      { ...base, counterparty: 'Lidl', otherNames: ['Card payment'], settlementAmount: -23.1 },
+      [{ ...candidate('Continente', -25), otherNames: ['Card payment'] }, { ...candidate('COMPRA 4321 LIDL', -25, 6), counterpartyFromText: true }],
     );
-    expect(result).toMatchObject({ pass: 'loose', status: 'promote' });
+    expect(result.status).toBe('no_match');
   });
 
   it.each([
@@ -146,5 +148,16 @@ describe('findPendingMatch — loose pass', () => {
       [candidate('CAFE CENTRAL LISBOA', -20, 5), candidate('CAFE CENTRAL PORTO', -20, 6)],
     );
     expect(result).toMatchObject({ pass: 'exact', status: 'ambiguous' });
+  });
+});
+
+describe('counterpartyFromText', () => {
+  it.each([
+    ['a remittance line stored as the merchant', 'COMPRA 4321 PINGO DOCE LISBOA', 'COMPRA 4321 PINGO DOCE LISBOA', true],
+    ['a creditor with a remittance line beside it', 'Continente', 'Card payment', false],
+    ['a creditor the description fell back to', 'AMAZON PRIME VIDEO', 'AMAZON PRIME VIDEO', false],
+    ['no description', 'COMPRA 4321 PINGO DOCE', undefined, false],
+  ])('reads %s', (_label, merchant, description, expected) => {
+    expect(counterpartyFromText(merchant, description)).toBe(expected);
   });
 });
