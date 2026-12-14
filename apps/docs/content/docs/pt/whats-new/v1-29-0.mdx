@@ -1,0 +1,41 @@
+---
+title: WonderMoney 1.29.0
+description: As contas nas 30 moedas do BCE contam nos teus totais, adicionar mais bancos com a tua própria chave da Enable Banking é guiado, e os pagamentos de empréstimos e os reembolsos acompanham o que o banco lançou de facto.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.29.0)
+
+## Atualizar
+
+Sem migrações nem definições novas: obtém as novas imagens e reinicia.
+
+A primeira atualização das taxas de câmbio depois de atualizares (nos dias úteis às 17:30 UTC) acrescenta 19 moedas e corrige taxas históricas arredondadas. Escreve cerca de 4,3 milhões de linhas, por isso a tabela `exchange_rate` cresce cerca de 600 MB, e descarrega uma vez o histórico completo do BCE (cerca de 8 MB). Confirma que o disco da base de dados tem pelo menos 1 GB livre e faz uma cópia de segurança antes, se o espaço for pouco. Vê [Configurar a tua instância](/pt/docs/self-hosting/configure).
+
+## Novo
+
+- As contas em qualquer uma das 30 moedas que o Banco Central Europeu publica, como PLN, CZK, HUF e RON, são convertidas para a tua moeda e contam nos totais e no património. Até agora, só 11 eram. Vê [Moedas e taxas de câmbio](/pt/docs/accounts-transactions/currencies-exchange-rates).
+- Com a tua própria chave da Enable Banking, o WonderMoney diz-te se estás a ligar o primeiro banco ou um seguinte e, num seguinte, que escolhas primeiro **Link accounts** na Enable Banking. Um banco que não partilha nenhuma conta mostra "Nenhuma conta foi partilhada" em vez de "Banco ligado". Vê [Ligar a primeira conta bancária](/pt/docs/start-here/connect-first-bank-account).
+- A configuração da chave da Enable Banking segue o próprio formulário da Enable Banking, pela mesma ordem e com os mesmos nomes de campos, e cada valor tem um botão para copiar. No Chrome e no Edge de computador, **Manter os passos por cima** mostra os passos numa pequena janela por cima da página da Enable Banking.
+- Novas páginas de comparação em wonder.money: Wallet by BudgetBakers, YNAB, Finary, Sure e Lunch Money, e um resumo das melhores apps de orçamento para a Europa. Cada uma mostra em que a outra app está à frente e indica as fontes.
+
+## Correções
+
+- Depois de um feriado ou de um dia falhado, a atualização diária das taxas de câmbio vai buscar só os dias em falta.
+- As taxas de câmbio de 12 moedas de 31 de dezembro de 2019 a 15 de dezembro de 2022 estavam guardadas arredondadas a quatro casas decimais e coincidem agora exatamente com as taxas do BCE. Os pares com o forint húngaro são os que mais mudam, até 2,4%. Os montantes já convertidos nas transações não mudam.
+- Guardar uma divisão sugerida de um pagamento de empréstimo deixa de falhar quando o pagamento tem frações de cêntimo.
+- **Associar pagamento** deixa de propor pagamentos que não podem ser associados e mostra a moeda de liquidação de cada pagamento. Vê [Acompanhar reembolsos](/pt/docs/goals-loans/track-repayments).
+- Os pagamentos de empréstimos acompanham a data e o montante editado da sua transação. Um pagamento que o banco cancela deixa de reduzir o saldo do empréstimo, o plano e o património até voltar a ser lançado, e um pagamento que o banco liquida por menos do que o alocado fica marcado para rever.
+- Reembolsos: um reembolso lançado por menos do que o montante associado deixa de compensar mais despesa do que devia, e uma associação cuja transação passa a transferência ou muda de sentido deixa de compensar o que quer que seja. Uma associação expirada aparece como expirada, com **Desassociar** para libertar o montante que ainda reserva. Vê [Reembolsos](/pt/docs/accounts-transactions/understand-transactions#reembolsos).
+- As sugestões de reembolso deixam de fora as despesas partilhadas, os acertos de grupo e os pagamentos de empréstimos, que não podem ser guardados como reembolso.
+- As importações e a introdução manual deixam de tratar como duplicados os pagamentos que o banco cancelou. Se um pagamento associado expirar depois de reveres uma importação, a revisão volta para confirmares.
+- Um montante mal formado num extrato bancário, como `1,234,56`, aparece como ilegível na revisão da importação, em vez de ser importado como outro número.
+- Uma fatura recorrente cujo débito o banco cancela volta a aparecer por pagar no calendário, no feed do calendário e na previsão do saldo.
+- Num grupo de despesas, um acerto cujo pagamento bancário foi cancelado deixa de saldar a dívida.
+- O histórico da carteira deixa de se dar como completo quando um instantâneo foi eliminado ou falta o preço de um dia útil.
+- A sincronização bancária deixa de rejeitar uma transação com uma data de lançamento inutilizável quando tem uma data-valor ou uma data de transação utilizável.
+- O estado vazio dos orçamentos deixa de os descrever como orçamentos de base zero.
+- A app para iOS e Android (1.0.18) recebe estas alterações numa atualização over-the-air, da próxima vez que for aberta depois de fechada, e deixa de rejeitar montantes de pagamento válidos nos limites.
+
+## Agradecimentos
+
+- @nip10

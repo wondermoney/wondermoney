@@ -57,8 +57,9 @@ The same purchase often arrives twice: once from bank sync and once from a file,
 
 - When several transactions in the account could be the row, none of them is matched, and the review says so. When only one of them names the same merchant, that one is matched.
 - One transaction in the account answers for one row only. Two identical coffees in the file against one in the account leave one row a possible duplicate and the other new.
-- Only the account the row goes to is checked, and only transactions you can see on it. Deleted transactions do not count; hidden ones do.
+- Only the account the row goes to is checked, and only transactions you can see on it. Deleted transactions, and payments the bank cancelled that expired, do not count; hidden ones do.
 - A possible duplicate is skipped unless you include it, and nothing is dropped without your choice: tick it and the import adds it as a new transaction.
+- If a matched payment expires after you review the import and before it runs, the review comes back with the rows updated, and nothing is imported until you confirm again. Rows you chose to skip stay skipped.
 - In a file with several accounts, each row is checked against the account you chose for it, and checked again when you change that choice.
 
 ## Review
