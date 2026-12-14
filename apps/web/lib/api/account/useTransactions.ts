@@ -267,6 +267,16 @@ export function transactionSelectionFilter(
   );
 }
 
+/**
+ * Whether there is any transaction at all, whatever the date range or filters: one row, hidden
+ * ones included. Read the answer with `hasRealTransaction`, since an empty manual account lists a
+ * synthetic opening balance that is no transaction. A plain module, so a server page can send it.
+ */
+export const ANY_TRANSACTION_REQUEST: GetTransactionRequest = {
+  includeHidden: true,
+  limit: 1,
+};
+
 export async function getTransactions(
   params: GetTransactionRequest = {},
   apiClient: AxiosInstance = api,
