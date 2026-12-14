@@ -34,7 +34,7 @@ export function HoldingDetailRoute() {
     if (!holding) state = { status: 'not-found' }
     else {
       const rows = activity.data ? mapPortfolioActivity(activity.data.transactions) : []
-      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing, activityHasMore: activity.hasMore, activityLoadingMore: activity.isLoadingMore }
+      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing, activityHasMore: activity.hasMore, activityLoadingMore: activity.isLoadingMore, activityLoadMoreError: activity.isLoadMoreError }
     }
   } else if (detail.isNotFound) state = { status: 'not-found' }
   else state = { status: 'error' }

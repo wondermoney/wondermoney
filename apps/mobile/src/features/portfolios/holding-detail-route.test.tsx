@@ -22,7 +22,7 @@ const mockUseActivity = jest.fn()
 let mockDetail: { data?: unknown; isAccessTransition: boolean; isInitialLoading: boolean; isInvalidId: boolean; isNotFound: boolean; isRefreshing: boolean; refetch: jest.Mock } = {
   data: { dashboard, holdings, metadata }, isAccessTransition: false, isInitialLoading: false, isInvalidId: false, isNotFound: false, isRefreshing: false, refetch: jest.fn(),
 }
-let mockActivity: { data?: unknown; hasMore?: boolean; isAccessTransition: boolean; isInitialLoading: boolean; isRefreshing: boolean; loadMore?: jest.Mock; refetch: jest.Mock } = {
+let mockActivity: { data?: unknown; hasMore?: boolean; isLoadMoreError?: boolean; isAccessTransition: boolean; isInitialLoading: boolean; isRefreshing: boolean; loadMore?: jest.Mock; refetch: jest.Mock } = {
   data: activityResponse, isAccessTransition: false, isInitialLoading: false, isRefreshing: false, refetch: jest.fn(),
 }
 
@@ -63,6 +63,15 @@ describe('HoldingDetailRoute', () => {
     const view = await renderRoute()
     await fireEvent.press(view.getByRole('button', { name: 'Load more' }))
     expect(loadMore).toHaveBeenCalledTimes(1)
+    expect(view.queryByRole('alert')).not.toBeOnTheScreen()
+  })
+
+  it('says so when the next page of the holding\'s activity fails, keeping the rows and the button', async () => {
+    mockActivity = { ...mockActivity, hasMore: true, isLoadMoreError: true, loadMore: jest.fn() }
+    const view = await renderRoute()
+    expect(view.getByRole('alert')).toHaveTextContent(/could not load more activity/i)
+    expect(view.getByText('Buy')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Load more' })).toBeOnTheScreen()
   })
 
   it('shows the holding\'s realized gain from the holdings response', async () => {

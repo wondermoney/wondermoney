@@ -33,6 +33,7 @@ import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from './
 import { type HoldingTransactionTimelineItem, replayHoldingTimeline, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
 import { applyUserCurrencyConversion, resolveUserCurrencyConversion } from './portfolio-transaction-conversion.js';
+import { cursorTime, decodePortfolioTransactionCursor, encodePortfolioTransactionCursor, isWithinPage } from './portfolio-transaction-cursor.js';
 import { portfolioWriteScope } from './portfolio-write-scope.js';
 import { syncStockSplitsForAsset } from './stock-split-sync.service.js';
 
@@ -165,41 +166,6 @@ export interface PortfolioTransactionPage {
   /** Real rows plus stock splits across every page; null after the first. */
   total: null | number;
   transactions: (ReturnType<PortfolioTransactionService['toTransactionListRow']> | SyntheticSplitRow)[];
-}
-
-/** `<epochMs>_<transactionKey>` of the last row on a page (before 1970 the time is negative). Opaque to clients. */
-function encodePortfolioTransactionCursor(transaction: FinancialTransaction): null | string {
-  const date = transaction.transactionDate;
-  return date ? `${date.getTime()}_${transaction.transactionKey}` : null;
-}
-
-function parsePortfolioTransactionCursor(cursor: string | undefined): null | { key: number; time: number } {
-  const [rawTime, rawKey] = cursor?.split('_') ?? [];
-  const time = Number(rawTime);
-  const key = Number(rawKey);
-  return cursor && Number.isSafeInteger(time) && Number.isSafeInteger(key) ? { key, time } : null;
-}
-
-/** The time a cursor names: the upper end of the page it asks for. */
-function cursorTime(cursor: string | undefined): Date | undefined {
-  const parsed = parsePortfolioTransactionCursor(cursor);
-  return parsed ? new Date(parsed.time) : undefined;
-}
-
-/**
- * The keyset predicate for `(transactionDate DESC, transactionKey DESC)`: strictly older, or the
- * same instant with a smaller key. An absent or malformed cursor yields none: the first page.
- */
-function decodePortfolioTransactionCursor(cursor: string | undefined): FilterQuery<FinancialTransaction> | null {
-  const parsed = parsePortfolioTransactionCursor(cursor);
-  if (!parsed) return null;
-  const at = new Date(parsed.time);
-  return { $or: [{ transactionDate: { $lt: at } }, { transactionDate: at, transactionKey: { $lt: parsed.key } }] };
-}
-
-/** A page spans `[its last row's date, the cursor's date)`; the first page has no upper end and the last no lower one. */
-function isWithinPage(date: Date, before: Date | undefined, from: Date | undefined): boolean {
-  return (!before || date < before) && (!from || date >= from);
 }
 
 function sameCalendarDate(left: Date, right: Date): boolean {
@@ -556,7 +522,8 @@ class PortfolioTransactionService {
     const splitRows = await this.loadSyntheticSplitRows({ appuser, fromDate, portfolioId, tickers: tickerList, toDate });
     const pageSplitRows = splitRows.filter((row) => isWithinPage(row.transactionDate, cursorTime(cursor), nextCursor ? lastRow?.transactionDate : undefined));
     const timeline = this.sortTransactionTimeline([...transactions.map((transaction) => this.toTransactionListRow(transaction)), ...pageSplitRows]);
-    const total = cursor ? null : (await DI.em.count(FinancialTransaction, where)) + splitRows.length;
+    // Counted on the first page: the one a request without a usable cursor reads.
+    const total = keyset ? null : (await DI.em.count(FinancialTransaction, where)) + splitRows.length;
     return { nextCursor, total, transactions: timeline };
   }
 

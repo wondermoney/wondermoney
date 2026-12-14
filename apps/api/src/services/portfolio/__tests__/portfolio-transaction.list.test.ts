@@ -127,6 +127,16 @@ describe('portfolio transaction list paging', () => {
     expect(pages[1]?.nextCursor).toBeNull();
   });
 
+  it('reads a cursor no date can hold as the first page, total included, rather than failing', async () => {
+    await trades([{ date: '2026-03-01T10:00:00Z' }, { date: '2026-03-02T10:00:00Z' }]);
+    asMember(viewer, household.tenant.tenantKey);
+
+    const page = await portfolioTransactionService.listPortfolioTransactions(viewer, { cursor: '9000000000000000_1', limit: 10, portfolioId: setup.portfolio.portfolioKey });
+
+    expect(page).toMatchObject({ nextCursor: null, total: 2 });
+    expect(page.transactions).toHaveLength(2);
+  });
+
   it('filters one portfolio by ticker, in the rows and in the total', async () => {
     await trades([
       { date: '2026-04-01T10:00:00Z' },

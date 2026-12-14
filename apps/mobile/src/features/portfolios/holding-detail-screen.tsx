@@ -27,7 +27,7 @@ export type HoldingDetailViewState =
   | { status: 'error' }
   | { status: 'not-found' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean }
+  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean }
 
 export type HoldingDetailScreenProps = {
   state: HoldingDetailViewState
@@ -127,6 +127,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
                 {activity.map((row) => <ActivityRow key={row.id} row={row} locale={locale} currency={holding.currency} />)}
               </List>
             )}
+            {state.activityLoadMoreError ? <UiText accessibilityRole="alert" tone="destructive" variant="meta">{t('portfolioActivity.loadMoreError')}</UiText> : null}
             {state.activityHasMore && onLoadMoreActivity ? (
               <Button disabled={state.activityLoadingMore} label={state.activityLoadingMore ? t('portfolioActivity.loadingMore') : t('portfolioActivity.loadMore')} onPress={() => { void onLoadMoreActivity() }} size="sm" testID="holding-activity-load-more" variant="secondary" />
             ) : null}

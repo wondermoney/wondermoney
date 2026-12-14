@@ -32,6 +32,10 @@ describe('account, portfolio, and financial market validators', () => {
     expect(getPortfoliosTransactionRequestSchema.parse({ query: { ticker: 'AAPL,MSFT' } }).query.ticker).toEqual(['AAPL', 'MSFT']);
     expect(getPortfoliosTransactionRequestSchema.parse({ query: { ticker: ['AAPL', 'MSFT'] } }).query.ticker).toEqual(['AAPL', 'MSFT']);
     expect(portfolio({ cursor: 'next-page' }).success).toBe(false);
+    // Digits beyond what a Date can hold would make an invalid date: a 400, not a 500.
+    expect(portfolio({ cursor: '9000000000000000_1' }).success).toBe(false);
+    expect(portfolio({ cursor: '-9000000000000000_1' }).success).toBe(false);
+    expect(portfolio({ cursor: '8640000000000000_1' }).success).toBe(true);
     expect(portfolio({ ticker: 'AAPL,MSFT!' }).success).toBe(false);
   });
 

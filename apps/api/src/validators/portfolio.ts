@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parseMemberFilter } from '@service/household/member-attribution';
 import { portfolioCsvLayoutSchema, portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from '@service/portfolio/portfolio-csv-column-mapping.schema';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
+import { parsePortfolioTransactionCursor } from '@service/portfolio/portfolio-transaction-cursor';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
 import { boundedLimit, finiteAmount, positiveIntId, validDate } from '@validators/shared';
@@ -234,7 +235,7 @@ const tickerListSchema = z
  * first page, as before paging existed.
  */
 const portfolioTransactionListQuery = {
-  cursor: z.string().trim().max(64).regex(/^-?\d+_\d+$/, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
+  cursor: z.string().trim().max(64).regex(/^-?\d+_\d+$/, 'Malformed cursor').refine((cursor) => parsePortfolioTransactionCursor(cursor) !== null, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
   fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
   limit: boundedLimit({ defaultValue: 100, max: 1000 }),
   ticker: tickerListSchema,
