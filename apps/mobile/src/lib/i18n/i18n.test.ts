@@ -123,10 +123,6 @@ describe('mobile product i18n', () => {
     const enI18n = await initMobileI18n('en')
     const pt = await initMobileI18n('pt-PT')
     const esI18n = await initMobileI18n('es')
-    expect(enI18n.t('transactions.loadedScope', { limit: 100 })).toContain('up to 100 requested')
-    expect(enI18n.t('transactions.loadedScope', { limit: 500 })).toContain('up to 500 requested')
-    expect(pt.t('transactions.loadedScope', { limit: 500 })).toContain('até 500 resultados')
-    expect(esI18n.t('transactions.loadedScope', { limit: 500 })).toContain('hasta 500 resultados')
     expect(pt.t('transactions.markReviewed')).toBe('Marcar como revista')
     expect(esI18n.t('transactions.reviewResult.demo')).toContain('solo lectura')
     expect(enI18n.t('transactions.confirmCategoryMessage', { count: 12, category: 'Food' })).toContain('12 selected transactions')
@@ -155,10 +151,8 @@ describe('mobile product i18n', () => {
 
   it('keeps insight periods and loaded-window boundaries in every locale', async () => {
     const enI18n = await initMobileI18n('en')
-    const pt = await initMobileI18n('pt-PT')
     const esI18n = await initMobileI18n('es')
     expect(enI18n.t('insights.periods.90-days')).toBe('Last 90 days')
-    expect(pt.t('transactions.loadedFiltersNote')).toContain('já carregadas')
     expect(esI18n.t('insights.accountMetricsRange', { date: '1 jul' })).toContain('servidor')
   })
 

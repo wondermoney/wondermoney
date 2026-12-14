@@ -177,7 +177,7 @@ export async function getAccountTransactions(req: Request, res: Response) {
   // The path `accountId` is authoritative (route is `GET /:accountId/transaction`); the
   // `?accountId=` query is legacy and tolerated for rolling compatibility.
   const {
-    query: { categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, merchantKeys, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
+    query: { categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, merchantKeys, merchantSearch, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
   } = await zParse(getAccountTransactionsRequestSchema, req);
   const accountParam = req.params['accountId'];
   const accountKey = Number.parseInt(typeof accountParam === 'string' ? accountParam : '', 10);
@@ -185,7 +185,7 @@ export async function getAccountTransactions(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const page = await listTransactions({
     cursor,
-    filters: { categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, merchantKeys, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    filters: { categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
     limit,
     scope: { accountKey },
     tenantKey: tenant.tenantKey,
@@ -344,12 +344,12 @@ export async function getTransactionMerchants(req: Request, res: Response) {
 
 export async function getTransactions(req: Request, res: Response) {
   const {
-    query: { accountKeys, categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, memberKeys, merchantKeys, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
+    query: { accountKeys, categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
   } = await zParse(getTransactionsRequestSchema, req);
   const { tenant, user } = authedContext(req);
   const page = await listTransactions({
     cursor,
-    filters: { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    filters: { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
     limit,
     scope: 'all-accounts',
     tenantKey: tenant.tenantKey,
@@ -462,13 +462,20 @@ async function applyTransactionUpdate(
   if (categoryKey) {
     const category = await findAssignableCategory(em, tenant, categoryKey);
     if (!category) throw new NotFoundError('Category not found');
+    // Choosing a category is reviewing the transaction, as it is for many at once
+    // (`applyBulkTransactionChange`): it leaves the review inbox.
+    const wasReviewed = transaction.reviewed;
+    transaction.reviewed = true;
     const previousCategory = (await applyUserCategorization(em, { actor: user, category, transactions: [transaction] })).get(transaction.transactionKey);
     await TransactionAuditService.log(em, {
       accountKey: transaction.accountKey?.accountKey ?? null,
       actorAppuserKey: user.appuserKey,
       actorType: TransactionAuditActorType.USER,
       appuserKey: user.appuserKey,
-      changes: { categoryKey: { from: previousCategory?.categoryKey ?? null, to: category.categoryKey } },
+      changes: {
+        categoryKey: { from: previousCategory?.categoryKey ?? null, to: category.categoryKey },
+        ...(wasReviewed ? {} : { reviewed: { from: false, to: true } }),
+      },
       eventType: TransactionAuditEventType.CATEGORIZED,
       source: MANUAL_CATEGORIZATION_SOURCE.USER_EDIT,
       tenantKey: tenant.tenantKey,

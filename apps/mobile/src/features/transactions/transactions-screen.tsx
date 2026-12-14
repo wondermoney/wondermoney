@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next'
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native'
 import type { ListRenderItemInfo } from 'react-native'
@@ -87,6 +87,8 @@ type FrozenBulkAction =
   | Readonly<{ type: 'delete'; transactionIds: BulkScope; count: number; synced: readonly number[] | null }>
   | Readonly<{ type: 'tag'; transactionIds: BulkScope; count: number }>
 const LARGE_BULK_THRESHOLD = 10
+/** How long typing pauses before the merchant text is sent as a filter. */
+const MERCHANT_SEARCH_DELAY_MS = 350
 export type TransactionsViewState =
   | { status: 'loading' }
   | { status: 'error' | 'invalid-response' | 'not-found' | 'invalid-account' | 'access-transition' }
@@ -107,8 +109,15 @@ type Props = Readonly<{
   filters: TransactionFilters
   /** Every row matching the server filters, as the API counts it; `null` when it did not say. */
   total?: number | null
-  /** Whether the server has rows beyond the loaded page. */
+  /** Whether the server has rows beyond the loaded pages. */
   hasMore?: boolean
+  /** Every account the ledger can filter by (the all-accounts ledger). */
+  accountChoices?: readonly Readonly<{ id: number; name: string | null }>[]
+  /** Every transaction type (`TransactionType.name`) the ledger can filter by. */
+  typeChoices?: readonly string[]
+  /** Loads the server's next page; the footer offers it while `hasMore`. */
+  onLoadMore?: () => void
+  loadingMore?: boolean
   accountCount?: number
   accountName?: string | null
   /** One account's ledger (`/accounts/[id]/transactions`): a back link, the account under the title, no lead figures. */
@@ -187,7 +196,8 @@ const NO_READ_ONLY_ACCOUNTS: ReadonlySet<number> = new Set()
 
 export function TransactionsScreen(props: Props) {
   const { filters } = props
-  const serverScope = `${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${filters.limit ?? 100}`
+  // The merchant text is left out: remounting while someone types would drop the keyboard.
+  const serverScope = `${filters.fromDate ?? ''}|${filters.toDate ?? ''}|${filters.needsReview ?? false}|${filters.includeHidden ?? false}|${(filters.tagIds ?? []).join(',')}|${(filters.memberKeys ?? []).join(',')}|${(filters.accountIds ?? []).join(',')}|${(filters.categoryIds ?? []).join(',')}|${(filters.transactionTypes ?? []).join(',')}|${filters.limit ?? 100}`
   // Held above the keyed content so changing a server filter from inside the
   // sheet (which remounts the content) does not snap the sheet shut.
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -215,6 +225,10 @@ function TransactionsContent({
   filters,
   total = null,
   hasMore,
+  onLoadMore,
+  loadingMore = false,
+  accountChoices = [],
+  typeChoices = [],
   accountCount,
   accountName,
   perAccount = false,
@@ -273,10 +287,19 @@ function TransactionsContent({
   const [descriptionDraft, setDescriptionDraft] = useState('')
   const [dateDraft, setDateDraft] = useState<string | null>(null)
   const [amountSubmitting, setAmountSubmitting] = useState(false)
-  const [accountFilter, setAccountFilter] = useState<number | null>(null)
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null)
-  const [typeFilter, setTypeFilter] = useState<string | null>(null)
-  const [merchantFilter, setMerchantFilter] = useState('')
+  // Account, category, type and merchant are server filters, so they reach every row of the
+  // range and not only the loaded pages. The merchant text is sent once typing pauses.
+  const accountFilter = perAccount ? null : filters.accountIds?.[0] ?? null
+  const categoryFilter = filters.categoryIds?.[0] ?? null
+  const typeFilter = filters.transactionTypes?.[0] ?? null
+  const [merchantDraft, setMerchantDraft] = useState(filters.merchantSearch ?? '')
+  const merchantFilter = filters.merchantSearch ?? ''
+  useEffect(() => {
+    const next = merchantDraft.trim()
+    if (next === merchantFilter) return
+    const timer = setTimeout(() => onFiltersChange({ ...filters, merchantSearch: next || undefined }), MERCHANT_SEARCH_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [filters, merchantDraft, merchantFilter, onFiltersChange])
   const period = presetFor(filters)
   /** How many filters in the sheet are doing something. The date range has its own control. */
   const tagFilter = filters.tagIds ?? []
@@ -318,9 +341,23 @@ function TransactionsContent({
   const [deleteRowPending, setDeleteRowPending] = useState(false)
   const [deleteRowError, setDeleteRowError] = useState<string | null>(null)
   const loaded = useMemo(() => 'transactions' in state ? state.transactions : [], [state])
-  const accountOptions = useMemo(() => [...new Map(loaded.map((row) => [row.accountId, row.accountName])).entries()], [loaded])
-  const categoryOptions = useMemo(() => [...new Set(loaded.map((row) => row.category).filter((value): value is string => Boolean(value)))], [loaded])
-  const typeOptions = useMemo(() => [...new Set(loaded.map((row) => row.type).filter((value): value is string => Boolean(value)))], [loaded])
+  // A new merchant search is a new set of rows: what was selected or shown of the last one goes.
+  const [searchedMerchant, setSearchedMerchant] = useState(merchantFilter)
+  if (searchedMerchant !== merchantFilter) {
+    setSearchedMerchant(merchantFilter)
+    setSelectedIds(new Set())
+    setAllMatching(false)
+    setVisibleCount(50)
+  }
+  // The choices are every account, category and type, not only those on the loaded rows.
+  const accountOptions = accountChoices
+  const categoryOptions = useMemo(() => categories.status === 'loaded'
+    ? categories.categories.flatMap((category) => [
+      { id: category.id, ids: [category.id, ...category.children.map((child) => child.id)], label: category.name },
+      ...category.children.map((child) => ({ id: child.id, ids: [child.id], label: `${category.name} › ${child.name}` })),
+    ])
+    : [], [categories])
+  const typeOptions = typeChoices
   const categoryChoices = useMemo(() => categories.status === 'loaded'
     ? categories.categories.flatMap((category) => [category, ...category.children])
     : [], [categories])
@@ -407,11 +444,7 @@ function TransactionsContent({
   const bulkAvailable = Boolean(onBulkReview || onAssignCategory || onSetHidden || onBulkTag || onBulkDelete) && loaded.some(isWritable)
   const resultMessage = reviewResult && reviewResult !== 'success'
     ? t(`transactions.reviewResult.${reviewResult}`) : null
-  const passesLocalFilters = (row: TransactionViewModel) => (accountFilter === null || row.accountId === accountFilter)
-    && (categoryFilter === null || row.category === categoryFilter)
-    && (typeFilter === null || row.type === typeFilter)
-    && (!merchantFilter.trim() || Boolean(row.merchant?.toLocaleLowerCase(locale).includes(merchantFilter.trim().toLocaleLowerCase(locale))))
-  const filtered = loaded.filter(passesLocalFilters)
+  const filtered = loaded
   const visible = filtered.slice(0, visibleCount)
   const requestLimit = filters.limit ?? 100
   // Synthetic opening-balance rows ride along with the first page, so 100
@@ -426,14 +459,11 @@ function TransactionsContent({
   const loadedIds = new Set(loaded.filter(isWritable).map((row) => row.id))
   const selected = [...selectedIds].filter((id) => loadedIds.has(id)).sort((left, right) => left - right)
   const selectedRows = loaded.filter((row) => selectedIds.has(row.id))
-  // "Select all N matching" acts on the server's filters, so it is offered only while every
-  // filter in force is one the server applies: a filter over the loaded rows (account, category,
-  // type, merchant) would not be in the request, and the action would reach rows it hides.
-  const localFiltersActive = accountFilter !== null || categoryFilter !== null || typeFilter !== null || merchantFilter.trim() !== ''
+  // "Select all N matching" acts on the server's filters, which are every filter in force.
   const everyLoadedSelected = loadedIds.size > 0 && [...loadedIds].every((id) => selectedIds.has(id))
   // Every matching row would also reach rows of an account the caller can only view, unless the
   // ledger is one account's (whose own rows are writable, or nothing is selectable at all).
-  const matchingAvailable = !localFiltersActive && everyLoadedSelected && total !== null && total > loadedIds.size
+  const matchingAvailable = everyLoadedSelected && total !== null && total > loadedIds.size
     && (perAccount || readOnlyAccountIds.size === 0)
   const matchingSelected = allMatching && matchingAvailable
   const scope: BulkScope = matchingSelected ? 'matching' : selected
@@ -551,12 +581,9 @@ function TransactionsContent({
     }
   }
   const clearAllFilters = () => {
-    setAccountFilter(null)
-    setCategoryFilter(null)
-    setTypeFilter(null)
-    setMerchantFilter('')
+    setMerchantDraft('')
     setVisibleCount(50)
-    if (filters.needsReview || filters.includeHidden || tagFilter.length > 0 || (filters.memberKeys?.length ?? 0) > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit })
+    if (advancedFilterCount > 0) onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit })
   }
   const toggleTagFilter = (tagKey: number) => {
     onFiltersChange({ ...filters, tagIds: tagFilter.includes(tagKey) ? tagFilter.filter((key) => key !== tagKey) : [...tagFilter, tagKey] })
@@ -653,19 +680,12 @@ function TransactionsContent({
     }
   }
 
-  // A link's other side: opened in place when it is loaded (the loaded-row filters are cleared if
-  // they hide it), otherwise handed to the route, which opens it in its own ledger.
+  // A link's other side: opened in place when it is loaded, otherwise handed to the route, which
+  // opens it in its own ledger.
   const openLinked = (linked: LinkedTransactionDto) => {
     const target = loaded.find((row) => row.id === linked.transactionKey)
     if (!target) { onOpenTransaction?.(linked); return }
-    let index = filtered.indexOf(target)
-    if (index < 0) {
-      setAccountFilter(null)
-      setCategoryFilter(null)
-      setTypeFilter(null)
-      setMerchantFilter('')
-      index = loaded.indexOf(target)
-    }
+    const index = filtered.indexOf(target)
     setVisibleCount((count) => Math.max(count, index + 1))
     setExpandedId(target.id)
     // After the list has re-rendered with the row in it.
@@ -792,6 +812,7 @@ function TransactionsContent({
   const runSecondary = (value: 'import' | 'scan') => { if (value === 'import') onImport?.(); else onScanReceipt?.() }
   const showCreate = Boolean(onCreate) && !selecting
   const allAccountsValue = 0
+  const allCategoriesValue = 0
   const allValue = ''
 
   const menuRow = rowMenuId === null ? null : loaded.find((row) => row.id === rowMenuId) ?? null
@@ -1006,13 +1027,12 @@ function TransactionsContent({
         <Divider />
         <View style={styles.sheetSection}>
           <View style={styles.sectionHead}>
-            <Text accessibilityRole="header" variant="metaStrong">{t('transactions.loadedFilters')}</Text>
-            <Text tone="muted" variant="label">{t('transactions.loadedFiltersNote')}</Text>
+            <Text accessibilityRole="header" variant="metaStrong">{t('transactions.moreFilters')}</Text>
           </View>
-          <TextField editable={!scopeLocked} label={t('transactions.merchantFilter')} onChangeText={(value) => { setMerchantFilter(value); setVisibleCount(50) }} placeholder={t('transactions.merchantPlaceholder')} value={merchantFilter} />
-          {accountOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.accountFilter')} placeholder={t('transactions.allAccounts')} options={[{ value: allAccountsValue, label: t('transactions.allAccounts') }, ...accountOptions.map(([id, name]) => ({ value: id, label: name ?? t('accounts.unnamed') }))]} value={accountFilter ?? allAccountsValue} onChange={(id) => { setAccountFilter(id === allAccountsValue ? null : id); setVisibleCount(50) }} /> : null}
-          {categoryOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.categoryFilter')} placeholder={t('transactions.allCategories')} options={[{ value: allValue, label: t('transactions.allCategories') }, ...categoryOptions.map((category) => ({ value: category, label: translateCategoryName(category, t) }))]} value={categoryFilter ?? allValue} onChange={(category) => { setCategoryFilter(category === allValue ? null : category); setVisibleCount(50) }} /> : null}
-          {typeOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.typeFilter')} placeholder={t('transactions.allTypes')} options={[{ value: allValue, label: t('transactions.allTypes') }, ...typeOptions.map((type) => ({ value: type, label: type }))]} value={typeFilter ?? allValue} onChange={(type) => { setTypeFilter(type === allValue ? null : type); setVisibleCount(50) }} /> : null}
+          <TextField editable={!scopeLocked} label={t('transactions.merchantFilter')} onChangeText={setMerchantDraft} placeholder={t('transactions.merchantPlaceholder')} value={merchantDraft} />
+          {!perAccount && accountOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.accountFilter')} placeholder={t('transactions.allAccounts')} options={[{ value: allAccountsValue, label: t('transactions.allAccounts') }, ...accountOptions.map(({ id, name }) => ({ value: id, label: name ?? t('accounts.unnamed') }))]} value={accountFilter ?? allAccountsValue} onChange={(id) => onFiltersChange({ ...filters, accountIds: id === allAccountsValue ? undefined : [id] })} /> : null}
+          {categoryOptions.length > 0 ? <SelectField disabled={scopeLocked} label={t('transactions.categoryFilter')} placeholder={t('transactions.allCategories')} options={[{ value: allCategoriesValue, label: t('transactions.allCategories') }, ...categoryOptions.map(({ id, label }) => ({ value: id, label }))]} value={categoryFilter ?? allCategoriesValue} onChange={(id) => onFiltersChange({ ...filters, categoryIds: categoryOptions.find((option) => option.id === id)?.ids })} /> : null}
+          {typeOptions.length > 1 ? <SelectField disabled={scopeLocked} label={t('transactions.typeFilter')} placeholder={t('transactions.allTypes')} options={[{ value: allValue, label: t('transactions.allTypes') }, ...typeOptions.map((type) => ({ value: type, label: type }))]} value={typeFilter ?? allValue} onChange={(type) => onFiltersChange({ ...filters, transactionTypes: type === allValue ? undefined : [type] })} /> : null}
         </View>
       </Sheet>
 
@@ -1062,12 +1082,13 @@ function TransactionsContent({
   )
 
   const showMoreLocal = visible.length < filtered.length
-  const loadMoreServer = !showMoreLocal && serverHasMore && requestLimit < 500
+  // Every page can be reached: each press loads the server's next one.
+  const loadMoreServer = !showMoreLocal && serverHasMore && onLoadMore !== undefined
   const footer = (
     <View style={[styles.footerGroup, visible.length > 0 && { borderTopWidth: 1, borderTopColor: palette.border }]}>
       <Text tone="muted" variant="label">{countLine}</Text>
       {showMoreLocal ? <UiButton disabled={scopeLocked} label={t('transactions.showMore', { count: filtered.length - visible.length })} onPress={() => setVisibleCount((count) => count + 50)} size="sm" variant="outline" /> : null}
-      {loadMoreServer ? <UiButton disabled={scopeLocked} label={t('transactions.loadMore')} onPress={() => onFiltersChange({ ...filters, limit: 500 })} size="sm" variant="outline" /> : null}
+      {loadMoreServer ? <UiButton disabled={scopeLocked || loadingMore} label={t('transactions.loadMore')} onPress={onLoadMore} size="sm" variant="outline" /> : null}
     </View>
   )
   const emptyKind = accountCount === 0 ? 'noAccount' : loaded.length === 0 ? 'domain' : 'filtered'
@@ -1100,7 +1121,7 @@ function TransactionsContent({
             <Text tone="muted" variant="meta">{t(`transactions.empty.${emptyKind}.message`)}</Text>
             {/* Nothing recorded yet: the first transactions, added or from a statement. */}
             {emptyKind === 'domain' ? <FirstTransactionsActions onAdd={onCreate} onImport={onImport} /> : null}
-            {emptyKind === 'filtered' ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setAccountFilter(null); setCategoryFilter(null); setTypeFilter(null); setMerchantFilter(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
+            {emptyKind === 'filtered' ? <UiButton label={t('transactions.clearFilters')} onPress={() => { setMerchantDraft(''); onFiltersChange({ fromDate: filters.fromDate, toDate: filters.toDate, limit: filters.limit }) }} size="sm" variant="outline" /> : null}
           </View>
         ) : undefined}
       />

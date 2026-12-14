@@ -9,6 +9,7 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, test, vi } from "vitest";
@@ -57,6 +58,8 @@ beforeAll(() => {
     addEventListener: () => {},
     removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia;
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -213,5 +216,53 @@ describe("selecting a row", () => {
     } finally {
       window.removeEventListener("error", onError);
     }
+  });
+});
+
+/*
+ * The account, category and type filters are applied by the server over the whole range, so a
+ * choice whose rows are all on a page not loaded yet must still be offered.
+ */
+describe("filter choices", () => {
+  test("offer every category, account and type, not only those on the loaded rows", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, enabled: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ ...commonMessages, ...transactionsMessages }}
+        >
+          <AccountTransactionsTable
+            transactions={[row(1, 3, "Groceries")]}
+            categories={[
+              {
+                categoryKey: 41,
+                name: "Books",
+                isSystemCategory: false,
+                childCategory: [],
+              } as never,
+            ]}
+            accountChoices={[
+              { accountKey: 3, accountName: "Account 3" },
+              { accountKey: 9, accountName: "Savings" },
+            ]}
+            transactionTypeChoices={["CARD_PAYMENT", "DEPOSIT"]}
+            withPagination={false}
+            onServerFiltersChange={() => {}}
+          />
+        </NextIntlClientProvider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getAllByRole("button", { name: "Filters" })[0]!);
+    await user.click(await screen.findByText("Select category"));
+    assert.ok(await screen.findByText("Books"));
+    assert.ok(screen.getByText("Uncategorized"));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByText("Select account"));
+    assert.ok(await screen.findByText("Savings"));
   });
 });

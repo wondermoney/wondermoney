@@ -453,6 +453,13 @@ export default function AccountsTransactionsClient({
         onServerFiltersChange={handleTableFiltersChange}
         selectionFilter={listFilter}
         categories={configsData?.categories ?? []}
+        accountChoices={accountsData?.accounts.map((account) => ({
+          accountKey: account.accountKey,
+          accountName: account.accountName ?? null,
+        }))}
+        transactionTypeChoices={configsData?.transactionTypes.map(
+          (type) => type.name,
+        )}
         transactionDateRange={transactionDateRange}
         setTransactionDateRange={handleDateRangeChange}
         showHiddenTransactions={showHiddenTransactions}

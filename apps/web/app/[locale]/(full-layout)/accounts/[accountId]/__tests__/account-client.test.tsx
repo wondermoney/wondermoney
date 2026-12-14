@@ -59,6 +59,14 @@ vi.mock("@/lib/api/account/useAccountTransactions", () => ({
     isPlaceholderData: false,
   }),
 }));
+vi.mock("@/lib/api/account/useAccountBalanceChartTransactions", () => ({
+  useAccountBalanceChartTransactions: () => ({
+    transactions: h.transactions,
+    isLoading: false,
+    complete: true,
+    isError: false,
+  }),
+}));
 vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] }, isLoading: false }),
 }));

@@ -22,6 +22,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
+import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 
 export interface Household {
   account: Account;
@@ -64,7 +65,8 @@ export async function addCategory(em: EntityManager, household: Household, name:
 }
 
 export async function addMerchant(em: EntityManager, household: Household, name: string): Promise<TransactionMerchant> {
-  const merchant = em.create(TransactionMerchant, { name, normalizedName: name.toLowerCase(), tenantKey: household.tenant }, { partial: true });
+  // Stored as the app stores it (`transaction-merchant.service.ts`): no case, no accents.
+  const merchant = em.create(TransactionMerchant, { name, normalizedName: normalizeMerchantName(name), tenantKey: household.tenant }, { partial: true });
   await em.flush();
   return merchant;
 }

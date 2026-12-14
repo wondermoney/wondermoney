@@ -115,4 +115,47 @@ describe('whether a category counts as spending for a household', () => {
     expect(Number(row?.count)).toBe(1);
     expect(await effective(ours, [groceries])).toEqual({ GROCERIES: false });
   });
+
+  /*
+   * Income is never an expense, so "counts as spending" has no meaning for it, and switching it off
+   * once took every month's income out of the cash flow. Money in the built-in Income tree always
+   * counts, whatever the household chose before.
+   */
+  describe('income', () => {
+    async function incomeTree() {
+      const em = db.em();
+      const income = em.create(Category, { bgColor: '#000', countsAsSpending: true, isSystemCategory: true, name: 'INCOME', textColor: '#fff' }, { partial: true });
+      const salary = em.create(Category, { bgColor: '#000', countsAsSpending: true, isSystemCategory: true, name: 'SALARY', parentCategory: income, textColor: '#fff' }, { partial: true });
+      await em.flush();
+      return { income, salary };
+    }
+
+    it('always counts, even when the household switched it off', async () => {
+      const { groceries, ours } = await setup();
+      const { income, salary } = await incomeTree();
+      const bonus = await addCategory(db.em(), ours, 'Bonus', await db.em().findOneOrFail(Category, { categoryKey: income.categoryKey }));
+      bonus.countsAsSpending = false;
+      await db.em().flush();
+      // A choice saved before income was exempt, as existing households have it.
+      for (const category of [income, salary]) {
+        await db.em().getConnection().execute(
+          'insert into tenant_category_setting (tenant_key, category_key, counts_as_spending, created_at, updated_at) values (?, ?, false, now(), now())',
+          [ours.tenant.tenantKey, category.categoryKey],
+        );
+      }
+      await setCategoryCountsAsSpending(db.em(), ours.tenant.tenantKey, groceries.categoryKey, false);
+
+      expect(await effective(ours, [income, salary, bonus, groceries])).toEqual({ Bonus: true, GROCERIES: false, INCOME: true, SALARY: true });
+    });
+
+    it('keeps no new choice for it', async () => {
+      const { ours } = await setup();
+      const { income } = await incomeTree();
+
+      await setCategoryCountsAsSpending(db.em(), ours.tenant.tenantKey, income.categoryKey, false);
+
+      const [row] = await db.em().getConnection().execute<{ count: string }[]>('select count(*) from tenant_category_setting where tenant_key = ? and counts_as_spending = false', [ours.tenant.tenantKey]);
+      expect(Number(row?.count)).toBe(0);
+    });
+  });
 });

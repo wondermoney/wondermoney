@@ -111,7 +111,10 @@ export const invalidatePortfolioDetail = (
 export const invalidateTransactions = (qc: QueryClient) => {
   qc.invalidateQueries({ queryKey: ["transactions"] });
   qc.invalidateQueries({ queryKey: ["accounts-transactions"] });
+  qc.invalidateQueries({ queryKey: ["accounts-transactions-infinite"] });
   qc.invalidateQueries({ queryKey: ["account-transactions"] });
+  // The home screen's "N to review" line.
+  qc.invalidateQueries({ queryKey: ["account-transaction-review-summary"] });
   qc.invalidateQueries({ queryKey: ["accounts-metrics"] });
   qc.invalidateQueries({ queryKey: ["account-metrics"] });
   qc.invalidateQueries({ queryKey: ["accounts-cashflow"] });

@@ -118,7 +118,7 @@ function CategoryRow({ category, meta, onEdit, onToggle, editBlocked, toggleBloc
       <ListRow
         accessibilityLabel={editable ? t('categories.editNamed', { name: category.name }) : [category.name, ...lines].join(', ')}
         density="comfortable"
-        figure={editable ? (editBlocked ? undefined : <Icon color={palette.mutedForeground} name="chevron-right" size={themeTokens.size.iconSmall} />) : spendingSwitch}
+        figure={editable ? (editBlocked ? undefined : <Icon color={palette.mutedForeground} name="chevron-right" size={themeTokens.size.iconSmall} />) : category.alwaysCounts === true ? undefined : spendingSwitch}
         leading={<EntityMark icon={{ name: category.icon, bgColor: category.color }} size={child ? 'sm' : 'md'} />}
         meta={lines}
         onPress={editable && !editBlocked ? () => onEdit(category.id) : undefined}
