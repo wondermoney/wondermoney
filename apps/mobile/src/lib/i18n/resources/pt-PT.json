@@ -858,7 +858,8 @@
       },
       "filtered": {
         "title": "Sem correspondências",
-        "message": "Experimenta um intervalo maior ou limpa os filtros."
+        "message": "Experimenta um intervalo maior ou limpa os filtros.",
+        "dateRangeMessage": "Experimenta um intervalo maior."
       }
     },
     "emptyReview": "Não existem transações por rever",

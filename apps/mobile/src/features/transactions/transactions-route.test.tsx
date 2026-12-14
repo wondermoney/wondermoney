@@ -176,6 +176,16 @@ describe('TransactionsRoute', () => {
       expect(mockCapturedProps.hasAnyTransactions).toBe(false)
     })
 
+    it('counts a failed answer as some, so an empty list never reads as nothing recorded', async () => {
+      mockUseTransactions.mockImplementation((filters: { limit?: number }) => (
+        filters.limit === 1
+          ? { isInvalidAccountId: false, isAccessTransition: false, isLoading: false, isError: true, data: undefined, refetch: jest.fn() }
+          : loaded([])
+      ))
+      await render(<TransactionsRoute />)
+      expect(mockCapturedProps.hasAnyTransactions).toBe(true)
+    })
+
     it('holds an empty list on loading until it knows, so it never flashes "nothing recorded yet"', async () => {
       serve([], 'loading')
       const view = await render(<TransactionsRoute />)

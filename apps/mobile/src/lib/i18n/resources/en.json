@@ -858,7 +858,8 @@
       },
       "filtered": {
         "title": "No matching transactions",
-        "message": "Try a broader date range or clear the filters."
+        "message": "Try a broader date range or clear the filters.",
+        "dateRangeMessage": "Try a broader date range."
       }
     },
     "emptyReview": "No transactions currently need review",

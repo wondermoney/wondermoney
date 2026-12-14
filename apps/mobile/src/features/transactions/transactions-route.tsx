@@ -133,7 +133,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   // Whether the ledger holds any transaction at all, whatever its filters and dates: an empty list
   // is then a filter matching nothing, not a ledger with nothing recorded (web's first-run check).
   const anyQuery = useTransactions(ANY_TRANSACTION, perAccount ? accountId : null)
-  const hasAnyTransactions = anyQuery.data ? hasRealTransaction(anyQuery.data.transactions) : undefined
+  // A failed answer counts as some, as on web: a filter matching nothing never reads as an empty ledger.
+  const hasAnyTransactions = anyQuery.data ? hasRealTransaction(anyQuery.data.transactions) : anyQuery.isError ? true : undefined
   const accountsQuery = useAccounts()
   const typeNames = useTransactionTypeNames()
   const accountChoices = useMemo(() => (accountsQuery.data?.accounts ?? []).map((account) => ({ id: account.accountKey, name: account.accountName ?? null })), [accountsQuery.data])

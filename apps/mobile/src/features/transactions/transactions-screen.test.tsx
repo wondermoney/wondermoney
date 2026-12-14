@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
 
+import { presetRange } from './transactions-date-range'
 import { TransactionsScreen } from './transactions-screen'
 import { mapTransactions } from './transactions-view-model'
 import { estimatedTransactionFixture, nullishTransactionFixture, transactionFixture, unconvertedTransactionFixture } from './test-fixtures'
@@ -292,13 +293,22 @@ describe('TransactionsScreen', () => {
   it('when every row is older than the date range, says nothing matches and keeps the date range, with no filter to clear', async () => {
     const { view } = await renderLoaded([], { fromDate: '2026-10-01T00:00:00.000Z', toDate: '2026-11-30T23:59:59.999Z' }, { accountCount: 1, hasAnyTransactions: true, onCreate: jest.fn() })
     expect(view.getByText('No matching transactions')).toBeOnTheScreen()
+    expect(view.getByText('Try a broader date range.')).toBeOnTheScreen()
     expect(view.queryByTestId('first-transactions-add')).not.toBeOnTheScreen()
     expect(view.getByRole('button', { name: /^Date range,/ })).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Clear filters' })).not.toBeOnTheScreen()
   })
 
-  it('with no transaction at all, offers the first ones even while a filter is set', async () => {
+  it('with a filter set on a ledger whose only rows are opening balances, keeps the filters rather than the first-run copy, as web does', async () => {
     const { view } = await renderLoaded([], { categoryIds: [7] }, { accountCount: 1, hasAnyTransactions: false, onCreate: jest.fn() })
+    expect(view.getByText('No matching transactions')).toBeOnTheScreen()
+    expect(view.getByText('Try a broader date range or clear the filters.')).toBeOnTheScreen()
+    expect(view.queryByTestId('first-transactions-add')).not.toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Clear filters' })).toBeOnTheScreen()
+  })
+
+  it('with no transaction at all on the default 60 days, offers the first ones', async () => {
+    const { view } = await renderLoaded([], presetRange(60), { accountCount: 1, hasAnyTransactions: false, onCreate: jest.fn() })
     expect(view.getByText('No transactions yet')).toBeOnTheScreen()
     expect(view.getByTestId('first-transactions-add')).toBeOnTheScreen()
   })
