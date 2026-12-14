@@ -1,3 +1,6 @@
+// First: `.env` must be loaded before any module below reads `process.env` while it loads.
+import '@app/config/preload-dotenv';
+
 import { assertEnv } from '@app/config/env';
 import { routeAiSdkWarningsToLogger } from '@service/ai/ai-sdk-warnings';
 import { reportCountryDatabase } from '@service/analytics/signup-country';
