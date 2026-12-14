@@ -73,7 +73,9 @@ Installments still to come are projections, like the balance forecast. They are 
 
 When the bank posts an installment, WonderMoney links the posted transaction to its installment, which then reads as **Paid**. Nothing is counted twice, because the projection was never a transaction. A posted row is linked when it is on the plan's card, its description names the installment (`PARC 03/12` on a 12-installment plan), and its amount matches. Transactions in the list show the installment as `3/12`. A pending charge is linked once the bank posts it.
 
-A past installment that no posted transaction was linked to shows as **Not matched**. It is no longer counted in what the card still has to charge. You can link its transaction by hand.
+If a linked charge returns to pending or expires, the installment stops counting as paid. The original link can count again if the charge posts. A different posted charge can also replace it by hand or through bank sync. Shortening a plan clears pending or expired links to the installments you remove.
+
+A past installment without a posted transaction shows as **Not matched**. It is no longer counted in what the card still has to charge. You can link its transaction by hand.
 
 ### Link a transaction by hand
 
@@ -91,7 +93,7 @@ To undo a link, choose **Unlink** next to a **Paid** installment and confirm. Th
 
 ### Budgets
 
-A posted installment counts in the budget month of its own statement: the month its installment is scheduled in. This holds even when the bank dates every installment on the original purchase day, so a purchase in 12 installments never lands in one month's budget. Installments still to come count in no budget until the bank posts them.
+A posted installment counts in the budget month of its own statement: the month its installment is scheduled in. This holds even when the bank dates every installment on the original purchase day, so a purchase in 12 installments never lands in one month's budget. A linked charge that returns to pending counts on its transaction date until it posts. A projected installment with no charge stays out of the budget.
 
 ### Suggested plans
 

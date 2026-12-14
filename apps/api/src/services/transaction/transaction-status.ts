@@ -84,5 +84,14 @@ function withCondition<Where extends FilterQuery<Transaction>>(where: Where, con
  * code, never input.
  */
 export function notExpiredTransactionSql(alias: string): string {
-  return `not exists (select 1 from "transaction_status" expired_status where expired_status."transaction_status_key" = "${alias}"."transaction_status_key" and expired_status."name" = '${EXPIRED_TRANSACTION_STATUS}')`;
+  return excludesTransactionStatusesSql(alias, [EXPIRED_TRANSACTION_STATUS]);
+}
+
+/** Raw SQL form of {@link onlyPosted}, including status-less legacy rows. */
+export function postedTransactionSql(alias: string): string {
+  return excludesTransactionStatusesSql(alias, [PENDING_TRANSACTION_STATUS, EXPIRED_TRANSACTION_STATUS]);
+}
+
+function excludesTransactionStatusesSql(alias: string, names: readonly string[]): string {
+  return `not exists (select 1 from "transaction_status" excluded_status where excluded_status."transaction_status_key" = "${alias}"."transaction_status_key" and excluded_status."name" in (${names.map((name) => `'${name}'`).join(', ')}))`;
 }

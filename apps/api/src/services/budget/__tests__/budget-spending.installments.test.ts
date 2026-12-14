@@ -6,6 +6,7 @@ import { addBudget, budgetRows } from '@app/__tests__/__helpers__/budget-fixture
 import { addCategory, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
+import { Transaction } from '@entity/Transaction';
 import { createInstallmentPlan, linkPostedInstallments } from '@service/installment/installment-plan.service';
 import { toNumber } from '@utils/money';
 
@@ -64,5 +65,19 @@ describe('budget spending with installment purchases', () => {
     const { monthly } = await seed();
 
     expect([await monthly(1), await monthly(2), await monthly(3)]).toEqual([0, 0, 0]);
+  });
+
+  it('uses the transaction date while a linked installment is pending again', async () => {
+    const { byRow, em, household, monthly, shopping } = await seed();
+    const charge = await addTransaction(em, household, { amount: -100, category: shopping, date: new Date('2026-01-10T12:00:00Z'), status: 'BOOKED' });
+    charge.description = 'LAPTOP STORE PARC 02/3';
+    await em.flush();
+    await linkPostedInstallments(em, { tenantKey: household.tenant.tenantKey });
+    expect(await byRow()).toEqual([0, 100, 0]);
+
+    await em.nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { transactionStatusKey: household.statuses.PENDING });
+
+    expect([await monthly(1), await monthly(2), await monthly(3)]).toEqual([100, 0, 0]);
+    expect(await byRow()).toEqual([100, 0, 0]);
   });
 });

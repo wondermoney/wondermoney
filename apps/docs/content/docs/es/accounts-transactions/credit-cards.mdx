@@ -73,7 +73,9 @@ Las cuotas que aún faltan son proyecciones, como la previsión del saldo. No so
 
 Cuando el banco registra una cuota, WonderMoney vincula la transacción registrada con su cuota, que pasa a mostrarse como **Pagada**. Nada se cuenta dos veces, porque la proyección nunca fue una transacción. Una transacción registrada se vincula cuando está en la tarjeta del plan, su descripción indica la cuota (`PARC 03/12` en un plan de 12 cuotas) y el importe coincide. En las listas, la transacción muestra la cuota como `3/12`. Una transacción pendiente se vincula cuando el banco la registra.
 
-Una cuota pasada sin ninguna transacción registrada vinculada aparece como **Sin coincidencia**. Deja de contar en lo que la tarjeta aún tiene que cargar. Puedes vincular su transacción a mano.
+Si una transacción vinculada vuelve a estar pendiente o caduca, la cuota deja de contar como pagada. El vínculo original puede volver a contar si el banco registra la transacción. También puedes vincular otra transacción registrada, a mano o mediante la sincronización bancaria. Si reduces el número de cuotas, se eliminan los vínculos a transacciones pendientes o caducadas de las cuotas que quites.
+
+Una cuota pasada sin una transacción registrada aparece como **Sin coincidencia**. Deja de contar en lo que la tarjeta aún tiene que cargar. Puedes vincular su transacción a mano.
 
 ### Vincular una transacción a mano
 
@@ -91,7 +93,7 @@ Para deshacer un vínculo, elige **Desvincular** junto a una cuota **Pagada** y 
 
 ### Presupuestos
 
-Una cuota registrada cuenta en el mes de presupuesto de su propio extracto: el mes en que está prevista la cuota. Esto se cumple aunque el banco feche todas las cuotas el día de la compra original, así que una compra en 12 cuotas nunca cae entera en el presupuesto de un solo mes. Las cuotas que aún faltan no cuentan en ningún presupuesto hasta que el banco las registra.
+Una cuota registrada cuenta en el mes de presupuesto de su propio extracto: el mes en que está prevista la cuota. Esto se cumple aunque el banco feche todas las cuotas el día de la compra original, así que una compra en 12 cuotas nunca cae entera en el presupuesto de un solo mes. Si una transacción vinculada vuelve a estar pendiente, cuenta en la fecha de la transacción hasta que el banco la registra. Una cuota prevista sin transacción queda fuera del presupuesto.
 
 ### Planes sugeridos
 
