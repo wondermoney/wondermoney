@@ -17,7 +17,7 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { accountActor, assertTransactionWritable, onlyWritableTransactions } from '@service/account/account-access';
-import { convertAtLatestRate, rateScope } from '@service/currency/exchange-rate';
+import { convertAtLatestRate, loadRateTable, rateScope } from '@service/currency/exchange-rate';
 import {
   addMonthsClamped,
   buildAmortizationSchedule,
@@ -26,7 +26,7 @@ import {
   MAX_LOAN_HORIZON_YEAR,
   MIN_LOAN_YEAR,
 } from '@service/loan/amortization-schedule';
-import { liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf } from '@service/loan/loan-balance';
+import { appliedLoanRepaymentWhere, liveLoanRepaymentWhere, loadLoanBalances, repaymentDateOf } from '@service/loan/loan-balance';
 import {
   calculateLoanProgress,
   calculateNextPaymentDate,
@@ -37,11 +37,12 @@ import {
 } from '@service/loan/loan-calculation.service';
 import { buildLoanProjection } from '@service/loan/loan-projection.service';
 import { scoreLoanRepaymentCandidate } from '@service/loan/loan-repayment-matching.service';
+import { repaymentFitsTransaction } from '@service/loan/loan-repayment-validity';
 import { findSecurableAsset, type LoanViewer, type SecuredAssetDto, securedAssetsOf } from '@service/loan/loan-secured-asset';
 import { LoanAdjustmentType, LoanAllocationSource, LoanAmortizationMethod, LoanPaymentFrequency, LoanRateType, LoanStatus } from '@service/loan/loan-types';
 import { type LoanRatePeriodInput, resolveLoanRate } from '@service/loan/rate-resolver';
 import { effectiveSettlementAmount, isSplit } from '@service/transaction/transaction-split.service';
-import { excludeExpired, notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { excludeExpired, isPostedStatusName, notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, UnprocessableEntityError } from '@utils/errors';
 import { big, roundDisplay } from '@utils/money';
@@ -252,7 +253,10 @@ export async function getLoanOverview(req: Request, res: Response) {
   // Totals are in the user's currency. A loan in another currency is converted at the latest
   // rate on or before today; one with no such rate is left out of every total and counted.
   const today = new Date();
-  const balances = await loadLoanBalances(DI.em, loans, today);
+  const [balances, repaymentSummary] = await Promise.all([
+    loadLoanBalances(DI.em, loans, today),
+    summarizeOverviewRepayments(loans, userCurrency, tenant, today),
+  ]);
   const converted = await Promise.all(
     loans.map(async (loan) => {
       const convert = (value: number) => convertAtLatestRate(DI.em, value, loan.currencyKey, userCurrency, today, rateScope(tenant));
@@ -265,10 +269,10 @@ export async function getLoanOverview(req: Request, res: Response) {
   return res.json({
     overview: {
       currency: userCurrency.code,
-      interestFeesThisMonth: 0,
+      interestFeesThisMonth: repaymentSummary.interestFeesThisMonth,
       monthlyRepaymentTotal: sum(totals, 'regularPaymentAmount'),
       netWorthImpact: -sum(totals.filter((loan) => loan.includeInNetWorth), 'outstandingPrincipal'),
-      repaymentsNeedingReviewCount: 0,
+      repaymentsNeedingReviewCount: repaymentSummary.repaymentsNeedingReviewCount,
       totalOutstandingDebt: sum(totals, 'outstandingPrincipal'),
       unconvertedLoanCount: converted.length - totals.length,
     },
@@ -357,7 +361,7 @@ export async function getLoanSchedule(req: Request, res: Response) {
 
   // A row is paid when a linked repayment falls inside its period: from its own
   // due date up to (but not including) the next row's.
-  const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, {
+  const repayments = await DI.em.find(LoanRepaymentLink, { ...appliedLoanRepaymentWhere(), loanKey: loan }, {
     fields: ['paymentDate', 'transactionKey.transactionDate'],
     filters: false,
     populate: ['transactionKey'],
@@ -551,7 +555,7 @@ export async function listLoanRepayments(req: Request, res: Response) {
   const loan = await loadOwnedLoan(loanId, appuser, tenant);
   if (!loan) return res.sendStatus(404);
   const repayments = await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(), loanKey: loan }, { populate: ['transactionKey'] });
-  return res.json({ repayments: repayments.map((repayment) => serializeRepayment(repayment, repayment.transactionKey as Transaction)) });
+  return res.json({ repayments: repayments.map((repayment) => serializeRepayment(repayment, repayment.transactionKey, loan)) });
 }
 
 export async function listLoans(req: Request, res: Response) {
@@ -631,6 +635,9 @@ export async function updateLoanRepayment(req: Request, res: Response) {
     if (!transaction) return null;
     const repayment = await em.refresh(existing);
     if (!repayment || repayment.deletedAt) return null;
+    if ((effectiveSettlementAmount(transaction) ?? transaction.originalAmount ?? 0) >= 0) {
+      throw new BadRequestError('Repayment transaction is no longer an outflow');
+    }
     const mergedAllocation = {
       feeAmount: body.feeAmount ?? repayment.feeAmount,
       interestAmount: body.interestAmount ?? repayment.interestAmount,
@@ -751,6 +758,43 @@ function buildSuggestedAllocation(totalPaymentAmount: number, loan: Loan, outsta
   };
 }
 
+async function summarizeOverviewRepayments(loans: Loan[], currency: Currency, tenant: Tenant, today: Date) {
+  const loansByKey = new Map(loans.map((loan) => [loan.loanKey, loan]));
+  const repayments = loans.length ? await DI.em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere({ throughDate: today }), loanKey: { $in: loans } }, {
+    fields: [
+      'feeAmount', 'interestAmount', 'loanKey', 'needsReview', 'paymentDate', 'totalPaymentAmount',
+      'transactionKey.editedSettlementAmount', 'transactionKey.originalAmount', 'transactionKey.originalCurrencyKey',
+      'transactionKey.settlementAmount', 'transactionKey.settlementCurrencyKey', 'transactionKey.transactionDate',
+      'transactionKey.transactionStatusKey.name',
+    ],
+    filters: false,
+    populate: ['transactionKey.transactionStatusKey'],
+    strategy: LoadStrategy.JOINED,
+  }) : [];
+  const startOfMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+  const costs: { date: Date; fee: number; from: string; interest: number }[] = [];
+  let repaymentsNeedingReviewCount = 0;
+  for (const repayment of repayments) {
+    const loan = loansByKey.get(repayment.loanKey.loanKey);
+    if (!loan) continue;
+    const transaction = repayment.transactionKey;
+    const valid = repaymentFitsTransaction(repayment, transaction, loan);
+    if (repayment.needsReview || !valid) repaymentsNeedingReviewCount++;
+    if (!valid || !isPostedStatusName(transaction.transactionStatusKey?.name)) continue;
+    const date = repaymentDateOf(repayment, transaction);
+    if (date >= startOfMonth && (repayment.interestAmount > 0 || repayment.feeAmount > 0)) {
+      costs.push({ date, fee: repayment.feeAmount, from: loan.currencyKey.code, interest: repayment.interestAmount });
+    }
+  }
+  const pairs = [...new Set(costs.map(({ from }) => from))].map((from) => ({ from, to: currency.code }));
+  const rates = await loadRateTable(DI.em, pairs, { from: startOfMonth, to: today }, rateScope(tenant));
+  const interestFeesThisMonth = costs.reduce((total, cost) => {
+    const rate = rates.rateOn(cost.from, currency.code, cost.date);
+    return rate === null ? total : total.plus(big(cost.interest).plus(cost.fee).times(rate));
+  }, big(0));
+  return { interestFeesThisMonth: roundDisplay(interestFeesThisMonth), repaymentsNeedingReviewCount };
+}
+
 /**
  * The outstanding principal on `asOfDate` (today, or a repayment's own date): events dated after
  * it are left out, so a future-dated correction does not change today's debt. `except` leaves out
@@ -858,13 +902,13 @@ function repaymentOutflow(amount?: number) {
 }
 
 /** A repayment as the loan's repayment list shows it; linking and editing one answer the same. */
-function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transaction) {
+function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transaction, loan: Loan) {
   return {
     allocationSource: repayment.allocationSource,
     feeAmount: repayment.feeAmount,
     interestAmount: repayment.interestAmount,
     loanRepaymentLinkKey: repayment.loanRepaymentLinkKey,
-    needsReview: repayment.needsReview || allocationExceedsTransaction(repayment.totalPaymentAmount, transaction),
+    needsReview: repayment.needsReview || !repaymentFitsTransaction(repayment, transaction, loan),
     notes: repayment.notes ?? null,
     paymentDate: repaymentDateOf(repayment, transaction),
     principalAmount: repayment.principalAmount,
@@ -880,7 +924,7 @@ function serializeRepayment(repayment: LoanRepaymentLink, transaction: Transacti
  */
 function serializeWrittenRepayment(repayment: LoanRepaymentLink, transaction: Transaction, loan: Loan) {
   return {
-    ...serializeRepayment(repayment, transaction),
+    ...serializeRepayment(repayment, transaction, loan),
     linkedByAppuserKey: repayment.linkedByAppuserKey.appuserKey,
     loanKey: loan.loanKey,
     tenantKey: null,

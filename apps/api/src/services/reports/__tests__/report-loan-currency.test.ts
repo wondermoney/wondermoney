@@ -105,6 +105,29 @@ describe('reports: loan repayment costs and unconverted currencies', () => {
   const budgetVsActual = (household: Household, viewer: Appuser) =>
     getBudgetVsActualReport({ filters: reportFiltersSchema.parse(RANGE), tenant: household.tenant, user: viewer });
 
+  it('counts what settled as ordinary spending when a repayment allocation no longer fits', async () => {
+    const { addLoan, carLoan, em, eur, household, repay } = await mixedHousehold();
+    const loan = await addLoan(household.appuser, eur);
+    carLoan.appuserKey = household.appuser;
+    if (carLoan.parentCategory) carLoan.parentCategory.appuserKey = household.appuser;
+    for (const month of [3, 4, 5]) {
+      await addTransaction(em, household, { amount: -40, category: carLoan, date: new Date(Date.UTC(2025, month, 15, 12)), status: 'BOOKED' });
+    }
+    const payment = await repay({ account: household.account, amount: -100, appuser: household.appuser, currency: eur, day: 6, fee: 0, interest: 5, loan });
+    payment.settlementAmount = payment.originalAmount = payment.appuserSettlementAmount = -60;
+    await em.flush();
+
+    const spending = await spendingByCategory(household, household.appuser);
+    expect(spending.data).toEqual([expect.objectContaining({ totalAmount: 60 })]);
+    const report = await budgetVsActual(household, household.appuser);
+    expect(report.data).toEqual([expect.objectContaining({ actual: 60 })]);
+    const service = new TenantFinancialAggregationService(new MikroOrmTenantAggregationRepository(db.em()));
+    await expect(service.aggregateMonthlyStory({ appuserKey: household.appuser.appuserKey, scheduledFor: '2025-08-01T09:00:00Z', tenantKey: household.tenant.tenantKey })).resolves.toMatchObject({
+      facts: { spendingSubject: '60' },
+      status: 'ok',
+    });
+  });
+
   it('counts separate missing conversions in cash flow and category totals', async () => {
     const { addLoan, em, eur, household, partner, partnerAccount, repay, usd } = await mixedHousehold({ withRates: false });
     const foreign = await addLoan(household.appuser, usd);

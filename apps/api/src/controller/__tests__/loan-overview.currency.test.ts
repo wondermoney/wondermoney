@@ -1,12 +1,13 @@
 import type { Request, Response } from 'express';
 import { describe, expect, it, vi } from 'vitest';
 
-import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { Loan } from '@entity/Loan';
-import { LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
+import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
@@ -29,7 +30,7 @@ describe('loan overview currencies', () => {
     return body?.['overview'];
   }
 
-  async function seed() {
+  async function seed(withRates = true) {
     const em = db.em();
     const household = await seedHousehold(em);
     const currency = async (code: string, num: string) => (await em.findOne(Currency, { code })) ?? em.create(Currency, { code, num }, { partial: true });
@@ -39,10 +40,12 @@ describe('loan overview currencies', () => {
       em.create(Loan, { currencyKey: loanCurrency, includeInNetWorth, name, openingBalanceDate: new Date('2026-01-01'), openingPrincipalBalance: principal, ownerAppuserKey: household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, regularPaymentAmount: payment, status: LoanStatus.ACTIVE, tenantKey: household.tenant, type: LoanType.AUTO_LOAN }, { partial: true });
     const rate = (from: Currency, to: Currency, value: number, date: Date) => em.create(ExchangeRate, { date, fromCurrency: from, rate: value, toCurrency: to }, { partial: true });
     const now = Date.now();
-    rate(gbp, household.currency, 1.1, new Date(now - 30 * DAY));
-    rate(gbp, household.currency, 1.15, new Date(now - 2 * DAY));
-    // Published for a later day: not a rate for today.
-    rate(gbp, household.currency, 2, new Date(now + 5 * DAY));
+    if (withRates) {
+      rate(gbp, household.currency, 1.1, new Date(now - 30 * DAY));
+      rate(gbp, household.currency, 1.15, new Date(now - 2 * DAY));
+      // Published for a later day: not a rate for today.
+      rate(gbp, household.currency, 2, new Date(now + 5 * DAY));
+    }
     await em.flush();
     return { em, gbp, household, loan, usd };
   }
@@ -63,6 +66,32 @@ describe('loan overview currencies', () => {
     await em.flush();
 
     await expect(overview(household)).resolves.toMatchObject({ currency: 'EUR', monthlyRepaymentTotal: 300, netWorthImpact: -10_000, totalOutstandingDebt: 10_000, unconvertedLoanCount: 1 });
+  });
+
+  it('converts interest and fees at the effective payment date before summing', async () => {
+    const { em, gbp, household, loan } = await seed(false);
+    const foreign = loan('UK loan', gbp, 2_000, 100);
+    const now = new Date();
+    const posted = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    em.create(ExchangeRate, { date: posted, fromCurrency: gbp, rate: 1.25, toCurrency: household.currency }, { partial: true });
+    em.create(ExchangeRate, { date: new Date(posted.getTime() - DAY), fromCurrency: gbp, rate: 2, toCurrency: household.currency }, { partial: true });
+    await em.flush();
+    const transaction = await addTransaction(em, household, { amount: -125, date: posted, status: 'BOOKED' });
+    em.create(LoanRepaymentLink, {
+      allocationSource: LoanAllocationSource.MANUAL,
+      feeAmount: 2,
+      interestAmount: 8,
+      linkedByAppuserKey: household.appuser,
+      loanKey: foreign,
+      paymentDate: new Date(posted.getTime() - DAY),
+      principalAmount: 90,
+      tenantKey: household.tenant,
+      totalPaymentAmount: 100,
+      transactionKey: transaction,
+    }, { partial: true });
+    await em.flush();
+
+    await expect(overview(household)).resolves.toMatchObject({ interestFeesThisMonth: 12.5, repaymentsNeedingReviewCount: 0 });
   });
 
   it('keeps a converted loan left out of net worth out of the net-worth impact only', async () => {

@@ -5,6 +5,7 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import type { Tenant } from '@entity/Tenant';
 import type { Transaction } from '@entity/Transaction';
 import { loadRateTable, type RateScope, type RateTable } from '@service/currency/exchange-rate';
+import { appliedLoanRepaymentWhere } from '@service/loan/loan-balance';
 import { big, Money } from '@utils/money';
 
 /**
@@ -270,7 +271,7 @@ export async function loadReportCurrencyAmounts(em: EntityManager, currencyCode:
 export async function loadLoanRepaymentLinks(em: EntityManager, tenant: Tenant, transactions: Transaction[]): Promise<Map<number, LoanRepaymentLink[]>> {
   const byTransaction = new Map<number, LoanRepaymentLink[]>();
   if (transactions.length === 0) return byTransaction;
-  const links = await em.find(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: { $in: transactions } }, { populate: ['loanKey.currencyKey'] });
+  const links = await em.find(LoanRepaymentLink, { ...appliedLoanRepaymentWhere(), tenantKey: tenant, transactionKey: { $in: transactions } }, { populate: ['loanKey.currencyKey'] });
   for (const link of links) {
     const transactionKey = link.transactionKey.transactionKey;
     const current = byTransaction.get(transactionKey);

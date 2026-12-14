@@ -7,6 +7,7 @@ import type { Transaction } from '@entity/Transaction';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 
 import { calculateOutstandingPrincipalWithAdjustments } from './loan-calculation.service';
+import { appliedRepaymentSql } from './loan-repayment-validity';
 
 export interface LoanBalances {
   outstandingPrincipal(loan: Loan, asOfDate: Date, excludedLinkKey?: number): number;
@@ -17,8 +18,12 @@ interface LoanHistory {
   repayments: { amount: number; effectiveDate: Date; linkKey: number }[];
 }
 
+export function appliedLoanRepaymentWhere(throughDate?: Date) {
+  return liveLoanRepaymentWhere({ appliedOnly: true, throughDate });
+}
+
 /** A bank can update the transaction date after linking. The stored date covers undated transactions. */
-export function liveLoanRepaymentWhere(throughDate?: Date) {
+export function liveLoanRepaymentWhere({ appliedOnly = false, throughDate }: { appliedOnly?: boolean; throughDate?: Date } = {}) {
   // A retracted transaction leaves its link available for reconciliation. The link contributes
   // to the loan again if the provider books the transaction.
   return {
@@ -29,6 +34,7 @@ export function liveLoanRepaymentWhere(throughDate?: Date) {
         and repayment_tx."tenant_key" = "${alias}"."tenant_key"
         and repayment_tx."deleted_at" is null
         and ${notExpiredTransactionSql('repayment_tx')}
+        ${appliedOnly ? `and ${appliedRepaymentSql(alias, 'repayment_tx')}` : ''}
         ${throughDate ? `and coalesce((repayment_tx."transaction_date" at time zone 'UTC')::date, "${alias}"."payment_date") <= ?::date` : ''}
     )`, throughDate ? [throughDate.toISOString().slice(0, 10)] : [])]: true,
   } satisfies FilterQuery<LoanRepaymentLink>;
@@ -46,7 +52,7 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
   if (loans.length > 0) {
     const loanKey = { $in: [...loans] };
     const [repayments, adjustments] = await Promise.all([
-      em.find(LoanRepaymentLink, { ...liveLoanRepaymentWhere(throughDate), loanKey }, {
+      em.find(LoanRepaymentLink, { ...appliedLoanRepaymentWhere(throughDate), loanKey }, {
         fields: ['loanKey', 'loanRepaymentLinkKey', 'paymentDate', 'principalAmount', 'transactionKey.transactionDate'],
         // The authorized loan and live repayment predicate scope the ledger. Account visibility
         // and hiding a bank row have never removed an existing repayment from its balance.

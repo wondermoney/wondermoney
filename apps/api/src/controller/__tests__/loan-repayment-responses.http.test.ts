@@ -4,7 +4,7 @@ import { z } from 'zod';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addAccount, addPartner, addShare, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addShare, addTransaction, currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
@@ -353,6 +353,12 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
 
     await em.nativeUpdate(TransactionSplit, { transactionKey: split }, { deletedAt: new Date() });
     expect(await keys()).toHaveLength(3);
+
+    await as.post(`${base}/repayments/link?transactionKey=${linked.transactionKey}`)
+      .send({ feeAmount: 1, interestAmount: 9, principalAmount: 40, totalPaymentAmount: 50 }).expect(201);
+    expect((await as.get(`${base}/repayments`).expect(200)).body.repayments).toEqual([
+      expect.objectContaining({ feeAmount: 1, interestAmount: 9, needsReview: false, principalAmount: 40 }),
+    ]);
   });
 
   it('can link a suggested split for a payment with a fractional cent', async () => {
@@ -487,9 +493,11 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
       Transaction, { transactionKey: payment.transactionKey }, { originalAmount: amount, settlementAmount: amount },
     );
     const repaymentList = () => as.get(`${base}/repayments`).expect(200);
+    const outstanding = async () => ((await as.get(base).expect(200)).body as { loan: { outstandingPrincipal: number } }).loan.outstandingPrincipal;
 
     await updateSettlement(-49.99);
     expect((await repaymentList()).body.repayments).toEqual([expect.objectContaining({ needsReview: false, totalPaymentAmount: 50 })]);
+    expect(await outstanding()).toBe(955);
 
     await updateSettlement(-49.9899);
     expect((await repaymentList()).body.repayments).toEqual([expect.objectContaining({
@@ -499,6 +507,7 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
       principalAmount: 45,
       totalPaymentAmount: 50,
     })]);
+    expect(await outstanding()).toBe(1000);
 
     const edit = (principalAmount: number, totalPaymentAmount: number) =>
       as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send({ principalAmount, totalPaymentAmount });
@@ -506,6 +515,41 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     const corrected = await edit(44.98, 49.98).expect(200);
     expect(releasedMobileRepaymentWriteSchema.parse(corrected.body).repayment).toMatchObject({ needsReview: false, totalPaymentAmount: 49.98 });
     expect((await repaymentList()).body.repayments).toEqual([expect.objectContaining({ needsReview: false, totalPaymentAmount: 49.98 })]);
+    expect(await outstanding()).toBe(955.02);
+  });
+
+  it('only totals this month’s valid booked costs and counts payments that need review', async () => {
+    const { em, household, loan } = await seedLoan();
+    const now = new Date();
+    const date = (monthOffset: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + monthOffset, 1));
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+
+    const link = (transaction: Transaction) => as.post(`${base}/repayments/link?transactionKey=${transaction.transactionKey}`)
+      .send({ feeAmount: 2, interestAmount: 5, principalAmount: 43, totalPaymentAmount: 50 }).expect(201);
+    const payments = [
+      { amount: -50, date: date(-1), status: 'BOOKED' },
+      { amount: -50, date: date(0), status: 'BOOKED' },
+      { amount: -50, date: date(0), status: 'PENDING' },
+      { amount: -50, date: date(1), status: 'BOOKED' },
+    ] as const;
+    for (const input of payments) await link(await addTransaction(em, household, input));
+
+    const usd = await currencyFor(em, 'USD');
+    const reversed = await addTransaction(em, household, { amount: -50, currency: usd, date: date(0), status: 'BOOKED' });
+    const linked = await link(reversed);
+    const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
+    await em.nativeUpdate(Transaction, { transactionKey: reversed.transactionKey }, { originalAmount: 50, settlementAmount: 50 });
+    expect((await as.get(`${base}/repayments`).expect(200)).body.repayments).toContainEqual(expect.objectContaining({
+      loanRepaymentLinkKey, needsReview: true,
+    }));
+    await as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send({ feeAmount: 2 }).expect(400);
+
+    expect((await as.get('/v1/loan/overview').expect(200)).body.overview).toMatchObject({
+      interestFeesThisMonth: 7,
+      repaymentsNeedingReviewCount: 1,
+      totalOutstandingDebt: 871,
+    });
   });
 
   it('keeps the amount and allocation consistent when both are edited together', async () => {
