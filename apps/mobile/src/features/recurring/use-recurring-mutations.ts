@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -13,7 +13,7 @@ import {
   type RecurringItemDto,
   type RecurringMetadataInput,
 } from './recurring-contract'
-import { recurringItemsKey, recurringSummaryKey } from './query-keys'
+import { recurringItemsKey } from './query-keys'
 
 export type RecurringMutation =
   | { kind: 'detect' }
@@ -22,17 +22,23 @@ export type RecurringMutation =
   | { kind: 'restore'; id: number }
   | { kind: 'update'; id: number; metadata: RecurringMetadataInput }
 
+/**
+ * What a series change (detect, confirm, dismiss, restore, edit) moves: every recurring view (the
+ * items, the summary, the occurrences calendar) and each account's forecast, which projects the
+ * confirmed series.
+ */
+export const isRecurringAffectedQuery = (queryKey: QueryKey, epochId: number): boolean => (
+  (queryKey[0] === 'recurring' && queryKey[1] === epochId)
+  || (queryKey[0] === 'account' && queryKey[1] === epochId && queryKey[3] === 'forecast')
+)
+
 export function useRecurringMutations() {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useRecurringMutations requires an authenticated runtime')
   const queryClient = useQueryClient()
   const writePending = useRef(false)
-  const refreshCommittedRecurring = () => {
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: recurringItemsKey(runtime.epochId) }),
-      queryClient.invalidateQueries({ queryKey: recurringSummaryKey(runtime.epochId) }),
-    ])
-  }
+  const invalidateRecurring = () => queryClient.invalidateQueries({ predicate: (query) => isRecurringAffectedQuery(query.queryKey, runtime.epochId) })
+  const refreshCommittedRecurring = () => { void invalidateRecurring() }
 
   return useMutation({
     retry: false,
@@ -43,10 +49,7 @@ export function useRecurringMutations() {
         if (mutation.kind === 'detect') {
           let refresh: Promise<unknown> | undefined
           const response = await runtime.apiClient.write(recurringDetectionEndpoint, {
-            commit: () => { refresh = Promise.all([
-              queryClient.invalidateQueries({ queryKey: recurringItemsKey(runtime.epochId) }),
-              queryClient.invalidateQueries({ queryKey: recurringSummaryKey(runtime.epochId) }),
-            ]) },
+            commit: () => { refresh = invalidateRecurring() },
           })
           await refresh
           return response

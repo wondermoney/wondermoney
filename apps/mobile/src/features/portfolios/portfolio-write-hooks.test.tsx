@@ -23,7 +23,7 @@ describe('portfolio writes', () => {
     await act(async () => { await hook.result.current.mutateAsync(createPayload) })
     expect(mockWrite).toHaveBeenCalledTimes(1); expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/portfolio' }); expect(mockWrite.mock.calls[0][1].body).toEqual(createPayload)
     expect(invalidate).toHaveBeenCalledTimes(3)
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['portfolios', 8], exact: true }); expect(invalidate).toHaveBeenCalledWith({ queryKey: ['portfolio-dashboard', 8, 'aggregate'] }); expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['portfolios', 8], exact: true }); expect(invalidate).toHaveBeenCalledWith({ queryKey: ['portfolio-dashboard', 8, 'aggregate'] }); expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['portfolio', 8, 7] })); expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['portfolios', 7] }))
     expect(client.getMutationCache().getAll()[0].options).toMatchObject({ retry: false, networkMode: 'always' })
     await hook.unmount(); client.clear()

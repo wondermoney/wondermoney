@@ -2,11 +2,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
+
 import { recurringItemFixture } from './test-fixtures'
 import { useRecurringMutations } from './use-recurring-mutations'
 
 const mockWrite = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 14, apiClient: { write: mockWrite } } }) }))
+
+// Every recurring view, the occurrences calendar included, and the forecasts that project the series.
+const affected = [
+  ['recurring', 14, 'items'], ['recurring', 14, 'summary'], ['recurring', 14, 'occurrences', '2026-12-01', '2027-01-31'],
+  ['account', 14, 3, 'forecast', 30],
+]
+const unaffected = [['recurring', 13, 'items'], ['account', 14, 3], ['transactions', 14, 'aggregate', {}], ['net-worth', 14]]
 
 describe('useRecurringMutations', () => {
   beforeEach(() => mockWrite.mockReset())
@@ -19,8 +28,9 @@ describe('useRecurringMutations', () => {
   it.each([
     ['confirm', '/v1/recurring/7/confirm'],
     ['dismiss', '/v1/recurring/7/dismiss'],
-  ] as const)('writes %s once and invalidates items and summary only from commit', async (kind, path) => {
+  ] as const)('writes %s once and refreshes every recurring view only from commit', async (kind, path) => {
     const { client, hook } = await setup()
+    seedQueries(client, [...affected, ...unaffected])
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     let commit!: () => void
     mockWrite.mockImplementation(async (_endpoint, options) => { commit = options.commit; return undefined })
@@ -29,9 +39,8 @@ describe('useRecurringMutations', () => {
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', path }), expect.objectContaining({ commit: expect.any(Function) }))
     expect(invalidate).not.toHaveBeenCalled()
     await act(async () => { commit(); await Promise.resolve() })
-    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2))
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['recurring', 14, 'items'] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['recurring', 14, 'summary'] })
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1))
+    expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
     await hook.unmount()
     client.clear()
   })
@@ -77,7 +86,7 @@ describe('useRecurringMutations', () => {
     await hook.unmount()
     client.clear()
   })
-  it('sends one no-body detection write, invalidates once per resource, and locks every recurring write', async () => {
+  it('sends one no-body detection write, refreshes every recurring view, and locks every recurring write', async () => {
     const { client, hook } = await setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries').mockResolvedValue(undefined)
     let finish!: (value: { created: number; updated: number; skipped: number }) => void
@@ -90,9 +99,9 @@ describe('useRecurringMutations', () => {
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST', path: '/v1/recurring/detect' }), { commit: expect.any(Function) })
     const counts = { created: 2, updated: 1, skipped: 4 }
     await act(async () => { commit(counts); finish(counts); await first })
-    expect(invalidate).toHaveBeenCalledTimes(2)
-    expect(invalidate).toHaveBeenNthCalledWith(1, { queryKey: ['recurring', 14, 'items'] })
-    expect(invalidate).toHaveBeenNthCalledWith(2, { queryKey: ['recurring', 14, 'summary'] })
+    expect(invalidate).toHaveBeenCalledTimes(1)
+    const { predicate } = invalidate.mock.calls[0]![0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }
+    expect([...affected, ...unaffected].filter((queryKey) => predicate({ queryKey }))).toEqual(affected)
     await hook.unmount()
     client.clear()
   })

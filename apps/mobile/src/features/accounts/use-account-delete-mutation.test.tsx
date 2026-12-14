@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { classifyAccountDeleteFailure, useAccountDeleteMutation } from './use-account-delete-mutation'
 
@@ -18,17 +19,32 @@ const setup = () => {
 describe('useAccountDeleteMutation', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
-  it('deletes with no body and invalidates the accounts list and detail after commit', async () => {
+  it('deletes with no body and, after commit, refreshes every screen that showed the account', async () => {
     const { client, wrapper } = setup()
-    const invalidate = jest.spyOn(client, 'invalidateQueries')
-    mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return undefined })
+    const affected = [
+      ['accounts', 8], ['account', 8, 12], ['account', 8, 12, 'forecast', 30], ['account', 8, 3],
+      ['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared'],
+      ['transactions', 8, 'aggregate', {}], ['transactions', 8, 'review-summary'],
+      ['account-insights', 8, 'cashflow'], ['budgets', 'list', 8], ['budgets', 'month', 8, 1, 2026, 12],
+      ['recurring', 8, 'items'], ['reports', 8, 'cashflow'], ['insights', 8, 'current'],
+      ['goals', 8], ['goals', 'archived', 8], ['goal', 8, 4], ['goal-activity', 8, 4],
+    ]
+    const unaffected = [['accounts', 7], ['net-worth', 7], ['categories', 8], ['rules', 'read', 8], ['portfolio-create', 8, 'currencies']]
+    seedQueries(client, [...affected, ...unaffected])
+    let committed = false
+    mockWrite.mockImplementation(async (_endpoint, options) => {
+      expect(invalidatedKeys(client, affected)).toEqual([])
+      options.commit(undefined)
+      committed = true
+      return undefined
+    })
     const hook = await renderHook(() => useAccountDeleteMutation(), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync(12) })
+    expect(committed).toBe(true)
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'DELETE', path: '/v1/account/12' })
     expect(mockWrite.mock.calls[0][1].body).toBeUndefined()
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['accounts', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account', 8, 12], exact: true })
+    expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
     await hook.unmount(); client.clear()
   })
 

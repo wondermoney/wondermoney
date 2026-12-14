@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { loanFixture } from './test-fixtures'
 import { classifyLoanWriteFailure, useLoanMetadataMutation } from './use-loan-metadata-mutation'
@@ -16,11 +17,14 @@ const setup = () => {
   return { client, wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> }
 }
 
+const netWorthViews = [['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared']]
+
 describe('loan metadata write', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it('writes the exact sparse body once and invalidates current-epoch loan, overview and net worth only after commit', async () => {
     const { client, wrapper } = setup()
+    seedQueries(client, netWorthViews)
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const response = { loan: { ...loanFixture, providerName: '', notes: 'Retained' } }
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(response); return response })
@@ -33,7 +37,9 @@ describe('loan metadata write', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8], exact: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'overview', 8], exact: true })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'detail', 8, 7], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
+    // Not exact: home's history chart and a member's net worth show the same total.
+    expect(invalidatedKeys(client, netWorthViews)).toEqual(netWorthViews)
     expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['loans', 'repayments', 8, 7] }))
     expect(invalidate).not.toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['loans', 'detail', 9, 7] }))
     // The assets' linked debt and equity follow the loan: this epoch's asset list and details only.

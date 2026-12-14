@@ -1,10 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isGoalProgressQueryForEpoch } from '@/features/goals/query-keys'
+import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
+import { isTransferEditAffectedQuery } from '@/features/transactions/use-edit-transaction-transfer'
 import { ApiError } from '@/lib/api/errors'
 
 import { createDeleteAccountEndpoint, isValidAccountId } from './accounts-contract'
-import { accountKey, accountsKey } from './query-keys'
 
 export type AccountDeleteFailure = 'demo' | 'read-only' | 'account-read-only' | 'access' | 'cancelled' | 'not-found' | 'network-ambiguous' | 'invalid' | 'general'
 
@@ -21,6 +23,17 @@ export function classifyAccountDeleteFailure(error: unknown): AccountDeleteFailu
   return 'general'
 }
 
+/**
+ * What deleting an account changes: its rows leave every list, total and report (net worth and its
+ * history, the review count, budgets, cash flow, recurring), home's insights, and the goals it
+ * counted towards.
+ */
+export const isAccountDeleteAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
+  isTransferEditAffectedQuery(queryKey, epochId)
+  || isInsightsQueryForEpoch(queryKey, epochId)
+  || isGoalProgressQueryForEpoch(queryKey, epochId)
+)
+
 export function useAccountDeleteMutation() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useAccountDeleteMutation requires an authenticated runtime')
@@ -33,10 +46,7 @@ export function useAccountDeleteMutation() {
       if (!isValidAccountId(accountId)) throw new Error('A positive safe account id is required.')
       return runtime.apiClient.write(createDeleteAccountEndpoint(accountId), {
         commit: () => {
-          void Promise.all([
-            queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true }),
-            queryClient.invalidateQueries({ queryKey: accountKey(runtime.epochId, accountId), exact: true }),
-          ])
+          void queryClient.invalidateQueries({ predicate: (query) => isAccountDeleteAffectedQuery(query.queryKey, runtime.epochId) })
         },
       })
     },

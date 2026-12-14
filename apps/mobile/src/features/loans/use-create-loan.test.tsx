@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
 
 import { loanFixture } from './test-fixtures'
 import { classifyLoanCreateFailure, useCreateLoan } from './use-create-loan'
@@ -18,11 +19,14 @@ const setup = () => {
 
 const payload = { name: 'Home loan', type: 'MORTGAGE' as const, currencyKey: 1, openingPrincipalBalance: 250_000, openingBalanceDate: '2026-01-01', includeInNetWorth: true }
 
+const netWorthViews = [['net-worth', 8], ['net-worth', 8, 'history', 12], ['net-worth', 8, 'member', 'shared']]
+
 describe('useCreateLoan', () => {
   beforeEach(() => { mockWrite.mockReset(); mockBlockAccess.mockReset() })
 
   it('posts the full payload and invalidates loans and net worth after commit', async () => {
     const { client, wrapper } = setup()
+    seedQueries(client, netWorthViews)
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return { loan: loanFixture } })
     const hook = await renderHook(() => useCreateLoan(), { wrapper })
@@ -31,7 +35,9 @@ describe('useCreateLoan', () => {
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/loan', successStatuses: [201] })
     expect(mockWrite.mock.calls[0][1].body).toEqual(payload)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['loans', 'list', 8], exact: true })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8], exact: true })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
+    // Not exact: home's history chart and a member's net worth show the same total.
+    expect(invalidatedKeys(client, netWorthViews)).toEqual(netWorthViews)
     expect(invalidate).toHaveBeenCalledWith({ predicate: expect.any(Function) })
     await hook.unmount(); client.clear()
   })

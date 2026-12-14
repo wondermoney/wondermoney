@@ -30,6 +30,14 @@ describe('useDeletePortfolioTransaction', () => {
     const predicate = invalidate.mock.calls[0][0]?.predicate
     expect(predicate?.({ queryKey: ['portfolio-activity', 8, 7] } as never)).toBe(true)
     expect(predicate?.({ queryKey: ['portfolio-holdings', 8, 7] } as never)).toBe(true)
+    // A trade moves net worth (with its history and member filter) and the holdings-based reports.
+    expect(predicate?.({ queryKey: ['net-worth', 8] } as never)).toBe(true)
+    expect(predicate?.({ queryKey: ['net-worth', 8, 'history', 12] } as never)).toBe(true)
+    expect(predicate?.({ queryKey: ['net-worth', 8, 'member', 'shared'] } as never)).toBe(true)
+    expect(predicate?.({ queryKey: ['reports', 8, 'portfolio-performance', '2026-01-01'] } as never)).toBe(true)
+    expect(predicate?.({ queryKey: ['reports', 8, 'net-worth-history', '2026-01-01'] } as never)).toBe(true)
+    expect(predicate?.({ queryKey: ['reports', 8, 'cashflow', '2026-01-01'] } as never)).toBe(false)
+    expect(predicate?.({ queryKey: ['net-worth', 9] } as never)).toBe(false)
     expect(predicate?.({ queryKey: ['portfolio', 8, 7] } as never)).toBe(true)
     expect(predicate?.({ queryKey: ['portfolio-dashboard', 8, 'aggregate', 'YTD'] } as never)).toBe(true)
     expect(predicate?.({ queryKey: ['portfolio-analytics', 8, 'allocation'] } as never)).toBe(true)

@@ -52,7 +52,8 @@ describe('manual account creation safety', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['accounts', 8], exact: true, refetchType: 'all' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account', 8] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['account-insights', 8] })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8], exact: true })
+    // Not exact: home's history chart and a member's net worth show the same total.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['net-worth', 8] })
     expect(client.getMutationCache().getAll()[0].options).toMatchObject({ retry: false, networkMode: 'always' })
     await hook.unmount(); client.clear()
   })

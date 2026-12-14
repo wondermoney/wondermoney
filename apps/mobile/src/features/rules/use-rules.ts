@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
+import { isTransferEditAffectedQuery } from '@/features/transactions/use-edit-transaction-transfer'
 import { ApiError } from '@/lib/api/errors'
 import { useGuardedQuery } from '@/lib/api/use-guarded-query'
 
@@ -197,12 +199,23 @@ function changedFrom(progress: Record<string, unknown> | null | undefined): numb
 }
 
 /**
+ * What applying a rule to existing transactions changes: their category, merchant, tags or
+ * transfer flag, so every list, balance, budget, report and home insight built from them.
+ */
+export const isRuleApplyAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
+  isTransferEditAffectedQuery(queryKey, epochId)
+  || isInsightsQueryForEpoch(queryKey, epochId)
+)
+
+/**
  * "Apply to existing transactions" after saving a rule: start the background run, follow its
- * operation to the end, then report how many transactions changed.
+ * operation to the end, then report how many transactions changed. A run that changed rows
+ * (succeeded or partial) refreshes every screen built from them, whichever screen started it.
  */
 export function useRuleApply(options: UseRuleApplyOptions = {}) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useRuleApply requires an authenticated runtime')
+  const queryClient = useQueryClient()
   const [state, setState] = useState<RuleApplyState>({ phase: 'idle' })
   const pollIntervalMs = options.pollIntervalMs ?? 2000
   const maxPollAttempts = options.maxPollAttempts ?? 60
@@ -218,8 +231,10 @@ export function useRuleApply(options: UseRuleApplyOptions = {}) {
       for (let attempt = 0; attempt < maxPollAttempts; attempt++) {
         const operation = await runtime.apiClient.read(createRuleOperationEndpoint(operationId))
         if (TERMINAL_STATUSES.has(operation.status)) {
-          if (operation.status === 'succeeded' || operation.status === 'partial') setState({ phase: 'done', changed: changedFrom(operation.progress) })
-          else setState({ phase: 'error', reason: 'failed' })
+          if (operation.status === 'succeeded' || operation.status === 'partial') {
+            void queryClient.invalidateQueries({ predicate: (query) => isRuleApplyAffectedQuery(query.queryKey, runtime.epochId) })
+            setState({ phase: 'done', changed: changedFrom(operation.progress) })
+          } else setState({ phase: 'error', reason: 'failed' })
           return
         }
         await wait(pollIntervalMs)
@@ -229,7 +244,7 @@ export function useRuleApply(options: UseRuleApplyOptions = {}) {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
       setState({ phase: 'error', reason: classifyApplyFailure(error) })
     }
-  }, [blockAccess, maxPollAttempts, pollIntervalMs, runtime, wait])
+  }, [blockAccess, maxPollAttempts, pollIntervalMs, queryClient, runtime, wait])
 
   const reset = useCallback(() => setState({ phase: 'idle' }), [])
 

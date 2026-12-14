@@ -31,9 +31,10 @@ function applyMessage(state: RuleApplyState, count: number, t: TFunction): strin
 /**
  * After a rule is saved: offer to apply it to the transactions already there, as web's
  * `ApplyRulesDialog`. The count comes from the API's dry run, so it is exactly what applying
- * changes. Nothing shows when no existing transaction would change.
+ * changes. Nothing shows when no existing transaction would change. `useRuleApply` refreshes the
+ * screens the run changed.
  */
-export function RuleApplyOffer({ rule, onClose, onApplied }: { rule: RuleDto; onClose: () => void; onApplied?: () => void }) {
+export function RuleApplyOffer({ rule, onClose }: { rule: RuleDto; onClose: () => void }) {
   const { t } = useTranslation()
   const count = useRuleApplyCount(rule.ruleKey)
   const apply = useRuleApply()
@@ -43,10 +44,6 @@ export function RuleApplyOffer({ rule, onClose, onApplied }: { rule: RuleDto; on
   useEffect(() => {
     if (nothingToOffer) onClose()
   }, [nothingToOffer, onClose])
-
-  useEffect(() => {
-    if (phase === 'done') onApplied?.()
-  }, [onApplied, phase])
 
   const open = !nothingToOffer && !count.isPending
   const running = phase === 'running'

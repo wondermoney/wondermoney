@@ -56,7 +56,7 @@ export function useCreatePortfolio() {
             commit: () => { void Promise.all([
               queryClient.invalidateQueries({ queryKey: portfoliosKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: aggregatePortfolioDashboardPrefix(runtime.epochId) }),
-              queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId), exact: true }),
+              queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
             ]) },
           })
         } catch (error) {

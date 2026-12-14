@@ -21,7 +21,8 @@ export const isRepaymentDerivedQueryForEpoch = (queryKey: readonly unknown[], ep
   (queryKey[0] === 'transactions' && queryKey[1] === epochId)
   || (queryKey[0] === 'account-insights' && queryKey[1] === epochId && repaymentAffectedInsightFamilies.has(queryKey[2]))
   || isBudgetQueryForEpoch(queryKey, epochId)
-  || (queryKey.length === 2 && queryKey[0] === 'net-worth' && queryKey[1] === epochId)
+  // Net worth with its history chart and member filters, which show the same balance.
+  || (queryKey[0] === 'net-worth' && queryKey[1] === epochId)
 )
 
 export function classifyRepaymentWriteFailure(error: unknown): RepaymentWriteFailure {
