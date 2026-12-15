@@ -135,7 +135,7 @@ test("no fee notice when every fee converted", () => {
   assert.equal(screen.queryByRole("note"), null);
 });
 
-test("the dashboard requests the fee-conversion list and period returns, which the API only sends when asked", async () => {
+test("the dashboard requests the fee-conversion list, period returns and completeness, which the API only sends when asked", async () => {
   const get = vi.fn(async () => ({ data: { summary } }));
   const apiClient = { get } as unknown as Parameters<
     typeof getAggregateDashboard
@@ -150,8 +150,8 @@ test("the dashboard requests the fee-conversion list and period returns, which t
         .params,
   );
   assert.deepEqual(params, [
-    { include: "feeConversion,periodReturns", period: "YTD" },
-    { include: "feeConversion,periodReturns", period: "1M" },
+    { include: "feeConversion,periodReturns,completeness", period: "YTD" },
+    { include: "feeConversion,periodReturns,completeness", period: "1M" },
   ]);
 });
 

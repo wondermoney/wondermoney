@@ -8,6 +8,8 @@ import {
   createPortfolioEndpoint,
   createPortfolioHoldingsEndpoint,
   isValidPortfolioId,
+  LEGACY_DASHBOARD_INCLUDE,
+  readDashboard,
 } from './portfolios-contract'
 import {
   conservativePortfolioQueryOptions,
@@ -24,6 +26,10 @@ export function usePortfolioDetail(portfolioId: number | null) {
   if (!runtime) throw new Error('usePortfolioDetail requires an authenticated runtime')
   const validId = portfolioId !== null && isValidPortfolioId(portfolioId)
   const keyId = validId ? portfolioId : 0
+  const readPortfolioDashboard = () => readDashboard(
+    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!)),
+    () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!, LEGACY_DASHBOARD_INCLUDE)),
+  )
 
   const metadata = useQuery({
     queryKey: portfolioKey(runtime.epochId, keyId),
@@ -34,7 +40,7 @@ export function usePortfolioDetail(portfolioId: number | null) {
   const canLoadFinancialData = validId && metadata.data !== undefined
   const dashboard = useQuery({
     queryKey: portfolioDashboardKey(runtime.epochId, keyId),
-    queryFn: () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!)),
+    queryFn: () => readPortfolioDashboard(),
     enabled: canLoadFinancialData,
     ...conservativePortfolioQueryOptions,
   })
@@ -76,7 +82,7 @@ export function usePortfolioDetail(portfolioId: number | null) {
         await Promise.all([
           queryClient.fetchQuery({
             queryKey: portfolioDashboardKey(runtime.epochId, keyId),
-            queryFn: () => runtime.apiClient.read(createPortfolioDashboardEndpoint(portfolioId!)),
+            queryFn: () => readPortfolioDashboard(),
             ...conservativePortfolioQueryOptions,
             staleTime: 0,
           }),

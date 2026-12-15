@@ -163,7 +163,7 @@ describe('positions import', () => {
 
       await buy(asset, '2025-01-02', 4, 150, FINANCIAL_TRANSACTION_TYPES.SELL);
 
-      await expect(portfolioHoldingsService.getRealizedGains(setup.appuser.appuserKey, setup.portfolio.portfolioKey, household.tenant.tenantKey)).resolves.toMatchObject({ totalCostBasisOfSold: 400, totalRealizedGains: 200 });
+      await expect(portfolioHoldingsService.getRealizedGains(setup.appuser, setup.portfolio.portfolioKey, household.tenant.tenantKey)).resolves.toMatchObject({ totalCostBasisOfSold: 400, totalRealizedGains: 200 });
       await expect(lotsOf(asset)).resolves.toMatchObject({ openQuantity: 6, realizedCostBasis: 400 });
     });
   });

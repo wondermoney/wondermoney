@@ -4144,6 +4144,16 @@
       "Holding": {
         "type": "object",
         "properties": {
+          "completeness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "The buys held in the open position that no rate converts into the reader’s currency, in which its cost is counted (each trade at its day’s rate). When it is not whole, the unrealized gain is null and the average buy price reads as unknown. Absent from older servers."
+              }
+            ]
+          },
           "costBasis": {
             "type": [
               "number",
@@ -4184,6 +4194,16 @@
             "type": [
               "number",
               "null"
+            ]
+          },
+          "realizedCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "The trades the asset’s sales’ gains read that no rate converts into the reader’s currency. When it is not whole, the realized gain is null. Absent from older servers."
+              }
             ]
           },
           "realizedGains": {
@@ -21021,11 +21041,12 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(feeConversion|periodReturns)(,(feeConversion|periodReturns))*$",
-              "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`."
+              "maxLength": 200,
+              "pattern": "^\\w+(,\\w+)*$",
+              "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored."
             },
             "required": false,
-            "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.",
+            "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored.",
             "name": "include",
             "in": "query"
           },
@@ -22652,11 +22673,12 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(feeConversion|periodReturns)(,(feeConversion|periodReturns))*$",
-              "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`."
+              "maxLength": 200,
+              "pattern": "^\\w+(,\\w+)*$",
+              "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored."
             },
             "required": false,
-            "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.",
+            "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored.",
             "name": "include",
             "in": "query"
           },

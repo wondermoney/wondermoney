@@ -63,6 +63,8 @@ export interface ExportScope {
 
 export interface HoldingRow {
   averageBuyPrice: null | number;
+  /** The trades the open position's cost holds that no rate converts into `currency`: not whole, the average buy price is unknown. */
+  completeness?: { isComplete: boolean };
   currency: string;
   currentPrice: null | number;
   currentValue: null | number;
@@ -1363,7 +1365,9 @@ class HouseholdExport {
     for (const row of this.portfolioRows) {
       const portfolioKey = Number(row['portfolio_key']);
       for (const holding of await holdings({ appuserKey: this.scope.appuserKey, portfolioKey, tenantKey: this.scope.tenantKey })) {
-        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, holding.quantity, holding.averageBuyPrice, holding.currentPrice, holding.currentValue, holding.currency];
+        // An average buy price whose trades miss a rate into `currency` is unknown, not a mixed figure.
+        const averageBuyPrice = holding.completeness?.isComplete === false ? null : holding.averageBuyPrice;
+        yield [str(row['name']), holding.financialAssetSymbol, holding.financialAssetName, holding.financialAssetType, holding.quantity, averageBuyPrice, holding.currentPrice, holding.currentValue, holding.currency];
       }
     }
   }

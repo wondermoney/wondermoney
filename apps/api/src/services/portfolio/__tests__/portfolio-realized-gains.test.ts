@@ -63,7 +63,7 @@ describe('realized gains report', () => {
   const report = (options: { portfolioId?: number; year?: number } = {}) =>
     portfolioHoldingsService.getRealizedGainsReport(setup.appuser, { ...options, tenantKey: tenantKey() });
 
-  const total = (portfolioId?: number) => portfolioHoldingsService.getRealizedGains(setup.appuser.appuserKey, portfolioId, tenantKey());
+  const total = (portfolioId?: number) => portfolioHoldingsService.getRealizedGains(setup.appuser, portfolioId, tenantKey());
 
   const sumOf = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
 

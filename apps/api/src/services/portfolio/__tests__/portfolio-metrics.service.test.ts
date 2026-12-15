@@ -324,6 +324,22 @@ describe('portfolio metrics calculations', () => {
       expect(result.metrics.maxDrawdown).toBeNull();
     });
 
+    it('measures the total return only on holdings with a current value and a whole cost', async () => {
+      Object.assign(DI.em, { getKysely: vi.fn().mockReturnValue(createDatabase([])) });
+      portfolioHoldingsServiceMock.getInvestmentCashFlows.mockResolvedValue([]);
+      portfolioHoldingsServiceMock.getPortfoliosHoldings.mockResolvedValue([
+        { averageBuyPrice: 80, currentValue: 1000, financialAssetType: 'Stock', quantity: 10 },
+        // No price: its cost is left out, not set against a value of 0.
+        { averageBuyPrice: 100, currentValue: null, financialAssetType: 'Stock', quantity: 5 },
+        // A buy with no rate: its cost is not whole.
+        { averageBuyPrice: 1, completeness: { currencyCode: 'EUR', isComplete: false, unconvertedTransactions: 1 }, currentValue: 300, financialAssetType: 'Stock', quantity: 2 },
+      ]);
+
+      const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(VIEWER);
+
+      expect(metrics.totalReturn).toBeCloseTo(25, 6);
+    });
+
     it('reports the money-weighted annual yield of the dated cash flows', async () => {
       const now = new Date();
       Object.assign(DI.em, { getKysely: vi.fn().mockReturnValue(createDatabase([])) });

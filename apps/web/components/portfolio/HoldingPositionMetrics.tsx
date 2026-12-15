@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import Text from "@/components/ui/Typography/Text";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import type { HoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,9 @@ export function HoldingPositionMetrics({
           },
           {
             label: t("quantity"),
-            value: formatQuantity(summary.quantity, { maximumFractionDigits: 6 }),
+            value: formatQuantity(summary.quantity, {
+              maximumFractionDigits: 6,
+            }),
           },
           {
             label: t("portfolio-weight"),
@@ -67,11 +70,14 @@ export function HoldingPositionMetrics({
       : [
           {
             label: t("invested-amount"),
-            value: formatCurrency(summary.investedAmount, summary.currency),
+            value: formatMaybeCurrency(
+              summary.investedAmount,
+              summary.currency,
+            ),
           },
           {
             label: t("average-cost"),
-            value: formatCurrency(summary.averageCost, summary.currency),
+            value: formatMaybeCurrency(summary.averageCost, summary.currency),
           },
           {
             label: t("price"),
@@ -95,32 +101,38 @@ export function HoldingPositionMetrics({
         ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {items.map((item) => (
-        // A tinted step, not a Card: this sits inside the holding dialog,
-        // which is already the bordered, elevated surface (No-Nesting rule).
-        <div key={item.label} className="bg-muted/30 space-y-1 rounded-lg p-4">
-          <Text
-            variant="mutedText"
-            className="text-xs"
-          >
-            {item.label}
-          </Text>
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {items.map((item) => (
+          // A tinted step, not a Card: this sits inside the holding dialog,
+          // which is already the bordered, elevated surface (No-Nesting rule).
           <div
-            className={cn(
-              "font-mono text-lg font-semibold",
-              item.value === "—" && "text-muted-foreground",
-            )}
+            key={item.label}
+            className="bg-muted/30 space-y-1 rounded-lg p-4"
           >
-            {item.value}
-          </div>
-          {item.helper ? (
             <Text variant="mutedText" className="text-xs">
-              {item.helper}
+              {item.label}
             </Text>
-          ) : null}
-        </div>
-      ))}
+            <div
+              className={cn(
+                "font-mono text-lg font-semibold",
+                item.value === "—" && "text-muted-foreground",
+              )}
+            >
+              {item.value}
+            </div>
+            {item.helper ? (
+              <Text variant="mutedText" className="text-xs">
+                {item.helper}
+              </Text>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <UnconvertedAmountsNotice
+        completeness={summary.costCompleteness}
+        className="text-xs leading-5"
+      />
     </div>
   );
 }

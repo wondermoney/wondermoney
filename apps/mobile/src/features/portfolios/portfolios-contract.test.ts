@@ -70,7 +70,7 @@ const invalidHolding = {
 describe('portfolio endpoint contracts', () => {
   it('uses the five exact read paths and fixed YTD query', () => {
     expect(createPortfolioEndpoint(7).path).toBe('/v1/portfolio/7')
-    expect(createPortfolioDashboardEndpoint(7).path).toBe('/v1/portfolio/7/dashboard?period=YTD&include=feeConversion,periodReturns')
+    expect(createPortfolioDashboardEndpoint(7).path).toBe('/v1/portfolio/7/dashboard?period=YTD&include=feeConversion,periodReturns,completeness')
     expect(createPortfolioHoldingsEndpoint(7).path).toBe('/v1/portfolio/7/holdings')
     expect(createPortfolioDividendIncomeEndpoint(7).path).toBe('/v1/portfolio/7/dividend-income')
     expect(() => createPortfolioDividendIncomeEndpoint(0)).toThrow()
@@ -141,8 +141,8 @@ describe('portfolio endpoint contracts', () => {
   })
 
   it('sends the member filter on every household read of the tab, and nothing without one', () => {
-    expect(createAggregatePortfolioDashboardEndpoint('1M', '12').path).toBe('/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns&memberKeys=12')
-    expect(createAggregatePortfolioDashboardEndpoint('1M').path).toBe('/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns')
+    expect(createAggregatePortfolioDashboardEndpoint('1M', '12').path).toBe('/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns,completeness&memberKeys=12')
+    expect(createAggregatePortfolioDashboardEndpoint('1M').path).toBe('/v1/portfolio/dashboard?period=1M&include=feeConversion,periodReturns,completeness')
     expect(createPortfolioAllocationAggregateEndpoint('shared').path).toBe('/v1/portfolio/allocation?memberKeys=shared')
     expect(createAggregatePortfolioHoldingsEndpoint('12').path).toBe('/v1/portfolio/holdings?memberKeys=12')
     expect(createAggregateDividendIncomeEndpoint('12').path).toBe('/v1/portfolio/dividend-income?memberKeys=12')

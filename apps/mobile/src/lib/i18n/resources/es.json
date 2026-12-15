@@ -5347,6 +5347,7 @@
     "unrealizedGains": "Ganancias no realizadas",
     "realizedGains": "Ganancias realizadas",
     "needsHistory": "Necesita más historial",
+    "noCurrentPrice": "Una posición no tiene precio actual",
     "periodReturnUnavailable": "Necesitamos una referencia del periodo para mostrar esto.",
     "timeWeighted": "Ponderada por tiempo",
     "timeWeightedHelp": "Cómo rindieron las inversiones, sin contar lo que aportaste o retiraste.",

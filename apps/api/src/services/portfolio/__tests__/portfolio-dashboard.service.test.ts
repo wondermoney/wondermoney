@@ -378,6 +378,90 @@ describe('portfolio dashboard service', () => {
     });
   });
 
+  describe('a holding with no current price', () => {
+    const yearStart = getPeriodStartDate('YTD');
+    const complete = { currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 };
+    // €800 of VWCE worth €1,000, and €500 of a fund with no price: the year opened at €1,500.
+    const priced = { allocation: 100, averageBuyPrice: 80, completeness: complete, currentValue: 1000, financialAssetKey: 1, financialAssetSymbol: 'VWCE', quantity: 10, unrealizedGains: 200, unrealizedGainsPercentage: 25 };
+    const unpriced = { allocation: null, averageBuyPrice: 100, completeness: complete, currentValue: null, financialAssetKey: 2, financialAssetSymbol: 'FUND', quantity: 5, unrealizedGains: null, unrealizedGainsPercentage: null };
+
+    function setupYear(holdings: Record<string, unknown>[]) {
+      setupDashboardMocks();
+      portfolioHoldingsServiceMock.getPortfolioHoldings.mockResolvedValue(holdings);
+      portfolioHoldingsServiceMock.getPortfoliosHoldings.mockResolvedValue(holdings);
+      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: complete, openCompleteness: complete, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+      portfolioHoldingsServiceMock.getInvestmentCashFlows.mockResolvedValue([]);
+      const yearOpenSnapshot = { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 1500, portfolioKey: { portfolioKey: 7, portfolioOwnerAppuserKey: { currencyKey: { code: 'EUR' } } }, snapshotDate: new Date(yearStart.getTime() - 86_400_000), totalValue: 1500 };
+      Object.assign(DI.em, {
+        find: vi.fn().mockResolvedValue([{ name: 'Long-term', portfolioKey: 7 }]),
+        findOne: vi.fn((_entity: unknown, where: { portfolioKey?: unknown }) =>
+          Promise.resolve(typeof where.portfolioKey === 'number' ? { name: 'Long-term', portfolioKey: 7 } : yearOpenSnapshot)),
+        getKysely: databaseReturning([]),
+      });
+    }
+
+    const options = { includeCompleteness: true, includePeriodReturns: true };
+    const loads = [
+      { load: () => service.getAggregateDashboard(appuser, 'YTD', undefined, options), scope: 'aggregate' },
+      { load: () => service.getPortfolioDashboard(appuser, 7, 'YTD', undefined, options), scope: 'individual' },
+    ];
+
+    it.each(loads)('has no $scope period return, never a loss made up of the missing value, and says why', async ({ load }) => {
+      setupYear([priced, unpriced]);
+
+      const { summary } = await load();
+
+      expect(summary.periodReturn).toBeNull();
+      expect(summary.periodReturns).toMatchObject({ moneyWeighted: null, timeWeighted: null });
+      expect(summary).toMatchObject({ completeness: complete, isComplete: false });
+    });
+
+    it.each(loads)('measures the $scope gain only on the holdings it can value', async ({ load }) => {
+      setupYear([priced, unpriced]);
+
+      const { summary } = await load();
+
+      expect(summary).toMatchObject({ totalGainLoss: 200, totalGainLossPercent: 25, unrealizedGains: 200 });
+    });
+
+    it('marks the portfolio\'s breakdown row and keeps its gain to what it can value', async () => {
+      setupYear([priced, unpriced]);
+
+      const { portfolios } = await service.getAggregateDashboard(appuser, 'YTD');
+
+      expect(portfolios).toEqual([expect.objectContaining({ gainPercent: 25, isComplete: false, value: 1000 })]);
+    });
+
+    it.each(loads)('marks the $scope figures whole when every holding has a price', async ({ load }) => {
+      setupYear([priced]);
+
+      const result = await load();
+
+      expect(result.summary).toMatchObject({ completeness: complete, isComplete: true, periodReturn: -33.33 });
+    });
+
+    it('marks a breakdown row whose cost misses a rate, with the summary\'s completeness', async () => {
+      const missing = { ...complete, isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 };
+      setupYear([priced, { ...unpriced, completeness: missing, currentValue: 600, unrealizedGains: null }]);
+      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: missing, openCompleteness: missing, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+
+      const { portfolios, summary } = await service.getAggregateDashboard(appuser, 'YTD', undefined, options);
+
+      expect(portfolios).toEqual([expect.objectContaining({ gainPercent: 25, isComplete: false, value: 1600 })]);
+      // Only an open position's cost misses the rate: the realized gain stays whole.
+      expect(summary).toMatchObject({ completeness: missing, isComplete: true, realizedCompleteness: complete, totalGainLossPercent: 25, unrealizedCompleteness: missing });
+    });
+
+    it.each(loads.map(({ scope }) => scope))('leaves the %s summary shape unchanged for clients that do not ask', async (scope) => {
+      setupYear([priced, unpriced]);
+
+      const { summary } = scope === 'aggregate' ? await service.getAggregateDashboard(appuser, 'YTD') : await service.getPortfolioDashboard(appuser, 7, 'YTD');
+
+      expect(summary).not.toHaveProperty('isComplete');
+      expect(summary).not.toHaveProperty('completeness');
+    });
+  });
+
   describe('top movers gating', () => {
     it('returns no top movers for a one-holding portfolio', async () => {
       setupDashboardMocks();

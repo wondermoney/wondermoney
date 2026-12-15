@@ -7,6 +7,7 @@ import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import usePortfolioHoldingLots from "@/lib/api/portfolio/usePortfolioHoldingLots";
 
 const dateFormatOptions = {
@@ -46,11 +47,13 @@ export function PortfolioHoldingLots({
 
   const data = query.data;
   const isAverage = data?.costBasisMethod === "AVERAGE";
+  // The API states the lots' currency (the viewer's); older ones did not.
+  const costCurrency = data?.currencyCode ?? currency;
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Text as="h3" className="text-sm font-medium text-muted-foreground">
+        <Text as="h3" className="text-muted-foreground text-sm font-medium">
           {t("lots")}
         </Text>
         {data ? (
@@ -73,39 +76,46 @@ export function PortfolioHoldingLots({
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-lg bg-muted/30 p-3">
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="bg-muted/30 rounded-lg p-3">
+              <dt className="text-muted-foreground text-xs font-medium">
                 {t("lots-open-quantity")}
               </dt>
               <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
                 {quantityFormatter.format(data.openQuantity)}
               </dd>
             </div>
-            <div className="rounded-lg bg-muted/30 p-3">
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="bg-muted/30 rounded-lg p-3">
+              <dt className="text-muted-foreground text-xs font-medium">
                 {t("lots-average-cost")}
               </dt>
               <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
-                <Amount value={data.averageUnitCost} currency={currency} />
+                <Amount value={data.averageUnitCost} currency={costCurrency} />
               </dd>
             </div>
-            <div className="rounded-lg bg-muted/30 p-3">
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="bg-muted/30 rounded-lg p-3">
+              <dt className="text-muted-foreground text-xs font-medium">
                 {t("lots-cost-basis")}
               </dt>
               <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
-                <Amount value={data.openCostBasis} currency={currency} />
+                <Amount value={data.openCostBasis} currency={costCurrency} />
               </dd>
             </div>
-            <div className="rounded-lg bg-muted/30 p-3">
-              <dt className="text-xs font-medium text-muted-foreground">
+            <div className="bg-muted/30 rounded-lg p-3">
+              <dt className="text-muted-foreground text-xs font-medium">
                 {t("lots-realized-cost")}
               </dt>
               <dd className="mt-1 font-mono text-lg font-semibold tabular-nums">
-                <Amount value={data.realizedCostBasis} currency={currency} />
+                <Amount
+                  value={data.realizedCostBasis}
+                  currency={costCurrency}
+                />
               </dd>
             </div>
           </dl>
+          <UnconvertedAmountsNotice
+            completeness={data.completeness}
+            className="text-xs leading-5"
+          />
 
           {data.lots.length === 0 ? (
             <div className="flex items-center justify-center rounded-lg border border-dashed p-6 text-center">
@@ -154,10 +164,10 @@ export function PortfolioHoldingLots({
                         {quantityFormatter.format(lot.remainingQuantity)}
                       </td>
                       <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
-                        <Amount value={lot.unitCost} currency={currency} />
+                        <Amount value={lot.unitCost} currency={costCurrency} />
                       </td>
                       <td className="py-2.5 pr-4 text-right font-mono tabular-nums">
-                        <Amount value={lot.fees} currency={currency} />
+                        <Amount value={lot.fees} currency={costCurrency} />
                       </td>
                       <td className="py-2.5 text-right">
                         <Badge

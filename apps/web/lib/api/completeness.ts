@@ -11,3 +11,30 @@ export interface AmountsCompleteness {
   /** The currencies of the rows left out (dashboard and budgets). */
   unconvertedCurrencies?: string[];
 }
+
+/**
+ * One completeness for several totals in the same currency (each holding's
+ * cost, say): whole only when each is, with the rows left out added up.
+ * Undefined when none was sent.
+ */
+export function combineCompleteness(
+  parts: readonly (AmountsCompleteness | undefined)[],
+): AmountsCompleteness | undefined {
+  const sent = parts.filter(
+    (part): part is AmountsCompleteness => part !== undefined,
+  );
+  const first = sent[0];
+  if (!first) return undefined;
+  const currencies = [
+    ...new Set(sent.flatMap((part) => part.unconvertedCurrencies ?? [])),
+  ].sort();
+  return {
+    currencyCode: first.currencyCode,
+    isComplete: sent.every((part) => part.isComplete),
+    unconvertedTransactions: sent.reduce(
+      (sum, part) => sum + part.unconvertedTransactions,
+      0,
+    ),
+    unconvertedCurrencies: currencies,
+  };
+}

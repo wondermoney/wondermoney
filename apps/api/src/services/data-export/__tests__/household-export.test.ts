@@ -500,6 +500,19 @@ describe('household export', () => {
       ]);
     });
 
+    it('leaves an average buy price whose trades miss an exchange rate empty, never a mixed figure', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const { portfolio } = await seedPortfolio(em, owner);
+      const holding = { averageBuyPrice: 93.33, currency: 'EUR', currentPrice: 160, currentValue: 480, financialAssetName: 'Apple', financialAssetSymbol: 'AAPL', financialAssetType: 'Stock', quantity: 3 };
+
+      const archive = await exportFor(scopeOf(owner), {
+        holdings: ({ portfolioKey }) => Promise.resolve(portfolioKey === portfolio.portfolioKey ? [{ ...holding, completeness: { isComplete: false } }] : []),
+      });
+
+      expect(archive.csv['holdings']!.replace(/^\ufeff/u, '').trim().split('\n')[1]).toBe('Shares,AAPL,Apple,Stock,3,,160,480,EUR');
+    });
+
     it('streams a household larger than one read batch', async () => {
       const em = db.em();
       const owner = await seedHousehold(em);

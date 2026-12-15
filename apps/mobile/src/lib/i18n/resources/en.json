@@ -5347,6 +5347,7 @@
     "unrealizedGains": "Unrealized Gains",
     "realizedGains": "Realized Gains",
     "needsHistory": "Needs more history",
+    "noCurrentPrice": "A holding has no current price",
     "periodReturnUnavailable": "We need a period baseline before this can be shown.",
     "timeWeighted": "Time-weighted",
     "timeWeightedHelp": "How the investments did, whatever you put in or took out.",

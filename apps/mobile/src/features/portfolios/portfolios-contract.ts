@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
+import { ApiError } from '@/lib/api/errors'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
@@ -68,6 +69,15 @@ const dashboardSummarySchema = z.object({
   periodReturn: finiteNullable,
   // Optional (older APIs do not send it); a malformed block hides the figures, not the dashboard.
   periodReturns: periodReturnsSchema.optional().catch(undefined),
+  // Sent only when asked with include=completeness. False: a holding has no current price, so the
+  // period return is null and the gains leave it out; they read as unknown.
+  isComplete: z.boolean().optional().catch(undefined),
+  // Sent only when asked with include=completeness: the trades no exchange rate converts into
+  // `currency`. Not whole: the gains leave their holdings out and read as unknown.
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
+  // With `completeness`: the parts it leaves short, realized (sales) and unrealized (open positions).
+  realizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
+  unrealizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   portfolioCount: z.number().int().nonnegative().optional(),
   realizedGains: finite,
   totalGainLoss: finite,
@@ -81,6 +91,9 @@ const portfolioBreakdownSchema = z.object({
   // Switched to "Exclude from aggregate dashboard": listed, outside the totals, weight 0. Absent on older APIs.
   excluded: z.boolean().optional(),
   gainPercent: finite,
+  // False when a holding has no current price or its cost misses an exchange rate: `gainPercent`
+  // is then unknown. Absent on older APIs.
+  isComplete: z.boolean().optional().catch(undefined),
   name: z.string(),
   portfolioKey: z.number().int().positive(),
   value: finite,
@@ -120,7 +133,13 @@ export const individualDashboardResponseSchema = z.object({
 
 const holdingBase = z.object({
   allocation: finiteNullable,
+  // Reads as unknown when `completeness.isComplete` is false.
   averageBuyPrice: finite,
+  // The buys the open position holds that no exchange rate converts into `currency`: not whole, the
+  // unrealized gain is null and the average buy price unknown. Optional so older APIs still parse.
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
+  // The same for the trades its sales' gains read: not whole, `realizedGains` is null.
+  realizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   currency: currencyCodeSchema,
   currentPrice: finiteNullable,
   currentValue: finiteNullable,
@@ -416,7 +435,23 @@ export const createPortfolioWriteEndpoint = writeEndpoint({
 })
 // The API sends opt-in dashboard fields only when asked. Older builds shipped strict schemas
 // that rejected unknown fields, so this keeps them parsing the summary.
-const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
+const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns,completeness'
+/** What a server older than `completeness` knows: it refused any other name with a 400. */
+export const LEGACY_DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
+
+/**
+ * Reads a dashboard with the opt-in fields (`read`). A server that refuses it with a 400 predates
+ * `completeness`: it is asked again without it (`readLegacy`), and the figures then carry no
+ * completeness, read as whole, as before.
+ */
+export async function readDashboard<T>(read: () => Promise<T>, readLegacy: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'http' && error.status === 400) return readLegacy()
+    throw error
+  }
+}
 /**
  * A household read's path with the Portfolios tab's member filter: `member` (a member's key or
  * `shared`) keeps the portfolios that member owns, a former member's under Shared. Without one the
@@ -424,8 +459,8 @@ const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
  */
 const withMember = (path: string, member?: string) => (member === undefined ? path : `${path}${path.includes('?') ? '&' : '?'}${new URLSearchParams({ memberKeys: member }).toString()}`)
 
-export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string) => readEndpoint({
-  method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${DASHBOARD_INCLUDE}`, member), schema: aggregateDashboardResponseSchema,
+export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string, include = DASHBOARD_INCLUDE) => readEndpoint({
+  method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${include}`, member), schema: aggregateDashboardResponseSchema,
 })
 export const aggregatePortfolioDashboardEndpoint = createAggregatePortfolioDashboardEndpoint('YTD')
 export const createPortfolioAllocationAggregateEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/allocation', member), schema: portfolioAllocationResponseSchema })
@@ -497,9 +532,9 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, include = DASHBOARD_INCLUDE) => readEndpoint({
   method: 'GET' as const,
-  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${DASHBOARD_INCLUDE}`,
+  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${include}`,
   schema: individualDashboardResponseSchema,
 })
 export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
