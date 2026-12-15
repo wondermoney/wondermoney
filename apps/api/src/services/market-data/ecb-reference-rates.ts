@@ -1,3 +1,5 @@
+import { isIsoCalendarDay } from '@utils/iso-date';
+
 /**
  * The ECB's euro reference rates as this instance stores them: parsing the ECB's XML, and building
  * the `exchange_rate` rows of a day from it. Shared by the refresh and the seeder, so a seeded rate
@@ -47,14 +49,15 @@ export function* buildRows(series: Iterable<EcbSeries>, currencyKeyMap: Readonly
 export function parseEcbXml(xml: string): EcbSeries[] {
   const series = new Map<string, EcbSeries>();
   for (const match of xml.matchAll(/<Cube\s+time=(['"])([^'"]+)\1>([\s\S]*?)<\/Cube>/g)) {
+    const date = match[2];
+    if (!date || !isIsoCalendarDay(date)) continue;
     const rates: Record<string, number> = {};
     for (const rateMatch of (match[3] ?? '').matchAll(/<Cube\s+currency=(['"])([A-Z]{3})\1\s+rate=(['"])([0-9.]+)\3\s*\/>/g)) {
       const currency = rateMatch[2];
       const rate = Number(rateMatch[4]);
       if (currency && Number.isFinite(rate) && rate > 0) rates[currency] = rate;
     }
-    const date = match[2];
-    if (!date || Object.keys(rates).length === 0) continue;
+    if (Object.keys(rates).length === 0) continue;
     series.delete(date);
     series.set(date, { date, rates });
   }

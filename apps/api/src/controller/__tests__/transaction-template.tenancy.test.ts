@@ -6,6 +6,7 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 import { addAccount, addCategory, addMerchant, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
@@ -99,6 +100,14 @@ describe('transaction templates', () => {
       expect(moved.status).toBe(200);
 
       expect((await listed(owner.appuser)).map((template) => template.name)).toEqual(['Second', 'Third', 'First']);
+    });
+
+    it('keeps a template usable after its account closes', async () => {
+      const { owner } = await households();
+      const saved = await createTemplate(owner.appuser, { accountKey: owner.account.accountKey, amount: 25, direction: 'out', name: 'Groceries' });
+      await db.em().nativeUpdate(Account, { accountKey: owner.account.accountKey }, { closed: true });
+
+      expect(await listed(owner.appuser)).toEqual([expect.objectContaining({ account: null, amount: 25, transactionTemplateKey: saved.transactionTemplateKey })]);
     });
 
     it('updates every field and clears an optional one with null', async () => {

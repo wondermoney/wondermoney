@@ -1,6 +1,7 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
+import { toDate } from '@app/database/sql';
 import { PushDevicePlatform } from '@entity/PushDevice';
 
 /** An Expo push token: `ExponentPushToken[...]` (or the newer `ExpoPushToken[...]`). */
@@ -10,6 +11,7 @@ export const EXPO_PUSH_TOKEN_PATTERN = /^Expo(?:nent)?PushToken\[[\w-]{8,200}\]$
 export const MAX_PUSH_DEVICES_PER_USER = 10;
 
 export interface LivePushDevice {
+  lastSeenAt: string;
   pushDeviceKey: number;
   token: string;
 }
@@ -27,13 +29,17 @@ export class PushDeviceService {
 
   constructor(private readonly injectedEm?: EntityManager) {}
 
-  /** Stops sending to these devices until the app registers their tokens again. */
-  async disable(pushDeviceKeys: readonly number[], now = new Date()): Promise<void> {
-    if (pushDeviceKeys.length === 0) return;
-    await this.em.getConnection().execute(
-      'update "push_device" set "disabled_at" = ?, "updated_at" = ? where "push_device_key" in (?) and "disabled_at" is null',
-      [now, now, [...pushDeviceKeys]],
+  /** Stops sending only to registrations that still match the send that reported the failure. */
+  async disable(devices: readonly { lastSeenAt?: string; pushDeviceKey: number }[], now = new Date()): Promise<number> {
+    const registrations = devices.flatMap(({ lastSeenAt, pushDeviceKey }) => lastSeenAt === undefined ? [] : [{ lastSeenAt, pushDeviceKey }]);
+    if (registrations.length === 0) return 0;
+    const conditions = registrations.map(() => '("push_device_key" = ? and "last_seen_at" = ?)').join(' or ');
+    const rows = await this.em.getConnection().execute<{ push_device_key: number }[]>(
+      `update "push_device" set "disabled_at" = ?, "updated_at" = ?
+       where "disabled_at" is null and (${conditions}) returning "push_device_key"`,
+      [now, now, ...registrations.flatMap(({ lastSeenAt, pushDeviceKey }) => [pushDeviceKey, lastSeenAt])],
     );
+    return rows.length;
   }
 
   /**
@@ -42,8 +48,8 @@ export class PushDeviceService {
    * that signed out without reaching the server stops receiving at the next send.
    */
   async liveDevices(appuserKey: number, now = new Date()): Promise<LivePushDevice[]> {
-    const rows = await this.em.getConnection().execute<{ live: boolean; pushDeviceKey: number; token: string }[]>(
-      `select device."push_device_key" as "pushDeviceKey", device."token",
+    const rows = await this.em.getConnection().execute<{ lastSeenAt: Date | string; live: boolean; pushDeviceKey: number; token: string }[]>(
+      `select device."push_device_key" as "pushDeviceKey", device."token", device."last_seen_at" as "lastSeenAt",
               (session."id" is not null and session."expiresAt" > ?) as "live"
        from "push_device" device
        left join better_auth."session" session on session."id" = device."session_id"
@@ -55,7 +61,7 @@ export class PushDeviceService {
     if (ended.length > 0) {
       await this.em.getConnection().execute('delete from "push_device" where "push_device_key" in (?)', [ended]);
     }
-    return rows.filter((row) => row.live).map(({ pushDeviceKey, token }) => ({ pushDeviceKey, token }));
+    return rows.filter((row) => row.live).map(({ lastSeenAt, pushDeviceKey, token }) => ({ lastSeenAt: toDate(lastSeenAt).toISOString(), pushDeviceKey, token }));
   }
 
   /**

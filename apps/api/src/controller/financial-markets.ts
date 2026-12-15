@@ -29,6 +29,7 @@ import { handleMarketDataError } from '@service/market-data/errors';
 import { latestQuote, symbolListings } from '@service/market-data/market-data-memo';
 import { marketData } from '@service/market-data/registry';
 import { FeatureDisabledError, NotFoundError } from '@utils/errors';
+import { isIsoCalendarDay, unixSecondsToIso } from '@utils/iso-date';;
 import logger from '@utils/logger';
 
 /** Which provider answered (`MARKET_DATA_PROVIDERS`, in order; EODHD by default). */
@@ -186,6 +187,7 @@ export async function getQuote(req: Request, res: Response) {
     const price = numeric(quote.close)
     const change = numeric(quote.change)
     const changePercent = roundPercent(numeric(quote.change_p))
+    const timestamp = unixSecondsToIso(quote.timestamp) ?? null
     const dto: QuoteResponseDto = {
       change,
       changePercent,
@@ -196,9 +198,9 @@ export async function getQuote(req: Request, res: Response) {
       marketState: null,
       name: null,
       price,
-      source: sourceMetadata(provider),
+      source: { ...sourceMetadata(provider), asOf: timestamp },
       symbol: readSymbol(quote.code || ticker),
-      timestamp: quote.timestamp ? new Date(quote.timestamp * 1000).toISOString() : null,
+      timestamp,
       volume: numeric(quote.volume),
     }
     return res.json(quoteResponseSchema.parse(dto))
@@ -241,11 +243,8 @@ export async function searchTicker(req: Request, res: Response) {
 function dateString(value: unknown): null | string {
   const s = stringValue(value)
   if (!s) return null
-  // Accept YYYY-MM-DD (history / events) or YYYY (fiscal year from income
-  // statement / calendarYear). Anything else is treated as missing.
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10)
-  if (/^\d{4}$/.test(s)) return s
-  return null
+  const day = /^\d{4}-\d{2}-\d{2}(?=$|T|\s)/.exec(s)?.[0]
+  return day && isIsoCalendarDay(day) ? day : null
 }
 
 /**

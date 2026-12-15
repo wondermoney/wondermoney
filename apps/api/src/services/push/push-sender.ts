@@ -7,7 +7,7 @@ import type { Enqueue } from '@service/queue/enqueue';
 import logger from '@utils/logger';
 
 import { ExpoPushClient, type ExpoPushMessage, type ExpoPushReceipt, type ExpoPushTicket } from './expo-push-client';
-import { PushDeviceService } from './push-device.service';
+import { type LivePushDevice, PushDeviceService } from './push-device.service';
 import { pushCategoryOf, pushLanguageFor, type PushNotification, renderPush } from './push-messages';
 import { PushPreferenceService } from './push-preference.service';
 import { classifyExpoPushError, type PushProblem, type ReportPushProblem, reportPushProblem } from './push-problems';
@@ -82,17 +82,17 @@ export async function sendPushNotification(input: { appuserKey: number; notifica
   }));
   const tickets = await (deps.client ?? new ExpoPushClient()).send(messages);
 
-  const unregistered: number[] = [];
-  const receipts: { id: string; pushDeviceKey: number }[] = [];
+  const rejected: LivePushDevice[] = [];
+  const receipts: Extract<PushSendPayload, { type: 'receipts' }>['tickets'] = [];
   let failed = 0;
   tickets.forEach((ticket, index) => {
     const device = live[index];
     if (!device) return;
-    if (ticket.status === 'ok') receipts.push({ id: ticket.id, pushDeviceKey: device.pushDeviceKey });
-    else if (handleMessageError(ticket, 'ticket', report) === 'disable') unregistered.push(device.pushDeviceKey);
+    if (ticket.status === 'ok') receipts.push({ id: ticket.id, lastSeenAt: device.lastSeenAt, pushDeviceKey: device.pushDeviceKey });
+    else if (handleMessageError(ticket, 'ticket', report) === 'disable') rejected.push(device);
     else failed += 1;
   });
-  await devices.disable(unregistered, now());
+  const unregistered = await devices.disable(rejected, now());
   if (receipts.length > 0) {
     try {
       await enqueuePushReceiptCheck(receipts, new Date(now().getTime() + PUSH_RECEIPT_DELAY_MS), { enqueue: deps.enqueue });
@@ -101,7 +101,7 @@ export async function sendPushNotification(input: { appuserKey: number; notifica
       logger.warn({ appuserKey: input.appuserKey, error }, 'Could not queue the push receipt check');
     }
   }
-  return { failed, sent: receipts.length, status: 'sent', unregistered: unregistered.length };
+  return { failed, sent: receipts.length, status: 'sent', unregistered };
 }
 
 /**
@@ -113,14 +113,14 @@ export async function checkPushReceipts(tickets: Extract<PushSendPayload, { type
   const now = deps.now ?? (() => new Date());
   const report = deps.reportProblem ?? reportPushProblem;
   const receipts = await (deps.client ?? new ExpoPushClient()).getReceipts(tickets.map((ticket) => ticket.id));
-  const unregistered: number[] = [];
+  const rejected: typeof tickets = [];
   let failed = 0;
   for (const ticket of tickets) {
     const receipt = receipts[ticket.id];
     if (receipt?.status !== 'error') continue;
-    if (handleMessageError(receipt, 'receipt', report) === 'disable') unregistered.push(ticket.pushDeviceKey);
+    if (handleMessageError(receipt, 'receipt', report) === 'disable') rejected.push(ticket);
     else failed += 1;
   }
-  await new PushDeviceService(em).disable(unregistered, now());
-  return { checked: Object.keys(receipts).length, failed, unregistered: unregistered.length };
+  const unregistered = await new PushDeviceService(em).disable(rejected, now());
+  return { checked: Object.keys(receipts).length, failed, unregistered };
 }

@@ -101,6 +101,24 @@ describe('mapSimplefinAccountSet', () => {
     expect(JSON.stringify(card)).not.toContain('HLD-1');
   });
 
+  it('keeps the rest of the account when one transaction or balance has an impossible timestamp', async () => {
+    const set = accountSetV1({ accounts: [{
+      balance: '20', 'balance-date': 1e15, currency: 'USD', id: 'A', name: 'Checking',
+      transactions: [
+        { amount: '-1', id: 'undated', posted: 1e15 },
+        { amount: '-1', id: 'unreadable', posted: 'bad-date' },
+        { amount: '-2', id: 'valid-purchase', posted: 1e15, transacted_at: 1_762_000_000 },
+        { amount: '-3', id: 'valid-posting', posted: 1_762_000_000 },
+      ],
+    }] });
+
+    const [account] = (await mapped(set)).accounts;
+
+    expect(account?.balances).toEqual([{ balanceAmount: { amount: '20' }, balanceType: 'closingBooked' }]);
+    expect(account?.transactions.booked?.map((row) => row.transactionId)).toEqual(['valid-purchase', 'valid-posting']);
+    expect(account?.transactions.booked?.[0]?.bookingDate).toBe(account?.transactions.booked?.[1]?.bookingDate);
+  });
+
   it('skips a row with no date at all instead of guessing one', async () => {
     const set = accountSetV1({ accounts: [{ balance: '1', currency: 'USD', id: 'A', name: 'A', transactions: [{ amount: '-1', description: 'Undated', id: 'T', pending: true, posted: 0 }] }] });
     expect((await mapped(set)).accounts[0]?.transactions).toEqual({ booked: [], pending: [] });

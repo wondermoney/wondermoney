@@ -45,7 +45,8 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_ACCESS_URL_LENGTH = 2048;
 
 const numeric = z.union([z.string(), z.number()]).transform((value) => String(value).trim());
-const timestamp = z.union([z.number(), z.string()]).transform((value) => Number(value)).pipe(z.number());
+// A single bad timestamp follows the same mapping as an absent date, leaving other rows usable.
+const timestamp = z.union([z.number(), z.string()]).transform((value) => Number(value)).pipe(z.number()).catch(0);
 
 const transactionSchema = z.object({
   amount: numeric,
