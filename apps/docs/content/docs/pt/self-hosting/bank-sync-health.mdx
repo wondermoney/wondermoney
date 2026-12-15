@@ -107,7 +107,7 @@ Se o correres de novo, não remove mais nada: volta a listar os grupos que deixa
 
 As versões anteriores do WonderMoney guardavam o comerciante de uma transação sincronizada ou importada (muitas vezes o nome da pessoa a quem se pagou, numa transferência) sem agregado familiar, pelo que dois agregados que pagavam ao mesmo beneficiário partilhavam um comerciante. As sincronizações e as importações dão agora a cada agregado familiar os seus próprios comerciantes. O comando `split-shared-merchants` no contentor da API faz o mesmo aos comerciantes guardados antes: cada agregado que usa um comerciante partilhado fica com o seu próprio comerciante com esse nome, ou mantém o que já tem, e tudo o que no agregado indicava o partilhado passa para ele.
 
-1. Atualiza primeiro a API e o worker, para que nenhuma sincronização use um comerciante partilhado enquanto o comando corre, e faz uma [cópia de segurança](/pt/docs/self-hosting/upgrade-and-backup).
+1. Atualiza primeiro a API e o worker, para que as novas sincronizações e importações criem os comerciantes de cada agregado familiar, e faz uma [cópia de segurança](/pt/docs/self-hosting/upgrade-and-backup).
 2. Corre o comando sem opções. É uma simulação: não altera nada e mostra, por agregado familiar, quantos comerciantes separaria e quantas linhas mudaria.
 
    ```bash
@@ -115,13 +115,15 @@ As versões anteriores do WonderMoney guardavam o comerciante de uma transação
    ```
 
    Para veres os comerciantes de um agregado, pelo número, acrescenta `--tenant=` seguido do número do agregado nessa lista. O comando nunca mostra o nome de um comerciante.
-3. Corre-o de novo com `--apply`:
+3. Para o worker, para que nenhuma sincronização bancária corra enquanto os comerciantes são separados: `docker compose stop worker`.
+4. Corre-o de novo com `--apply` e volta a iniciar o worker:
 
    ```bash
    docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   docker compose start worker
    ```
 
-No Kubernetes, corre os mesmos comandos com `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`. Cada agregado familiar é tratado de uma só vez: se um falhar, o comando diz qual e termina com um erro, esse agregado fica como estava, os outros ficam separados e podes corrê-lo de novo.
+No Kubernetes, para o worker com `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, corre os mesmos comandos com `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js` e volta a pôr o worker em 1. Cada agregado familiar é tratado de uma só vez: se um falhar, o comando diz qual e termina com um erro, esse agregado fica como estava, os outros ficam separados e podes corrê-lo de novo.
 
 O que faz:
 

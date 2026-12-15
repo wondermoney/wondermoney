@@ -107,7 +107,7 @@ Running it again removes nothing more: it lists the groups it leaves alone again
 
 Earlier versions of WonderMoney stored the merchant of a synced or imported transaction (often the name of the person paid, for a transfer) without a household, so two households that paid the same payee shared one merchant. Syncs and imports now give every household its own merchants. The `split-shared-merchants` command in the api container gives the merchants stored before the same treatment: each household that uses a shared merchant gets its own merchant of that name, or keeps the one it already has, and everything of the household that named the shared one moves onto it.
 
-1. Upgrade the API and the worker first, so no sync uses a shared merchant while the command runs, and take a [backup](/en/docs/self-hosting/upgrade-and-backup).
+1. Upgrade the API and the worker first, so new syncs and imports create each household's own merchants, and take a [backup](/en/docs/self-hosting/upgrade-and-backup).
 2. Run the command without options. That is a dry run: it changes nothing and prints, for each household, how many merchants it would split and how many rows it would move.
 
    ```bash
@@ -115,13 +115,15 @@ Earlier versions of WonderMoney stored the merchant of a synced or imported tran
    ```
 
    To see the merchants of one household, by number, add `--tenant=` followed by the household number from that list. The command never prints a merchant's name.
-3. Run it again with `--apply`:
+3. Stop the worker, so no bank sync runs while the merchants are split: `docker compose stop worker`.
+4. Run it again with `--apply`, then start the worker again:
 
    ```bash
    docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   docker compose start worker
    ```
 
-On Kubernetes, run the same commands with `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`. Each household is split in one step: if one fails, the command says which and exits with an error, that household is left as it was, the others are split, and you can run it again.
+On Kubernetes, stop the worker with `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, run the same commands with `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`, and scale the worker back to 1. Each household is split in one step: if one fails, the command says which and exits with an error, that household is left as it was, the others are split, and you can run it again.
 
 What it does:
 
