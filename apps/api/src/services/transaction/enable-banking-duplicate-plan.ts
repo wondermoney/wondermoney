@@ -28,10 +28,10 @@ import { counterpartyFromText, namedInText, namesAgree } from './pending-posted-
  * A pending is a copy of a booked row dated the same day or up to {@link PENDING_WINDOW_DAYS} after it,
  * never before it (a later pending is a new purchase). Each pending day attaches to one booked
  * transaction and each booked transaction to one pending day; anything else is ambiguous and left for
- * a look. Same-day pendings may be several copies of one transaction. A pending a sync wrote more than
- * {@link SEEN_TOGETHER_MS} after the booked row was booked (`bookedAt`) was listed by the bank beside
- * it: most likely a second purchase like the first (Tuesday's coffee still pending beside Monday's,
- * booked), so it is left for a look, never merged. A pending of the same merchant whose booked
+ * a look. Same-day pendings may be several copies of one transaction. A pending a sync wrote in the
+ * fetch that booked the booked row (`bookedAt`) or a later one was listed by the bank beside it: most
+ * likely a second purchase like the first (Tuesday's coffee still pending beside Monday's, booked), so
+ * it is left for a look, never merged (`listedBeside`). A pending of the same merchant whose booked
  * version may have settled at another amount (within the sync's loose margin) is listed for a look too.
  *
  * The kept row is the one a person touched (any edit, category, note, split, tag or link; `touches`). With
@@ -157,11 +157,16 @@ function withinLooseMargin(pendingAmount: number, bookedAmount: number): boolean
   return difference <= Math.abs(pendingAmount) * LOOSE_AMOUNT_SHARE || difference <= LOOSE_AMOUNT_MARGIN;
 }
 
-/** Whether a sync wrote one of the pendings after the booked row was booked: the bank listed both. */
+/**
+ * Whether a sync wrote one of the pendings in the fetch that booked the booked row or a later one: the
+ * bank listed both. The sync writes a fetch's pendings before its booked rows, so a write up to
+ * {@link SEEN_TOGETHER_MS} before `bookedAt` is the same fetch. A copy written before the booking and
+ * never again is not listed beside it.
+ */
 function listedBeside(pendings: DuplicateCandidate[], booked: DuplicateCandidate[]): boolean {
   return booked.some((target) => {
     const bookedAt = target.bookedAt ?? Math.min(...target.syncedAt);
-    return pendings.some((row) => row.syncedAt.some((at) => at > bookedAt + SEEN_TOGETHER_MS));
+    return pendings.some((row) => row.syncedAt.some((at) => at >= bookedAt - SEEN_TOGETHER_MS));
   });
 }
 

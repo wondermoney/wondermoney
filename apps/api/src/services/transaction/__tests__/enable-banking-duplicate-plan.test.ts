@@ -122,22 +122,33 @@ describe('planning the Enable Banking duplicate repair', () => {
       return { monday, tuesday };
     };
 
-    it('is never merged into it: it may be a second purchase like the first', () => {
-      const { monday, tuesday } = coffees();
+    const listedBesideMonday = (tuesday: Partial<DuplicateCandidate>) => {
+      const coffee = coffees(tuesday);
+      return { ...coffee, plan: planDuplicateRepair([coffee.monday, coffee.tuesday]) };
+    };
+    const tuesdayWritten = Date.parse('2026-11-03T18:00:00Z');
 
-      expect(planDuplicateRepair([monday, tuesday])).toEqual({ merges: [], review: [{ reason: 'pending_listed_beside_booked', transactionKeys: [monday.transactionKey, tuesday.transactionKey] }] });
+    it.each([
+      ['refreshed by later syncs', [tuesdayWritten, mondayBookedAt + 6 * HOUR]],
+      ['first written by the sync that booked Monday\'s, just before it', [mondayBookedAt - 2 * 60 * 1000]],
+      ['written a sync earlier and refreshed by the sync that booked Monday\'s', [tuesdayWritten, mondayBookedAt - 60 * 1000]],
+      ['refreshed by the sync that booked Monday\'s, just after it', [tuesdayWritten, mondayBookedAt + 1000]],
+    ])('is never merged into it when %s: it may be a second purchase like the first', (_when, syncedAt) => {
+      const { monday, plan, tuesday } = listedBesideMonday({ syncedAt });
+
+      expect(plan).toEqual({ merges: [], review: [{ reason: 'pending_listed_beside_booked', transactionKeys: [monday.transactionKey, tuesday.transactionKey] }] });
     });
 
-    it('is never given the booked row\'s identity when a person touched it', () => {
-      const { monday, tuesday } = coffees({ touches: ['notes'] });
+    it('never takes the booked row\'s identity when a person touched it, listed in the booking sync', () => {
+      const { plan } = listedBesideMonday({ syncedAt: [tuesdayWritten, mondayBookedAt - 60 * 1000], touches: ['category', 'notes'] });
 
-      expect(planDuplicateRepair([monday, tuesday]).merges).toEqual([]);
+      expect(plan.merges).toEqual([]);
     });
 
-    it('is merged when only the sync run that booked the transaction wrote it beside the booked row', () => {
-      const { monday, tuesday } = coffees({ syncedAt: [Date.parse('2026-11-03T18:00:00Z'), mondayBookedAt + 1000] });
+    it('is merged when every sync that wrote it ran before the booking sync', () => {
+      const { monday, plan, tuesday } = listedBesideMonday({ syncedAt: [tuesdayWritten, mondayBookedAt - 6 * HOUR] });
 
-      expect(planDuplicateRepair([monday, tuesday]).merges).toEqual([{ identityFrom: monday.transactionKey, keep: monday.transactionKey, remove: [tuesday.transactionKey], shape: 'booked_beside_pending' }]);
+      expect(plan.merges).toEqual([{ identityFrom: monday.transactionKey, keep: monday.transactionKey, remove: [tuesday.transactionKey], shape: 'booked_beside_pending' }]);
     });
   });
 

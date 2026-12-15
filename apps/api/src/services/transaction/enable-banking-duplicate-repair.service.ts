@@ -8,7 +8,7 @@ import { GoalActivity } from '@entity/GoalActivity';
 import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import { FxStatus, Transaction } from '@entity/Transaction';
+import { Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
 import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -18,9 +18,9 @@ import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
-import { roundMoney, toNumber } from '@utils/money';
+import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
-import { recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
+import { chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
 import { type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { reconcileTransfers } from './transfer-matching.service';
@@ -48,11 +48,12 @@ import { reconcileTransfers } from './transfer-matching.service';
  *   one, source {@link AUDIT_SOURCE}), with the group's other rows in `flaggedAgainstTransactionKey`.
  * - The running balance chain is rebuilt from the account's stored balance, which is not changed. When
  *   that balance was derived from the chain (`balanceDerivedAt`: the bank sent none), it counted the
- *   copies, so the copies are taken out of the chain as a delete takes them (`removeFromChain`) and the
- *   new tail becomes the balance.
+ *   booked copies: it loses their amounts and gains the kept row's when that row was a pending (it
+ *   enters the chain), then the chain is rebuilt back from it.
  *
- * Right after an account commits, transfer matching runs over its affected days, so a run stopped
- * part-way leaves every committed account matched. An account that fails is reported and skipped; the
+ * Right after an account commits, transfer matching runs over the days of every repair of that account
+ * (this run's and earlier runs', from the audit entries), so a run stopped part-way leaves every
+ * committed account matched and a rerun redoes a matching that failed. An account that fails is reported and skipped; the
  * others go on. Reads and writes are scoped by household explicitly (the tenant filter is off outside
  * a request).
  */
@@ -89,7 +90,7 @@ export interface DuplicateRowReport {
 
 export interface HouseholdDuplicateReport {
   accountsChecked: number;
-  /** Accounts the run could not finish: nothing of a failed repair was written; a failed transfer matching is retried by the next run of transfer matching (any edit or sync on those days). */
+  /** Accounts the run could not finish: nothing of a failed repair was written; a failed transfer matching is redone by the next `--apply` run. */
   failures: { accountKey: number; error: string; step: 'repair' | 'transfer_matching' }[];
   groups: DuplicateGroupReport[];
   review: DuplicateReviewReport[];
@@ -98,7 +99,6 @@ export interface HouseholdDuplicateReport {
 }
 
 interface AccountResult {
-  affectedDays: Date[];
   groups: DuplicateGroupReport[];
   review: DuplicateReviewReport[];
 }
@@ -128,11 +128,14 @@ export async function repairEnableBankingDuplicates(em: EntityManager, options: 
     household.groups.push(...result.groups);
     household.review.push(...result.review);
     household.rowsRemoved += result.groups.reduce((sum, group) => sum + group.remove.length, 0);
-    if (!options.apply || result.affectedDays.length === 0) continue;
-    // A removed row may have been half of a transfer pair, and the kept row may pair now.
-    const times = result.affectedDays.map((day) => day.getTime());
-    const ranges = [{ from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) }];
+    if (!options.apply) continue;
     try {
+      // A removed row may have been half of a transfer pair, and the kept row may pair now. The days of
+      // every repair of this account so far, this run's and earlier ones', so a rerun redoes a matching
+      // an earlier run could not finish. Matching the same days again changes nothing.
+      const days = await repairedDaysOf(em.fork(), account.accountKey, tenantKey);
+      if (days.length === 0) continue;
+      const ranges = days.map((day) => ({ from: day, to: day }));
       await em.fork().transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges, source: 'transfer-matching', tenantKey }));
     } catch (error) {
       household.failures.push({ accountKey: account.accountKey, error: errorText(error), step: 'transfer_matching' });
@@ -216,12 +219,13 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
   }
 }
 
+/** The distinct days of the rows this repair changed on an account, in any run (its audit entries). */
 function errorText(error: unknown): string {
   return error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 300) : 'Unknown error';
 }
 
 async function repairAccount(em: EntityManager, accountKey: number, tenantKey: number, apply: boolean): Promise<AccountResult> {
-  const result: AccountResult = { affectedDays: [], groups: [], review: [] };
+  const result: AccountResult = { groups: [], review: [] };
   const account = await em.findOneOrFail(Account, { accountKey, tenantKey: { tenantKey } }, { filters: false, ...(apply ? { lockMode: LockMode.PESSIMISTIC_WRITE } : {}) });
   const statuses = await em.find(TransactionStatus, { name: { $in: [...SETTLED_OR_PENDING] } });
   if (statuses.length === 0) return result;
@@ -278,30 +282,41 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     const keep = byKey.get(merge.keep); const identity = byKey.get(merge.identityFrom);
     const removed = merge.remove.map((key) => byKey.get(key)).filter((row): row is Transaction => row !== undefined);
     if (!keep || !identity || removed.length !== merge.remove.length) continue;
-    for (const row of [keep, ...removed]) if (row.transactionDate) result.affectedDays.push(row.transactionDate);
     const reviewedByHand = merge.remove.some((key) => candidateByKey.get(key)?.touches.includes('reviewed'));
     await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
   }
   await em.flush();
   const removedKeys = new Set(merges.flatMap((merge) => merge.remove));
   if (account.balanceDerivedAt) {
-    // A balance derived from the chain counted the copies: it follows the chain without them, as after a delete.
-    const rebuilt = await removeFromChain(em, account, removedKeys);
-    markRemoved(merges, byKey, now);
-    if (rebuilt) {
-      account.balance = rebuilt.tail.balance;
-      account.appuserCurrencyBalance = rebuilt.tail.appuserCurrencyBalance;
-      if (rebuilt.tail.appuserCurrencyBalance === null) account.fxStatus = FxStatus.MISSING;
-    }
-    await em.flush();
-    return result;
+    // A balance derived from the chain counted the booked copies: it loses them, and gains a kept
+    // pending that is now booked. The chain is then rebuilt back from it, as after any sync.
+    const inChain = (key: number) => candidateByKey.get(key)?.status === 'BOOKED';
+    const entered = merges.map((merge) => byKey.get(merge.keep)).filter((row): row is Transaction => row !== undefined && !inChain(row.transactionKey));
+    const left = [...removedKeys].filter(inChain).map((key) => byKey.get(key)).filter((row): row is Transaction => row !== undefined);
+    const delta = (amount: (row: Transaction) => null | number | undefined) => {
+      const amounts = [...entered.map(amount), ...left.map((row) => { const value = amount(row); return value == null ? value : -toNumber(value); })];
+      return amounts.some((value) => value == null) ? null : sumMoney(amounts.map((value) => toNumber(value ?? 0)));
+    };
+    const balanceDelta = delta((row) => row.settlementAmount);
+    if (account.balance != null && balanceDelta != null) account.balance = addMoney(account.balance, balanceDelta);
+    const appuserDelta = delta((row) => chainAppuserAmount({ appuserSettlementAmount: row.appuserSettlementAmount, fxStatus: row.fxStatus, settlementAmount: row.settlementAmount }));
+    if (account.appuserCurrencyBalance != null && appuserDelta != null) account.appuserCurrencyBalance = addMoney(account.appuserCurrencyBalance, appuserDelta);
   }
   markRemoved(merges, byKey, now);
   await em.flush();
-  // Tail anchor (no `anchor`): the account's stored balance (the bank's) stays, the rows' running balances follow.
+  // Tail anchor (no `anchor`): the account's stored balance (the bank's, or the derived one just
+  // corrected) stays, the rows' running balances follow.
   await recalculateChainFromAccountBalance(em, account);
   await em.flush();
   return result;
+}
+
+async function repairedDaysOf(em: EntityManager, accountKey: number, tenantKey: number): Promise<Date[]> {
+  const entries = await em.find(TransactionAuditLog, { accountKey: { accountKey }, source: AUDIT_SOURCE, tenantKey: { tenantKey } }, { fields: ['transactionKey'] });
+  if (entries.length === 0) return [];
+  const rows = await em.find(Transaction, { tenantKey: { tenantKey }, transactionDate: { $ne: null }, transactionKey: { $in: [...new Set(entries.map((entry) => entry.transactionKey.transactionKey))] } }, { fields: ['transactionDate'], filters: false });
+  const days = new Set(rows.map((row) => isoDay(row.transactionDate)));
+  return [...days].sort().map((day) => new Date(`${day}T00:00:00.000Z`));
 }
 
 /** Soft-deletes the removed rows of every group (their audit entries are already written). */
@@ -364,7 +379,19 @@ function withLookAlikes(rows: Transaction[]): Transaction[] {
   };
   const byCurrency = new Map<string, Transaction[]>();
   for (const row of rows) byCurrency.set(currency(row), [...(byCurrency.get(currency(row)) ?? []), row]);
-  return rows.filter((row) => (byCurrency.get(currency(row)) ?? []).some((other) => other !== row && near(row, other) && alike(row, other)));
+  const kept = new Set<Transaction>();
+  // Each currency's rows by date; a row is compared only with the later rows within reach of it.
+  for (const group of byCurrency.values()) {
+    const sorted = [...group].sort((a, b) => (a.transactionDate?.getTime() ?? 0) - (b.transactionDate?.getTime() ?? 0));
+    sorted.forEach((row, index) => {
+      for (let next = index + 1; next < sorted.length; next += 1) {
+        const other = sorted[next];
+        if (!other || !near(row, other)) break;
+        if (alike(row, other)) kept.add(row).add(other);
+      }
+    });
+  }
+  return rows.filter((row) => kept.has(row));
 }
 
 /** The settlement amount the bank sent: a person's edit keeps the bank's in `uneditedSettlementAmount`. */

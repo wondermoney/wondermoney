@@ -233,17 +233,21 @@ describe('repairing Enable Banking duplicates', () => {
     return row;
   }
 
-  it('never merges a pending the bank still lists beside a booked purchase like it', async () => {
+  it.each([
+    ['refreshed after Monday\'s was booked', { createdHoursAgo: 20, refreshed: true, touched: false }],
+    ['first written by the sync that booked Monday\'s', { createdHoursAgo: 26 + 1 / 60, refreshed: false, touched: false }],
+    ['first written by the sync that booked Monday\'s, with a note', { createdHoursAgo: 26 + 1 / 60, refreshed: false, touched: true }],
+  ])('never merges a pending the bank listed beside a booked purchase like it: %s', async (_when, tuesdayInput) => {
     const em = db.em();
     const { household } = await linkedHousehold(em);
     const merchant = await addMerchant(em, household, 'Cafe Central');
-    // Monday's coffee, booked yesterday; Tuesday's coffee, the same price, pending and refreshed since.
+    // Monday's coffee, booked 26 hours ago; Tuesday's coffee, the same price, still pending.
     const monday = await addTransaction(em, household, { amount: -0.8, date: daysAgo(1), enableBankingTransactionId: 'ER-MON', merchant, status: 'BOOKED' });
     Object.assign(monday, { createdAt: new Date(Date.now() - 26 * HOUR), externalTransactionId: 'tx-mon' });
     const tuesday = await addTransaction(em, household, { amount: -0.8, date: daysAgo(2), enableBankingTransactionId: 'enable_banking:tuesday', merchant, status: 'PENDING' });
-    Object.assign(tuesday, { createdAt: new Date(Date.now() - 20 * HOUR), externalTransactionId: 'tx-tue' });
+    Object.assign(tuesday, { createdAt: new Date(Date.now() - tuesdayInput.createdHoursAgo * HOUR), externalTransactionId: 'tx-tue', notes: tuesdayInput.touched ? 'With Ana' : undefined });
     await em.flush();
-    await TransactionAuditService.log(em, { accountKey: household.account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: household.appuser.appuserKey, eventType: TransactionAuditEventType.DEDUP_SKIPPED, source: 'account-initial-sync', tenantKey: household.tenant.tenantKey, transactionKey: tuesday.transactionKey });
+    if (tuesdayInput.refreshed) await TransactionAuditService.log(em, { accountKey: household.account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: household.appuser.appuserKey, eventType: TransactionAuditEventType.DEDUP_SKIPPED, source: 'account-initial-sync', tenantKey: household.tenant.tenantKey, transactionKey: tuesday.transactionKey });
     const before = await rowsOf(household);
 
     const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
@@ -269,7 +273,27 @@ describe('repairing Enable Banking duplicates', () => {
     expect((await rowsOf(household)).filter((row) => !row.deleted).map((row) => Number(row.balance))).toEqual([970]);
   });
 
-  it('pairs the kept row with the other side of a transfer its removed copy was paired with', async () => {
+  it('keeps a derived balance right when the kept row is a pending that replaces two booked copies', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const merchant = await addMerchant(em, household, 'Pingo Doce');
+    // Derived 940 from a chain that counts both booked copies; the noted pending is not in the chain.
+    Object.assign(household.account, { balance: 940, balanceDerivedAt: new Date() });
+    await bookedUnder(em, household, { amount: -30, balance: 970, day: daysAgo(3), hoursAgo: 30, merchant, transactionId: 'tx-v1' });
+    await bookedUnder(em, household, { amount: -30, balance: 940, day: daysAgo(3), hoursAgo: 20, merchant, transactionId: 'tx-v2' });
+    const pending = await addTransaction(em, household, { amount: -30, date: daysAgo(4), enableBankingTransactionId: 'p-0', merchant, status: 'PENDING' });
+    Object.assign(pending, { createdAt: new Date(Date.now() - 40 * HOUR), externalTransactionId: 'p-0', notes: 'Dinner' });
+    await em.flush();
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report?.groups.map((group) => group.keep.transactionKey)).toEqual([pending.transactionKey]);
+    const account = await db.em().fork().findOneOrFail(Account, { accountKey: household.account.accountKey }, { filters: false });
+    expect(Number(account.balance)).toBe(970);
+    expect((await rowsOf(household)).filter((row) => !row.deleted).map((row) => [row.key, Number(row.balance)])).toEqual([[pending.transactionKey, 970]]);
+  });
+
+  it.each([['', false], [', on a rerun when the matching after the first run failed', true]])('pairs the kept row with the other side of a transfer its removed copy was paired with%s', async (_when, rerun) => {
     const em = db.em();
     const { household } = await linkedHousehold(em);
     const type = async (name: string) => (await em.findOne(TransactionType, { name })) ?? em.create(TransactionType, { displayName: name, name }, { partial: true });
@@ -285,6 +309,13 @@ describe('repairing Enable Banking duplicates', () => {
     await em.flush();
 
     await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+    if (rerun) {
+      // As though the matching after the first run had failed: the pair still names the removed copy.
+      await db.em().fork().nativeUpdate(Transaction, { transactionKey: { $in: [noted.transactionKey, into.transactionKey] } }, { transferCounterpartKey: null }, { filters: false });
+      await db.em().fork().nativeUpdate(Transaction, { transactionKey: into.transactionKey }, { transferCounterpartKey: copy }, { filters: false });
+      await db.em().fork().nativeUpdate(Transaction, { transactionKey: copy.transactionKey }, { transferCounterpartKey: into }, { filters: false });
+      await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+    }
 
     const fresh = db.em().fork();
     const [kept, other] = await Promise.all([noted, into].map((row) => fresh.findOneOrFail(Transaction, { transactionKey: row.transactionKey }, { filters: false, populate: ['transactionTypeKey'] })));
