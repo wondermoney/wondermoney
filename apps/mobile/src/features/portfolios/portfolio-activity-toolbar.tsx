@@ -32,8 +32,7 @@ export function activityCalendarFilters(from: string, to: string): PortfolioActi
 }
 
 /**
- * The filters web's `PortfolioTransactionsTable` sheet offers (type, ticker, portfolio). The ticker
- * is the API's filter; type and portfolio narrow the loaded rows.
+ * The filters web's `PortfolioTransactionsTable` sheet offers (type, ticker, portfolio). Every filter is applied by the API before paging.
  */
 export type PortfolioActivityRowFilters = Readonly<{ type: string | null; ticker: string | null; portfolio: string | null }>
 export const NO_ROW_FILTERS: PortfolioActivityRowFilters = { type: null, ticker: null, portfolio: null }
@@ -41,19 +40,14 @@ export const NO_ROW_FILTERS: PortfolioActivityRowFilters = { type: null, ticker:
 const STOCK_SPLIT = 'STOCK_SPLIT'
 const ALL = ''
 /** Every type a portfolio transaction has, as web's filter lists them. */
-const ACTIVITY_TYPES = ['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', STOCK_SPLIT] as const
+const ACTIVITY_TYPES = ['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', STOCK_SPLIT] as const
 
-/** What the filters offer beyond the loaded rows: every asset held and every portfolio, by name. */
-export type PortfolioActivityFilterChoices = Readonly<{ tickers?: readonly string[]; portfolios?: readonly string[] }>
+/** Complete traded assets and portfolios, selected by ID and displayed with readable labels. */
+type FilterChoice = Readonly<{ value: string; label: string }>
+export type PortfolioActivityFilterChoices = Readonly<{ tickers?: readonly FilterChoice[]; portfolios?: readonly FilterChoice[] }>
 
 /** The filter key a row answers to: its API type, or the stock-split marker. */
 export const activityRowType = (row: PortfolioActivityRow) => (row.itemType === 'STOCK_SPLIT' ? STOCK_SPLIT : row.type)
-
-export function filterActivityRows(rows: readonly PortfolioActivityRow[], filters: PortfolioActivityRowFilters): readonly PortfolioActivityRow[] {
-  return rows.filter((row) => (filters.type === null || activityRowType(row) === filters.type)
-    && (filters.ticker === null || row.ticker === filters.ticker)
-    && (filters.portfolio === null || row.portfolioName === filters.portfolio))
-}
 
 export const activeRowFilterCount = (filters: PortfolioActivityRowFilters) => [filters.type, filters.ticker, filters.portfolio].filter((value) => value !== null).length
 
@@ -103,12 +97,12 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
     ? t('portfolioActivity.stockSplit')
     : t(`portfolioActivity.types.${type}`, { defaultValue: rows.find((row) => row.type === type)?.typeLabel ?? type }))
   const unique = (values: readonly (string | null)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))]
-  const sorted = (values: string[]) => values.sort((a, b) => a.localeCompare(b))
+  const sorted = (values: readonly FilterChoice[]) => [...new Map(values.map((value) => [value.value, value])).values()].sort((a, b) => a.label.localeCompare(b.label))
   // The full lists, then anything a loaded row or the current choice adds, so no choice depends
   // on which pages happen to be loaded.
   const types = unique([...ACTIVITY_TYPES, ...rows.map(activityRowType), rowFilters.type])
-  const tickers = sorted(unique([...(choices.tickers ?? []), ...rows.map((row) => row.ticker), rowFilters.ticker]))
-  const portfolios = aggregate ? sorted(unique([...(choices.portfolios ?? []), ...rows.map((row) => row.portfolioName), rowFilters.portfolio])) : []
+  const tickers = sorted(choices.tickers ?? [])
+  const portfolios = aggregate ? sorted(choices.portfolios ?? rows.flatMap((row) => row.portfolioId == null ? [] : [{ value: String(row.portfolioId), label: row.portfolioName ?? String(row.portfolioId) }])) : []
 
   return (
     <View accessibilityLabel={t('transactions.filters')} style={styles.row}>
@@ -184,7 +178,7 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
           <FormSelectRow
             label={t('portfolioActivity.filterTicker')}
             onChange={(ticker) => onRowFiltersChange({ ...rowFilters, ticker: ticker === ALL ? null : ticker })}
-            options={[{ value: ALL, label: t('portfolioActivity.allTickers') }, ...tickers.map((ticker) => ({ value: ticker, label: ticker }))]}
+            options={[{ value: ALL, label: t('portfolioActivity.allTickers') }, ...tickers]}
             placeholder={t('portfolioActivity.allTickers')}
             value={rowFilters.ticker ?? ALL}
           />
@@ -192,7 +186,7 @@ export function PortfolioActivityToolbar({ filters, onApply, rows, rowFilters, o
             <FormSelectRow
               label={t('portfolioActivity.filterPortfolio')}
               onChange={(portfolio) => onRowFiltersChange({ ...rowFilters, portfolio: portfolio === ALL ? null : portfolio })}
-              options={[{ value: ALL, label: t('portfolioActivity.allPortfolios') }, ...portfolios.map((portfolio) => ({ value: portfolio, label: portfolio }))]}
+              options={[{ value: ALL, label: t('portfolioActivity.allPortfolios') }, ...portfolios]}
               placeholder={t('portfolioActivity.allPortfolios')}
               value={rowFilters.portfolio ?? ALL}
             />

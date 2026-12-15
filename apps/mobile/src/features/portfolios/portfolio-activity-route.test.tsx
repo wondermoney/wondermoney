@@ -7,7 +7,7 @@ const mockReplace = jest.fn()
 const mockDeleteMutateAsync = jest.fn()
 const mockEditMutateAsync = jest.fn()
 let mockParams: Record<string, string | string[] | undefined> = {}
-type CapturedProps = { state: { status: string }; aggregate: boolean; onTickerChange?: (ticker: string | null) => void; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
+type CapturedProps = { state: { status: string }; aggregate: boolean; onRowFiltersChange?: (filters: { type: string | null; ticker: string | null; portfolio: string | null }) => void; filterChoices?: { tickers: { value: string; label: string }[] }; onApplyFilters: (filters: Record<string, string>, options?: { all?: boolean }) => void; onDeleteTransaction?: (transactionKey: number) => Promise<void>; onEditTransaction?: (transactionKey: number, draft: { quantity?: string }) => Promise<void> }
 let captured: CapturedProps | null = null
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
@@ -47,22 +47,28 @@ describe('PortfolioActivityRoute', () => {
     mockParams = { range: 'all' }
     mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] } })
     await render(<PortfolioActivityRoute aggregate />)
-    expect(mockUseActivity).toHaveBeenCalledWith('aggregate', {}, { ticker: null })
+    expect(mockUseActivity).toHaveBeenCalledWith('aggregate', {}, { assetId: undefined, type: null, portfolio: undefined })
   })
 
-  it('asks the API for the ticker the filter picks', async () => {
+  it('asks the API for selected type, asset ID and portfolio even when no rows are loaded', async () => {
     mockParams = { range: 'all' }
     mockUseActivity.mockReturnValue({ ...base, data: { transactions: [], total: 0 } })
     await render(<PortfolioActivityRoute aggregate />)
-    await act(async () => { captured?.onTickerChange?.('AAPL') })
-    expect(mockUseActivity).toHaveBeenLastCalledWith('aggregate', {}, { ticker: 'AAPL' })
+    await act(async () => { captured?.onRowFiltersChange?.({ type: 'OFFER', ticker: '8', portfolio: '3' }) })
+    expect(mockUseActivity).toHaveBeenLastCalledWith('aggregate', {}, { assetId: 8, type: 'OFFER', portfolio: 3 })
   })
+
+  it('offers sold assets from the API catalog with exchange labels for collisions', async () => {
+    mockUseActivity.mockReturnValue({ ...base, data: { transactions: [], assets: [{ financialAssetKey: 8, symbol: 'SAME', exchange: 'XNAS' }, { financialAssetKey: 9, symbol: 'SAME', exchange: 'XLON' }] } });
+    await render(<PortfolioActivityRoute aggregate />);
+    expect(captured?.filterChoices?.tickers).toEqual([{ value: '8', label: 'SAME · XNAS' }, { value: '9', label: 'SAME · XLON' }]);
+  });
 
   it('strictly parses per-ID routes and maps initial/cached 429 states', async () => {
     mockParams = { portfolioId: '3', range: 'all' }
     mockUseActivity.mockReturnValue({ ...base, isRateLimited: true })
     const initial = await render(<PortfolioActivityRoute aggregate={false} />)
-    expect(mockUseActivity).toHaveBeenCalledWith(3, {}, { ticker: null })
+    expect(mockUseActivity).toHaveBeenCalledWith(3, {}, { assetId: undefined, type: null, portfolio: undefined })
     expect(initial.getByText('rate-limited')).toBeOnTheScreen()
     mockUseActivity.mockReturnValue({ ...base, data: { transactions: [] }, isRateLimited: true, isRefreshFailure: true })
     await initial.rerender(<PortfolioActivityRoute aggregate={false} />)
@@ -73,7 +79,7 @@ describe('PortfolioActivityRoute', () => {
     mockParams = { portfolioId: '03', fromDate: 'bad' }
     mockUseActivity.mockReturnValue({ ...base, isInvalidRequest: true })
     const view = await render(<PortfolioActivityRoute aggregate={false} />)
-    expect(mockUseActivity).toHaveBeenCalledWith(null, null, { ticker: null })
+    expect(mockUseActivity).toHaveBeenCalledWith(null, null, { assetId: undefined, type: null, portfolio: undefined })
     expect(view.getByText('invalid-request')).toBeOnTheScreen()
   })
 

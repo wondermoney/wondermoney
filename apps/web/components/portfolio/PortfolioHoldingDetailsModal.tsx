@@ -11,6 +11,7 @@ import { Text } from "@/components/ui/Typography";
 import type { PortfolioTransaction } from "@/lib/api/portfolio/portfolioTransactionTypes";
 import useHoldingTotals from "@/lib/api/portfolio/useHoldingTotals";
 import useHoldingTransactions from "@/lib/api/portfolio/useHoldingTransactions";
+import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { buildHoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
 
@@ -93,9 +94,16 @@ const PortfolioHoldingDetailsModal: React.FC<
     memberKeys,
     enabled: isOpen,
   });
+  const [typeFilter, setTypeFilter] = React.useState<string[]>([]);
+  const [portfolioFilter, setPortfolioFilter] = React.useState<string[]>([]);
+  const portfolioChoicesQuery = usePortfolios({
+    enabled: isOpen && portfolioId === undefined,
+  });
   const transactionsQuery = useHoldingTransactions({
-    ticker,
+    financialAssetKey: holding?.financialAssetKey,
     portfolioId,
+    types: typeFilter,
+    portfolioIds: portfolioFilter.map(Number),
     enabled: isOpen,
   });
   const portfoliosData = transactionsQuery.data;
@@ -103,11 +111,6 @@ const PortfolioHoldingDetailsModal: React.FC<
   const isTransactionsLoading = transactionsQuery.isLoading;
   const positionSummary =
     holding && ticker ? buildHoldingPositionSummary(holding) : null;
-  const isHoldingTransactionForTicker = React.useCallback(
-    (transaction: PortfolioTransaction) =>
-      transaction.financialAssetKey.symbol === ticker,
-    [ticker],
-  );
   const isSavingsCertificate =
     positionSummary?.type.toLowerCase() === "savings certificate";
   const isStaticModeCertificate = STATIC_MODE_SYMBOLS.includes(ticker ?? "");
@@ -122,7 +125,11 @@ const PortfolioHoldingDetailsModal: React.FC<
     string | null
   >(null);
   const filteredTransactions = portfoliosData
-    ? portfoliosData.transactions.filter(isHoldingTransactionForTicker)
+    ? portfoliosData.transactions.filter(
+        (transaction) =>
+          transaction.financialAssetKey.financialAssetKey ===
+          holding?.financialAssetKey,
+      )
     : [];
   const isMarketContextExpanded = expandedMarketTicker === ticker;
 
@@ -174,6 +181,12 @@ const PortfolioHoldingDetailsModal: React.FC<
                   serverTotal={portfoliosData.total}
                   paginationBoundsKnown={!transactionsQuery.hasNextPage}
                   withTickerFilter={false}
+                  withPortfolioFilter={portfolioId === undefined}
+                  portfolioChoices={portfolioChoicesQuery.data?.portfolios}
+                  typeFilter={typeFilter}
+                  onTypeFilterChange={setTypeFilter}
+                  portfolioFilter={portfolioFilter}
+                  onPortfolioFilterChange={setPortfolioFilter}
                   withPagination={isOpen}
                   pageParamName="holdingTransactionsPage"
                   pageSizeParamName="holdingTransactionsSize"

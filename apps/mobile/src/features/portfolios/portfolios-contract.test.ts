@@ -419,3 +419,10 @@ describe('portfolio endpoint contracts', () => {
     })
   })
 })
+
+it('reads the complete traded asset catalog and addresses activity filters by identity', () => {
+  const assets = [{ financialAssetKey: 8, symbol: 'SAME', exchange: 'XNAS', name: null, logoUrl: null }, { financialAssetKey: 9, symbol: 'SAME', exchange: 'XLON' }];
+  expect(portfolioActivityResponseSchema.parse({ transactions: [], total: 0, assets }).assets).toEqual(assets);
+  expect(createPortfolioActivityEndpoint(3, {}, { assetId: 9, type: 'OFFER', portfolio: 3 }).path).toBe('/v1/portfolio/3/transactions?limit=50&assetId=9&type=OFFER&portfolio=3');
+  expect(() => createPortfolioActivityEndpoint(null, {}, { assetId: 0 })).toThrow();
+});

@@ -5984,9 +5984,50 @@
         ],
         "additionalProperties": {}
       },
+      "PortfolioTransactionAsset": {
+        "type": "object",
+        "properties": {
+          "financialAssetKey": {
+            "type": "integer"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exchange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "financialAssetKey",
+          "symbol"
+        ],
+        "additionalProperties": {}
+      },
       "PortfolioTransactionPage": {
         "type": "object",
         "properties": {
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioTransactionAsset"
+            },
+            "description": "Every asset ever traded in the requested portfolios, independent of filters; first page only."
+          },
           "nextCursor": {
             "type": [
               "string",
@@ -22346,6 +22387,28 @@
         "parameters": [
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these asset IDs; distinct assets never merge by symbol."
+            },
+            "required": false,
+            "description": "Only these asset IDs; distinct assets never merge by symbol.",
+            "name": "assetId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "maxLength": 64,
               "pattern": "^-?\\d+_\\d+$",
@@ -22383,6 +22446,28 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these portfolio IDs, within the requested household or portfolio."
+            },
+            "required": false,
+            "description": "Only these portfolio IDs, within the requested household or portfolio.",
+            "name": "portfolio",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -22407,6 +22492,29 @@
             },
             "required": false,
             "name": "toDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL",
+                  "DIVIDEND",
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "OFFER",
+                  "STOCK_SPLIT"
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these activity types, including synthetic STOCK_SPLIT rows."
+            },
+            "required": false,
+            "description": "Only these activity types, including synthetic STOCK_SPLIT rows.",
+            "name": "type",
             "in": "query"
           }
         ],
@@ -23371,6 +23479,28 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these asset IDs; distinct assets never merge by symbol."
+            },
+            "required": false,
+            "description": "Only these asset IDs; distinct assets never merge by symbol.",
+            "name": "assetId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "maxLength": 64,
               "pattern": "^-?\\d+_\\d+$",
@@ -23408,6 +23538,28 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these portfolio IDs, within the requested household or portfolio."
+            },
+            "required": false,
+            "description": "Only these portfolio IDs, within the requested household or portfolio.",
+            "name": "portfolio",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -23432,6 +23584,29 @@
             },
             "required": false,
             "name": "toDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL",
+                  "DIVIDEND",
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "OFFER",
+                  "STOCK_SPLIT"
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these activity types, including synthetic STOCK_SPLIT rows."
+            },
+            "required": false,
+            "description": "Only these activity types, including synthetic STOCK_SPLIT rows.",
+            "name": "type",
             "in": "query"
           }
         ],

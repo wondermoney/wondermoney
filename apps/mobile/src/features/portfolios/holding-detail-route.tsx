@@ -17,8 +17,8 @@ export function HoldingDetailRoute() {
   const detail = usePortfolioDetail(portfolioId)
   const view = detail.data ? mapPortfolioDetail(detail.data.metadata, detail.data.dashboard, detail.data.holdings) : null
   const holding = assetId === null ? undefined : view?.holdings.find((candidate) => candidate.id === assetId)
-  // The asset's own activity, filtered by the API, once the holding names its symbol.
-  const activity = usePortfolioActivity(portfolioId, {}, { ticker: holding?.symbol, enabled: holding !== undefined })
+  // The asset's own activity, filtered by the API, once the holding names its asset ID.
+  const activity = usePortfolioActivity(portfolioId, {}, { assetId: holding?.id, enabled: holding !== undefined })
   // The holding's totals, summed by the API over every trade; never added up from the loaded rows.
   const totals = useHoldingTotals(portfolioId, assetId, { enabled: holding !== undefined })
   const router = useRouter()

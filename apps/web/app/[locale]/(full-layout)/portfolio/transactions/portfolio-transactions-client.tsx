@@ -1,6 +1,5 @@
 "use client";
 
-import { endOfDay, startOfDay, subDays } from "date-fns";
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -15,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import type { GetPortfoliosResponse } from "@/lib/api/portfolio/usePortfolios";
 import usePortfolios from "@/lib/api/portfolio/usePortfolios";
-import usePortfoliosHoldings from "@/lib/api/portfolio/usePortfoliosHoldings";
 import type { GetPortfoliosTransactionsResponse } from "@/lib/api/portfolio/usePortfoliosTransactions";
 import usePortfoliosTransactions from "@/lib/api/portfolio/usePortfoliosTransactions";
 import { serverSeed } from "@/lib/query/server-seed";
@@ -72,6 +70,8 @@ export default function PortfolioTransactionsClient({
   };
   // Filtered by the API, so a choice reaches trades not loaded yet.
   const [tickerFilter, setTickerFilter] = useState<string[]>([]);
+  const [typeFilter, setTypeFilter] = useState<string[]>([]);
+  const [portfolioFilter, setPortfolioFilter] = useState<string[]>([]);
 
   const { data: portfoliosData, isLoading: isLoadingPortfoliosData } =
     usePortfolios(serverSeed(initialPortfoliosData, serverRenderedAt));
@@ -89,7 +89,9 @@ export default function PortfolioTransactionsClient({
     {
       fromDate: transactionDateRange?.from,
       toDate: transactionDateRange?.to,
-      tickers: tickerFilter,
+      assetIds: tickerFilter.map(Number),
+      types: typeFilter,
+      portfolioIds: portfolioFilter.map(Number),
     },
     {
       enabled: hasPortfolios,
@@ -98,7 +100,10 @@ export default function PortfolioTransactionsClient({
       // key, and seeding it would count the server's rows as fresh (per the
       // global staleTime) and never fetch the ones asked for.
       ...serverSeed(
-        hasUsedDateFilter || tickerFilter.length > 0
+        hasUsedDateFilter ||
+          tickerFilter.length > 0 ||
+          typeFilter.length > 0 ||
+          portfolioFilter.length > 0
           ? undefined
           : initialPortfoliosTransactionsData,
         serverRenderedAt,
@@ -106,20 +111,12 @@ export default function PortfolioTransactionsClient({
     },
   );
 
-  // The ticker filter offers every asset held, not only those on the loaded pages.
-  const { data: holdingsData } = usePortfoliosHoldings({
-    enabled: hasPortfolios,
-  });
-  const tickerChoices = useMemo(
-    () =>
-      holdingsData?.holdings.map((holding) => ({
-        symbol: holding.financialAssetSymbol,
-        logoUrl: holding.financialAssetLogoUrl,
-      })),
-    [holdingsData],
-  );
   const portfolioChoices = useMemo(
-    () => portfoliosData?.portfolios.map((portfolio) => portfolio.name),
+    () =>
+      portfoliosData?.portfolios.map((portfolio) => ({
+        portfolioKey: portfolio.portfolioKey,
+        name: portfolio.name,
+      })),
     [portfoliosData],
   );
 
@@ -138,6 +135,8 @@ export default function PortfolioTransactionsClient({
     noTransactions &&
     !hasUsedDateFilter &&
     tickerFilter.length === 0 &&
+    typeFilter.length === 0 &&
+    portfolioFilter.length === 0 &&
     !hasAnyTransactions;
 
   if (isLoading) {
@@ -235,7 +234,11 @@ export default function PortfolioTransactionsClient({
         paginationBoundsKnown={!hasNextPage}
         tickerFilter={tickerFilter}
         onTickerFilterChange={setTickerFilter}
-        tickerChoices={tickerChoices}
+        tickerChoices={portfoliosTransactionsData?.assets}
+        typeFilter={typeFilter}
+        onTypeFilterChange={setTypeFilter}
+        portfolioFilter={portfolioFilter}
+        onPortfolioFilterChange={setPortfolioFilter}
         portfolioChoices={portfolioChoices}
         transactionDateRange={transactionDateRange}
         setTransactionDateRange={handleDateRangeChange}

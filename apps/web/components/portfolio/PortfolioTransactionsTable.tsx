@@ -39,6 +39,8 @@ import PortfolioTransactionEditModal from "./PortfolioTransactionEditModal";
 
 /** An asset the ticker filter offers. */
 export interface PortfolioTickerChoice {
+  financialAssetKey: number;
+  exchange?: string;
   symbol: string;
   logoUrl?: string;
 }
@@ -53,11 +55,15 @@ interface PortfolioTransactionsTableProps {
    */
   tickerFilter?: string[];
   onTickerFilterChange?: (tickers: string[]) => void;
-  /** The assets to offer, from the holdings; the loaded rows' assets are added to them. */
+  /** All assets ever traded, keyed by asset ID; loaded assets are added as a fallback. */
   tickerChoices?: PortfolioTickerChoice[];
-  /** The portfolios to offer, by name; the loaded rows' portfolios when left out. */
-  portfolioChoices?: string[];
-  /** Rows across every page, from the API. The footer counts it while no browser filter is on. */
+  /** The portfolios to offer by ID; the loaded rows' portfolios when left out. */
+  portfolioChoices?: { portfolioKey: number; name: string }[];
+  typeFilter?: string[];
+  onTypeFilterChange?: (types: string[]) => void;
+  portfolioFilter?: string[];
+  onPortfolioFilterChange?: (portfolios: string[]) => void;
+  /** Rows matching all filters across every page, counted by the API. */
   serverTotal?: number;
   /** False while the API has more pages, so the table keeps its page as rows load. */
   paginationBoundsKnown?: boolean;
@@ -83,6 +89,10 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
       onTickerFilterChange,
       tickerChoices,
       portfolioChoices,
+      typeFilter = NO_TICKERS,
+      onTypeFilterChange,
+      portfolioFilter = NO_TICKERS,
+      onPortfolioFilterChange,
       serverTotal,
       paginationBoundsKnown = true,
       withFilters = true,
@@ -97,104 +107,90 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
       const t = useTranslations();
       const formatCurrency = useFormatCurrency();
       const formatQuantity = useFormatQuantity();
-      const [resetPagination, setResetPagination] = useState(false);
 
       const transactionTypesOptions = useMemo(
         () => [
-          { label: t("buy"), value: "buy" },
-          { label: t("sell"), value: "sell" },
-          { label: t("dividend"), value: "dividend" },
-          { label: t("deposit"), value: "deposit" },
-          { label: t("withdrawal"), value: "withdrawal" },
-          { label: t("stock-split"), value: "stock_split" },
+          { label: t("buy"), value: "BUY" },
+          { label: t("sell"), value: "SELL" },
+          { label: t("dividend"), value: "DIVIDEND" },
+          { label: t("deposit"), value: "DEPOSIT" },
+          { label: t("withdrawal"), value: "WITHDRAWAL" },
+          { label: t("offer"), value: "OFFER" },
+          { label: t("stock-split"), value: "STOCK_SPLIT" },
         ],
         [t],
       );
 
-      const [transactionTypeFilter, setTransactionTypeFilter] = useState<
-        string[]
-      >([]);
+      const transactionTypeFilter = typeFilter;
       const transactionTickerFilter = tickerFilter;
       const showTickerFilter =
         withTickerFilter && onTickerFilterChange !== undefined;
-      const [transactionPortfolioFilter, setTransactionPortfolioFilter] =
-        useState<string[]>([]);
+      const transactionPortfolioFilter = portfolioFilter;
       const [editingTransaction, setEditingTransaction] =
         useState<PortfolioTransactionItem | null>(null);
       const [deletingTransaction, setDeletingTransaction] =
         useState<PortfolioTransactionItem | null>(null);
 
-      // The holdings' assets, any other asset a loaded row names (one since sold), and the
-      // chosen ones, so a choice never disappears from its own list.
       const transactionTickers = useMemo(() => {
-        const choices = new Map<string, PortfolioTickerChoice>();
-        for (const choice of tickerChoices ?? []) {
-          choices.set(choice.symbol, choice);
-        }
+        const choices = new Map<number, PortfolioTickerChoice>();
+        for (const choice of tickerChoices ?? [])
+          choices.set(choice.financialAssetKey, choice);
         for (const row of transactions) {
-          const { logoUrl, symbol } = row.financialAssetKey;
-          if (!choices.has(symbol)) choices.set(symbol, { symbol, logoUrl });
+          const { financialAssetKey, logoUrl, symbol } = row.financialAssetKey;
+          if (financialAssetKey && !choices.has(financialAssetKey))
+            choices.set(financialAssetKey, {
+              financialAssetKey,
+              logoUrl,
+              symbol,
+            });
         }
-        for (const symbol of transactionTickerFilter) {
-          if (!choices.has(symbol)) choices.set(symbol, { symbol });
-        }
-        return [...choices.values()].sort((a, b) =>
-          a.symbol.localeCompare(b.symbol),
+        return [...choices.values()].sort(
+          (a, b) =>
+            a.symbol.localeCompare(b.symbol) ||
+            a.financialAssetKey - b.financialAssetKey,
         );
-      }, [tickerChoices, transactions, transactionTickerFilter]);
+      }, [tickerChoices, transactions]);
 
       const transactionTickersOptions = useMemo(
         () =>
-          transactionTickers.map(({ symbol, logoUrl }) => ({
-            label: symbol,
-            value: symbol,
-            customRender: (
-              <div className="flex items-center gap-2">
-                <FinancialAssetLogo symbol={symbol} logoUrl={logoUrl} />
-                <Text>{symbol.replace("CURRENCY_", "")}</Text>
-              </div>
-            ),
-          })),
+          transactionTickers.map(
+            ({ financialAssetKey, symbol, logoUrl, exchange }) => {
+              const collides = transactionTickers.some(
+                (asset) =>
+                  asset.financialAssetKey !== financialAssetKey &&
+                  asset.symbol === symbol,
+              );
+              const label = collides
+                ? `${symbol} · ${exchange ?? financialAssetKey}`
+                : symbol;
+              return {
+                label,
+                value: String(financialAssetKey),
+                customRender: (
+                  <div className="flex items-center gap-2">
+                    <FinancialAssetLogo symbol={symbol} logoUrl={logoUrl} />
+                    <Text>{label.replace("CURRENCY_", "")}</Text>
+                  </div>
+                ),
+              };
+            },
+          ),
         [transactionTickers],
       );
 
       const transactionPortfolios = useMemo(
-        () => [
-          ...new Set(
-            portfolioChoices ??
-              transactions.flatMap((t) =>
-                t.portfolioKey ? [t.portfolioKey.name] : [],
+        () =>
+          portfolioChoices ?? [
+            ...new Map(
+              transactions.flatMap((row) =>
+                row.portfolioKey
+                  ? [[row.portfolioKey.portfolioKey, row.portfolioKey] as const]
+                  : [],
               ),
-          ),
-        ],
+            ).values(),
+          ],
         [portfolioChoices, transactions],
       );
-
-      const filteredTransactions = useMemo(() => {
-        let filtered = transactions;
-        if (transactionTypeFilter.length > 0) {
-          filtered = filtered.filter((item) =>
-            isStockSplit(item)
-              ? transactionTypeFilter.includes("stock_split")
-              : transactionTypeFilter.includes(
-                  item.financialTransactionTypeKey.name.toLowerCase(),
-                ),
-          );
-        }
-        if (transactionPortfolioFilter.length > 0) {
-          filtered = filtered.filter((item) =>
-            item.portfolioKey
-              ? transactionPortfolioFilter.includes(item.portfolioKey.name)
-              : false,
-          );
-        }
-        return filtered;
-      }, [transactions, transactionTypeFilter, transactionPortfolioFilter]);
-      // The type and portfolio filters work on the loaded rows only, so the API's total
-      // describes the table only while neither is on.
-      const hasBrowserFilter =
-        transactionTypeFilter.length > 0 ||
-        transactionPortfolioFilter.length > 0;
       const paginationResetKey = JSON.stringify({
         transactionTypeFilter,
         transactionTickerFilter,
@@ -207,36 +203,32 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
 
       const onTransactionTypeFilterChange = useCallback(
         (transactionTypes: string[]) => {
-          setTransactionTypeFilter(transactionTypes);
-          setResetPagination(true);
+          onTypeFilterChange?.(transactionTypes);
         },
-        [],
+        [onTypeFilterChange],
       );
 
       const onTransactionTickerFilterChange = useCallback(
         (tickers: string[]) => {
           onTickerFilterChange?.(tickers);
-          setResetPagination(true);
         },
         [onTickerFilterChange],
       );
 
       const onTransactionPortfolioFilterChange = useCallback(
         (portfolios: string[]) => {
-          setTransactionPortfolioFilter(
+          onPortfolioFilterChange?.(
             portfolios.includes("__all__")
               ? []
               : portfolios.filter((p) => p !== "__all__"),
           );
-          setResetPagination(true);
         },
-        [],
+        [onPortfolioFilterChange],
       );
 
       const onDateRangeFilterChange = useCallback(
         (dateRange: DateRange | undefined) => {
           setTransactionDateRange?.(dateRange);
-          setResetPagination(true);
         },
         [setTransactionDateRange],
       );
@@ -396,8 +388,8 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
         () => [
           { label: t("all-portfolios"), value: "__all__" },
           ...transactionPortfolios.map((portfolio) => ({
-            label: portfolio,
-            value: portfolio,
+            label: portfolio.name,
+            value: String(portfolio.portfolioKey),
           })),
         ],
         [transactionPortfolios, t],
@@ -689,13 +681,13 @@ const PortfolioTransactionsTable: React.FC<PortfolioTransactionsTableProps> =
           )}
           <Table
             columns={columns}
-            data={filteredTransactions}
+            data={transactions}
             withPagination={withPagination}
             pageParamName={pageParamName}
             pageSizeParamName={pageSizeParamName}
             paginationResetKey={paginationResetKey}
             paginationBoundsKnown={paginationBoundsKnown}
-            serverTotal={hasBrowserFilter ? undefined : serverTotal}
+            serverTotal={serverTotal}
             withScrollAffordance
             sticky={sticky}
             footerActions={footerActions}

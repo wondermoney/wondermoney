@@ -1012,6 +1012,13 @@ export const portfolioTransactionSchema = open('PortfolioTransaction', {
 });
 
 export const portfolioTransactionPageSchema = open('PortfolioTransactionPage', {
+  assets: z.array(open('PortfolioTransactionAsset', {
+    financialAssetKey: id,
+    symbol: z.string(),
+    name: nullableString.optional(),
+    logoUrl: nullableString.optional(),
+    exchange: nullableString.optional(),
+  })).optional().openapi({ description: 'Every asset ever traded in the requested portfolios, independent of filters; first page only.' }),
   nextCursor: nullableString.openapi({ description: 'Pass back as `cursor` for the next page; null on the last.' }),
   total: nullableNumber.openapi({ description: 'Rows across every page, stock splits included; the first page\u2019s, null on later pages.' }),
   transactions: z.array(portfolioTransactionSchema),

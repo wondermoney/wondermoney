@@ -242,12 +242,22 @@ const tickerListSchema = z
  * `nextCursor`), newest first, of at most `limit` real rows. A client that sends no cursor gets the
  * first page, as before paging existed.
  */
+const transactionFilterList = <T extends z.ZodType>(item: T) => z.preprocess((value) => {
+  if (value === undefined) return [];
+  if (typeof value === 'string') return value.split(',');
+  if (Array.isArray(value)) return value.flatMap((entry: unknown) => typeof entry === 'string' ? entry.split(',') : [entry]);
+  return value;
+}, z.array(item).max(50)).transform((values) => values.length ? values : undefined);
+
 const portfolioTransactionListQuery = {
+  assetId: transactionFilterList(positiveIntId).describe('Only these asset IDs; distinct assets never merge by symbol.'),
   cursor: z.string().trim().max(64).regex(/^-?\d+_\d+$/, 'Malformed cursor').refine((cursor) => parsePortfolioTransactionCursor(cursor) !== null, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
   fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
   limit: boundedLimit({ defaultValue: 100, max: 1000 }),
+  portfolio: transactionFilterList(positiveIntId).describe('Only these portfolio IDs, within the requested household or portfolio.'),
   ticker: tickerListSchema,
   toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+  type: transactionFilterList(z.enum(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'STOCK_SPLIT'])).describe('Only these activity types, including synthetic STOCK_SPLIT rows.'),
 };
 
 export const getPortfoliosTransactionRequestSchema = z.object({

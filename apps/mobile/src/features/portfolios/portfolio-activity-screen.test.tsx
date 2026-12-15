@@ -68,40 +68,34 @@ describe('portfolio activity and analytics presentation', () => {
     expect(onApplyFilters).toHaveBeenLastCalledWith({ fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' })
   })
 
-  it('filters the loaded rows by type, and asks the API for a ticker, with a count and clear all', async () => {
-    const deposit = { ...transaction, id: 'transaction:2', cashCurrency: 'EUR', name: null, ticker: null, quantity: 1, amount: 400, transactionKey: 72, type: 'DEPOSIT', typeLabel: 'Deposit' }
-    const onTickerChange = jest.fn()
-    const screen = (ticker: string | null) => <PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction, deposit, split] }} aggregate filters={{}} {...callbacks} ticker={ticker} onTickerChange={onTickerChange} />
-    const view = await provider(screen(null))
-    expect(view.getAllByTestId('portfolio-activity-row')).toHaveLength(3)
-    await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
-    await fireEvent.press(view.getByRole('button', { name: /^Transaction type,/ }))
-    await fireEvent.press(view.getByRole('radio', { name: 'Deposit' }))
-    expect(view.getAllByTestId('portfolio-activity-row')).toHaveLength(1)
-    expect(view.getByRole('button', { name: 'Filters, 1 filter' })).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: /^Ticker,/ }))
-    await fireEvent.press(view.getByRole('radio', { name: 'AAPL' }))
-    expect(onTickerChange).toHaveBeenLastCalledWith('AAPL')
-    // The route refetches with the ticker; the API's rows are then all AAPL.
-    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}>{screen('AAPL')}</I18nextProvider>)
-    expect(view.queryByTestId('portfolio-activity-row')).not.toBeOnTheScreen()
-    expect(view.getByText('No activity matches these filters')).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('button', { name: 'Clear all' }))
-    expect(onTickerChange).toHaveBeenLastCalledWith(null)
-  })
+  it('sends type changes to the route and keeps the server total visible with filters', async () => {
+    const onRowFiltersChange = jest.fn();
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction], paging: { total: 40, hasMore: true, loadingMore: false, loadMoreError: false } }} aggregate filters={{}} {...callbacks} rowFilters={{ type: 'BUY', ticker: null, portfolio: null }} onRowFiltersChange={onRowFiltersChange} />);
+    expect(view.getByText('Showing 1 of 40')).toBeOnTheScreen();
+    await fireEvent.press(view.getByRole('button', { name: 'Filters, 1 filter' }));
+    await fireEvent.press(view.getByRole('button', { name: /^Transaction type,/ }));
+    await fireEvent.press(view.getByRole('radio', { name: 'Offer' }));
+    expect(onRowFiltersChange).toHaveBeenLastCalledWith({ type: 'OFFER', ticker: null, portfolio: null });
+    expect(view.getByTestId('portfolio-activity-row')).toBeOnTheScreen();
+    await fireEvent.press(view.getByRole('button', { name: 'Clear all' }));
+    expect(onRowFiltersChange).toHaveBeenLastCalledWith({ type: null, ticker: null, portfolio: null });
+  });
 
-  it('offers every type, held asset and portfolio, not only those on the loaded rows', async () => {
-    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} filterChoices={{ tickers: ['MSFT', 'AAPL'], portfolios: ['Pension', 'Broker'] }} onTickerChange={jest.fn()} />)
-    await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
-    await fireEvent.press(view.getByRole('button', { name: /^Transaction type,/ }))
-    expect(view.getByRole('radio', { name: 'Dividend' })).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('radio', { name: 'All types' }))
-    await fireEvent.press(view.getByRole('button', { name: /^Ticker,/ }))
-    expect(view.getByRole('radio', { name: 'MSFT' })).toBeOnTheScreen()
-    await fireEvent.press(view.getByRole('radio', { name: 'All tickers' }))
-    await fireEvent.press(view.getByRole('button', { name: /^Portfolio,/ }))
-    expect(view.getByRole('radio', { name: 'Pension' })).toBeOnTheScreen()
-  })
+  it('offers sold assets and disambiguates matching symbols by exchange and ID', async () => {
+    const onRowFiltersChange = jest.fn();
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [] }} aggregate filters={{}} {...callbacks} filterChoices={{ tickers: [{ value: '8', label: 'SAME · XNAS' }, { value: '9', label: 'SAME · XLON' }], portfolios: [{ value: '2', label: 'Pension' }] }} onRowFiltersChange={onRowFiltersChange} />);
+    await fireEvent.press(view.getByRole('button', { name: 'Filters' }));
+    await fireEvent.press(view.getByRole('button', { name: /^Transaction type,/ }));
+    expect(view.getByRole('radio', { name: 'Offer' })).toBeOnTheScreen();
+    await fireEvent.press(view.getByRole('radio', { name: 'All types' }));
+    await fireEvent.press(view.getByRole('button', { name: /^Ticker,/ }));
+    expect(view.getByRole('radio', { name: 'SAME · XNAS' })).toBeOnTheScreen();
+    await fireEvent.press(view.getByRole('radio', { name: 'SAME · XLON' }));
+    expect(onRowFiltersChange).toHaveBeenLastCalledWith({ type: null, ticker: '9', portfolio: null });
+    await fireEvent.press(view.getByRole('button', { name: /^Portfolio,/ }));
+    await fireEvent.press(view.getByRole('radio', { name: 'Pension' }));
+    expect(onRowFiltersChange).toHaveBeenLastCalledWith({ type: null, ticker: null, portfolio: '2' });
+  });
 
   it('counts the loaded rows against the total and loads the next page on demand', async () => {
     const onLoadMore = jest.fn()
