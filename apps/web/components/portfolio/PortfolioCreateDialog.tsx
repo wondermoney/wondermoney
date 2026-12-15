@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -89,7 +88,6 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
     setValue,
   } = methods;
 
-  const queryClient = useQueryClient();
   const { data: configsData } = useConfigs();
   const { data: accountsData } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
@@ -128,12 +126,9 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
   const onSubmit = async (data: FormProps) => {
     const accountLink = showLinkSuggestion ? linkInputFromDraft(link) : null;
     await mutation.mutateAsync({ ...data, accountLink }, {
-      onSuccess: async (res) => {
+      // `useCreatePortfolio` has refreshed the list by now.
+      onSuccess: (res) => {
         const createdPortfolioKey = res.data.portfolio.portfolioKey;
-        await queryClient.invalidateQueries({
-          queryKey: ["portfolios"],
-          exact: true,
-        });
         reset();
         setLink(draftFromLink(null));
         onPortfolioCreated?.(createdPortfolioKey);

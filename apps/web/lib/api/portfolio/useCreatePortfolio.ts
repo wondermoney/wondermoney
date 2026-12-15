@@ -29,11 +29,14 @@ const useCreatePortfolio = () => {
         broker,
         ...(accountLink ? { accountLink } : {}),
       }),
-    onSuccess: () => {
-      for (const queryKey of getPortfolioCreateInvalidationKeys()) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-    },
+    // Returned, so a caller's own `onSuccess` (the create dialog selecting the
+    // new portfolio) runs once the list holds it, without refetching it again.
+    onSuccess: () =>
+      Promise.all(
+        getPortfolioCreateInvalidationKeys().map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 };
 

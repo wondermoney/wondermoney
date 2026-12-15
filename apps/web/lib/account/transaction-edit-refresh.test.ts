@@ -5,6 +5,7 @@ import { test } from "vitest";
 import {
   ACCOUNT_SCREENS,
   inScreenOrder,
+  LOAN_SCREENS,
   type Screen,
   screensRefetchedBy,
   SPENDING_SCREENS,
@@ -45,8 +46,7 @@ test("a date also moves the loans that count the row as a repayment", async () =
   await assertRefreshesOnce({ ...nothing, date: true }, [
     ...ACCOUNT_SCREENS,
     "transactionHistory",
-    "loan",
-    "loans",
+    ...LOAN_SCREENS,
   ]);
 });
 
@@ -77,7 +77,7 @@ test("tags alone refresh the tag list, the lists and the reports", async () => {
 test("everything at once refreshes each screen once", async () => {
   await assertRefreshesOnce(
     { amount: true, transfer: true, split: true, tags: true, date: true },
-    [...ACCOUNT_SCREENS, "tags", "transactionHistory", "loan", "loans"],
+    [...ACCOUNT_SCREENS, "tags", "transactionHistory", ...LOAN_SCREENS],
   );
 });
 
