@@ -18,6 +18,8 @@ A row can show a short reason for where it stands: "New merchant — no suggesti
 
 Suggested categories are grouped by merchant. Choose **Approve** on a row, approve a merchant's group in one step, or choose **Approve all suggestions**.
 
+A split transaction shows its lines instead of a category picker. When its largest line has no category, it waits under **Needs category** with an **Approve** button: approve it to keep the lines as they are, or open **Edit** to change them.
+
 <DocsImage
   src="/images/docs/accounts-transactions/categorize-transactions-category-picker.png"
   alt="Transactions list with the category picker open, showing a search field and categories grouped under their parent."
@@ -67,6 +69,8 @@ Amounts are in the account's currency and you type them without a sign: every li
 In the transaction list, a split transaction shows **Split** with how many categories it uses instead of one category. Select it to see each line, or open the transaction's details to see the lines with their notes. A category filter matches a split transaction when any of its lines is in that category.
 
 To change a split, open **Edit** again and change the lines. To undo it, choose **Remove split** and confirm: the transaction goes back to a single category, the one of its largest line. Giving a split transaction a single category by any other route, such as bulk categorization, also removes the split, so WonderMoney asks you first.
+
+Saving a split marks the transaction as reviewed, as choosing a category does, so it leaves the Review Inbox. Sharing a transaction in an expense group does the same.
 
 If the amount of a split transaction changes later, for example when a pending payment settles, the lines are rescaled to the new amount and the transaction is marked for review. A loan repayment cannot be split, because it already separates principal from interest.
 

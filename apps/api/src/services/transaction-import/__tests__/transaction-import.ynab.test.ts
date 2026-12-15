@@ -9,9 +9,11 @@ import { addAccount, addCategory, addPartner, type Household, seedHousehold } fr
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
+import { AppuserMerchantCategory } from '@entity/AppuserMerchantCategory';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
+import { TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import { BadRequestError, ConflictError, NotFoundError } from '@utils/errors';
 
@@ -245,6 +247,31 @@ describe('staged YNAB import', () => {
       { amount: -400, category: null, type: 'TRANSFER_OUT' },
     ]);
     expect((await storedTransactions(await accountNamed('Credit Card'))).map((row) => row.category)).toEqual([null]);
+  });
+
+  it('treats a mapped category as the person\'s choice: the row is reviewed, its history says so, and its merchant learns the category', async () => {
+    const ctx = setup();
+    const groceries = await addCategory(db.em(), household, 'Groceries');
+    const utilities = await addCategory(db.em(), household, 'Utilities');
+    const view = await staged(ctx, budget());
+    await ctx.service().setCategoryMapping(ownerScope(), view.session.id, { 'Bills: Electricity': utilities.categoryKey, 'Fun: Dining Out': null });
+    await ctx.service().setAccountMapping(ownerScope(), view.session.id, { Checking: household.account.accountKey }, { create: ['Savings', 'Credit Card'] });
+
+    await commitAndRun(ctx, view.session.id);
+
+    const rows = await storedTransactions(household.account);
+    const categorized = rows.filter((row) => row.category !== null);
+    expect(categorized.map((row) => row.category)).toEqual(['Groceries', 'Utilities']);
+    const stored = await db.em().find(Transaction, { transactionKey: { $in: categorized.map((row) => row.key) } }, { filters: false });
+    // Nothing the person already put in a category waits in the review inbox.
+    expect(stored.map((row) => row.reviewed)).toEqual([true, true]);
+    const history = await db.em().find(TransactionAuditLog, { eventType: TransactionAuditEventType.CATEGORIZED, transactionKey: { transactionKey: { $in: categorized.map((row) => row.key) } } }, { filters: false, orderBy: { transactionKey: 'ASC' } });
+    expect(history.map((entry) => ({ actor: entry.actorAppuserKey?.appuserKey, changes: entry.changes }))).toEqual([
+      { actor: household.appuser.appuserKey, changes: { categoryKey: { from: null, to: groceries.categoryKey }, reviewed: { from: false, to: true } } },
+      { actor: household.appuser.appuserKey, changes: { categoryKey: { from: null, to: utilities.categoryKey }, reviewed: { from: false, to: true } } },
+    ]);
+    const learned = await db.em().find(AppuserMerchantCategory, { appuserKey: household.appuser, deletedAt: null }, { filters: false, populate: ['categoryKey', 'transactionMerchantKey'] });
+    expect(learned.map((mapping) => [mapping.transactionMerchantKey.name, mapping.categoryKey.name]).sort()).toEqual([['City Power', 'Utilities'], ['Corner Grocer', 'Groceries']]);
   });
 
   it('suggests a system category by its stored name, accents and case aside', async () => {

@@ -11,7 +11,6 @@ import { enqueueTransactionImportJob, type TransactionImportJobMode } from '@app
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import type { HouseholdRole } from '@entity/AppuserTenant';
-import { AppuserTransactionCategory, Source as CategorySource } from '@entity/AppuserTransactionCategory';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
@@ -32,11 +31,11 @@ import { findActiveMembership } from '@service/household/household-membership.se
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import s3Service from '@service/storage/s3';
-import { markUserCategorized } from '@service/transaction/categorization-confidence';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findImportedTransactionIds } from '@service/transaction/transaction-dedup.service';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
@@ -1013,7 +1012,7 @@ export class TransactionImportService {
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken';
       const rows = await tx.find(TransactionImportRow, { decision: TransactionImportRowDecision.IMPORT, status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(sessionKey) }, { limit: chunkSize, orderBy: { sourceRow: 'asc' } });
       if (rows.length === 0) return 'done';
-      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked));
+      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'));
       await tx.flush();
       return 'more';
     });
@@ -1026,7 +1025,7 @@ export class TransactionImportService {
         const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
         if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken' as const;
         const row = await tx.findOne(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportRowKey });
-        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked));
+        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'));
         return 'ok' as const;
       }).catch(async (error: unknown) => {
         if (!(error instanceof DriverException)) throw error;
@@ -1044,9 +1043,11 @@ export class TransactionImportService {
    * the review (a bank sync in between) is skipped as the duplicate it now is; one the person
    * chose to import although it repeats a stored id keeps that id as its fingerprint only. A
    * possible duplicate the person chose to import is written as a new row: no id matched it.
+   * A row in a category the person mapped is categorized as their choice, `importer`'s.
    */
-  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, Category> = new Map()): Promise<void> {
+  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, Category>, importer: null | number): Promise<void> {
     const contexts = new Map<number, StatementWriteContext>();
+    const chosen: ChosenCategory[] = [];
     const byAccount = new Map<number, TransactionImportRow[]>();
     for (const row of rows) {
       const accountKey = keyOf(row.targetAccountKey, 'accountKey');
@@ -1080,7 +1081,7 @@ export class TransactionImportService {
           const transaction = await buildStatementTransaction(tx, context, toStatementLine(normalized, row.sourceRow, context.account.currencyKey.code), { trustedId, trustedType: normalized.typeIsUserSet === true });
           tx.persist(transaction);
           const category = normalized.categoryLabel === undefined ? undefined : categories.get(normalized.categoryLabel);
-          if (category) categorizeAsChosen(tx, transaction, category);
+          if (category) chosen.push({ category, transaction });
           row.importedTransactionKey = transaction;
           row.status = ROW_STATUS.IMPORTED;
           row.error = null;
@@ -1091,6 +1092,7 @@ export class TransactionImportService {
         }
       }
     }
+    await categorizeAsChosen(tx, chosen, importer);
   }
 
   /**
@@ -1432,18 +1434,56 @@ function rowView(row: TransactionImportRow): TransactionImportRowView {
   };
 }
 
+/** A written row and the category the person mapped its file category to. */
+interface ChosenCategory {
+  category: Category;
+  transaction: Transaction;
+}
+
 /**
- * A row the file put in a category the person mapped: the category is theirs, as if they had set
- * it (high confidence, so neither learned categorization nor enrichment replaces it; a household
- * rule still may, as for any new row).
+ * Rows the file put in a category the person mapped: the category is theirs, as if they had
+ * chosen it for each row (`applyUserCategorization`, as the category edit does). The row is
+ * reviewed, so it never reaches the review inbox, with a `categorized` entry in its history; its
+ * confidence is `high` / `user_edit`, so learned categorization and enrichment leave it alone and
+ * a household rule never changes its category (rules skip the category of a row a person chose
+ * one for); and the importer's merchant mapping learns the category, as from any choice of theirs.
+ * The choice is the importer's (the account owner's when the session has none), on rows of the
+ * account owner's. The caller flushes the history entries.
  */
-function categorizeAsChosen(tx: EntityManager, transaction: Transaction, category: Category): void {
-  if (!transaction.appuserKey) return;
-  const assignment = new AppuserTransactionCategory();
-  assignment.appuserKey = transaction.appuserKey;
-  assignment.categoryKey = category;
-  assignment.source = CategorySource.USER;
-  assignment.transactionKey = transaction;
-  tx.persist(assignment);
-  markUserCategorized(transaction);
+async function categorizeAsChosen(tx: EntityManager, chosen: readonly ChosenCategory[], importer: null | number): Promise<void> {
+  const groups = new Map<string, { actorKey: number; category: Category; transactions: Transaction[] }>();
+  for (const { category, transaction } of chosen) {
+    const actorKey = importer ?? keyOf(transaction.appuserKey, 'appuserKey');
+    if (actorKey === null) continue;
+    const key = `${actorKey}:${category.categoryKey}`;
+    const group = groups.get(key) ?? { actorKey, category, transactions: [] };
+    group.transactions.push(transaction);
+    groups.set(key, group);
+  }
+  if (groups.size === 0) return;
+  // The rows need their keys for the history and the merchant votes.
+  await tx.flush();
+  for (const { actorKey, category, transactions } of groups.values()) {
+    const wasReviewed = new Map(transactions.map((transaction) => [transaction.transactionKey, transaction.reviewed]));
+    for (const transaction of transactions) transaction.reviewed = true;
+    const previous = await applyUserCategorization(tx, { actor: appuserRef(tx, actorKey), category, transactions });
+    for (const transaction of transactions) {
+      const tenantKey = keyOf(transaction.tenantKey, 'tenantKey');
+      if (tenantKey === null) continue;
+      await TransactionAuditService.log(tx, {
+        accountKey: keyOf(transaction.accountKey, 'accountKey'),
+        actorAppuserKey: actorKey,
+        actorType: TransactionAuditActorType.USER,
+        appuserKey: keyOf(transaction.appuserKey, 'appuserKey') ?? actorKey,
+        changes: {
+          categoryKey: { from: previous.get(transaction.transactionKey)?.categoryKey ?? null, to: category.categoryKey },
+          ...(wasReviewed.get(transaction.transactionKey) ? {} : { reviewed: { from: false, to: true } }),
+        },
+        eventType: TransactionAuditEventType.CATEGORIZED,
+        source: 'transaction-import',
+        tenantKey,
+        transactionKey: transaction.transactionKey,
+      }, { flush: false });
+    }
+  }
 }

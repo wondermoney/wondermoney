@@ -135,6 +135,7 @@ export default function TransactionReviewInbox({
                   categories={categories}
                   isPending={isTransactionPending(transaction)}
                   mode="needs-category"
+                  onApprove={() => approveTransactions([transaction])}
                   onCategorize={(categoryId) =>
                     categorizeTransactions([transaction], categoryId)
                   }

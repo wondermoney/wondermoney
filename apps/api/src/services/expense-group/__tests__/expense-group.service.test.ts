@@ -10,6 +10,7 @@ import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
+import { TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import { getBudgetSpending } from '@service/budget/spending';
 import { addExpenseGroupMember, createExpenseGroup, deleteExpenseGroup, deleteGroupSettlement, getExpenseGroup, getGroupBalances, getGroupExpense, listExpenseGroups, listGroupExpenses, listGroupSettlements, recordGroupSettlement, removeExpenseGroupMember, shareGroupExpense, suggestSettlementTransactions, unshareGroupExpense } from '@service/expense-group/expense-group.service';
@@ -210,6 +211,17 @@ describe('expense groups', () => {
       expect((await totals(household)).byCategory).toEqual({ Restaurants: 60 });
       expect(await listGroupExpenses(db.em(), actor, group.expenseGroupKey)).toEqual([]);
       expect(await balanceOf(household, group.expenseGroupKey)).toEqual({});
+    });
+
+    it('sharing a transaction reviews it, and its history says so', async () => {
+      const { alice, group, household, restaurants, you } = await setup();
+      const dinner = await addTransaction(db.em(), household, { amount: -60, category: restaurants, date: JULY_10, status: 'BOOKED' });
+
+      await shareGroupExpense(db.em(), actorOf(household), group.expenseGroupKey, { method: 'equal', paidByMemberKey: you.expenseGroupMemberKey, shares: [{ memberKey: you.expenseGroupMemberKey }, { memberKey: alice.expenseGroupMemberKey }], transactionKey: dinner.transactionKey });
+
+      expect((await db.em().findOneOrFail(Transaction, { transactionKey: dinner.transactionKey }, { filters: false })).reviewed).toBe(true);
+      const history = await db.em().find(TransactionAuditLog, { source: 'expense-group-shares', transactionKey: { transactionKey: dinner.transactionKey } }, { filters: false });
+      expect(history.map((entry) => entry.changes?.['reviewed'])).toEqual([{ from: false, to: true }]);
     });
 
     it('keeps the group\'s split away from plain split edits, and moves every share on a category change', async () => {
