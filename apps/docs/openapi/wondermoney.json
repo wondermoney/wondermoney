@@ -15040,7 +15040,7 @@
           },
           {
             "schema": {
-              "type": "number",
+              "type": "integer",
               "exclusiveMinimum": 0
             },
             "required": true,
@@ -15130,8 +15130,9 @@
           },
           {
             "schema": {
-              "type": "number",
-              "exclusiveMinimum": 0
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
             },
             "required": true,
             "name": "month",
@@ -15139,7 +15140,7 @@
           },
           {
             "schema": {
-              "type": "number",
+              "type": "integer",
               "exclusiveMinimum": 0
             },
             "required": true,
@@ -15229,8 +15230,9 @@
           },
           {
             "schema": {
-              "type": "number",
-              "exclusiveMinimum": 0
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
             },
             "required": true,
             "name": "month",
@@ -15238,7 +15240,7 @@
           },
           {
             "schema": {
-              "type": "number",
+              "type": "integer",
               "exclusiveMinimum": 0
             },
             "required": true,
@@ -15336,8 +15338,9 @@
           },
           {
             "schema": {
-              "type": "number",
-              "exclusiveMinimum": 0
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
             },
             "required": true,
             "name": "month",
@@ -15345,7 +15348,7 @@
           },
           {
             "schema": {
-              "type": "number",
+              "type": "integer",
               "exclusiveMinimum": 0
             },
             "required": true,
@@ -16969,7 +16972,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              "format": "date"
             },
             "required": false,
             "name": "from",
@@ -16991,7 +16994,7 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
+              "format": "date"
             },
             "required": false,
             "name": "to",

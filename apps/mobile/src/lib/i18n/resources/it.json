@@ -2148,7 +2148,7 @@
       "startDate": "Inserisci una data di inizio valida (AAAA-MM-GG).",
       "installment": "Inserisci una rata maggiore di 0.",
       "interestRate": "Inserisci un tasso da 0 a 100.",
-      "termMonths": "Inserisci un numero intero di mesi maggiore di 0."
+      "termMonths": "Inserisci un numero intero di mesi tra 1 e 1200."
     }
   },
   "loanEdit": {

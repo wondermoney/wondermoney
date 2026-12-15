@@ -2148,7 +2148,7 @@
       "startDate": "Enter a valid start date (YYYY-MM-DD).",
       "installment": "Enter an installment greater than 0.",
       "interestRate": "Enter a rate from 0 to 100.",
-      "termMonths": "Enter a whole number of months greater than 0."
+      "termMonths": "Enter a whole number from 1 to 1200 months."
     }
   },
   "loanEdit": {

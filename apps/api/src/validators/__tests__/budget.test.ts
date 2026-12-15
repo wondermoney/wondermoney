@@ -4,8 +4,25 @@ import type { ZodSafeParseResult } from 'zod';
 import {
   addBudgetCategoryRequestSchema,
   createBudgetRequestSchema,
+  deleteBudgetCategoryRequestSchema,
+  getBudgetTemplateByYearAndMonthRequestSchema,
+  getBudgetTemplateByYearUntilMonthRequestSchema,
   updateBudgetCategoryAmountRequestSchema,
 } from '../budget';
+
+describe('budget month routes', () => {
+  it('rejects invalid calendar months before reading or changing a budget period', () => {
+    const routes = [getBudgetTemplateByYearAndMonthRequestSchema, getBudgetTemplateByYearUntilMonthRequestSchema, updateBudgetCategoryAmountRequestSchema, deleteBudgetCategoryRequestSchema];
+    for (const route of routes) {
+      const request = { body: { amount: 25 }, params: { budgetKey: '7', categoryKey: '3', month: '12', year: '2026' } };
+      expect(route.safeParse(request).success).toBe(true);
+      for (const month of ['0', '13', '1.5']) {
+        expect(route.safeParse({ ...request, params: { ...request.params, month } }).success).toBe(false);
+      }
+      expect(route.safeParse({ ...request, params: { ...request.params, year: '2026.5' } }).success).toBe(false);
+    }
+  });
+});
 
 // Pulls the first error message for a given field out of a failed safeParse result, without
 // wrapping `expect` calls in a conditional (forbidden by vitest/no-conditional-expect).

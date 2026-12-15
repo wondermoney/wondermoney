@@ -40,6 +40,9 @@ export function useUpdateUserPreferences() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Each response contains all preferences. Keep separate settings controls from
+    // overwriting a newer snapshot with an older response in the same session.
+    scope: { id: `user-preferences:${runtime.epochId}` },
     retry: false,
     networkMode: 'always',
     mutationFn: (patch: UserPreferencesPatch) => runtime.apiClient.write(updatePreferencesEndpoint, {

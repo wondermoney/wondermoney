@@ -192,7 +192,7 @@ function LoadedGoalDetail({ state, locale, onBack, onRefresh, onLoadMore, accoun
             <View style={styles.figureStats}>
               <FigureStat label={t('goalDetail.targetAmount')} value={money(goal.targetAmount)} />
               <FigureStat label={t('goalDetail.progress')} value={progressLabel} />
-              {goal.targetDate ? <FigureStat label={t('goalDetail.targetDateLabel')} value={formatGoalDate(goal.targetDate, locale)} /> : null}
+              {goal.targetDate ? <FigureStat label={t('goalDetail.targetDateLabel')} value={formatGoalDate(goal.targetDate, locale, 'UTC')} /> : null}
             </View>
             <ProgressBar track="border" testID="goal-detail-progress-fill" value={progress ?? 0} />
             {goal.editable ? (
@@ -310,7 +310,7 @@ function DebtPayoffSection({ goal, locale, money }: { goal: GoalDetailViewModel;
     <Section aside={apr} title={t('goalDetail.payoffPlan')} variant="open">
       {!projection.paysOff ? <Notice tone="destructive" title={t('goalDetail.neverPaysOffHint')} /> : null}
       <View style={styles.figureStats}>
-        <FigureStat label={t('goalDetail.payoffDate')} value={projection.paysOff && projection.payoffDate ? formatGoalDate(projection.payoffDate, locale) : t('goalDetail.never')} />
+        <FigureStat label={t('goalDetail.payoffDate')} value={projection.paysOff && projection.payoffDate ? formatGoalDate(projection.payoffDate, locale, 'UTC') : t('goalDetail.never')} />
         <FigureStat label={t('goals.debtStrategy.timeToPayoff')} value={projection.paysOff && projection.months !== null ? formatMonths(projection.months, t) : '—'} />
         <FigureStat label={t('goals.debtStrategy.totalInterest')} value={money(projection.totalInterest)} />
         <FigureStat label={t('goalDetail.monthlyPayment')} value={money(projection.monthlyPayment)} />

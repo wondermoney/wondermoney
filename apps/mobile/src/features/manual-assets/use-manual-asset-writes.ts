@@ -71,7 +71,10 @@ export function useRecordValuation() {
     networkMode: 'always',
     mutationFn: ({ assetId, value }: { assetId: number; value: ManualAssetValuationWrite }) => {
       const body = manualAssetValuationWriteSchema.parse(value)
-      return runtime.apiClient.write(createManualAssetValuationEndpoint(assetId), { body, commit: () => refreshAfterWrite(queryClient, runtime.epochId, assetId) })
+      return runtime.apiClient.write(createManualAssetValuationEndpoint(assetId), {
+        body,
+        commit: () => refreshAssetAndLoans(queryClient, runtime.epochId, assetId),
+      })
     },
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')
@@ -86,6 +89,11 @@ export function useRecordValuation() {
  */
 export const isLoanQueryOfEpoch = (epochId: number) => (query: { queryKey: readonly unknown[] }) =>
   query.queryKey[0] === 'loans' && query.queryKey[2] === epochId
+
+function refreshAssetAndLoans(queryClient: QueryClient, epochId: number, assetId?: number) {
+  refreshAfterWrite(queryClient, epochId, assetId)
+  void queryClient.invalidateQueries({ predicate: isLoanQueryOfEpoch(epochId) })
+}
 
 /**
  * Edit asset, and Archive or Bring back (`{ archived }`). The asset, the list, net worth and the
@@ -102,10 +110,7 @@ export function useUpdateManualAsset() {
       const body = manualAssetUpdateWriteSchema.parse(value)
       return runtime.apiClient.write(createManualAssetUpdateEndpoint(assetId), {
         body,
-        commit: () => {
-          refreshAfterWrite(queryClient, runtime.epochId, assetId)
-          void queryClient.invalidateQueries({ predicate: isLoanQueryOfEpoch(runtime.epochId) })
-        },
+        commit: () => refreshAssetAndLoans(queryClient, runtime.epochId, assetId),
       })
     },
     onError: (error) => {
@@ -127,10 +132,7 @@ export function useDeleteManualAsset() {
     retry: false,
     networkMode: 'always',
     mutationFn: ({ assetId }: { assetId: number }) => runtime.apiClient.write(createManualAssetDeleteEndpoint(assetId), {
-      commit: () => {
-        refreshAfterWrite(queryClient, runtime.epochId)
-        void queryClient.invalidateQueries({ predicate: isLoanQueryOfEpoch(runtime.epochId) })
-      },
+      commit: () => refreshAssetAndLoans(queryClient, runtime.epochId),
     }),
     onError: (error) => {
       if (error instanceof ApiError && error.code === 'mfa-required') blockAccess('mfa-required')

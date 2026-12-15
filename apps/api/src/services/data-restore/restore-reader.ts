@@ -99,6 +99,7 @@ export async function readRestoreArchive(source: Uint8Array, options: { limits?:
     checkReferences(rows);
     checkUnique(rows);
     checkInstallments(rows);
+    checkExpenseGroups(rows);
     if (!rows.members.some((member) => member.id === manifest.exportedBy.memberId)) {
       throw new RestoreError('invalid_data', 'The member who made the export is not in members.json', { field: 'exportedBy', file: MANIFEST_PATH });
     }
@@ -174,6 +175,26 @@ function checkInstallments(rows: DataRows): void {
     const plan = plans.get(row.installmentPlanId)!;
     const fault = row.accountId !== plan.accountId ? 'accountId' : (row.installmentNumber ?? 0) > plan.installmentCount ? 'installmentNumber' : null;
     if (fault) throw new RestoreError('invalid_data', `data/transactions.json row ${index + 1} pays an installment it cannot pay`, { field: fault, file: 'data/transactions.json', row: index + 1 });
+  });
+}
+
+/** A group's expenses, shares and settlements can name only members of that group. */
+function checkExpenseGroups(rows: DataRows): void {
+  const groupOfMember = new Map(rows['expense-group-members'].map((member) => [member.id, member.groupId]));
+  const groupOfExpense = new Map(rows['expense-group-expenses'].map((expense) => [expense.transactionId, expense.groupId]));
+  const checkMember = (name: DataFileName, index: number, field: string, groupId: number, memberId: number) => {
+    if (groupOfMember.get(memberId) === groupId) return;
+    const file = `data/${name}.json`;
+    throw new RestoreError('invalid_data', `${file} row ${index + 1} names a member of a different expense group`, { field, file, row: index + 1 });
+  };
+  rows['expense-group-expenses'].forEach((row, index) => { checkMember('expense-group-expenses', index, 'paidByMemberId', row.groupId, row.paidByMemberId); });
+  rows['expense-group-settlements'].forEach((row, index) => {
+    checkMember('expense-group-settlements', index, 'fromMemberId', row.groupId, row.fromMemberId);
+    checkMember('expense-group-settlements', index, 'toMemberId', row.groupId, row.toMemberId);
+  });
+  rows['transaction-splits'].forEach((row, index) => {
+    const groupId = groupOfExpense.get(row.transactionId);
+    if (groupId !== undefined && row.memberId !== null) checkMember('transaction-splits', index, 'memberId', groupId, row.memberId);
   });
 }
 
