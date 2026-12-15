@@ -30,6 +30,11 @@ vi.mock('@service/transaction/transaction-split.service', () => ({
   reconcileSplitsWithAmount: vi.fn().mockResolvedValue('none'),
   removeSplitsBeforeCategorizing: vi.fn().mockResolvedValue(undefined),
 }));
+// Transfer rematching has DB-backed coverage in transfer-rematch-on-entry-and-amount.test.ts.
+// This controller double covers the edit's authorization, balance scoping and atomicity only.
+vi.mock('@service/transaction/transfer-matching.service', () => ({
+  rematchTransfersAfterEdit: vi.fn().mockResolvedValue(null),
+}));
 // The household's members name the response's attribution; this EM double holds none.
 vi.mock('@service/household/member-attribution', async (original) => ({ ...(await original<object>()), loadActiveMembers: vi.fn().mockResolvedValue(new Map()) }));
 vi.mock('@validators/parser', () => ({

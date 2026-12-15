@@ -338,6 +338,7 @@ describe('portfolio metrics calculations', () => {
       const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(VIEWER);
 
       expect(metrics.totalReturn).toBeCloseTo(25, 6);
+      expect(metrics.totalReturnIncomplete).toBe(true);
     });
 
     it('reports the money-weighted annual yield of the dated cash flows', async () => {
@@ -355,6 +356,7 @@ describe('portfolio metrics calculations', () => {
       const { metrics } = await portfolioMetricsService.getPortfoliosMetrics(VIEWER);
 
       expect(metrics.totalReturn).toBeCloseTo(15.5, 6);
+      expect(metrics.totalReturnIncomplete).toBe(false);
       // Days from `now`, so a daylight-saving hour can shift the year fraction slightly.
       expect(metrics.annualYield).toBeCloseTo(10, 3);
     });

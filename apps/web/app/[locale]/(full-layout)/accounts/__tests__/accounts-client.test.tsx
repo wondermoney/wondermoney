@@ -19,6 +19,18 @@ type Account = {
   accountKey: number;
   myAccess: "owner" | "read";
   appuserCurrencyBalance?: number | null;
+  accountOwnerAppuserKey?: { currencyKey: { code: string } };
+};
+
+type AccountsSummary = {
+  currencyCode?: string;
+  totalBalance?: number | null;
+  completeness?: {
+    currencyCode: string;
+    isComplete: boolean;
+    unconvertedAccounts: number;
+    unconvertedCurrencies: string[];
+  };
 };
 
 type BalanceChart = {
@@ -28,6 +40,7 @@ type BalanceChart = {
     completeness: {
       currencyCode: string;
       isComplete: boolean;
+      partialDays?: boolean;
       unconvertedAccounts: number;
       unconvertedCurrencies: string[];
     };
@@ -40,6 +53,7 @@ type BalanceChart = {
 
 const h = vi.hoisted(() => ({
   accounts: [] as Account[],
+  accountsSummary: {} as AccountsSummary,
   importOpen: false,
   importAccounts: null as null | Account[],
   offlineSuccess: null as
@@ -76,7 +90,7 @@ vi.mock("@/lib/account/useBankConnectionResult", () => ({
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({
-    data: { accounts: h.accounts },
+    data: { accounts: h.accounts, ...h.accountsSummary },
     isLoading: false,
     isFetching: false,
     isError: false,
@@ -178,6 +192,7 @@ vi.mock("@/components/ui/DataProvenance", () => ({
 afterEach(() => {
   cleanup();
   h.accounts = [];
+  h.accountsSummary = {};
   h.importOpen = false;
   h.importAccounts = null;
   h.offlineSuccess = null;
@@ -188,11 +203,11 @@ afterEach(() => {
 });
 
 function renderPage() {
-  render(
+  return render(
     <NextIntlClientProvider locale="en" messages={commonMessages}>
       <AccountsClient
         serverRenderedAt={0}
-        initialAccountsData={{ accounts: h.accounts } as never}
+        initialAccountsData={{ accounts: h.accounts, ...h.accountsSummary } as never}
         initialConfigsData={{} as never}
       />
     </NextIntlClientProvider>,
@@ -311,4 +326,131 @@ test("a failed balance series says so and offers to try again, rather than an em
   assert.equal(screen.queryAllByText(commonMessages["empty-chart-description"]).length, 1);
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   assert.equal(refetch.mock.calls.length, 1);
+});
+
+test("for a member in a different currency from the owner, the header shows the viewer-currency total matching the chart's today point", () => {
+  // Owner's account is in EUR (1000 EUR), member's is in USD (500 USD); API converts total to USD (1750 USD).
+  h.accounts = [
+    {
+      accountKey: 1,
+      myAccess: "read",
+      appuserCurrencyBalance: 1000,
+      accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+    },
+    {
+      accountKey: 2,
+      myAccess: "owner",
+      appuserCurrencyBalance: 500,
+      accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+    },
+  ];
+  h.accountsSummary = {
+    currencyCode: "USD",
+    totalBalance: 1750,
+    completeness: {
+      currencyCode: "USD",
+      isComplete: true,
+      unconvertedAccounts: 0,
+      unconvertedCurrencies: [],
+    },
+  };
+  h.balanceChart = {
+    data: {
+      currencyCode: "USD",
+      points: [
+        { date: "2026-12-13", balance: 1750, dailyAmount: 0 },
+        { date: "2026-12-14", balance: 1750, dailyAmount: 0 },
+      ],
+      completeness: {
+        currencyCode: "USD",
+        isComplete: true,
+        partialDays: false,
+        unconvertedAccounts: 0,
+        unconvertedCurrencies: [],
+      },
+    },
+    isLoading: false,
+  };
+  const { container } = renderPage();
+
+  assert.match(container.textContent ?? "", /\$1,750\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /€/);
+  assert.equal(balanceChartProps()?.currencyCode, "USD");
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("a missing historical rate keeps the header complete and notes the affected days under the chart", () => {
+  h.accounts = [
+    {
+      accountKey: 1,
+      myAccess: "owner",
+      appuserCurrencyBalance: 1000,
+      accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+    },
+  ];
+  h.accountsSummary = {
+    currencyCode: "EUR",
+    totalBalance: 1400,
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: true,
+      unconvertedAccounts: 0,
+      unconvertedCurrencies: [],
+    },
+  };
+  h.balanceChart = series({
+    isComplete: false,
+    partialDays: true,
+    unconvertedAccounts: 1,
+    unconvertedCurrencies: ["USD"],
+  });
+  const { container } = renderPage();
+
+  assert.match(container.textContent ?? "", /€1,400\.00/);
+  const notes = screen.getAllByRole("note");
+  assert.equal(notes.length, 1);
+  assert.match(
+    notes[0].textContent ?? "",
+    /1 account in USD is left out of this chart on days without an exchange rate/,
+  );
+});
+
+test("an unconverted account today shows the partial header total with a notice matching the chart", () => {
+  h.accounts = [
+    {
+      accountKey: 1,
+      myAccess: "owner",
+      appuserCurrencyBalance: 1000,
+      accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+    },
+    {
+      accountKey: 2,
+      myAccess: "owner",
+      appuserCurrencyBalance: null,
+      accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+    },
+  ];
+  h.accountsSummary = {
+    currencyCode: "EUR",
+    totalBalance: 1000,
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: false,
+      unconvertedAccounts: 1,
+      unconvertedCurrencies: ["JPY"],
+    },
+  };
+  h.balanceChart = series({
+    isComplete: false,
+    partialDays: false,
+    unconvertedAccounts: 1,
+    unconvertedCurrencies: ["JPY"],
+  });
+  const { container } = renderPage();
+
+  assert.match(container.textContent ?? "", /€1,000\.00/);
+  const notes = screen.getAllByRole("note").map((node) => node.textContent ?? "");
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /1 account in JPY is left out of this total/);
+  assert.match(notes[1], /1 account in JPY is left out of this chart/);
 });

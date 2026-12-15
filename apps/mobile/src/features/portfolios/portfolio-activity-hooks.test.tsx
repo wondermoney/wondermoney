@@ -60,6 +60,27 @@ describe('portfolio activity and analytics queries', () => {
     await hook.unmount(); client.clear()
   })
 
+  it('preserves asset choices and sends type, asset ID and portfolio filters through every page and cache key', async () => {
+    const assets = [{ financialAssetKey: 8, symbol: 'SAME', exchange: 'XNAS' }, { financialAssetKey: 9, symbol: 'SAME', exchange: 'XLON' }];
+    mockRead.mockResolvedValueOnce({ transactions: [], total: 3, nextCursor: '1784505600000_2', assets })
+      .mockResolvedValueOnce({ transactions: [], total: null, nextCursor: null })
+      .mockResolvedValueOnce({ transactions: [], total: 1, nextCursor: null, assets });
+    const { client, wrapper } = setup();
+    const hook = await renderHook(({ assetId }: { assetId: number }) => usePortfolioActivity('aggregate', {}, { assetId, type: 'OFFER', portfolio: 7 }), { wrapper, initialProps: { assetId: 8 } });
+    await waitFor(() => expect(hook.result.current.data?.total).toBe(3));
+    expect(hook.result.current.data?.assets).toEqual(assets);
+    await act(async () => { await hook.result.current.loadMore() });
+    expect(hook.result.current.data?.assets).toEqual(assets);
+    await act(async () => { hook.rerender({ assetId: 9 }) });
+    await waitFor(() => expect(hook.result.current.data?.total).toBe(1));
+    expect(mockRead.mock.calls.map(([endpoint]) => endpoint.path)).toEqual([
+      '/v1/portfolio/transactions?limit=50&assetId=8&type=OFFER&portfolio=7',
+      '/v1/portfolio/transactions?limit=50&assetId=8&type=OFFER&portfolio=7&cursor=1784505600000_2',
+      '/v1/portfolio/transactions?limit=50&assetId=9&type=OFFER&portfolio=7',
+    ]);
+    await hook.unmount(); client.clear();
+  });
+
   it('keeps the loaded rows when the next page fails, as a load-more error and not a failed refresh', async () => {
     mockRead
       .mockResolvedValueOnce({ transactions: [], nextCursor: '1784505600000_2', total: 3 })

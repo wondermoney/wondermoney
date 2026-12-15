@@ -92,8 +92,13 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * 1.13 added `ownership` to `data/accounts.json`: each member's share of the account in per-member net
  * worth (`memberId`, `basisPoints` with 10000 for 100%), adding up to 10000, or empty when the account
  * is not split. The shares of people no longer in the household are one entry with `memberId: null`.
+ * 1.14 changed no field: `data/merchants.json` holds a merchant with no household (`global: true`)
+ * only when a transaction in the export uses it, and a template or learned category naming any other
+ * merchant the member may not use comes without it (`merchantId: null`) or is left out
+ * (wondermoney/wondermoney#1481). A restore reuses such a merchant only when the household's own
+ * transactions use it, and otherwise creates the household's own.
  */
-export const EXPORT_FORMAT_VERSION = '1.13';
+export const EXPORT_FORMAT_VERSION = '1.14';
 
 export interface ExportManifest {
   appVersion: string;

@@ -34,8 +34,8 @@ export const portfolioDashboardKey = (epochId: number, portfolioId: number) => (
 export const portfolioHoldingsKey = (epochId: number, portfolioId: number) => (
   ['portfolio-holdings', epochId, portfolioId] as const
 )
-export const portfolioActivityKey = (epochId: number, portfolioId: number | 'aggregate', fromDate?: string, toDate?: string, ticker?: string) => (
-  ['portfolio-activity', epochId, portfolioId, fromDate ?? null, toDate ?? null, ticker ?? null, 50] as const
+export const portfolioActivityKey = (epochId: number, portfolioId: number | 'aggregate', fromDate?: string, toDate?: string, ticker?: string, assetId?: number, type?: string | null, portfolio?: number) => (
+  ['portfolio-activity', epochId, portfolioId, fromDate ?? null, toDate ?? null, ticker ?? null, assetId ?? null, type ?? null, portfolio ?? null, 50] as const
 )
 export const portfolioAnalyticsKey = (epochId: number, resource: 'allocation' | 'dividends' | 'metrics', member?: string) => (
   ['portfolio-analytics', epochId, resource, ...memberTail(member)] as const

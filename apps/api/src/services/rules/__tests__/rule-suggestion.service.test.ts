@@ -43,7 +43,7 @@ describe('rule suggestions after manual recategorization', () => {
    * Categorize `rows` as `member` through the bulk change (the endpoint's own service), with its
    * audit `source`, then ask for a suggestion for the rows it moved, as the endpoint does.
    */
-  async function recategorize(household: Household, member: Appuser, rows: Transaction[], category: Category, options: { auditSource?: string; now?: Date } = {}) {
+  async function recategorize(household: Household, member: Appuser, rows: Transaction[], category: Category, options: { auditSource?: string; beforeSuggesting?: () => Promise<void>; now?: Date } = {}) {
     const em = db.em();
     em.clear();
     const loaded = await em.find(Transaction, { transactionKey: { $in: rows.map((transaction) => transaction.transactionKey) } }, { filters: false, populate: [...BULK_CHANGE_POPULATE] });
@@ -51,6 +51,7 @@ describe('rule suggestions after manual recategorization', () => {
     const tenant = await em.findOneOrFail(Tenant, { tenantKey: household.tenant.tenantKey }, { filters: false });
     const managedCategory = await em.findOneOrFail(Category, { categoryKey: category.categoryKey }, { filters: false });
     const { recategorizedTransactionKeys } = await applyBulkTransactionChange(em, { appuser: actor, tenant }, loaded, { category: managedCategory }, { auditSource: options.auditSource });
+    await options.beforeSuggesting?.();
     return suggestRuleAfterRecategorization(em, { appuserKey: member.appuserKey, category: managedCategory, now: options.now, tenantKey: household.tenant.tenantKey, transactionKeys: recategorizedTransactionKeys });
   }
 
@@ -172,6 +173,23 @@ describe('rule suggestions after manual recategorization', () => {
 
       expect(await em.count(AppuserMerchantCategory, { appuserKey: owner.appuser, categoryKey: groceries, deletedAt: null })).toBe(1);
       expect(await recategorize(owner, owner.appuser, [rows[2]!], groceries)).toBeNull();
+    });
+
+    it('does not suggest what the newer of two active merchant mappings already does', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const groceries = await addCategory(em, owner, 'Groceries');
+      const dining = await addCategory(em, owner, 'Dining');
+      const continente = await addMerchant(em, owner, 'Continente');
+      const rows = await Promise.all([1, 2, 3].map(() => row(owner, 'Continente', { merchant: continente })));
+      await recategorize(owner, owner.appuser, [rows[0]!, rows[1]!], groceries);
+      // Older data can hold a second active mapping for the merchant; the change just made is the newer one.
+      const staleMapping = () => db.em().execute(
+        `insert into "appuser_merchant_category" ("created_at", "updated_at", "appuser_key", "transaction_merchant_key", "category_key", "source") values (?, ?, ?, ?, ?, 'user')`,
+        [march(1), march(1), owner.appuser.appuserKey, continente.transactionMerchantKey, dining.categoryKey],
+      ).then(() => undefined);
+
+      expect(await recategorize(owner, owner.appuser, [rows[2]!], groceries, { beforeSuggesting: staleMapping })).toBeNull();
     });
 
     it('does not suggest a suggestion the member dismissed', async () => {

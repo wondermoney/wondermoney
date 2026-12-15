@@ -250,7 +250,7 @@ describe('getAccounts', () => {
 
   it('scopes the query to current tenant and active rows with deterministic ordering', async () => {
     mocks.find.mockResolvedValue([]);
-    const user = { appuserKey: 7 };
+    const user = { appuserKey: 7, currencyKey: { code: 'EUR' } };
     const tenant = { tenantKey: 11 };
     const req = { tenant, user } as unknown as Request;
     const res = makeResponse();
@@ -273,7 +273,12 @@ describe('getAccounts', () => {
         ],
       },
     );
-    expect(res.json).toHaveBeenCalledWith({ accounts: [] });
+    expect(res.json).toHaveBeenCalledWith({
+      accounts: [],
+      completeness: { currencyCode: 'EUR', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] },
+      currencyCode: 'EUR',
+      totalBalance: 0,
+    });
   });
 
   it.each([
@@ -315,7 +320,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { tenant: { tenantKey: 11 }, user: { appuserKey: 7 } } as unknown as Request,
+      { tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
       res,
     );
 
@@ -383,6 +388,9 @@ describe('getAccounts', () => {
           syncStatus: null,
         },
       ],
+      completeness: { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: [] },
+      currencyCode: 'EUR',
+      totalBalance: 0,
     });
   });
 
@@ -391,11 +399,11 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { tenant: { tenantKey: 11 }, user: { appuserKey: 7 } } as unknown as Request,
+      { tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
       res,
     );
 
-    expect(res.json).toHaveBeenCalledWith({ accounts: [expect.objectContaining({ source: 'open_banking' })] });
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ accounts: [expect.objectContaining({ source: 'open_banking' })] }));
   });
 
   it('flags an account with an open sync incident as error even when recently synced', async () => {
@@ -411,7 +419,7 @@ describe('getAccounts', () => {
       .mockResolvedValueOnce([{ errorCode: null, finality: 'non_terminal', requisitionId: 'req-1', updatedAt: new Date(), userVisible: true }]);
     const res = makeResponse();
 
-    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7 } } as unknown as Request, res);
+    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { syncStatus: unknown }[] };
     expect(payload.accounts[0]?.syncStatus).toEqual({ hasOpenIncident: true, lastError: null, lastSyncedAt: expect.any(String), staleness: 'error' });
@@ -431,7 +439,7 @@ describe('getAccounts', () => {
       .mockResolvedValueOnce([{ errorCode: 'rate_limited', finality: 'terminal_failure', requisitionId: 'req-2', updatedAt: occurredAt, userVisible: false }]);
     const res = makeResponse();
 
-    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7 } } as unknown as Request, res);
+    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { syncStatus: unknown }[] };
     expect(payload.accounts[0]?.syncStatus).toMatchObject({
@@ -450,7 +458,7 @@ describe('getAccounts', () => {
     mocks.findOne.mockResolvedValue({ name: 'PENDING' }); // pending status lookup
     const res = makeResponse();
 
-    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7 } } as unknown as Request, res);
+    await getAccounts({ tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request, res);
 
     const payload = vi.mocked(res.json).mock.calls[0]?.[0] as { accounts: { appuserCurrencyAvailableBalance: number; availableBalance: number; balance: number }[] };
     expect(payload.accounts[0]).toMatchObject({ appuserCurrencyAvailableBalance: 60, availableBalance: 60, balance: 100 });
@@ -476,7 +484,7 @@ describe('getAccounts', () => {
     const res = makeResponse();
 
     await getAccounts(
-      { tenant: { tenantKey: 11 }, user: { appuserKey: 7 } } as unknown as Request,
+      { tenant: { tenantKey: 11 }, user: { appuserKey: 7, currencyKey: { code: 'EUR' } } } as unknown as Request,
       res,
     );
 
@@ -492,11 +500,16 @@ describe('mapAccountSummary', () => {
     account({ currencyKey: {} }),
     account({ currencyKey: { code: 'eur' } }),
     account({ currencyKey: { code: 'EURO' } }),
-    account({ accountOwnerAppuserKey: undefined }),
     account({ accountOwnerAppuserKey: { currencyKey: {} } }),
     account({ accountOwnerAppuserKey: { currencyKey: { code: 'usd' } } }),
   ])('fails closed when a required currency relation is unavailable', (value) => {
     expect(() => mapAccountSummary(value)).toThrow(/currency relation is unavailable/i);
+  });
+
+  it('keeps an account whose owner was deleted in its own currency, never reading the old owner\'s conversion', () => {
+    const summary = mapAccountSummary(account({ accountOwnerAppuserKey: undefined, appuserCurrencyBalance: 999, balance: 300, currencyKey: { code: 'USD' } }));
+
+    expect(summary).toMatchObject({ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, appuserCurrencyAvailableBalance: 300, appuserCurrencyBalance: 300, balance: 300, currencyKey: { code: 'USD' } });
   });
 
   it.each(['', '   '])('sends a blank stored name (%j) as no name, so clients show their unnamed fallback', (accountName) => {

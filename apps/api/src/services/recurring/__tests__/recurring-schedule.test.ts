@@ -134,6 +134,14 @@ describe('expandRecurringSchedule', () => {
 describe('buildRecurringSchedule', () => {
   const range = { from: day('2026-03-01'), to: day('2026-03-31'), today: day('2026-03-15') };
 
+  it('uses an early payment to mark its cycle paid without returning a day outside the range', () => {
+    expect(buildRecurringSchedule(
+      [series({ nextExpectedAt: day('2026-03-01') })],
+      [occurrence('2026-02-27')],
+      range,
+    )).toEqual([]);
+  });
+
   it('marks a matched past occurrence paid on the day it was actually paid', () => {
     const entries = buildRecurringSchedule(
       [series({ nextExpectedAt: day('2026-03-05') })],

@@ -129,7 +129,7 @@ test("stops after one page when the API sends no cursor, as one older than pagin
   assert.equal(result.current.data?.total, undefined);
 });
 
-test("lists a holding's trades a page at a time, filtered by the API to its ticker", async () => {
+test("lists a holding's trades a page at a time, filtered by the API to its asset ID", async () => {
   const requests = servePages([
     { transactions: [trade(3, "BUY", 100)], nextCursor: "c1", total: 3 },
     {
@@ -139,7 +139,7 @@ test("lists a holding's trades a page at a time, filtered by the API to its tick
     },
   ]);
   const { result } = renderHook(
-    () => useHoldingTransactions({ portfolioId: "7", ticker: "AAPL" }),
+    () => useHoldingTransactions({ portfolioId: "7", financialAssetKey: 8 }),
     { wrapper: wrapper() },
   );
 
@@ -154,10 +154,10 @@ test("lists a holding's trades a page at a time, filtered by the API to its tick
   await waitFor(() => assert.equal(result.current.data?.hasMore, false));
   assert.equal(result.current.data?.transactions.length, 3);
   assert.deepEqual(
-    requests.map((request) => [request.url, request.params.ticker]),
+    requests.map((request) => [request.url, request.params.assetId]),
     [
-      ["/v1/portfolio/7/transactions", "AAPL"],
-      ["/v1/portfolio/7/transactions", "AAPL"],
+      ["/v1/portfolio/7/transactions", "8"],
+      ["/v1/portfolio/7/transactions", "8"],
     ],
   );
 });
@@ -196,4 +196,75 @@ test("asks the API for a holding's totals in one portfolio, or across the member
     ["/v1/portfolio/holding/8/totals", { params: { portfolioId: 7 } }],
     ["/v1/portfolio/holding/8/totals", { params: { memberKeys: "3" } }],
   ]);
+});
+
+test("sends asset IDs, types and portfolio IDs on every page and starts a fresh list when they change", async () => {
+  const requests = servePages([
+    {
+      transactions: [trade(3, "BUY", 10)],
+      nextCursor: "c1",
+      total: 2,
+      assets: [
+        { financialAssetKey: 8, symbol: "SAME", exchange: "XNAS" },
+        { financialAssetKey: 9, symbol: "SAME", exchange: "XLON" },
+      ],
+    },
+    { transactions: [trade(1, "BUY", 10)], nextCursor: null, total: null },
+  ]);
+  const { result, rerender } = renderHook(
+    ({ assetIds }) =>
+      usePortfoliosTransactions({
+        assetIds,
+        types: ["BUY", "OFFER"],
+        portfolioIds: [7],
+      }),
+    { wrapper: wrapper(), initialProps: { assetIds: [8] } },
+  );
+  await waitFor(() => assert.equal(result.current.data?.total, 2));
+  assert.equal(result.current.data?.assets?.length, 2);
+  await act(() => result.current.fetchNextPage());
+  rerender({ assetIds: [9] });
+  await waitFor(() => assert.equal(requests.length, 3));
+  assert.deepEqual(
+    requests.map(({ params }) => [
+      params.assetId,
+      params.type,
+      params.portfolio,
+      params.cursor,
+    ]),
+    [
+      ["8", "BUY,OFFER", "7", undefined],
+      ["8", "BUY,OFFER", "7", "c1"],
+      ["9", "BUY,OFFER", "7", undefined],
+    ],
+  );
+});
+
+test("restarts holding paging when its type or portfolio selection changes", async () => {
+  const requests = servePages([
+    { transactions: [trade(2, "BUY", 10)], nextCursor: "c1", total: 2 },
+    { transactions: [trade(1, "BUY", 10)], nextCursor: null, total: null },
+  ]);
+  const { result, rerender } = renderHook(
+    ({ types, portfolioIds }) =>
+      useHoldingTransactions({ financialAssetKey: 8, types, portfolioIds }),
+    { wrapper: wrapper(), initialProps: { types: ["BUY"], portfolioIds: [7] } },
+  );
+  await waitFor(() => assert.equal(result.current.data?.total, 2));
+  await act(() => result.current.fetchNextPage());
+  rerender({ types: ["SELL"], portfolioIds: [9] });
+  await waitFor(() => assert.equal(requests.length, 3));
+  assert.deepEqual(
+    requests.map(({ params }) => [
+      params.assetId,
+      params.type,
+      params.portfolio,
+      params.cursor,
+    ]),
+    [
+      ["8", "BUY", "7", undefined],
+      ["8", "BUY", "7", "c1"],
+      ["8", "SELL", "9", undefined],
+    ],
+  );
 });

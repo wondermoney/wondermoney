@@ -25,6 +25,7 @@ import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
 import { TransactionOCRImport, TransactionOCRImportStatus } from '@entity/TransactionOCRImport';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
+import { retryPendingTransferMatches } from '@service/transaction/transfer-matching-retry.service';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
 
 type TypeName = 'DEPOSIT' | 'PAYMENT' | 'TRANSFER_IN' | 'TRANSFER_OUT';
@@ -132,7 +133,63 @@ describe('transfer matching after a transaction is entered or its amount or date
   }
 
   describe('a transaction entered by hand', () => {
-    it('pairs with the synced deposit it sent, so the deposit stops counting as income', async () => {
+    it('dissolves the live half of a distant person-typed pair after deleting its other half', async () => {
+    const { owner, savings, types } = await seed();
+    const sent = await manual(owner, { amount: -80, date: JULY_3, type: types.TRANSFER_OUT });
+    const received = await synced(owner, types, { account: savings, amount: 80, date: JULY_3 });
+    await reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYSTEM, apply: true, source: 'test', tenantKey: owner.tenant.tenantKey });
+    // Bank drift preserves person-typed pairs; deletion must nevertheless reach the distant half.
+    await db.em().nativeUpdate(Transaction, { transactionKey: received.transactionKey }, { transactionDate: new Date('2026-09-25T00:00:00Z') });
+
+    const response = await http.as(owner.appuser).delete(`/v1/account/transaction/${sent.transactionKey}`);
+
+    expect(response.status).toBe(204);
+    const stored = await db.em().findOneOrFail(Transaction, { transactionKey: received.transactionKey }, { populate: ['transactionTypeKey'] });
+    expect(stored.transferCounterpartKey).toBeNull();
+    expect(stored.transactionTypeKey?.name).toBe('DEPOSIT');
+  });
+
+  it('keeps an amount and category edit committed when matching and recording its retry both fail', async () => {
+    const { owner, types } = await seed();
+    const sent = await manual(owner, { amount: -80, date: JULY_3, type: types.TRANSFER_OUT });
+    const category = await addCategory(db.em(), owner, 'Savings');
+    // A real persistence failure inside the amount edit's transaction: only the retry savepoint
+    // must roll back. The temporary constraint belongs to this file's disposable database.
+    await db.em().getConnection().execute("alter table background_operation add constraint reject_matching_retry check (operation_type <> 'transfer.match')");
+    matching.fail = true;
+    try {
+      const response = await http.as(owner.appuser).patch(`/v1/account/transaction/${sent.transactionKey}`).send({ categoryKey: String(category.categoryKey), updatedAmount: -70 });
+      expect(response.status).toBe(200);
+      expect((await db.em().findOneOrFail(Transaction, { transactionKey: sent.transactionKey })).settlementAmount).toBe(-70);
+    } finally {
+      matching.fail = false;
+      await db.em().getConnection().execute('alter table background_operation drop constraint reject_matching_retry');
+    }
+  });
+
+  it('retries failed date matching after the edit has committed and gives the former deposit its income type back', async () => {
+    const { owner, savings, types } = await seed();
+    const sent = await manual(owner, { amount: -80, date: JULY_3, type: types.TRANSFER_OUT });
+    const received = await synced(owner, types, { account: savings, amount: 80, date: JULY_3 });
+    await reconcileTransfers(db.em(), { actorType: TransactionAuditActorType.SYSTEM, apply: true, source: 'test', tenantKey: owner.tenant.tenantKey });
+
+    matching.fail = true;
+    try {
+      const response = await http.as(owner.appuser).patch(`/v1/account/transaction/${sent.transactionKey}`).send({ transactionDate: '2026-07-25' });
+      expect(response.status).toBe(200);
+    } finally { matching.fail = false; }
+    expect((await db.em().findOneOrFail(Transaction, { transactionKey: sent.transactionKey })).transactionDate).toEqual(new Date('2026-07-25T00:00:00Z'));
+
+    const result = await retryPendingTransferMatches(db.em());
+
+    expect(result.completed).toBe(1);
+    const stored = await db.em().findOneOrFail(Transaction, { transactionKey: received.transactionKey }, { populate: ['transactionTypeKey'] });
+    expect(stored.transferCounterpartKey).toBeNull();
+    expect(stored.transactionTypeKey?.name).toBe('DEPOSIT');
+    expect((await retryPendingTransferMatches(db.em())).completed).toBe(0);
+  });
+
+  it('pairs with the synced deposit it sent, so the deposit stops counting as income', async () => {
       const { owner, savings, types } = await seed();
       const deposit = await synced(owner, types, { account: savings, amount: 500, date: JULY_3 });
       // The same deposit in another household never takes part.
@@ -289,6 +346,73 @@ describe('transfer matching after a transaction is entered or its amount or date
         expect.objectContaining({ counterpart: deposit.transactionKey, date: '2026-07-02', type: 'TRANSFER_OUT' }),
         expect.objectContaining({ counterpart: sent.transactionKey, type: 'TRANSFER_IN' }),
       ]);
+    });
+
+    it('that moves a transfer entered by hand more than three days from its other half ends the pair, and matches both rows again', async () => {
+      const { owner, savings, types } = await seed();
+      const joint = await addAccount(db.em(), owner, { name: 'Joint' });
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      // What each row pairs with once apart: the same amount leaving the joint account the next
+      // day, and arriving on it the day after the new date.
+      const jointOut = await synced(owner, types, { account: joint, amount: -500, date: new Date('2026-03-04T00:00:00Z') });
+      const jointIn = await synced(owner, types, { account: joint, amount: 500, date: new Date('2026-05-04T00:00:00Z') });
+      await reconcile(owner);
+      expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
+
+      const response = await patch(owner, sent, { transactionDate: '2026-05-03' });
+
+      expect(response.status).toBe(200);
+      // The hand-added row keeps the type the person gave it; the bank's row is income again until it pairs.
+      expect(await stored(sent.transactionKey, deposit.transactionKey, jointOut.transactionKey, jointIn.transactionKey)).toEqual([
+        expect.objectContaining({ counterpart: jointIn.transactionKey, date: '2026-05-03', type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: jointOut.transactionKey, type: 'TRANSFER_IN' }),
+        expect.objectContaining({ counterpart: deposit.transactionKey, type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: sent.transactionKey, type: 'TRANSFER_IN' }),
+      ]);
+      // A later run keeps what the edit left.
+      expect(await reconcile(owner)).toMatchObject({ rowsChanged: 0 });
+    });
+
+    it('that moves a transfer entered by hand with no other half to pair leaves it a transfer, and its bank row a deposit', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      await reconcile(owner);
+
+      const response = await patch(owner, sent, { transactionDate: '2026-05-03' });
+
+      expect(response.status).toBe(200);
+      expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
+        expect.objectContaining({ counterpart: null, date: '2026-05-03', type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: null, type: 'DEPOSIT' }),
+      ]);
+    });
+
+    it('that keeps a transfer entered by hand within three days of its other half keeps the pair', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      await reconcile(owner);
+
+      await patch(owner, sent, { transactionDate: '2026-03-06' });
+
+      expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
+    });
+
+    it('that sends the date the row already has changes no pair, even one whose sides the bank has since moved apart', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      await reconcile(owner);
+      const em = db.em().fork();
+      (await em.findOneOrFail(Transaction, { transactionKey: deposit.transactionKey }, { filters: false })).transactionDate = new Date('2026-03-12T00:00:00Z');
+      await em.flush();
+
+      const response = await patch(owner, sent, { transactionDate: '2026-03-03' });
+
+      expect(response.status).toBe(200);
+      expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
     });
 
     it('still saves the date when matching fails', async () => {

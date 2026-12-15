@@ -98,6 +98,18 @@ describe('credit card statement status', () => {
     expect(allocateStatementPayments([january, february, march], rows, utc('2026-02-12'))).toEqual([100, 0, 0]);
   });
 
+  it('carries an overpayment from a closed statement to the next statement', () => {
+    const january = statementForDate(cycle, utc('2026-01-05'));
+    const february = statementForDate(cycle, utc('2026-02-05'));
+    const rows = [
+      { amount: -100, transactionDate: utc('2026-01-04') },
+      { amount: 140, transactionDate: utc('2026-01-05') },
+      { amount: -50, transactionDate: utc('2026-02-02') },
+    ];
+
+    expect(allocateStatementPayments([january, february], rows, utc('2026-02-10'))).toEqual([100, 40]);
+  });
+
   it('moves a row to the statement its override names', () => {
     const rows = [
       { amount: -100, date: '2026-01-04' },

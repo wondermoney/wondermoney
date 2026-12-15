@@ -11,6 +11,7 @@ import { setTenantContext } from '@app/database/filters/tenant-filter';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
 import { FinancialAsset } from '@entity/FinancialAsset';
+import { FinancialAssetExchange } from '@entity/FinancialAssetExchange';
 import { FinancialAssetStockAdjustment } from '@entity/FinancialAssetStockAdjustment';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { FinancialTransactionType } from '@entity/FinancialTransactionType';
@@ -154,6 +155,54 @@ describe('portfolio transaction list paging', () => {
     expect(rows.map((row) => row.financialAssetKey.symbol)).toEqual(['AAPL', 'AAPL', 'AAPL']);
   });
 
+  it('filters type and portfolio before paging and counts only matching rows', async () => {
+    await trades([{ date: '2026-04-01T10:00:00Z' }]);
+    const second = setup.em.create(Portfolio, { currencyKey: setup.usd, name: 'Second', portfolioOwnerAppuserKey: setup.appuser, tenantKey: household.tenant }, { partial: true });
+    await setup.em.flush();
+    trade(setup.em, { asset: msft, date: '2026-04-06', owner: setup.appuser, portfolio: second, tenant: household.tenant });
+    trade(setup.em, { asset: msft, date: '2026-04-07', owner: setup.appuser, portfolio: setup.portfolio, tenant: household.tenant, type: FINANCIAL_TRANSACTION_TYPES.DIVIDEND });
+    for (const date of ['2026-04-02', '2026-04-03', '2026-04-04']) {
+      trade(setup.em, { asset: msft, date, owner: setup.appuser, portfolio: second, tenant: household.tenant, type: FINANCIAL_TRANSACTION_TYPES.DIVIDEND });
+    }
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+
+    const pages = await allPages({ limit: 2, portfolioIds: [second.portfolioKey], types: ['DIVIDEND'] });
+
+    expect(pages.map((page) => page.transactions.length)).toEqual([2, 1]);
+    expect(pages[0]?.total).toBe(3);
+    const outsidePath = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 10, portfolioId: setup.portfolio.portfolioKey, portfolioIds: [second.portfolioKey] });
+    expect(outsidePath).toMatchObject({ total: 0, transactions: [] });
+    expect(pages.flatMap((page) => page.transactions).map((row) => row.portfolioKey?.portfolioKey)).toEqual([second.portfolioKey, second.portfolioKey, second.portfolioKey]);
+  });
+
+  it('filters offer transactions without treating them as split ownership', async () => {
+    setup.em.create(FinancialTransactionType, { financialTransactionTypeKey: 6, name: 'OFFER' }, { partial: true });
+    await setup.em.flush();
+    trade(setup.em, { asset: msft, date: '2026-01-01', owner: setup.appuser, portfolio: setup.portfolio, tenant: household.tenant, type: 6 });
+    setup.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-02-01'), denominator: 1, financialAssetKey: msft, name: randomUUID(), numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    const page = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 10, types: ['OFFER', 'STOCK_SPLIT'] });
+    expect(page.total).toBe(1);
+    expect(page.transactions).toHaveLength(1);
+  });
+
+  it('offers every traded asset even when sold, outside the date window or filtered out', async () => {
+    setup.asset.financialAssetExchangeKey = setup.em.create(FinancialAssetExchange, { acronym: 'XNAS', name: 'Example Exchange' }, { partial: true });
+    await trades([{ date: '2026-04-01' }, { asset: msft, date: '2026-01-01' }]);
+    trade(setup.em, { asset: msft, date: '2026-01-02', owner: setup.appuser, portfolio: setup.portfolio, quantity: -1, tenant: household.tenant, type: FINANCIAL_TRANSACTION_TYPES.SELL });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+
+    const page = await portfolioTransactionService.listPortfolioTransactions(viewer, { assetIds: [msft.financialAssetKey], fromDate: new Date('2026-04-01'), limit: 1, types: ['BUY'] });
+
+    expect(page.transactions).toEqual([]);
+    expect(page.total).toBe(0);
+    expect(page.assets?.map((asset) => asset.financialAssetKey).sort()).toEqual([setup.asset.financialAssetKey, msft.financialAssetKey].sort());
+    expect(page.assets?.find((asset) => asset.financialAssetKey === setup.asset.financialAssetKey)?.exchange).toBe('XNAS');
+  });
+
   it('takes several tickers at once', async () => {
     await trades([{ date: '2026-04-01T10:00:00Z' }, { asset: msft, date: '2026-04-02T10:00:00Z' }]);
     asMember(viewer, household.tenant.tenantKey);
@@ -180,9 +229,97 @@ describe('portfolio transaction list paging', () => {
     const oursAsThemByTicker = await portfolioTransactionService.listPortfolioTransactions(otherOwner, { limit: 10, portfolioId: setup.portfolio.portfolioKey, tickers: ['AAPL'] });
 
     expect(theirsAggregate.total).toBe(1);
+    expect(theirsAggregate.assets?.map((asset) => asset.financialAssetKey)).toEqual([setup.asset.financialAssetKey]);
+    expect(oursAsThem.assets).toEqual([]);
     expect((theirsAggregate.transactions as { portfolioKey: { portfolioKey: number } }[]).map((row) => row.portfolioKey.portfolioKey)).toEqual([otherPortfolio.portfolioKey]);
     expect(oursAsThem).toMatchObject({ nextCursor: null, total: 0, transactions: [] });
     expect(oursAsThemByTicker).toMatchObject({ nextCursor: null, total: 0, transactions: [] });
+    // Their unique symbol cannot enter our unfiltered catalog, split rows or counts.
+    trade(em, { asset: await em.findOneOrFail(FinancialAsset, { financialAssetKey: msft.financialAssetKey }), date: '2026-05-04', owner: otherOwner, portfolio: otherPortfolio, tenant: other.tenant });
+    em.create(FinancialAssetStockAdjustment, { date: new Date('2026-05-05'), denominator: 1, financialAssetKey: getRef(em, FinancialAsset, msft.financialAssetKey), name: randomUUID(), numerator: 2 }, { partial: true });
+    // A corrupt/stale transaction tenant cannot expose another household's portfolio either.
+    trade(em, { asset: await em.findOneOrFail(FinancialAsset, { financialAssetKey: msft.financialAssetKey }), date: '2026-05-04', owner: setup.appuser, portfolio: otherPortfolio, tenant: household.tenant });
+    await em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    const ours = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 10 });
+    expect(ours.total).toBe(2);
+    expect(ours.assets?.map((asset) => asset.symbol)).toEqual(['AAPL']);
+    const intersected = await portfolioTransactionService.listPortfolioTransactions(viewer, { assetIds: [setup.asset.financialAssetKey], limit: 10, tickers: ['MSFT'] });
+    expect(intersected).toMatchObject({ total: 0, transactions: [] });
+
+  });
+
+  it('keeps deleted portfolios and trades out of rows, counts and asset choices', async () => {
+    await trades([{ date: '2026-01-01' }]);
+    const removed = trade(setup.em, { asset: msft, date: '2026-01-01', owner: setup.appuser, portfolio: setup.portfolio, tenant: household.tenant });
+    removed.deletedAt = new Date();
+    setup.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-02-01'), denominator: 1, financialAssetKey: msft, name: randomUUID(), numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    expect(await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 10 })).toMatchObject({ assets: [{ symbol: 'AAPL' }], total: 1 });
+    setup.portfolio.deletedAt = new Date();
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    expect(await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 10 })).toMatchObject({ assets: [], total: 0, transactions: [] });
+  });
+
+  it('counts split ownership across a large trade interval without hydrating its trades', async () => {
+    await trades(Array.from({ length: 1000 }, (_, index) => ({ date: new Date(Date.UTC(2026, 0, 1, 0, 0, index)).toISOString() })));
+    trade(setup.em, { asset: setup.asset, date: '2026-03-01', owner: setup.appuser, portfolio: setup.portfolio, quantity: -2000, tenant: household.tenant, type: FINANCIAL_TRANSACTION_TYPES.SELL });
+    for (const date of ['2026-02-01', '2026-04-01']) setup.em.create(FinancialAssetStockAdjustment, { date: new Date(date), denominator: 1, financialAssetKey: setup.asset, name: randomUUID(), numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    const find = vi.spyOn(DI.em, 'find');
+    const first = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 1 });
+    const loadedTrades = await Promise.all(find.mock.calls.flatMap(([entity], index) => entity === FinancialTransaction ? [find.mock.results[index]?.value as Promise<FinancialTransaction[]>] : []));
+    find.mockRestore();
+    expect(first.total).toBe(1002); // 1001 real rows and the first split, before the sale closed it.
+    expect(loadedTrades.flat()).toHaveLength(1);
+    expect(first.transactions).toHaveLength(1);
+    const second = await portfolioTransactionService.listPortfolioTransactions(viewer, { cursor: first.nextCursor ?? undefined, limit: 1 });
+    expect(second.transactions.filter((row) => 'itemType' in row)).toHaveLength(1);
+  });
+
+  it('places a midnight split once when equal-time trades span several pages', async () => {
+    await trades([{ date: '2026-01-01' }, ...Array.from({ length: 4 }, () => ({ date: '2026-02-01' }))]);
+    setup.em.create(FinancialAssetStockAdjustment, { date: new Date('2026-02-01'), denominator: 1, financialAssetKey: setup.asset, name: randomUUID(), numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    const pages = await allPages({ limit: 1 });
+    expect(pages.flatMap((page) => page.transactions).filter((row) => 'itemType' in row)).toHaveLength(1);
+    expect(pages[0]?.transactions[0]).toMatchObject({ itemType: 'STOCK_SPLIT' });
+    expect(pages[0]?.total).toBe(6);
+  });
+
+  it('loads no ownership history for a later page with no splits in its date window', async () => {
+    await trades(Array.from({ length: 60 }, (_, index) => ({ asset: msft, date: new Date(Date.UTC(2025, 0, index + 1)).toISOString() })));
+    await trades([{ date: '2026-06-01' }, { date: '2026-06-02' }, { date: '2026-06-04' }, { date: '2026-06-05' }]);
+    setup.em.create(FinancialAssetStockAdjustment, { adjustmentType: 'SPLIT', date: new Date('2026-06-04'), denominator: 1, financialAssetKey: setup.asset, name: `split-${randomUUID()}`, numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    const first = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 2 });
+    const find = vi.spyOn(DI.em, 'find');
+    const second = await portfolioTransactionService.listPortfolioTransactions(viewer, { cursor: first.nextCursor ?? undefined, limit: 2 });
+    // Observe rows crossing the database boundary, not the shape/order of queries.
+    const loadedTrades = await Promise.all(find.mock.calls.flatMap(([entity], index) => entity === FinancialTransaction ? [find.mock.results[index]?.value as Promise<FinancialTransaction[]>] : []));
+    find.mockRestore();
+    expect(loadedTrades.flat()).toHaveLength(2);
+    expect(second.transactions).toHaveLength(2);
+  });
+
+  it('filters splits by portfolio and asset ID, using history before the displayed date range', async () => {
+    await trades([{ date: '2026-01-01' }]);
+    setup.em.create(FinancialAssetStockAdjustment, { adjustmentType: 'SPLIT', date: new Date('2026-06-03'), denominator: 1, financialAssetKey: setup.asset, name: `split-${randomUUID()}`, numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+    const request = { fromDate: new Date('2026-06-01'), limit: 1, types: ['STOCK_SPLIT'] };
+    const page = await portfolioTransactionService.listPortfolioTransactions(viewer, { ...request, assetIds: [msft.financialAssetKey] });
+    expect(page).toMatchObject({ total: 0, transactions: [] });
+    const ours = await portfolioTransactionService.listPortfolioTransactions(viewer, { ...request, assetIds: [setup.asset.financialAssetKey], portfolioIds: [setup.portfolio.portfolioKey] });
+    expect(ours.total).toBe(1);
+    expect(ours.transactions).toHaveLength(1);
+    const absent = await portfolioTransactionService.listPortfolioTransactions(viewer, { ...request, portfolioIds: [999999] });
+    expect(absent).toMatchObject({ total: 0, transactions: [] });
   });
 
   it('puts a stock split on exactly one page, between the trades it falls between', async () => {

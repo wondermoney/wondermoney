@@ -55,7 +55,10 @@ import { InspectorDrawer, PropertyList } from "@/components/ui/InspectorDrawer";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
 import { useRouter } from "@/i18n/navigation";
 import { canEditAccount } from "@/lib/account/account-access";
-import type { Account } from "@/lib/api/account/useAccounts";
+import type {
+  Account,
+  AccountsBalanceCompleteness,
+} from "@/lib/api/account/useAccounts";
 import { useReorderAccounts } from "@/lib/api/account/useAccounts";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
@@ -68,10 +71,19 @@ import { Amount } from "../ui/Amount";
 export default function AccountsList({
   accounts,
   reordering = false,
+  totalBalance: serverTotalBalance,
+  currencyCode: serverCurrencyCode,
+  completeness: serverCompleteness,
 }: {
   accounts: Account[];
   /** Shows drag handles and up/down buttons instead of the row menu. */
   reordering?: boolean;
+  /** Viewer-currency total from `GET /v1/account`, when available. */
+  totalBalance?: number | null;
+  /** Viewer's currency code for `totalBalance`. */
+  currencyCode?: string;
+  /** Completeness of `totalBalance`, naming any accounts left out. */
+  completeness?: AccountsBalanceCompleteness;
 }) {
   const t = useTranslations();
   const formatCurrency = useFormatCurrency();
@@ -200,15 +212,36 @@ export default function AccountsList({
 
   /*
    * Each balance is in its owner's currency, and household members can keep
-   * different ones. The total is in the viewer's currency (the currency of an
-   * account they own), and `sumMoney` refuses to add another member's
-   * balance in a different currency rather than mixing the two.
+   * different ones. Prefer the viewer-currency total converted by the API;
+   * without it (standalone list or older API), fall back to summing matching
+   * owner currencies via `sumMoney`, which refuses to mix two currencies.
    */
   const userCurrency =
+    serverCurrencyCode ??
     (accounts.find((account) => account.isOwnedByViewer) ?? accounts[0])
-      ?.accountOwnerAppuserKey?.currencyKey?.code ?? "EUR";
-  const total = totalInCurrency(accounts, userCurrency);
+      ?.accountOwnerAppuserKey?.currencyKey?.code ??
+    "EUR";
+  const useServerTotal =
+    serverTotalBalance !== undefined && serverCurrencyCode !== undefined;
+  const total = useServerTotal
+    ? serverTotalBalance === null
+      ? ({ kind: "incomplete" } as const)
+      : ({ amount: serverTotalBalance, kind: "total" } as const)
+    : totalInCurrency(accounts, userCurrency);
   const totalBalance = total.kind === "total" ? total.amount : null;
+  const totalUnconverted = useServerTotal
+    ? serverCompleteness && !serverCompleteness.isComplete
+      ? {
+          count: serverCompleteness.unconvertedAccounts,
+          currencies: serverCompleteness.unconvertedCurrencies,
+        }
+      : undefined
+    : total.kind === "incomplete"
+      ? {
+          count: 0,
+          currencies: unconvertedAccountCurrencies(accounts),
+        }
+      : undefined;
 
   /*
    * § 9 `InspectorDrawer` (D1) — inspect a row without leaving the list.
@@ -479,13 +512,10 @@ export default function AccountsList({
             : total.kind === "mixed-currencies"
               ? t("total-balance-mixed-currencies")
               : t("total-balance-incomplete")}
-          {/* A balance with no exchange rate is why a total is missing. */}
-          {total.kind === "incomplete" ? (
+          {/* A balance with no exchange rate is why a total is partial or missing. */}
+          {totalUnconverted ? (
             <UnconvertedTotalWarning
-              unconverted={{
-                count: 0,
-                currencies: unconvertedAccountCurrencies(accounts),
-              }}
+              unconverted={totalUnconverted}
               currency={userCurrency}
             />
           ) : null}

@@ -54,6 +54,31 @@ describe('projectPayoff', () => {
 });
 
 describe('compareStrategies', () => {
+  it('uses the rest of the monthly budget in the month a priority debt clears', () => {
+    const debts = [
+      { annualInterestRateBps: 0, balance: 20, id: 1, minimumPayment: 30 },
+      { annualInterestRateBps: 0, balance: 80, id: 2, minimumPayment: 20 },
+    ];
+
+    const { avalanche, snowball } = compareStrategies({ debts, extraBudget: 50 });
+
+    expect(avalanche.perDebt.map((debt) => debt.months)).toEqual([1, 1]);
+    expect(snowball.months).toBe(1);
+  });
+
+  it('rolls an unused minimum from a lower-priority debt back to the priority debt immediately', () => {
+    const debts = [
+      { annualInterestRateBps: 0, balance: 20, id: 1, minimumPayment: 100 },
+      { annualInterestRateBps: 1, balance: 130, id: 2, minimumPayment: 50 },
+    ];
+
+    const { avalanche, snowball } = compareStrategies({ debts, extraBudget: 0 });
+
+    expect(avalanche.order).toEqual([2, 1]);
+    expect(avalanche.months).toBe(1);
+    expect(snowball.months).toBe(1);
+  });
+
   it('orders avalanche by rate and snowball by balance, and avalanche costs no more interest', () => {
     const debts = [
       { annualInterestRateBps: 2500, balance: 1000, id: 1, minimumPayment: 50 }, // high rate, high balance

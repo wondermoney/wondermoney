@@ -229,6 +229,7 @@ import {
   TRANSACTION_IMPORT_SWEEP_QUEUE,
   type TransactionImportJobPayload,
 } from '@app/jobs/transaction-import.queue';
+import { ensureTransferMatchQueue, scheduleTransferMatchJob, TRANSFER_MATCH_CRON, TRANSFER_MATCH_QUEUE } from '@app/jobs/transfer-match.queue';
 import { type BackgroundOperationServiceDeps } from '@app/jobs/types';
 import {
   ensureWorkerHeartbeatQueue,
@@ -382,6 +383,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureAccountAutoSyncScheduleQueue(boss);
     await ensureAccountAutoSyncRequisitionQueue(boss);
     await ensureAnalyticsOutboxQueue(boss);
+    await ensureTransferMatchQueue(boss);
     await ensureAnalyticsVisitorAliasQueue(boss);
     await ensureBackgroundOperationRecoveryQueue(boss);
     await ensureAssetPriceRefreshQueue(boss);
@@ -430,6 +432,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       // The one check that notices a queue which stopped draining, whatever the cause.
       await scheduleQueueDepthMonitorJob(boss);
       await scheduleAnalyticsOutboxJob(boss);
+      await scheduleTransferMatchJob(boss);
       await scheduleBackgroundOperationRecoveryJob(boss);
       // Only the five-minute backup dispatcher is unscheduled (since the free/BYOK pivot). The
       // bank recovery email itself still goes out: a failed initial sync enqueues
@@ -968,6 +971,16 @@ export const createWorker = (deps: WorkerDeps = {}) => {
           log.error({ error, queue: BACKGROUND_OPERATION_RECOVERY_QUEUE }, 'Background operation recovery failed');
           throw error;
         }
+      },
+    ));
+
+    await boss.work(TRANSFER_MATCH_QUEUE, workCronJobs<Job<unknown>>(
+      TRANSFER_MATCH_QUEUE,
+      { checkinMarginMinutes: 10, maxRuntimeMinutes: 5, monitorSlug: TRANSFER_MATCH_QUEUE, schedule: TRANSFER_MATCH_CRON },
+      async () => {
+        const { handleTransferMatchJob } = await import('@app/jobs/transfer-match.worker');
+        const summary = await runInRequestContext(() => handleTransferMatchJob());
+        log.info({ queue: TRANSFER_MATCH_QUEUE, summary }, 'Deferred transfer matching completed');
       },
     ));
 

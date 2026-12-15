@@ -158,6 +158,25 @@
               "null"
             ]
           },
+          "accountOwnerAppuserKey": {
+            "type": "object",
+            "properties": {
+              "currencyKey": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            },
+            "required": [
+              "currencyKey"
+            ]
+          },
           "accountType": {
             "type": [
               "string",
@@ -236,6 +255,13 @@
             ],
             "additionalProperties": {}
           },
+          "csvImportFormat": {
+            "type": "string",
+            "enum": [
+              "bank",
+              "generic"
+            ]
+          },
           "currencyKey": {
             "type": "object",
             "properties": {
@@ -245,6 +271,12 @@
             },
             "required": [
               "code"
+            ]
+          },
+          "fxRateDate": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "fxStatus": {
@@ -292,12 +324,63 @@
               "manual",
               "open_banking"
             ]
+          },
+          "syncStatus": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "hasOpenIncident": {
+                "type": "boolean"
+              },
+              "lastError": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "occurredAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "occurredAt"
+                ]
+              },
+              "lastSyncedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "staleness": {
+                "type": "string",
+                "enum": [
+                  "error",
+                  "fresh",
+                  "stale",
+                  "very_stale"
+                ]
+              }
+            },
+            "required": [
+              "hasOpenIncident",
+              "lastError",
+              "lastSyncedAt",
+              "staleness"
+            ]
           }
         },
         "required": [
           "accountFinancialInstitutionKey",
           "accountKey",
           "accountName",
+          "accountOwnerAppuserKey",
           "accountType",
           "appuserCurrencyAvailableBalance",
           "appuserCurrencyBalance",
@@ -308,7 +391,9 @@
           "bankUnavailableSince",
           "closed",
           "creditCard",
+          "csvImportFormat",
           "currencyKey",
+          "fxRateDate",
           "fxStatus",
           "isJoint",
           "isOwnedByViewer",
@@ -317,7 +402,8 @@
           "ownerAppuserKey",
           "ownerFirstName",
           "refreshedAt",
-          "source"
+          "source",
+          "syncStatus"
         ],
         "additionalProperties": {}
       },
@@ -329,10 +415,27 @@
             "items": {
               "$ref": "#/components/schemas/Account"
             }
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AccountsCompleteness"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "The reader’s currency code: the currency `totalBalance` is in."
+          },
+          "totalBalance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of the convertible accounts in `currencyCode`, matching today’s point on `GET /v1/account/balance-series`; null when no account can be valued."
           }
         },
         "required": [
-          "accounts"
+          "accounts",
+          "completeness",
+          "currencyCode",
+          "totalBalance"
         ],
         "additionalProperties": {}
       },
@@ -526,6 +629,34 @@
         },
         "required": [
           "account"
+        ],
+        "additionalProperties": {}
+      },
+      "AccountsCompleteness": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "unconvertedAccounts": {
+            "type": "integer",
+            "description": "Accounts left out of the total because they have no balance or no exchange rate into the reader’s currency."
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "isComplete",
+          "unconvertedAccounts",
+          "unconvertedCurrencies"
         ],
         "additionalProperties": {}
       },
@@ -1117,9 +1248,13 @@
           "isComplete": {
             "type": "boolean"
           },
+          "partialDays": {
+            "type": "boolean",
+            "description": "True when at least one incomplete account was still counted on some days (such as today) and only left out of days without a rate or converted amount."
+          },
           "unconvertedAccounts": {
             "type": "integer",
-            "description": "Accounts left out of every point because no exchange rate converts them."
+            "description": "Accounts left out of at least one day because no exchange rate or converted amount was available."
           },
           "unconvertedCurrencies": {
             "type": "array",
@@ -1131,6 +1266,7 @@
         "required": [
           "currencyCode",
           "isComplete",
+          "partialDays",
           "unconvertedAccounts",
           "unconvertedCurrencies"
         ],
@@ -4144,6 +4280,23 @@
       "Holding": {
         "type": "object",
         "properties": {
+          "averageUnitCost": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "All-in cost per open unit in the reader’s currency; null when unconverted trades make the cost unknown. Prefer over legacy averageBuyPrice."
+          },
+          "gainsCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once."
+              }
+            ]
+          },
           "completeness": {
             "allOf": [
               {
@@ -5551,8 +5704,7 @@
         "type": "object",
         "properties": {
           "metrics": {
-            "type": "object",
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/PortfolioMetrics"
           }
         },
         "required": [
@@ -5902,6 +6054,22 @@
         ],
         "additionalProperties": {}
       },
+      "PortfolioMetrics": {
+        "type": "object",
+        "properties": {
+          "totalReturn": {
+            "type": "number"
+          },
+          "totalReturnIncomplete": {
+            "type": "boolean",
+            "description": "True when totalReturn covers only measurable positions because a holding has no value, no convertible cost, or is invalid."
+          }
+        },
+        "required": [
+          "totalReturn"
+        ],
+        "additionalProperties": {}
+      },
       "PortfolioPerformance": {
         "type": "object",
         "properties": {
@@ -5984,9 +6152,50 @@
         ],
         "additionalProperties": {}
       },
+      "PortfolioTransactionAsset": {
+        "type": "object",
+        "properties": {
+          "financialAssetKey": {
+            "type": "integer"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "exchange": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "financialAssetKey",
+          "symbol"
+        ],
+        "additionalProperties": {}
+      },
       "PortfolioTransactionPage": {
         "type": "object",
         "properties": {
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortfolioTransactionAsset"
+            },
+            "description": "Every asset ever traded in the requested portfolios, independent of filters; first page only."
+          },
           "nextCursor": {
             "type": [
               "string",
@@ -6124,7 +6333,11 @@
         "type": "object",
         "properties": {
           "costBasis": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Unknown for a sale left out of totals because a trade has no exchange rate; never a mixed-currency amount."
           },
           "currencyCode": {
             "type": [
@@ -6163,7 +6376,10 @@
             "type": "number"
           },
           "realizedGain": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "symbol": {
             "type": "string"
@@ -8526,7 +8742,7 @@
   "paths": {
     "/v1/account": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nThe accounts the caller can see, with `totalBalance` summed in the caller’s currency (`currencyCode`) using the same rate source as `GET /v1/account/balance-series` and `completeness` naming any accounts left out.",
         "security": [
           {
             "bearerAuth": []
@@ -8666,7 +8882,7 @@
     },
     "/v1/account/balance-series": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.\n\nOne point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nOne point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, with today’s point matching `totalBalance` on `GET /v1/account`. Without `fromDate` it starts on the first day an account has a transaction. An account missing a rate or converted amount is left out only on the days it affects and counted in `completeness`.",
         "security": [
           {
             "bearerAuth": []
@@ -22346,6 +22562,28 @@
         "parameters": [
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these asset IDs; distinct assets never merge by symbol."
+            },
+            "required": false,
+            "description": "Only these asset IDs; distinct assets never merge by symbol.",
+            "name": "assetId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "maxLength": 64,
               "pattern": "^-?\\d+_\\d+$",
@@ -22383,6 +22621,28 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these portfolio IDs, within the requested household or portfolio."
+            },
+            "required": false,
+            "description": "Only these portfolio IDs, within the requested household or portfolio.",
+            "name": "portfolio",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -22407,6 +22667,29 @@
             },
             "required": false,
             "name": "toDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL",
+                  "DIVIDEND",
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "OFFER",
+                  "STOCK_SPLIT"
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these activity types, including synthetic STOCK_SPLIT rows."
+            },
+            "required": false,
+            "description": "Only these activity types, including synthetic STOCK_SPLIT rows.",
+            "name": "type",
             "in": "query"
           }
         ],
@@ -23371,6 +23654,28 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these asset IDs; distinct assets never merge by symbol."
+            },
+            "required": false,
+            "description": "Only these asset IDs; distinct assets never merge by symbol.",
+            "name": "assetId",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "maxLength": 64,
               "pattern": "^-?\\d+_\\d+$",
@@ -23408,6 +23713,28 @@
           },
           {
             "schema": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d*$"
+                  }
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these portfolio IDs, within the requested household or portfolio."
+            },
+            "required": false,
+            "description": "Only these portfolio IDs, within the requested household or portfolio.",
+            "name": "portfolio",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -23432,6 +23759,29 @@
             },
             "required": false,
             "name": "toDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL",
+                  "DIVIDEND",
+                  "DEPOSIT",
+                  "WITHDRAWAL",
+                  "OFFER",
+                  "STOCK_SPLIT"
+                ]
+              },
+              "maxItems": 50,
+              "description": "Only these activity types, including synthetic STOCK_SPLIT rows."
+            },
+            "required": false,
+            "description": "Only these activity types, including synthetic STOCK_SPLIT rows.",
+            "name": "type",
             "in": "query"
           }
         ],

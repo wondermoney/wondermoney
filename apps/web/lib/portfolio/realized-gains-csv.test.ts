@@ -101,3 +101,11 @@ describe("realizedGainsCsvRows", () => {
     assert.equal(row![labels.heldSince], "");
   });
 });
+
+
+test("omitted sales export unknown costs and gains as empty cells", () => {
+  const [row] = realizedGainsCsvRows([disposal({ costBasis: null, realizedGain: null })], labels);
+  assert.equal(row![labels.costBasis], "");
+  assert.equal(row![labels.realizedGain], "");
+  assert.equal(row![labels.proceeds], "540.00");
+});

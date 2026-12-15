@@ -40,4 +40,11 @@ export const ADVISORY_LOCK_NAMESPACE = {
    * first.
    */
   PORTFOLIO_SNAPSHOTS: 650_071,
+  /**
+   * `transfer-matching.service.ts`: a household's transfer-matching run, from reading its rows to
+   * writing the pairs; key `tenantKey`. A caller that has already written rows in its transaction
+   * and then runs matching in it (an amount edit, an assistant proposal) holds those rows while it
+   * waits, so it takes this lock before writing them (`lockTransferMatching`).
+   */
+  TRANSFER_MATCHING: 650_072,
 } as const;

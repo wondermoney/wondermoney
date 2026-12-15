@@ -56,10 +56,13 @@ export function AccountsRoute() {
     const accounts = mapAccounts(query.data)
     const metricsSection = section(insights.metrics, (data) => summarizeMetrics(data.metrics))
     const metrics: MetricsSectionState = metricsSection.status === 'loaded' ? { status: 'loaded', summary: metricsSection.data } : metricsSection
-    const currency = accounts[0]?.primaryCurrencyCode ?? null
+    const currency = query.data.currencyCode ?? accounts[0]?.primaryCurrencyCode ?? null
     const mappedTransactions = section(transactions, (data) => mapTransactions(data))
     const data = {
       accounts,
+      currencyCode: query.data.currencyCode,
+      totalBalance: query.data.totalBalance,
+      completeness: query.data.completeness,
       insights: {
         timeframe,
         metrics,

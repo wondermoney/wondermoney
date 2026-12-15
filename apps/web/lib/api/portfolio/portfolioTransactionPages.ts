@@ -7,6 +7,15 @@ import {
 import { dateRangeParams } from "../date-range";
 import type { PortfolioTransaction } from "./portfolioTransactionTypes";
 
+/** An asset ever traded in the requested portfolios, independent of filters. */
+export interface PortfolioTransactionAsset {
+  financialAssetKey: number;
+  symbol: string;
+  name?: string;
+  logoUrl?: string;
+  exchange?: string;
+}
+
 /**
  * One page of `GET /v1/portfolio/transactions` or `GET /v1/portfolio/:id/transactions`: real rows
  * newest first, with the stock splits that fall among them.
@@ -15,6 +24,7 @@ import type { PortfolioTransaction } from "./portfolioTransactionTypes";
  * first page only. An API older than paging sends neither, and its one page is then all there is.
  */
 export interface PortfolioTransactionsPage {
+  assets?: PortfolioTransactionAsset[];
   transactions: PortfolioTransaction[];
   nextCursor?: string | null;
   total?: number | null;
@@ -27,6 +37,9 @@ export interface PortfolioTransactionsPageRequest {
   limit?: number;
   /** Only these assets' rows, filtered by the API. Empty or absent for every asset. */
   tickers?: string[];
+  assetIds?: number[];
+  types?: string[];
+  portfolioIds?: number[];
   /**
    * The previous page's `nextCursor`; omit for the first page. The API's to define: never build
    * or parse one.
@@ -39,6 +52,11 @@ export function portfolioTransactionsQueryParams(
   params: PortfolioTransactionsPageRequest,
 ) {
   return {
+    ...(params.assetIds?.length && { assetId: params.assetIds.join(",") }),
+    ...(params.types?.length && { type: params.types.join(",") }),
+    ...(params.portfolioIds?.length && {
+      portfolio: params.portfolioIds.join(","),
+    }),
     ...(params.limit && { limit: params.limit }),
     ...(params.cursor && { cursor: params.cursor }),
     ...(params.tickers?.length && { ticker: params.tickers.join(",") }),
@@ -48,6 +66,7 @@ export function portfolioTransactionsQueryParams(
 
 /** Every page loaded so far, as one list. */
 export interface LoadedPortfolioTransactions {
+  assets?: PortfolioTransactionAsset[];
   transactions: PortfolioTransaction[];
   /** The API's count across every page; undefined from an API older than paging. */
   total?: number;
@@ -85,6 +104,7 @@ export function usePortfolioTransactionPages(
   const pages = query.data?.pages;
   const data: LoadedPortfolioTransactions | undefined = pages
     ? {
+        assets: pages[0]?.assets,
         transactions: pages.flatMap((page) => page.transactions),
         total: pages[0]?.total ?? undefined,
         hasMore: query.hasNextPage,

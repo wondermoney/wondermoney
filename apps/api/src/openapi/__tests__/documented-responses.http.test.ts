@@ -161,6 +161,13 @@ describe('documented responses match the API', () => {
     // Accounts
     // -------------------------------------------------------------------------
     {
+      call: async (household) => {
+        await richLedger(household);
+        return accounts.as(household.appuser).get('/v1/account');
+      },
+      route: 'GET /v1/account',
+    },
+    {
       call: (household) => accounts.as(household.appuser).patch(`/v1/account/${household.account.accountKey}`).send({ accountName: 'Everyday' }),
       outcome: 'empty',
       route: 'PATCH /v1/account/:accountId',

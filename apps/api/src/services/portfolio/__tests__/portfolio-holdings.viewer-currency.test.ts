@@ -4,8 +4,11 @@ import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__t
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { addAssetPrice, addExchangeRate, type PortfolioSetup, seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
+import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { Appuser } from '@entity/Appuser';
 import type { Currency } from '@entity/Currency';
+import { FinancialAssetStockAdjustment } from '@entity/FinancialAssetStockAdjustment';
+import { FinancialTransaction } from '@entity/FinancialTransaction';
 import { Portfolio } from '@entity/Portfolio';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -94,6 +97,7 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
 
     expect(await holdingFor(setup.appuser)).toMatchObject({
       averageBuyPrice: 100.5,
+      averageUnitCost: 100.5,
       completeness: { currencyCode: 'EUR', isComplete: true },
       currency: 'EUR',
       currentValue: 1350,
@@ -124,6 +128,29 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
       unrealizedGains: null,
       unrealizedGainsPercentage: null,
     });
+  });
+
+  it.each([PortfolioCostBasisMethod.FIFO, PortfolioCostBasisMethod.AVERAGE])('counts each unconverted trade once across open and realized gains under %s', async (method) => {
+    await db.em().nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: method });
+    const gbp = await currencyFor(db.em(), 'GBP');
+    const cad = await currencyFor(db.em(), 'CAD');
+    const aud = await currencyFor(db.em(), 'AUD');
+    const jpy = await currencyFor(db.em(), 'JPY');
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 5, 80, { currency: gbp });
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-06', 10, 100, { currency: cad });
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-07', 8, 120, { currency: jpy });
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-08', 2, 90, { currency: aud });
+
+    const holding = await holdingFor(partner);
+
+    expect(holding).toMatchObject({
+      averageUnitCost: null,
+      completeness: { unconvertedTransactions: method === PortfolioCostBasisMethod.FIFO ? 2 : 3 },
+      gainsCompleteness: { currencyCode: 'USD', isComplete: false, unconvertedCurrencies: ['AUD', 'CAD', 'GBP', 'JPY'], unconvertedTransactions: 4 },
+      realizedCompleteness: { unconvertedCurrencies: ['CAD', 'GBP', 'JPY'], unconvertedTransactions: 3 },
+    });
+    const total = await portfolioHoldingsService.getRealizedGains(partner, setup.portfolio.portfolioKey, household.tenant.tenantKey);
+    expect(total.gainsCompleteness).toEqual(holding?.gainsCompleteness);
   });
 
   it('values the combined holdings in the viewer\'s currency too', async () => {
@@ -171,6 +198,57 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
     expect(lots).toMatchObject({ averageUnitCost: 110, lots: [{ unitCost: null }, { unitCost: 110 }], openCostBasis: 1100, realizedCostBasis: null });
   });
 
+  it('clears an average pool’s missing trades when liquidated before a new purchase', async () => {
+    await db.em().nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: PortfolioCostBasisMethod.AVERAGE });
+    const gbp = await currencyFor(db.em(), 'GBP');
+    const cad = await currencyFor(db.em(), 'CAD');
+    await addExchangeRate(db.em(), household.currency, usd, '2025-01-01', 1.1);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 5, 80, { currency: gbp });
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-06', 5, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2026-01-05', 10, 90, { currency: cad });
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-01-06', 2, 110);
+
+    const report = await portfolioHoldingsService.getRealizedGainsReport(partner, { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey, year: 2026 });
+    expect(report.completeness).toMatchObject({ unconvertedCurrencies: ['CAD'], unconvertedTransactions: 1 });
+    expect(await holdingFor(partner)).toMatchObject({ completeness: { unconvertedCurrencies: ['CAD'], unconvertedTransactions: 1 } });
+  });
+
+  it.each([
+    [PortfolioCostBasisMethod.FIFO, [0.1, 0.2], [0.3]],
+    [PortfolioCostBasisMethod.AVERAGE, [0.3], [0.1, 0.2]],
+  ] as const)('clears fractional positions before reopening under %s', async (method, buys, sales) => {
+    await db.em().nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: method });
+    const gbp = await currencyFor(db.em(), 'GBP');
+    const cad = await currencyFor(db.em(), 'CAD');
+    await addExchangeRate(db.em(), household.currency, usd, '2025-01-01', 1.1);
+    for (const quantity of buys) await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', quantity, 80, { currency: gbp });
+    for (const quantity of sales) await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-06', quantity, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2026-01-05', 1, 90, { currency: cad });
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-01-06', 0.5, 110);
+
+    const report = await portfolioHoldingsService.getRealizedGainsReport(partner, { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey, year: 2026 });
+    expect(report.completeness).toMatchObject({ unconvertedCurrencies: ['CAD'], unconvertedTransactions: 1 });
+    expect(await holdingFor(partner)).toMatchObject({ completeness: { unconvertedCurrencies: ['CAD'], unconvertedTransactions: 1 }, quantity: 0.5 });
+  });
+
+  it.each([PortfolioCostBasisMethod.FIFO, PortfolioCostBasisMethod.AVERAGE])('clears a fractional position liquidated after a split under %s', async (method) => {
+    await db.em().nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: method });
+    const gbp = await currencyFor(db.em(), 'GBP');
+    const cad = await currencyFor(db.em(), 'CAD');
+    await addExchangeRate(db.em(), household.currency, usd, '2025-01-01', 1.1);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 0.1, 80, { currency: gbp });
+    const em = db.em();
+    em.create(FinancialAssetStockAdjustment, { date: new Date('2025-01-06T00:00:00Z'), denominator: 1, financialAssetKey: setup.asset, name: 'Example 3:1', numerator: 3, splitRatio: 3 }, { partial: true });
+    await em.flush();
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-07', 0.3, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2026-01-05', 1, 90, { currency: cad });
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-01-06', 0.5, 110);
+
+    const report = await portfolioHoldingsService.getRealizedGainsReport(partner, { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey, year: 2026 });
+    expect(report.completeness).toMatchObject({ unconvertedCurrencies: ['CAD'], unconvertedTransactions: 1 });
+    expect(await holdingFor(partner)).toMatchObject({ completeness: { unconvertedCurrencies: ['CAD'], unconvertedTransactions: 1 } });
+  });
+
   it('counts a fee paid in the viewer\'s currency even when the recording member\'s currency could not take it', async () => {
     const gbp = await currencyFor(db.em(), 'GBP');
     await addExchangeRate(db.em(), gbp, usd, '2025-01-10', 1.25);
@@ -208,9 +286,51 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
 
     // 5 × 120 × 1.1 less 5 × 100 × 1.1.
     expect(valid).toMatchObject({ realizedCompleteness: { isComplete: true }, realizedGains: 110 });
+    // An invalid row for the same asset must not inherit the valid portfolio's trade counts.
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-12', 2, 80, { currency: gbp });
+    const withGap = await portfolioHoldingsService.getPortfoliosHoldings(partner, household.tenant.tenantKey);
+    expect(withGap.find((holding) => !holding.isInvalid)).toMatchObject({ gainsCompleteness: { unconvertedTransactions: 1 } });
+    expect(withGap.find((holding) => holding.isInvalid)?.gainsCompleteness?.unconvertedTransactions ?? 0).toBe(0);
   });
 
   describe('the realized gains report', () => {
+    it.each([PortfolioCostBasisMethod.FIFO, PortfolioCostBasisMethod.AVERAGE])('names exactly the unconverted trades each sale read under %s', async (method) => {
+      await db.em().nativeUpdate(Portfolio, { portfolioKey: setup.portfolio.portfolioKey }, { costBasisMethod: method });
+      const gbp = await currencyFor(db.em(), 'GBP');
+      const cad = await currencyFor(db.em(), 'CAD');
+      const aud = await currencyFor(db.em(), 'AUD');
+      const jpy = await currencyFor(db.em(), 'JPY');
+      await addExchangeRate(db.em(), household.currency, usd, '2025-01-01', 1.1);
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 10, 80, { currency: gbp });
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-06', 10, 100, { currency: cad });
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-07', 5, 120, { currency: jpy });
+      // Neither this later purchase nor lots consumed only by this later sale belong to FIFO's first sale.
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2026-01-05', 10, 90, { currency: aud });
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2026-01-06', 10, 120);
+
+      const report = await portfolioHoldingsService.getRealizedGainsReport(partner, { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey, year: 2025 });
+
+      expect(report.completeness).toEqual({
+        currencyCode: 'USD', isComplete: false,
+        unconvertedCurrencies: method === PortfolioCostBasisMethod.FIFO ? ['GBP', 'JPY'] : ['CAD', 'GBP', 'JPY'],
+        unconvertedTransactions: method === PortfolioCostBasisMethod.FIFO ? 2 : 3,
+      });
+    });
+
+    it('lists an omitted sale with unknown cost and gain when members recorded its lots in different currencies', async () => {
+      const gbp = await currencyFor(db.em(), 'GBP');
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 5, 80, { currency: gbp });
+      const partnerBuy = await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-06', 5, 100, { currency: usd });
+      // Historic trades can retain their recording member rather than the portfolio owner.
+      await db.em().nativeUpdate(FinancialTransaction, { transactionKey: partnerBuy.transactionKey }, { appuserKey: partner });
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-07', 10, 120);
+
+      const report = await portfolioHoldingsService.getRealizedGainsReport(partner, { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey });
+
+      expect(report.disposals).toEqual([expect.objectContaining({ costBasis: null, currencyCode: 'EUR', proceeds: 1200, realizedGain: null })]);
+      expect(report.totals).toMatchObject({ costBasis: 0, realizedGain: 0, sales: 0 });
+    });
+
     it('agrees with the holdings and the dashboard total for a member with another currency', async () => {
       await addExchangeRate(db.em(), household.currency, usd, '2025-01-10', 1.1);
       await addExchangeRate(db.em(), household.currency, usd, '2025-02-10', 1.2);

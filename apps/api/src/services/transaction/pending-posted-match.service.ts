@@ -181,6 +181,18 @@ export function namedInText(party: null | string | undefined, texts: (null | str
 }
 
 /**
+ * Whether two rows name the same counterparty: some name of one (its merchant, its description)
+ * matches some name of the other once normalised. Two rows with no name at all agree; a row with a
+ * name and one without do not.
+ */
+export function namesAgree(left: (null | string | undefined)[], right: (null | string | undefined)[]): boolean {
+  const normalised = (names: (null | string | undefined)[]) => names.flatMap((name) => (name?.trim() ? [normalizeMerchantForMatch(name)] : [])).filter(Boolean);
+  const a = normalised(left); const b = normalised(right);
+  if (a.length === 0 || b.length === 0) return a.length === b.length;
+  return a.some((name) => b.includes(name));
+}
+
+/**
  * The words that mark a line the bank wrote: the import's bank filler (`GENERIC_WORDS`: `COMPRA`,
  * `MB WAY`, `TRF`, ...) and the labels the sync's description cleaning knows
  * (`transaction-metadata-enrichment.service.ts`: `PAG`, `DD`, `SEPA`, `PYMT`), with the Portuguese

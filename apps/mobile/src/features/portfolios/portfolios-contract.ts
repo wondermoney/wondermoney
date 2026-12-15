@@ -135,6 +135,8 @@ const holdingBase = z.object({
   allocation: finiteNullable,
   // Reads as unknown when `completeness.isComplete` is false.
   averageBuyPrice: finite,
+  averageUnitCost: finiteNullable.optional(),
+  gainsCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   // The buys the open position holds that no exchange rate converts into `currency`: not whole, the
   // unrealized gain is null and the average buy price unknown. Optional so older APIs still parse.
   completeness: amountsCompletenessSchema.optional().catch(undefined),
@@ -348,7 +350,16 @@ const stockSplitWireSchema = z.object({
   transactionDate: z.iso.datetime(),
 })
 
+export const portfolioActivityAssetSchema = z.object({
+  financialAssetKey: z.number().int().positive(),
+  symbol: z.string(),
+  name: nullableText,
+  logoUrl: nullableText,
+  exchange: nullableText,
+})
+
 export const portfolioActivityResponseSchema = z.object({
+  assets: z.array(portfolioActivityAssetSchema).optional(),
   // A page of activity: `nextCursor` asks for the next one (null on the last) and `total` counts
   // every page's rows, on the first page only. An API older than paging sends neither, and its
   // one page is all there is.
@@ -413,6 +424,7 @@ export const portfolioMetricsResponseSchema = z.object({
     riskLevel: tolerantEnum(['High', 'Low', 'Medium'], null).nullable(),
     sharpeRatio: finiteNullable,
     totalReturn: finite,
+    totalReturnIncomplete: z.boolean().optional(),
     volatility: finiteNullable,
   }),
 })
@@ -501,9 +513,10 @@ export const PORTFOLIO_ACTIVITY_PAGE_SIZE = 50
 
 /**
  * Which page of activity, and which asset's: `cursor` is the previous page's `nextCursor` (the
- * API's to define, never built here) and `ticker` an asset symbol the API filters by.
+ * API's to define, never built here). Assets and portfolios use IDs; `ticker` remains a legacy
+ * symbol filter. All filters are applied by the API.
  */
-export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string }>
+export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string; assetId?: number; type?: string | null; portfolio?: number }>
 
 function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}): string {
   if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
@@ -512,6 +525,9 @@ function portfolioActivityPath(portfolioId: number | null, filters: PortfolioAct
   if (filters.fromDate !== undefined) params.set('fromDate', explicitDateSchema.parse(filters.fromDate))
   if (filters.toDate !== undefined) params.set('toDate', explicitDateSchema.parse(filters.toDate))
   if (page.ticker) params.set('ticker', page.ticker)
+  if (page.assetId !== undefined) params.set('assetId', String(z.number().int().positive().parse(page.assetId)))
+  if (page.type) params.set('type', page.type)
+  if (page.portfolio !== undefined) params.set('portfolio', String(z.number().int().positive().parse(page.portfolio)))
   if (page.cursor) params.set('cursor', page.cursor)
   const base = portfolioId === null ? '/v1/portfolio/transactions' : portfolioPath(portfolioId, '/transactions')
   return `${base}?${params.toString()}`

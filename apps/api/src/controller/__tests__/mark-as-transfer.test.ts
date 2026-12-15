@@ -13,6 +13,8 @@ import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tena
 import type { Account } from '@entity/Account';
 import { AccountFinancialInstitution } from '@entity/AccountFinancialInstitution';
 import type { Appuser } from '@entity/Appuser';
+import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
+import { Category } from '@entity/Category';
 import { Goal } from '@entity/Goal';
 import { Portfolio } from '@entity/Portfolio';
 import { Transaction } from '@entity/Transaction';
@@ -217,6 +219,30 @@ describe('marking a transaction as a transfer', () => {
     const marked = await patch(owner.appuser, payment.transactionKey, { transactionType: 'TRANSFER_OUT', transferDestination: { key: unnamed.accountKey, type: 'account' } });
 
     expect(marked.body.transaction.transferDestination).toEqual({ key: unnamed.accountKey, name: '', type: 'account' });
+  });
+
+  it('ends the pair of a guessed salary at once when a person names a goal as where their transfer went', async () => {
+    const { goal, owner, savings, types } = await households();
+    const em = db.em();
+    const income = (await em.findOne(Category, { isSystemCategory: true, name: 'INCOME', tenantKey: null }, { filters: false }))
+      ?? em.create(Category, { bgColor: '#bfdbfe', isSystemCategory: true, name: 'INCOME', textColor: '#111827' }, { partial: true });
+    await em.flush();
+    const salaryCategory = await addCategory(em, owner, 'Salary', income);
+    const sent = await addTransaction(em, owner, { amount: -500, date: JULY_10, status: 'BOOKED', type: types.TRANSFER_OUT });
+    const salary = await synced(owner, { account: savings, amount: 500 }, types);
+    // The categorizer guessed Salary, so the deposit gave way to the transfer the person typed.
+    em.create(AppuserTransactionCategory, { appuserKey: owner.appuser, categoryKey: salaryCategory, source: Source.DETERMINISTIC, transactionKey: salary }, { partial: true });
+    salary.categorizationReason = 'bayes_suggested';
+    await em.flush();
+    await reconcile(owner.tenant.tenantKey);
+    expect((await stored(salary.transactionKey)).transferCounterpartKey?.transactionKey).toBe(sent.transactionKey);
+
+    const response = await patch(owner.appuser, sent.transactionKey, { transferDestination: { key: goal.goalKey, type: 'goal' } });
+
+    expect(response.status).toBe(200);
+    const typeAndPair = async (transactionKey: number) => { const row = await stored(transactionKey); return [row.transactionTypeKey?.name, row.transferCounterpartKey ?? null]; };
+    expect(await typeAndPair(sent.transactionKey)).toEqual(['TRANSFER_OUT', null]);
+    expect(await typeAndPair(salary.transactionKey)).toEqual(['DEPOSIT', null]);
   });
 
   it('cannot re-type another household\'s transaction', async () => {

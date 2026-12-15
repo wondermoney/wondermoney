@@ -16,8 +16,31 @@ vi.mock('@app/database/di', () => ({
   DI: { em: { find: mocks.find } },
 }));
 
+import { reportFiltersSchema } from '@validators/reports';
+
 import { buildCashflowCsv, getCashflowCsv, getCashflowReport } from '../cashflow.service';
+import { reportDateRange } from '../report-filters';
 import { REPORT_DEFAULT_TIME_ZONE } from '../report-months';
+
+describe('report date range', () => {
+  it.each([
+    ['2024-02-29T17:00:00.000Z', '2022-02-28T17:00:00.000Z'],
+    ['2024-11-05T05:00:00.000Z', '2022-11-05T04:00:00.000Z'],
+  ])('shifts a default two-year report ending at %s on the viewer’s calendar', (toDate, expectedFrom) => {
+    const { from } = reportDateRange(reportFiltersSchema.parse({ timezone: 'America/New_York', toDate }));
+    expect(from.toISOString()).toBe(expectedFrom);
+  });
+
+  it('preserves the viewer’s time during a daylight-saving gap in the server’s time zone', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    try {
+      const { from } = reportDateRange(reportFiltersSchema.parse({ timezone: 'UTC', toDate: '2026-03-08T02:30:00.000Z' }));
+      expect(from.toISOString()).toBe('2024-03-08T02:30:00.000Z');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
 
 /**
  * The boundary cases.

@@ -320,3 +320,59 @@ describe('AccountsScreen with values this build does not know', () => {
     expect(view.queryByTestId('no-account-option-manual')).toBeNull()
     expect(view.queryByTestId('no-account-option-import')).toBeNull()
   })
+
+  it('shows the viewer-currency total balance and currency for a member whose currency differs from the owner', async () => {
+    const mixed: AccountsData = {
+      accounts: [
+        { ...data.accounts[0]!, accountId: 1, isOwnedByViewer: false, ownerFirstName: 'Owner', originalBalance: 1000, convertedBalance: 1000, originalCurrencyCode: 'EUR', primaryCurrencyCode: 'EUR' },
+        { ...data.accounts[0]!, accountId: 2, isOwnedByViewer: true, originalBalance: 500, convertedBalance: 500, originalCurrencyCode: 'USD', primaryCurrencyCode: 'USD' },
+      ],
+      currencyCode: 'USD',
+      totalBalance: 1750,
+      completeness: { currencyCode: 'USD', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] },
+      insights: {
+        ...insights,
+        balance: { status: 'loaded', data: [{ x: 1, balance: 1750 }, { x: 2, balance: 1750 }] },
+        balanceCompleteness: { currencyCode: 'USD', isComplete: true, partialDays: false, unconvertedAccounts: 0, unconvertedCurrencies: [] },
+      },
+    }
+    const { view } = await renderScreen({ status: 'loaded', data: mixed })
+    const expected = formatCurrency(1750, { locale: 'en', currency: 'USD' })
+    expect(view.getAllByText(expected).length).toBeGreaterThanOrEqual(2)
+    expect(view.queryByTestId('accounts-total-unconverted')).toBeNull()
+    expect(view.queryByTestId('balance-chart-unconverted')).toBeNull()
+  })
+
+  it('keeps the header complete when only a historical rate is missing, and notes the affected days under the chart', async () => {
+    const partial: AccountsData = {
+      accounts: complete.accounts,
+      currencyCode: 'EUR',
+      totalBalance: 1400,
+      completeness: { currencyCode: 'EUR', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] },
+      insights: {
+        ...insights,
+        balance: { status: 'loaded', data: [{ x: 1, balance: 1000 }, { x: 2, balance: 1400 }] },
+        balanceCompleteness: { currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] },
+      },
+    }
+    const { view } = await renderScreen({ status: 'loaded', data: partial })
+    expect(view.queryByTestId('accounts-total-unconverted')).toBeNull()
+    expect(view.getByTestId('balance-chart-unconverted')).toHaveTextContent('1 account in USD is left out of this chart on days without an exchange rate.')
+  })
+
+  it('shows the partial viewer-currency total with a completeness note when an account cannot be converted today', async () => {
+    const unconverted: AccountsData = {
+      accounts: complete.accounts,
+      currencyCode: 'EUR',
+      totalBalance: 1000,
+      completeness: { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['JPY'] },
+      insights: {
+        ...insights,
+        balance: { status: 'loaded', data: [{ x: 1, balance: 1000 }, { x: 2, balance: 1000 }] },
+        balanceCompleteness: { currencyCode: 'EUR', isComplete: false, partialDays: false, unconvertedAccounts: 1, unconvertedCurrencies: ['JPY'] },
+      },
+    }
+    const { view } = await renderScreen({ status: 'loaded', data: unconverted })
+    expect(view.getByTestId('accounts-total-unconverted')).toHaveTextContent('1 account in JPY is left out of this total until an exchange rate is available.')
+    expect(view.getByTestId('balance-chart-unconverted')).toHaveTextContent('1 account in JPY is left out of this chart until an exchange rate is available.')
+  })

@@ -11,6 +11,9 @@ import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
+import { Goal } from '@entity/Goal';
+import { GoalAccountLink } from '@entity/GoalAccountLink';
+import { Portfolio } from '@entity/Portfolio';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionSplit } from '@entity/TransactionSplit';
@@ -576,8 +579,106 @@ describe('transfer matching', () => {
 
       expect(plan({ incomeCategory: 'guessed' }, {})).toBe(0);
       expect(plan({ incomeCategory: 'guessed' }, anchor)).toBe(1);
+      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, destinationAccounts: [] })).toBe(0);
+      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, destinationAccounts: [3] })).toBe(0);
+      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, destinationAccounts: [3, 2] })).toBe(1);
       expect(plan({ incomeCategory: 'chosen' }, anchor)).toBe(0);
       expect(plan({ incomeCategory: null }, {})).toBe(1);
+      expect(plan({ incomeCategory: null }, { ...anchor, destinationAccounts: [] })).toBe(1);
+    });
+
+    it('never pairs a guessed Income row with a transfer a person marked as going to a portfolio or a goal', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const portfolio = ctx.em.create(Portfolio, { currencyKey: ctx.household.currency, name: 'Broker', portfolioOwnerAppuserKey: ctx.household.appuser, tenantKey: ctx.household.tenant }, { partial: true });
+      const goal = ctx.em.create(Goal, { appuserKey: ctx.household.appuser, currencyKey: ctx.household.currency, name: 'House deposit', targetAmount: 20000, tenantKey: ctx.household.tenant }, { partial: true });
+      const toBroker = await row(ctx, { account: ctx.current, amount: -600, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const salary = await row(ctx, { account: ctx.savings, amount: 600, date: '2026-07-04' });
+      const toGoal = await row(ctx, { account: ctx.current, amount: -900, date: '2026-07-20', type: 'TRANSFER_OUT' });
+      const bonus = await row(ctx, { account: ctx.savings, amount: 900, date: '2026-07-20' });
+      toBroker.transferDestinationPortfolioKey = portfolio;
+      toGoal.transferDestinationGoalKey = goal;
+      // The second one a synced payment a person marked as a transfer.
+      ctx.em.create(TransactionAuditLog, { actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser, changes: { transactionTypeKey: { from: 'PAYMENT', to: 'TRANSFER_OUT' } }, eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: toGoal }, { partial: true });
+      await categorize(ctx, salary, salaryCategory, 'bayes_suggested');
+      await categorize(ctx, bonus, salaryCategory, 'stats_top_count');
+
+      const result = await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(result).toMatchObject({ pairsMatched: 0, rowsChanged: 0 });
+      expect(await stored(toBroker, salary, toGoal, bonus)).toEqual([
+        { counterpart: null, type: 'TRANSFER_OUT' },
+        { counterpart: null, type: 'DEPOSIT' },
+        { counterpart: null, type: 'TRANSFER_OUT' },
+        { counterpart: null, type: 'DEPOSIT' },
+      ]);
+    });
+
+    it('pairs a guessed Income row with a transfer to a goal or a portfolio linked to the row\'s account, and not to one linked elsewhere', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const goal = (name: string) => ctx.em.create(Goal, { appuserKey: ctx.household.appuser, currencyKey: ctx.household.currency, name, targetAmount: 20000, tenantKey: ctx.household.tenant }, { partial: true });
+      const emergencyFund = goal('Emergency fund');
+      const holiday = goal('Holiday');
+      ctx.em.create(GoalAccountLink, { accountKey: ctx.savings, goalKey: emergencyFund, tenantKey: ctx.household.tenant }, { partial: true });
+      // Linked to an account, just not the one the money arrived on.
+      ctx.em.create(GoalAccountLink, { accountKey: ctx.current, goalKey: holiday, tenantKey: ctx.household.tenant }, { partial: true });
+      const broker = ctx.em.create(Portfolio, { currencyKey: ctx.household.currency, linkedAccountKey: ctx.savings, name: 'Broker', portfolioOwnerAppuserKey: ctx.household.appuser, tenantKey: ctx.household.tenant }, { partial: true });
+      const pairs: Transaction[] = [];
+      for (const [index, destination] of [{ goal: emergencyFund }, { goal: holiday }, { portfolio: broker }].entries()) {
+        const date = `2026-07-${String(3 + index * 7).padStart(2, '0')}`;
+        const out = await row(ctx, { account: ctx.current, amount: -500, date, manual: true, type: 'TRANSFER_OUT' });
+        const into = await row(ctx, { account: ctx.savings, amount: 500, date });
+        out.transferDestinationGoalKey = destination.goal;
+        out.transferDestinationPortfolioKey = destination.portfolio;
+        await categorize(ctx, into, salaryCategory, 'bayes_suggested');
+        pairs.push(out, into);
+      }
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(...pairs)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'TRANSFER_OUT', 'DEPOSIT', 'TRANSFER_OUT', 'TRANSFER_IN']);
+    });
+
+    it('reads a goal\'s or a portfolio\'s linked accounts only from the household\'s own', async () => {
+      const ctx = await household();
+      const other = await seedHousehold(ctx.em);
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      // Another household's goal and portfolio, with rows of theirs that point at this household's savings.
+      const theirGoal = ctx.em.create(Goal, { appuserKey: other.appuser, currencyKey: other.currency, name: 'Theirs', targetAmount: 100, tenantKey: other.tenant }, { partial: true });
+      ctx.em.create(GoalAccountLink, { accountKey: ctx.savings, goalKey: theirGoal, tenantKey: other.tenant }, { partial: true });
+      const theirPortfolio = ctx.em.create(Portfolio, { currencyKey: other.currency, linkedAccountKey: ctx.savings, name: 'Theirs', portfolioOwnerAppuserKey: other.appuser, tenantKey: other.tenant }, { partial: true });
+      const toGoal = await row(ctx, { account: ctx.current, amount: -500, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const salary = await row(ctx, { account: ctx.savings, amount: 500, date: '2026-07-03' });
+      const toPortfolio = await row(ctx, { account: ctx.current, amount: -700, date: '2026-07-20', manual: true, type: 'TRANSFER_OUT' });
+      const bonus = await row(ctx, { account: ctx.savings, amount: 700, date: '2026-07-20' });
+      toGoal.transferDestinationGoalKey = theirGoal;
+      toPortfolio.transferDestinationPortfolioKey = theirPortfolio;
+      await categorize(ctx, salary, salaryCategory, 'bayes_suggested');
+      await categorize(ctx, bonus, salaryCategory, 'bayes_suggested');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(toGoal, salary, toPortfolio, bonus)).map((r) => r.counterpart)).toEqual([null, null, null, null]);
+    });
+
+    it('dissolves a stored pair of a guessed Income row and a transfer a person has since marked as going to a portfolio', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const toBroker = await row(ctx, { account: ctx.current, amount: -600, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const salary = await row(ctx, { account: ctx.savings, amount: 600, date: '2026-07-04' });
+      await categorize(ctx, salary, salaryCategory, 'bayes_suggested');
+      await reconcile(ctx.household.tenant.tenantKey);
+      expect((await stored(toBroker, salary)).map((r) => r.counterpart)).toEqual([salary.transactionKey, toBroker.transactionKey]);
+      const em = db.em();
+      const marked = await em.findOneOrFail(Transaction, { transactionKey: toBroker.transactionKey }, { filters: false });
+      marked.transferDestinationPortfolioKey = em.create(Portfolio, { currencyKey: ctx.household.currency, name: 'Broker', portfolioOwnerAppuserKey: ctx.household.appuser, tenantKey: ctx.household.tenant }, { partial: true });
+      await em.flush();
+
+      const result = await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(result).toMatchObject({ pairsDissolved: 1, pairsMatched: 0 });
+      expect(await stored(toBroker, salary)).toEqual([{ counterpart: null, type: 'TRANSFER_OUT' }, { counterpart: null, type: 'DEPOSIT' }]);
     });
   });
 
@@ -616,7 +717,7 @@ describe('transfer matching', () => {
       expect(await stored(out, into)).toEqual([{ counterpart: into.transactionKey, type: 'TRANSFER_OUT' }, { counterpart: out.transactionKey, type: 'TRANSFER_IN' }]);
     });
 
-    it('never pairs an edge row with an edited one when a row beyond the edge is closer to it', async () => {
+    it('never pairs an edge row with an edited one when a row beyond the edge is closer to it, and reads further to pair those two', async () => {
       const ctx = await household();
       const third = await addAccount(ctx.em, ctx.household, { name: 'Joint' });
       const edited = await row(ctx, { account: ctx.current, amount: -70, date: '2026-07-03' });
@@ -626,8 +727,12 @@ describe('transfer matching', () => {
 
       const result = await rematch(ctx.household.tenant.tenantKey, '2026-07-03');
 
-      expect(result).toMatchObject({ rowsChanged: 0 });
-      expect((await stored(edited, edge, beyond)).map((r) => r.type)).toEqual(['PAYMENT', 'DEPOSIT', 'PAYMENT']);
+      expect(result).toMatchObject({ pairsMatched: 1, rowsChanged: 2 });
+      expect(await stored(edited, edge, beyond)).toEqual([
+        { counterpart: null, type: 'PAYMENT' },
+        { counterpart: beyond.transactionKey, type: 'TRANSFER_IN' },
+        { counterpart: edge.transactionKey, type: 'TRANSFER_OUT' },
+      ]);
     });
 
     it('dissolves a stored pair whose other half is dated far outside the range, and gives both their types back', async () => {
@@ -662,6 +767,141 @@ describe('transfer matching', () => {
       expect((await stored(julyOut, julyIn, augustOut, augustIn, decemberOut, decemberIn)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'PAYMENT', 'DEPOSIT', 'TRANSFER_OUT', 'TRANSFER_IN']);
     });
 
+    /** Moves a row to another date in storage (as a bank's later sync may) and re-runs matching over its old and new day. */
+    async function moveDate(ctx: Awaited<ReturnType<typeof household>>, transaction: Transaction, from: string, to: string) {
+      const em = db.em();
+      const moved = await em.findOneOrFail(Transaction, { transactionKey: transaction.transactionKey }, { filters: false });
+      moved.transactionDate = day(to);
+      await em.flush();
+      return rematch(ctx.household.tenant.tenantKey, from, to);
+    }
+
+    it('dissolves a pair it made once one side\'s date moves beyond the matching window, and matches both rows again', async () => {
+      const ctx = await household();
+      const third = await addAccount(ctx.em, ctx.household, { name: 'Joint' });
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      // Where the moved row now belongs: the same amount leaving another account the day after.
+      const later = await row(ctx, { account: third, amount: -80, date: '2026-07-21' });
+      await reconcile(ctx.household.tenant.tenantKey);
+      expect((await stored(out, into)).map((r) => r.counterpart)).toEqual([into.transactionKey, out.transactionKey]);
+
+      const result = await moveDate(ctx, into, '2026-07-03', '2026-07-20');
+
+      expect(result).toMatchObject({ pairsDissolved: 1, pairsMatched: 1 });
+      expect(await stored(out, into, later)).toEqual([
+        { counterpart: null, type: 'PAYMENT' },
+        { counterpart: later.transactionKey, type: 'TRANSFER_IN' },
+        { counterpart: into.transactionKey, type: 'TRANSFER_OUT' },
+      ]);
+    });
+
+    it('keeps a pair with a side whose type a person set when its dates drift apart without a person editing them', async () => {
+      const ctx = await household();
+      const manualOut = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      const out = await row(ctx, { account: ctx.current, amount: -90, date: '2026-08-03' });
+      const markedIn = await row(ctx, { account: ctx.savings, amount: 90, date: '2026-08-03', type: 'TRANSFER_IN' });
+      ctx.em.create(TransactionAuditLog, { actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser, changes: { transactionTypeKey: { from: 'DEPOSIT', to: 'TRANSFER_IN' } }, eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: markedIn }, { partial: true });
+      await ctx.em.flush();
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      const first = await moveDate(ctx, manualOut, '2026-07-03', '2026-07-25');
+      const second = await moveDate(ctx, out, '2026-08-03', '2026-08-20');
+
+      expect(first).toMatchObject({ pairsDissolved: 0 });
+      expect(second).toMatchObject({ pairsDissolved: 0 });
+      expect(await stored(manualOut, into, out, markedIn)).toEqual([
+        { counterpart: into.transactionKey, type: 'TRANSFER_OUT' },
+        { counterpart: manualOut.transactionKey, type: 'TRANSFER_IN' },
+        { counterpart: markedIn.transactionKey, type: 'TRANSFER_OUT' },
+        { counterpart: out.transactionKey, type: 'TRANSFER_IN' },
+      ]);
+    });
+
+    it('remembers a person moving a pair apart when matching did not run after the edit', async () => {
+      const ctx = await household();
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      await reconcile(ctx.household.tenant.tenantKey);
+      const em = db.em();
+      const moved = await em.findOneOrFail(Transaction, { transactionKey: out.transactionKey }, { filters: false });
+      moved.transactionDate = day('2026-07-25');
+      em.create(TransactionAuditLog, {
+        actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser,
+        changes: { transactionDate: { from: day('2026-07-03').toISOString(), to: day('2026-07-25').toISOString() } },
+        eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: moved,
+      }, { partial: true });
+      await em.flush();
+
+      const result = await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(result.pairsDissolved).toBe(1);
+      expect(await stored(out, into)).toEqual([{ counterpart: null, type: 'TRANSFER_OUT' }, { counterpart: null, type: 'DEPOSIT' }]);
+    });
+
+    it('does not apply an old date edit to a pair linked after that edit', async () => {
+      const ctx = await household();
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      ctx.em.create(TransactionAuditLog, {
+        actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser,
+        changes: { transactionDate: { from: day('2026-06-01').toISOString(), to: day('2026-07-03').toISOString() } },
+        eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: out,
+      }, { partial: true });
+      await ctx.em.flush();
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      const result = await moveDate(ctx, into, '2026-07-03', '2026-07-25');
+
+      expect(result?.pairsDissolved).toBe(0);
+      expect((await stored(out, into)).map((row) => row.counterpart)).toEqual([into.transactionKey, out.transactionKey]);
+    });
+
+    it('judges the dates of a pair it made, or of one a person just moved a row of, in planning', () => {
+      const base = { booked: true, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
+      const pairAt = (gap: number, outgoing: Partial<TransferRow> = {}) => planTransfers([
+        { ...base, accountKey: 1, cents: -100, counterpartKey: 2, day: 10, transactionKey: 1, typeName: 'TRANSFER_OUT', ...outgoing },
+        { ...base, accountKey: 2, cents: 100, counterpartKey: 1, day: 10 + gap, transactionKey: 2, typeName: 'TRANSFER_IN' },
+      ]).pairsDissolved;
+
+      expect(pairAt(3)).toBe(0);
+      expect(pairAt(-3)).toBe(0);
+      expect(pairAt(4)).toBe(1);
+      expect(pairAt(-4)).toBe(1);
+      expect(pairAt(4, { synced: false })).toBe(0);
+      expect(pairAt(-40, { userTyped: true })).toBe(0);
+      expect(pairAt(4, { dateEdited: true, synced: false })).toBe(1);
+      expect(pairAt(3, { dateEdited: true, synced: false })).toBe(0);
+    });
+
+    it('reads one window further when a changeable row\'s closest match is frozen, and pairs them', async () => {
+      const ctx = await household();
+      const third = await addAccount(ctx.em, ctx.household, { name: 'Joint' });
+      // A full run pairs the rent with the salary a day after it, the closer of the two.
+      const salary = await row(ctx, { account: ctx.current, amount: 2000, date: '2026-07-08' });
+      const rent = await row(ctx, { account: ctx.savings, amount: -2000, date: '2026-07-07' });
+      const refund = await row(ctx, { account: third, amount: 2000, date: '2026-07-04' });
+      await reconcile(ctx.household.tenant.tenantKey);
+      expect((await stored(salary, rent)).map((r) => r.counterpart)).toEqual([rent.transactionKey, salary.transactionKey]);
+      // The salary stops settling: its pair dissolves, and the rent's closest match is now the
+      // incoming row three days before it, a window beyond the edited day and frozen.
+      const em = db.em();
+      (await em.findOneOrFail(Transaction, { transactionKey: salary.transactionKey }, { filters: false })).transactionStatusKey = ctx.household.statuses.EXPIRED;
+      await em.flush();
+
+      const result = await rematch(ctx.household.tenant.tenantKey, '2026-07-08');
+
+      expect(result).toMatchObject({ pairsDissolved: 1, pairsMatched: 1 });
+      // What a full run over the whole history would make.
+      expect(await stored(salary, rent, refund)).toEqual([
+        { counterpart: null, type: 'DEPOSIT' },
+        { counterpart: refund.transactionKey, type: 'TRANSFER_OUT' },
+        { counterpart: rent.transactionKey, type: 'TRANSFER_IN' },
+      ]);
+      expect(await reconcile(ctx.household.tenant.tenantKey)).toMatchObject({ rowsChanged: 0 });
+    });
+
     it('freezes rows outside the window in planning: they block a pair but never change', () => {
       const base = { booked: true, counterpartKey: null, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
       const rows: TransferRow[] = [
@@ -671,7 +911,8 @@ describe('transfer matching', () => {
         { ...base, accountKey: 3, cents: 999, day: 8, frozen: true, transactionKey: 4, typeName: 'TRANSFER_IN' },
       ];
 
-      expect(planTransfers(rows)).toEqual({ changes: [], pairsDissolved: 0, pairsMatched: 0 });
+      // Row 2's closest match is frozen row 3: a run would read further before giving up on it.
+      expect(planTransfers(rows)).toEqual({ changes: [], pairsDissolved: 0, pairsMatched: 0, waitsOnFrozen: true });
     });
   });
 

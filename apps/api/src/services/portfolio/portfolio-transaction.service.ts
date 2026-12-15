@@ -9,11 +9,12 @@ import { DI } from '@app/app';
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
+import { TENANT_FILTER, type TenantContext } from '@app/database/filters/tenant-filter';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { CertificadoAforroSubscriptionDetail } from '@entity/CertificadoAforroSubscriptionDetail';
 import { Currency } from '@entity/Currency';
-import type { FinancialAsset } from '@entity/FinancialAsset';
+import { FinancialAsset } from '@entity/FinancialAsset';
 import { FinancialAssetStockAdjustment } from '@entity/FinancialAssetStockAdjustment';
 import { FinancialBroker } from '@entity/FinancialBroker';
 import { FinancialTransaction } from '@entity/FinancialTransaction';
@@ -33,7 +34,8 @@ import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from './
 import { type HoldingTransactionTimelineItem, replayHoldingTimeline, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
 import { applyUserCurrencyConversion, resolveUserCurrencyConversion } from './portfolio-transaction-conversion.js';
-import { cursorTime, decodePortfolioTransactionCursor, encodePortfolioTransactionCursor, isWithinPage } from './portfolio-transaction-cursor.js';
+import { cursorTime, decodePortfolioTransactionCursor, encodePortfolioTransactionCursor } from './portfolio-transaction-cursor.js';
+import { countTransactionSplits, listTransactionSplits, type SyntheticSplitRow } from './portfolio-transaction-splits.js';
 import { portfolioWriteScope } from './portfolio-write-scope.js';
 import { syncStockSplitsForAsset } from './stock-split-sync.service.js';
 
@@ -69,18 +71,6 @@ interface QuantityValidationTransaction {
   quantity: number;
   transactionDate?: Date;
   transactionKey?: number;
-}
-
-interface SyntheticSplitRow {
-  denominator?: number;
-  editable: false;
-  financialAssetKey: { esgScore?: number; financialAssetKey: number; logoUrl?: string; name?: string; symbol?: string };
-  id: string;
-  itemType: 'STOCK_SPLIT';
-  numerator?: number;
-  portfolioKey: { name?: string; portfolioKey: number };
-  splitRatio?: number;
-  transactionDate: Date;
 }
 
 interface UpdateTransactionParams {
@@ -147,7 +137,15 @@ function requireMaintenanceEnqueue(enqueue: Enqueue | undefined): Enqueue {
   return enqueue;
 }
 
-/** A page of `listPortfolioTransactions`; see there. */
+/** An asset ever traded in the requested portfolios, independent of the loaded pages. */
+export interface PortfolioTransactionAsset {
+  exchange?: string;
+  financialAssetKey: number;
+  logoUrl?: string;
+  name?: string;
+  symbol: string;
+}
+
 export interface PortfolioTransactionListRequest {
   /** Opaque keyset cursor from the previous page's `nextCursor`; absent for the first page. */
   cursor?: string;
@@ -156,20 +154,23 @@ export interface PortfolioTransactionListRequest {
   limit: number;
   /** One portfolio's list; absent for every portfolio the household has. */
   portfolioId?: number;
-  /** Only these assets' rows (by symbol); absent or empty for every asset. */
+  /** Only these assets' rows, by identity rather than symbol. */
+  assetIds?: readonly number[];
+  portfolioIds?: readonly number[];
+  tenantKey?: number;
+  /** Legacy symbol filter; combined with asset IDs when both are supplied. */
   tickers?: readonly string[];
   toDate?: Date;
+  types?: readonly string[];
 }
 
 export interface PortfolioTransactionPage {
+  /** All assets ever traded in this list's portfolios, independent of filters; first page only. */
+  assets?: PortfolioTransactionAsset[];
   nextCursor: null | string;
   /** Real rows plus stock splits across every page; null after the first. */
   total: null | number;
   transactions: (ReturnType<PortfolioTransactionService['toTransactionListRow']> | SyntheticSplitRow)[];
-}
-
-function sameCalendarDate(left: Date, right: Date): boolean {
-  return left.toISOString().slice(0, 10) === right.toISOString().slice(0, 10);
 }
 
 /**
@@ -191,142 +192,6 @@ class PortfolioTransactionService {
 
   private async refreshSnapshotsFromDate(portfolioId: number, affectedDate?: Date): Promise<void> {
     await portfolioSnapshotService.backfillSnapshotsForPortfolio(portfolioId, affectedDate);
-  }
-
-  private async loadSyntheticSplitRows(params: {
-    appuser: Appuser;
-    fromDate?: Date;
-    portfolioId?: number;
-    tickers?: readonly string[];
-    toDate?: Date;
-  }): Promise<
-    SyntheticSplitRow[]
-  > {
-    const { fromDate, portfolioId, tickers, toDate } = params;
-    const txFilter: Record<string, unknown> = {
-      deletedAt: undefined,
-      financialTransactionTypeKey: { financialTransactionTypeKey: { $in: [FINANCIAL_TRANSACTION_TYPES.BUY, FINANCIAL_TRANSACTION_TYPES.SELL] } },
-      portfolioKey: { deletedAt: null, ...(portfolioId ? { portfolioKey: portfolioId } : {}) },
-    };
-    if (tickers?.length) txFilter['financialAssetKey'] = { symbol: { $in: tickers } };
-
-    const ownershipHistory = await DI.em.find(FinancialTransaction, txFilter, {
-      orderBy: { transactionDate: QueryOrder.ASC },
-      populate: ['financialAssetKey', 'financialTransactionTypeKey', 'portfolioKey'],
-    });
-
-    const relevantAssetKeys = [...new Set(ownershipHistory.map((transaction) => transaction.financialAssetKey?.financialAssetKey).filter((key): key is number => key != null))];
-    if (!relevantAssetKeys.length) return [];
-
-    const splitFilter: Record<string, unknown> = { adjustmentType: 'SPLIT', deletedAt: undefined, financialAssetKey: { financialAssetKey: { $in: relevantAssetKeys } } };
-    if (tickers?.length) splitFilter['financialAssetKey'] = { financialAssetKey: { $in: relevantAssetKeys }, symbol: { $in: tickers } };
-    if (fromDate && toDate) splitFilter['date'] = { $gte: fromDate, $lte: toDate };
-    else if (fromDate) splitFilter['date'] = { $gte: fromDate };
-    else if (toDate) splitFilter['date'] = { $lte: toDate };
-
-    const displaySplits = await DI.em.find(FinancialAssetStockAdjustment, splitFilter, { populate: ['financialAssetKey'] });
-    if (!displaySplits.length) return [];
-
-    const latestDisplaySplitDate = displaySplits.reduce(
-      (max, split) => (split.date > max ? split.date : max),
-      displaySplits[0]?.date ?? new Date(0),
-    );
-
-    const replayOwnershipHistory = ownershipHistory.filter((transaction) => transaction.transactionDate && transaction.transactionDate <= latestDisplaySplitDate);
-    const relevantPortfolioKeys = portfolioId
-      ? [portfolioId]
-      : [...new Set(replayOwnershipHistory.map((transaction) => transaction.portfolioKey?.portfolioKey).filter((key): key is number => key != null))];
-    const replaySplitFilter: Record<string, unknown> = {
-      adjustmentType: 'SPLIT',
-      date: { $lte: latestDisplaySplitDate },
-      deletedAt: undefined,
-      financialAssetKey: { financialAssetKey: { $in: [...new Set(displaySplits.map((split) => split.financialAssetKey.financialAssetKey))] } },
-    };
-    const replaySplits = await DI.em.find(FinancialAssetStockAdjustment, replaySplitFilter, { populate: ['financialAssetKey'] });
-    const rows: SyntheticSplitRow[] = [];
-
-    const historyByPortfolioAsset = new Map<string, FinancialTransaction[]>();
-    for (const transaction of replayOwnershipHistory) {
-      const portfolio = transaction.portfolioKey?.portfolioKey;
-      const asset = transaction.financialAssetKey?.financialAssetKey;
-      if (portfolio == null || asset == null || !transaction.transactionDate) continue;
-      const key = `${portfolio}:${asset}`;
-      const current = historyByPortfolioAsset.get(key) ?? [];
-      current.push(transaction);
-      historyByPortfolioAsset.set(key, current);
-    }
-    for (const history of historyByPortfolioAsset.values()) {
-      history.sort((a, b) => (a.transactionDate?.getTime() ?? 0) - (b.transactionDate?.getTime() ?? 0));
-    }
-
-    const replaySplitsByAsset = new Map<number, FinancialAssetStockAdjustment[]>();
-    for (const split of replaySplits) {
-      const assetKey = split.financialAssetKey.financialAssetKey;
-      const current = replaySplitsByAsset.get(assetKey) ?? [];
-      current.push(split);
-      replaySplitsByAsset.set(assetKey, current);
-    }
-    for (const splits of replaySplitsByAsset.values()) {
-      splits.sort((a, b) => a.date.getTime() - b.date.getTime());
-    }
-
-    for (const split of displaySplits) {
-      const assetKey = split.financialAssetKey.financialAssetKey;
-      for (const currentPortfolioKey of relevantPortfolioKeys) {
-        const baseHistory = historyByPortfolioAsset.get(`${currentPortfolioKey}:${assetKey}`) ?? [];
-        const history = this.getHistoryBeforeSplit(baseHistory, split.date);
-        const priorSplits = this.getPriorSplitTimelineItems(replaySplitsByAsset.get(assetKey) ?? [], split.date, assetKey);
-        const timeline = [
-          ...history.map((transaction) => this.toHoldingTimelineTransaction(transaction, currentPortfolioKey, split.financialAssetKey)),
-          ...priorSplits,
-        ];
-        const replayResult = replayHoldingTimeline(timeline);
-        if (!replayResult.openBatches.some((batch) => batch.portfolio_key === currentPortfolioKey && batch.financial_asset_key === assetKey)) continue;
-        const portfolioName = history[0]?.portfolioKey?.name ?? baseHistory[0]?.portfolioKey?.name;
-        rows.push({
-          denominator: split.denominator,
-          editable: false,
-          financialAssetKey: {
-            esgScore: split.financialAssetKey.esgScore,
-            financialAssetKey: assetKey,
-            logoUrl: split.financialAssetKey.logoUrl,
-            name: split.financialAssetKey.name,
-            symbol: split.financialAssetKey.symbol,
-          },
-          id: `stock-split:${split.financialAssetStockAdjustmentKey}:${currentPortfolioKey}:${assetKey}`,
-          itemType: 'STOCK_SPLIT',
-          numerator: split.numerator,
-          portfolioKey: { name: portfolioName, portfolioKey: currentPortfolioKey },
-          splitRatio: split.splitRatio,
-          transactionDate: split.date,
-        });
-      }
-    }
-
-    return rows;
-  }
-
-  private getHistoryBeforeSplit(history: FinancialTransaction[], splitDate: Date): FinancialTransaction[] {
-    const rows: FinancialTransaction[] = [];
-    for (const transaction of history) {
-      if (!transaction.transactionDate) continue;
-      if (transaction.transactionDate >= splitDate || sameCalendarDate(transaction.transactionDate, splitDate)) break;
-      rows.push(transaction);
-    }
-    return rows;
-  }
-
-  private getPriorSplitTimelineItems(
-    splits: FinancialAssetStockAdjustment[],
-    splitDate: Date,
-    assetKey: number,
-  ): StockSplitTimelineItem[] {
-    const rows: StockSplitTimelineItem[] = [];
-    for (const candidate of splits) {
-      if (candidate.date >= splitDate || sameCalendarDate(candidate.date, splitDate)) break;
-      rows.push(this.toStockSplitTimelineItem(candidate, assetKey));
-    }
-    return rows;
   }
 
   private toHoldingTimelineTransaction(
@@ -491,12 +356,18 @@ class PortfolioTransactionService {
    * so another household's portfolio answers an empty list.
    */
   async listPortfolioTransactions(appuser: Appuser, request: PortfolioTransactionListRequest): Promise<PortfolioTransactionPage> {
-    const { cursor, fromDate, limit, portfolioId, tickers, toDate } = request;
+    const { assetIds, cursor, fromDate, limit, portfolioId, portfolioIds, tickers, toDate, types } = request;
+    const tenantKey = request.tenantKey ?? (DI.em.getFilterParams(TENANT_FILTER) as Partial<TenantContext> | undefined)?.tenantKey;
+    const portfolioScope = portfolioWriteScope(appuser, tenantKey);
+    const selectedPortfolios = portfolioId == null ? portfolioIds
+      : portfolioIds?.length && !portfolioIds.includes(portfolioId) ? [] : [portfolioId];
     const tickerList = tickers?.length ? tickers : undefined;
     const where: FilterQuery<FinancialTransaction> = {
       deletedAt: undefined,
-      portfolioKey: { deletedAt: null, ...(portfolioId ? { portfolioKey: portfolioId } : {}) },
-      ...(tickerList && { financialAssetKey: { symbol: { $in: tickerList } } }),
+      ...(tenantKey != null && { tenantKey: { tenantKey } }),
+      portfolioKey: { deletedAt: undefined, ...portfolioScope, ...(selectedPortfolios && { portfolioKey: { $in: selectedPortfolios } }) },
+      ...(types?.length && { financialTransactionTypeKey: { name: { $in: types.filter((type) => type !== 'STOCK_SPLIT') } } }),
+      ...((assetIds?.length || tickerList) && { financialAssetKey: { ...(assetIds?.length && { financialAssetKey: { $in: assetIds } }), ...(tickerList && { symbol: { $in: tickerList } }) } }),
       ...(fromDate && !toDate && { transactionDate: { $gte: fromDate } }),
       ...(toDate && !fromDate && { transactionDate: { $lte: toDate } }),
       ...(fromDate && toDate && { transactionDate: { $gte: fromDate, $lte: toDate } }),
@@ -519,12 +390,29 @@ class PortfolioTransactionService {
     const lastRow = transactions.at(-1);
     // Null when this page ends the list, so a client stops without another request.
     const nextCursor = lastRow && transactions.length >= limit ? encodePortfolioTransactionCursor(lastRow) : null;
-    const splitRows = await this.loadSyntheticSplitRows({ appuser, fromDate, portfolioId, tickers: tickerList, toDate });
-    const pageSplitRows = splitRows.filter((row) => isWithinPage(row.transactionDate, cursorTime(cursor), nextCursor ? lastRow?.transactionDate : undefined));
+    const pageFrom = nextCursor ? lastRow?.transactionDate : undefined;
+    const pageBefore = cursorTime(cursor);
+    const includeSplits = !types?.length || types.includes('STOCK_SPLIT');
+    const splitScope = { appuserKey: appuser.appuserKey, assetIds, fromDate, portfolioId, portfolioIds, tenantKey, tickers: tickerList, toDate };
+    const pageSplitRows = includeSplits ? await listTransactionSplits(DI.em, {
+      ...splitScope,
+      fromDate: pageFrom && (!fromDate || pageFrom > fromDate) ? pageFrom : fromDate,
+      toDate: pageBefore && (!toDate || pageBefore <= toDate) ? new Date(pageBefore.getTime() - 1) : toDate,
+    }) : [];
     const timeline = this.sortTransactionTimeline([...transactions.map((transaction) => this.toTransactionListRow(transaction)), ...pageSplitRows]);
-    // Counted on the first page: the one a request without a usable cursor reads.
-    const total = keyset ? null : (await DI.em.count(FinancialTransaction, where)) + splitRows.length;
-    return { nextCursor, total, transactions: timeline };
+    const total = keyset ? null : (await DI.em.count(FinancialTransaction, where)) + (includeSplits ? await countTransactionSplits(DI.em, splitScope) : 0);
+    return { ...(!keyset && { assets: await this.listTransactionAssets(appuser, tenantKey, portfolioId) }), nextCursor, total, transactions: timeline };
+  }
+
+  private async listTransactionAssets(appuser: Appuser, tenantKey?: number, portfolioId?: number): Promise<PortfolioTransactionAsset[]> {
+    const traded = DI.em.createQueryBuilder(FinancialTransaction, 'traded')
+      .select('financialAssetKey').distinct()
+      .where({ deletedAt: undefined, ...(tenantKey != null && { tenantKey: { tenantKey } }), financialAssetKey: { $ne: null }, portfolioKey: { deletedAt: undefined, ...portfolioWriteScope(appuser, tenantKey), ...(portfolioId ? { portfolioKey: portfolioId } : {}) } });
+    await traded.applyFilters();
+    const rows = await traded.execute<{ financialAssetKey: number }[]>('all');
+    if (!rows.length) return [];
+    const assets = await DI.em.find(FinancialAsset, { financialAssetKey: { $in: rows.map((row) => row.financialAssetKey) } }, { orderBy: { financialAssetKey: QueryOrder.ASC, symbol: QueryOrder.ASC }, populate: ['financialAssetExchangeKey'] });
+    return assets.map((asset) => ({ exchange: asset.financialAssetExchangeKey?.acronym, financialAssetKey: asset.financialAssetKey, logoUrl: asset.logoUrl, name: asset.name, symbol: asset.symbol }));
   }
 
   /**

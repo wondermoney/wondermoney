@@ -337,5 +337,41 @@ describe('reconnecting an Enable Banking bank', () => {
       expect(result.accountsAdded).toBe(1);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-old-0');
     });
+
+    it('follows a completed renewal chain when a second Reconnect link for the same connection completes, leaving one card and one live connection', async () => {
+      const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
+      // Another login at the same bank with a card of the same name: must never be touched.
+      const { newConnection: otherConnection, result: otherResult } = await reconnect(household, [visa('card-other', { identification_hash: undefined })]);
+      const [otherCard] = otherResult.accounts;
+
+      const { newConnection: firstRenewal, result: firstResult } = await reconnect(household, [visa('card-first', { identification_hash: undefined })], { reconnects: oldConnection });
+      const { newConnection: secondRenewal, result: secondResult } = await reconnect(household, [visa('card-second', { identification_hash: undefined })], { reconnects: oldConnection });
+
+      expect([firstResult.accountsAdded, secondResult.accountsAdded]).toEqual([0, 0]);
+      const reloaded = await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey }, { populate: ['enableBankingConnectionKey'] });
+      expect(reloaded.accountId).toBe('card-second');
+      expect(reloaded.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(secondRenewal.enableBankingConnectionKey);
+      expect((await db.em().fork().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: oldConnection.enableBankingConnectionKey })).deletedAt).toBeInstanceOf(Date);
+      expect((await db.em().fork().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: firstRenewal.enableBankingConnectionKey })).deletedAt).toBeInstanceOf(Date);
+      expect((await db.em().fork().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: secondRenewal.enableBankingConnectionKey })).deletedAt).toBeFalsy();
+      const untouched = await db.em().fork().findOneOrFail(Account, { accountKey: otherCard?.accountKey }, { populate: ['enableBankingConnectionKey'] });
+      expect(untouched.accountId).toBe('card-other');
+      expect(untouched.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(otherConnection.enableBankingConnectionKey);
+    });
+
+    it('does not reach an unrelated connection when the renewing connection itself was removed', async () => {
+      const { household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
+      const { newConnection: otherConnection, result: otherResult } = await reconnect(household, [visa('card-other', { identification_hash: undefined })]);
+      const [otherCard] = otherResult.accounts;
+      const { newConnection: firstRenewal } = await reconnect(household, [visa('card-first', { identification_hash: undefined })], { reconnects: oldConnection });
+      await db.em().fork().nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: firstRenewal.enableBankingConnectionKey }, { deletedAt: new Date() });
+
+      const { result } = await reconnect(household, [visa('card-late', { identification_hash: undefined })], { reconnects: oldConnection });
+
+      expect(result.accountsAdded).toBe(1);
+      const untouched = await db.em().fork().findOneOrFail(Account, { accountKey: otherCard?.accountKey }, { populate: ['enableBankingConnectionKey'] });
+      expect(untouched.accountId).toBe('card-other');
+      expect(untouched.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(otherConnection.enableBankingConnectionKey);
+    });
   });
 });

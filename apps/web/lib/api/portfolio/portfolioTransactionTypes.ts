@@ -86,7 +86,7 @@ export interface PortfolioTransactionItem {
   notes?: string;
   financialAssetKey: Pick<
     FinancialAsset,
-    "name" | "symbol" | "logoUrl" | "esgScore"
+    "financialAssetKey" | "name" | "symbol" | "logoUrl" | "esgScore"
   >;
   financialAssetExchangeKey: Pick<FinancialAssetExchange, "name">;
   portfolioKey: Pick<Portfolio, "name" | "portfolioKey">;
@@ -108,8 +108,7 @@ export interface PortfolioStockSplitItem {
 }
 
 export type PortfolioTransaction =
-  | PortfolioTransactionItem
-  | PortfolioStockSplitItem;
+  PortfolioTransactionItem | PortfolioStockSplitItem;
 
 export function isStockSplit(
   item: PortfolioTransaction,

@@ -33,13 +33,15 @@ export interface ReportServiceInput {
  * zone (`transaction-date-range.ts`).
  */
 export function reportDateRange(filters: ReportFilters): TransactionDateRange & { from: Date } {
-  let from: Date;
-  if (filters.fromDate) from = new Date(filters.fromDate);
-  else {
-    from = filters.toDate ? new Date(filters.toDate) : new Date();
-    from.setMonth(from.getMonth() - REPORT_DEFAULT_WINDOW_MONTHS);
-  }
-  return { from, timeZone: resolveReportTimeZone(filters.timezone), to: filters.toDate ? new Date(filters.toDate) : undefined };
+  const timeZone = resolveReportTimeZone(filters.timezone);
+  const to = filters.toDate ? new Date(filters.toDate) : undefined;
+  const from = filters.fromDate
+    ? new Date(filters.fromDate)
+    : new Date(Temporal.Instant.fromEpochMilliseconds(to?.getTime() ?? Date.now())
+        .toZonedDateTimeISO(timeZone)
+        .subtract({ months: REPORT_DEFAULT_WINDOW_MONTHS })
+        .epochMilliseconds);
+  return { from, timeZone, to };
 }
 
 /**

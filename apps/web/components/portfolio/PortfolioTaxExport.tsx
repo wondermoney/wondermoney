@@ -18,7 +18,9 @@ export default function PortfolioTaxExport({
 }) {
   const t = useTranslations();
   const locale = useLocale();
+  const unknownCost = report.disposals.some((sale) => sale.costBasis === null);
   const available =
+    !unknownCost &&
     report.year === 2026 &&
     report.disposals.length > 0 &&
     report.disposals.length <= PORTFOLIO_TAX_MAX_SALES;
@@ -63,7 +65,7 @@ export default function PortfolioTaxExport({
           {t("portfolio-tax-open")}
         </a>
       </div>
-      {!available && (
+      {!available && !unknownCost && (
         <p className="text-muted-foreground text-sm">
           {t("portfolio-tax-year")}
         </p>

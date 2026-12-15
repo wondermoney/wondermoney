@@ -4924,7 +4924,15 @@
     "accountsWithCurrencies_one": "{{count}} conto in {{currencies}} resta fuori da questo grafico finché non è disponibile un tasso di cambio.",
     "accountsWithCurrencies_other": "{{count}} conti in {{currencies}} restano fuori da questo grafico finché non è disponibile un tasso di cambio.",
     "accountsNoCurrency_one": "{{count}} conto resta fuori da questo grafico finché non è disponibile un tasso di cambio.",
-    "accountsNoCurrency_other": "{{count}} conti restano fuori da questo grafico finché non è disponibile un tasso di cambio."
+    "accountsNoCurrency_other": "{{count}} conti restano fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsPartialWithCurrencies_one": "{{count}} conto in {{currencies}} resta fuori da questo grafico nei giorni senza tasso di cambio.",
+    "accountsPartialWithCurrencies_other": "{{count}} conti in {{currencies}} restano fuori da questo grafico nei giorni senza tasso di cambio.",
+    "accountsPartialNoCurrency_one": "{{count}} conto resta fuori da questo grafico nei giorni senza tasso di cambio.",
+    "accountsPartialNoCurrency_other": "{{count}} conti restano fuori da questo grafico nei giorni senza tasso di cambio.",
+    "accountsTotalWithCurrencies_one": "{{count}} conto in {{currencies}} resta fuori da questo totale finché non è disponibile un tasso di cambio.",
+    "accountsTotalWithCurrencies_other": "{{count}} conti in {{currencies}} restano fuori da questo totale finché non è disponibile un tasso di cambio.",
+    "accountsTotalNoCurrency_one": "{{count}} conto resta fuori da questo totale perché il suo saldo non è disponibile.",
+    "accountsTotalNoCurrency_other": "{{count}} conti restano fuori da questo totale perché i loro saldi non sono disponibili."
   },
   "portfolioTickerSearch": {
     "placeholder": "es. AAPL",

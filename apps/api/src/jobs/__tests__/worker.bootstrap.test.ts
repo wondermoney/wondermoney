@@ -104,6 +104,10 @@ vi.mock('@app/jobs/account-auto-sync.worker', () => ({
   handleAccountAutoSyncRequisitionJob: handleAccountAutoSyncRequisitionJobMock,
   handleAccountAutoSyncScheduleJob: handleAccountAutoSyncScheduleJobMock,
 }));
+const { handleTransferMatchJobMock } = vi.hoisted(() => ({
+  handleTransferMatchJobMock: vi.fn().mockResolvedValue({ completed: 1, failed: 0 }),
+}));
+vi.mock('@app/jobs/transfer-match.worker', () => ({ handleTransferMatchJob: handleTransferMatchJobMock }));
 vi.mock('@app/jobs/analytics-outbox.worker', () => ({
   handleAnalyticsOutboxJob: handleAnalyticsOutboxJobMock,
 }));
@@ -239,6 +243,7 @@ describe('createWorker', () => {
       'account.auto-sync.schedule',
       'account.auto-sync.requisition',
       'analytics.outbox',
+      'transfer.match',
       'analytics.visitor-alias',
       'background-operation.recovery',
       'asset-price.refresh',
@@ -337,6 +342,7 @@ describe('createWorker', () => {
       'account.auto-sync.requisition',
       'background-operation.recovery',
       'analytics.outbox',
+      'transfer.match',
       'worker.heartbeat',
       'transaction.enrichment.gpt',
     ]));
@@ -418,6 +424,7 @@ describe('createWorker', () => {
     expect(callNames(scheduleMock.mock.calls)).toEqual(expect.arrayContaining([
       'account.auto-sync.schedule',
       'analytics.outbox',
+      'transfer.match',
       'background-operation.recovery',
       'asset-price.refresh',
       'exchange-rate.refresh',
@@ -693,7 +700,10 @@ describe('createWorker', () => {
     );
   });
 
-  it('delegates analytics outbox jobs inside a request context', async () => {
+  it.each([
+    { queue: 'analytics.outbox', run: handleAnalyticsOutboxJobMock },
+    { queue: 'transfer.match', run: handleTransferMatchJobMock },
+  ])('delegates $queue jobs inside a request context', async ({ queue, run }) => {
     const runInRequestContext = vi.fn(((fn: () => Promise<unknown>) => fn()) as <T>(
       fn: () => Promise<T>,
     ) => Promise<T>);
@@ -706,11 +716,11 @@ describe('createWorker', () => {
 
     await worker.start();
     // pg-boss hands every handler a *batch*; the shared job-instrumentation wrapper iterates it.
-    const handler = getWorkHandler('analytics.outbox') as (jobs: { data: Record<string, unknown>; id: string }[]) => Promise<unknown>;
+    const handler = getWorkHandler(queue) as (jobs: { data: Record<string, unknown>; id: string }[]) => Promise<unknown>;
     await handler([{ data: {}, id: 'job-1' }]);
 
     expect(runInRequestContext).toHaveBeenCalledOnce();
-    expect(handleAnalyticsOutboxJobMock).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it('treats unset PGBOSS_SCHEDULE as non-scheduler', async () => {

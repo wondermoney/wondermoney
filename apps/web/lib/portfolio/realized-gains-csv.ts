@@ -51,8 +51,8 @@ export function realizedGainsCsvRows(
     [labels.name]: neutralizeCsvFormula(disposal.financialAssetName),
     [labels.quantity]: String(disposal.quantity),
     [labels.proceeds]: disposal.proceeds.toFixed(2),
-    [labels.costBasis]: disposal.costBasis.toFixed(2),
-    [labels.realizedGain]: disposal.realizedGain.toFixed(2),
+    [labels.costBasis]: disposal.costBasis?.toFixed(2) ?? "",
+    [labels.realizedGain]: disposal.realizedGain?.toFixed(2) ?? "",
     [labels.currency]: neutralizeCsvFormula(disposal.currencyCode ?? ""),
     [labels.heldSince]: utcDay(disposal.holdingPeriodStart),
   }));

@@ -171,7 +171,7 @@ describe('realized gains report', () => {
 
     for (const portfolioId of [setup.portfolio.portfolioKey, second.portfolioKey, undefined]) {
       const [result, expected] = await Promise.all([report({ portfolioId }), total(portfolioId)]);
-      expect(sumOf(result.disposals.map((disposal) => disposal.realizedGain))).toBeCloseTo(expected.totalRealizedGains, 2);
+      expect(sumOf(result.disposals.map((disposal) => (disposal.realizedGain ?? 0)))).toBeCloseTo(expected.totalRealizedGains, 2);
       expect(result.totals.realizedGain).toBeCloseTo(expected.totalRealizedGains, 2);
       expect(result.totals.costBasis).toBeCloseTo(expected.totalCostBasisOfSold, 2);
       expect(sumOf(result.byYear.map((year) => year.realizedGain))).toBeCloseTo(expected.totalRealizedGains, 2);
@@ -246,9 +246,9 @@ describe('realized gains report', () => {
 
     const result = await report();
 
-    expect(result.disposals).toEqual([expect.objectContaining({ currencyCode: 'USD', realizedGain: 500 })]);
+    expect(result.disposals).toEqual([expect.objectContaining({ costBasis: null, currencyCode: 'USD', realizedGain: null })]);
     expect(result.totals.realizedGain).toBe(0);
-    expect(result.completeness).toMatchObject({ isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 1 });
+    expect(result.completeness).toMatchObject({ isComplete: false, unconvertedCurrencies: ['USD'], unconvertedTransactions: 2 });
   });
 
   it('reads only the household’s own trades', async () => {

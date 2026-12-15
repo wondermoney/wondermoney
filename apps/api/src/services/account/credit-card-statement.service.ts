@@ -4,6 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Account } from '@entity/Account';
 import { CreditCardDetail } from '@entity/CreditCardDetail';
 import { Transaction } from '@entity/Transaction';
+import { excludeExpired } from '@service/transaction/transaction-status';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 import { roundDisplay } from '@utils/money';
 
@@ -113,7 +114,7 @@ export function paymentsSinceClose(rows: readonly StatementTransaction[], period
   return roundDisplay(paid);
 }
 
-/** Allocate each post-close credit once, against the oldest outstanding statement first. */
+/** Allocate credits once, with overpayments carrying forward to the next statement. */
 export function allocateStatementPayments(periods: readonly StatementPeriod[], rows: readonly StatementTransaction[], today: Date): number[] {
   const balances = periods.map((period) => summarizeStatement(rows, period).charges);
   const allocated = periods.map(() => 0);
@@ -126,13 +127,9 @@ export function allocateStatementPayments(periods: readonly StatementPeriod[], r
 
   for (const payment of payments) {
     let remaining = payment.amount;
-    const paymentDay = utcDayNumber(payment.date);
     for (let index = 0; index < periods.length && remaining > 0; index += 1) {
-      const period = periods[index];
       const balance = balances[index] ?? 0;
-      if (!period || balance <= 0) continue;
-      const startDay = utcDayNumber(period.periodStart);
-      if (paymentDay < startDay) continue;
+      if (balance <= 0) continue;
       const applied = Math.min(remaining, balance);
       balances[index] = roundDisplay(balance - applied);
       allocated[index] = roundDisplay((allocated[index] ?? 0) + applied);
@@ -213,11 +210,11 @@ export async function getCreditCardStatements(em: EntityManager, input: CreditCa
   const upperBound = endOfUtcDay(input.to.getTime() > today.getTime() ? input.to : today);
   const rows = await em.find(
     Transaction,
-    {
+    excludeExpired({
       $or: [{ statementDateOverride: { $lte: toCalendarDate(upperBound) } }, { transactionDate: { $lte: upperBound } }],
       accountKey: { accountKey: input.accountKey },
       deletedAt: undefined,
-    },
+    }),
     { fields: ['settlementAmount', 'statementDateOverride', 'transactionDate'] },
   );
   const mapped: StatementTransaction[] = rows.map((row) => ({
@@ -309,14 +306,14 @@ export async function getCreditCardStatementDetail(em: EntityManager, input: Cre
   const end = endOfUtcDay(period.periodEnd);
   const rows = await em.find(
     Transaction,
-    {
+    excludeExpired({
       $or: [
         { statementDateOverride: { $gte: toCalendarDate(start), $lte: input.statementDate } },
         { statementDateOverride: null, transactionDate: { $gte: start, $lte: end } },
       ],
       accountKey: { accountKey: input.accountKey },
       deletedAt: undefined,
-    },
+    }),
     {
       fields: ['description', 'settlementAmount', 'statementDateOverride', 'transactionDate', 'transactionKey', 'transactionMerchantKey.name'],
       orderBy: { transactionDate: QueryOrder.DESC, transactionKey: QueryOrder.DESC },

@@ -15,6 +15,10 @@ export interface PortfolioHolding {
   quantity: number;
   /** Reads as unknown when `completeness.isComplete` is false. */
   averageBuyPrice: number;
+  /** Safe all-in cost per open unit; absent on older servers. */
+  averageUnitCost?: number | null;
+  /** Distinct unconverted trades across open and realized positions. */
+  gainsCompleteness?: AmountsCompleteness;
   allocation: number | null;
   currency: string;
   unrealizedGains: number | null;

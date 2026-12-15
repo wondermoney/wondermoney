@@ -8,9 +8,8 @@ import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
-import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
+import { ACCOUNT_BALANCE_POPULATE, valueAccountsIn } from '@service/currency/account-balance';
 import { loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
-import { accountAppuserTail } from '@service/transaction/balance-chain.service';
 import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { NotFoundError } from '@utils/errors';
 import { Money } from '@utils/money';
@@ -84,12 +83,14 @@ export interface BalanceSeriesPoint {
   date: string;
 }
 
-/** Which accounts the series could not count, for want of an exchange rate. */
+/** Which accounts the series could not count, for want of an exchange rate or converted row. */
 export interface BalanceSeriesCompleteness {
   currencyCode: string;
   isComplete: boolean;
+  /** True when at least one incomplete account still counts on some days (e.g. today), leaving it out only on days without a rate or conversion. */
+  partialDays: boolean;
   unconvertedAccounts: number;
-  /** The currencies of the accounts left out, sorted. */
+  /** The foreign currencies of the accounts left out, sorted. */
   unconvertedCurrencies: string[];
 }
 
@@ -121,8 +122,8 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
   const scope = rateScope(request.tenantKey);
 
   const accounts = await loadSeriesAccounts(em, request);
-  const currentRates = await loadAccountRates(em, accounts, currencyCode, now, scope);
-  const current = new Map(accounts.map((account) => [account.accountKey, accountBalanceIn(account, currencyCode, currentRates, now)]));
+  const valuation = await valueAccountsIn(em, accounts, currencyCode, now, scope);
+  const current = valuation.balances;
   const unconverted = new Set(accounts.filter((account) => current.get(account.accountKey) == null));
   const valued = accounts.filter((account) => !unconverted.has(account));
 
@@ -141,14 +142,16 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
   const firstDay = clampSpan(periodStart ?? earliestDay(valued, daysByAccount, timeZone, lastDay), lastDay);
   const days = daysBetween(firstDay, lastDay);
 
-  const foreign = valued.filter((account) => ownerCurrencyOf(account) !== currencyCode);
+  const foreign = valued.filter((account) => chainCurrencyOf(account) !== currencyCode);
   const historyRates = foreign.length === 0
     ? null
-    : await loadRateTable(em, foreign.map((account) => ({ from: ownerCurrencyOf(account) ?? '', to: currencyCode })), { from: utcMidnight(firstDay), to: endOfUtcDay(lastDay) }, scope);
+    : await loadRateTable(em, foreign.map((account) => ({ from: chainCurrencyOf(account), to: currencyCode })), { from: utcMidnight(firstDay), to: endOfUtcDay(lastDay) }, scope);
 
-  // Each account left out of a day, by the currency that stopped it: its own for a missing amount or
-  // balance, the owner's for a missing rate into the viewer's currency.
-  const missingCurrency = new Map<Account, string>([...unconverted].map((account) => [account, account.currencyKey.code]));
+  // Each account left out of any day, by the foreign currency that stopped it: its own for a
+  // missing amount or balance, its chain currency for a missing historical rate into the viewer's.
+  const incompleteAccounts = new Set<number>([...unconverted].map((account) => account.accountKey));
+  const missingCurrencies = new Set<string>(valuation.completeness.unconvertedCurrencies);
+  let hasPartialAccount = false;
   const lines = valued.map((account) => {
     const line = accountLine(account, {
       chainDays: daysByAccount.get(account.accountKey) ?? [],
@@ -158,7 +161,12 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
       historyRates,
       today,
     });
-    if (line.missing) missingCurrency.set(account, line.missing === 'rate' ? ownerCurrencyOf(account) ?? account.currencyKey.code : account.currencyKey.code);
+    if (line.missing) {
+      incompleteAccounts.add(account.accountKey);
+      if (line.balances.some((value) => value !== null)) hasPartialAccount = true;
+      const code = line.missing === 'rate' ? chainCurrencyOf(account) : account.currencyKey.code;
+      if (code && code !== currencyCode) missingCurrencies.add(code);
+    }
     return line;
   });
 
@@ -171,9 +179,9 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
         dailyAmount: Money.toNumber(Money.sum(lines.map((line) => line.moved[index] ?? zero), currencyCode)),
         date,
       }));
-  const unconvertedCurrencies = [...new Set(missingCurrency.values())].sort();
+  const unconvertedCurrencies = [...missingCurrencies].sort();
   return {
-    completeness: { currencyCode, isComplete: missingCurrency.size === 0, unconvertedAccounts: missingCurrency.size, unconvertedCurrencies },
+    completeness: { currencyCode, isComplete: incompleteAccounts.size === 0, partialDays: hasPartialAccount, unconvertedAccounts: incompleteAccounts.size, unconvertedCurrencies },
     currencyCode,
     points,
   };
@@ -223,12 +231,12 @@ interface AccountLine {
 function accountLine(account: Account, input: LineInput): AccountLine {
   const { chainDays, currencyCode, current, days, historyRates, today } = input;
   const zero = Money.of(0, currencyCode);
-  const ownerCurrency = ownerCurrencyOf(account);
-  const tail = accountAppuserTail(account);
+  const chainCurrency = chainCurrencyOf(account);
+  const tail = chainTailOf(account, chainCurrency);
   let missing: AccountLine['missing'] = null;
   const convert = (amount: Money, day: string): Money | null => {
-    if (ownerCurrency === currencyCode) return Money.of(amount.amount, currencyCode);
-    const rate = ownerCurrency ? historyRates?.rateOn(ownerCurrency, currencyCode, endOfUtcDay(day)) : null;
+    if (chainCurrency === currencyCode) return Money.of(amount.amount, currencyCode);
+    const rate = historyRates?.rateOn(chainCurrency, currencyCode, endOfUtcDay(day));
     if (rate == null) {
       missing ??= 'rate';
       return null;
@@ -239,7 +247,7 @@ function accountLine(account: Account, input: LineInput): AccountLine {
   // Walk the days newest first, taking off each day's rows once the walk passes it.
   const byDay = new Map(chainDays.map((day) => [day.day, day]));
   const lastDay = days.at(-1);
-  let after = Money.of(0, ownerCurrency ?? currencyCode);
+  let after = Money.of(0, chainCurrency);
   let unknownAfter = false;
   for (const day of chainDays) {
     if (lastDay === undefined || day.day <= lastDay) continue;
@@ -251,10 +259,13 @@ function accountLine(account: Account, input: LineInput): AccountLine {
   for (let index = days.length - 1; index >= 0; index -= 1) {
     const date = days[index] ?? '';
     const day = byDay.get(date);
-    if (day) moved[index] = convert(Money.of(day.moved, after.currency), date) ?? zero;
+    if (day) {
+      if (day.unknown) missing ??= 'amount';
+      moved[index] = convert(Money.of(day.moved, after.currency), date) ?? zero;
+    }
     if (date === today) balances[index] = current;
-    else if (tail == null || !ownerCurrency || unknownAfter) missing ??= 'amount';
-    else balances[index] = convert(Money.subtract(Money.of(tail, ownerCurrency), after), date);
+    else if (tail == null || unknownAfter) missing ??= 'amount';
+    else balances[index] = convert(Money.subtract(Money.of(tail, chainCurrency), after), date);
     if (day) {
       after = Money.add(after, Money.of(day.net, after.currency));
       unknownAfter ||= day.unknown;
@@ -284,9 +295,9 @@ function windowStart(window: ChainWindow): Date | null {
 
 /**
  * SQL: the transaction aliased `t` is a member of the balance chain (`balance-chain.service.ts`) of
- * an account in the window the viewer can see in this household: live, dated, posted (neither
- * pending nor expired; hidden rows count), on a live account of the household that is visible to
- * the viewer. Hand-written queries skip the tenant filter, so the predicates are all here.
+ * the visible household account aliased `member_account`: live, dated, posted (neither pending nor
+ * expired; hidden rows count), on a live account of the household that is visible to the viewer.
+ * Hand-written queries skip the tenant filter, so the predicates are all here.
  */
 function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
   return sql`t.tenant_key = ${window.tenantKey}
@@ -294,13 +305,18 @@ function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
     and t.deleted_at is null
     and t.transaction_date is not null
     and ${sql.raw(postedTransactionSql('t'))}
-    and exists (select 1 from "account" member_account where member_account.account_key = t.account_key
-      and member_account.tenant_key = ${window.tenantKey} and member_account.deleted_at is null
-      and ${sql.raw(visibleAccountSql('member_account', window.viewerAppuserKey))})`;
+    and member_account.tenant_key = ${window.tenantKey}
+    and member_account.deleted_at is null
+    and ${sql.raw(visibleAccountSql('member_account', window.viewerAppuserKey))}`;
 }
 
-/** SQL: the amount the row aliased `t` adds to the owner-currency balance (`chainAppuserAmount`). */
-const CHAIN_AMOUNT_SQL = sql.raw('coalesce(t.appuser_settlement_amount, case when t.fx_status is null then t.settlement_amount end)');
+/**
+ * SQL: the amount the row aliased `t` adds to its account's chain currency (`chainAppuserAmount`).
+ * An ownerless account is tracked in its own currency, so its rows count at `settlement_amount`.
+ */
+const CHAIN_AMOUNT_SQL = sql.raw(
+  'case when member_account.account_owner_appuser_key is null then t.settlement_amount else coalesce(t.appuser_settlement_amount, case when t.fx_status is null then t.settlement_amount end) end',
+);
 
 /**
  * Per account and day of the viewer's calendar, the chain rows from the window's start (a day
@@ -317,6 +333,7 @@ export async function loadChainDays(em: EntityManager, window: ChainWindow): Pro
         (case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then (t.transaction_date at time zone 'UTC')::date
           else (t.transaction_date at time zone ${window.timeZone})::date end) as day
       from "transaction" t
+      inner join "account" member_account on member_account.account_key = t.account_key
       where ${chainMemberSql(window)}
         ${start ? sql`and t.transaction_date >= ${start}` : sql``}
     ) r
@@ -335,9 +352,21 @@ function earliestDay(accounts: readonly Account[], daysByAccount: ReadonlyMap<nu
   return earliest;
 }
 
-/** The currency running balances are stored in: the account owner's. */
-function ownerCurrencyOf(account: Account): string | undefined {
-  return account.accountOwnerAppuserKey?.currencyKey.code;
+/** The currency running balances are stored in: the account owner's, or its own when ownerless. */
+function chainCurrencyOf(account: Account): string {
+  return account.accountOwnerAppuserKey?.currencyKey.code ?? account.currencyKey.code;
+}
+
+/**
+ * The account's current balance in `chainCurrency`, to walk backwards from. An ownerless account is
+ * in its own currency (`balance`); an owned account uses its stored owner-currency balance and
+ * never falls back to a foreign `balance` when that was nulled by a broken FX chain.
+ */
+function chainTailOf(account: Account, chainCurrency: string): null | number {
+  if (!account.accountOwnerAppuserKey) return account.balance ?? null;
+  if (account.appuserCurrencyBalance != null) return account.appuserCurrencyBalance;
+  if (account.fxStatus != null) return null;
+  return account.currencyKey.code === chainCurrency ? account.balance ?? 0 : null;
 }
 
 /** The `YYYY-MM-DD` an instant falls on in `timeZone`. */

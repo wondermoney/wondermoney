@@ -21,7 +21,7 @@ import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-displa
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
 
-import { activeRowFilterCount, filterActivityRows, PortfolioActivityToolbar, type PortfolioActivityFilterChoices, type PortfolioActivityRowFilters } from './portfolio-activity-toolbar'
+import { activeRowFilterCount, NO_ROW_FILTERS, PortfolioActivityToolbar, type PortfolioActivityFilterChoices, type PortfolioActivityRowFilters } from './portfolio-activity-toolbar'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { type Palette, PortfolioFailure, PortfolioLoading, ScreenAction } from './portfolio-screen-parts'
 import type { PortfolioActivityFilters, PortfolioTransactionEditDraft } from './portfolios-contract'
@@ -42,7 +42,7 @@ export function formatPortfolioActivityTimestamp(value: string | null, locale: s
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
-export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, ticker = null, onTickerChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
+export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onApplyFilters, onRefresh, onLoadMore, rowFilters = NO_ROW_FILTERS, onRowFiltersChange, filterChoices, onLogout, onDeleteTransaction, onEditTransaction, onAddTransaction, portfolioOptions = [] }: {
   state: PortfolioActivityViewState
   aggregate: boolean
   filters: PortfolioActivityFilters
@@ -52,9 +52,9 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   onRefresh: () => void | Promise<unknown>
   /** Reads the next page while `state.paging.hasMore`. */
   onLoadMore?: () => void | Promise<unknown>
-  /** The ticker filter, applied by the API; the type and portfolio filters apply to the loaded rows. */
-  ticker?: string | null
-  onTickerChange?: (ticker: string | null) => void
+  /** Every activity filter is applied by the API, before paging. */
+  rowFilters?: PortfolioActivityRowFilters
+  onRowFiltersChange?: (filters: PortfolioActivityRowFilters) => void
   /** Every asset and portfolio the filters offer, beyond those on the loaded rows. */
   filterChoices?: PortfolioActivityFilterChoices
   onLogout: () => void | Promise<void>
@@ -68,12 +68,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [picking, setPicking] = useState(false)
-  const [localFilters, setLocalFilters] = useState<{ type: string | null; portfolio: string | null }>({ type: null, portfolio: null })
-  const rowFilters: PortfolioActivityRowFilters = { ...localFilters, ticker }
-  const setRowFilters = (next: PortfolioActivityRowFilters) => {
-    setLocalFilters({ type: next.type, portfolio: next.portfolio })
-    if (next.ticker !== ticker) onTickerChange?.(next.ticker)
-  }
+  const setRowFilters = (next: PortfolioActivityRowFilters) => onRowFiltersChange?.(next)
   if (state.status === 'access-transition') return null
   if (state.status === 'loading') return <PortfolioLoading label={t('portfolioActivity.loading')} palette={palette} onBack={aggregate ? undefined : onBack} backLabel={t('portfolioActivity.back')} />
   if (state.status === 'rate-limited') return <RateLimited onBack={onBack} onRetry={onRefresh} palette={palette} />
@@ -89,7 +84,7 @@ export function PortfolioActivityScreen({ state, aggregate, filters, onBack, onA
     else if (portfolioOptions.length === 1) onAddTransaction(portfolioOptions[0]!.value)
     else setPicking(true)
   }
-  const visibleRows = filterActivityRows(state.rows, rowFilters)
+  const visibleRows = state.rows
   const groups = groupByMonth(visibleRows, locale)
   const filtered = activeRowFilterCount(rowFilters) > 0
   const paging = state.paging
