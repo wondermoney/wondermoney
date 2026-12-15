@@ -134,3 +134,25 @@ test("a holding whose only unconverted trade was sold keeps its average price, a
   assert.match(container.textContent ?? "", /41[.,]2/);
   assert.match(getByRole("note").textContent ?? "", /GBP/);
 });
+
+
+test("the note counts distinct trades across open and realized gains", () => {
+  const missing = { currencyCode: "EUR", isComplete: false, unconvertedCurrencies: ["CAD", "GBP"], unconvertedTransactions: 2 };
+  const { getByRole } = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <WithPrivacyMode hidden={false}>
+        <PortfolioHoldingsTable transactions={[{
+          ...holding,
+          completeness: missing,
+          realizedCompleteness: { ...missing, unconvertedCurrencies: ["GBP", "JPY"], unconvertedTransactions: 3 },
+          gainsCompleteness: { ...missing, unconvertedCurrencies: ["CAD", "GBP", "JPY"], unconvertedTransactions: 4 },
+        }]} />
+      </WithPrivacyMode>
+    </NextIntlClientProvider>,
+  );
+  const note = getByRole("note").textContent ?? "";
+  assert.match(note, /4/);
+  assert.match(note, /CAD/);
+  assert.match(note, /GBP/);
+  assert.match(note, /JPY/);
+});

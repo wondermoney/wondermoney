@@ -57,6 +57,8 @@ export interface HoldingBatch {
  * currency (the same basis as the portfolio's realized total).
  */
 export interface HoldingDisposal {
+  /** Requested purchases whose costs contributed to this sale, captured before later trades. */
+  costSourceTransactionKeys: number[];
   /** The cost the sale relieved under the portfolio's method, the lots' fee share included. */
   costBasis: number;
   /** The sale's fee, or the fee of a lot (or AVERAGE pool) it relieved, was counted as zero. */
@@ -79,6 +81,8 @@ export interface HoldingReplayResult {
   /** One per sale, in replay order (by date, then time, then transaction key). */
   disposals: HoldingDisposal[];
   openBatches: HoldingBatch[];
+  /** Requested purchases whose costs remain in each open position, including AVERAGE pool history. */
+  openCostSourceTransactionKeys: Map<string, Set<number>>;
   oversoldByPortfolioAsset: Map<string, number>;
   realizedCostBasisByPortfolioAsset: Map<string, number>;
 }
@@ -118,7 +122,11 @@ export interface PortfolioAsset {
 }
 
 export interface PortfolioHolding extends PortfolioAsset {
+  /** Safe all-in cost per open unit in `currency`; null when incomplete. Prefer over legacy averageBuyPrice. */
   allocation: null | number;
+  averageUnitCost?: null | number;
+  /** Distinct unconverted trades across both open cost and realized gains. */
+  gainsCompleteness?: ReportCompleteness;
   /**
    * The buys no rate converts into `currency` (the viewer's) that the open position's cost holds.
    * When not whole, `unrealizedGains` is null and `averageBuyPrice` (still a number for older
@@ -175,6 +183,7 @@ export interface StockSplitTimelineItem {
 
 interface AveragePool {
   assetKey: number;
+  costSourceTransactionKeys: Set<number>;
   /** All-in remaining cost, fees included. */
   cost: BigType;
   /** The fee share still attached to the open position. */
@@ -293,6 +302,8 @@ export function buildSplitAdjustedHoldingBatches(
 export function replayHoldingTimeline(
   items: HoldingTimelineItem[],
   method: CostBasisMethodResolver = PortfolioCostBasisMethod.FIFO,
+  /** Opt-in provenance for the purchases whose missing rates the caller needs to explain. */
+  costSourceKeys?: ReadonlySet<number>,
 ): HoldingReplayResult {
   const methodFor = typeof method === 'function' ? method : () => method;
   const allBatches: HoldingBatch[] = [];
@@ -324,8 +335,8 @@ export function replayHoldingTimeline(
       const ratio = Number(numerator) / Number(denominator);
       for (const batch of allBatches) {
         if (batch.financial_asset_key !== item.financial_asset_key || batch.remaining_batch == null || batch.remaining_batch <= 0) continue;
-        batch.quantity *= ratio;
-        batch.remaining_batch *= ratio;
+        batch.quantity = Number(big(batch.quantity).times(big(ratio)).toString());
+        batch.remaining_batch = Number(big(batch.remaining_batch).times(big(ratio)).toString());
         batch.unit_settlement_amount /= ratio;
         if (batch.unit_appuser_amount != null) batch.unit_appuser_amount /= ratio;
       }
@@ -363,7 +374,8 @@ export function replayHoldingTimeline(
       if (isAverage) {
         const unitAmount = normalizedUnitAppuserAmount ?? normalizedUnitSettlementAmount;
         const fee = big(batch.fee_amount ?? 0);
-        const pool = averagePools.get(assetKey) ?? { assetKey: transaction.financial_asset_key, cost: big(0), feeConversionIncomplete: false, fees: big(0), quantity: big(0) };
+        const pool = averagePools.get(assetKey) ?? { assetKey: transaction.financial_asset_key, cost: big(0), costSourceTransactionKeys: new Set<number>(), feeConversionIncomplete: false, fees: big(0), quantity: big(0) };
+        if (costSourceKeys?.has(transaction.transaction_key)) pool.costSourceTransactionKeys.add(transaction.transaction_key);
         pool.quantity = pool.quantity.plus(big(absoluteQuantity));
         if (transaction.fee_conversion_incomplete) pool.feeConversionIncomplete = true;
         pool.cost = pool.cost.plus(big(absoluteQuantity).times(big(unitAmount))).plus(fee);
@@ -375,6 +387,7 @@ export function replayHoldingTimeline(
 
     if (normalizedTransactionTypeKey !== FINANCIAL_TRANSACTION_TYPES.SELL) continue;
 
+    const costSourceTransactionKeys = new Set<number>();
     let sellRemaining = absoluteQuantity;
     let saleCostBasis = big(0);
     let holdingPeriodStart: Date | null = null;
@@ -386,9 +399,10 @@ export function replayHoldingTimeline(
       if (available <= 0) continue;
       const consumed = Math.min(available, sellRemaining);
       holdingPeriodStart ??= batch.transaction_date;
+      if (!isAverage && costSourceKeys?.has(batch.transaction_key)) costSourceTransactionKeys.add(batch.transaction_key);
       if (!isAverage && batch.fee_conversion_incomplete) feeConversionIncomplete = true;
       const batchUnitAmount = batch.unit_appuser_amount ?? batch.unit_settlement_amount;
-      batch.remaining_batch = available - consumed;
+      batch.remaining_batch = Number(big(available).minus(big(consumed)).toString());
       const feeRemaining = batch.remaining_fee_amount ?? 0;
       const feeAllocated = consumed === available
         ? big(feeRemaining)
@@ -400,7 +414,7 @@ export function replayHoldingTimeline(
         const realizedCostBasis = (realizedCostBasisBigByPortfolioAsset.get(assetKey) ?? big(0)).plus(relieved);
         realizedCostBasisBigByPortfolioAsset.set(assetKey, realizedCostBasis);
       }
-      sellRemaining -= consumed;
+      sellRemaining = Number(big(sellRemaining).minus(big(consumed)).toString());
     }
     if (sellRemaining > 1e-9) {
       oversoldByPortfolioAsset.set(assetKey, (oversoldByPortfolioAsset.get(assetKey) ?? 0) + sellRemaining);
@@ -409,8 +423,11 @@ export function replayHoldingTimeline(
       const pool = averagePools.get(assetKey);
       if (pool?.quantity.gt(0)) {
         // The quantity actually relieved from the lots above; an oversell relieves no cost.
-        const soldQuantity = big(absoluteQuantity - sellRemaining);
+        const soldQuantity = big(absoluteQuantity).minus(big(sellRemaining));
         const relievedQuantity = soldQuantity.gt(pool.quantity) ? pool.quantity : soldQuantity;
+        if (relievedQuantity.gt(0)) {
+          for (const key of pool.costSourceTransactionKeys) costSourceTransactionKeys.add(key);
+        }
         const averageCost = pool.cost.div(pool.quantity);
         const feeShare = pool.fees.times(relievedQuantity).div(pool.quantity);
         saleCostBasis = relievedQuantity.times(averageCost);
@@ -421,13 +438,17 @@ export function replayHoldingTimeline(
         pool.cost = pool.cost.minus(saleCostBasis);
         pool.fees = pool.fees.minus(feeShare);
         pool.quantity = pool.quantity.minus(relievedQuantity);
-        if (!pool.quantity.gt(0)) pool.feeConversionIncomplete = false;
+        if (!pool.quantity.gt(0)) {
+          pool.feeConversionIncomplete = false;
+          pool.costSourceTransactionKeys.clear();
+        }
       }
     }
 
     const proceeds = saleProceedsNetOfFee(transaction, absoluteQuantity);
     disposals.push({
       costBasis: Number(saleCostBasis.toString()),
+      costSourceTransactionKeys: [...costSourceTransactionKeys],
       feeConversionIncomplete,
       financialAssetKey: transaction.financial_asset_key,
       holdingPeriodStart,
@@ -442,10 +463,24 @@ export function replayHoldingTimeline(
 
   if (averagePools.size > 0) applyAveragePoolToOpenBatches(allBatches, averagePools);
 
+  const openBatches = allBatches.filter((batch) => batch.remaining_batch != null && batch.remaining_batch > 0);
+  const openCostSourceTransactionKeys = new Map<string, Set<number>>();
+  for (const batch of openBatches) {
+    const key = getPortfolioAssetInvalidKey(batch.portfolio_key, batch.financial_asset_key);
+    const pool = averagePools.get(key);
+    if (pool) {
+      if (!openCostSourceTransactionKeys.has(key)) openCostSourceTransactionKeys.set(key, pool.costSourceTransactionKeys);
+    } else if (costSourceKeys?.has(batch.transaction_key)) {
+      const sources = openCostSourceTransactionKeys.get(key) ?? new Set<number>();
+      sources.add(batch.transaction_key);
+      openCostSourceTransactionKeys.set(key, sources);
+    }
+  }
   return {
     allBatches,
     disposals,
-    openBatches: allBatches.filter((batch) => batch.remaining_batch != null && batch.remaining_batch > 0),
+    openBatches,
+    openCostSourceTransactionKeys,
     oversoldByPortfolioAsset,
     realizedCostBasisByPortfolioAsset: new Map(
       [...realizedCostBasisBigByPortfolioAsset].map(([key, value]) => [key, Number(value.toString())]),

@@ -120,7 +120,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
             </StatList>
             {holding.feeConversionIncomplete ? <FeeConversionNotice scope="holding" palette={palette} /> : null}
             {/* One note: the open position's, else its sales' (the same trades would be counted twice). */}
-            <UnconvertedAmountsNote completeness={holding.costCompleteness?.isComplete === false ? holding.costCompleteness : holding.realizedCompleteness} testID="holding-cost-unconverted" />
+            <UnconvertedAmountsNote completeness={holding.gainsCompleteness ?? (holding.costCompleteness?.isComplete === false ? holding.costCompleteness : holding.realizedCompleteness)} testID="holding-cost-unconverted" />
           </View>
 
           <Section title={t('holdingDetail.activity')} variant="open">

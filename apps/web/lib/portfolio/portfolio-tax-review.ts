@@ -12,19 +12,22 @@ export function portfolioTaxReviewFile(
     version: 1,
     year: report.year,
     reportCurrency: report.currencyCode,
-    sales: report.disposals.map((sale) => ({
-      transactionKey: sale.transactionKey,
-      portfolioKey: sale.portfolioKey,
-      portfolioName: sale.portfolioName,
-      symbol: sale.symbol,
-      date: sale.date,
-      holdingPeriodStart: sale.holdingPeriodStart,
-      quantity: sale.quantity,
-      costBasis: sale.costBasis,
-      proceeds: sale.proceeds,
-      currencyCode: sale.currencyCode,
-      feeConversionIncomplete: sale.feeConversionIncomplete ?? false,
-    })),
+    sales: report.disposals.map((sale) => {
+      if (sale.costBasis === null) throw new Error("A sale has an unknown cost basis");
+      return {
+        transactionKey: sale.transactionKey,
+        portfolioKey: sale.portfolioKey,
+        portfolioName: sale.portfolioName,
+        symbol: sale.symbol,
+        date: sale.date,
+        holdingPeriodStart: sale.holdingPeriodStart,
+        quantity: sale.quantity,
+        costBasis: sale.costBasis,
+        proceeds: sale.proceeds,
+        currencyCode: sale.currencyCode,
+        feeConversionIncomplete: sale.feeConversionIncomplete ?? false,
+      };
+    }),
   };
 }
 

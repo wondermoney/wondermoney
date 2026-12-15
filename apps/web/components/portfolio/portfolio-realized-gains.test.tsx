@@ -102,9 +102,9 @@ const sales2026 = [
 const sales2025 = [sale({})];
 
 const totals = (sales: RealizedDisposal[]) => ({
-  costBasis: sales.reduce((sum, item) => sum + item.costBasis, 0),
+  costBasis: sales.reduce((sum, item) => sum + (item.costBasis ?? 0), 0),
   proceeds: sales.reduce((sum, item) => sum + item.proceeds, 0),
-  realizedGain: sales.reduce((sum, item) => sum + item.realizedGain, 0),
+  realizedGain: sales.reduce((sum, item) => sum + (item.realizedGain ?? 0), 0),
   sales: sales.length,
 });
 
@@ -309,7 +309,7 @@ test("the CSV holds exactly the sales on screen, in the same order", async () =>
     // The figure in the file is the one in the row.
     assert.match(
       rows[index]!.textContent ?? "",
-      new RegExp(Math.abs(shown.realizedGain).toFixed(2).replace(".", "\\.")),
+      new RegExp(Math.abs(shown.realizedGain!).toFixed(2).replace(".", "\\.")),
     );
   });
 });
@@ -420,4 +420,20 @@ test("translates the realized gains view in every shipped locale", () => {
     );
     unmount();
   }
+});
+
+
+test("an omitted sale shows unknown cost and gain and cannot be sent to the tax estimator", async () => {
+  mockReport((year) => ({
+    ...response(year),
+    completeness: { currencyCode: "EUR", isComplete: false, unconvertedCurrencies: ["GBP"], unconvertedTransactions: 1 },
+    disposals: [sale({ costBasis: null, realizedGain: null })],
+  }));
+  const user = userEvent.setup();
+  renderWith(<PortfolioRealizedGains portfolioId={7} />);
+  await user.click(screen.getByRole("button", { name: "2026" }));
+  const cells = within(bodyRows(screen.getByRole("table"))[0]!).getAllByRole("cell");
+  assert.equal(cells[4]!.textContent, "—");
+  assert.equal(cells[5]!.textContent, "—");
+  assert.equal((screen.getByRole("button", { name: enReports["portfolio-tax-download"] }) as HTMLButtonElement).disabled, true);
 });

@@ -560,7 +560,10 @@ export const accountMetricsSchema = open('AccountMetrics', {
 });
 
 export const metricsSchema = open('Metrics', {
-  metrics: z.record(z.string(), z.unknown()),
+  metrics: open('PortfolioMetrics', {
+    totalReturn: money,
+    totalReturnIncomplete: z.boolean().optional().describe('True when totalReturn covers only measurable positions because a holding has no value, no convertible cost, or is invalid.'),
+  }),
 });
 
 export const cashflowSchema = open('Cashflow', {
@@ -969,6 +972,8 @@ export const portfolioSchema = open('Portfolio', {
 });
 
 export const holdingSchema = open('Holding', {
+  averageUnitCost: nullableNumber.optional().describe('All-in cost per open unit in the reader’s currency; null when unconverted trades make the cost unknown. Prefer over legacy averageBuyPrice.'),
+  gainsCompleteness: reportCompletenessSchema.optional().describe('Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once.'),
   completeness: reportCompletenessSchema.optional().describe('The buys held in the open position that no rate converts into the reader\u2019s currency, in which its cost is counted (each trade at its day\u2019s rate). When it is not whole, the unrealized gain is null and the average buy price reads as unknown. Absent from older servers.'),
   costBasis: nullableNumber,
   currencyKey: z.object({ code: z.string() }).optional(),
@@ -1063,7 +1068,7 @@ export const realizedGainsSchema = open('RealizedGains', {
   completeness: z.record(z.string(), z.unknown()),
   currencyCode: z.string(),
   disposals: z.array(open('RealizedDisposal', {
-    costBasis: money,
+    costBasis: nullableNumber.describe('Unknown for a sale left out of totals because a trade has no exchange rate; never a mixed-currency amount.'),
     currencyCode: nullableString,
     date: dateTime,
     feeConversionIncomplete: z.boolean().optional(),
@@ -1074,7 +1079,7 @@ export const realizedGainsSchema = open('RealizedGains', {
     portfolioName: z.string(),
     proceeds: money,
     quantity: z.number(),
-    realizedGain: money,
+    realizedGain: nullableNumber,
     symbol: z.string(),
     transactionKey: id,
   })),

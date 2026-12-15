@@ -92,6 +92,22 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/GBP/)
   })
 
+  it('shows the distinct trades read by open and realized gains together', async () => {
+    const response = portfolioHoldingsResponseSchema.parse({ holdings: [{
+      allocation: 100, averageBuyPrice: 93.33, averageUnitCost: null, completeness: missingGbp,
+      realizedCompleteness: { ...missingGbp, unconvertedCurrencies: ['GBP', 'JPY'], unconvertedTransactions: 3 },
+      gainsCompleteness: { ...missingGbp, unconvertedCurrencies: ['CAD', 'GBP', 'JPY'], unconvertedTransactions: 4 },
+      currency: 'EUR', currentPrice: 150, currentValue: 2250,
+      financialAssetKey: 8, financialAssetName: 'Example ETF', financialAssetSymbol: 'EXM', financialAssetType: 'ETF',
+      quantity: 15, realizedGains: null, unrealizedGains: null, unrealizedGainsPercentage: null,
+    }] })
+    const [mapped] = mapHoldings(response)
+    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped!, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/4/)
+    expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/CAD/)
+    expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/JPY/)
+  })
+
   it('hides only the part of the gains a missing rate reaches', async () => {
     const whole = { ...missingGbp, isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 }
     const openOnly = await renderIn('en', <PortfolioDetailScreen state={{ status: 'loaded', data: { ...detail, costCompleteness: missingGbp, realizedCompleteness: whole, unrealizedCompleteness: missingGbp } }} {...detailProps} />)
