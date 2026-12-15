@@ -76,6 +76,18 @@ const makeTransactionRow = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
+/** The viewer most realized-gains cases read as: every fixture row counts in euros. */
+const EUR_VIEWER = { appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser;
+const COMPLETE_IN_EUR = { currencyCode: 'EUR', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 };
+/** The currency keys the fixtures use. */
+const CURRENCY_CODES: Record<string, string> = { 1: 'USD', 2: 'EUR', 3: 'GBP' };
+
+/**
+ * The amount a holdings read takes a trade at in the viewer's currency is chosen in SQL
+ * (portfolio-holdings.viewer-currency.test.ts runs it on a real database). Here a row that does
+ * not say otherwise is already in the viewer's currency (the one whose key the query inlines),
+ * read at the amounts the accounting columns hold.
+ */
 interface LoggedQuery {
   /** `alias.column = value` comparisons in the query. */
   predicates: Record<string, unknown>;
@@ -88,6 +100,17 @@ function equalityPredicates({ parameters, sql }: CompiledQuery): Record<string, 
     predicates[`${table}.${column}`] = parameters[Number(index) - 1];
   }
   return predicates;
+}
+
+function withViewerSource(row: Record<string, unknown>, sql: string): Record<string, unknown> {
+  const viewerKey = /settlement_currency_key = (\d+) THEN TRUE/.exec(sql)?.[1];
+  if (viewerKey === undefined) return row;
+  const isSale = row['financial_transaction_type_key'] === FINANCIAL_TRANSACTION_TYPES.SELL;
+  return {
+    viewer_from_settlement: isSale ? row['appuser_settlement_amount'] == null : row['appuser_unit_amount'] == null,
+    viewer_source_currency_code: CURRENCY_CODES[viewerKey],
+    ...row,
+  };
 }
 
 /** The names of a select's output columns: each item's alias, else its column. */
@@ -159,7 +182,7 @@ const makeDatabaseMock = ({
         return true;
       }),
     );
-    return filteredRows.map((row) => projectRow(row, selectedColumns(sql)));
+    return filteredRows.map((row) => projectRow(withViewerSource(row, sql), selectedColumns(sql)));
   };
   return vi.fn(() => kyselyDouble(respond).db);
 };
@@ -450,7 +473,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getPortfoliosHoldings({ appuserKey: 1, currencyKey: { code: 'USD' } } as Appuser, 7);
+    const result = await portfolioHoldingsService.getPortfoliosHoldings({ appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser, 7);
 
     const transactionQuery = queryLog.find(({ sql }) => sql.includes('from "financial_transaction" as "ft"'));
     expect(transactionQuery?.predicates).toMatchObject({ 'ft.tenant_key': 7, 'p.tenant_key': 7 });
@@ -468,7 +491,7 @@ describe('portfolio holdings service', () => {
     });
 
     const result = await portfolioHoldingsService.getPortfolioHoldings(
-      { appuserKey: 1, currencyKey: { code: 'USD' } } as Appuser,
+      { appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser,
       99,
       7,
     );
@@ -505,7 +528,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD' } } as Appuser, 7);
+    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser, 7);
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({
@@ -538,7 +561,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD' } } as Appuser, 7);
+    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser, 7);
 
     expect(result).toHaveLength(1);
     expect(result[0]).toMatchObject({ financialAssetType: 'Unclassified', quantity: 5 });
@@ -745,7 +768,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 7);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 7);
 
     expect(result.totalRealizedGains).toBe(-20);
   });
@@ -761,7 +784,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 7);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 7);
 
     expect(result.totalRealizedGains).toBe(-12.5);
   });
@@ -778,7 +801,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
     expect(result.totalRealizedGains).toBe(64);
   });
@@ -794,7 +817,7 @@ describe('portfolio holdings service', () => {
 
     Object.assign(DI.em, { getKysely });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
     expect(result.totalRealizedGains).toBe(50);
   });
@@ -812,7 +835,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
     expect(result.totalCostBasisOfSold).toBeCloseTo(2478.695, 8);
     expect(result.totalRealizedGains).toBeCloseTo(962.305, 8);
@@ -825,8 +848,8 @@ describe('portfolio holdings service', () => {
     ];
     Object.assign(DI.em, { getKysely: makeDatabaseMock({ rawRows }) });
 
-    const gains = await portfolioHoldingsService.getRealizedGains(1, 42);
-    const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 42);
+    const gains = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 42);
 
     expect(gains.totalCostBasisOfSold).toBe(84);
     expect(gains.totalCostBasisOfSold + gains.totalRealizedGains).toBeCloseTo(133.2, 8);
@@ -849,7 +872,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
     expect(result.totalCostBasisOfSold).toBe(105);
     expect(result.totalRealizedGains).toBe(95);
@@ -866,7 +889,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
     expect(result.totalCostBasisOfSold).toBe(88);
     expect(result.totalRealizedGains).toBe(12);
@@ -882,9 +905,9 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
-    expect(result).toEqual({ totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+    expect(result).toEqual({ completeness: COMPLETE_IN_EUR, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
   });
 
   describe('a fee with no usable exchange rate', () => {
@@ -905,10 +928,10 @@ describe('portfolio holdings service', () => {
       getCurrentAssetPricesMock.mockResolvedValue([]);
       const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
 
-      const gains = await portfolioHoldingsService.getRealizedGains(1, 42);
-      const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 42);
+      const gains = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
+      const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 42);
 
-      expect(gains).toEqual({ feeConversionIncompleteAssetKeys: [1], totalCostBasisOfSold: 100, totalRealizedGains: 50 });
+      expect(gains).toEqual({ completeness: COMPLETE_IN_EUR, feeConversionIncompleteAssetKeys: [1], totalCostBasisOfSold: 100, totalRealizedGains: 50 });
       expect(holdings.find((h) => h.financialAssetKey === 1)).toMatchObject({ averageBuyPrice: 100, feeConversionIncomplete: true, quantity: 1 });
       const other = holdings.find((h) => h.financialAssetKey === 2);
       expect(other).toMatchObject({ averageBuyPrice: 51, quantity: 1 });
@@ -923,10 +946,10 @@ describe('portfolio holdings service', () => {
       getCurrentAssetPricesMock.mockResolvedValue([]);
       const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
 
-      const gains = await portfolioHoldingsService.getRealizedGains(1, 42);
-      const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 42);
+      const gains = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
+      const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 42);
 
-      expect(gains).toEqual({ feeConversionIncompleteAssetKeys: [1], totalCostBasisOfSold: 200, totalRealizedGains: 100 });
+      expect(gains).toEqual({ completeness: COMPLETE_IN_EUR, feeConversionIncompleteAssetKeys: [1], totalCostBasisOfSold: 200, totalRealizedGains: 100 });
       expect(holdings.some((h) => h.feeConversionIncomplete)).toBe(false);
       warn.mockRestore();
     });
@@ -940,8 +963,8 @@ describe('portfolio holdings service', () => {
     Object.assign(DI.em, { getKysely: makeDatabaseMock({ rawRows }) });
     getCurrentAssetPricesMock.mockResolvedValue([{ financial_asset_key: 1, price: 120 }]);
 
-    const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD' } } as Appuser, 42);
-    const gains = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser, 42);
+    const gains = await portfolioHoldingsService.getRealizedGains({ appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser, 42);
 
     expect(holdings[0]).toMatchObject({ averageBuyPrice: 99.995, currentValue: 120, quantity: 1, unrealizedGains: 20 });
     expect(gains.totalCostBasisOfSold).toBeCloseTo(99.995, 12);
@@ -959,7 +982,7 @@ describe('portfolio holdings service', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getRealizedGains(1, 42);
+    const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
     expect(result.totalCostBasisOfSold).toBe(10);
     expect(result.totalRealizedGains).toBe(-12);
@@ -1100,7 +1123,7 @@ describe('Savings Certificate holdings integration', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 7);
+    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 7);
 
     expect(result).toHaveLength(2);
     const stock = result.find((h) => h.financialAssetSymbol === 'AAPL');
@@ -1149,7 +1172,7 @@ describe('Savings Certificate holdings integration', () => {
       }),
     });
 
-    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD' } } as Appuser, 7);
+    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'USD', currencyKey: 1 } } as Appuser, 7);
 
     expect(result).toHaveLength(1);
     expect(result[0]!.certificadoAforroDetail).toBeUndefined();
@@ -1177,7 +1200,7 @@ describe('Savings Certificate holdings integration', () => {
     // Awaiting this without it rejecting IS the proof of graceful degradation — a throw inside
     // enrichSavingsCertificateHoldings that escaped the try/catch would reject this promise and
     // fail the test.
-    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR' } } as Appuser, 7);
+    const result = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 7);
 
     // The broken CA lot is skipped entirely (no holding surfaced for it); the stock holding is
     // unaffected and its allocation reflects it being the only valued holding.

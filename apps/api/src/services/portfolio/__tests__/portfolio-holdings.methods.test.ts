@@ -71,7 +71,7 @@ describe('portfolio cost basis method', () => {
   };
 
   const realized = () =>
-    portfolioHoldingsService.getRealizedGains(setup.appuser.appuserKey, setup.portfolio.portfolioKey, household.tenant.tenantKey);
+    portfolioHoldingsService.getRealizedGains(setup.appuser, setup.portfolio.portfolioKey, household.tenant.tenantKey);
 
   it('relieves the running average under AVERAGE and leaves the average unchanged', async () => {
     await useRate(1);

@@ -4144,6 +4144,16 @@
       "Holding": {
         "type": "object",
         "properties": {
+          "completeness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "The asset’s trades that no rate converts into the reader’s currency, in which its cost and gains are counted (each trade at its day’s rate). When it is not whole, the unrealized and realized gains are null and the average buy price reads as unknown. Absent from older servers."
+              }
+            ]
+          },
           "costBasis": {
             "type": [
               "number",
@@ -21021,11 +21031,11 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(feeConversion|periodReturns)(,(feeConversion|periodReturns))*$",
-              "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`."
+              "pattern": "^(completeness|feeConversion|periodReturns)(,(completeness|feeConversion|periodReturns))*$",
+              "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`."
             },
             "required": false,
-            "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.",
+            "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`.",
             "name": "include",
             "in": "query"
           },
@@ -22652,11 +22662,11 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(feeConversion|periodReturns)(,(feeConversion|periodReturns))*$",
-              "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`."
+              "pattern": "^(completeness|feeConversion|periodReturns)(,(completeness|feeConversion|periodReturns))*$",
+              "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`."
             },
             "required": false,
-            "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.",
+            "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`.",
             "name": "include",
             "in": "query"
           },

@@ -7,6 +7,7 @@ import type { Appuser } from '@entity/Appuser';
 import { Portfolio } from '@entity/Portfolio';
 import { FEED_RATES_ONLY, loadRateTable } from '@service/currency/exchange-rate';
 import type { MemberFilter } from '@service/household/member-attribution';
+import type { ReportCompleteness } from '@service/reports/report-currency';
 import { roundDisplay, sumMoney } from '@utils/money';
 
 import assetPriceService from './asset-price.service';
@@ -14,7 +15,7 @@ import { type AssetClassDrift, computeAllocationDrift, generateGuidanceText } fr
 import { calculateCostBasis, getPeriodStartDate } from './portfolio-dashboard.utils';
 import { historyInViewerCurrency, historyRatePairs } from './portfolio-history-currency';
 import portfolioHoldingsService from './portfolio-holdings.service';
-import { filterValidHoldings } from './portfolio-holdings.utils';
+import { filterValidHoldings, type PortfolioHolding } from './portfolio-holdings.utils';
 import { aggregatePortfolioKeys, aggregatePortfolioScope } from './portfolio-member-scope';
 import {
   calculateTimeWeightedReturn,
@@ -64,6 +65,8 @@ interface AllocationResponse {
  * schema that rejects unknown keys, so a new summary field is only sent to clients that ask.
  */
 export interface DashboardOptions {
+  /** `include=completeness`: whether the figures are whole (`summary.isComplete`, `summary.completeness`). */
+  includeCompleteness?: boolean;
   includeFeeConversion?: boolean;
   /** `include=periodReturns`: the period's time- and money-weighted returns (`summary.periodReturns`). */
   includePeriodReturns?: boolean;
@@ -73,11 +76,23 @@ type BenchmarkStatus = 'missing_benchmark_data' | 'ready' | 'waiting_for_portfol
 
 interface DashboardSummary {
   assetCount: number;
+  /**
+   * Only when the client asked for it (`include=completeness`): the trades no rate converts into
+   * `currency`. When it is not whole, the gains leave those trades' holdings out.
+   */
+  completeness?: ReportCompleteness;
   currency: string;
   /** Only when the client asked for it (`include=feeConversion`) and at least one fee was left out. */
   feeConversionIncompleteAssetKeys?: number[];
+  /**
+   * Only when the client asked for it (`include=completeness`). False when a holding has no current
+   * value (no price, or no rate into `currency`): the value leaves it out, the period return is
+   * unknown (null) and the gains count only the holdings that have one, so read them as unknown.
+   */
+  isComplete?: boolean;
   lastUpdated: string;
   periodLabel: string;
+  /** Null when there is too little history to measure, or a holding has no current value. */
   periodReturn: null | number;
   /** Only when the client asked for it (`include=periodReturns`). */
   periodReturns?: PeriodReturns;
@@ -148,7 +163,10 @@ interface PortfolioBreakdownItem {
    * every combined figure, so its weight is 0.
    */
   excluded: boolean;
+  /** Gain on cost of the holdings that have a current value and a cost in `currency`. */
   gainPercent: number;
+  /** False when a holding has no current value or its cost misses a rate: read `gainPercent` as unknown. */
+  isComplete: boolean;
   name: string;
   portfolioKey: number;
   value: number;
@@ -189,8 +207,40 @@ interface UnclassifiedHolding {
 
 const MIN_TOP_MOVERS_HOLDINGS = 2;
 
+function completenessSummary(figures: HoldingFigures, completeness: ReportCompleteness | undefined, options: DashboardOptions): Pick<DashboardSummary, 'completeness' | 'isComplete'> {
+  if (!options.includeCompleteness) return {};
+  return { ...(completeness ? { completeness } : {}), isComplete: figures.isPriced };
+}
+
 function feeConversionSummary(assetKeys: number[] | undefined, options: DashboardOptions): Pick<DashboardSummary, 'feeConversionIncompleteAssetKeys'> {
   return options.includeFeeConversion && assetKeys?.length ? { feeConversionIncompleteAssetKeys: assetKeys } : {};
+}
+
+/** What the gains of a set of holdings can be measured on. */
+interface HoldingFigures {
+  /** Cost of the valid holdings that have a current value and a whole cost in the viewer's currency. */
+  costBasis: number;
+  /** Every valid holding has a current value and a whole cost. */
+  isComplete: boolean;
+  /** Every valid holding has a current value. */
+  isPriced: boolean;
+  /** The current value of the same holdings as `costBasis`. */
+  measuredValue: number;
+}
+
+/**
+ * The holdings a gain can be measured on: valid, with a current value, and a cost no missing rate
+ * left out. A gain on cost over the rest would count a cost against no value, a made-up loss.
+ */
+function holdingFigures(holdings: PortfolioHolding[]): HoldingFigures {
+  const valid = filterValidHoldings(holdings);
+  const measured = valid.filter((holding) => holding.currentValue != null && holding.completeness?.isComplete !== false);
+  return {
+    costBasis: calculateCostBasis(measured),
+    isComplete: measured.length === valid.length,
+    isPriced: valid.every((holding) => holding.currentValue != null),
+    measuredValue: sumMoney(measured.map((holding) => holding.currentValue ?? 0)),
+  };
 }
 
 const UNKNOWN_PERIOD_RETURNS: PeriodReturns = { missingSnapshotDates: [], moneyWeighted: null, moneyWeightedAnnualized: false, timeWeighted: null };
@@ -307,7 +357,7 @@ export class PortfolioDashboardService {
     })));
   }
 
-  /** `summary.periodReturns` when the client asked for it; unknown with an invalid holding (`inputs` null). */
+  /** `summary.periodReturns` when the client asked for it; unknown (`inputs` null) with an invalid holding or one with no current value. */
   private async periodReturnsSummary(appuser: Appuser, inputs: null | PeriodInputs[], periodStartDate: Date, options: DashboardOptions, tenantKey?: number): Promise<Pick<DashboardSummary, 'periodReturns'>> {
     if (!options.includePeriodReturns) return {};
     return { periodReturns: inputs ? await this.loadPeriodReturns(appuser, inputs, periodStartDate, tenantKey) : UNKNOWN_PERIOD_RETURNS };
@@ -332,13 +382,13 @@ export class PortfolioDashboardService {
     const holdings = await portfolioHoldingsService.getPortfoliosHoldings(appuser, tenantKey, selected);
     const hasInvalidHoldings = holdings.some((holding) => holding.isInvalid);
 
-    // Calculate totals
+    // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
-    const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser.appuserKey, selected, tenantKey);
-    const costBasis = calculateCostBasis(validHoldings);
+    const figures = holdingFigures(holdings);
+    const { completeness, feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
-    const totalCostBasis = costBasis + totalCostBasisOfSold;
+    const totalCostBasis = figures.costBasis + totalCostBasisOfSold;
     const totalGainLossPercent = totalCostBasis > 0 ? (totalGainLoss / totalCostBasis) * 100 : 0;
 
     // Build portfolio breakdown. Each portfolio is valued as the portfolio list and net worth
@@ -346,16 +396,19 @@ export class PortfolioDashboardService {
     const portfolioBreakdown: Omit<PortfolioBreakdownItem, 'weight'>[] = [];
     const periodStartDate = getPeriodStartDate(period);
     const periodInputs: PeriodInputs[] = [];
+    // The period return is unknown when a holding has no current value: today's value would leave it out.
+    const measurable = !hasInvalidHoldings && figures.isPriced;
 
     for (const portfolio of portfolios) {
-      const { gainPercent: portfolioGain, value: portfolioValue } = this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey));
+      const { gainPercent: portfolioGain, isComplete: portfolioComplete, value: portfolioValue } = this.breakdownFigures(await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolio.portfolioKey, tenantKey));
 
-      periodInputs.push(await this.loadPeriodInputs(appuser, portfolio.portfolioKey, periodStartDate, portfolioValue, tenantKey));
+      if (measurable) periodInputs.push(await this.loadPeriodInputs(appuser, portfolio.portfolioKey, periodStartDate, portfolioValue, tenantKey));
 
       portfolioBreakdown.push({
         currency: appuser.currencyKey.code || 'EUR',
         excluded: false,
         gainPercent: portfolioGain,
+        isComplete: portfolioComplete,
         name: portfolio.name,
         portfolioKey: portfolio.portfolioKey,
         value: portfolioValue,
@@ -364,8 +417,8 @@ export class PortfolioDashboardService {
     const totalValue = sumMoney(portfolioBreakdown.map((item) => item.value));
 
     // Net of the money put in during the period, so new contributions are not counted as return.
-    const periodReturn = hasInvalidHoldings ? null : combinePeriodMeasures(periodInputs.map((inputs) => this.measurePeriod(inputs, periodStartDate))).changePercent;
-    const periodReturns = await this.periodReturnsSummary(appuser, hasInvalidHoldings ? null : periodInputs, periodStartDate, options, tenantKey);
+    const periodReturn = measurable ? combinePeriodMeasures(periodInputs.map((inputs) => this.measurePeriod(inputs, periodStartDate))).changePercent : null;
+    const periodReturns = await this.periodReturnsSummary(appuser, measurable ? periodInputs : null, periodStartDate, options, tenantKey);
 
     // Get unique asset count
     const uniqueAssets = new Set(validHoldings.map((h) => h.financialAssetKey));
@@ -384,6 +437,7 @@ export class PortfolioDashboardService {
       ],
       summary: {
         assetCount: uniqueAssets.size,
+        ...completenessSummary(figures, completeness, options),
         currency: appuser.currencyKey.code || 'EUR',
         ...feeConversionSummary(feeConversionIncompleteAssetKeys, options),
         lastUpdated: new Date().toISOString(),
@@ -400,11 +454,14 @@ export class PortfolioDashboardService {
     };
   }
 
-  /** One breakdown row's value (as the portfolio list and net worth value it) and gain on cost. */
-  private breakdownFigures(holdings: Awaited<ReturnType<typeof portfolioHoldingsService.getPortfolioHoldings>>): Pick<PortfolioBreakdownItem, 'gainPercent' | 'value'> {
+  /**
+   * One breakdown row's value (as the portfolio list and net worth value it) and gain on cost, over
+   * the holdings that can be measured (see holdingFigures); `isComplete` says whether that is all.
+   */
+  private breakdownFigures(holdings: PortfolioHolding[]): Pick<PortfolioBreakdownItem, 'gainPercent' | 'isComplete' | 'value'> {
     const value = valuePortfolioHoldings(holdings).value;
-    const costBasis = calculateCostBasis(filterValidHoldings(holdings));
-    return { gainPercent: costBasis > 0 ? ((value - costBasis) / costBasis) * 100 : 0, value };
+    const { costBasis, isComplete, measuredValue } = holdingFigures(holdings);
+    return { gainPercent: costBasis > 0 ? ((measuredValue - costBasis) / costBasis) * 100 : 0, isComplete, value };
   }
 
   /**
@@ -433,18 +490,20 @@ export class PortfolioDashboardService {
     const holdings = await portfolioHoldingsService.getPortfolioHoldings(appuser, portfolioId, tenantKey);
     const hasInvalidHoldings = holdings.some((holding) => holding.isInvalid);
 
-    // Calculate totals
+    // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
-    const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser.appuserKey, portfolioId, tenantKey);
+    const figures = holdingFigures(holdings);
+    const { completeness, feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
     const totalValue = valuePortfolioHoldings(holdings).value;
-    const costBasis = calculateCostBasis(validHoldings);
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
-    const totalGainLossPercent = costBasis + totalCostBasisOfSold > 0 ? (totalGainLoss / (costBasis + totalCostBasisOfSold)) * 100 : 0;
+    const totalCostBasis = figures.costBasis + totalCostBasisOfSold;
+    const totalGainLossPercent = totalCostBasis > 0 ? (totalGainLoss / totalCostBasis) * 100 : 0;
 
-    // Period return, net of the money put in during the period
+    // Period return, net of the money put in during the period; unknown when a holding has no
+    // current value, as today's value would leave it out.
     const periodStartDate = getPeriodStartDate(period);
-    const periodInputs = hasInvalidHoldings ? null : await this.loadPeriodInputs(appuser, portfolioId, periodStartDate, totalValue, tenantKey);
+    const periodInputs = hasInvalidHoldings || !figures.isPriced ? null : await this.loadPeriodInputs(appuser, portfolioId, periodStartDate, totalValue, tenantKey);
     const periodReturn = periodInputs ? this.measurePeriod(periodInputs, periodStartDate).changePercent : null;
     const periodReturns = await this.periodReturnsSummary(appuser, periodInputs ? [periodInputs] : null, periodStartDate, options, tenantKey);
 
@@ -484,6 +543,7 @@ export class PortfolioDashboardService {
       quickStats,
       summary: {
         assetCount: validHoldings.length,
+        ...completenessSummary(figures, completeness, options),
         currency: appuser.currencyKey.code || 'EUR',
         ...feeConversionSummary(feeConversionIncompleteAssetKeys, options),
         lastUpdated: new Date().toISOString(),

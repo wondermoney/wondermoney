@@ -969,6 +969,7 @@ export const portfolioSchema = open('Portfolio', {
 });
 
 export const holdingSchema = open('Holding', {
+  completeness: reportCompletenessSchema.optional().describe('The asset\u2019s trades that no rate converts into the reader\u2019s currency, in which its cost and gains are counted (each trade at its day\u2019s rate). When it is not whole, the unrealized and realized gains are null and the average buy price reads as unknown. Absent from older servers.'),
   costBasis: nullableNumber,
   currencyKey: z.object({ code: z.string() }).optional(),
   financialAssetKey: id.optional(),
