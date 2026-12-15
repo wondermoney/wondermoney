@@ -467,8 +467,14 @@ async function applyTransactionUpdate(
   }
   // "Mark as transfer" first: it validates everything it was given before changing anything.
   if (transactionType !== undefined || transferDestination !== undefined) {
-    const { typeChanged } = await retypeTransaction(em, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
-    await em.flush();
+    // One transaction for the re-type and its flush (an amount edit already runs in one): clearing a
+    // hidden destination writes the row directly, and must not stand without the type and audit entry.
+    const retype = async (tx: EntityManager) => {
+      const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
+      await tx.flush();
+      return outcome;
+    };
+    const { typeChanged } = amountEditEm ? await retype(em) : await em.transactional(retype);
     // Let transfer matching look at the row again now: a row marked as a transfer may pair with its
     // other half, and one marked as not a transfer leaves its pair (its partner gets its type back).
     if (typeChanged) {
