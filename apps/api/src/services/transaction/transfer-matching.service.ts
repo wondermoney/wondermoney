@@ -35,8 +35,10 @@ import { TransactionAuditService } from './transaction-audit.service';
  * - they have the same settlement currency and the same absolute settlement amount, to the cent, or
  *   they are a pair across currencies (below);
  * - the same people can see both accounts: both shared with the household, or both private to the
- *   same member. A pair re-types both rows, so it must not turn a row one member sees into a
- *   transfer into an account only another member sees;
+ *   same members. A pair re-types both rows, so it must not turn a row one member sees into a
+ *   transfer into an account only another member sees. An account no active member sees (its owner
+ *   and everyone it is shared with have left) pairs with nothing: nobody is there to say the two are
+ *   one person's money moving;
  * - their dates are at most {@link TRANSFER_MATCH_WINDOW_DAYS} calendar days apart;
  * - each is the other's unique closest candidate. A tie at the closest distance is ambiguous and is
  *   left unpaired. Pairs are accepted round by round, so once a row is taken a tie it was part of may
@@ -135,6 +137,15 @@ import { TransactionAuditService } from './transaction-audit.service';
  * window further on every side and plans again (at most {@link MAX_RANGE_WIDENINGS} times), so it
  * pairs what a full run would. Anything outside is left for the next sync or import, which runs
  * from a start date to today.
+ *
+ * ## After a change of who sees an account
+ *
+ * Whether two accounts may pair depends on who sees each one, so a change of that (an account's
+ * shares, its switch between private and shared, a member who owns or has a share in it leaving,
+ * being removed, deleting their account or rejoining) can end stored pairs and allow new ones.
+ * Each such change queues a `transfer.audience-change` job for the household once it has committed
+ * (`transfer-audience.service.ts`), which runs matching over the household's whole history. One job
+ * per household: a burst of changes collapses into one run going and one waiting.
  *
  * ## One run at a time
  *
@@ -735,9 +746,12 @@ function withinWindow(a: TransferRow, b: TransferRow): boolean {
   return a.day !== null && b.day !== null && Math.abs(a.day - b.day) <= TRANSFER_MATCH_WINDOW_DAYS;
 }
 
-/** Whether the same people can see both accounts: both shared, or both private and seen by exactly the same members. */
+/**
+ * Whether the same people can see both accounts: both shared, or both private and seen by exactly
+ * the same members, at least one. A private account no active member sees (`''`) pairs with nothing.
+ */
 function sameVisibility(a: TransferRow, b: TransferRow): boolean {
-  return a.privateTo === b.privateTo;
+  return a.privateTo === b.privateTo && a.privateTo !== '';
 }
 
 /**

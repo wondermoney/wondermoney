@@ -229,6 +229,7 @@ import {
   TRANSACTION_IMPORT_SWEEP_QUEUE,
   type TransactionImportJobPayload,
 } from '@app/jobs/transaction-import.queue';
+import { ensureTransferAudienceChangeQueue, TRANSFER_AUDIENCE_CHANGE_QUEUE } from '@app/jobs/transfer-audience-change.queue';
 import { ensureTransferMatchQueue, scheduleTransferMatchJob, TRANSFER_MATCH_CRON, TRANSFER_MATCH_QUEUE } from '@app/jobs/transfer-match.queue';
 import { type BackgroundOperationServiceDeps } from '@app/jobs/types';
 import {
@@ -391,6 +392,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureExchangeRateRefreshQueue(boss);
     await ensureFxReconvertQueue(boss);
     await ensureRuleApplyQueue(boss);
+    await ensureTransferAudienceChangeQueue(boss);
     await ensureAccountRecalculateQueue(boss);
     await ensureHistoricalAssetPriceBackfillQueue(boss);
     await ensureCertificadoAforroRateSyncQueue(boss);
@@ -650,6 +652,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         await runInRequestContext(() => handleRuleApplyJob(job));
       }),
     );
+
+    await boss.work(TRANSFER_AUDIENCE_CHANGE_QUEUE, workJobs<Job<unknown>>(TRANSFER_AUDIENCE_CHANGE_QUEUE, async (job) => {
+      const { handleTransferAudienceChangeJob } = await import('@app/jobs/transfer-audience-change.worker');
+      await runInRequestContext(() => handleTransferAudienceChangeJob(job, { logger: log }));
+    }));
 
     await boss.work<Partial<AccountRecalculatePayload>>(
       ACCOUNT_RECALCULATE_QUEUE,

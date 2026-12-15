@@ -40,7 +40,7 @@ export async function acceptInviteController(req: Request, res: Response) {
   const {
     params: { token },
   } = await zParse(acceptHouseholdInviteSchema, req);
-  const joined = await acceptInviteAsExistingUser(DI.em, user, tenant, token);
+  const joined = await acceptInviteAsExistingUser(DI.em, user, tenant, token, { enqueue: req.enqueue });
   const membership = await DI.em.findOne(AppuserTenant, { appuserKey: user, deletedAt: null, recordActive: true, tenantKey: joined }, { fields: ['role'], filters: false });
   const role = membership ? analyticsInviteRole(membership.role) : null;
   if (role) await recordServiceEvent(DI.em, user, 'household_invite_accepted', { platform: requestPlatform(req), role, via: 'existing_account' });
@@ -79,7 +79,7 @@ export async function removeMemberController(req: Request, res: Response) {
   const {
     params: { appuserKey },
   } = await zParse(householdMemberIdSchema, req);
-  await leaveOrRemoveMember(DI.em, tenant, user, req.householdRole, appuserKey);
+  await leaveOrRemoveMember(DI.em, tenant, user, req.householdRole, appuserKey, { enqueue: req.enqueue });
   return res.sendStatus(StatusCodes.OK);
 }
 

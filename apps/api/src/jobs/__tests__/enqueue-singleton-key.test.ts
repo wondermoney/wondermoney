@@ -16,6 +16,7 @@ import { enqueuePortfolioSnapshotAutoContinuation, enqueuePortfolioSnapshotRebui
 import { enqueueFoundationJob } from '../queue';
 import { enqueueRuleApplyJob } from '../rule-apply.queue';
 import { enqueueTransactionEnrichmentGptJob } from '../transaction-enrichment.queue';
+import { enqueueTransferAudienceChangeJob } from '../transfer-audience-change.queue';
 
 /**
  * Enqueue idempotency, asserted once.
@@ -205,6 +206,10 @@ const ENQUEUE_HELPERS: { invoke: (recorder: Recorder) => Promise<unknown>; name:
       ),
     name: 'enqueueTransactionEnrichmentGptJob',
   },
+  {
+    invoke: (r) => enqueueTransferAudienceChangeJob({ tenantKey: 3 }, asEnqueueDeps(r)),
+    name: 'enqueueTransferAudienceChangeJob',
+  },
 ];
 
 describe('enqueue idempotency', () => {
@@ -276,6 +281,20 @@ describe('enqueue idempotency', () => {
 
     const keys = recorder.calls.map((call) => call.options?.['singletonKey']);
     expect(new Set(keys).size).toBe(4);
+  });
+
+  it('keys transfer matching by household: a burst in one collapses, another household never waits behind it', async () => {
+    // `transfer.audience-change` is stately: one running and one waiting job per key, and the waiting one
+    // reads the household when it starts, so every change in a household after the first is covered.
+    const recorder = createRecorder();
+
+    await enqueueTransferAudienceChangeJob({ tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferAudienceChangeJob({ tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferAudienceChangeJob({ tenantKey: 4 }, asEnqueueDeps(recorder));
+
+    const keys = recorder.calls.map((call) => call.options?.['singletonKey']);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
   it('reuses the same singletonKey when the same unit of work is enqueued twice', async () => {

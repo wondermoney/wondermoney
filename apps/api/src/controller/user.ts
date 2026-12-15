@@ -32,7 +32,7 @@ import { DI } from '../app';
  */
 export async function deleteCurrentUserAccount(req: Request, res: Response) {
   const user = authedUser(req);
-  await deleteWonderMoneyAccount(user);
+  await deleteWonderMoneyAccount(user, { enqueue: req.enqueue });
   return res.sendStatus(204);
 }
 

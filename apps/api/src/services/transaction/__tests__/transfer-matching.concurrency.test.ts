@@ -46,6 +46,7 @@ import { TransactionAuditActorType, TransactionAuditLog } from '@entity/Transact
 import { TransactionType } from '@entity/TransactionType';
 import { applyProposal, createProposal } from '@service/assistant-proposal/assistant-proposal.service';
 
+import { rematchTransfersAfterAudienceChange } from '../transfer-audience.service';
 import { retryPendingTransferMatches } from '../transfer-matching-retry.service';
 import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
 
@@ -130,6 +131,17 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
 
     expect((await retryPendingTransferMatches(db.em())).completed).toBe(1);
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+  });
+
+  it('serializes a run after a change of who sees an account with a sync\'s run: one pairs, the other finds the pair made', async () => {
+    const { into, out, tenantKey } = await transferHalves();
+
+    gate.start();
+    const results = await Promise.all([rematchTransfersAfterAudienceChange(db.em(), { tenantKey }), syncRun(tenantKey)]).finally(() => { gate.active = false; });
+
+    expect(results.map((result) => result.pairsMatched).sort()).toEqual([0, 1]);
+    expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+    expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
   });
 
   it('lets a categorization that matches inside its own transaction wait for a run in progress before it writes, never deadlocking with it', async () => {
