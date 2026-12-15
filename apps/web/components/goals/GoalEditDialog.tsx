@@ -131,9 +131,7 @@ export default function GoalEditDialog({
     })
     .superRefine((values, ctx) => {
       if (isDebt) {
-        // `!(x > 0)` rather than `x <= 0`: an unreadable figure is NaN and
-        // must fail too.
-        if (!(money(values.currentBalance) > 0))
+        if (!values.currentBalance.trim() || !(money(values.currentBalance) >= 0))
           ctx.addIssue({
             code: "custom",
             message: t("invalid-amount"),

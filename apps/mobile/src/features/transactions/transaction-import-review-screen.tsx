@@ -325,6 +325,8 @@ function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImp
   const palette = usePalette()
   const [chosen, setChosen] = useState<Record<string, number>>(() => ({ ...mapping.initial }))
   const options = mapping.accounts.map((account) => ({ value: account.id, label: account.name }))
+  const complete = isMappingComplete({ sourceAccounts: [...mapping.sources] }, chosen, mapping.accounts)
+  const currentSources = new Set(mapping.sources.map((source) => source.label))
   return (
     <View style={[styles.panel, { backgroundColor: palette.muted }]} testID="transaction-import-mapping">
       <Text accessibilityRole="header" variant="metaStrong">{t('transactionImport.review.mappingTitle')}</Text>
@@ -340,7 +342,7 @@ function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImp
         />
       ))}
       <View style={styles.inlineActions}>
-        <Button disabled={disabled || !isMappingComplete({ sourceAccounts: [...mapping.sources] }, chosen)} label={t('transactionImport.review.mappingSave')} onPress={() => onSave(chosen)} size="sm" />
+        <Button disabled={disabled || !complete} label={t('transactionImport.review.mappingSave')} onPress={() => onSave(Object.fromEntries(Object.entries(chosen).filter(([label]) => currentSources.has(label))))} size="sm" />
       </View>
     </View>
   )

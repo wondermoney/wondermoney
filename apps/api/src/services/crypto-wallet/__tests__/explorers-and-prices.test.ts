@@ -4,14 +4,29 @@ import type { MarketDataProvider, MarketQuote } from '@service/market-data/provi
 import { createMarketDataRegistry } from '@service/market-data/registry';
 import { FeatureDisabledError } from '@utils/errors';
 
-import { createEthereumReader, createExplorerHttp, ExplorerError } from '../explorers';
+import { createEthereumReader, createExplorerHttp, ExplorerError, parseBlockscoutTokens } from '../explorers';
 import { registryTokenPrices } from '../token-prices';
+import { tokenQuantity } from '../wallet-parts';
 
 import { blockscoutAddress, ETH, fakeExplorerFetch } from './__fixtures__/wallet-fixtures';
 
 const quote = (close: null | number): MarketQuote => ({ change: null, change_p: null, close, code: '', high: null, low: null, open: null, previousClose: null, timestamp: null, volume: null });
 
 describe('explorer requests', () => {
+  it('does not coerce missing token decimals into a whole-unit balance', () => {
+    const token = { address_hash: ETH.usdc, name: 'Fungible token', symbol: 'TOKEN', type: 'ERC-20' };
+    const balance = (decimals: unknown) => ({ token: { ...token, decimals }, value: '1' });
+
+    expect(parseBlockscoutTokens([balance(null), balance(''), balance(false), balance('0')])).toEqual([
+      expect.objectContaining({ decimals: 0, rawBalance: '1' }),
+    ]);
+  });
+
+  it('keeps every digit for a supported 36-decimal token quantity', () => {
+    expect(tokenQuantity('1', 36)).toBe('0.000000000000000000000000000000000001');
+    expect(tokenQuantity('900719925474099300001', 22)).toBe('0.0900719925474099300001');
+  });
+
   it('spaces requests to one explorer at least the minimum interval apart', async () => {
     let clock = 0;
     const waits: number[] = [];
