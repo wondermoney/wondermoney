@@ -14,6 +14,8 @@ import { type BankConnectionTarget, isSameBankConnection } from './connection-st
 import type { BankConnectionDisconnectFailure } from './use-bank-connection-disconnect-mutation'
 import type { ExistingAccountChoice, ExistingAccountOfferDto } from './existing-account-offers-contract'
 import { type ExistingAccountOfferDeciding, type ExistingAccountOfferFailureState, ExistingAccountOffersSection } from './existing-account-offers-section'
+import type { ReconnectCardAnswer, ReconnectCardQuestionDto } from './reconnect-card-questions-contract'
+import { type ReconnectCardQuestionAnswering, type ReconnectCardQuestionFailureState, ReconnectCardQuestionsSection } from './reconnect-card-questions-section'
 import type { BankConnectionRow } from './connection-status-view-model'
 import { startBankConnectionFailureMessageKey, type StartBankConnectionFailure } from './use-start-bank-connection'
 
@@ -86,7 +88,12 @@ export type ConnectionsScreenProps = {
   onDecideExistingAccountOffer?: (offerId: number, choice: ExistingAccountChoice) => void
   decidingExistingAccountOffer?: ExistingAccountOfferDeciding | null
   existingAccountOfferFailure?: ExistingAccountOfferFailureState | null
-  /** A household viewer: the offers show without a choice. */
+  /** Cards a Reconnect could not match for sure, waiting for the person's answer. */
+  reconnectCardQuestions?: readonly ReconnectCardQuestionDto[]
+  onAnswerReconnectCardQuestion?: (questionId: number, answer: ReconnectCardAnswer) => void
+  answeringReconnectCardQuestion?: ReconnectCardQuestionAnswering | null
+  reconnectCardQuestionFailure?: ReconnectCardQuestionFailureState | null
+  /** A household viewer: the offers and questions show without a choice. */
   readOnly?: boolean
 }
 
@@ -96,7 +103,7 @@ export type ConnectionsScreenProps = {
  * status badge, expiry, freshness, its actions), flat on the canvas with hairlines.
  * Mobile keeps its read-only note, the connect button and the callback notices.
  */
-export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure, readOnly }: ConnectionsScreenProps) {
+export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure, reconnectCardQuestions, onAnswerReconnectCardQuestion, answeringReconnectCardQuestion, reconnectCardQuestionFailure, readOnly }: ConnectionsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -149,6 +156,16 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
             failure={existingAccountOfferFailure}
             offers={existingAccountOffers}
             onDecide={onDecideExistingAccountOffer}
+            readOnly={readOnly}
+          />
+        ) : null}
+
+        {reconnectCardQuestions && onAnswerReconnectCardQuestion ? (
+          <ReconnectCardQuestionsSection
+            answering={answeringReconnectCardQuestion}
+            failure={reconnectCardQuestionFailure}
+            onAnswer={onAnswerReconnectCardQuestion}
+            questions={reconnectCardQuestions}
             readOnly={readOnly}
           />
         ) : null}
