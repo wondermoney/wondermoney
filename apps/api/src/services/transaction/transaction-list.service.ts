@@ -152,8 +152,9 @@ export async function listTransactions(request: TransactionListRequest) {
 
   const recurringSeries = await loadRecurringSeries(transactions, tenantKey);
   const installments = await loadInstallments(transactions);
-  // Newest first, an opening row after any real row of the same instant: it came before them.
-  const page = orderBy([...rows, ...pageSyntheticRows], [(row) => row.transactionDate?.getTime() ?? 0, (row) => ((row.transactionKey ?? 0) < 0 ? 0 : 1)], ['desc', 'desc']).map(
+  // Newest first, an opening row after any real row of the same instant: it came before them. A
+  // row with no date goes after every dated one, before 1970 too.
+  const page = orderBy([...rows, ...pageSyntheticRows], [(row) => row.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY, (row) => ((row.transactionKey ?? 0) < 0 ? 0 : 1)], ['desc', 'desc']).map(
     (row) => ({ ...row, installment: installments.get(row.transactionKey) ?? null, recurringSeries: recurringSeries.get(row.transactionKey) ?? null }),
   );
 
@@ -485,7 +486,7 @@ interface TransactionCursor {
 /** The cursor's date part for a row with no date. */
 const UNDATED = 'n';
 
-/** `<epochMs>_<transactionKey>` of the last row on a page, `n_<transactionKey>` when it has no date. Opaque to clients. */
+/** `<epochMs>_<transactionKey>` of the last row on a page (negative before 1970), `n_<transactionKey>` when it has no date. Opaque to clients. */
 function encodeTransactionCursor(transaction: Transaction): string {
   const date = transaction.transactionDate;
   return `${date ? date.getTime() : UNDATED}_${transaction.transactionKey}`;
@@ -499,7 +500,9 @@ function parseTransactionCursor(cursor: string | undefined): null | TransactionC
   if (!Number.isSafeInteger(key)) return null;
   if (rawTime === UNDATED) return { at: null, key };
   const time = Number(rawTime);
-  return Number.isSafeInteger(time) ? { at: new Date(time), key } : null;
+  // A time a Date cannot hold (beyond ±8.64e15 ms) is malformed too.
+  const at = Number.isSafeInteger(time) ? new Date(time) : null;
+  return at && !Number.isNaN(at.getTime()) ? { at, key } : null;
 }
 
 /**

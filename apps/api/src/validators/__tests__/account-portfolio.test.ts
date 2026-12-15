@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getAccountMetricsRequestSchema, getAccountsMetricsRequestSchema, getTransactionsRequestSchema, updateTransactionRequestSchema, updateTransactionsRequestSchema } from '../account';
+import { getAccountMetricsRequestSchema, getAccountsMetricsRequestSchema, getAccountTransactionsRequestSchema, getTransactionsRequestSchema, updateTransactionRequestSchema, updateTransactionsRequestSchema } from '../account';
 import { unlinkRequisitionRequestSchema } from '../banking';
 import { updateCategoryRequestSchema } from '../category';
 import { getQuoteRequestSchema, searchTickerRequestSchema } from '../financial-markets';
@@ -37,6 +37,18 @@ describe('account, portfolio, and financial market validators', () => {
     expect(portfolio({ cursor: '-9000000000000000_1' }).success).toBe(false);
     expect(portfolio({ cursor: '8640000000000000_1' }).success).toBe(true);
     expect(portfolio({ ticker: 'AAPL,MSFT!' }).success).toBe(false);
+  });
+
+  it('reads transaction list cursors: a dated row\'s, one before 1970, and an undated row\'s', () => {
+    const all = (cursor: string) => getTransactionsRequestSchema.safeParse({ query: { cursor } }).success;
+    const oneAccount = (cursor: string) => getAccountTransactionsRequestSchema.safeParse({ query: { cursor } }).success;
+    for (const read of [all, oneAccount]) {
+      expect(read('1767225600000_42')).toBe(true);
+      expect(read('-2208988800000_7')).toBe(true);
+      expect(read('n_5')).toBe(true);
+      expect(read('next-page')).toBe(false);
+      expect(read('-n_5')).toBe(false);
+    }
   });
 
   it('strips the retired portfolio mapping consent field', () => {
