@@ -8,26 +8,27 @@ import { portfolioActivityKey } from './query-keys'
 import { conservativePortfolioQueryOptions, isAccessError, isInvalidResponse, isNotFound, isRateLimited, usePortfolioAccessErrors } from './query-state'
 
 /** Every loaded page of activity as one list, with the API's count across all of them (null from an API that does not page). */
-export type PortfolioActivityData = Readonly<{ transactions: PortfolioActivityDto['transactions']; total: number | null }>
+export type PortfolioActivityData = Readonly<{ transactions: PortfolioActivityDto['transactions']; total: number | null; assets?: PortfolioActivityDto['assets'] }>
 
 /**
  * A portfolio's activity (or every portfolio's), a page at a time: `loadMore` reads the next page
- * with the API's cursor while `hasMore`. `ticker` is filtered by the API, so it reaches rows not
- * loaded yet. `enabled: false` holds the read until the caller knows what to ask for.
+ * with the API's cursor while `hasMore`. Asset, type and portfolio filters reach every row,
+ * and each selection has its own paging state. `enabled: false` holds the read until ready.
  */
 export function usePortfolioActivity(
   portfolioId: number | null | 'aggregate',
   filters: PortfolioActivityFilters | null,
-  options: { ticker?: string | null; enabled?: boolean } = {},
+  options: { ticker?: string | null; assetId?: number; type?: string | null; portfolio?: number; enabled?: boolean } = {},
 ) {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('usePortfolioActivity requires an authenticated runtime')
   const ticker = options.ticker ?? undefined
+  const { assetId, type, portfolio } = options
   const validRequest = (portfolioId === 'aggregate' || (portfolioId !== null && isValidPortfolioId(portfolioId))) && filters !== null
   const enabled = validRequest && options.enabled !== false
   const query = useInfiniteQuery({
-    queryKey: portfolioActivityKey(runtime.epochId, portfolioId ?? 0, filters?.fromDate, filters?.toDate, ticker),
-    queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(createPortfolioActivityEndpoint(portfolioId === 'aggregate' ? null : portfolioId!, filters!, { cursor: pageParam, ticker })),
+    queryKey: portfolioActivityKey(runtime.epochId, portfolioId ?? 0, filters?.fromDate, filters?.toDate, ticker, assetId, type, portfolio),
+    queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(createPortfolioActivityEndpoint(portfolioId === 'aggregate' ? null : portfolioId!, filters!, { cursor: pageParam, ticker, assetId, type, portfolio })),
     initialPageParam: undefined as string | undefined,
     // A nullish cursor ends the list: the last page, or an API that does not page.
     getNextPageParam: (lastPage: PortfolioActivityDto) => lastPage.nextCursor ?? undefined,
@@ -38,7 +39,7 @@ export function usePortfolioActivity(
   usePortfolioAccessErrors(accessErrors, blockAccess)
   const pages = query.data?.pages
   const data = useMemo<PortfolioActivityData | undefined>(() => pages
-    ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null }
+    ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null, assets: pages[0]?.assets }
     : undefined, [pages])
   const hasData = data !== undefined
   const suppressData = isAccessError(query.error) || isInvalidResponse(query.error) || isNotFound(query.error)

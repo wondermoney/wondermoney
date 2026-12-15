@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -10,6 +10,7 @@ import type { DateRange } from "react-day-picker";
 import { afterEach, test, vi } from "vitest";
 
 import commonMessages from "../../../../../../../messages/en/common.json";
+import AggregateTransactionsClient from "../../../transactions/portfolio-transactions-client";
 import PortfolioTransactionsClient from "../portfolio-transactions-client";
 
 /*
@@ -24,6 +25,9 @@ const h = vi.hoisted(() => ({
     serverTotal?: number;
     setTransactionDateRange?: (range?: DateRange) => void;
     footerActions?: ReactNode;
+    onTypeFilterChange?: (types: string[]) => void;
+    onPortfolioFilterChange?: (ids: string[]) => void;
+    onTickerFilterChange?: (ids: string[]) => void;
   },
 }));
 
@@ -72,7 +76,7 @@ const row = (key: number) => ({
   portfolioKey: { name: "Shares", portfolioKey: 7 },
 });
 
-function renderPage() {
+function renderPage(aggregate = false, hasAnyTransactions = true) {
   // The app's queries stay fresh for a minute, so a seeded key never refetches on its own.
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
@@ -80,20 +84,39 @@ function renderPage() {
   render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={commonMessages}>
-        <PortfolioTransactionsClient
-          portfolioId="7"
-          serverRenderedAt={Date.now()}
-          initialPortfolioTransactionsData={{
-            transactions: [row(9), row(8)] as never,
-            nextCursor: "c1",
-            total: 3,
-          }}
-          hasAnyTransactions
-          defaultDateRange={{
-            from: new Date(2026, 0, 1),
-            to: new Date(2026, 2, 1),
-          }}
-        />
+        {aggregate ? (
+          <AggregateTransactionsClient
+            serverRenderedAt={Date.now()}
+            initialPortfoliosData={
+              { portfolios: [{ portfolioKey: 7, name: "Shares" }] } as never
+            }
+            initialPortfoliosTransactionsData={{
+              transactions: [row(9), row(8)] as never,
+              nextCursor: "c1",
+              total: 3,
+            }}
+            hasAnyTransactions={hasAnyTransactions}
+            defaultDateRange={{
+              from: new Date(2026, 0, 1),
+              to: new Date(2026, 2, 1),
+            }}
+          />
+        ) : (
+          <PortfolioTransactionsClient
+            portfolioId="7"
+            serverRenderedAt={Date.now()}
+            initialPortfolioTransactionsData={{
+              transactions: [row(9), row(8)] as never,
+              nextCursor: "c1",
+              total: 3,
+            }}
+            hasAnyTransactions={hasAnyTransactions}
+            defaultDateRange={{
+              from: new Date(2026, 0, 1),
+              to: new Date(2026, 2, 1),
+            }}
+          />
+        )}
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -140,4 +163,34 @@ test("loads the next page with the server's cursor", async () => {
     screen.queryByRole("button", { name: commonMessages["load-more"] }),
     null,
   );
+});
+
+test("fetches types and asset IDs instead of seeding a newly filtered query with server rows", async () => {
+  h.get.mockResolvedValue({
+    data: { transactions: [row(1)], nextCursor: null, total: 1 },
+  });
+  renderPage();
+  await act(async () => h.table?.onTypeFilterChange?.(["OFFER"]));
+  await waitFor(() => assert.equal(transactionRequests().length, 1));
+  assert.equal(transactionRequests()[0]![1].params.type, "OFFER");
+  await act(async () => h.table?.onTickerFilterChange?.(["8"]));
+  await waitFor(() => assert.equal(transactionRequests().length, 2));
+  assert.equal(transactionRequests()[1]![1].params.assetId, "8");
+  assert.equal(h.table?.serverTotal, 1);
+});
+
+test("refetches the aggregate server seed for type and portfolio filters and retains an empty filtered table", async () => {
+  h.get.mockResolvedValue({
+    data: { transactions: [], nextCursor: null, total: 0 },
+  });
+  renderPage(true, false);
+  await act(async () => h.table?.onTypeFilterChange?.(["DIVIDEND"]));
+  await waitFor(() => screen.getByText("0 rows of 0"));
+  await act(async () => h.table?.onPortfolioFilterChange?.(["9"]));
+  await waitFor(() => assert.equal(h.get.mock.calls.length, 2));
+  const [url, config] = h.get.mock.calls[1]!;
+  assert.equal(url, "/v1/portfolio/transactions");
+  assert.equal(config.params.type, "DIVIDEND");
+  assert.equal(config.params.portfolio, "9");
+  assert.equal(h.table?.serverTotal, 0);
 });

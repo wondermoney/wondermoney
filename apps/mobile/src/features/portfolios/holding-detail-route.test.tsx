@@ -53,7 +53,7 @@ describe('HoldingDetailRoute', () => {
     const view = await renderRoute()
     expect(view.getByText('AAPL')).toBeOnTheScreen()
     expect(view.getByText('Buy')).toBeOnTheScreen()
-    expect(mockUseActivity).toHaveBeenLastCalledWith(3, {}, { ticker: 'AAPL', enabled: true })
+    expect(mockUseActivity).toHaveBeenLastCalledWith(3, {}, { assetId: 8, enabled: true })
   })
 
   it('shows the holding\'s totals from the API, in the currency it summed them in', async () => {
@@ -73,7 +73,7 @@ describe('HoldingDetailRoute', () => {
   it('holds the activity read until the holding is known', async () => {
     mockParams = { portfolioId: '3', assetId: '99' }
     await renderRoute()
-    expect(mockUseActivity).toHaveBeenLastCalledWith(3, {}, { ticker: undefined, enabled: false })
+    expect(mockUseActivity).toHaveBeenLastCalledWith(3, {}, { assetId: undefined, enabled: false })
   })
 
   it('loads the next page of the holding\'s activity on demand', async () => {

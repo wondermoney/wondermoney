@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
@@ -14,12 +14,21 @@ import PortfolioHoldingDetailsModal from "./PortfolioHoldingDetailsModal";
 const queries = vi.hoisted(() => ({
   totals: {} as Record<string, unknown>,
   transactions: {} as Record<string, unknown>,
+  request: {} as Record<string, unknown>,
+  table: {} as {
+    transactions?: unknown[];
+    onTypeFilterChange?: (types: string[]) => void;
+    onPortfolioFilterChange?: (ids: string[]) => void;
+  },
 }));
 vi.mock("@/lib/api/portfolio/useHoldingTotals", () => ({
   default: () => queries.totals,
 }));
 vi.mock("@/lib/api/portfolio/useHoldingTransactions", () => ({
-  default: () => queries.transactions,
+  default: (params: Record<string, unknown>) => {
+    queries.request = params;
+    return queries.transactions;
+  },
 }));
 vi.mock("@/components/ui/dialog-responsive", () => ({
   DrawerDialog: ({ children }: { children: ReactNode }) => (
@@ -27,9 +36,15 @@ vi.mock("@/components/ui/dialog-responsive", () => ({
   ),
 }));
 vi.mock("./PortfolioTransactionsTable", () => ({
-  default: ({ transactions }: { transactions: unknown[] }) => (
-    <p>{`${transactions.length} trades listed`}</p>
-  ),
+  default: (props: { transactions: unknown[] }) => {
+    queries.table = props;
+    return <p>{`${props.transactions.length} trades listed`}</p>;
+  },
+}));
+vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
+  default: () => ({
+    data: { portfolios: [{ portfolioKey: 7, name: "Shares" }] },
+  }),
 }));
 vi.mock("./HoldingPriceHistory", () => ({ HoldingPriceHistory: () => null }));
 vi.mock("./PortfolioHoldingLots", () => ({ PortfolioHoldingLots: () => null }));
@@ -57,7 +72,11 @@ const trades = {
       {
         transactionKey: 1,
         transactionDate: "2025-01-10T00:00:00.000Z",
-        financialAssetKey: { name: "Example Fund", symbol: "EXF" },
+        financialAssetKey: {
+          financialAssetKey: 8,
+          name: "Example Fund",
+          symbol: "EXF",
+        },
         financialTransactionTypeKey: {
           financialTransactionTypeKey: 1,
           name: "BUY",
@@ -125,4 +144,15 @@ test("shows the totals beside the trades once both are read", () => {
 
   assert.ok(screen.getByText("1 trades listed"));
   assert.equal(screen.getAllByText("€1,000.00").length, 2);
+});
+
+test("filters a holding's activity on the server by asset ID, type and portfolio", async () => {
+  queries.totals = { data: undefined, isError: true, isLoading: false };
+  queries.transactions = trades;
+  renderModal();
+  assert.equal(queries.request.financialAssetKey, 8);
+  await act(async () => queries.table.onTypeFilterChange?.(["SELL"]));
+  assert.deepEqual(queries.request.types, ["SELL"]);
+  await act(async () => queries.table.onPortfolioFilterChange?.(["7"]));
+  assert.deepEqual(queries.request.portfolioIds, [7]);
 });

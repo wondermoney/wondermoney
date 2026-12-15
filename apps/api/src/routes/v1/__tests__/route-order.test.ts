@@ -241,6 +241,13 @@ describe('route ordering', () => {
       });
     });
 
+    it.each(['/transactions', '/9/transactions'])('pages %s without consuming the market-data limiter', async (path) => {
+      const app = await mount('@route/portfolio');
+      const response = await request(app).get(path);
+      expect(response.status).toBe(200);
+      expect(response.headers['x-market-data-limiter']).toBeUndefined();
+    });
+
     it('sends market-data reads through the rate limiter and plain reads around it', async () => {
       const app = await mount('@route/portfolio');
 

@@ -1,0 +1,14 @@
+import { describe, expect, it } from 'vitest';
+
+import { getPortfoliosTransactionRequestSchema, getPortfolioTransactionRequestSchema } from '../portfolio';
+
+describe('portfolio transaction list filters', () => {
+  it('accepts asset and portfolio IDs and all activity types, including offers and splits', () => {
+    const result = getPortfoliosTransactionRequestSchema.parse({ query: { assetId: ['7,8', '9'], portfolio: '3,4', type: 'BUY,OFFER,STOCK_SPLIT' } });
+    expect(result.query).toMatchObject({ assetId: [7, 8, 9], portfolio: [3, 4], type: ['BUY', 'OFFER', 'STOCK_SPLIT'] });
+  });
+
+  it.each([{ assetId: '0' }, { assetId: '1,bad' }, { portfolio: '-1' }, { type: 'UNKNOWN' }, { assetId: Array(51).fill('1') }])('refuses invalid filters %j', (query) => {
+    expect(getPortfolioTransactionRequestSchema.safeParse({ params: { portfolioId: '3' }, query }).success).toBe(false);
+  });
+});

@@ -92,7 +92,7 @@ router.get('/:portfolioId/allocation', marketDataLimiter, getPortfolioAllocation
 router.get('/:portfolioId/top-movers', marketDataLimiter, getPortfolioTopMovers);
 router.post('/:portfolioId/snapshot/rebuild', rebuildPortfolioSnapshot);
 router.post('/:portfolioId/import-sessions', createPortfolioImportSession);
-router.get('/:portfolioId/transactions', marketDataLimiter, getPortfolioTransactions);
+router.get('/:portfolioId/transactions', getPortfolioTransactions);
 router.post('/:portfolioId/transaction', createPortfolioTransaction);
 router.put('/:portfolioId/transaction/:transactionId', updatePortfolioTransaction);
 router.delete('/:portfolioId/transaction/:transactionId', deletePortfolioTransaction);

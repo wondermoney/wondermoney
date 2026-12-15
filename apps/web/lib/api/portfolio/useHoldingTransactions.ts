@@ -4,16 +4,28 @@ import { getPortfolioTransactions } from "./usePortfolioTransactions";
 
 /**
  * One asset's transactions, in one portfolio or across all of them, a page at a
- * time for the holding's list. The API filters by the ticker. The holding's
+ * time for the holding's list. The API filters by asset ID. The holding's
  * totals come from the API (`useHoldingTotals`), never from these rows.
  */
 export default function useHoldingTransactions(params: {
-  ticker?: string;
+  financialAssetKey?: number;
   portfolioId?: string;
   enabled?: boolean;
+  types?: string[];
+  portfolioIds?: number[];
 }) {
-  const { enabled = true, portfolioId, ticker } = params;
-  const request = { tickers: ticker ? [ticker] : [] };
+  const {
+    enabled = true,
+    portfolioId,
+    financialAssetKey,
+    types,
+    portfolioIds,
+  } = params;
+  const request = {
+    assetIds: financialAssetKey ? [financialAssetKey] : [],
+    types,
+    portfolioIds,
+  };
   return usePortfolioTransactionPages(
     // Under the lists' own keys, so a transaction change refreshes this list too.
     portfolioId
@@ -23,6 +35,6 @@ export default function useHoldingTransactions(params: {
       portfolioId
         ? getPortfolioTransactions({ ...request, cursor, portfolioId })
         : getPortfoliosTransactions({ ...request, cursor }),
-    { enabled: enabled && Boolean(ticker) },
+    { enabled: enabled && Boolean(financialAssetKey) },
   );
 }
