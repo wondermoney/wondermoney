@@ -4920,7 +4920,11 @@
     "withCurrencies_one": "Some amounts are in different currencies: {{count}} transaction in {{currencies}} is left out of this total until an exchange rate is available.",
     "withCurrencies_other": "Some amounts are in different currencies: {{count}} transactions in {{currencies}} are left out of this total until an exchange rate is available.",
     "noCurrency_one": "Some amounts are in different currencies: {{count}} transaction is left out of this total until an exchange rate is available.",
-    "noCurrency_other": "Some amounts are in different currencies: {{count}} transactions are left out of this total until an exchange rate is available."
+    "noCurrency_other": "Some amounts are in different currencies: {{count}} transactions are left out of this total until an exchange rate is available.",
+    "accountsWithCurrencies_one": "{{count}} account in {{currencies}} is left out of this chart until an exchange rate is available.",
+    "accountsWithCurrencies_other": "{{count}} accounts in {{currencies}} are left out of this chart until an exchange rate is available.",
+    "accountsNoCurrency_one": "{{count}} account is left out of this chart until an exchange rate is available.",
+    "accountsNoCurrency_other": "{{count}} accounts are left out of this chart until an exchange rate is available."
   },
   "portfolioTickerSearch": {
     "placeholder": "e.g. AAPL",

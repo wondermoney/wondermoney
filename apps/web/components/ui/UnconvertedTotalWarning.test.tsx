@@ -101,3 +101,20 @@ test("a report total names the missing currency without a manual-rate action", (
     null,
   );
 });
+
+test("a balance chart counts the accounts it left out", () => {
+  renderWithMessages(
+    <UnconvertedAmountsNotice
+      completeness={{
+        currencyCode: "EUR",
+        isComplete: false,
+        unconvertedAccounts: 2,
+        unconvertedCurrencies: ["GBP", "USD"],
+      }}
+    />,
+  );
+
+  const note = screen.getByRole("note").textContent ?? "";
+  assert.match(note, /2 accounts/);
+  assert.match(note, /GBP and USD/);
+});

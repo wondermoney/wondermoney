@@ -1,7 +1,24 @@
 import type { ForecastPoint } from "@/lib/api/account/useAccountForecast";
+import type { BalanceSeriesPoint } from "@/lib/api/account/useBalanceSeries";
 import { localCalendarDay } from "@/lib/utils/transaction-date";
 
-import type { ChartDataPoint } from "./account-transactions-chart-data";
+/** A day of the balance chart: the balance at its end and how much moved on it. */
+export interface ChartDataPoint {
+  x: Date;
+  balance: number;
+  dailyAmount: number;
+}
+
+/** The API's daily balance series as chart points, each day at local noon (see {@link forecastPointDate}). */
+export function balanceSeriesChartData(
+  points: readonly BalanceSeriesPoint[],
+): ChartDataPoint[] {
+  return points.map((point) => ({
+    x: forecastPointDate(point.date),
+    balance: point.balance,
+    dailyAmount: point.dailyAmount,
+  }));
+}
 
 /** A historical chart point plus the projected balance that starts after today. */
 export interface ForecastChartPoint extends Omit<ChartDataPoint, "balance"> {
@@ -28,7 +45,11 @@ export function mergeForecastIntoChartData(
     ...point,
     projectedBalance: null,
   }));
-  if (!forecast || forecast.currency !== chartCurrency || forecast.points.length === 0) {
+  if (
+    !forecast ||
+    forecast.currency !== chartCurrency ||
+    forecast.points.length === 0
+  ) {
     return merged;
   }
 
@@ -42,7 +63,11 @@ export function mergeForecastIntoChartData(
     last.projectedBalance = anchor.balance;
   }
 
-  for (let index = anchorIndex + 1; index < forecast.points.length; index += 1) {
+  for (
+    let index = anchorIndex + 1;
+    index < forecast.points.length;
+    index += 1
+  ) {
     const point = forecast.points[index];
     if (!point) continue;
     merged.push({

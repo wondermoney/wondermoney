@@ -4920,7 +4920,11 @@
     "withCurrencies_one": "Alguns valores estão noutras moedas: {{count}} transação em {{currencies}} fica de fora deste total até haver uma taxa de câmbio.",
     "withCurrencies_other": "Alguns valores estão noutras moedas: {{count}} transações em {{currencies}} ficam de fora deste total até haver uma taxa de câmbio.",
     "noCurrency_one": "Alguns valores estão noutras moedas: {{count}} transação fica de fora deste total até haver uma taxa de câmbio.",
-    "noCurrency_other": "Alguns valores estão noutras moedas: {{count}} transações ficam de fora deste total até haver uma taxa de câmbio."
+    "noCurrency_other": "Alguns valores estão noutras moedas: {{count}} transações ficam de fora deste total até haver uma taxa de câmbio.",
+    "accountsWithCurrencies_one": "{{count}} conta em {{currencies}} fica de fora deste gráfico até haver uma taxa de câmbio.",
+    "accountsWithCurrencies_other": "{{count}} contas em {{currencies}} ficam de fora deste gráfico até haver uma taxa de câmbio.",
+    "accountsNoCurrency_one": "{{count}} conta fica de fora deste gráfico até haver uma taxa de câmbio.",
+    "accountsNoCurrency_other": "{{count}} contas ficam de fora deste gráfico até haver uma taxa de câmbio."
   },
   "portfolioTickerSearch": {
     "placeholder": "ex. AAPL",

@@ -2071,6 +2071,8 @@
   "total-balance-mixed-currencies": "Unavailable — balances are in different currencies",
   "unconverted-amounts": "Some amounts are in different currencies: {count, plural, one {# transaction} other {# transactions}} in {currencies} {count, plural, one {is} other {are}} left out of this total until an exchange rate is available.",
   "unconverted-amounts-no-currency": "Some amounts are in different currencies: {count, plural, one {# transaction is} other {# transactions are}} left out of this total until an exchange rate is available.",
+  "unconverted-accounts": "{count, plural, one {# account} other {# accounts}} in {currencies} {count, plural, one {is} other {are}} left out of this chart until an exchange rate is available.",
+  "unconverted-accounts-no-currency": "{count, plural, one {# account is} other {# accounts are}} left out of this chart until an exchange rate is available.",
   "vs-previous-period": "vs last period",
   "savings-rate": "Savings rate",
   "net-savings": "Net savings this period",

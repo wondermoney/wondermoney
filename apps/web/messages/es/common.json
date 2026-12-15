@@ -2071,6 +2071,8 @@
   "total-balance-mixed-currencies": "No disponible — los saldos están en monedas distintas",
   "unconverted-amounts": "Algunos importes están en otras monedas: {count, plural, one {# transacción} other {# transacciones}} en {currencies} {count, plural, one {queda} other {quedan}} fuera de este total hasta que haya un tipo de cambio.",
   "unconverted-amounts-no-currency": "Algunos importes están en otras monedas: {count, plural, one {# transacción queda} other {# transacciones quedan}} fuera de este total hasta que haya un tipo de cambio.",
+  "unconverted-accounts": "{count, plural, one {# cuenta} other {# cuentas}} en {currencies} {count, plural, one {queda} other {quedan}} fuera de este gráfico hasta que haya un tipo de cambio.",
+  "unconverted-accounts-no-currency": "{count, plural, one {# cuenta queda} other {# cuentas quedan}} fuera de este gráfico hasta que haya un tipo de cambio.",
   "vs-previous-period": "vs periodo anterior",
   "savings-rate": "Tasa de ahorro",
   "net-savings": "Ahorro neto de este periodo",

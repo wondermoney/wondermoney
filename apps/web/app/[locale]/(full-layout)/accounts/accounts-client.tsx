@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
   Landmark,
@@ -36,6 +36,7 @@ import { StatCardsSkeleton } from "@/components/ui/PageSkeleton";
 import { Section } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { useRouter } from "@/i18n/navigation";
 import { writableAccounts } from "@/lib/account/account-access";
 import { getAggregateFreshness } from "@/lib/account/accounts-freshness";
@@ -46,7 +47,6 @@ import {
 } from "@/lib/account/accounts-overview-state";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
-import { useAccountsBalanceChartTransactions } from "@/lib/api/account/useAccountBalanceChartTransactions";
 import type {
   Account,
   GetAccountsResponse,
@@ -54,6 +54,7 @@ import type {
 import useAccounts from "@/lib/api/account/useAccounts";
 import useAccountsCashflow from "@/lib/api/account/useAccountsCashflow";
 import useAccountsMetrics from "@/lib/api/account/useAccountsMetrics";
+import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import useTransactions from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
@@ -79,8 +80,8 @@ const AccountsCashflowChart = dynamic(
   () => import("@/components/account/AccountsCashflowChart"),
   { loading: () => <Spinner /> },
 );
-const AccountTransactionsChart = dynamic(
-  () => import("@/components/account/AccountTransactionsChart"),
+const AccountBalanceChart = dynamic(
+  () => import("@/components/account/AccountBalanceChart"),
   { loading: () => <Spinner /> },
 );
 
@@ -137,10 +138,13 @@ export default function AccountsClient({
 
   const { data: transactionsData, isLoading: isLoadingTransactionsData } =
     useTransactions({ includeEmptyAccounts: true, fromDate, toDate });
-  // The Balance growth chart's own rows: every row of the period, not the list's first page.
-  const balanceChart = useAccountsBalanceChartTransactions({
-    fromDate,
-    toDate,
+  // The Balance growth chart: the period's daily balance, summed by the API in one request.
+  const balanceSeriesRequest = useMemo(
+    () => ({ fromDate, toDate }),
+    [fromDate, toDate],
+  );
+  const balanceChart = useBalanceSeries(balanceSeriesRequest, {
+    placeholderData: keepPreviousData,
   });
 
   const cashflowFromDate = useMemo(
@@ -386,7 +390,6 @@ export default function AccountsClient({
     : null;
 
   const accountsFreshness = getAggregateFreshness(accountsData?.accounts);
-  const chartAccounts = accountsData?.accounts ?? [];
 
   return (
     <div className="flex flex-col gap-6 sm:gap-10 lg:gap-12">
@@ -549,24 +552,16 @@ export default function AccountsClient({
         title={t("balance-growth")}
       >
         <div>
-          {!balanceChart.complete && !balanceChart.isError ? (
+          {balanceChart.isLoading ? (
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
-          ) : balanceChart.complete &&
-            ((balanceChart.transactions?.length ?? 0) > 0 ||
-              chartAccounts.some(
-                (account) => account.appuserCurrencyBalance !== null,
-              )) ? (
-            // Every account counts at every point: one with no row in the period at its balance.
-            // When paging stopped short, the newest rows are loaded and the line starts at the
-            // oldest of them rather than drawing a guessed flat stretch back to the period start.
-            <AccountTransactionsChart
-              accounts={chartAccounts}
-              currencyCode={userCurrency}
-              transactions={balanceChart.transactions ?? []}
-              fromDate={balanceChart.truncated ? undefined : fromDate}
-              toDate={toDate}
+          ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
+            // Every account counts on every day, one with no row in the period at its balance, and
+            // today at the balance the list shows: the line ends on the Total balance above.
+            <AccountBalanceChart
+              currencyCode={balanceChart.data.currencyCode}
+              points={balanceChart.data.points}
             />
           ) : (
             <div className="flex h-50 items-center justify-center">
@@ -575,6 +570,11 @@ export default function AccountsClient({
               </p>
             </div>
           )}
+          {/* An account no rate converts is left out of every point, and named here. */}
+          <UnconvertedAmountsNotice
+            className="mt-3"
+            completeness={balanceChart.data?.completeness}
+          />
         </div>
       </Section>
 

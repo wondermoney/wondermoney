@@ -1,4 +1,4 @@
-import { cashflowResponseSchema, categorySpendingResponseSchema, createAccountMetricsEndpoint, createAggregateMetricsEndpoint, createCashflowEndpoint, createCategorySpendingEndpoint, metricsResponseSchema } from './insights-contract'
+import { balanceSeriesResponseSchema, cashflowResponseSchema, categorySpendingResponseSchema, createAccountMetricsEndpoint, createAggregateMetricsEndpoint, createBalanceSeriesEndpoint, createCashflowEndpoint, createCategorySpendingEndpoint, metricsResponseSchema } from './insights-contract'
 import { inTimeZone } from '@/test/time-zone'
 
 import { cashflowFixture, categoryFixture, metricFixture } from './test-fixtures'
@@ -37,6 +37,17 @@ describe('account insight contracts', () => {
     expect(categorySpendingResponseSchema.parse({ categorySpending: [], completeness }).completeness).toEqual(completeness)
     expect(categorySpendingResponseSchema.parse({ categorySpending: [] }).completeness).toBeUndefined()
   })
+  it('reads a balance line and the accounts it left out', () => {
+    const series = {
+      currencyCode: 'EUR',
+      points: [{ date: '2026-12-14', balance: 11_149, dailyAmount: 51 }],
+      completeness: { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] },
+    }
+    expect(balanceSeriesResponseSchema.parse(series)).toEqual(series)
+    expect(balanceSeriesResponseSchema.safeParse({ ...series, points: [{ date: 'December', balance: 1, dailyAmount: 0 }] }).success).toBe(false)
+    expect(createBalanceSeriesEndpoint(scope).path).toContain('/v1/account/balance-series?fromDate=')
+    expect(createBalanceSeriesEndpoint({ fromDate: scope.fromDate }, 42).path).toContain('/v1/account/42/balance-series?fromDate=')
+  })
   it.each([
     { ...metricFixture, currencyCode: 'eur' },
     { ...metricFixture, inflowCurrentPeriod: Infinity },
@@ -52,6 +63,11 @@ describe('account insight contracts', () => {
       expect(query(createCashflowEndpoint(scope).path).get('timezone')).toBe(zone)
       expect(query(createCategorySpendingEndpoint(scope, 5).path).get('timezone')).toBe(zone)
       expect(query(createAccountMetricsEndpoint(2, scope.fromDate).path).get('timezone')).toBe(zone)
+      expect(query(createBalanceSeriesEndpoint(scope).path).get('timezone')).toBe(zone)
+    })
+
+    it('sends the time zone with a balance line for All time too, which has no dates', () => {
+      expect(createBalanceSeriesEndpoint({}).path).toBe(`/v1/account/balance-series?timezone=${encodeURIComponent(zone)}`)
     })
 
     it('sends none when no start bounds the period, and keeps a bounded end', () => {

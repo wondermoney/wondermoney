@@ -19,6 +19,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-note'
 import { formatTransactionDate } from '@/lib/dates/transaction-date'
 import { useFormatMoney } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -45,6 +46,8 @@ export type AccountDetailData = AccountDetailViewModel & {
   /** Inflow / outflow / savings for the API's default period, as web's account page shows. */
   metrics?: MetricsSectionState
   balance?: SectionState<readonly BalancePoint[]>
+  /** Set when no exchange rate converts the account, which the balance line then leaves out. */
+  balanceCompleteness?: AccountsCompleteness
   /** The projected low point and the recurring payments still to come. */
   forecast?: AccountForecastState
   /** The current credit-card statement, when the account is a card. */
@@ -247,7 +250,7 @@ function AccountDetailContent({ state, recentTransactions, onBack, onRetry, onRe
           {data.balance ? (
             <Section title={t('accountsOverview.balanceGrowth')} variant="open">
               {data.balance.status === 'loaded'
-                ? <BalanceGrowthChart locale={locale} points={data.balance.data} testID="account-balance-chart" />
+                ? <BalanceGrowthChart completeness={data.balanceCompleteness} locale={locale} points={data.balance.data} testID="account-balance-chart" />
                 : <SectionMessage loading={data.balance.status === 'loading'} />}
             </Section>
           ) : null}
