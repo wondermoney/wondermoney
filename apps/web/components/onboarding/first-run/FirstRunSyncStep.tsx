@@ -14,6 +14,7 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
+import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "@/i18n/navigation";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
@@ -218,6 +219,7 @@ export default function FirstRunSyncStep() {
       copy={
         <div className="space-y-7">
           <FirstRunStepIntro headline={headline} sub={description} />
+          {isConnected ? <ExistingAccountOffers /> : null}
           {statusLine && statusMeta && StatusIcon ? (
             <div
               role="status"

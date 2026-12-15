@@ -3481,5 +3481,18 @@
   "sign-in-steps": {
     "continue": "Continuar",
     "change-email": "Usar outro email"
+  },
+  "existing-account-offers": {
+    "title": "{count, plural, one {Esta conta já está no teu agregado} other {Estas contas já estão no teu agregado}}",
+    "description": "Outro membro já ligou a mesma conta bancária. Usa a dele para nada contar a dobrar, ou adiciona uma cópia só tua.",
+    "offer": "{account} no {bank} já está cá como “{existing}”, ligada por {member}.",
+    "offer-with-iban": "{account} (…{ending}) no {bank} já está cá como “{existing}”, ligada por {member}.",
+    "use-existing": "Usar a conta existente",
+    "add-separate": "Adicionar cópia separada",
+    "choice-hint": "Ao usá-la passas a vê-la e nada fica guardado a dobrar. Uma cópia separada guarda de novo todas as transações, e os totais do agregado contam-nas a dobrar.",
+    "another-member": "outro membro",
+    "unnamed-account": "uma conta sem nome",
+    "unavailable": "Essa conta já não está no teu agregado. Podes adicionar uma cópia tua.",
+    "failed": "Não foi possível concluir. Tenta outra vez."
   }
 }

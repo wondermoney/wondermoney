@@ -26,6 +26,11 @@ export const API_ERROR_CODE = {
   /** Ownership shares that do not add up to 100% or name someone who cannot hold one (400). */
   ACCOUNT_OWNERSHIP_INVALID: "account_ownership_invalid",
   AI_ALLOWANCE_EXHAUSTED: "ai_allowance_exhausted",
+  /**
+   * The household account a bank link offered instead of a second copy was removed or closed
+   * since, or its owner left (409). The person can still add their own account.
+   */
+  EXISTING_ACCOUNT_UNAVAILABLE: "existing_account_unavailable",
   /** Inviting, or accepting an invite for, someone already in that household (409). */
   ALREADY_HOUSEHOLD_MEMBER: "already_household_member",
   ASSISTANT_NOT_ENABLED: "assistant_not_enabled",
@@ -299,6 +304,10 @@ export function isAccountReadOnlyError(error: unknown): boolean {
 }
 
 /** A change to an account's sharing by someone who is neither its owner nor the household owner. */
+export function isExistingAccountUnavailableError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.EXISTING_ACCOUNT_UNAVAILABLE);
+}
+
 export function isAccountShareManagerRequiredError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.ACCOUNT_SHARE_MANAGER_REQUIRED);
 }

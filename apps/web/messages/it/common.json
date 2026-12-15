@@ -3481,5 +3481,18 @@
   "sign-in-steps": {
     "continue": "Continua",
     "change-email": "Usa un'altra email"
+  },
+  "existing-account-offers": {
+    "title": "{count, plural, one {Questo conto è già nella tua famiglia} other {Questi conti sono già nella tua famiglia}}",
+    "description": "Un altro membro ha già collegato lo stesso conto bancario. Usa il suo per non contare nulla due volte, oppure aggiungi una copia tua.",
+    "offer": "{account} presso {bank} è già qui come «{existing}», collegato da {member}.",
+    "offer-with-iban": "{account} (…{ending}) presso {bank} è già qui come «{existing}», collegato da {member}.",
+    "use-existing": "Usa il conto esistente",
+    "add-separate": "Aggiungi una copia separata",
+    "choice-hint": "Se lo usi puoi vederlo e nulla viene salvato due volte. Una copia separata salva di nuovo tutte le transazioni, e i totali della famiglia le contano due volte.",
+    "another-member": "un altro membro",
+    "unnamed-account": "un conto senza nome",
+    "unavailable": "Quel conto non è più nella tua famiglia. Puoi aggiungere una copia tua.",
+    "failed": "Non è andato a buon fine. Riprova."
   }
 }
