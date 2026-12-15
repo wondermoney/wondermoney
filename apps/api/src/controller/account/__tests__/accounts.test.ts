@@ -500,11 +500,16 @@ describe('mapAccountSummary', () => {
     account({ currencyKey: {} }),
     account({ currencyKey: { code: 'eur' } }),
     account({ currencyKey: { code: 'EURO' } }),
-    account({ accountOwnerAppuserKey: undefined }),
     account({ accountOwnerAppuserKey: { currencyKey: {} } }),
     account({ accountOwnerAppuserKey: { currencyKey: { code: 'usd' } } }),
   ])('fails closed when a required currency relation is unavailable', (value) => {
     expect(() => mapAccountSummary(value)).toThrow(/currency relation is unavailable/i);
+  });
+
+  it('keeps an account whose owner was deleted in its own currency, never reading the old owner\'s conversion', () => {
+    const summary = mapAccountSummary(account({ accountOwnerAppuserKey: undefined, appuserCurrencyBalance: 999, balance: 300, currencyKey: { code: 'USD' } }));
+
+    expect(summary).toMatchObject({ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, appuserCurrencyAvailableBalance: 300, appuserCurrencyBalance: 300, balance: 300, currencyKey: { code: 'USD' } });
   });
 
   it.each(['', '   '])('sends a blank stored name (%j) as no name, so clients show their unnamed fallback', (accountName) => {

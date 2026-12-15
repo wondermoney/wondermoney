@@ -334,7 +334,8 @@ function describeAccountsFx(accounts: Account[], scope: RateScope): Promise<FxDi
   const now = new Date();
   return describeFx(
     DI.em,
-    accounts.map((account) => ({ converted: account.appuserCurrencyBalance, date: now, from: account.currencyKey, status: account.fxStatus, to: account.accountOwnerAppuserKey?.currencyKey })),
+    // An ownerless account is in its own currency (`mapAccountSummary`): nothing to convert.
+    accounts.map((account) => ({ converted: account.appuserCurrencyBalance, date: now, from: account.currencyKey, status: account.fxStatus, to: account.accountOwnerAppuserKey ? account.accountOwnerAppuserKey.currencyKey : account.currencyKey })),
     scope,
   );
 }
@@ -342,14 +343,19 @@ function describeAccountsFx(accounts: Account[], scope: RateScope): Promise<FxDi
 /** `fx` says how the balance was converted; without it the account reports no FX status. */
 export function mapAccountSummary(account: Account, syncContext?: AccountSyncContext, fx: FxDisplay = UNKNOWN_FX, creditCard: null | ReturnType<typeof mapCreditCardDetail> = null) {
   const currencyCode = resolveRequiredCurrencyCode(account.currencyKey.code, 'account');
-  const ownerCurrencyCode = resolveRequiredCurrencyCode(
-    account.accountOwnerAppuserKey?.currencyKey.code,
-    'account owner',
-  );
+  // An account whose owner was deleted (the key is set null) is kept in its own currency, as the
+  // Total balance and the balance series count it: its "owner-currency" figures are its own, never
+  // a stored conversion into the former owner's currency.
+  const ownerless = !account.accountOwnerAppuserKey;
+  const ownerCurrencyCode = account.accountOwnerAppuserKey
+    ? resolveRequiredCurrencyCode(account.accountOwnerAppuserKey.currencyKey.code, 'account owner')
+    : currencyCode;
   const institution = account.accountFinancialInstitutionKey;
   const source = account.nordigenRequisitionKey || account.accountId ? ('open_banking' as const) : ('manual' as const);
   const pending = syncContext?.pendingSumsByAccount?.get(account.accountKey);
   const requisitionId = accountRequisitionId(account);
+  const ownerBalance = ownerless ? account.balance : account.appuserCurrencyBalance;
+  const ownerPending = ownerless ? pending?.settlement : pending?.appuserSettlement;
 
   return {
     accountFinancialInstitutionKey: institution
@@ -366,9 +372,8 @@ export function mapAccountSummary(account: Account, syncContext?: AccountSyncCon
     accountType: account.accountTypeKey?.description ?? null,
     // The card's cycle and limit, or null for a non-card account. Drives the card settings and the
     // statement summary on web and mobile.
-    appuserCurrencyAvailableBalance:
-      account.appuserCurrencyBalance == null && !pending ? null : computeAvailableBalance(account.appuserCurrencyBalance, [pending?.appuserSettlement]),
-    appuserCurrencyBalance: account.appuserCurrencyBalance ?? null,
+    appuserCurrencyAvailableBalance: ownerBalance == null && !pending ? null : computeAvailableBalance(ownerBalance, [ownerPending]),
+    appuserCurrencyBalance: ownerBalance ?? null,
     availableBalance: account.balance == null && !pending ? null : computeAvailableBalance(account.balance, [pending?.settlement]),
     balance: account.balance ?? null,
     // Set while the balance is derived from the transactions because the bank gave none; clients
