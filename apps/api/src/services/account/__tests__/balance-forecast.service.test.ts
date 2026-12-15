@@ -10,6 +10,7 @@ import { RecurringSeries } from '@entity/RecurringSeries';
 import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
+import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 
 import { forecastBalances } from '../balance-forecast.service';
@@ -102,6 +103,30 @@ describe('forecastBalances', () => {
     expect(forecast.accounts[0]!.points.every((point) => point.balance === 1000)).toBe(true);
     expect(forecast.accounts[0]!.lowPoint).toEqual({ balance: 1000, date: '2026-03-01' });
     expect(forecast.totals[0]!.projected).toEqual([]);
+  });
+
+  it('puts a bill back in the forecast when the bank reverses a linked payment with a saved edit', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const date = day('2026-03-04');
+    const series = await addSeries(em, { account: household.account, currencyKey: household.currency, displayName: 'Rent', expectedAmount: 100, nextExpectedAt: day('2026-03-06'), tenantKey: household.tenant });
+    const payment = await addTransaction(em, household, { amount: -100, date, status: 'BOOKED' });
+    await addOccurrence(em, { amount: 100, currencyKey: household.currency, date, matchStatus: RecurringOccurrenceMatchStatus.matched, series, transaction: payment });
+    const usd = await currencyFor(em, 'USD');
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, {
+      appuserCurrencyKey: usd, appuserSettlementAmount: -125, editedSettlementAmount: -100, uneditedSettlementAmount: -40,
+    });
+    await expect(loadRecurringSchedule({ em, from, tenantKey: household.tenant.tenantKey, to: day('2026-03-10') })).resolves.toMatchObject([
+      { currency: 'USD', date, expectedAmount: 50, status: 'paid' },
+    ]);
+
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, {
+      editedSettlementAmount: -100, uneditedSettlementAmount: 100,
+    });
+
+    const forecast = await forecastBalances(em, { days: 30, from, tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+
+    expect(forecast.accounts[0]?.projected).toMatchObject([{ amount: 100, date: '2026-03-06', name: 'Rent' }]);
   });
 
   it('puts a bill back in the forecast after its linked payment expires or becomes a transfer', async () => {

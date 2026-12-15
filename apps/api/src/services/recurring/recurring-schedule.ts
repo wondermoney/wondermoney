@@ -122,10 +122,8 @@ export function buildRecurringSchedule(
     const expectedDates = range.expectedDates?.get(series.recurringSeriesKey) ?? expandRecurringSchedule(series, range.from, range.to);
     for (const expected of expectedDates) {
       const match = nearestUnusedPayment(paid, used, expected, window);
-      const occurrence = match === -1 ? undefined : paid[match];
-      if (occurrence) {
+      if (match !== -1) {
         used.add(match);
-        entries.push(entry(series, occurrence.date, 'paid', occurrence.amount ?? expectedAmount, occurrence.currency ?? series.currency));
         continue;
       }
       const expectedDay = startOfUtcDay(expected).getTime();
@@ -137,8 +135,7 @@ export function buildRecurringSchedule(
       entries.push(entry(series, expected, status, expectedAmount, series.currency));
     }
 
-    paid.forEach((occurrence, index) => {
-      if (used.has(index)) return;
+    paid.forEach((occurrence) => {
       if (occurrence.date.getTime() < start.getTime() || occurrence.date.getTime() > end.getTime()) return;
       entries.push(entry(series, occurrence.date, 'paid', occurrence.amount ?? expectedAmount, occurrence.currency ?? series.currency));
     });

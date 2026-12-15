@@ -8,6 +8,7 @@ import type { MemberFilter } from '@service/household/member-attribution';
 import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
+import { fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
 import { type TransactionScope, transactionScopeExpression } from '@service/transaction/transaction-scope';
 import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { buildEffectiveSpendingAmountSql } from '@utils/account-amounts';
@@ -280,7 +281,8 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
  */
 export function budgetDateSql(transactionAlias: string): string {
   const transaction = `"${transactionAlias}"`;
-  return `(CASE WHEN ${transaction}."installment_plan_key" IS NULL OR NOT (${postedTransactionSql(transactionAlias)}) THEN ${transaction}."transaction_date"
+  return `(CASE WHEN ${transaction}."installment_plan_key" IS NULL OR NOT (${postedTransactionSql(transactionAlias)})
+    OR coalesce(${fundedSettlementAmountSql(transactionAlias)}, 0) = 0 THEN ${transaction}."transaction_date"
     ELSE COALESCE((select installment_row."scheduled_date"::timestamp AT TIME ZONE 'UTC' from "installment" installment_row
       where installment_row."installment_plan_key" = ${transaction}."installment_plan_key"
         and installment_row."installment_number" = ${transaction}."installment_number"

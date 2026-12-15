@@ -88,11 +88,9 @@ function buildDebtProjection(input: GoalSummaryInput): DebtProjection {
   // Paid off = (reduction in the user's manual balance snapshot) + (money funded toward the goal).
   // Without folding `availableAmount` in, the projection stays at 0% for debt goals that the user
   // pays down via the goal reserve instead of editing `currentBalance` directly.
-  const userReportedBalance = input.debt?.currentBalance ?? null;
-  const reportedPaidOff = userReportedBalance !== null ? Math.max(originalBalance - userReportedBalance, 0) : 0;
-  const paidOffAmount = originalBalance > 0 ? Math.min(originalBalance, reportedPaidOff + input.availableAmount) : 0;
-  // True remaining balance for projection purposes (consistent with paidOffAmount).
-  const currentBalance = Math.max(originalBalance - paidOffAmount, 0);
+  const userReportedBalance = input.debt?.currentBalance ?? originalBalance;
+  const currentBalance = Math.max(userReportedBalance - input.availableAmount, 0);
+  const paidOffAmount = Math.max(originalBalance - currentBalance, 0);
   const annualInterestRateBps = input.debt?.annualInterestRateBps ?? 0;
   const monthlyPayment = (input.debt?.minimumPayment ?? 0) + (input.debt?.extraPayment ?? 0);
   const progressPercentage = originalBalance > 0 ? Math.min((paidOffAmount / originalBalance) * 100, 100) : 0;

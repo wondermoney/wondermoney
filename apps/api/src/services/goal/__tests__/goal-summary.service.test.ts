@@ -103,6 +103,21 @@ describe('buildGoalSummary', () => {
     expect(result.debtProjection?.currentBalance).toBe(300);
   });
 
+  it('projects from the reported balance even when it grew past the original balance', () => {
+    const { debtProjection } = buildGoalSummary({
+      assignedThisMonth: 0,
+      availableAmount: 50,
+      debt: { currentBalance: 1250, minimumPayment: 100 },
+      isDebt: true,
+      now: new Date('2026-01-15T00:00:00.000Z'),
+      paused: false,
+      spentAmount: 0,
+      targetAmount: 1000,
+    });
+
+    expect(debtProjection).toMatchObject({ currentBalance: 1200, months: 12, paidOffAmount: 0, progressPercentage: 0 });
+  });
+
   it('flags a debt goal that never pays off', () => {
     const result = buildGoalSummary({
       assignedThisMonth: 0,

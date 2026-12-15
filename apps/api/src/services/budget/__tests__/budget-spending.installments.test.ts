@@ -67,7 +67,7 @@ describe('budget spending with installment purchases', () => {
     expect([await monthly(1), await monthly(2), await monthly(3)]).toEqual([0, 0, 0]);
   });
 
-  it('uses the transaction date while a linked installment is pending again', async () => {
+  it.each(['pending', 'reversed'] as const)('uses the transaction date while a linked installment is %s', async (state) => {
     const { byRow, em, household, monthly, shopping } = await seed();
     const charge = await addTransaction(em, household, { amount: -100, category: shopping, date: new Date('2026-01-10T12:00:00Z'), status: 'BOOKED' });
     charge.description = 'LAPTOP STORE PARC 02/3';
@@ -75,7 +75,10 @@ describe('budget spending with installment purchases', () => {
     await linkPostedInstallments(em, { tenantKey: household.tenant.tenantKey });
     expect(await byRow()).toEqual([0, 100, 0]);
 
-    await em.nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { transactionStatusKey: household.statuses.PENDING });
+    const change = state === 'pending'
+      ? { transactionStatusKey: household.statuses.PENDING }
+      : { editedSettlementAmount: -100, uneditedSettlementAmount: 100 };
+    await em.nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, change);
 
     expect([await monthly(1), await monthly(2), await monthly(3)]).toEqual([100, 0, 0]);
     expect(await byRow()).toEqual([100, 0, 0]);

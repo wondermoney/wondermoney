@@ -4,6 +4,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { DI } from '@app/database/di';
 import { toDate } from '@app/database/sql';
 import { RecurringSeries } from '@entity/RecurringSeries';
+import { fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
 import { notTransferSql } from '@service/transaction/transaction-type-sql';
 
@@ -75,12 +76,15 @@ export async function loadPaidRecurringOccurrences(
   if (series.length === 0) return [];
   const date = 'coalesce(charge.transaction_date, occurrence.occurrence_date)';
   const settlement = 'coalesce(charge.edited_settlement_amount, charge.settlement_amount)';
+  const funded = fundedSettlementAmountSql('charge');
   const hasConvertedAmount = 'charge.appuser_settlement_amount is not null and charge.appuser_currency_key is not null';
   // A linked occurrence inherits account visibility from its series. A series with no account
   // can only use a charge from a shared account. Standalone manual occurrences keep their values.
   const query = `select
     case when occurrence.transaction_key is null then occurrence.amount
-      when ${hasConvertedAmount} then abs(charge.appuser_settlement_amount) else abs(${settlement}) end as amount,
+      when ${hasConvertedAmount} and ${funded} <> ${settlement}
+        then abs(charge.appuser_settlement_amount * ${funded} / nullif(${settlement}, 0))
+      when ${hasConvertedAmount} then abs(charge.appuser_settlement_amount) else abs(${funded}) end as amount,
     currency.code as currency, ${date} as date,
     occurrence.match_status as "matchStatus", occurrence.recurring_series_key as "seriesKey"
     from "recurring_occurrence" occurrence
@@ -98,7 +102,7 @@ export async function loadPaidRecurringOccurrences(
         ${excludeHidden ? 'and charge.hidden = false' : ''}
         and (series.account_key = account.account_key or (series.account_key is null and account.is_private = false))
         and charge.transfer_counterpart_key is null and ${notTransferSql('charge')} and ${notExpiredTransactionSql('charge')}
-        and coalesce(${settlement}, charge.appuser_settlement_amount, 0) < 0))
+        and coalesce(${funded}, charge.appuser_settlement_amount, 0) < 0))
     order by date, occurrence.recurring_occurrence_key`;
   const occurrences = await em.execute<(Omit<RecurringScheduleOccurrence, 'amount' | 'date'> & { amount: null | number | string; date: Date | string })[]>(query, [
     series.map((item) => item.recurringSeriesKey),
