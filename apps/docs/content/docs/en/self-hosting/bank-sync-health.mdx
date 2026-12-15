@@ -70,3 +70,35 @@ curl -H "x-api-key: $ADMIN_API_KEY" https://money.example.com/v1/admin/bank-sync
 ```
 
 A personal API token cannot read them, even an admin's: the API answers 404. These endpoints are not part of the [public API reference](/en/docs/api/reference).
+
+## Remove duplicate transactions
+
+Before WonderMoney 1.30, Enable Banking sync could store a transaction more than once when the bank changed its ID between fetches: a pending payment once per ID next to its booked version, a booked payment twice, or a booked payment next to a pending one that was never matched to it. Syncs no longer do this, but copies stored before stay in lists, totals and budgets until you remove them with the `repair-enable-banking-duplicates` command in the api container.
+
+1. Take a [backup](/en/docs/self-hosting/upgrade-and-backup).
+2. Run the command without options. That is a dry run: it changes nothing and prints, for each household, how many groups of copies it found, how many rows it would remove and how many groups it leaves alone.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js
+   ```
+
+   To see the groups of one household (the row each keeps, the rows it would remove with their amounts and dates, and why they are copies), add `--tenant=` followed by the household number from that list.
+3. Stop the worker, so no bank sync runs while the copies are removed: `docker compose stop worker`.
+4. Run it again with `--apply`, then start the worker again:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js --apply
+   docker compose start worker
+   ```
+
+On Kubernetes, stop the worker with `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, run the same commands with `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-enable-banking-duplicates.js`, and scale the worker back to 1. If an account fails, the command says which one and exits with an error; the other accounts are repaired, and you can run it again.
+
+What it does:
+
+- Copies are rows on the same account with the same amount, currency and merchant or description, dated within a few days of each other: a pending and the booked payment it became, or two booked rows of the same day.
+- It keeps the row that holds something a person added, or that other things point to: a category chosen by hand, a note, a split, an edited amount, merchant or description, tags, an attachment, a link to a reimbursement, shared expense, loan, recurring payment or goal. Hiding a row or marking it reviewed doesn't count. If no row holds any of these, it keeps the booked row. The kept row becomes the booked payment with everything on it, and takes a copy's category if it has none.
+- The other rows are deleted, each with an entry in the transaction history. Running balances and transfer matching are worked out again. The account balances the bank reported stay as they are; a balance WonderMoney worked out itself because the bank sent none stops counting the copies.
+- It never merges two purchases that only look alike: rows of different days, booked rows that each carry their own bank reference, rows one sync stored together, and a pending the bank still lists next to a booked payment like it (a second coffee at the same price) stay apart.
+- A group it can't be sure of is listed as "needs a look" and left as it is: two rows that both hold something a person added, a pending that could belong to two payments or that may have been booked for another amount, a row to keep that is hidden. Leave these as they are, or [open an issue](https://github.com/wondermoney/wondermoney/issues) describing what the rows look like, without real amounts or names. Hiding a booked copy takes it out of lists and totals, but it still counts in the account's running balance, and a synced row can't be deleted from the app.
+
+Running it again removes nothing more: it lists the groups it leaves alone again.

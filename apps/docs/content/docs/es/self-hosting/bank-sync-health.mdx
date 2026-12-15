@@ -70,3 +70,35 @@ curl -H "x-api-key: $ADMIN_API_KEY" https://money.example.com/v1/admin/bank-sync
 ```
 
 Un token de API personal no puede leerlos, ni siquiera el de un administrador: la API responde 404. Estos endpoints no forman parte de la [referencia pública de la API](/es/docs/api/reference).
+
+## Eliminar transacciones duplicadas
+
+Antes de WonderMoney 1.30, la sincronización con Enable Banking podía guardar una transacción más de una vez cuando el banco cambiaba su identificador entre consultas: un pago pendiente una vez por identificador junto a su versión contabilizada, un pago contabilizado dos veces, o un pago contabilizado junto a un pendiente que nunca se le asoció. Las sincronizaciones ya no lo hacen, pero las copias guardadas antes siguen en las listas, los totales y los presupuestos hasta que las elimines con el comando `repair-enable-banking-duplicates` en el contenedor de la API.
+
+1. Haz una [copia de seguridad](/es/docs/self-hosting/upgrade-and-backup).
+2. Ejecuta el comando sin opciones. Es una simulación: no cambia nada y muestra, por hogar, cuántos grupos de copias encontró, cuántas filas eliminaría y cuántos grupos deja como están.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js
+   ```
+
+   Para ver los grupos de un hogar (la fila que conserva cada uno, las filas que eliminaría con sus importes y fechas, y por qué son copias), añade `--tenant=` seguido del número del hogar en esa lista.
+3. Detén el worker para que no se ejecute ninguna sincronización bancaria mientras se eliminan las copias: `docker compose stop worker`.
+4. Ejecútalo de nuevo con `--apply` y vuelve a iniciar el worker:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js --apply
+   docker compose start worker
+   ```
+
+En Kubernetes, detén el worker con `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, ejecuta los mismos comandos con `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-enable-banking-duplicates.js` y vuelve a poner el worker en 1. Si una cuenta falla, el comando indica cuál y termina con un error; las demás cuentas quedan reparadas y puedes ejecutarlo de nuevo.
+
+Qué hace:
+
+- Las copias son filas de la misma cuenta con el mismo importe, la misma moneda y el mismo comercio o descripción, con fechas separadas por pocos días: un pendiente y el pago contabilizado en que se convirtió, o dos filas contabilizadas del mismo día.
+- Conserva la fila que tiene algo que una persona añadió, o a la que apuntan otras cosas: una categoría elegida a mano, una nota, una división, un importe, comercio o descripción editados, etiquetas, un adjunto, un vínculo a un reembolso, gasto compartido, préstamo, pago recurrente u objetivo. Ocultar una fila o marcarla como revisada no cuenta. Si ninguna fila tiene nada de esto, conserva la fila contabilizada. La fila conservada pasa a ser el pago contabilizado con todo lo que tiene, y toma la categoría de una copia si no tiene ninguna.
+- Las demás filas se eliminan, cada una con una entrada en el historial de la transacción. Los saldos acumulados y la detección de transferencias se recalculan. Los saldos de las cuentas que indicó el banco se quedan como están; un saldo que WonderMoney calculó porque el banco no envió ninguno deja de contar las copias.
+- Nunca junta dos compras que solo se parecen: las filas de días distintos, las filas contabilizadas con su propia referencia del banco, las filas que una misma sincronización guardó juntas y un pendiente que el banco aún muestra junto a un pago contabilizado parecido (un segundo café al mismo precio) siguen separadas.
+- Un grupo del que no está seguro aparece como "needs a look" y se queda como está: dos filas que tienen ambas algo que una persona añadió, un pendiente que podría ser de dos pagos o que pudo contabilizarse por otro importe, una fila a conservar que está oculta. Déjalos como están, o [abre una incidencia](https://github.com/wondermoney/wondermoney/issues) describiendo las filas, sin importes ni nombres reales. Ocultar una copia contabilizada la quita de las listas y los totales, pero sigue contando en el saldo acumulado de la cuenta, y una fila sincronizada no se puede eliminar desde la aplicación.
+
+Si lo ejecutas de nuevo, no elimina nada más: vuelve a mostrar los grupos que deja como están.
