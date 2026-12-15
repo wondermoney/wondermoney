@@ -249,8 +249,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
   overwritten, and a synced row in the Income tree (its category or a split line) is never
   re-typed, unless a categorizer only guessed Income and the other side is a transfer a person
   typed without naming a portfolio or a goal as where it went (`heldAsIncome`); a stored pair with
-  such a side dissolves. A pair matching made on its own (both sides synced, no type user-set)
-  dissolves once its dates are more than 3 days apart. Every category write (the
+  such a side dissolves. A pair dissolves once its dates are more than 3 days apart when matching
+  made it on its own (both sides synced, no type user-set) or a person just edited one row's date
+  (`dateEditedKeys`); a person-typed side keeps its type. Every category write (the
   single and bulk edits, splits, once at the end of a rule run), a transaction entered by hand
   or from a receipt, and an amount or date edit (after its transaction commits) call
   `rematchTransfersAfterEdit`, bounded to the edited days plus the matching window (rows a

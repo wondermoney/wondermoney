@@ -427,7 +427,9 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
       // A new amount or date can make or break a transfer pair: match again over the row's old and
       // new days, once the edit has committed. Best-effort: a failure is logged and the edit stands.
-      const matched = await rematchTransfersAfterEdit(DI.em, { dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
+      // A date a person moved ends the row's pair once its sides are more than the window apart.
+      const dateEditedKeys = body.transactionDate === undefined ? [] : [updated.transactionKey];
+      const matched = await rematchTransfersAfterEdit(DI.em, { dateEditedKeys, dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
       // Answer with the row as stored: the amount edit ran on its own unit of work, and matching
       // on another, which may have changed the row's type.
       if (body.updatedAmount !== undefined || (matched && matched.rowsChanged > 0)) {

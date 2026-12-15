@@ -291,6 +291,58 @@ describe('transfer matching after a transaction is entered or its amount or date
       ]);
     });
 
+    it('that moves a transfer entered by hand more than three days from its other half ends the pair, and matches both rows again', async () => {
+      const { owner, savings, types } = await seed();
+      const joint = await addAccount(db.em(), owner, { name: 'Joint' });
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      // What each row pairs with once apart: the same amount leaving the joint account the next
+      // day, and arriving on it the day after the new date.
+      const jointOut = await synced(owner, types, { account: joint, amount: -500, date: new Date('2026-03-04T00:00:00Z') });
+      const jointIn = await synced(owner, types, { account: joint, amount: 500, date: new Date('2026-05-04T00:00:00Z') });
+      await reconcile(owner);
+      expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
+
+      const response = await patch(owner, sent, { transactionDate: '2026-05-03' });
+
+      expect(response.status).toBe(200);
+      // The hand-added row keeps the type the person gave it; the bank's row is income again until it pairs.
+      expect(await stored(sent.transactionKey, deposit.transactionKey, jointOut.transactionKey, jointIn.transactionKey)).toEqual([
+        expect.objectContaining({ counterpart: jointIn.transactionKey, date: '2026-05-03', type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: jointOut.transactionKey, type: 'TRANSFER_IN' }),
+        expect.objectContaining({ counterpart: deposit.transactionKey, type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: sent.transactionKey, type: 'TRANSFER_IN' }),
+      ]);
+      // A later run keeps what the edit left.
+      expect(await reconcile(owner)).toMatchObject({ rowsChanged: 0 });
+    });
+
+    it('that moves a transfer entered by hand with no other half to pair leaves it a transfer, and its bank row a deposit', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      await reconcile(owner);
+
+      const response = await patch(owner, sent, { transactionDate: '2026-05-03' });
+
+      expect(response.status).toBe(200);
+      expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
+        expect.objectContaining({ counterpart: null, date: '2026-05-03', type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: null, type: 'DEPOSIT' }),
+      ]);
+    });
+
+    it('that keeps a transfer entered by hand within three days of its other half keeps the pair', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      await reconcile(owner);
+
+      await patch(owner, sent, { transactionDate: '2026-03-06' });
+
+      expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
+    });
+
     it('still saves the date when matching fails', async () => {
       const { owner, savings, types } = await seed();
       const deposit = await synced(owner, types, { account: savings, amount: 500, date: JULY_3 });

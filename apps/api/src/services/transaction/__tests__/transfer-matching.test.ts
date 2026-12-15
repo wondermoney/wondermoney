@@ -716,7 +716,7 @@ describe('transfer matching', () => {
       expect((await stored(julyOut, julyIn, augustOut, augustIn, decemberOut, decemberIn)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'PAYMENT', 'DEPOSIT', 'TRANSFER_OUT', 'TRANSFER_IN']);
     });
 
-    /** Moves a row to another date, as a date edit does, and re-runs matching over its old and new day. */
+    /** Moves a row to another date in storage (as a bank's later sync may) and re-runs matching over its old and new day. */
     async function moveDate(ctx: Awaited<ReturnType<typeof household>>, transaction: Transaction, from: string, to: string) {
       const em = db.em();
       const moved = await em.findOneOrFail(Transaction, { transactionKey: transaction.transactionKey }, { filters: false });
@@ -725,7 +725,7 @@ describe('transfer matching', () => {
       return rematch(ctx.household.tenant.tenantKey, from, to);
     }
 
-    it('dissolves a pair it made once a date edit moves one side beyond the matching window, and matches both rows again', async () => {
+    it('dissolves a pair it made once one side\'s date moves beyond the matching window, and matches both rows again', async () => {
       const ctx = await household();
       const third = await addAccount(ctx.em, ctx.household, { name: 'Joint' });
       const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03' });
@@ -745,7 +745,7 @@ describe('transfer matching', () => {
       ]);
     });
 
-    it('keeps a pair with a side whose type a person set, wherever a date edit moves it', async () => {
+    it('keeps a pair with a side whose type a person set when its dates drift apart without a person editing them', async () => {
       const ctx = await household();
       const manualOut = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
       const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
@@ -768,7 +768,7 @@ describe('transfer matching', () => {
       ]);
     });
 
-    it('judges the dates of a pair it made in planning, and never those of one a person typed', () => {
+    it('judges the dates of a pair it made, or of one a person just moved a row of, in planning', () => {
       const base = { booked: true, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
       const pairAt = (gap: number, outgoing: Partial<TransferRow> = {}) => planTransfers([
         { ...base, accountKey: 1, cents: -100, counterpartKey: 2, day: 10, transactionKey: 1, typeName: 'TRANSFER_OUT', ...outgoing },
@@ -781,6 +781,8 @@ describe('transfer matching', () => {
       expect(pairAt(-4)).toBe(1);
       expect(pairAt(4, { synced: false })).toBe(0);
       expect(pairAt(-40, { userTyped: true })).toBe(0);
+      expect(pairAt(4, { dateEdited: true, synced: false })).toBe(1);
+      expect(pairAt(3, { dateEdited: true, synced: false })).toBe(0);
     });
 
     it('reads one window further when a changeable row\'s closest match is frozen, and pairs them', async () => {

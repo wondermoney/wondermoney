@@ -100,10 +100,13 @@ import { TransactionAuditService } from './transaction-audit.service';
  *
  * - A stored pair that no longer satisfies the rule (one side expired, deleted, re-amounted, no
  *   longer pointing back, across a privacy line, or a re-typed side now held as income; across
- *   currencies, also out of tolerance at the stored rate) is dissolved. So is a pair matching made
- *   on its own, both sides synced rows whose type no person set, once their dates are more than
- *   {@link TRANSFER_MATCH_WINDOW_DAYS} apart (the bank moved one side's date: only a manual row's
- *   date can be edited); both rows may then pair again. A pair with a side a person typed keeps, wherever its dates go. A synced side gets its
+ *   currencies, also out of tolerance at the stored rate) is dissolved. So is a pair whose dates
+ *   are more than {@link TRANSFER_MATCH_WINDOW_DAYS} apart when matching made it on its own (both
+ *   sides synced rows whose type no person set; the bank moved a date), or when a person has just
+ *   edited the date of one of its rows (only a manual row's date can be edited:
+ *   {@link TransferRow.dateEdited}); both rows may then pair again. A pair with a side a person
+ *   typed is kept when its dates drift apart any other way (a bank date change, a later run). A
+ *   synced side gets its
  *   direction's type back, unless a user set it; a manual side keeps its type. A private side is
  *   only ever changed on its own account, which no other member can see.
  * - An unpaired synced row typed TRANSFER_IN / TRANSFER_OUT is a leftover of an older sync that typed
@@ -215,6 +218,11 @@ export interface TransferReconciliationInput {
    * read to judge the edge but never change ({@link TransferRow.frozen}). See "After an edit".
    */
   ranges?: readonly { from: Date; to: Date }[];
+  /**
+   * Rows whose date a person has just edited: a pair one of them is in dissolves once its dates
+   * are more than the matching window apart, even a pair with a side a person typed.
+   */
+  dateEditedKeys?: readonly number[];
   /** Audit `source`. */
   source: string;
   tenantKey: number;
@@ -238,6 +246,11 @@ export interface TransferRow {
   cents: number;
   counterpartKey: null | number;
   currencyKey: null | number;
+  /**
+   * A person has just edited this row's date ({@link TransferReconciliationInput.dateEditedKeys}):
+   * a pair it is in keeps only while the two rows are within the matching window.
+   */
+  dateEdited?: boolean;
   /** Calendar day number (UTC), or null when undated. */
   day: null | number;
   deleted: boolean;
@@ -362,7 +375,8 @@ async function planFromStored(em: EntityManager, input: TransferReconciliationIn
   const audiences = await loadAccountAudiences(em, entities.flatMap((entity) => (entity.accountKey ? [entity.accountKey.accountKey] : [])));
   // Only a row pairing would re-type can be held as income.
   const inIncome = await loadIncomeCategorized(em, input.tenantKey, entities.filter((entity) => isSyncedEntity(entity) && !userTyped.has(entity.transactionKey)).map((entity) => entity.transactionKey));
-  const rows = entities.map((entity) => toTransferRow(entity, { audiences, inIncome, userTyped }));
+  const dateEdited = new Set(input.dateEditedKeys ?? []);
+  const rows = entities.map((entity) => ({ ...toTransferRow(entity, { audiences, inIncome, userTyped }), dateEdited: dateEdited.has(entity.transactionKey) }));
   if (ranges) freezeOutside(rows, ranges);
   const plan = planTransfers(rows, { fxTolerance: transferMatchFxTolerance(), rateOn: await loadRates(em, rows, input.tenantKey) });
   return { entities, plan };
@@ -371,7 +385,8 @@ async function planFromStored(em: EntityManager, input: TransferReconciliationIn
 /**
  * Run matching again after an edit that can decide whether rows pair (a category moving into or
  * out of Income, a new amount or date, a transaction entered by hand or from a receipt), bounded to
- * the edited rows' dates (see "After an edit" in the header).
+ * the edited rows' dates (see "After an edit" in the header). `dateEditedKeys` names the rows whose
+ * date a person edited, whose pairs end once their dates are more than the window apart.
  * Undated rows never pair, so with no date there is nothing to do.
  *
  * Best-effort, like matching after a sync or a statement import: the edit has already been saved,
@@ -381,12 +396,12 @@ async function planFromStored(em: EntityManager, input: TransferReconciliationIn
  * nothing half-applied on the caller's entities. So the caller's copies of the rows do not see
  * what matching changed; a caller that answers with a row's type reads it again.
  */
-export async function rematchTransfersAfterEdit(em: EntityManager, input: { dates: readonly (Date | null | undefined)[]; tenantKey: number }): Promise<null | TransferReconciliationResult> {
+export async function rematchTransfersAfterEdit(em: EntityManager, input: { dateEditedKeys?: readonly number[]; dates: readonly (Date | null | undefined)[]; tenantKey: number }): Promise<null | TransferReconciliationResult> {
   const dates = input.dates.flatMap((date) => (date && Number.isFinite(new Date(date).getTime()) ? [new Date(date)] : []));
   if (dates.length === 0) return null;
   const ranges = dates.map((date) => ({ from: date, to: date }));
   try {
-    return await em.fork({ clear: true, keepTransactionContext: true }).transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges, source: 'transfer-matching', tenantKey: input.tenantKey }));
+    return await em.fork({ clear: true, keepTransactionContext: true }).transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, dateEditedKeys: input.dateEditedKeys, ranges, source: 'transfer-matching', tenantKey: input.tenantKey }));
   } catch (error) {
     const days = dayRanges(ranges);
     logger.warn({ error: error instanceof Error ? error.message : String(error), firstDay: days[0]?.first, lastDay: days.at(-1)?.last, tenantKey: input.tenantKey }, 'Transfer matching after an edit failed');
@@ -618,7 +633,7 @@ function isValidPair(row: TransferRow, partner: TransferRow, options: TransferPl
     && row.accountKey !== partner.accountKey
     && sameVisibility(row, partner)
     && incomeAllowsPair(row, partner)
-    && (!madeByMatching(row, partner) || withinWindow(row, partner));
+    && (withinWindow(row, partner) || !(madeByMatching(row, partner) || row.dateEdited === true || partner.dateEdited === true));
   if (!linked) return false;
   if (row.currencyKey === partner.currencyKey) return row.cents === -partner.cents;
   if (Math.sign(row.cents) === Math.sign(partner.cents)) return false;
