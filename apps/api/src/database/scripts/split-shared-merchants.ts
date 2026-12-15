@@ -34,7 +34,7 @@ export function formatSplitReport(report: SharedMerchantSplitReport, args: Split
   const moved = args.apply ? 'moved' : 'to move';
   const lines = [
     args.apply ? 'Shared merchant split (applied)' : 'Shared merchant split (dry run, nothing written; add --apply to split)',
-    `Households: ${report.households.length}, failed: ${failed.length}. Shared merchants split: ${splits.length} (new household merchants: ${splits.filter((split) => split.action === 'create').length}, merged into one the household had: ${splits.filter((split) => split.action === 'merge').length}).`,
+    `Households: ${report.households.length}, failed: ${failed.length}. Shared merchants split: ${splits.length} (new household merchants: ${splits.filter((split) => split.action === 'create').length}, new and deleted because only deleted rows name them: ${splits.filter((split) => split.action === 'create_deleted').length}, merged into one the household had: ${splits.filter((split) => split.action === 'merge').length}).`,
     `Rows ${moved}: ${counts(splits)}.`,
     `Shared merchants ${args.apply ? 'retired' : 'to retire'}: ${report.households.reduce((total, household) => total + household.retired.length, 0)} no longer used${args.tenantKey === undefined ? `, ${report.unusedRetired} used by nothing` : ''}.`,
   ];
@@ -49,7 +49,8 @@ export function formatSplitReport(report: SharedMerchantSplitReport, args: Split
     }
     lines.push('', `Household ${household.tenantKey}: ${household.splits.length} merchant(s)${failure(household)}`);
     for (const split of household.splits) {
-      const to = split.to === null ? 'a new merchant' : `#${split.to}${split.action === 'create' ? ' (new)' : ''}`;
+      const created = { create: ' (new)', create_deleted: ' (new, deleted)', merge: '' }[split.action];
+      const to = split.to === null ? `a new merchant${split.action === 'create_deleted' ? ' (deleted)' : ''}` : `#${split.to}${created}`;
       lines.push(`  merchant #${split.from} -> ${to}: ${counts([split])}`);
     }
     if (household.retired.length > 0) lines.push(`  retired: ${household.retired.map((key) => `#${key}`).join(', ')}`);

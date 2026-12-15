@@ -269,7 +269,7 @@ describe('splitting shared merchants per household', () => {
 
     const report = await splitSharedMerchants(db.em(), { apply: true });
 
-    expect(report.households[0]?.splits).toMatchObject([{ action: 'create', rules: 0, templates: 1, transactions: 2 }]);
+    expect(report.households[0]?.splits).toMatchObject([{ action: 'create_deleted', rules: 0, templates: 1, transactions: 2 }]);
     const own = await db.em().findOneOrFail(TransactionMerchant, { tenantKey: household.tenant }, { filters: false });
     expect([await merchantOf(live), await merchantOf(deleted)]).toEqual([own.transactionMerchantKey, own.transactionMerchantKey]);
     expect((await db.em().findOneOrFail(TransactionTemplate, { transactionTemplateKey: template.transactionTemplateKey }, { filters: false })).transactionMerchantKey?.transactionMerchantKey).toBe(own.transactionMerchantKey);
@@ -310,6 +310,30 @@ describe('splitting shared merchants per household', () => {
 
     expect(report.households[0]?.splits).toMatchObject([{ action: 'merge' }]);
     expect(await db.em().count(TransactionMerchant, { tenantKey: household.tenant }, { filters: false })).toBe(1);
+  });
+
+  it('merges a shared merchant only deleted rows name into a live household merchant of that name', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const own = await addMerchant(em, household, 'Padaria');
+    const onlyDeleted = await sharedMerchant(em, 'PADARIA');
+    const deletedRow = await addTransaction(em, household, { amount: -1, date: day, merchant: onlyDeleted, status: 'BOOKED' });
+    deletedRow.deletedAt = new Date();
+    // A second household names it live and one of the same name only in deleted rows: both end on one live merchant.
+    const other = await seedHousehold(em);
+    const deletedShared = await sharedMerchant(em, 'MERCEARIA');
+    const liveShared = await sharedMerchant(em, 'Mercearia');
+    await addTransaction(em, other, { amount: -1, date: day, merchant: deletedShared, status: 'BOOKED' }).then((row) => { row.deletedAt = new Date(); });
+    const liveRow = await addTransaction(em, other, { amount: -1, date: day, merchant: liveShared, status: 'BOOKED' });
+    await em.flush();
+
+    const report = await splitSharedMerchants(db.em(), { apply: true });
+
+    expect(report.households.map((household) => household.splits.map((split) => split.action))).toEqual([['merge'], ['create', 'merge']]);
+    expect(await merchantOf(deletedRow)).toBe(own.transactionMerchantKey);
+    const otherMerchants = await db.em().find(TransactionMerchant, { tenantKey: other.tenant }, { filters: false });
+    expect(otherMerchants.map((merchant) => merchant.deletedAt ?? null)).toEqual([null]);
+    expect(await merchantOf(liveRow)).toBe(otherMerchants[0]?.transactionMerchantKey);
   });
 
   it('counts only live rules, and rewrites deleted ones too', async () => {

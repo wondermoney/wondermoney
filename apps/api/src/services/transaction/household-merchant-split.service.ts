@@ -29,6 +29,12 @@ import { normalizeMerchantName } from './merchant-normalization';
  * - "don't suggest this again" on a rule suggestion for the shared merchant, carried to the
  *   household's merchant for the same people.
  *
+ * When only deleted rows of the household name the shared merchant, its copy is created deleted:
+ * those rows point at a row of their own household, and the name, which no live row of the
+ * household shows, stays out of its merchant lists and searches. Naming it again later (a sync, an
+ * entry) finds no live merchant of that name and creates one. A household merchant that is live
+ * already is merged into as usual.
+ *
  * A new copy takes the shared merchant's name and its website when it had one, and its logo only
  * when this household is the only one that uses it (the logo is a household's choice); an existing
  * merchant of the household keeps its own website and logo, and takes them only when it had none.
@@ -58,8 +64,13 @@ export interface HouseholdMerchantSplitReport {
 }
 
 export interface MerchantSplit {
-  /** A new household merchant, or one the household already had at the time of the move (or this run created for another shared merchant of the same name). */
-  action: 'create' | 'merge';
+  /**
+   * A new household merchant; a new one created deleted (`create_deleted`) when only deleted rows of
+   * the household name it, so its name stays out of the household's lists; or one the household
+   * already had at the time of the move (or this run created for another shared merchant of the same
+   * name).
+   */
+  action: 'create' | 'create_deleted' | 'merge';
   dismissals: number;
   /** The shared merchant. */
   from: number;
@@ -225,8 +236,15 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
       union select unnest(${ruleMerchants}::int[]))
     order by m.transaction_merchant_key`);
   const unnamed = named.filter((merchant) => !normalizeMerchantName(merchant.name)).map((merchant) => merchant.key);
-  const shared = named.filter((merchant) => normalizeMerchantName(merchant.name));
-  if (shared.length === 0) return { retired: [], splits: [], tenantKey, unnamed };
+  if (named.length === unnamed.length) return { retired: [], splits: [], tenantKey, unnamed };
+  // The ones a live row of the household names: those get a live merchant, and go first, so a
+  // shared merchant of the same name only deleted rows name merges into it.
+  const liveRuleMerchants = rules.filter((rule) => rule.deleted_at === null).flatMap((rule) => merchantIdsOf(rule.actions));
+  const liveKeys = named.map((merchant) => merchant.key);
+  const live = new Set((await rows<{ key: number }>(em, sql`
+    select t.transaction_merchant_key as key from "transaction" t where t.tenant_key = ${tenantKey} and t.deleted_at is null and t.transaction_merchant_key = any(${liveKeys}::int[])
+    union select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.deleted_at is null and tt.transaction_merchant_key = any(${liveKeys}::int[])`)).map((row) => row.key).concat(liveRuleMerchants));
+  const shared = named.filter((merchant) => normalizeMerchantName(merchant.name)).sort((a, b) => Number(live.has(b.key)) - Number(live.has(a.key)) || a.key - b.key);
   const keys = shared.map((merchant) => merchant.key);
 
   // The household's own merchants by normalized name; one stored without it is read by its name.
@@ -249,13 +267,17 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
   const dismissed = await dismissalsOf(em, tenantKey, keys, everyMember);
 
   const splits: MerchantSplit[] = [];
+  // Merchants this run planned or created, by normalized name: live ones, and deleted copies.
   const planned = new Map<string, null | number>();
+  const plannedDeleted = new Map<string, null | number>();
   const owner = (await rows<{ owner_appuser_key: number }>(em, sql`select owner_appuser_key from tenant where tenant_key = ${tenantKey}`))[0]?.owner_appuser_key;
   if (owner === undefined) throw new Error(`Household ${tenantKey} not found`);
   for (const merchant of shared) {
     const normalized = normalizeMerchantName(merchant.name);
-    const existing = own.get(normalized) ?? planned.get(normalized);
-    const action = own.has(normalized) || planned.has(normalized) ? 'merge' : 'create';
+    const hasLive = own.has(normalized) || planned.has(normalized);
+    const deletedOnly = !live.has(merchant.key) && !hasLive;
+    const existing = deletedOnly ? plannedDeleted.get(normalized) : own.get(normalized) ?? planned.get(normalized);
+    const action = hasLive || (deletedOnly && plannedDeleted.has(normalized)) ? 'merge' : deletedOnly ? 'create_deleted' : 'create';
     const carried = dismissed.get(merchant.key) ?? [];
     const split: MerchantSplit = {
       action,
@@ -270,11 +292,14 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
     };
     splits.push(split);
     if (!scope.apply) {
-      planned.set(normalized, existing ?? null);
+      (deletedOnly ? plannedDeleted : planned).set(normalized, existing ?? null);
       continue;
     }
     let to = existing;
-    if (to === undefined || to === null) {
+    if (deletedOnly && (to === undefined || to === null)) {
+      to = await createDeletedCopy(em, tenantKey, merchant.name);
+      plannedDeleted.set(normalized, to);
+    } else if (to === undefined || to === null) {
       // What the household has at the time of the move decides: a merchant of that name written
       // since the read above (a sync) is merged into, not reported as new.
       const resolved = await resolveHouseholdMerchant(em, tenantKey, merchant.name);
@@ -283,13 +308,29 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
       split.action = resolved.created ? 'create' : 'merge';
     }
     split.to = to;
-    planned.set(normalized, to);
+    if (!deletedOnly) planned.set(normalized, to);
     await moveMerchant(em, { carried, from: merchant, members, owner, rules, tenantKey, to });
   }
 
   const retired = await unreferencedSharedMerchants(em, keys, scope.movedTenants, []);
   if (scope.apply) await retire(em, retired);
   return { retired, splits, tenantKey, unnamed };
+}
+
+/**
+ * A household merchant created deleted, for a shared merchant only deleted rows of the household
+ * name. The household's unique name covers live merchants only, so it never stands in the way of a
+ * live one of that name.
+ */
+async function createDeletedCopy(em: EntityManager, tenantKey: number, name: string): Promise<number> {
+  const displayName = name.trim().replace(/\s+/g, ' ').slice(0, 255);
+  const created = await rows<{ key: number }>(em, sql`
+    insert into transaction_merchant (created_at, updated_at, deleted_at, name, normalized_name, tenant_key)
+    values (now(), now(), now(), ${displayName}, ${normalizeMerchantName(displayName)}, ${tenantKey})
+    returning transaction_merchant_key as key`);
+  const key = created[0]?.key;
+  if (key === undefined) throw new Error('The deleted household merchant was not created');
+  return key;
 }
 
 /** Rows moved per shared merchant: the household's transactions and templates (deleted too), its active members' live mappings and votes. */
