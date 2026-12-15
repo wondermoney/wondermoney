@@ -14,6 +14,7 @@ import {
   useNoAccountsCardShown,
 } from "@/components/activation/NoAccountsCard";
 import { SetupChecklistCard } from "@/components/activation/SetupChecklistCard";
+import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { MemberFilterControl } from "@/components/household/MemberFilterSelect";
 import { Button } from "@/components/ui/button";
 import { hasRealTransaction } from "@/lib/account/real-transactions";
@@ -106,6 +107,7 @@ export function HomeOverview() {
   return (
     <div className="flex flex-col gap-8 sm:gap-12 lg:gap-16">
       {hydrated ? <BankAlertsBanner /> : null}
+      {hydrated ? <ExistingAccountOffers /> : null}
 
       <div className="flex flex-col gap-2">
         <NetWorthHero

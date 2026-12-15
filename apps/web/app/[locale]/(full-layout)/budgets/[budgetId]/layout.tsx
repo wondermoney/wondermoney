@@ -9,6 +9,7 @@ import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineMod
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import BankAccountSyncStatusBanner from "@/components/account/BankAccountSyncStatusBanner";
 import BankConnectionResultNotice from "@/components/account/BankConnectionResultNotice";
+import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import BudgetAccountSelectModal from "@/components/budget/BudgetAccountSelectModal";
 import { PersonalBudgetLabel } from "@/components/budget/PersonalBudgetLabel";
 import { BudgetsMonthlyViewOnboarding } from "@/components/onboarding/BudgetsMonthlyViewOnboarding";
@@ -172,6 +173,8 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
         <div className="my-2">
           <BankConnectionResultNotice result="no_accounts" />
         </div>
+      ) : bankConnection === "success" ? (
+        <ExistingAccountOffers className="my-2" />
       ) : null}
       {!budgetData || isLoadingBudget ? (
         <Spinner />

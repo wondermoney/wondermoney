@@ -24,6 +24,8 @@ vi.mock('@service/account/account-access', async (importOriginal) => ({
 }));
 
 // The household's members name each account's attribution; this EM double holds none.
+// Who stops serving a joint account after a privacy change is tested through the real database (bank-link-existing-account.http.test.ts).
+vi.mock('@service/enable-banking/account-standby.service', () => ({ releaseAccountsFromLostAccess: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/household/member-attribution', async (original) => ({ ...(await original<object>()), loadActiveMembers: vi.fn().mockResolvedValue(new Map()) }));
 vi.mock('../../../app.js', () => ({
   DI: {

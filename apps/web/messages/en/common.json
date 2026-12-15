@@ -3481,5 +3481,19 @@
   "sign-in-steps": {
     "continue": "Continue",
     "change-email": "Use a different email"
+  },
+  "existing-account-offers": {
+    "title": "{count, plural, one {This account is already in your household} other {These accounts are already in your household}}",
+    "description": "Another member linked the same bank account. Use theirs so nothing is counted twice, or add a separate copy of your own.",
+    "offer": "{account} at {bank} is already here as “{existing}”, linked by {member}.",
+    "offer-with-iban": "{account} (…{ending}) at {bank} is already here as “{existing}”, linked by {member}.",
+    "use-existing": "Use existing account",
+    "add-separate": "Add separate copy",
+    "choice-hint": "Using it lets you see it, and nothing is stored twice. Your bank connection is kept: if the connection that syncs this account stops working, it syncs through yours. A separate copy stores every transaction again, so household totals count them twice.",
+    "another-member": "another member",
+    "unnamed-account": "an unnamed account",
+    "unavailable": "That account is no longer in your household. You can add your own copy instead.",
+    "failed": "That didn’t go through. Try again.",
+    "connection-ended": "This bank connection has ended. Connect the bank again to add your copy."
   }
 }

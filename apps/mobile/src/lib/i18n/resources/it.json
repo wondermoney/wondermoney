@@ -4657,6 +4657,21 @@
         "action": "Aggiungi un conto manualmente",
         "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
       }
+    },
+    "existingAccountOffers": {
+      "title_one": "Questo conto è già nella tua famiglia",
+      "title_other": "Questi conti sono già nella tua famiglia",
+      "description": "Un altro membro ha già collegato lo stesso conto bancario. Usa il suo per non contare nulla due volte, oppure aggiungi una copia tua.",
+      "offer": "{{account}} presso {{bank}} è già qui come «{{existing}}», collegato da {{member}}.",
+      "offerWithIban": "{{account}} (…{{ending}}) presso {{bank}} è già qui come «{{existing}}», collegato da {{member}}.",
+      "useExisting": "Usa il conto esistente",
+      "addSeparate": "Aggiungi una copia separata",
+      "choiceHint": "Se lo usi puoi vederlo e nulla viene salvato due volte. La tua connessione bancaria resta: se la connessione che sincronizza questo conto smette di funzionare, si sincronizza tramite la tua. Una copia separata salva di nuovo tutte le transazioni, e i totali della famiglia le contano due volte.",
+      "anotherMember": "un altro membro",
+      "unnamedAccount": "un conto senza nome",
+      "unavailable": "Quel conto non è più nella tua famiglia. Puoi aggiungere una copia tua.",
+      "failed": "Non è andato a buon fine. Riprova.",
+      "connectionEnded": "Questa connessione bancaria è terminata. Collega di nuovo la banca per aggiungere la tua copia."
     }
   },
   "marketsSearch": {

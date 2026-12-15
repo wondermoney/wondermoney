@@ -7,6 +7,7 @@ import { useState } from "react";
 import AccountAddModal from "@/components/account/AccountCreateModal";
 import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineModal";
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
+import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/Spinner";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
@@ -61,6 +62,7 @@ export default function Connections() {
           </Text>
         </div>
         <div className="bg-card flex flex-col gap-6 rounded p-4 md:col-span-2">
+          <ExistingAccountOffers />
           {isLoading ? (
             <Spinner />
           ) : requisitionsDataError ? (

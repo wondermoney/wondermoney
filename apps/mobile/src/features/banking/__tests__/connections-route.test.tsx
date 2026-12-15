@@ -62,6 +62,14 @@ jest.mock('../use-bank-connections', () => ({
     isRefreshing: false,
   }),
 }))
+jest.mock('@/features/household/use-household-members', () => ({ useHouseholdMembers: () => ({ readOnly: false }) }))
+const mockDecideMutate = jest.fn()
+const mockRefetchOffers = jest.fn()
+jest.mock('../use-existing-account-offers', () => ({
+  useExistingAccountOffers: () => ({ offers: [], refetch: mockRefetchOffers }),
+  useDecideExistingAccountOffer: () => ({ mutate: mockDecideMutate, isPending: false, variables: undefined }),
+  classifyExistingAccountOfferFailure: jest.requireActual('../use-existing-account-offers').classifyExistingAccountOfferFailure,
+}))
 jest.mock('../use-bank-connection-disconnect-mutation', () => ({
   useBankConnectionDisconnectMutation: () => ({
     mutateAsync: mockMutateAsync,
@@ -86,6 +94,8 @@ jest.mock('../connections-screen', () => ({
     onReconnect: (target: { bankId: string; connectionId: number }) => void
     reconnectingConnectionId: number | null
     reconnectFailure: { connectionId: number; failure: string } | null
+    onDecideExistingAccountOffer: (offerId: number, choice: string) => void
+    existingAccountOfferFailure: { offerId: number; failure: string } | null
   }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
@@ -107,6 +117,8 @@ jest.mock('../connections-screen', () => ({
         <Native.Text testID="reconnecting">{String(props.reconnectingConnectionId)}</Native.Text>
         <Native.Text testID="reconnectFailure">{props.reconnectFailure ? `${props.reconnectFailure.connectionId}:${props.reconnectFailure.failure}` : 'none'}</Native.Text>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Reconnect" onPress={() => props.onReconnect({ bankId: 'UFQ6OlJldm9sdXQ', connectionId: 42 })}><Native.Text>Reconnect</Native.Text></Native.Pressable>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="UseExisting" onPress={() => props.onDecideExistingAccountOffer(5, 'use_existing')}><Native.Text>Use existing</Native.Text></Native.Pressable>
+        <Native.Text testID="offerFailure">{props.existingAccountOfferFailure ? `${props.existingAccountOfferFailure.offerId}:${props.existingAccountOfferFailure.failure}` : 'none'}</Native.Text>
       </>
     )
   },
@@ -120,6 +132,24 @@ describe('ConnectionsRoute', () => {
     mockConnections = []; captured.mockClear()
     mockStartMutate.mockReset(); mockStartPending = false; mockStartVariables = undefined
     mockOpenAuthSessionAsync.mockReset()
+    mockDecideMutate.mockReset(); mockRefetchOffers.mockClear()
+  })
+
+  describe('an account already in the household', () => {
+    it('hands the choice to the mutation', async () => {
+      const view = await render(<ConnectionsRoute />)
+      await fireEvent.press(view.getByRole('button', { name: 'UseExisting' }))
+      expect(mockDecideMutate).toHaveBeenCalledWith({ offerId: 5, choice: 'use_existing' }, expect.anything())
+    })
+
+    it('keys a failed choice by its offer', async () => {
+      mockDecideMutate.mockImplementation((_input: unknown, options: { onError: (error: unknown) => void }) => {
+        options.onError(new ApiError('http', 409, { serverCode: 'existing_account_unavailable' }))
+      })
+      const view = await render(<ConnectionsRoute />)
+      await fireEvent.press(view.getByRole('button', { name: 'UseExisting' }))
+      expect(view.getByTestId('offerFailure')).toHaveTextContent('5:unavailable')
+    })
   })
 
   describe('reconnecting a bank', () => {

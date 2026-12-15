@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import {
   type InternalAlertEmailProps,
   renderAccountDeletedEmail,
+  renderAccountSharedEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
   renderDataExportReadyEmail,
@@ -464,7 +465,7 @@ function toBankRecoveryOutcome(outcome: RenderedEmailOutcome): BankRecoveryEmail
   return { code: 'provider_unknown', status: 'ambiguous' };
 }
 
-/* Account emails (welcome, data export ready). They are about the account itself, so callers send
+/* Account emails (welcome, data export ready, someone now sees an account of yours). They are about the account itself, so callers send
  * them whatever the person's notification toggles say, and they carry no unsubscribe link and no
  * `List-Unsubscribe` header: an unsubscribe could not turn them off. */
 
@@ -512,6 +513,15 @@ export async function sendWelcomeEmail(input: WelcomeEmailInput) {
 
 /* Data export ready (trigger: the export job stored the archive). The button opens Settings >
  * Privacy, which makes a fresh download link; the email never carries the file or a link to it. */
+export interface AccountSharedEmailInput extends TransactionalUserEmailInput {
+  accountKey: number;
+  accountName?: string;
+  /** Lets the provider drop a repeat of a send it already accepted (a retried job). */
+  idempotencyKey: string;
+  /** The member's first name; without one the email says "A household member". */
+  memberName?: string;
+}
+
 export async function sendDataExportReadyEmail(input: TransactionalUserEmailInput) {
   const privacyUrl = `${appBase()}/${accountLocale(input.language)}/settings?tab=privacy`;
   const rendered = await renderDataExportReadyEmail({
@@ -522,6 +532,23 @@ export async function sendDataExportReadyEmail(input: TransactionalUserEmailInpu
     settingsUrl: privacyUrl,
   });
   return sendRenderedEmail({ headers: {}, html: rendered.html, subject: rendered.subject, text: rendered.text, to: userRecipient(input) });
+}
+
+/* Another member now sees one of the recipient's private accounts (trigger: they linked the same
+ * bank account and chose to use it, `existing-account-offer.service.ts`). Account mail. The button
+ * opens the account's edit sheet, where its sharing is. */
+export async function sendAccountSharedEmail(input: AccountSharedEmailInput) {
+  const link = accountLocale(input.language);
+  const rendered = await renderAccountSharedEmail({
+    ...(input.accountName ? { accountName: input.accountName } : {}),
+    brandName: instanceName(),
+    ...(input.firstName ? { firstName: input.firstName } : {}),
+    language: copyLang(input.language),
+    ...(input.memberName ? { memberName: input.memberName } : {}),
+    settingsUrl: `${appBase()}/${link}/settings`,
+    sharingUrl: `${appBase()}/${link}/accounts?edit=${input.accountKey}`,
+  });
+  return sendRenderedEmail({ headers: {}, html: rendered.html, idempotencyKey: input.idempotencyKey, subject: rendered.subject, text: rendered.text, to: userRecipient(input) });
 }
 
 /**

@@ -10,6 +10,7 @@ import { PushDevice } from '@entity/PushDevice';
 import { SimplefinConnection } from '@entity/SimplefinConnection';
 import { Tenant } from '@entity/Tenant';
 import { endAllAuthSessions } from '@service/auth/better-auth';
+import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { wipeAccessUrl } from '@service/simplefin/simplefin-credential';
 import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
@@ -99,6 +100,9 @@ export async function revokeBankConnectionsOf(em: EntityManager, tenant: Tenant,
   for (const revoked of [...requisitions, ...connections, ...bankConnections, ...simplefinConnections]) {
     revoked.deletedAt = now;
   }
+  // Their undecided offers (which carry an IBAN) and the household accounts their connections
+  // stood by for go too: a member who left serves no account.
+  await forgetConnectionLinks(em, connections.map((connection) => connection.enableBankingConnectionKey));
 }
 
 /**

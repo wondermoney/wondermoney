@@ -16,6 +16,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => h.params }));
+vi.mock("@/components/banking/ExistingAccountOffers", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/settings",
   useRouter: () => ({ replace: h.replace }),

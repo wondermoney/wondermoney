@@ -174,7 +174,17 @@ The suite is split into vitest projects (`vitest.config.ts`); `pnpm test` (`vite
   `requireWritableTransaction` route guards; `account-write-guard.http.test.ts` walks every write
   route and `hidden-account-aggregates.http.test.ts` every aggregate. Shares are changed by the
   account owner or the household owner (`PUT /v1/account/:accountId/shares`); a removed member's
-  shares stay, and nobody else gains access to their private accounts.
+  shares stay, and nobody else gains access to their private accounts. One other path creates a
+  share: a member whose Enable Banking link shares an IBAN another active member already linked at
+  the same bank (a joint account) is offered that account instead of a second copy
+  (`services/enable-banking/existing-account-offer.service.ts`); choosing it gives them `read`, since
+  their own bank consent shows that IBAN to them, and emails the account's owner
+  (`account-share.notice`). Until then the offer names the account and its owner only. Their
+  connection then stands by for the account (`AccountStandbyConnection`,
+  `account-standby.service.ts`): the account syncs through one connection, and moves onto the
+  member's when its own is not live (at the choice, or at the scheduled scan) until its owner
+  reconnects; every move is conditional on the connection it was read on. A member who stops seeing
+  the account (shares changed, they leave) stops serving it, and it moves back to its owner's.
 - **Member attribution** (`services/household/member-attribution.ts`) is who money belongs to for
   reporting, never who sees it: a transaction's own "Spent by" (`attributedAppuserKey`,
   `attributedToShared`), else its account's owner, or Shared on a joint account (`isJoint`) or

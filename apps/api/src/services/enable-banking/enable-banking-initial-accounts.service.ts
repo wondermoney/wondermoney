@@ -12,6 +12,9 @@ import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-ins
 import { ConflictError, InternalServerError } from '@utils/errors';
 import logger from '@utils/logger';
 
+import { endedStandbysOf, forgetConnectionLinks, memberChoseAccount, serveAccountFrom } from './account-standby.service';
+import { findHouseholdAccountWithIban, holdSessionAccount } from './existing-household-account';
+
 /**
  * The shape of one entry in Enable Banking's `POST /sessions` response `accounts[]`
  * array (confirmed against https://enablebanking.com/docs/api/reference/) — the ONLY place Enable
@@ -21,6 +24,14 @@ import logger from '@utils/logger';
  * `getDetails()`/`getMetadata()` read these fields back out of our own `Account` rows instead of
  * calling Enable Banking again — this function is what puts them there in the first place.
  */
+export interface CreateInitialEnableBankingAccountsOptions {
+  /**
+   * The person chose to add these session accounts as their own even though the household holds
+   * them already (`existing-account-offer.service.ts`): no offer is made for them again.
+   */
+  separateCopy?: boolean;
+}
+
 export interface CreateInitialEnableBankingAccountsResult {
   accounts: Account[];
   /** Every account linked to this connection, including revived and reconnected ones. */
@@ -30,6 +41,11 @@ export interface CreateInitialEnableBankingAccountsResult {
   accountsSkipped: number;
   /** Earlier connections to the bank whose every account moved to this one, now soft-deleted. */
   connectionsRetired: number;
+  /**
+   * Session accounts held back because another member's account in the household has the same IBAN,
+   * bank and currency: each waits as an `ExistingAccountOffer` for the person to choose.
+   */
+  offersHeld: number;
   skippedReasons: string[];
 }
 
@@ -49,11 +65,13 @@ export interface EnableBankingSessionAccount {
 
 interface EntityManagerLike {
   count(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>): Promise<number>;
-  create<T>(entityClass: new (...args: never[]) => T, data: Partial<T>): T;
+  create<T>(entityClass: new (...args: never[]) => T, data: Partial<T>, options?: Record<string, unknown>): T;
   find<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<T[]>;
   findOne<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<null | T>;
   findOneOrFail<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>): Promise<T>;
   flush(): Promise<void>;
+  nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
+  nativeUpdate(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, data: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   persist(entity: unknown): { flush(): Promise<void> };
 }
 
@@ -92,11 +110,18 @@ const DUPLICATE_ERROR_CODES = new Set(['23505']);
  * without an IBAN that matches nothing confidently is created as a new account, and when the
  * connection it renews (or, for a new connection, another one) holds look-alike accounts both are kept
  * and the link says so in the log: merging two cards would mix their histories.
+ *
+ * **Another member's account.** A session account whose IBAN, bank and currency are already on
+ * another member's account in the household (two people linking the account they hold together) is
+ * not added: storing it twice would count every transaction twice. It is held as an
+ * `ExistingAccountOffer`, and the person chooses to use the existing account or to add their own copy
+ * on purpose (`options.separateCopy`).
  */
 export async function createInitialEnableBankingAccounts(
   em: EntityManagerLike,
   connection: EnableBankingConnection,
   sessionAccounts: unknown[],
+  options: CreateInitialEnableBankingAccountsOptions = {},
 ): Promise<CreateInitialEnableBankingAccountsResult> {
   if (!connection.tenantKey) {
     throw new InternalServerError('Enable Banking connection is missing tenant ownership; refusing to create accounts without a tenant');
@@ -138,6 +163,7 @@ export async function createInitialEnableBankingAccounts(
     if (key) lookAlikes.set(key, (lookAlikes.get(key) ?? 0) + 1);
   }
   let accountsAdded = 0;
+  let offersHeld = 0;
   const reconnects = await renewedConnectionKey(em, connection);
 
   for (const raw of sessionAccounts) {
@@ -172,6 +198,26 @@ export async function createInitialEnableBankingAccounts(
     const lookAlike = lookAlikeKey(sessionAccount, connection.aspspName);
     const reconnect = { card, claimedAccountKeys, connection, currency, iban: sessionAccount.account_id?.iban, identificationHash, institution, name: sessionName, reconnects, tenantKey, uniqueInSession: lookAlike !== undefined && lookAlikes.get(lookAlike) === 1 };
     const existingActive = existingById ?? await findReconnectedAccount(em, reconnect);
+    if (!existingActive && !options.separateCopy) {
+      const member = { appuserKey: primaryKeyOfAppuser(connection.appuserKey), tenantKey: primaryKeyOf(tenantKey) };
+      const householdAccount = await findHouseholdAccountWithIban(em, { currency, iban: sessionAccount.account_id?.iban, institution, member });
+      // The member chose this account before (an earlier connection of theirs serves it, as after a
+      // Reconnect): this connection serves it too, without asking again.
+      if (householdAccount && await memberChoseAccount(em, householdAccount, member.appuserKey)) {
+        for (const ended of await endedStandbysOf(em, householdAccount, member.appuserKey, connection.enableBankingConnectionKey)) previousConnectionKeys.add(ended);
+        const served = await serveAccountFrom(em, householdAccount, connection, accountId);
+        const movedFrom = served.movedFrom?.enableBankingConnectionKey;
+        if (movedFrom !== undefined) previousConnectionKeys.add(movedFrom);
+        if (served.outcome === 'moved') accounts.push(householdAccount);
+        continue;
+      }
+      if (householdAccount) {
+        await holdSessionAccount(em, connection, { ...sessionAccount, uid: accountId }, householdAccount);
+        offersHeld += 1;
+        logger.info({ accountKey: householdAccount.accountKey, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking link holds back an account another member already linked; offering it instead');
+        continue;
+      }
+    }
     if (!existingActive && lookAlike !== undefined) await warnOfPossibleDuplicate(em, reconnect, accountId);
     const previousConnectionKey = existingActive?.enableBankingConnectionKey?.enableBankingConnectionKey;
     if (previousConnectionKey !== undefined && previousConnectionKey !== connection.enableBankingConnectionKey) previousConnectionKeys.add(previousConnectionKey);
@@ -222,7 +268,7 @@ export async function createInitialEnableBankingAccounts(
 
   const connectionsRetired = await retireEmptiedConnections(em, connection, previousConnectionKeys);
 
-  return { accounts, accountsAdded, accountsCreated: accounts.length, accountsSkipped: skippedReasons.length, connectionsRetired, skippedReasons };
+  return { accounts, accountsAdded, accountsCreated: accounts.length, accountsSkipped: skippedReasons.length, connectionsRetired, offersHeld, skippedReasons };
 }
 
 /** What a reconnect match compares a session account with. */
@@ -422,9 +468,14 @@ function primaryKeyOf(tenant: NonNullable<EnableBankingConnection['tenantKey']>)
   return typeof tenant === 'number' ? tenant : tenant.tenantKey;
 }
 
+function primaryKeyOfAppuser(appuser: EnableBankingConnection['appuserKey']): number {
+  return typeof appuser === 'number' ? appuser : appuser.appuserKey;
+}
+
 /** Soft-deletes the earlier connections (same owner and household) left with no active account. */
 async function retireEmptiedConnections(em: EntityManagerLike, connection: EnableBankingConnection, connectionKeys: Set<number>): Promise<number> {
   let retired = 0;
+  const retiredKeys: number[] = [];
   for (const enableBankingConnectionKey of connectionKeys) {
     const remaining = await em.count(Account, { deletedAt: undefined, enableBankingConnectionKey });
     if (remaining > 0) continue;
@@ -439,6 +490,7 @@ async function retireEmptiedConnections(em: EntityManagerLike, connection: Enabl
       { populate: ['bankConnectionKey'] },
     );
     if (!previous) continue;
+    retiredKeys.push(enableBankingConnectionKey);
     const now = new Date();
     previous.deletedAt = now;
     if (previous.bankConnectionKey && !previous.bankConnectionKey.deletedAt) {
@@ -448,6 +500,7 @@ async function retireEmptiedConnections(em: EntityManagerLike, connection: Enabl
   }
   if (retired > 0) {
     await em.flush();
+    await forgetConnectionLinks(em, retiredKeys);
     logger.info({ connectionsRetired: retired, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking reconnect moved every account off earlier connections; retired them');
   }
   return retired;

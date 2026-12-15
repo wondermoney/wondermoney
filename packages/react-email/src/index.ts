@@ -1,6 +1,10 @@
 import { render } from "@react-email/render";
 import { createElement, type ReactElement } from "react";
 
+import AccountSharedEmail, {
+  getAccountSharedPreheader,
+  getAccountSharedSubject,
+} from "./templates/account-shared.js";
 import ActivationNudgeEmail, {
   type ActivationNudgeEmailProps,
   getActivationNudgePreheader,
@@ -62,6 +66,7 @@ import SecurityAlertEmail, {
   getSecurityAlertSubject,
 } from "./templates/security-alert.js";
 import type {
+  AccountSharedEmailProps,
   ApiTokenExpiryEmailProps,
   BankRecoveryEmailProps,
   BankSyncAlertEmailProps,
@@ -84,7 +89,7 @@ import AccountDeletedEmail, {
 } from "./templates/account-deleted.js";
 import type { AccountDeletedEmailProps } from "./types.js";
 
-export type { ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
+export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
@@ -246,6 +251,16 @@ export async function renderWelcomeEmail(
   const output = await renderElement(createElement(WelcomeEmail, props));
 
   return { subject: getWelcomeSubject(props), preheader: getWelcomePreheader(props), ...output };
+}
+
+export async function renderAccountSharedEmail(
+  props: AccountSharedEmailProps,
+): Promise<RenderedEmail> {
+  assertWebUrl("sharingUrl", props.sharingUrl);
+  assertWebUrl("settingsUrl", props.settingsUrl);
+  const output = await renderElement(createElement(AccountSharedEmail, props));
+
+  return { subject: getAccountSharedSubject(props), preheader: getAccountSharedPreheader(props), ...output };
 }
 
 export async function renderDataExportReadyEmail(

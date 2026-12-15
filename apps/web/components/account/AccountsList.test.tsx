@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -43,9 +49,19 @@ vi.mock("@/i18n/navigation", () => ({
       {children}
     </a>
   ),
-  useRouter: () => ({ push: () => {} }),
+  usePathname: () => "/accounts",
+  useRouter: () => ({ push: () => {}, replace: navigation.replace }),
 }));
-const editSheet = vi.hoisted(() => ({ accountName: undefined as string | undefined }));
+const navigation = vi.hoisted(() => ({
+  params: new URLSearchParams(),
+  replace: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => navigation.params,
+}));
+const editSheet = vi.hoisted(() => ({
+  accountName: undefined as string | undefined,
+}));
 vi.mock("./AccountEditSheet", () => ({
   default: ({ accountName }: { accountName: string }) => {
     editSheet.accountName = accountName;
@@ -58,6 +74,8 @@ afterEach(() => {
   cleanup();
   household.members = [];
   editSheet.accountName = undefined;
+  navigation.params = new URLSearchParams();
+  navigation.replace.mockReset();
 });
 
 const account = (fields: Partial<Account>): Account => ({
@@ -197,15 +215,18 @@ test("reorder mode cannot move the first account up or the last one down", () =>
   );
 
   assert.equal(
-    screen.getByRole("button", { name: "Move Alpha up" }).hasAttribute("disabled"),
+    screen
+      .getByRole("button", { name: "Move Alpha up" })
+      .hasAttribute("disabled"),
     true,
   );
   assert.equal(
-    screen.getByRole("button", { name: "Move Beta down" }).hasAttribute("disabled"),
+    screen
+      .getByRole("button", { name: "Move Beta down" })
+      .hasAttribute("disabled"),
     true,
   );
 });
-
 
 test("an account with no name shows the Unknown label, and its edit form starts empty rather than with that label", async () => {
   const user = userEvent.setup();
@@ -228,6 +249,27 @@ test("an account's edit form starts from its own name", async () => {
   await waitFor(() => assert.equal(editSheet.accountName, "Everyday"));
 });
 
+test("a link naming an account opens its edit sheet, where its sharing is, and leaves the URL", async () => {
+  navigation.params = new URLSearchParams("edit=2");
+  renderList([
+    account({ accountKey: 1, accountName: "Everyday" }),
+    account({ accountKey: 2, accountName: "Joint current account" }),
+  ]);
+
+  await waitFor(() =>
+    assert.equal(editSheet.accountName, "Joint current account"),
+  );
+  assert.deepEqual(navigation.replace.mock.calls, [["/accounts"]]);
+});
+
+test("a link naming an account the list does not hold opens nothing", () => {
+  navigation.params = new URLSearchParams("edit=99");
+  renderList([account({ accountKey: 1, accountName: "Everyday" })]);
+
+  assert.equal(editSheet.accountName, undefined);
+  assert.equal(navigation.replace.mock.calls.length, 0);
+});
+
 test("an account shared to view only has no edit, recalculate or delete menu, and says so", () => {
   renderList([
     account({ accountKey: 1, accountName: "Mine", myAccess: "owner" }),
@@ -246,15 +288,27 @@ test("an account shared to view only has no edit, recalculate or delete menu, an
 });
 
 const twoMembers: HouseholdMember[] = [
-  { appuserKey: 1, emailAddress: "ana@example.com", firstName: "Ana Sousa", role: "owner" },
-  { appuserKey: 2, emailAddress: "rui@example.com", firstName: "Rui", role: "member" },
+  {
+    appuserKey: 1,
+    emailAddress: "ana@example.com",
+    firstName: "Ana Sousa",
+    role: "owner",
+  },
+  {
+    appuserKey: 2,
+    emailAddress: "rui@example.com",
+    firstName: "Rui",
+    role: "member",
+  },
 ];
 
 const badges = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>("[data-member]")].map((badge) => ({
-    member: badge.dataset.member,
-    text: badge.textContent,
-  }));
+  [...container.querySelectorAll<HTMLElement>("[data-member]")].map(
+    (badge) => ({
+      member: badge.dataset.member,
+      text: badge.textContent,
+    }),
+  );
 
 test("in a household of two, each account shows whose it is: initials for a member, the Shared mark for a joint account", () => {
   household.members = twoMembers;
@@ -322,7 +376,8 @@ test("names the bank account its bank no longer gives access to, and only that o
   const flagged = screen.getAllByTestId("account-sync-bank-unavailable");
   assert.equal(flagged.length, 1);
   assert.match(flagged[0].textContent ?? "", /Not available at your bank/);
-  const goneRow = screen.getByText("Closed savings").parentElement?.parentElement;
+  const goneRow =
+    screen.getByText("Closed savings").parentElement?.parentElement;
   assert.ok(goneRow?.contains(flagged[0]));
 });
 

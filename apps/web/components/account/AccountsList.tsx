@@ -29,8 +29,9 @@ import {
   Trash,
   Users,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -53,8 +54,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { InspectorDrawer, PropertyList } from "@/components/ui/InspectorDrawer";
 import { UnconvertedTotalWarning } from "@/components/ui/UnconvertedTotalWarning";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { canEditAccount } from "@/lib/account/account-access";
+import {
+  ACCOUNT_EDIT_PARAM,
+  parseAccountEditParam,
+} from "@/lib/account/account-edit-link";
 import type {
   Account,
   AccountsBalanceCompleteness,
@@ -194,6 +199,27 @@ export default function AccountsList({
     },
     [t],
   );
+
+  // `?edit=<accountKey>` (the link in the email that tells an owner someone new sees their
+  // account) opens that account's sheet once, then leaves the URL, so a refresh does not reopen it.
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const editLinkHandled = useRef(false);
+  useEffect(() => {
+    if (editLinkHandled.current) return;
+    const key = parseAccountEditParam(searchParams.get(ACCOUNT_EDIT_PARAM));
+    if (key === null) return;
+    const account = accounts.find((candidate) => candidate.accountKey === key);
+    if (!account) return;
+    editLinkHandled.current = true;
+    // Opened once from the URL, after the accounts arrive; the param leaves the URL just after.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- see above
+    editAccOpenModal(account);
+    const remaining = new URLSearchParams(searchParams.toString());
+    remaining.delete(ACCOUNT_EDIT_PARAM);
+    const query = remaining.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  }, [accounts, editAccOpenModal, pathname, router, searchParams]);
 
   const deleteAccOpenModal = useCallback(
     (account: Account) => {

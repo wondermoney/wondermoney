@@ -4657,6 +4657,21 @@
         "action": "Adicionar uma conta manualmente",
         "hint": "Começa com um saldo que atualizas manualmente e depois importa um extrato ou adiciona transações. Podes ligar um banco mais tarde."
       }
+    },
+    "existingAccountOffers": {
+      "title_one": "Esta conta já está no teu agregado",
+      "title_other": "Estas contas já estão no teu agregado",
+      "description": "Outro membro já ligou a mesma conta bancária. Usa a que já existe para nada contar a dobrar, ou adiciona uma cópia só tua.",
+      "offer": "{{account}} do banco {{bank}} já está cá como “{{existing}}”, ligada por {{member}}.",
+      "offerWithIban": "{{account}} (…{{ending}}) do banco {{bank}} já está cá como “{{existing}}”, ligada por {{member}}.",
+      "useExisting": "Usar a conta existente",
+      "addSeparate": "Adicionar cópia separada",
+      "choiceHint": "Ao usá-la passas a vê-la e nada fica guardado a dobrar. A tua ligação bancária mantém-se: se a ligação que sincroniza esta conta deixar de funcionar, passa a sincronizar pela tua. Uma cópia separada guarda de novo todas as transações, e os totais do agregado contam-nas a dobrar.",
+      "anotherMember": "outro membro",
+      "unnamedAccount": "uma conta sem nome",
+      "unavailable": "Essa conta já não está no teu agregado. Podes adicionar uma cópia tua.",
+      "failed": "Não foi possível concluir. Tenta outra vez.",
+      "connectionEnded": "Esta ligação bancária terminou. Liga o banco de novo para adicionares a tua cópia."
     }
   },
   "marketsSearch": {

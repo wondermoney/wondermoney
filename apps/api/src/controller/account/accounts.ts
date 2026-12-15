@@ -26,6 +26,7 @@ import type { BankSyncLastError } from '@service/bank-sync/bank-sync-history.ser
 import { valueAccountsIn } from '@service/currency/account-balance';
 import { convertWithStatus, type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
+import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-standby.service';
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
 import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
@@ -485,6 +486,8 @@ export async function updateAccount(req: Request, res: Response, next: NextFunct
     if (openingBalanceDate !== undefined) account.openingBalanceDate = openingBalanceDate;
   }
   await DI.em.persist(account).flush();
+  // Made private: members who no longer see it stop serving it from their bank connection.
+  if (isPrivate === true) await releaseAccountsFromLostAccess(DI.em, [account.accountKey]);
   // Who sees the account changed: the household's transfer pairs are matched again, now that it is saved.
   if (privacyChangedFor !== null) await queueTransferMatchingAfterAudienceChange(req.enqueue, { tenantKey: privacyChangedFor });
   if (!opensDifferently) return res.sendStatus(200);
