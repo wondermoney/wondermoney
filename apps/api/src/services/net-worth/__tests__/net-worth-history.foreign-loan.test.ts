@@ -99,7 +99,7 @@ describe('net worth history with a loan in another currency', () => {
     em.create(ExchangeRate, { date: monthsAgo(9), fromCurrency: usd, rate: 0.8, toCurrency: seeded.currency }, { partial: true });
     await em.flush();
 
-    const rows = await getNetWorthHistoryReport({ filters: {}, tenant: seeded.tenant, user: seeded.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
+    const { data: rows } = await getNetWorthHistoryReport({ filters: {}, tenant: seeded.tenant, user: seeded.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
 
     expect(rows).toHaveLength(12);
     expect(rows.find((row) => row.date.startsWith(monthsAgo(5).toISOString().slice(0, 7)))).toMatchObject({ breakdown: { liabilities: 8000 }, netWorth: -7000 });

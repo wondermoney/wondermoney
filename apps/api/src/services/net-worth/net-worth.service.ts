@@ -1,3 +1,4 @@
+import { MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared';
 import { sql } from 'kysely';
 
 import { DI } from '@app/database/di';
@@ -384,8 +385,14 @@ export function calculateHistoryReadiness(points: Pick<NetWorthHistoryPoint, 'to
   return 'empty';
 }
 
+/**
+ * The most months a history covers: every calendar month the longest report range ("All time",
+ * `MAX_REPORT_RANGE_DAYS`) can touch. The `/net-worth/history` route caps its own `months` lower.
+ */
+export const MAX_HISTORY_MONTHS = Math.ceil(MAX_REPORT_RANGE_DAYS / 28) + 1;
+
 export function clampHistoryMonths(months?: number): number {
-  return clamp(months ?? 6, 2, 12);
+  return clamp(months ?? 6, 2, MAX_HISTORY_MONTHS);
 }
 
 async function memberSelection(tenantKey: number, viewerAppuserKey: number, members: MemberFilter | undefined, accounts: readonly Account[]): Promise<MemberSelection> {
