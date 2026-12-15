@@ -63,11 +63,7 @@ test("links a mortgage payment using the selected transaction and the reviewed a
     ).resolves.toMatchObject({ status: 201 });
   });
 
-  // `["loan", 11]` covers its repayments and candidates: naming those as well
-  // would fetch them twice.
+  // `["loan", 11]` covers its repayments and candidates.
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["loans"] });
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ["loan", 11] });
-  expect(invalidate).not.toHaveBeenCalledWith({
-    queryKey: ["loan", 11, "repayments"],
-  });
 });

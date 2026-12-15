@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
+import { loanKeys } from "./keys";
 import type {
   LoanRepaymentCandidate,
   LoanRepaymentCandidatesFilters,
@@ -12,7 +13,7 @@ export interface GetLoanRepaymentCandidatesResponse {
 }
 
 async function getLoanRepaymentCandidates(
-  loanId: number | string,
+  loanId: number,
   filters: LoanRepaymentCandidatesFilters = {},
   apiClient: AxiosInstance = api,
 ): Promise<GetLoanRepaymentCandidatesResponse> {
@@ -26,7 +27,7 @@ async function getLoanRepaymentCandidates(
 export default function useLoanRepaymentCandidates<
   R = GetLoanRepaymentCandidatesResponse,
 >(
-  loanId: number | string,
+  loanId: number,
   filters: LoanRepaymentCandidatesFilters = {},
   options?: Omit<
     UseQueryOptions<GetLoanRepaymentCandidatesResponse, Error, R>,
@@ -34,7 +35,7 @@ export default function useLoanRepaymentCandidates<
   >,
 ) {
   return useQuery({
-    queryKey: ["loan", loanId, "repayment-candidates", filters],
+    queryKey: loanKeys.repaymentCandidates(loanId, filters),
     queryFn: () => getLoanRepaymentCandidates(loanId, filters),
     enabled: loanId !== undefined && loanId !== null,
     ...options,

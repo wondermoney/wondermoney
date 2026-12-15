@@ -4,7 +4,7 @@ import api from "../api";
 import { invalidateAfterLoanChange } from "./loanInvalidation";
 
 export interface DeleteLoanRepaymentMutationRequest {
-  loanId: number | string;
+  loanId: number;
   repaymentLinkId: number | string;
 }
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
+import { loanKeys } from "./keys";
 import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type {
   LoanAdjustment,
@@ -24,7 +25,7 @@ export interface GetLoanRatePeriodsResponse {
 }
 
 export async function getLoanAdjustments(
-  loanId: number | string,
+  loanId: number,
   apiClient: AxiosInstance = api,
 ): Promise<GetLoanAdjustmentsResponse> {
   const { data } = await apiClient.get<GetLoanAdjustmentsResponse>(
@@ -34,7 +35,7 @@ export async function getLoanAdjustments(
 }
 
 export async function getLoanRatePeriods(
-  loanId: number | string,
+  loanId: number,
   apiClient: AxiosInstance = api,
 ): Promise<GetLoanRatePeriodsResponse> {
   const { data } = await apiClient.get<GetLoanRatePeriodsResponse>(
@@ -43,22 +44,22 @@ export async function getLoanRatePeriods(
   return data;
 }
 
-export function useLoanAdjustments(loanId: number | string) {
+export function useLoanAdjustments(loanId: number) {
   return useQuery({
-    queryKey: ["loan", loanId, "adjustments"],
+    queryKey: loanKeys.adjustments(loanId),
     queryFn: () => getLoanAdjustments(loanId),
   });
 }
 
-export function useLoanRatePeriods(loanId: number | string) {
+export function useLoanRatePeriods(loanId: number) {
   return useQuery({
-    queryKey: ["loan", loanId, "rate-periods"],
+    queryKey: loanKeys.ratePeriods(loanId),
     queryFn: () => getLoanRatePeriods(loanId),
   });
 }
 
 function useLoanHistoryMutations<Body>(
-  loanId: number | string,
+  loanId: number,
   resource: "adjustments" | "rate-periods",
 ) {
   const queryClient = useQueryClient();
@@ -83,10 +84,10 @@ function useLoanHistoryMutations<Body>(
   };
 }
 
-export function useLoanAdjustmentMutations(loanId: number | string) {
+export function useLoanAdjustmentMutations(loanId: number) {
   return useLoanHistoryMutations<LoanAdjustmentRequest>(loanId, "adjustments");
 }
 
-export function useLoanRateMutations(loanId: number | string) {
+export function useLoanRateMutations(loanId: number) {
   return useLoanHistoryMutations<LoanRatePeriodRequest>(loanId, "rate-periods");
 }

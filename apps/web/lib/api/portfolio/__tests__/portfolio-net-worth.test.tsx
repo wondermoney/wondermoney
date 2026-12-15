@@ -106,7 +106,7 @@ test("creating a portfolio refreshes the list and the dashboard, once each", asy
   assert.deepEqual(refetched, ["portfolios", "portfolioDashboard"]);
 });
 
-test("a new portfolio is in the list before the caller's own onSuccess runs", async () => {
+test("a new portfolio is in the list once creating it resolves", async () => {
   apiMock.post.mockResolvedValue({ data: { portfolio: { portfolioKey: 4 } } });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -124,15 +124,9 @@ test("a new portfolio is in the list before the caller's own onSuccess runs", as
   let listSeenByCaller: unknown;
 
   await act(async () => {
-    await result.current.mutateAsync(
-      { name: "Broker", currencyId: "EUR" },
-      {
-        // The create dialog selects the new portfolio here.
-        onSuccess: () => {
-          listSeenByCaller = client.getQueryData(["portfolios"]);
-        },
-      },
-    );
+    await result.current.mutateAsync({ name: "Broker", currencyId: "EUR" });
+    // The create dialog selects the new portfolio here.
+    listSeenByCaller = client.getQueryData(["portfolios"]);
   });
   unmount();
   unsubscribe();

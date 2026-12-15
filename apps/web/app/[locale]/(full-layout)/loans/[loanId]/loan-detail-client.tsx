@@ -35,13 +35,15 @@ export default function LoanDetailClient({ loanId }: { loanId: string }) {
   const [editingRepayment, setEditingRepayment] =
     useState<LoanRepayment | null>(null);
   const deleteMutation = useDeleteLoanRepayment();
+  // The route's id as the number every loan query and mutation keys by.
+  const loanKey = Number(loanId);
   const {
     data: loanData,
     isLoading: loanLoading,
     isError: loanError,
-  } = useLoan(loanId);
+  } = useLoan(loanKey);
   const { data: repaymentsData, isLoading: repaymentsLoading } =
-    useLoanRepayments(loanId);
+    useLoanRepayments(loanKey);
   const loan = loanData?.loan;
   const repayments = repaymentsData?.repayments ?? [];
 

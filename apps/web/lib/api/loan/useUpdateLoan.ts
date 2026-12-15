@@ -5,7 +5,7 @@ import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type { UpdateLoanRequest } from "./types";
 
 export interface UpdateLoanMutationRequest {
-  loanId: number | string;
+  loanId: number;
   payload: UpdateLoanRequest;
 }
 

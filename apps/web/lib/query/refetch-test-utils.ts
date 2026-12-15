@@ -4,6 +4,7 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 
+import { loanKeys } from "@/lib/api/loan/keys";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
 /**
@@ -78,11 +79,12 @@ export const SCREENS = {
   recurringSummary: ["recurring-summary"],
   billsCalendar: ["recurring-occurrences", "2026-12-01", "2026-12-31"],
   accountForecast: ["account-forecast", "all", 30],
-  loans: ["loans"],
-  loansOverview: ["loans", "overview"],
-  loan: ["loan", 5],
-  loanRepayments: ["loan", 5, "repayments"],
-  loanRepaymentCandidates: ["loan", 5, "repayment-candidates", {}],
+  // Keyed as the loan pages key them (`loanKeys`, with the numeric id).
+  loans: loanKeys.all,
+  loansOverview: loanKeys.overview(),
+  loan: loanKeys.detail(5),
+  loanRepayments: loanKeys.repayments(5),
+  loanRepaymentCandidates: loanKeys.repaymentCandidates(5),
   portfolios: ["portfolios"],
   portfolio: ["portfolio", 3],
   portfolioDashboard: ["portfolio-dashboard", 3, "YTD"],

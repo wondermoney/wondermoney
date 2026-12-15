@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
+import { loanKeys } from "./keys";
 import type { LoanListItem } from "./types";
 
 export interface GetLoansResponse {
@@ -22,7 +23,7 @@ export default function useLoans<R = GetLoansResponse>(
   >,
 ) {
   return useQuery({
-    queryKey: ["loans"],
+    queryKey: loanKeys.all,
     queryFn: () => getLoans(),
     ...options,
   });

@@ -10,16 +10,24 @@ import {
 } from "@/lib/query/refetch-test-utils";
 
 import {
-  getPortfolioCreateInvalidationKeys,
   getPortfolioMutationsNetWorthInvalidationKeys,
+  invalidateAfterPortfolioCreate,
   invalidateAfterPortfolioTransaction,
 } from "../portfolioInvalidation";
 
-test("portfolio creation invalidates aggregate dashboard data", () => {
-  assert.deepEqual(getPortfolioCreateInvalidationKeys(), [
-    ["portfolios"],
-    ["portfolio-dashboard"],
-  ]);
+test("creating a portfolio refreshes the list and the aggregate dashboard, once each", async () => {
+  const shown = [["portfolios"], ["portfolio-dashboard", "aggregate", "YTD"]];
+  const unrelated = [["portfolio", 42], ["net-worth"]];
+
+  const fetches = await refetchesAfter([...shown, ...unrelated], (client) =>
+    invalidateAfterPortfolioCreate(client),
+  );
+
+  assert.deepEqual(refetchedTwice(fetches), []);
+  assert.deepEqual(
+    notRefetched(fetches),
+    unrelated.map((key) => JSON.stringify(key)),
+  );
 });
 
 test("portfolio mutations that affect net worth refresh it today and in the chart's history", () => {

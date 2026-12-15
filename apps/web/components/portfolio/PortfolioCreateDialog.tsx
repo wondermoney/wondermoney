@@ -125,28 +125,31 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
 
   const onSubmit = async (data: FormProps) => {
     const accountLink = showLinkSuggestion ? linkInputFromDraft(link) : null;
-    await mutation.mutateAsync({ ...data, accountLink }, {
-      // `useCreatePortfolio` has refreshed the list by now.
-      onSuccess: (res) => {
-        const createdPortfolioKey = res.data.portfolio.portfolioKey;
-        reset();
-        setLink(draftFromLink(null));
-        onPortfolioCreated?.(createdPortfolioKey);
-        setOpen(false);
-      },
-      onError: (error) => {
-        if (notifyIfRateLimited(error)) return;
-        if (isDemoReadOnlyError(error)) {
-          toast.error(t("demo-read-only-title"), {
-            description: t("demo-read-only-description"),
-            duration: 9000,
-          });
-          return;
-        }
+    let createdPortfolioKey: number;
+    try {
+      const res = await mutation.mutateAsync({ ...data, accountLink });
+      createdPortfolioKey = res.data.portfolio.portfolioKey;
+    } catch (error) {
+      if (notifyIfRateLimited(error)) return;
+      if (isDemoReadOnlyError(error)) {
+        toast.error(t("demo-read-only-title"), {
+          description: t("demo-read-only-description"),
+          duration: 9000,
+        });
+        return;
+      }
 
-        toast.error(t("toast-create-portfolio-error"), { duration: 9000 });
-      },
-    });
+      toast.error(t("toast-create-portfolio-error"), { duration: 9000 });
+      return;
+    }
+    // Here rather than in `mutateAsync`'s callbacks: the refreshed list can
+    // swap the page's empty state for the main layout and unmount this dialog,
+    // and the mutation skips a caller's callbacks once its observer is gone.
+    // `useCreatePortfolio` has refreshed the list by now.
+    reset();
+    setLink(draftFromLink(null));
+    onPortfolioCreated?.(createdPortfolioKey);
+    setOpen(false);
   };
 
   return (

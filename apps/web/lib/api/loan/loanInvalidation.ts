@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
 
+import { loanKeys } from "./keys";
 import { invalidateSecuredAssets } from "./secured-assets";
 
 /**
@@ -13,13 +14,13 @@ import { invalidateSecuredAssets } from "./secured-assets";
  */
 export const invalidateAfterLoanChange = (
   queryClient: QueryClient,
-  loanId?: number | string,
+  loanId?: number,
 ) =>
   Promise.all([
-    queryClient.invalidateQueries({ queryKey: ["loans"] }),
+    queryClient.invalidateQueries({ queryKey: loanKeys.all }),
     loanId === undefined
       ? undefined
-      : queryClient.invalidateQueries({ queryKey: ["loan", loanId] }),
+      : queryClient.invalidateQueries({ queryKey: loanKeys.detail(loanId) }),
     invalidateNetWorth(queryClient),
     invalidateSecuredAssets(queryClient),
   ]);
