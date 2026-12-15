@@ -242,6 +242,25 @@ describe('credit card statement detail', () => {
     ]);
   });
 
+  it('omits expired charges and credits from the statement rows and amount due', async () => {
+    const household = await seedCardHousehold();
+    await saveSettings(household, { paymentDueDay: 10, statementCloseDay: 31 });
+    const em = db.em();
+    const booked = await addTransaction(em, household, { amount: -120, date: utc('2026-01-05'), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -40, date: utc('2026-01-07'), status: 'EXPIRED' });
+    await addTransaction(em, household, { amount: 160, date: utc('2026-01-15'), status: 'EXPIRED' });
+
+    const result = await detail(household, '2026-01-31');
+
+    expect(result.error).toBeUndefined();
+    expect(result.body).toMatchObject({
+      statement: {
+        balance: 120, charges: 120, payments: 0,
+        transactions: [{ amount: -120, transactionKey: booked.transactionKey }],
+      },
+    });
+  });
+
   it('refuses a date that is not one of the card’s close days', async () => {
     const household = await seedCardHousehold();
     await saveSettings(household, { paymentDueDay: 10, statementCloseDay: 31 });

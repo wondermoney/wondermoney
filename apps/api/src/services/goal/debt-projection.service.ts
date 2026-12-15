@@ -51,13 +51,12 @@ function round2(value: number): number {
 
 /**
  * Simulate paying a set of debts in a fixed priority order. Every debt pays its minimum
- * each month; the pooled `extraBudget` plus the minimums freed by already-cleared debts
- * are thrown at the highest-priority active debt (the "rolldown"/"snowball" effect).
+ * each month; the pooled `extraBudget` plus unused minimums go to active debts in priority order.
  */
 function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
   const debts: SimDebt[] = order.map((debt) => ({
     annualInterestRateBps: debt.annualInterestRateBps,
-    balance: debt.balance,
+    balance: Math.max(debt.balance, 0),
     cleared: debt.balance <= 0,
     id: debt.id,
     minimumPayment: debt.minimumPayment,
@@ -77,20 +76,17 @@ function simulate(order: DebtInput[], extraBudget: number): StrategyResult {
       debt.totalInterest = round2(debt.totalInterest + interest);
     }
 
-    // Freed minimums from cleared debts roll into the extra pool.
-    const freed = debts.filter((debt) => debt.cleared).reduce((sum, debt) => sum + debt.minimumPayment, 0);
-    let pool = extraBudget + freed;
+    let pool = extraBudget;
+    for (const debt of debts) {
+      const minimum = Math.min(debt.minimumPayment, debt.balance);
+      debt.balance = round2(debt.balance - minimum);
+      pool = round2(pool + debt.minimumPayment - minimum);
+    }
 
-    // Highest-priority active debt receives the pool on top of its minimum.
-    const targetId = debts.find((debt) => !debt.cleared)?.id;
     for (const debt of debts) {
       if (debt.cleared) continue;
-      let payment = debt.minimumPayment;
-      if (debt.id === targetId) {
-        payment += pool;
-        pool = 0;
-      }
-      payment = Math.min(payment, debt.balance);
+      const payment = Math.min(pool, debt.balance);
+      pool = round2(pool - payment);
       debt.balance = round2(debt.balance - payment);
       if (debt.balance <= 0) {
         debt.balance = 0;

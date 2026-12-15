@@ -265,6 +265,55 @@ describe('installment plans', () => {
     expect((await describePlan(db.em(), purchase, utc('2026-01-12'))).installments[0]).toMatchObject({ status: 'paid', transactionKey: linked.transactionKey });
   });
 
+  it('rejects a zero-value manual link while allowing a posted statement payment', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const empty = await charge(em, owner, 'Zero-value row', 0, '2026-01-10');
+    await expect(linkInstallment(em, purchase, 1, empty.transactionKey)).rejects.toThrow('nonzero payment');
+    const payment = await charge(em, owner, 'Statement payment', 33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, payment.transactionKey);
+    expect((await describePlan(em, purchase, utc('2026-01-12'))).paidCount).toBe(1);
+  });
+
+  it('reopens a paid installment reversed by the bank and lets a new charge take its place', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const linked = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    await linkInstallment(em, purchase, 1, linked.transactionKey);
+    await em.nativeUpdate(Transaction, { transactionKey: linked.transactionKey }, {
+      editedSettlementAmount: -33.33, uneditedSettlementAmount: 33.33,
+    });
+
+    expect((await describePlan(db.em(), purchase, utc('2026-01-12'))).installments[0]).toMatchObject({
+      postedAmount: null, status: 'unmatched', transactionKey: null,
+    });
+    const replacement = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-11');
+    await expect(linkPostedInstallments(db.em(), { tenantKey: owner.tenant.tenantKey })).resolves.toBe(1);
+    expect((await describePlan(db.em(), purchase, utc('2026-01-12'))).installments[0]).toMatchObject({
+      postedAmount: 33.33, status: 'paid', transactionKey: replacement.transactionKey,
+    });
+  });
+
+  it('uses the corrected debit for automatic matches and suggestions', async () => {
+    const { em, owner } = await household();
+    const purchase = await plan(em, owner);
+    const corrected = await charge(em, owner, 'LOJAS X PARC 01/03', -33.33, '2026-01-10');
+    const reversed = await charge(em, owner, 'LOJAS X PARC 02/03', -33.33, '2026-02-10');
+    await em.nativeUpdate(Transaction, { transactionKey: corrected.transactionKey }, {
+      editedSettlementAmount: -33.33, uneditedSettlementAmount: -12,
+    });
+    await em.nativeUpdate(Transaction, { transactionKey: reversed.transactionKey }, {
+      editedSettlementAmount: -33.33, uneditedSettlementAmount: 33.33,
+    });
+
+    await expect(linkPostedInstallments(db.em(), { tenantKey: owner.tenant.tenantKey })).resolves.toBe(0);
+    await expect(listSuggestions(db.em(), { tenantKey: owner.tenant.tenantKey, today: utc('2026-03-01') })).resolves.toMatchObject([
+      { installmentAmount: 12, totalAmount: 36, transactions: [{ amount: 12, transactionKey: corrected.transactionKey }] },
+    ]);
+    await linkInstallment(db.em(), purchase, 1, corrected.transactionKey);
+    expect((await describePlan(db.em(), purchase, utc('2026-03-01'))).installments[0]?.postedAmount).toBe(12);
+  });
+
   it('leaves a row that does not fit the plan for the user to link', async () => {
     const { em, owner } = await household();
     const otherCard = await addAccount(em, owner, { name: 'Other card' });

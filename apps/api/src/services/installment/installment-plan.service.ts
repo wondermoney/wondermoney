@@ -10,6 +10,7 @@ import { InstallmentPlan } from '@entity/InstallmentPlan';
 import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { type CreditCardCycle, toCalendarDate, utcDayNumber } from '@service/account/credit-card-cycle';
+import { fundedSettlementAmount } from '@service/transaction/funded-settlement';
 import { isExpiredStatusName, isPendingStatusName, isPostedStatusName, onlyPosted } from '@service/transaction/transaction-status';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -118,7 +119,7 @@ export interface UpdateInstallmentPlanInput {
 
 /** A posted row linked to a plan, as the schedule reads it. */
 interface PostedRow {
-  amount: null | number;
+  amount: number;
   date: Date | null;
   installmentNumber: number;
   planKey: number;
@@ -150,10 +151,11 @@ async function loadPostedRows(em: EntityManager, planKeys: number[]): Promise<Ma
     { filters: { [HIDDEN_FILTER]: false } },
   );
   for (const row of rows) {
-    if (!row.installmentPlanKey || row.installmentNumber == null) continue;
+    const amount = fundedSettlementAmount(row);
+    if (!row.installmentPlanKey || row.installmentNumber == null || !amount) continue;
     const planKey = row.installmentPlanKey.installmentPlanKey;
     const list = byPlan.get(planKey) ?? [];
-    list.push({ amount: row.settlementAmount ?? null, date: row.transactionDate ?? null, installmentNumber: row.installmentNumber, planKey, transactionKey: row.transactionKey });
+    list.push({ amount, date: row.transactionDate ?? null, installmentNumber: row.installmentNumber, planKey, transactionKey: row.transactionKey });
     byPlan.set(planKey, list);
   }
   return byPlan;
@@ -164,7 +166,7 @@ function toInstallmentDto(row: Installment, posted: PostedRow | undefined, today
     amount: toNumber(row.amount),
     dueDate: row.dueDate ? toCalendarDate(row.dueDate) : null,
     installmentNumber: row.installmentNumber,
-    postedAmount: posted?.amount == null ? null : roundDisplay(Math.abs(posted.amount)),
+    postedAmount: posted ? roundDisplay(Math.abs(posted.amount)) : null,
     postedDate: posted?.date ? toCalendarDate(posted.date) : null,
     scheduledDate: toCalendarDate(row.scheduledDate),
     statementDate: row.statementDate ? toCalendarDate(row.statementDate) : null,
@@ -303,7 +305,7 @@ export async function updateInstallmentPlan(em: EntityManager, plan: Installment
   const count = input.installmentCount ?? plan.installmentCount;
   await em.transactional(async (tx) => {
     if (count < plan.installmentCount) {
-      await releaseUnpostedLinks(tx, plan, { installmentNumber: { $gt: count } });
+      await releaseUnfundedLinks(tx, plan, { installmentNumber: { $gt: count } });
     }
     const posted = (await loadPostedRows(tx, [plan.installmentPlanKey])).get(plan.installmentPlanKey) ?? [];
     const highestPaid = Math.max(0, ...posted.map((row) => row.installmentNumber));
@@ -349,13 +351,14 @@ async function assignTransaction(em: EntityManager, plan: InstallmentPlan, insta
   if (isPendingStatusName(status)) throw new BadRequestError('The transaction is still pending; link it once it is posted', ERROR_CODE.TRANSACTION_PENDING);
   if (isExpiredStatusName(status)) throw new BadRequestError('The transaction expired and never moved money', ERROR_CODE.TRANSACTION_EXPIRED);
   if (transaction.accountKey?.accountKey !== plan.accountKey.accountKey) throw new BadRequestError('The transaction is not on the plan\'s account');
+  if (!fundedSettlementAmount(transaction)) throw new BadRequestError('Link a posted transaction with a nonzero payment');
   const current = transaction.installmentPlanKey?.installmentPlanKey;
   if (current != null && (current !== plan.installmentPlanKey || transaction.installmentNumber !== installmentNumber)) {
     throw new ConflictError('The transaction already pays another installment', ERROR_CODE.TRANSACTION_ALREADY_LINKED);
   }
-  const holder = await em.findOne(Transaction, { deletedAt: null, installmentNumber, installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionStatusKey'] });
+  const holder = await em.findOne(Transaction, { deletedAt: null, installmentNumber, installmentPlanKey: { installmentPlanKey: plan.installmentPlanKey } }, { filters: { [HIDDEN_FILTER]: false } });
   if (holder && holder.transactionKey !== transaction.transactionKey) {
-    const released = !isPostedStatusName(holder.transactionStatusKey?.name) && await releaseUnpostedLinks(em, plan, { installmentNumber, transactionKey: holder.transactionKey });
+    const released = await releaseUnfundedLinks(em, plan, { installmentNumber, transactionKey: holder.transactionKey });
     if (!released) throw new ConflictError(`Installment ${installmentNumber} is already paid by another transaction`, ERROR_CODE.INSTALLMENT_ALREADY_PAID);
   }
   transaction.installmentPlanKey = plan;
@@ -364,11 +367,15 @@ async function assignTransaction(em: EntityManager, plan: InstallmentPlan, insta
   if (transaction.installmentUnlinkedPlanKey?.installmentPlanKey === plan.installmentPlanKey) transaction.installmentUnlinkedPlanKey = null;
 }
 
-/** Release only live links whose transactions are still pending or expired. */
-async function releaseUnpostedLinks(em: EntityManager, plan: InstallmentPlan, where: FilterQuery<Transaction>): Promise<boolean> {
-  // Lock the linked rows before reading their status. A bank sync may be booking one now.
+/** Release live links whose transactions have no posted payment. */
+function isFundedInstallment(row: Parameters<typeof fundedSettlementAmount>[0] & { transactionStatusKey?: { name?: null | string } }): boolean {
+  return isPostedStatusName(row.transactionStatusKey?.name) && Boolean(fundedSettlementAmount(row));
+}
+
+async function releaseUnfundedLinks(em: EntityManager, plan: InstallmentPlan, where: FilterQuery<Transaction>): Promise<boolean> {
+  // Read under a lock so a concurrent sync cannot change the payment while it is being replaced.
   const rows = await em.find(Transaction, { $and: [where, { deletedAt: null, installmentPlanKey: plan }] }, {
-    fields: ['transactionKey', 'transactionStatusKey.name'],
+    fields: ['editedSettlementAmount', 'settlementAmount', 'transactionKey', 'transactionStatusKey.name', 'uneditedSettlementAmount'],
     filters: { [HIDDEN_FILTER]: false },
     lockMode: LockMode.PESSIMISTIC_WRITE,
     orderBy: { transactionKey: 'asc' },
@@ -376,9 +383,9 @@ async function releaseUnpostedLinks(em: EntityManager, plan: InstallmentPlan, wh
     refresh: true,
     strategy: 'select-in',
   });
-  const unposted = rows.filter((row) => !isPostedStatusName(row.transactionStatusKey?.name)).map((row) => row.transactionKey);
-  if (unposted.length === 0) return false;
-  await em.nativeUpdate(Transaction, { transactionKey: { $in: unposted } }, { installmentNumber: null, installmentPlanKey: null }, { filters: { [HIDDEN_FILTER]: false } });
+  const unfunded = rows.filter((row) => !isFundedInstallment(row)).map((row) => row.transactionKey);
+  if (unfunded.length === 0) return false;
+  await em.nativeUpdate(Transaction, { transactionKey: { $in: unfunded } }, { installmentNumber: null, installmentPlanKey: null }, { filters: { [HIDDEN_FILTER]: false } });
   return true;
 }
 
@@ -469,18 +476,21 @@ export async function listSuggestions(em: EntityManager, input: { accountKey?: n
       accountKey: { deletedAt: null, ...(input.accountKey === undefined ? {} : { accountKey: input.accountKey }) },
       deletedAt: null,
       // A cheap pre-filter; the parser decides.
+      $or: [{ editedSettlementAmount: { $lt: 0 } }, { settlementAmount: { $lt: 0 } }],
       description: { $re: String.raw`\d{1,3}\s*(/|de |of )\s*\d{1,3}` },
       installmentPlanKey: null,
-      settlementAmount: { $lt: 0 },
       tenantKey: { tenantKey: input.tenantKey },
       transactionDate: { $gte: since },
     }),
     { populate: ['accountKey', 'accountKey.currencyKey'] },
   );
   const accounts = new Map(rows.flatMap((row) => (row.accountKey ? [[row.accountKey.accountKey, row.accountKey] as const] : [])));
-  const suggestions = buildInstallmentSuggestions(rows.flatMap((row) => (row.accountKey && row.transactionDate && row.settlementAmount != null && row.description
-    ? [{ accountKey: row.accountKey.accountKey, amount: toNumber(row.settlementAmount), description: row.description, transactionDate: row.transactionDate, transactionKey: row.transactionKey }]
-    : [])));
+  const suggestions = buildInstallmentSuggestions(rows.flatMap((row) => {
+    const amount = fundedSettlementAmount(row);
+    return row.accountKey && row.transactionDate && amount != null && amount < 0 && row.description
+      ? [{ accountKey: row.accountKey.accountKey, amount, description: row.description, transactionDate: row.transactionDate, transactionKey: row.transactionKey }]
+      : [];
+  }));
   return suggestions.map((suggestion) => {
     const account = accounts.get(suggestion.accountKey);
     return { ...suggestion, accountName: accountNameOrNull(account?.accountName), currency: account?.currencyKey.code ?? '' };
@@ -526,15 +536,16 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
   const [schedule, linkedPayments] = await Promise.all([
     em.find(Installment, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }),
     em.find(Transaction, { deletedAt: null, installmentPlanKey: { installmentPlanKey: { $in: planKeys } } }, {
-      fields: ['installmentNumber', 'installmentPlanKey', 'transactionKey', 'transactionStatusKey.name'], filters: { [HIDDEN_FILTER]: false }, populate: ['transactionStatusKey'],
+      fields: ['editedSettlementAmount', 'installmentNumber', 'installmentPlanKey', 'settlementAmount', 'transactionKey', 'transactionStatusKey.name', 'uneditedSettlementAmount'],
+      filters: { [HIDDEN_FILTER]: false }, populate: ['transactionStatusKey'],
     }),
   ]);
   const taken = new Set<string>();
-  const unposted = new Map<string, number>();
+  const unfunded = new Map<string, number>();
   for (const row of linkedPayments) {
     const slot = `${row.installmentPlanKey?.installmentPlanKey}:${row.installmentNumber}`;
-    if (isPostedStatusName(row.transactionStatusKey?.name)) taken.add(slot);
-    else unposted.set(slot, row.transactionKey);
+    if (isFundedInstallment(row)) taken.add(slot);
+    else unfunded.set(slot, row.transactionKey);
   }
   const rowsByPlan = new Map<number, Map<number, Installment>>();
   for (const row of schedule) {
@@ -555,10 +566,10 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
   const candidates = await em.find(
     Transaction,
     onlyPosted({
+      $or: [{ editedSettlementAmount: { $lt: 0 } }, { settlementAmount: { $lt: 0 } }],
       accountKey: { accountKey: { $in: accountKeys } },
       deletedAt: null,
       installmentPlanKey: null,
-      settlementAmount: { $lt: 0 },
       transactionDate: { $gte: new Date(earliest) },
     }),
     { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionDate: 'asc', transactionKey: 'asc' } },
@@ -567,8 +578,9 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
   let linked = 0;
   for (const candidate of candidates) {
     const marker = parseInstallmentMarker(candidate.description);
-    if (!marker || !candidate.transactionDate) continue;
-    const amountCents = totalInCents(Math.abs(toNumber(candidate.settlementAmount)));
+    const amount = fundedSettlementAmount(candidate);
+    if (!marker || !candidate.transactionDate || amount == null || amount >= 0) continue;
+    const amountCents = totalInCents(-amount);
     const time = candidate.transactionDate.getTime();
     const fitting = plans.filter((plan) => {
       if (plan.accountKey.accountKey !== candidate.accountKey?.accountKey) return false;
@@ -591,8 +603,8 @@ async function matchPostedInstallments(em: EntityManager, input: { accountKeys?:
     const plan = chosen.length === 1 ? chosen[0] : undefined;
     if (!plan) continue;
     const slot = `${plan.installmentPlanKey}:${marker.installmentNumber}`;
-    const previousKey = unposted.get(slot);
-    if (previousKey !== undefined && !await releaseUnpostedLinks(em, plan, { installmentNumber: marker.installmentNumber, transactionKey: previousKey })) continue;
+    const previousKey = unfunded.get(slot);
+    if (previousKey !== undefined && !await releaseUnfundedLinks(em, plan, { installmentNumber: marker.installmentNumber, transactionKey: previousKey })) continue;
     candidate.installmentPlanKey = plan;
     candidate.installmentNumber = marker.installmentNumber;
     taken.add(slot);

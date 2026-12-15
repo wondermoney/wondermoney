@@ -1,3 +1,6 @@
+import { subMonths } from 'date-fns';
+import { fromZonedTime, toZonedTime } from 'date-fns-tz';
+
 import type { Appuser } from '@entity/Appuser';
 import type { Tenant } from '@entity/Tenant';
 import type { Transaction } from '@entity/Transaction';
@@ -33,13 +36,12 @@ export interface ReportServiceInput {
  * zone (`transaction-date-range.ts`).
  */
 export function reportDateRange(filters: ReportFilters): TransactionDateRange & { from: Date } {
-  let from: Date;
-  if (filters.fromDate) from = new Date(filters.fromDate);
-  else {
-    from = filters.toDate ? new Date(filters.toDate) : new Date();
-    from.setMonth(from.getMonth() - REPORT_DEFAULT_WINDOW_MONTHS);
-  }
-  return { from, timeZone: resolveReportTimeZone(filters.timezone), to: filters.toDate ? new Date(filters.toDate) : undefined };
+  const timeZone = resolveReportTimeZone(filters.timezone);
+  const to = filters.toDate ? new Date(filters.toDate) : undefined;
+  const from = filters.fromDate
+    ? new Date(filters.fromDate)
+    : fromZonedTime(subMonths(toZonedTime(to ?? new Date(), timeZone), REPORT_DEFAULT_WINDOW_MONTHS), timeZone);
+  return { from, timeZone, to };
 }
 
 /**
