@@ -231,8 +231,8 @@ function ruleOf(name: string, conditions: RuleCondition[], action: RuleAction): 
   return { actions: [action], conditions, match: 'all', name: name.slice(0, RULE_NAME_MAX_LENGTH), stopProcessing: false };
 }
 
-/** The same pattern and category always give the same fingerprint, for any member. */
-function fingerprintOf(kind: RuleSuggestionKind, key: string, categoryKey: number): string {
+/** The same pattern and category always give the same fingerprint, for any member. A merchant pattern's key is the merchant's key (`household-merchant-split.service.ts` carries dismissals to a new merchant). */
+export function fingerprintOf(kind: RuleSuggestionKind, key: string, categoryKey: number): string {
   return createHash('sha256').update(`rule-suggestion:v1:${kind}:${categoryKey}:${key}`).digest('hex');
 }
 

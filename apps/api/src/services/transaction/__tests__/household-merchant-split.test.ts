@@ -1,0 +1,280 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
+import { sql } from 'kysely';
+import { describe, expect, it } from 'vitest';
+
+import { addCategory, addMerchant, addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { sqlQuery } from '@app/database/sql';
+import { AppuserMerchantCategory, Source as MappingSource } from '@entity/AppuserMerchantCategory';
+import { AppuserTenant } from '@entity/AppuserTenant';
+import type { Category } from '@entity/Category';
+import { Rule } from '@entity/Rule';
+import { RuleSuggestionDismissal } from '@entity/RuleSuggestionDismissal';
+import { Transaction } from '@entity/Transaction';
+import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionCategoryStats, Source as VoteSource } from '@entity/TransactionCategoryStats';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
+import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
+import { fingerprintOf } from '@service/rules/rule-suggestion.service';
+import { AUDIT_SOURCE, splitSharedMerchants } from '@service/transaction/household-merchant-split.service';
+
+/*
+ * Splitting the merchants with no household into each household's own, on a real database: every
+ * table that names a merchant moves to the household's merchant, an existing one of the same name
+ * absorbs it, a dry run writes nothing, a second run moves nothing, and one household's run never
+ * reaches another's rows.
+ */
+
+const day = new Date('2026-11-02T00:00:00Z');
+
+describe('splitting shared merchants per household', () => {
+  const db = useTestDatabase();
+
+  async function sharedMerchant(em: EntityManager, name: string, website?: string): Promise<TransactionMerchant> {
+    const merchant = em.create(TransactionMerchant, { name, website }, { partial: true });
+    await em.flush();
+    return merchant;
+  }
+
+  /** Everything of `household` that names `merchant`, and the person's learned signals for it. */
+  async function useMerchant(em: EntityManager, household: Household, merchant: TransactionMerchant, category: Category) {
+    const live = await addTransaction(em, household, { amount: -20, date: day, merchant, status: 'BOOKED' });
+    const deleted = await addTransaction(em, household, { amount: -5, date: day, merchant, status: 'BOOKED' });
+    deleted.deletedAt = new Date();
+    const template = em.create(TransactionTemplate, { direction: TransactionTemplateDirection.OUT, name: 'Lunch', ownerAppuserKey: household.appuser, position: 0, tenantKey: household.tenant, transactionMerchantKey: merchant }, { partial: true });
+    const rule = em.create(Rule, { actions: [{ merchantId: merchant.transactionMerchantKey, type: 'set_merchant' }, { categoryId: category.categoryKey, type: 'set_category' }], conditions: [{ field: 'description', operator: 'contains', value: 'lunch' }], name: 'Lunch', ownerAppuserKey: household.appuser, position: 0, tenantKey: household.tenant }, { partial: true });
+    em.create(AppuserMerchantCategory, { appuserKey: household.appuser, categoryKey: category, source: MappingSource.USER, transactionMerchantKey: merchant }, { partial: true });
+    em.create(TransactionCategoryStats, { appuserKey: household.appuser, categoryKey: category, count: 3, default: false, source: VoteSource.USER, transactionMerchantKey: merchant }, { partial: true });
+    em.create(RuleSuggestionDismissal, { appuserKey: household.appuser, fingerprint: fingerprintOf('merchant', String(merchant.transactionMerchantKey), category.categoryKey) }, { partial: true });
+    await em.flush();
+    return { deleted, live, rule, template };
+  }
+
+  /** Every row that names a merchant, as stored: what a dry run must leave exactly as it was. */
+  async function snapshot() {
+    const query = sqlQuery(db.em());
+    const read = async (text: string) => (await sql.raw(text).execute(query)).rows;
+    return {
+      audit: await read('select count(*) from transaction_audit_log'),
+      dismissals: await read('select appuser_key, fingerprint from rule_suggestion_dismissal order by 1, 2'),
+      mappings: await read('select appuser_merchant_category_key, transaction_merchant_key, category_key, deleted_at from appuser_merchant_category order by 1'),
+      merchants: await read('select transaction_merchant_key, tenant_key, name, website, deleted_at from transaction_merchant order by 1'),
+      rules: await read('select rule_key, actions from rule order by 1'),
+      templates: await read('select transaction_template_key, transaction_merchant_key from transaction_template order by 1'),
+      transactions: await read('select transaction_key, transaction_merchant_key from "transaction" order by 1'),
+      votes: await read('select transaction_category_stats_key, transaction_merchant_key, count, deleted_at from transaction_category_stats order by 1'),
+    };
+  }
+
+  /** Two households paying the same person, bank-synced under one shared merchant; the second already has its own merchant of that name. */
+  async function twoHouseholdsSharingOneMerchant() {
+    const em = db.em();
+    const shared = await sharedMerchant(em, 'Joana Silva', 'https://joana.example');
+    const first = await seedHousehold(em);
+    const second = await seedHousehold(em);
+    const firstCategory = await addCategory(em, first, 'Childcare');
+    const secondCategory = await addCategory(em, second, 'Cleaning');
+    const firstRows = await useMerchant(em, first, shared, firstCategory);
+    const secondRows = await useMerchant(em, second, shared, secondCategory);
+    const secondOwn = await addMerchant(em, second, 'JOANA SILVA');
+    secondOwn.website = 'https://second-household.example';
+    em.create(AppuserMerchantCategory, { appuserKey: second.appuser, categoryKey: secondCategory, source: MappingSource.USER, transactionMerchantKey: secondOwn }, { partial: true });
+    em.create(TransactionCategoryStats, { appuserKey: second.appuser, categoryKey: secondCategory, count: 2, default: false, source: VoteSource.USER, transactionMerchantKey: secondOwn }, { partial: true });
+    await em.flush();
+    // The household's own mapping is the older choice; the one learned on the shared merchant the later.
+    await sql`update appuser_merchant_category set updated_at = case when transaction_merchant_key = ${secondOwn.transactionMerchantKey} then '2026-01-01T00:00:00Z'::timestamptz else '2026-06-01T00:00:00Z'::timestamptz end`.execute(sqlQuery(em));
+    return { first, firstCategory, firstRows, second, secondCategory, secondOwn, secondRows, shared };
+  }
+
+  const merchantOf = async (transaction: Transaction) => (await db.em().findOneOrFail(Transaction, { transactionKey: transaction.transactionKey }, { filters: false })).transactionMerchantKey?.transactionMerchantKey;
+
+  it('writes nothing in a dry run, and reports what it would move', async () => {
+    const { first, second, secondOwn, shared } = await twoHouseholdsSharingOneMerchant();
+    const before = await snapshot();
+
+    const report = await splitSharedMerchants(db.em(), { apply: false });
+
+    expect(await snapshot()).toEqual(before);
+    const byHousehold = new Map(report.households.map((household) => [household.tenantKey, household]));
+    expect(byHousehold.get(first.tenant.tenantKey)?.splits).toEqual([{ action: 'create', dismissals: 1, from: shared.transactionMerchantKey, mappings: 1, rules: 1, templates: 1, to: null, transactions: 2, votes: 1 }]);
+    expect(byHousehold.get(second.tenant.tenantKey)?.splits).toEqual([{ action: 'merge', dismissals: 1, from: shared.transactionMerchantKey, mappings: 1, rules: 1, templates: 1, to: secondOwn.transactionMerchantKey, transactions: 2, votes: 1 }]);
+    expect(report.households.flatMap((household) => household.retired)).toEqual([shared.transactionMerchantKey]);
+  });
+
+  it('gives a household with no merchant of that name its own copy, and moves every row that named the shared one onto it', async () => {
+    const { first, firstCategory, firstRows, shared } = await twoHouseholdsSharingOneMerchant();
+
+    await splitSharedMerchants(db.em(), { apply: true });
+
+    const em = db.em();
+    const own = await em.findOneOrFail(TransactionMerchant, { normalizedName: 'joana silva', tenantKey: first.tenant }, { filters: false });
+    expect(own).toMatchObject({ name: 'Joana Silva', website: 'https://joana.example' });
+    expect(own.transactionMerchantKey).not.toBe(shared.transactionMerchantKey);
+    const to = own.transactionMerchantKey;
+    expect(await merchantOf(firstRows.live)).toBe(to);
+    expect(await merchantOf(firstRows.deleted)).toBe(to);
+    expect((await em.findOneOrFail(TransactionTemplate, { transactionTemplateKey: firstRows.template.transactionTemplateKey }, { filters: false })).transactionMerchantKey?.transactionMerchantKey).toBe(to);
+    expect((await em.findOneOrFail(Rule, { ruleKey: firstRows.rule.ruleKey }, { filters: false })).actions).toEqual([{ merchantId: to, type: 'set_merchant' }, { categoryId: firstCategory.categoryKey, type: 'set_category' }]);
+    expect(await em.count(AppuserMerchantCategory, { appuserKey: first.appuser, deletedAt: null, transactionMerchantKey: { transactionMerchantKey: to } })).toBe(1);
+    expect((await em.findOneOrFail(TransactionCategoryStats, { appuserKey: first.appuser, deletedAt: null, transactionMerchantKey: { transactionMerchantKey: to } })).count).toBe(3);
+    expect(await em.count(RuleSuggestionDismissal, { appuserKey: first.appuser, fingerprint: fingerprintOf('merchant', String(to), firstCategory.categoryKey) })).toBe(1);
+
+    const audit = await em.find(TransactionAuditLog, { source: AUDIT_SOURCE, tenantKey: first.tenant }, { orderBy: { transactionKey: 'ASC' } });
+    expect(audit.map((entry) => [entry.transactionKey.transactionKey, entry.changes])).toEqual([firstRows.live, firstRows.deleted].map((row) => [row.transactionKey, { transactionMerchantKey: { from: shared.transactionMerchantKey, to } }]));
+  });
+
+  it('merges into the household\'s own merchant of that name, which keeps its website, adds up votes and keeps the later mapping', async () => {
+    const { second, secondCategory, secondOwn, secondRows } = await twoHouseholdsSharingOneMerchant();
+
+    await splitSharedMerchants(db.em(), { apply: true });
+
+    const em = db.em();
+    const to = secondOwn.transactionMerchantKey;
+    expect(await merchantOf(secondRows.live)).toBe(to);
+    expect(await em.count(TransactionMerchant, { tenantKey: second.tenant }, { filters: false })).toBe(1);
+    expect((await em.findOneOrFail(TransactionMerchant, { transactionMerchantKey: to }, { filters: false })).website).toBe('https://second-household.example');
+    const votes = await em.find(TransactionCategoryStats, { appuserKey: second.appuser, deletedAt: null }, {});
+    expect(votes.map((vote) => [vote.transactionMerchantKey.transactionMerchantKey, vote.categoryKey.categoryKey, vote.count])).toEqual([[to, secondCategory.categoryKey, 5]]);
+    const mappings = await em.find(AppuserMerchantCategory, { appuserKey: second.appuser, deletedAt: null }, {});
+    expect(mappings.map((mapping) => [mapping.transactionMerchantKey.transactionMerchantKey, mapping.categoryKey.categoryKey])).toEqual([[to, secondCategory.categoryKey]]);
+    // The later of the two mappings (the one learned on the shared merchant) is the one that stands.
+    expect(mappings[0]?.updatedAt.toISOString()).toBe('2026-06-01T00:00:00.000Z');
+  });
+
+  it('splits a merchant two households used into two, and retires it once nothing uses it', async () => {
+    const { first, second, shared } = await twoHouseholdsSharingOneMerchant();
+
+    await splitSharedMerchants(db.em(), { apply: true });
+
+    const em = db.em();
+    const firstOwn = await em.findOneOrFail(TransactionMerchant, { tenantKey: first.tenant }, { filters: false });
+    const secondOwn = await em.findOneOrFail(TransactionMerchant, { tenantKey: second.tenant }, { filters: false });
+    expect(firstOwn.transactionMerchantKey).not.toBe(secondOwn.transactionMerchantKey);
+    const used = await sql<{ tenant_key: number; transaction_merchant_key: number }>`select distinct tenant_key, transaction_merchant_key from "transaction" order by 1`.execute(sqlQuery(em));
+    expect(used.rows).toEqual([
+      { tenant_key: first.tenant.tenantKey, transaction_merchant_key: firstOwn.transactionMerchantKey },
+      { tenant_key: second.tenant.tenantKey, transaction_merchant_key: secondOwn.transactionMerchantKey },
+    ]);
+    expect((await em.findOneOrFail(TransactionMerchant, { transactionMerchantKey: shared.transactionMerchantKey }, { filters: false })).deletedAt).toBeInstanceOf(Date);
+  });
+
+  it('moves nothing on a second run', async () => {
+    await twoHouseholdsSharingOneMerchant();
+    await splitSharedMerchants(db.em(), { apply: true });
+    const after = await snapshot();
+
+    const again = await splitSharedMerchants(db.em(), { apply: true });
+
+    expect(again.households).toEqual([]);
+    expect(again.unusedRetired).toBe(0);
+    expect(await snapshot()).toEqual(after);
+  });
+
+  it('never touches another household\'s rows when run for one', async () => {
+    const { first, second, secondOwn, secondRows, shared } = await twoHouseholdsSharingOneMerchant();
+    const secondBefore = async () => {
+      const em = db.em();
+      return {
+        mappings: (await em.find(AppuserMerchantCategory, { appuserKey: second.appuser }, { orderBy: { appuserMerchantCategoryKey: 'ASC' } })).map((row) => [row.transactionMerchantKey.transactionMerchantKey, row.deletedAt ?? null]),
+        merchant: await em.findOneOrFail(TransactionMerchant, { transactionMerchantKey: secondOwn.transactionMerchantKey }, { filters: false }).then((row) => [row.name, row.website, row.deletedAt ?? null]),
+        rule: (await em.findOneOrFail(Rule, { ruleKey: secondRows.rule.ruleKey }, { filters: false })).actions,
+        transactions: [await merchantOf(secondRows.live), await merchantOf(secondRows.deleted)],
+        votes: (await em.find(TransactionCategoryStats, { appuserKey: second.appuser }, { orderBy: { transactionCategoryStatsKey: 'ASC' } })).map((row) => [row.transactionMerchantKey.transactionMerchantKey, row.count, row.deletedAt ?? null]),
+      };
+    };
+    const before = await secondBefore();
+
+    const report = await splitSharedMerchants(db.em(), { apply: true, tenantKey: first.tenant.tenantKey });
+
+    expect(report.households.map((household) => household.tenantKey)).toEqual([first.tenant.tenantKey]);
+    expect(await secondBefore()).toEqual(before);
+    expect(before.transactions).toEqual([shared.transactionMerchantKey, shared.transactionMerchantKey]);
+    // The second household still uses it: it stays.
+    expect((await db.em().findOneOrFail(TransactionMerchant, { transactionMerchantKey: shared.transactionMerchantKey }, { filters: false })).deletedAt ?? null).toBeNull();
+    expect(report.households[0]?.retired).toEqual([]);
+  });
+
+  it('keeps a shared merchant another household\'s transactions still use', async () => {
+    const em = db.em();
+    const shared = await sharedMerchant(em, 'Talho Ribeiro');
+    const household = await seedHousehold(em);
+    const other = await seedHousehold(em);
+    await addTransaction(em, household, { amount: -1, date: day, merchant: shared, status: 'BOOKED' });
+    await addTransaction(em, other, { amount: -1, date: day, merchant: shared, status: 'BOOKED' });
+
+    const dryRun = await splitSharedMerchants(db.em(), { apply: false, tenantKey: household.tenant.tenantKey });
+    const applied = await splitSharedMerchants(db.em(), { apply: true, tenantKey: household.tenant.tenantKey });
+
+    expect([dryRun.households[0]?.retired, applied.households[0]?.retired]).toEqual([[], []]);
+    expect((await db.em().findOneOrFail(TransactionMerchant, { transactionMerchantKey: shared.transactionMerchantKey }, { filters: false })).deletedAt ?? null).toBeNull();
+  });
+
+  it('gives shared merchants whose names differ only in case one household merchant', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const upper = await sharedMerchant(em, 'MERCADO CENTRAL');
+    const lower = await sharedMerchant(em, 'Mercado Central');
+    const a = await addTransaction(em, household, { amount: -1, date: day, merchant: upper, status: 'BOOKED' });
+    const b = await addTransaction(em, household, { amount: -2, date: day, merchant: lower, status: 'BOOKED' });
+
+    const report = await splitSharedMerchants(db.em(), { apply: true });
+
+    expect(report.households[0]?.splits.map((split) => split.action)).toEqual(['create', 'merge']);
+    expect(await merchantOf(a)).toBe(await merchantOf(b));
+    expect(await db.em().count(TransactionMerchant, { tenantKey: household.tenant }, { filters: false })).toBe(1);
+  });
+
+  it('moves a person\'s mappings and votes only when the household is their only one', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const partner = await addPartner(em, household);
+    // The partner is also an active member of another household: whose their mapping is, is not known.
+    const elsewhere = await seedHousehold(em);
+    em.create(AppuserTenant, { appuserKey: partner, recordActive: true, tenantKey: elsewhere.tenant }, { partial: true });
+    await em.flush();
+    const shared = await sharedMerchant(em, 'Ginásio');
+    const category = await addCategory(em, household, 'Gym');
+    await addTransaction(em, household, { amount: -30, date: day, merchant: shared, status: 'BOOKED' });
+    em.create(AppuserMerchantCategory, { appuserKey: partner, categoryKey: category, source: MappingSource.USER, transactionMerchantKey: shared }, { partial: true });
+    await em.flush();
+
+    const report = await splitSharedMerchants(db.em(), { apply: true, tenantKey: household.tenant.tenantKey });
+
+    expect(report.households[0]?.splits[0]?.mappings).toBe(0);
+    const mapping = await db.em().findOneOrFail(AppuserMerchantCategory, { appuserKey: partner });
+    expect(mapping.transactionMerchantKey.transactionMerchantKey).toBe(shared.transactionMerchantKey);
+  });
+
+  it('reports a household that fails and splits the others', async () => {
+    const em = db.em();
+    const broken = await seedHousehold(em);
+    const fine = await seedHousehold(em);
+    await addTransaction(em, broken, { amount: -1, date: day, merchant: await sharedMerchant(em, '   '), status: 'BOOKED' });
+    const shared = await sharedMerchant(em, 'Livraria');
+    const row = await addTransaction(em, fine, { amount: -1, date: day, merchant: shared, status: 'BOOKED' });
+
+    const report = await splitSharedMerchants(db.em(), { apply: true });
+
+    expect(report.households.find((household) => household.tenantKey === broken.tenant.tenantKey)?.failure).toBeDefined();
+    expect(await merchantOf(row)).not.toBe(shared.transactionMerchantKey);
+  });
+
+  it('retires shared merchants nothing uses in a run over every household', async () => {
+    const em = db.em();
+    const unused = await sharedMerchant(em, 'Old payee');
+    const household = await seedHousehold(em);
+    const deletedOnly = await addTransaction(em, household, { amount: -1, date: day, merchant: await sharedMerchant(em, 'Deleted payee'), status: 'BOOKED' });
+    deletedOnly.deletedAt = new Date();
+    await em.flush();
+
+    const dryRun = await splitSharedMerchants(db.em(), { apply: false });
+    expect(dryRun.unusedRetired).toBe(2);
+    expect(await db.em().count(TransactionMerchant, { deletedAt: null, tenantKey: null }, { filters: false })).toBe(2);
+
+    const report = await splitSharedMerchants(db.em(), { apply: true });
+
+    expect(report.unusedRetired).toBe(2);
+    expect((await db.em().findOneOrFail(TransactionMerchant, { transactionMerchantKey: unused.transactionMerchantKey }, { filters: false })).deletedAt).toBeInstanceOf(Date);
+    expect(await db.em().count(TransactionMerchant, { deletedAt: null, tenantKey: null }, { filters: false })).toBe(0);
+  });
+});
