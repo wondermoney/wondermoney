@@ -70,7 +70,8 @@ export async function handleAccountShareNoticeJob(job: Job<unknown>, deps: Accou
     ...(owner.firstName ? { firstName: owner.firstName } : {}),
     idempotencyKey: `account-share-notice-${share.accountShareKey}`,
     language: owner.language,
-    memberName: member.firstName?.trim() || member.emailAddress,
+    // Their first name, never their email address; the template has a neutral phrase without one.
+    ...(member.firstName?.trim() ? { memberName: member.firstName.trim() } : {}),
   });
   if (outcome.type === 'rejected' && outcome.retryable) throw new Error('Account share notice was refused; retrying');
   const sent = outcome.type === 'accepted' || outcome.type === 'intercepted';

@@ -71,6 +71,7 @@ interface EntityManagerLike {
   findOneOrFail<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>): Promise<T>;
   flush(): Promise<void>;
   nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
+  nativeUpdate(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, data: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   persist(entity: unknown): { flush(): Promise<void> };
 }
 

@@ -16,6 +16,8 @@ interface LanguageCopy {
   footer: (brand: string) => string;
   heading: (facts: Facts) => string;
   subject: (facts: Facts) => string;
+  /** Stands in for a member without a first name. */
+  someMember: string;
   /** Stands in for an account without a name. */
   unnamedAccount: string;
 }
@@ -29,6 +31,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       () => "They can't change anything on it. You decide who sees this account: open its sharing settings to let them edit it too, or to hide it from them again.",
     ],
     cta: "Review who sees this account",
+    someMember: "A household member",
     unnamedAccount: "one of your accounts",
     footer: (brand) => `You're receiving this because you own this account in your ${brand} household.`,
   },
@@ -40,6 +43,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       () => "Não pode alterar nada nela. Tu decides quem vê esta conta: abre as definições de partilha para também lhe deixares editá-la, ou para voltares a escondê-la.",
     ],
     cta: "Rever quem vê esta conta",
+    someMember: "Um membro do agregado",
     unnamedAccount: "uma das tuas contas",
     footer: (brand) => `Recebes este email porque esta conta é tua no teu agregado do ${brand}.`,
   },
@@ -51,6 +55,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       () => "No puede cambiar nada en ella. Tú decides quién ve esta cuenta: abre su configuración de uso compartido para dejar que también la edite, o para volver a ocultársela.",
     ],
     cta: "Revisar quién ve esta cuenta",
+    someMember: "Un miembro del hogar",
     unnamedAccount: "una de tus cuentas",
     footer: (brand) => `Recibes este correo porque esta cuenta es tuya en tu hogar de ${brand}.`,
   },
@@ -62,6 +67,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
       () => "Non può modificare nulla. Sei tu a decidere chi vede questo conto: apri le impostazioni di condivisione per permettergli anche di modificarlo, o per nasconderglielo di nuovo.",
     ],
     cta: "Controlla chi vede questo conto",
+    someMember: "Un membro della famiglia",
     unnamedAccount: "uno dei tuoi conti",
     footer: (brand) => `Ricevi questa email perché questo conto è tuo nella tua famiglia su ${brand}.`,
   },
@@ -70,7 +76,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
 const factsOf = (props: Pick<AccountSharedEmailProps, "accountName" | "brandName" | "language" | "memberName">): Facts => ({
   account: props.accountName?.trim() || COPY[props.language].unnamedAccount,
   brand: resolveBrandName(props.brandName),
-  member: props.memberName.trim(),
+  member: props.memberName?.trim() || COPY[props.language].someMember,
 });
 
 export const getAccountSharedSubject = (props: Pick<AccountSharedEmailProps, "accountName" | "brandName" | "language" | "memberName">) =>

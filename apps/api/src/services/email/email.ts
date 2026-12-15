@@ -465,7 +465,7 @@ function toBankRecoveryOutcome(outcome: RenderedEmailOutcome): BankRecoveryEmail
   return { code: 'provider_unknown', status: 'ambiguous' };
 }
 
-/* Account emails (welcome, data export ready). They are about the account itself, so callers send
+/* Account emails (welcome, data export ready, someone now sees an account of yours). They are about the account itself, so callers send
  * them whatever the person's notification toggles say, and they carry no unsubscribe link and no
  * `List-Unsubscribe` header: an unsubscribe could not turn them off. */
 
@@ -518,7 +518,8 @@ export interface AccountSharedEmailInput extends TransactionalUserEmailInput {
   accountName?: string;
   /** Lets the provider drop a repeat of a send it already accepted (a retried job). */
   idempotencyKey: string;
-  memberName: string;
+  /** The member's first name; without one the email says "A household member". */
+  memberName?: string;
 }
 
 export async function sendDataExportReadyEmail(input: TransactionalUserEmailInput) {
@@ -543,7 +544,7 @@ export async function sendAccountSharedEmail(input: AccountSharedEmailInput) {
     brandName: instanceName(),
     ...(input.firstName ? { firstName: input.firstName } : {}),
     language: copyLang(input.language),
-    memberName: input.memberName,
+    ...(input.memberName ? { memberName: input.memberName } : {}),
     settingsUrl: `${appBase()}/${link}/settings`,
     sharingUrl: `${appBase()}/${link}/accounts?edit=${input.accountKey}`,
   });

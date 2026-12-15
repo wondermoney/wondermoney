@@ -281,8 +281,8 @@ export interface AccountSharedEmailProps {
   /** The recipient: the account's owner. */
   firstName?: string;
   language: TransactionalEmailLanguage;
-  /** The member who now sees it, by the name the app shows. */
-  memberName: string;
+  /** The member who now sees it, by their first name; without one the copy says "A household member". */
+  memberName?: string;
   settingsUrl: string;
   /** Absolute link to the account's sharing settings. */
   sharingUrl: string;

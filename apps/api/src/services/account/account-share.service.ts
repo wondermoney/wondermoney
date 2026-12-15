@@ -5,6 +5,7 @@ import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { Tenant } from '@entity/Tenant';
+import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-standby.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { getRef } from '@utils/em-helpers';
@@ -130,6 +131,9 @@ export async function setAccountShares(em: EntityManager, accountKey: number, ac
       tx.create(AccountShare, { access, accountKey: account, appuserKey: getRef(tx, Appuser, appuserKey), tenantKey: getRef(tx, Tenant, actor.tenantKey) }, { partial: true });
     }
     await tx.flush();
+    // A member who no longer sees it stops serving it from their bank connection (a joint account
+    // both linked): its standby rows go, and it leaves their connection if it syncs through it.
+    await releaseAccountsFromLostAccess(tx, [account.accountKey]);
     // Described as it now stands, even when the caller (a household owner) just hid it from themselves.
     return { audienceChanged, described: await describe(tx, account, actor) };
   });

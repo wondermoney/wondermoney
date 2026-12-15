@@ -19,13 +19,20 @@ import logger from '@utils/logger';
  * - While that connection is live (linked, consent not ended), the other one stands by.
  * - When it is not (removed, expired, ended by the bank, never linked), the account moves onto a live
  *   standby connection: same account row, the new session's `uid`, the old `uid` kept for the rows
- *   hashed with it (`legacyStableIdAccountId`), as a Reconnect does. Rows keep their identity
- *   (`entry_reference`, or a content hash keyed on the account), so nothing is stored twice.
+ *   hashed with it (`legacyStableIdAccountId`), as a Reconnect does. The connection it leaves is kept
+ *   as a standby too, so it can move back. A row the bank names by another `entry_reference` through
+ *   the other session is found by its content and re-keyed (`account-initial-sync-transaction.service.ts`,
+ *   `findByContent`), so nothing is stored twice.
  * - It stays there until its owner reconnects: their Reconnect matches the account by IBAN and moves
- *   it back (`createInitialEnableBankingAccounts`), and the standby row, still there, stands by again.
+ *   it back (`createInitialEnableBankingAccounts`).
  *
- * A standby connection serves the account only while its member still sees the account and is still
- * an active member of the household.
+ * A connection serves the account only while its member still sees the account and is still an active
+ * member of the household. When they stop (a share removed, the account made private to them, the member
+ * leaving), their standby rows go, and an account that sits on their connection moves back to its
+ * owner's when that one is live, or is left on its owner's ended one, unsynced, until they reconnect.
+ *
+ * Every move is a conditional update on the connection the account had when it was read, so a move
+ * never overwrites one made meanwhile (an owner's Reconnect, another scan).
  */
 
 interface EntityManagerLike {
@@ -33,6 +40,8 @@ interface EntityManagerLike {
   find<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<T[]>;
   findOne<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<null | T>;
   flush(): Promise<void>;
+  nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
+  nativeUpdate(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, data: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
 }
 
 const keyOf = (value: unknown, field: string): number | undefined => {
@@ -41,6 +50,8 @@ const keyOf = (value: unknown, field: string): number | undefined => {
   return typeof key === 'number' ? key : undefined;
 };
 
+const connectionKeyOf = (account: Account) => keyOf(account.enableBankingConnectionKey, 'enableBankingConnectionKey');
+
 /** Whether a connection can sync now: not removed, linked, and its consent not ended. */
 export function isLiveConnection(connection: EnableBankingConnection | null | undefined, now = new Date()): boolean {
   if (!connection || connection.deletedAt || connection.status !== EnableBankingConnectionStatus.LINKED) return false;
@@ -48,23 +59,57 @@ export function isLiveConnection(connection: EnableBankingConnection | null | un
   return state === 'active' || state === 'expiring';
 }
 
-/** Puts the account on `connection`: it syncs through it from now on, under that session's `uid`. */
+async function connectionOf(em: EntityManagerLike, key: number | undefined): Promise<EnableBankingConnection | null> {
+  return key === undefined ? null : em.findOne(EnableBankingConnection, { enableBankingConnectionKey: key }, { filters: false });
+}
+
+/** Records that `connection` can serve the account as `accountId`, once. */
+async function recordStandby(em: EntityManagerLike, account: Account, connection: EnableBankingConnection, accountId: string): Promise<void> {
+  if (await em.findOne(AccountStandbyConnection, { accountId, enableBankingConnectionKey: connection.enableBankingConnectionKey }, { filters: false })) return;
+  em.create(AccountStandbyConnection, {
+    accountId,
+    accountKey: account,
+    appuserKey: connection.appuserKey,
+    enableBankingConnectionKey: connection,
+    tenantKey: account.tenantKey,
+  }, { partial: true });
+  await em.flush();
+}
+
+/**
+ * Puts the account on `connection` under that session's `uid`, only while it is still on the
+ * connection and `uid` it was read with. The connection it leaves stands by, so it can come back.
+ * True when it moved.
+ */
 export interface ServeResult {
   /** The account's own connection before, when the account moved off it. */
   movedFrom?: EnableBankingConnection | null;
   outcome: 'moved' | 'standby';
 }
 
-function moveAccountTo(account: Account, connection: EnableBankingConnection, accountId: string): void {
-  if (account.accountId && account.accountId !== accountId) account.legacyStableIdAccountId ??= account.accountId;
-  account.accountId = accountId;
-  account.enableBankingConnectionKey = connection;
-  if (connection.bankConnectionKey) account.bankConnectionKey = connection.bankConnectionKey;
-}
-
-async function ownConnectionOf(em: EntityManagerLike, account: Account): Promise<EnableBankingConnection | null> {
-  const key = keyOf(account.enableBankingConnectionKey, 'enableBankingConnectionKey');
-  return key === undefined ? null : em.findOne(EnableBankingConnection, { enableBankingConnectionKey: key }, { filters: false });
+export async function moveAccountTo(em: EntityManagerLike, account: Account, connection: EnableBankingConnection | null, accountId: null | string): Promise<boolean> {
+  const fromKey = connectionKeyOf(account);
+  const fromAccountId = account.accountId ?? null;
+  if (connection && fromKey === connection.enableBankingConnectionKey) return false;
+  const changes: Record<string, unknown> = {
+    accountId: accountId ?? fromAccountId,
+    bankConnectionKey: connection ? keyOf(connection.bankConnectionKey, 'bankConnectionKey') ?? null : null,
+    enableBankingConnectionKey: connection?.enableBankingConnectionKey ?? null,
+  };
+  if (accountId && fromAccountId && fromAccountId !== accountId && !account.legacyStableIdAccountId) changes['legacyStableIdAccountId'] = fromAccountId;
+  const moved = await em.nativeUpdate(
+    Account,
+    { accountId: fromAccountId, accountKey: account.accountKey, enableBankingConnectionKey: fromKey ?? null },
+    changes,
+    { filters: false },
+  );
+  if (moved === 0) {
+    logger.info({ accountKey: account.accountKey }, 'Account moved by someone else meanwhile; left where it is');
+    return false;
+  }
+  const from = await connectionOf(em, fromKey);
+  if (from && !from.deletedAt && fromAccountId) await recordStandby(em, account, from, fromAccountId);
+  return true;
 }
 
 /**
@@ -73,25 +118,11 @@ async function ownConnectionOf(em: EntityManagerLike, account: Account): Promise
  * live. Flushes.
  */
 export async function serveAccountFrom(em: EntityManagerLike, account: Account, connection: EnableBankingConnection, accountId: string, now = new Date()): Promise<ServeResult> {
-  const connectionKey = connection.enableBankingConnectionKey;
-  const existing = await em.findOne(AccountStandbyConnection, { accountId, enableBankingConnectionKey: connectionKey }, { filters: false });
-  if (!existing) {
-    em.create(AccountStandbyConnection, {
-      accountId,
-      accountKey: account,
-      appuserKey: connection.appuserKey,
-      enableBankingConnectionKey: connection,
-      tenantKey: account.tenantKey,
-    }, { partial: true });
-  }
-  const own = await ownConnectionOf(em, account);
-  if (keyOf(own, 'enableBankingConnectionKey') === connectionKey || isLiveConnection(own, now) || !isLiveConnection(connection, now)) {
-    await em.flush();
-    return { outcome: 'standby' };
-  }
-  moveAccountTo(account, connection, accountId);
-  await em.flush();
-  logger.info({ accountKey: account.accountKey, enableBankingConnectionKey: connectionKey }, 'Account moved onto another member\'s connection: its own was not live');
+  await recordStandby(em, account, connection, accountId);
+  const own = await connectionOf(em, connectionKeyOf(account));
+  if (connectionKeyOf(account) === connection.enableBankingConnectionKey || isLiveConnection(own, now) || !isLiveConnection(connection, now)) return { outcome: 'standby' };
+  if (!await moveAccountTo(em, account, connection, accountId)) return { outcome: 'standby' };
+  logger.info({ accountKey: account.accountKey, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Account moved onto another member\'s connection: its own was not live');
   return { movedFrom: own, outcome: 'moved' };
 }
 
@@ -111,7 +142,7 @@ export async function memberServesAccount(em: EntityManagerLike, account: Accoun
  */
 export async function memberChoseAccount(em: EntityManagerLike, account: Account, appuserKey: number): Promise<boolean> {
   const standby = await em.findOne(AccountStandbyConnection, { accountKey: account.accountKey, appuserKey }, { filters: false });
-  const own = standby ? null : await ownConnectionOf(em, account);
+  const own = standby ? null : await connectionOf(em, connectionKeyOf(account));
   if (!standby && keyOf(own?.appuserKey, 'appuserKey') !== appuserKey) return false;
   return memberServesAccount(em, account, appuserKey);
 }
@@ -126,6 +157,23 @@ export async function endedStandbysOf(em: EntityManagerLike, account: Account, a
 }
 
 /**
+ * Of the account's standby rows (other than on `except`), the one it should move to: a live connection
+ * whose member still serves it, its owner's first. With `orOwners`, the owner's connection even when
+ * it is not live (the account then waits there, unsynced, for their Reconnect).
+ */
+async function standbyToMoveTo(em: EntityManagerLike, account: Account, except: readonly number[], now: Date, orOwners = false): Promise<AccountStandbyConnection | null> {
+  const rows = await em.find(AccountStandbyConnection, { accountKey: account.accountKey }, { filters: false, orderBy: { accountStandbyConnectionKey: 'asc' }, populate: ['enableBankingConnectionKey'] });
+  const owner = keyOf(account.accountOwnerAppuserKey, 'appuserKey');
+  const candidates = rows
+    .filter((row) => !except.includes(row.enableBankingConnectionKey.enableBankingConnectionKey) && !row.enableBankingConnectionKey.deletedAt)
+    .sort((a, b) => Number(keyOf(b.appuserKey, 'appuserKey') === owner) - Number(keyOf(a.appuserKey, 'appuserKey') === owner));
+  for (const row of candidates) {
+    if (isLiveConnection(row.enableBankingConnectionKey, now) && await memberServesAccount(em, account, keyOf(row.appuserKey, 'appuserKey') ?? 0)) return row;
+  }
+  return orOwners ? candidates.find((row) => keyOf(row.appuserKey, 'appuserKey') === owner) ?? null : null;
+}
+
+/**
  * Moves every account whose own connection is not live onto a live standby connection, if one
  * serves it. Run before the scheduler picks the connections to sync, so each account is fetched
  * through one connection per cycle. A system pass over every household; each account stays in its own.
@@ -134,42 +182,77 @@ export async function promoteStandbyConnections(em: EntityManager, now = new Dat
   const rows = await em.find(
     AccountStandbyConnection,
     { accountKey: { closed: false, deletedAt: null }, enableBankingConnectionKey: { deletedAt: null, status: EnableBankingConnectionStatus.LINKED } },
-    { filters: false, orderBy: { accountStandbyConnectionKey: 'asc' }, populate: ['accountKey', 'enableBankingConnectionKey'] },
+    { filters: false, orderBy: { accountStandbyConnectionKey: 'asc' }, populate: ['accountKey'] },
   );
-  const byAccount = new Map<number, AccountStandbyConnection[]>();
-  for (const row of rows) byAccount.set(row.accountKey.accountKey, [...(byAccount.get(row.accountKey.accountKey) ?? []), row]);
+  const accounts = new Map(rows.map((row) => [row.accountKey.accountKey, row.accountKey]));
   let moved = 0;
-  for (const standbys of byAccount.values()) {
-    const account = standbys[0]?.accountKey;
-    if (!account) continue;
-    const own = await ownConnectionOf(em, account);
-    if (isLiveConnection(own, now)) continue;
-    for (const standby of standbys) {
-      const connection = standby.enableBankingConnectionKey;
-      if (!isLiveConnection(connection, now) || connection.enableBankingConnectionKey === keyOf(own, 'enableBankingConnectionKey')) continue;
-      if (!await memberServesAccount(em, account, keyOf(standby.appuserKey, 'appuserKey') ?? 0)) continue;
-      moveAccountTo(account, connection, standby.accountId);
-      moved += 1;
-      break;
-    }
+  for (const account of accounts.values()) {
+    const ownKey = connectionKeyOf(account);
+    if (isLiveConnection(await connectionOf(em, ownKey), now)) continue;
+    const target = await standbyToMoveTo(em, account, ownKey === undefined ? [] : [ownKey], now);
+    if (target && await moveAccountTo(em, account, target.enableBankingConnectionKey, target.accountId)) moved += 1;
   }
-  if (moved > 0) {
-    await em.flush();
-    logger.info({ moved }, 'Accounts whose connection ended moved onto another member\'s live connection');
-  }
+  if (moved > 0) logger.info({ moved }, 'Accounts whose connection ended moved onto another member\'s live connection');
   return moved;
 }
 
 /**
- * Forgets what removed connections held back or served: their undecided offers (which carry the
- * bank's IBAN) and their standby rows. Called wherever an Enable Banking connection is soft-deleted.
+ * After a change of who sees `accountKeys` (shares replaced, the account made private): the members
+ * who no longer see an account stop serving it. Their standby rows go, and an account that sits on a
+ * connection of theirs moves to another live one that serves it (its owner's first), or back onto its
+ * owner's ended one, unsynced until they reconnect, or, with neither, off any connection.
  */
-export async function forgetConnectionLinks(
-  em: { nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number> },
-  connectionKeys: readonly number[],
-): Promise<void> {
+export async function releaseAccountsFromLostAccess(em: EntityManagerLike, accountKeys: readonly number[], now = new Date()): Promise<void> {
+  for (const accountKey of new Set(accountKeys)) {
+    const account = await em.findOne(Account, { accountKey, deletedAt: null }, { filters: false });
+    if (!account) continue;
+    const rows = await em.find(AccountStandbyConnection, { accountKey }, { filters: false, populate: ['enableBankingConnectionKey'] });
+    const lost = new Set<number>();
+    for (const row of rows) {
+      const member = keyOf(row.appuserKey, 'appuserKey') ?? 0;
+      if (!await memberServesAccount(em, account, member)) lost.add(row.enableBankingConnectionKey.enableBankingConnectionKey);
+    }
+    const own = await connectionOf(em, connectionKeyOf(account));
+    const ownMember = keyOf(own?.appuserKey, 'appuserKey');
+    if (own && ownMember !== undefined && !await memberServesAccount(em, account, ownMember)) lost.add(own.enableBankingConnectionKey);
+    if (lost.size === 0) continue;
+    // Their connection is live: the account must leave it, even to no connection at all.
+    if (own && lost.has(own.enableBankingConnectionKey)) await moveOff(em, account, [...lost], now, { detach: true });
+    await em.nativeDelete(AccountStandbyConnection, { accountKey, enableBankingConnectionKey: { $in: [...lost] } }, { filters: false });
+  }
+}
+
+/**
+ * Moves the account off `leaving` connections: onto a live one that serves it, else onto its owner's.
+ * With neither, `detach` takes it off any connection; otherwise it stays where it is (a removed
+ * connection syncs nothing).
+ */
+async function moveOff(em: EntityManagerLike, account: Account, leaving: readonly number[], now: Date, options: { detach?: boolean } = {}): Promise<void> {
+  const target = await standbyToMoveTo(em, account, leaving, now, true);
+  if (!target && !options.detach) {
+    logger.warn({ accountKey: account.accountKey }, 'Account sits on a removed connection and no other serves it; it waits unsynced for its owner to reconnect');
+    return;
+  }
+  const moved = await moveAccountTo(em, account, target?.enableBankingConnectionKey ?? null, target?.accountId ?? null);
+  if (!moved) return;
+  const live = target ? isLiveConnection(target.enableBankingConnectionKey, now) : false;
+  if (live) logger.info({ accountKey: account.accountKey }, 'Account moved back off a connection whose member no longer serves it');
+  else logger.warn({ accountKey: account.accountKey }, 'Account moved off a connection whose member no longer serves it; it waits unsynced for its owner to reconnect');
+}
+
+/**
+ * Forgets what removed connections held back or served: their undecided offers (which carry the
+ * bank's IBAN) and their standby rows. An account that sits on one of them, and that another live
+ * connection serves, moves there; one only its owner's ended connection serves moves back onto it.
+ * Called wherever an Enable Banking connection is soft-deleted.
+ */
+export async function forgetConnectionLinks(em: EntityManagerLike, connectionKeys: readonly number[], now = new Date()): Promise<void> {
   const keys = [...new Set(connectionKeys)];
   if (keys.length === 0) return;
+  const served = await em.find(AccountStandbyConnection, { enableBankingConnectionKey: { $in: keys } }, { filters: false, populate: ['accountKey'] });
+  for (const account of new Map(served.map((row) => [row.accountKey.accountKey, row.accountKey])).values()) {
+    if (!account.deletedAt && keys.includes(connectionKeyOf(account) ?? -1)) await moveOff(em, account, keys, now);
+  }
   await em.nativeDelete(ExistingAccountOffer, { enableBankingConnectionKey: { $in: keys } }, { filters: false });
   await em.nativeDelete(AccountStandbyConnection, { enableBankingConnectionKey: { $in: keys } }, { filters: false });
 }

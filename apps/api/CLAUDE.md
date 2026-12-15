@@ -183,7 +183,8 @@ The suite is split into vitest projects (`vitest.config.ts`); `pnpm test` (`vite
   connection then stands by for the account (`AccountStandbyConnection`,
   `account-standby.service.ts`): the account syncs through one connection, and moves onto the
   member's when its own is not live (at the choice, or at the scheduled scan) until its owner
-  reconnects.
+  reconnects; every move is conditional on the connection it was read on. A member who stops seeing
+  the account (shares changed, they leave) stops serving it, and it moves back to its owner's.
 - **Member attribution** (`services/household/member-attribution.ts`) is who money belongs to for
   reporting, never who sees it: a transaction's own "Spent by" (`attributedAppuserKey`,
   `attributedToShared`), else its account's owner, or Shared on a joint account (`isJoint`) or

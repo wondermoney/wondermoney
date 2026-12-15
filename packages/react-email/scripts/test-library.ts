@@ -316,6 +316,8 @@ const unsubscribeUrl = "https://api.wonder.money/v1/marketing/email-opt-out?toke
     // Names come from people: escaped in the body, never markup.
     assert.ok(!shared.html.includes("Rui <b>") && shared.html.includes("Rui &lt;b&gt;"), `account-shared must escape the member's name in ${language}`);
     assert.ok(shared.html.includes("accounts?edit=7"), `account-shared button must open the account's sharing in ${language}`);
+    const unnamed = await renderAccountSharedEmail({ language, accountName: "Joint", sharingUrl: `https://app.wonder.money/${language}/accounts?edit=7`, settingsUrl: `https://app.wonder.money/${language}/settings` });
+    assert.ok(!/undefined|@/.test(unnamed.subject), `account-shared without a member name must use its neutral phrase in ${language}`);
     assert.ok(recovery.html.includes(unsubscribeUrl), `bank-recovery must carry its unsubscribe link in ${language}`);
     assert.ok(recovery.html.includes("tab=notifications"), `bank-recovery must link the notification settings in ${language}`);
     assert.equal(recovery.text.length < recoveryReplying.text.length, true, `bank-recovery offers help by reply only when replies are read (${language})`);

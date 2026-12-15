@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const em = vi.hoisted(() => ({
+  find: vi.fn().mockResolvedValue([]),
   findOne: vi.fn(),
   flush: vi.fn().mockResolvedValue(undefined),
   nativeDelete: vi.fn().mockResolvedValue(0),

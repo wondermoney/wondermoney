@@ -59,7 +59,8 @@ import { errorHandler } from '@middleware/error-handler';
 import bankingRoutes from '@route/banking';
 import { accountAccessOf } from '@service/account/account-access';
 import scheduler from '@service/account/account-auto-sync-scheduler.service';
-import { promoteStandbyConnections } from '@service/enable-banking/account-standby.service';
+import { setAccountShares } from '@service/account/account-share.service';
+import { moveAccountTo, promoteStandbyConnections } from '@service/enable-banking/account-standby.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { buildEnableBankingInstitutionRecordId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
 
@@ -283,6 +284,60 @@ describe('linking a bank account another member already linked', () => {
     const [moved] = await accountsWithIban(household);
     expect(moved?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(connection.enableBankingConnectionKey);
     expect(moved?.accountId).toBe('uid-partner');
+  });
+
+  it('takes the account back off the member\'s connection when the owner stops sharing it with them', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser, { ended: true });
+    const connection = await link(household, partner, [jointSession('uid-partner')]);
+    const [offer] = await offersOf(partner);
+    expect((await choose(partner, offer?.['offerId'], 'use_existing')).status).toBe(200);
+    expect((await accountsWithIban(household))[0]?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(connection.enableBankingConnectionKey);
+
+    await setAccountShares(db.em().fork(), existing.accountKey, { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey }, { isPrivate: true, shares: [] });
+
+    // Back on the owner's own connection, which has ended: it waits there for their Reconnect, and
+    // nothing of it syncs through the partner's consent any more.
+    const [back] = await accountsWithIban(household);
+    expect(back?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(existing.enableBankingConnectionKey?.enableBankingConnectionKey);
+    expect(back?.accountId).toBe(existing.accountId);
+    expect((await standbysOf(existing)).map((row) => row.appuserKey.appuserKey)).not.toContain(partner.appuserKey);
+    expect(await dueBankConnections()).toEqual([]);
+  });
+
+  it('stops a live owner\'s account standing by on the member\'s connection once they no longer see it', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser);
+    await link(household, partner, [jointSession('uid-partner')]);
+    const [offer] = await offersOf(partner);
+    expect((await choose(partner, offer?.['offerId'], 'use_existing')).status).toBe(200);
+
+    await setAccountShares(db.em().fork(), existing.accountKey, { appuserKey: household.appuser.appuserKey, tenantKey: household.tenant.tenantKey }, { isPrivate: true, shares: [] });
+
+    expect(await standbysOf(existing)).toEqual([]);
+    expect(await dueBankConnections()).toEqual([existing.bankConnectionKey?.bankConnectionKey]);
+  });
+
+  it('leaves an account where it is when someone moved it meanwhile', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser, { ended: true });
+    const connection = await link(household, partner, [jointSession('uid-partner')]);
+    // Read before the move below, as a scan reads it.
+    const stale = await db.em().fork().findOneOrFail(Account, { accountKey: existing.accountKey }, { filters: false });
+    // Meanwhile the owner reconnects and their new connection takes the account.
+    const renewed = await linkedAccount(household, household.appuser, { iban: 'PT50000201230000000000000' });
+    await db.em().fork().nativeUpdate(Account, { accountKey: existing.accountKey }, { accountId: 'uid-owner-renewed', enableBankingConnectionKey: renewed.enableBankingConnectionKey }, { filters: false });
+
+    const em = db.em().fork();
+    const theirs = await em.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey }, { filters: false });
+    expect(await moveAccountTo(em, stale, theirs, 'uid-partner')).toBe(false);
+
+    const [kept] = await accountsWithIban(household);
+    expect(kept?.accountId).toBe('uid-owner-renewed');
+    expect(kept?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(renewed.enableBankingConnectionKey?.enableBankingConnectionKey);
   });
 
   it('serves the account again from the member\'s next link of it, without asking again', async () => {

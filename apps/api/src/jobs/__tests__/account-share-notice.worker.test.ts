@@ -6,6 +6,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { handleAccountShareNoticeJob } from '@app/jobs/account-share-notice.worker';
 import { Account } from '@entity/Account';
 import { AccountShare } from '@entity/AccountShare';
+import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import type { sendAccountSharedEmail } from '@service/email/email';
 
@@ -46,6 +47,18 @@ describe('the account share notice', () => {
       emailAddress: household.appuser.emailAddress,
       memberName: 'Partner',
     });
+  });
+
+  it('never names the member by their email address', async () => {
+    const { partner, share } = await sharedPrivateAccount();
+    await db.em().fork().nativeUpdate(Appuser, { appuserKey: partner.appuserKey }, { firstName: null }, { filters: false });
+    const sendEmail = sender();
+
+    await handleAccountShareNoticeJob(job(share.accountShareKey), { em: db.em().fork(), logger: silent, sendEmail });
+
+    const sent = sendEmail.mock.calls[0]?.[0];
+    expect(sent?.memberName).toBeUndefined();
+    expect(JSON.stringify(sent)).not.toContain(partner.emailAddress);
   });
 
   it('sends nothing once the share is gone', async () => {
