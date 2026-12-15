@@ -1,4 +1,4 @@
-import { merchantWords } from '@service/transaction-import/likely-duplicate-match';
+import { hasBankFiller, merchantWords } from '@service/transaction-import/likely-duplicate-match';
 import { roundMoney } from '@utils/money';
 
 import { normalizeMerchantForMatch } from './merchant-normalization';
@@ -18,7 +18,8 @@ import { normalizeMerchantForMatch } from './merchant-normalization';
  *   1. exact — same signed amount (rounded to the currency minor unit), same currency, the same
  *      normalised counterparty when both sides have one, dates within a ±N day window. One case
  *      more: a row whose counterparty is bank text (`counterpartyFromText`: a pending the bank
- *      sent without a creditor is stored under its remittance, "COMPRA 4321 PINGO DOCE LISBOA")
+ *      sent without a creditor is stored under its remittance, "COMPRA 4321 PINGO DOCE LISBOA",
+ *      which carries bank filler)
  *      agrees with a real counterparty ("Pingo Doce") whose every word is in that text or in
  *      another name of the row (`otherNames`). Two real counterparties are compared as they are.
  *   2. loose — only when the exact pass found nothing: same sign and currency, amount within 20%
@@ -153,16 +154,30 @@ function isLooseMatch(booked: MatchableTransaction, pending: MatchableTransactio
 
 /**
  * Whether a stored row's counterparty is bank text rather than a party's name: the merchant reads like
- * a bank line, with filler such as `COMPRA`, `MB WAY` or a card number, and the description is that
- * same text or empty (the sync drops a description that opens with bank filler). A row with a creditor
- * and a remittance line stores two different texts; a creditor name carries no filler.
+ * a bank line, with filler such as `COMPRA`, `MB WAY` or `TRF` (`hasBankFiller`), and the description
+ * is that same text or empty (the sync drops a description that opens with bank filler). A row with a
+ * creditor and a remittance line stores two different texts. A number or a one-letter word is no
+ * filler: "7-Eleven", "24 Horas" and "C&A" are names.
  */
 export function counterpartyFromText(merchant: null | string | undefined, description: null | string | undefined): boolean {
   if (!merchant) return false;
   const normalised = normalizeMerchantForMatch(merchant);
   if (!normalised) return false;
   if (description?.trim() && normalizeMerchantForMatch(description) !== normalised) return false;
-  return merchantWords(merchant).size < normalised.split(' ').length;
+  return hasBankFiller(merchant);
+}
+
+/**
+ * Whether bank text names a party: every word of the party's name (`merchantWords`) is a word of one
+ * of the texts. A name with no such word names nobody.
+ */
+export function namedInText(party: null | string | undefined, texts: (null | string | undefined)[]): boolean {
+  const words = merchantWords(party);
+  if (words.size === 0) return false;
+  return texts.some((text) => {
+    const textWords = merchantWords(text);
+    return [...words].every((word) => textWords.has(word));
+  });
 }
 
 /** Exact-pass counterparty agreement for two present counterparties; see the module docblock. */
@@ -171,12 +186,7 @@ function counterpartiesAgree(booked: MatchableTransaction, pending: MatchableTra
   // A missing flag is a party's name, as `false` is: two such names are compared as they are.
   if (Boolean(booked.counterpartyFromText) === Boolean(pending.counterpartyFromText)) return false;
   const [named, text] = booked.counterpartyFromText ? [pending, booked] : [booked, pending];
-  const words = merchantWords(named.counterparty);
-  if (words.size === 0) return false;
-  return [text.counterparty, ...(text.otherNames ?? [])].some((name) => {
-    const textWords = merchantWords(name);
-    return [...words].every((word) => textWords.has(word));
-  });
+  return namedInText(named.counterparty, [text.counterparty, ...(text.otherNames ?? [])]);
 }
 
 /** Whether two names are the same once normalised; a name that normalises to nothing names nobody. */

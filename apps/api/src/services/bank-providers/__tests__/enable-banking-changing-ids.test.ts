@@ -466,4 +466,115 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
     expect(result.transactionsCreated).toBe(0);
     expect((await stored(bank.account)).map((stored) => stored.deleted)).toEqual([true]);
   });
+
+  it('keeps each of two identical purchases stored before the upgrade on its own day when the bank swaps their positional transaction_ids', async () => {
+    const bank = await linkedBank();
+    const cafe = await merchantNamed('Cafe Central');
+    const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
+    // Stored under the transaction_id each had then: the bank numbers its rows by position.
+    const monday = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
+    const tuesday = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(2)}T00:00:00Z`), enableBankingTransactionId: 'p-1', merchant: cafe, status: 'BOOKED' });
+
+    const result = await sync(bank, [
+      bookedPurchase({ ...coffee, booking_date: daysAgo(2), transaction_id: 'p-0', value_date: daysAgo(2) }),
+      bookedPurchase({ ...coffee, booking_date: daysAgo(3), transaction_id: 'p-1', value_date: daysAgo(3) }),
+    ]);
+
+    expect(result.transactionsCreated).toBe(0);
+    expect((await described(bank.account)).map(({ date, key }) => ({ date, key }))).toEqual([
+      { date: daysAgo(3), key: monday.transactionKey },
+      { date: daysAgo(2), key: tuesday.transactionKey },
+    ]);
+  });
+
+  describe('pending and booked versions of one purchase', () => {
+    it.each([
+      ['7-Eleven', 'Eleven'],
+      ['24 Horas', 'Horas'],
+      ['C&A', 'A&D'],
+    ])('never books the pending of "%s" as a purchase at "%s" of the same amount', async (pendingCreditor, bookedCreditor) => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ creditor: { name: pendingCreditor }, remittance_information: [pendingCreditor.toUpperCase()], transaction_amount: { amount: '4.50', currency: 'EUR' }, transaction_id: 'x-1' })]);
+      const [pending] = await described(bank.account);
+
+      const result = await sync(bank, [bookedPurchase({ creditor: { name: bookedCreditor }, remittance_information: [bookedCreditor.toUpperCase()], transaction_amount: { amount: '4.50', currency: 'EUR' }, transaction_id: 'y-1' })]);
+
+      expect(result.transactionsCreated).toBe(1);
+      expect((await described(bank.account)).map(({ key, merchant, status }) => ({ key, merchant, status }))).toEqual([
+        { key: pending?.key, merchant: pendingCreditor, status: 'PENDING' },
+        { key: expect.any(Number), merchant: bookedCreditor, status: 'BOOKED' },
+      ]);
+    });
+
+    it('books a pending without a creditor in place when it settles lower under the same transaction_id', async () => {
+      const bank = await linkedBank();
+      // A fuel pre-authorisation: the bank names no creditor while it is pending.
+      await sync(bank, [pendingPurchase({ creditor: undefined, remittance_information: ['COMPRA 4321 GALP LISBOA'], transaction_amount: { amount: '100.00', currency: 'EUR' }, transaction_id: 'g-1' })]);
+      const [pending] = await described(bank.account);
+
+      const result = await sync(bank, [bookedPurchase({ creditor: { name: 'GALP' }, remittance_information: ['GALP LISBOA 4321'], transaction_amount: { amount: '63.50', currency: 'EUR' }, transaction_id: 'g-1' })]);
+
+      expect(result.transactionsCreated).toBe(0);
+      expect((await described(bank.account)).map(({ amount, key, merchant, status }) => ({ amount, key, merchant, status }))).toEqual([
+        { amount: -63.5, key: pending?.key, merchant: 'GALP', status: 'BOOKED' },
+      ]);
+    });
+
+    it('never books a pending without a creditor as another merchant\'s row that the bank gave its transaction_id', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ creditor: undefined, remittance_information: ['COMPRA 4321 GALP LISBOA'], transaction_amount: { amount: '100.00', currency: 'EUR' }, transaction_id: 'g-1' })]);
+      const [pending] = await described(bank.account);
+
+      const result = await sync(bank, [bookedPurchase({ creditor: { name: 'Lidl' }, remittance_information: ['LIDL LISBOA'], transaction_amount: { amount: '12.00', currency: 'EUR' }, transaction_id: 'g-1' })]);
+
+      expect(result.transactionsCreated).toBe(1);
+      expect((await described(bank.account)).map(({ amount, key, status }) => ({ amount, key, status }))).toEqual([
+        { amount: -100, key: pending?.key, status: 'PENDING' },
+        { amount: -12, key: expect.any(Number), status: 'BOOKED' },
+      ]);
+    });
+
+    it('does not store a promoted pending again on the later syncs that still list it beside its booked version', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ transaction_id: 'p-0' })]);
+      const [pending] = await stored(bank.account);
+      await sync(bank, [pendingPurchase({ transaction_id: 'p-1' }), bookedPurchase({ entry_reference: 'ER-1', transaction_id: 'b-0' })]);
+
+      const later = [
+        await sync(bank, [pendingPurchase({ transaction_id: 'p-2' }), bookedPurchase({ entry_reference: 'ER-1', transaction_id: 'b-1' })]),
+        await sync(bank, [pendingPurchase({ transaction_id: 'p-3' }), bookedPurchase({ entry_reference: 'ER-1', transaction_id: 'b-2' })]),
+      ];
+
+      expect(later.map((result) => result.transactionsCreated)).toEqual([0, 0]);
+      expect(await stored(bank.account)).toEqual([{ amount: -30, deleted: false, key: pending?.key, status: 'BOOKED' }]);
+    });
+
+    it('does not store a promoted pending without an entry_reference again while the bank still lists it', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ transaction_id: 'p-0' })]);
+      const [pending] = await stored(bank.account);
+      await sync(bank, [pendingPurchase({ transaction_id: 'p-1' }), bookedPurchase({ transaction_id: 'b-0' })]);
+
+      const result = await sync(bank, [pendingPurchase({ transaction_id: 'p-2' }), bookedPurchase({ transaction_id: 'b-1' })]);
+
+      expect(result.transactionsCreated).toBe(0);
+      expect(await stored(bank.account)).toEqual([{ amount: -30, deleted: false, key: pending?.key, status: 'BOOKED' }]);
+    });
+
+    it('stores a new purchase like a promoted one, listed beside that one\'s booked version', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ transaction_id: 'p-0' })]);
+      const [promoted] = await stored(bank.account);
+      await sync(bank, [pendingPurchase({ transaction_id: 'p-1' }), bookedPurchase({ entry_reference: 'ER-1', transaction_id: 'b-0' })]);
+
+      // The next day's purchase at the same shop, for the same amount.
+      const result = await sync(bank, [pendingPurchase({ transaction_id: 'p-2', value_date: daysAgo(0) }), bookedPurchase({ entry_reference: 'ER-1', transaction_id: 'b-1' })]);
+
+      expect(result.transactionsCreated).toBe(1);
+      expect(await stored(bank.account)).toEqual([
+        { amount: -30, deleted: false, key: promoted?.key, status: 'BOOKED' },
+        { amount: -30, deleted: false, key: expect.any(Number), status: 'PENDING' },
+      ]);
+    });
+  });
 });

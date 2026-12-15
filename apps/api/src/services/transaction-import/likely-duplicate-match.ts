@@ -73,6 +73,17 @@ export function merchantWords(name: null | string | undefined): Set<string> {
 }
 
 /**
+ * Whether a name carries bank filler (`COMPRA 4321 PINGO DOCE`, `MB WAY 912345678`, `TRF ...`): the
+ * mark of a line the bank wrote, which a party's name ("7-Eleven", "24 Horas", "C&A") lacks. `way`
+ * counts only after `mb`, so "Milky Way" carries none.
+ */
+export function hasBankFiller(name: null | string | undefined): boolean {
+  if (!name) return false;
+  const words = normalizeMerchantForMatch(name).split(' ');
+  return words.some((word, index) => GENERIC_WORDS.has(word) && (word !== 'way' || words[index - 1] === 'mb'));
+}
+
+/**
  * How alike two merchant names are, from 0 to 1: the words they share over the words of the
  * shorter one, so `Continente` and `COMPRA CONTINENTE MATOSINHOS` are alike. Null when either
  * names nothing to compare.
