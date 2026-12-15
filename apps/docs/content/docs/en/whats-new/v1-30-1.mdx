@@ -1,0 +1,48 @@
+---
+title: WonderMoney 1.30.1
+description: Transfer matching no longer clashes with quick edits, the Total balance header matches the balance chart in every currency, and merchant names from other households stay private.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.30.1)
+
+## Upgrading
+
+One database migration applies when the API starts. It only adds a column, so no backup is needed for it, and 1.30.0 still runs on a database that has it. No new or changed settings. The iOS and Android app stays at 1.0.18 and gets this release as an over-the-air update.
+
+If you use Enable Banking, you can now remove the transactions bank sync stored twice before 1.30.0 with the `repair-enable-banking-duplicates` command. Running it is optional. Without options it is a dry run that changes nothing and shows what it would remove: run that first. Before you run it with `--apply`, take a backup and stop the worker. See [Remove duplicate transactions](/en/docs/self-hosting/bank-sync-health#remove-duplicate-transactions).
+
+## Fixes
+
+- **Transfers:**
+  - matching runs one at a time in each household, so quick edits while a bank sync runs no longer clash with it. An edit waits only briefly for a match in progress, and the match is retried in the background;
+  - a deposit WonderMoney only guessed was Income no longer pairs with a transfer you marked as going to a portfolio or a goal that isn't linked to the account the money arrived on;
+  - moving a paired transaction's date more than three days away from its other side ends the pair. See [Money that is not spending](/en/docs/accounts-transactions/categorize-transactions#money-that-is-not-spending).
+- **Learned categories:** a merchant you had mapped to a category that was later deleted is categorized from your earlier choices again, instead of staying uncategorized. Imports and bank sync now pick the same category for a merchant.
+- **Accounts:**
+  - in a household with more than one currency, the **Total balance** header is in your currency and matches today's point on the balance chart;
+  - an account whose owner was deleted no longer stops the accounts list from loading.
+- **Portfolio:** the transaction history applies its filters before paging, so a filter finds every matching trade, including those of assets you have sold. **Realized Gains** counts missing exchange rates per sale and never shows a cost that mixes currencies.
+- **Bank sync:** on the first Enable Banking sync after 1.30.0, a new purchase that looks like an older one and is listed before it keeps its own row. Completing **Reconnect** twice for the same connection no longer duplicates its cards.
+- **Numbers elsewhere:**
+  - **Installments:** a link with no amount is refused, a payment the bank reversed is reopened and counts in its own month's budget again, and plans are matched on the charge that actually posted;
+  - **Credit card statements** leave out expired transactions and carry an overpayment to the next statement;
+  - **Goals and debt:** an unused payment rolls into the same month's payoff budget, and a debt whose reported balance is above the original amount is projected from that balance;
+  - **Recurring payments:** calendar results stay within the dates you asked for, and a projection comes back when the bank reverses a linked payment;
+  - **Reports:** the default two-year period starts on the right day in your time zone.
+
+## Security and privacy
+
+- **Merchant names.** Bank sync and statement imports keep some merchants outside any single household, and their names are often a person's name on a transfer. Another household could read those names through transaction **Templates**, the merchant logo lookup, **Restore from an export** and **Export your data**. Each of these now accepts only a merchant that transactions you can see use. We found no sign that this was used on the hosted service.
+
+## Self-hosting
+
+- The new `repair-enable-banking-duplicates` command removes the transactions Enable Banking sync stored twice before 1.30.0. It is a dry run unless you pass `--apply`; see [Remove duplicate transactions](/en/docs/self-hosting/bank-sync-health#remove-duplicate-transactions).
+- One additive migration, applied when the API starts, and no new settings. The data export format is now 1.14: no fields changed, and older exports still restore.
+
+## Mobile app
+
+- The iOS and Android app (1.0.18) gets the portfolio and **Total balance** changes above as an over-the-air update the next time it opens from closed. There is no new app version to install.
+
+## Thanks to
+
+- @nip10
