@@ -33,9 +33,9 @@ describe('merchant category stats — atomic & race-safe (API-QB regression)', (
     // appuser), and the action MUST be an additive increment — this is what makes concurrent edits
     // safe AND keeps one household member's votes from bleeding into another's.
     expect(normalized).toContain(
-      'on conflict ("transaction_merchant_key", "category_key", "source", "appuser_key") do update set "count" = "transaction_category_stats"."count" + 1',
+      'on conflict ("transaction_merchant_key", "category_key", "source", "appuser_key") do update set "count" = "transaction_category_stats"."count" + excluded."count"',
     );
-    expect(params).toEqual([11000, 18, 501, Source.USER]);
+    expect(params).toEqual([11000, 18, 501, 1, Source.USER]);
   });
 
   it('decrements with a targeted per-user UPDATE that no-ops when the row is absent', async () => {
@@ -55,7 +55,16 @@ describe('merchant category stats — atomic & race-safe (API-QB regression)', (
 
     await incrementMerchantCategoryStat(em, merchant, category, statAppuser, Source.OPENAI);
 
-    expect((execute.mock.calls[0] as [string, unknown[]])[1]).toEqual([11000, 18, 501, Source.OPENAI]);
+    expect((execute.mock.calls[0] as [string, unknown[]])[1]).toEqual([11000, 18, 501, 1, Source.OPENAI]);
+  });
+
+  it('records several votes in one write', async () => {
+    const { em, execute } = makeEm();
+
+    await incrementMerchantCategoryStat(em, merchant, category, statAppuser, Source.USER, 3);
+
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect((execute.mock.calls[0] as [string, unknown[]])[1]).toEqual([11000, 18, 501, 3, Source.USER]);
   });
 });
 

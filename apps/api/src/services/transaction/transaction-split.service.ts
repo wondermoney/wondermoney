@@ -467,16 +467,16 @@ async function audit(em: EntityManager, transaction: Transaction, context: Audit
   }, { flush: false });
 }
 
-/**
- * A person set the lines (a split, or shares in an expense group): they chose every line's
- * category, so the transaction is categorized by hand and reviewed, as when they give it one
- * category. Returns the audit change for `reviewed` when it moved.
- */
 function auditLine(line: TransactionSplit) {
   const member = line.expenseGroupMemberKey?.expenseGroupMemberKey;
   return { amount: line.amount, categoryKey: line.categoryKey?.categoryKey ?? null, ...(member === undefined ? {} : { expenseGroupMemberKey: member }) };
 }
 
+/**
+ * A person set the lines (a split, or shares in an expense group): they chose every line's
+ * category, so the transaction is categorized by hand and reviewed, as when they give it one
+ * category. Returns the audit change for `reviewed` when it moved.
+ */
 function categorizedByHand(transaction: Transaction): { reviewed?: { from: boolean; to: boolean } } {
   markUserCategorized(transaction);
   if (transaction.reviewed) return {};
