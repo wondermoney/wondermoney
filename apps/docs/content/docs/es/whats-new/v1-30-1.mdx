@@ -1,0 +1,48 @@
+---
+title: WonderMoney 1.30.1
+description: La detección de transferencias ya no choca con las ediciones rápidas, la cabecera Saldo total coincide con el gráfico de saldo en cualquier moneda, y los nombres de comercios de otros hogares quedan privados.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.30.1)
+
+## Actualizar
+
+Una migración de la base de datos se aplica cuando arranca la API. Solo añade una columna, así que no hace falta una copia de seguridad para ella, y la 1.30.0 sigue funcionando en una base de datos que la tenga. No hay ajustes nuevos ni cambiados. La app para iOS y Android se queda en la 1.0.18 y recibe esta versión en una actualización over-the-air.
+
+Si usas Enable Banking, ya puedes eliminar las transacciones que la sincronización bancaria guardó dos veces antes de la 1.30.0 con el comando `repair-enable-banking-duplicates`. Ejecutarlo es opcional. Sin opciones, es una prueba que no cambia nada y muestra lo que eliminaría: ejecútalo así primero. Antes de ejecutarlo con `--apply`, haz una copia de seguridad y detén el worker. Consulta [Eliminar transacciones duplicadas](/es/docs/self-hosting/bank-sync-health#eliminar-transacciones-duplicadas).
+
+## Correcciones
+
+- **Transferencias:**
+  - la detección se ejecuta de una en una en cada hogar, así que las ediciones rápidas durante una sincronización bancaria ya no chocan con ella. Una edición espera solo un momento a una detección en curso, y la detección se repite en segundo plano;
+  - un ingreso al que WonderMoney solo había sugerido la categoría Ingresos ya no se empareja con una transferencia que marcaste como destinada a una cartera o a un objetivo que no está vinculado a la cuenta donde llegó el dinero;
+  - mover la fecha de una transacción emparejada a más de tres días de su otro lado deshace la pareja. Consulta [Dinero que no es gasto](/es/docs/accounts-transactions/categorize-transactions#dinero-que-no-es-gasto).
+- **Categorías aprendidas:** un comercio que habías asignado a una categoría que después se eliminó vuelve a categorizarse a partir de tus elecciones anteriores, en lugar de quedarse sin categoría. Las importaciones y la sincronización bancaria eligen ahora la misma categoría para un comercio.
+- **Cuentas:**
+  - en un hogar con más de una moneda, la cabecera **Saldo total** está en tu moneda y coincide con el punto de hoy del gráfico de saldo;
+  - una cuenta cuyo titular se eliminó ya no impide que cargue la lista de cuentas.
+- **Cartera:** el historial de transacciones aplica los filtros antes de paginar, así que un filtro encuentra todas las operaciones que coinciden, incluidas las de activos que ya vendiste. **Ganancias realizadas** cuenta los tipos de cambio que faltan por venta y nunca muestra un coste que mezcle monedas.
+- **Sincronización bancaria:** en la primera sincronización con Enable Banking después de la 1.30.0, una compra nueva parecida a otra más antigua y listada antes que ella conserva su propia fila. Completar **Volver a conectar** dos veces para la misma conexión ya no duplica sus tarjetas.
+- **Importes en otros sitios:**
+  - **Pagos a plazos:** se rechaza un vínculo sin importe, un pago que el banco anuló se reabre y vuelve a contar en el presupuesto de su mes, y los planes se emparejan con el cargo que se contabilizó de verdad;
+  - **Extractos de tarjeta de crédito:** dejan fuera las transacciones caducadas y pasan un pago de más al extracto siguiente;
+  - **Objetivos y deudas:** un pago no usado pasa al presupuesto de amortización del mismo mes, y una deuda cuyo saldo comunicado supera el importe inicial se proyecta a partir de ese saldo;
+  - **Pagos recurrentes:** los resultados del calendario se quedan dentro de las fechas que pediste, y una proyección vuelve cuando el banco anula un pago vinculado;
+  - **Informes:** el periodo predeterminado de dos años empieza en el día correcto de tu zona horaria.
+
+## Seguridad y privacidad
+
+- **Nombres de comercios.** La sincronización bancaria y las importaciones de extractos guardan algunos comercios fuera de cualquier hogar, y sus nombres suelen ser el nombre de una persona en una transferencia. Otro hogar podía leer esos nombres a través de las **Plantillas** de transacción, la búsqueda del logotipo del comercio, **Restaurar desde una exportación** y **Exporta tus datos**. Cada uno de ellos acepta ahora solo un comercio que usan transacciones que puedes ver. No encontramos indicios de que esto se usara en el servicio alojado.
+
+## Alojamiento propio
+
+- El nuevo comando `repair-enable-banking-duplicates` elimina las transacciones que la sincronización con Enable Banking guardó dos veces antes de la 1.30.0. Es una prueba a menos que pases `--apply`; consulta [Eliminar transacciones duplicadas](/es/docs/self-hosting/bank-sync-health#eliminar-transacciones-duplicadas).
+- Una migración aditiva, aplicada cuando arranca la API, y ningún ajuste nuevo. El formato de exportación de los datos pasa a ser el 1.14: no cambió ningún campo, y las exportaciones anteriores se siguen restaurando.
+
+## Aplicación móvil
+
+- La app para iOS y Android (1.0.18) recibe los cambios de arriba en la cartera y el **Saldo total** en una actualización over-the-air la próxima vez que se abra después de cerrarla. No hay una nueva versión de la app que instalar.
+
+## Agradecimientos
+
+- @nip10
