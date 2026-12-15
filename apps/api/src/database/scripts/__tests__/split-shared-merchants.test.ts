@@ -19,7 +19,7 @@ describe('the shared merchant split command', () => {
     expect(() => parseSplitSharedMerchantsArgs(args)).toThrow();
   });
 
-  const split: HouseholdMerchantSplitReport = { retired: [501], splits: [{ action: 'create', dismissals: 0, from: 501, mappings: 1, rules: 0, templates: 0, to: 9001, transactions: 4, votes: 2 }], tenantKey: 42, unnamed: [502] };
+  const split: HouseholdMerchantSplitReport = { retired: [501], splits: [{ action: 'create', dismissals: 0, from: 501, mappings: 1, otherHousehold: false, rules: 0, templates: 0, to: 9001, transactions: 4, votes: 2 }], tenantKey: 42, unnamed: [502] };
   const report: SharedMerchantSplitReport = {
     households: [
       split,
@@ -40,5 +40,12 @@ describe('the shared merchant split command', () => {
     expect(one).toContain('#501');
     expect(one).toContain('#9001');
     expect(one).toContain('#502');
+  });
+
+  it('counts, and marks by key, the merchants of another household', () => {
+    const other: HouseholdMerchantSplitReport = { retired: [], splits: [{ action: 'merge', dismissals: 0, from: 601, mappings: 0, otherHousehold: true, rules: 0, templates: 0, to: 9002, transactions: 3, votes: 0 }], tenantKey: 44, unnamed: [] };
+
+    expect(formatSplitReport({ households: [split, other], unusedRetired: 0 }, { apply: false })).toContain('merchants of another household, which stay as they are with that household\'s rows: 1.');
+    expect(formatSplitReport({ households: [other], unusedRetired: 0 }, { apply: true, tenantKey: 44 })).toContain('merchant #601 (another household\'s) -> #9002: transactions 3');
   });
 });

@@ -2,7 +2,9 @@
  * Splits the merchants with no household, which bank sync and statement imports created before they
  * named merchants per household, into each household's own, and with `--apply` moves every
  * household's transactions, templates and rules (deleted ones too) onto them, with its members'
- * learned mappings, votes and rule-suggestion dismissals. The rules are in `services/transaction/household-merchant-split.service.ts`.
+ * learned mappings, votes and rule-suggestion dismissals. Rows of a household that name another
+ * household's merchant (sync and imports then matched merchants by exact name across households)
+ * move the same way; that merchant and its own household's rows stay as they are. The rules are in `services/transaction/household-merchant-split.service.ts`.
  *
  * A dry run unless `--apply` is passed. Over every household it prints counts per household; with
  * `--tenant=<key>` (one household) every merchant it moves, by key. It never prints a merchant's
@@ -35,6 +37,7 @@ export function formatSplitReport(report: SharedMerchantSplitReport, args: Split
   const lines = [
     args.apply ? 'Shared merchant split (applied)' : 'Shared merchant split (dry run, nothing written; add --apply to split)',
     `Households: ${report.households.length}, failed: ${failed.length}. Shared merchants split: ${splits.length} (new household merchants: ${splits.filter((split) => split.action === 'create').length}, new and deleted because only deleted rows name them: ${splits.filter((split) => split.action === 'create_deleted').length}, merged into one the household had: ${splits.filter((split) => split.action === 'merge').length}).`,
+    `Of those, merchants of another household, which stay as they are with that household's rows: ${splits.filter((split) => split.otherHousehold).length}.`,
     `Rows ${moved}: ${counts(splits)}.`,
     `Shared merchants ${args.apply ? 'retired' : 'to retire'}: ${report.households.reduce((total, household) => total + household.retired.length, 0)} no longer used${args.tenantKey === undefined ? `, ${report.unusedRetired} used by nothing` : ''}.`,
   ];
@@ -51,7 +54,7 @@ export function formatSplitReport(report: SharedMerchantSplitReport, args: Split
     for (const split of household.splits) {
       const created = { create: ' (new)', create_deleted: ' (new, deleted)', merge: '' }[split.action];
       const to = split.to === null ? `a new merchant${split.action === 'create_deleted' ? ' (deleted)' : ''}` : `#${split.to}${created}`;
-      lines.push(`  merchant #${split.from} -> ${to}: ${counts([split])}`);
+      lines.push(`  merchant #${split.from}${split.otherHousehold ? " (another household's)" : ''} -> ${to}: ${counts([split])}`);
     }
     if (household.retired.length > 0) lines.push(`  retired: ${household.retired.map((key) => `#${key}`).join(', ')}`);
     if (household.unnamed.length > 0) lines.push(`  left as they are, no name: ${household.unnamed.map((key) => `#${key}`).join(', ')}`);
