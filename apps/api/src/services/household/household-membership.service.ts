@@ -12,7 +12,7 @@ import { Tenant } from '@entity/Tenant';
 import { endAllAuthSessions } from '@service/auth/better-auth';
 import type { Enqueue } from '@service/queue/enqueue';
 import { wipeAccessUrl } from '@service/simplefin/simplefin-credential';
-import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
+import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -158,7 +158,7 @@ export async function leaveOrRemoveMember(
     return membership.appuserKey;
   });
   // Who sees the private accounts they own or have a share in changed: the household's transfer pairs are matched again.
-  await queueTransferRematch(deps.enqueue, { tenantKey: tenant.tenantKey });
+  await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey: tenant.tenantKey });
 
   if (!isSelf && removed.externalUserId) {
     const endSessions = deps.endSessions ?? endAllAuthSessions;

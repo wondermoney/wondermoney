@@ -19,7 +19,7 @@ import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable
 import { defaultRetentionStorage, type RetentionStorage } from '@service/privacy/retention-storage';
 import type { Enqueue } from '@service/queue/enqueue';
 import { isStorageKeyAttached } from '@service/transaction/attachment-storage-key';
-import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
+import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import logger from '@utils/logger';
 
 import { lockHouseholdsOf, revokeBankConnectionsOf, revokePendingInvites, tearDownHouseholdOnOwnerDeletion } from '../household/household-membership.service';
@@ -202,7 +202,7 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   const { confirmation } = outcome;
   // They no longer count among who sees the private accounts they own or have a share in there: each
   // household's transfer pairs are matched again.
-  for (const tenantKey of householdsLeft) await queueTransferRematch(deps.enqueue, { tenantKey });
+  for (const tenantKey of householdsLeft) await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey });
 
   if (externalUserId) {
     await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);

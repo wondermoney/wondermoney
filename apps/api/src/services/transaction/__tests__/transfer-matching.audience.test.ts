@@ -9,8 +9,8 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
-import { TRANSFER_REMATCH_QUEUE } from '@app/jobs/transfer-rematch.queue';
-import { handleTransferRematchJob } from '@app/jobs/transfer-rematch.worker';
+import { TRANSFER_AUDIENCE_CHANGE_QUEUE } from '@app/jobs/transfer-audience-change.queue';
+import { handleTransferAudienceChangeJob } from '@app/jobs/transfer-audience-change.worker';
 import type { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
@@ -51,8 +51,8 @@ describe('transfer pairs after a change of who sees an account', () => {
     const jobs = queued.splice(0);
     expect(jobs.length).toBeGreaterThan(0);
     for (const [index, job] of jobs.entries()) {
-      expect(job.queue).toBe(TRANSFER_REMATCH_QUEUE);
-      await handleTransferRematchJob({ data: job.data, id: `job-${index}` }, { em: db.em() });
+      expect(job.queue).toBe(TRANSFER_AUDIENCE_CHANGE_QUEUE);
+      await handleTransferAudienceChangeJob({ data: job.data, id: `job-${index}` }, { em: db.em() });
     }
   }
 

@@ -29,7 +29,7 @@ import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-dis
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
 import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
-import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
+import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
 
@@ -486,7 +486,7 @@ export async function updateAccount(req: Request, res: Response, next: NextFunct
   }
   await DI.em.persist(account).flush();
   // Who sees the account changed: the household's transfer pairs are matched again, now that it is saved.
-  if (privacyChangedFor !== null) await queueTransferRematch(req.enqueue, { tenantKey: privacyChangedFor });
+  if (privacyChangedFor !== null) await queueTransferMatchingAfterAudienceChange(req.enqueue, { tenantKey: privacyChangedFor });
   if (!opensDifferently) return res.sendStatus(200);
   // The new opening balance only reaches the running balances through a rebuild, so this one is
   // not rate-limited. Committed first: a run that starts from here on reads it.

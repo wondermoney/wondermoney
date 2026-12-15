@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import type { Enqueue } from '@service/queue/enqueue';
 
-import { enqueueTransferRematchJob, ensureTransferRematchQueue } from '../transfer-rematch.queue';
+import { enqueueTransferAudienceChangeJob, ensureTransferAudienceChangeQueue } from '../transfer-audience-change.queue';
 
 /** pg-boss's own check (attorney.assertObjectName): anything else crashes the worker at start-up. */
 const PG_BOSS_NAME = /^[\w./-]+$/u;
 
 /*
  * The mocked boss in the other tests accepts any name, so a queue or key pg-boss refuses would
- * only show when the real worker starts. Every name the transfer.rematch queue hands pg-boss is
+ * only show when the real worker starts. Every name the transfer.audience-change queue hands pg-boss is
  * checked here; a payload that is not one household never reaches it.
  */
-describe('transfer.rematch queue', () => {
+describe('transfer.audience-change queue', () => {
   function recording() {
     const names: string[] = [];
     const record = (name: string, options?: Record<string, unknown>) => {
@@ -28,8 +28,8 @@ describe('transfer.rematch queue', () => {
 
   it('gives pg-boss only names it accepts', async () => {
     const { enqueue, names, record } = recording();
-    await ensureTransferRematchQueue({ createQueue: (name: string, options?: Record<string, unknown>) => { record(name, options); return Promise.resolve(); } });
-    await enqueueTransferRematchJob({ tenantKey: 5 }, { enqueue });
+    await ensureTransferAudienceChangeQueue({ createQueue: (name: string, options?: Record<string, unknown>) => { record(name, options); return Promise.resolve(); } });
+    await enqueueTransferAudienceChangeJob({ tenantKey: 5 }, { enqueue });
 
     expect(names.length).toBeGreaterThanOrEqual(3);
     for (const name of names) expect(name).toMatch(PG_BOSS_NAME);
@@ -42,9 +42,9 @@ describe('transfer.rematch queue', () => {
       { tenantKey: 0 },
       { tenantKey: 5.5 },
       { accountKeys: [3], tenantKey: 5 },
-    ] as unknown as Parameters<typeof enqueueTransferRematchJob>[0][];
+    ] as unknown as Parameters<typeof enqueueTransferAudienceChangeJob>[0][];
 
-    for (const payload of refused) await expect(enqueueTransferRematchJob(payload, { enqueue })).rejects.toThrow();
+    for (const payload of refused) await expect(enqueueTransferAudienceChangeJob(payload, { enqueue })).rejects.toThrow();
     expect(names).toEqual([]);
   });
 });

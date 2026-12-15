@@ -143,7 +143,7 @@ import { TransactionAuditService } from './transaction-audit.service';
  * Whether two accounts may pair depends on who sees each one, so a change of that (an account's
  * shares, its switch between private and shared, a member who owns or has a share in it leaving,
  * being removed, deleting their account or rejoining) can end stored pairs and allow new ones.
- * Each such change queues a `transfer.rematch` job for the household once it has committed
+ * Each such change queues a `transfer.audience-change` job for the household once it has committed
  * (`transfer-audience.service.ts`), which runs matching over the household's whole history. One job
  * per household: a burst of changes collapses into one run going and one waiting.
  *

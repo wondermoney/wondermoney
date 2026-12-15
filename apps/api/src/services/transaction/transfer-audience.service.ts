@@ -1,6 +1,6 @@
 import type { EntityManager } from '@mikro-orm/core';
 
-import { enqueueTransferRematchJob } from '@app/jobs/transfer-rematch.queue';
+import { enqueueTransferAudienceChangeJob } from '@app/jobs/transfer-audience-change.queue';
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
 import type { Enqueue } from '@service/queue/enqueue';
 import logger from '@utils/logger';
@@ -22,13 +22,13 @@ import { reconcileTransfers, type TransferReconciliationResult } from './transfe
  * days, so pairs on older dates stay as they were until the household's next change of who sees an
  * account queues this again.
  */
-export async function queueTransferRematch(enqueue: Enqueue | undefined, change: { tenantKey: number }): Promise<void> {
+export async function queueTransferMatchingAfterAudienceChange(enqueue: Enqueue | undefined, change: { tenantKey: number }): Promise<void> {
   if (!enqueue) {
     logger.error({ tenantKey: change.tenantKey }, 'No queue to run transfer matching after a change of who sees an account');
     return;
   }
   try {
-    await enqueueTransferRematchJob({ tenantKey: change.tenantKey }, { enqueue });
+    await enqueueTransferAudienceChangeJob({ tenantKey: change.tenantKey }, { enqueue });
   } catch (error) {
     logger.error({ error, tenantKey: change.tenantKey }, 'Could not queue transfer matching after a change of who sees an account');
   }

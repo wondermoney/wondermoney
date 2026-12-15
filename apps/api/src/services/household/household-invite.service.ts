@@ -11,7 +11,7 @@ import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite'
 import { Tenant } from '@entity/Tenant';
 import { sendRenderedEmail } from '@service/email/email';
 import type { Enqueue } from '@service/queue/enqueue';
-import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
+import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
@@ -383,6 +383,6 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
   });
   // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
   // again among who sees those, so the household's transfer pairs are matched again.
-  await queueTransferRematch(deps.enqueue, { tenantKey: joined.tenantKey });
+  await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey: joined.tenantKey });
   return joined;
 }

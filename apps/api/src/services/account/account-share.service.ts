@@ -6,7 +6,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { Tenant } from '@entity/Tenant';
 import type { Enqueue } from '@service/queue/enqueue';
-import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
+import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
 
@@ -134,7 +134,7 @@ export async function setAccountShares(em: EntityManager, accountKey: number, ac
     return { audienceChanged, described: await describe(tx, account, actor) };
   });
   // A transfer pair joins only accounts seen by the same members: match the household again.
-  if (audienceChanged) await queueTransferRematch(deps.enqueue, { tenantKey: actor.tenantKey });
+  if (audienceChanged) await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey: actor.tenantKey });
   return described;
 }
 
@@ -142,7 +142,7 @@ export async function setAccountShares(em: EntityManager, accountKey: number, ac
  * The old privacy switch (`PATCH /v1/account/:accountId { isPrivate }`), kept for older app builds:
  * private with no shares (owner only), or shared with the household. Same permission as the shares.
  * Returns whether it changed: the caller saves the account, then queues transfer matching for it
- * (`queueTransferRematch`), as a change of who sees it.
+ * (`queueTransferMatchingAfterAudienceChange`), as a change of who sees it.
  */
 export async function setAccountPrivacy(em: EntityManager, account: Account, actor: AccountActor, isPrivate: boolean): Promise<boolean> {
   if (account.isPrivate === isPrivate) return false;

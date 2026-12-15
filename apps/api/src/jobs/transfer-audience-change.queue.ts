@@ -16,15 +16,15 @@ import { QUEUE_REGISTRY } from '@service/queue/queues';
  * transfer-matching lock, so a delivery pg-boss hands out again after expiry only finds nothing left
  * to do.
  */
-export const TRANSFER_REMATCH_QUEUE = 'transfer.rematch';
+export const TRANSFER_AUDIENCE_CHANGE_QUEUE = 'transfer.audience-change';
 
 const payloadSchema = z.object({ tenantKey: z.number().int().positive() }).strict();
 
-export type TransferRematchPayload = z.infer<typeof payloadSchema>;
+export type TransferAudienceChangePayload = z.infer<typeof payloadSchema>;
 
-export const parseTransferRematchPayload = (value: unknown): TransferRematchPayload => payloadSchema.parse(value);
+export const parseTransferAudienceChangePayload = (value: unknown): TransferAudienceChangePayload => payloadSchema.parse(value);
 
-export const ensureTransferRematchQueue = (boss: Pick<PgBossLike, 'createQueue'>) => boss.createQueue(TRANSFER_REMATCH_QUEUE, {
+export const ensureTransferAudienceChangeQueue = (boss: Pick<PgBossLike, 'createQueue'>) => boss.createQueue(TRANSFER_AUDIENCE_CHANGE_QUEUE, {
   // A household's whole history, on a large one, in one transaction.
   expireInSeconds: 1_800,
   // `stately`, per singleton key (the household): one run active and one waiting.
@@ -35,9 +35,9 @@ export const ensureTransferRematchQueue = (boss: Pick<PgBossLike, 'createQueue'>
 });
 
 /** Async, so a refused payload is a rejection the caller logs, never a throw after the change. */
-export async function enqueueTransferRematchJob(payload: TransferRematchPayload, deps: { enqueue: Enqueue }): Promise<unknown> {
-  const parsed = parseTransferRematchPayload(payload);
-  return deps.enqueue.send(TRANSFER_REMATCH_QUEUE, parsed, { singletonKey: `${TRANSFER_REMATCH_QUEUE}/${parsed.tenantKey}` });
+export async function enqueueTransferAudienceChangeJob(payload: TransferAudienceChangePayload, deps: { enqueue: Enqueue }): Promise<unknown> {
+  const parsed = parseTransferAudienceChangePayload(payload);
+  return deps.enqueue.send(TRANSFER_AUDIENCE_CHANGE_QUEUE, parsed, { singletonKey: `${TRANSFER_AUDIENCE_CHANGE_QUEUE}/${parsed.tenantKey}` });
 }
 
-QUEUE_REGISTRY.set(TRANSFER_REMATCH_QUEUE, { ensure: ensureTransferRematchQueue, name: TRANSFER_REMATCH_QUEUE });
+QUEUE_REGISTRY.set(TRANSFER_AUDIENCE_CHANGE_QUEUE, { ensure: ensureTransferAudienceChangeQueue, name: TRANSFER_AUDIENCE_CHANGE_QUEUE });
