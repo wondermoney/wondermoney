@@ -187,6 +187,12 @@ describe('restore reader', () => {
       expect(parsed.rows.merchants[0]?.logoUrl ?? null).toBeNull();
     });
 
+    it('reads a 1.13 merchant with no household as it is', async () => {
+      const parsed = await readRestoreArchive(await archive({ files: sources({ merchants: [{ ...merchant, global: true }] }), manifest: { formatVersion: '1.13' } as unknown as Partial<ExportManifest> }));
+
+      expect(parsed.rows.merchants).toEqual([expect.objectContaining({ global: true, name: 'Corner Shop' })]);
+    });
+
     it('keeps an https website and logo URL', async () => {
       const files = sources({ merchants: [{ ...merchant, logoUrl: 'https://cdn.example.com/shop.png', website: 'https://shop.example.com' }] });
 
