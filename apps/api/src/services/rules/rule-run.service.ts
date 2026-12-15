@@ -34,8 +34,9 @@ import type { EvaluableRule } from './rule-engine';
  *
  * The run itself is a pg-boss job tracked by a `rule.apply` `BackgroundOperation`. It works in
  * batches of {@link BATCH_SIZE} by transaction key, each in its own database transaction that
- * also records the progress (`RuleRunProgress`, with the key to carry on after). A worker that
- * dies loses at most its open batch, and the retried job carries on from the last committed one.
+ * also records the progress (`RuleRunProgress`, with the key to carry on after, and the days of the
+ * rows it recategorized). A worker that dies loses at most its open batch, and the retried job
+ * carries on from the last committed one.
  * A household has at most one run queued or going at a time.
  */
 
@@ -65,6 +66,11 @@ export interface RuleRunProgress {
   cursor: number;
   /** Transactions gone through so far. */
   processed: number;
+  /**
+   * The calendar days (UTC day numbers) of the rows recategorized so far, which transfer matching
+   * goes over once at the end. Absent on a run recorded before it was kept.
+   */
+  recategorizedDays?: number[];
   ruleKey: null | number;
   /** Transactions the run goes through, counted when it started. */
   total: number;
@@ -158,29 +164,30 @@ export async function runRuleRun(em: EntityManager, lease: JobLease, options: Ru
   }
 
   const limit = options.batchSize ?? BATCH_SIZE;
-  // The days of every row this delivery recategorized, for one transfer-matching run at the end.
-  const recategorizedDays = new Set<number>();
   while (rules.length > 0) {
     let next = progress;
     const batch = await applyRulesToBatch(
       em,
       { afterKey: progress.cursor, dryRun: false, limit, rules, tenantKey, viewerAppuserKey: appuserKey },
       async (txEm, result) => {
-        next = { ...progress, changed: progress.changed + result.changed, cursor: result.lastKey ?? progress.cursor, processed: progress.processed + result.scanned };
+        // The days go into the progress with their batch, so a delivery that dies after it keeps them for the next.
+        const days = new Set([...(progress.recategorizedDays ?? []), ...result.recategorizedDates.map((date) => Math.floor(date.getTime() / MS_PER_DAY))]);
+        next = { ...progress, changed: progress.changed + result.changed, cursor: result.lastKey ?? progress.cursor, processed: progress.processed + result.scanned, recategorizedDays: [...days].sort((a, b) => a - b) };
         if (!(await recordProgress(txEm, lease, next))) throw new JobLeaseError('lost');
       },
     );
     progress = next;
-    for (const date of batch.recategorizedDates) recategorizedDays.add(Math.floor(date.getTime() / MS_PER_DAY));
     await options.afterBatch?.(progress);
     if (batch.lastKey === null || batch.scanned < limit) break;
   }
 
   // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
-  // match again once, over the recategorized rows' dates only. Best-effort: a failure is logged,
-  // the categories stand, and the next sync matches again. A delivery that died took its own
-  // batches' dates with it; those rows wait for the next sync, as they would on any failure.
-  await rematchTransfersAfterEdit(em, { dates: [...recategorizedDays].map((day) => new Date(day * MS_PER_DAY)), tenantKey });
+  // match again once, over the dates of the rows the whole run recategorized, earlier deliveries'
+  // batches included. Only while this delivery still holds the run: one that lost it leaves the
+  // matching to the delivery that took over. Best-effort: a failure is logged, the categories
+  // stand, and the next sync matches again.
+  if (!(await bg.heartbeatJobLease(lease, { progress: { ...progress }, stage: 'rule.apply:matching-transfers' }))) throw new JobLeaseError('lost');
+  await rematchTransfersAfterEdit(em, { dates: (progress.recategorizedDays ?? []).map((day) => new Date(day * MS_PER_DAY)), tenantKey });
 
   // Transactions that arrived during the run were gone through too.
   const final = { ...progress, total: Math.max(progress.total, progress.processed) };
