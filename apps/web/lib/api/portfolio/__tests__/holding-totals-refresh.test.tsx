@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, renderHook } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
 import { runMutation } from "@/lib/query/mutation-test-utils";
 import { refetchesAfter } from "@/lib/query/refetch-test-utils";
-import {
-  invalidatePortfolioDetail,
-  invalidatePortfolios,
-} from "@/lib/utils/queryInvalidation";
 
+import { invalidateAfterPortfolioTransaction } from "../portfolioInvalidation";
 import useCreatePortfolioTransaction from "../useCreatePortfolioTransaction";
+import useRefreshAfterHistoryBuild from "../useRefreshAfterHistoryBuild";
 import useUpdatePortfolio from "../useUpdatePortfolio";
 
 const apiMock = vi.hoisted(() => ({ post: vi.fn(), put: vi.fn() }));
@@ -30,10 +30,27 @@ async function totalsRefetches(action: Parameters<typeof refetchesAfter>[1]) {
   return fetches.get(JSON.stringify(HOLDING_TOTALS));
 }
 
-test("a holding's totals refresh once after a sync or an import", async () => {
-  assert.equal(await totalsRefetches(invalidatePortfolios), 1);
+test("a holding's totals refresh once after an import", async () => {
+  // The import modal refreshes through the manual-transaction helper.
   assert.equal(
-    await totalsRefetches((client) => invalidatePortfolioDetail(client, 7)),
+    await totalsRefetches((client) => invalidateAfterPortfolioTransaction(client)),
+    1,
+  );
+});
+
+test("a holding's totals refresh once when the portfolio's history rebuild finishes", async () => {
+  assert.equal(
+    await totalsRefetches((client) => {
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      );
+      const { rerender, unmount } = renderHook(
+        ({ status }: { status?: string }) => useRefreshAfterHistoryBuild(status),
+        { wrapper, initialProps: { status: "processing" as string | undefined } },
+      );
+      rerender({ status: "ready" });
+      unmount();
+    }),
     1,
   );
 });

@@ -69,6 +69,7 @@ test("editing a portfolio (a link, an exclusion) refreshes net worth today and o
       "portfolioDashboard",
       "portfolioPerformance",
       "portfolioHoldings",
+      "holdingTotals",
     ]),
   );
 });

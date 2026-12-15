@@ -92,6 +92,8 @@ export const SCREENS = {
   portfolioHoldings: ["portfolio-holdings", "3"],
   portfolioTransactions: ["portfolio-transactions", { portfolioId: 3 }],
   portfolioHistoryStatus: ["portfolio-history-status", 3],
+  // An open holding's totals (asset 8 in portfolio 3), as `useHoldingTotals` keys them.
+  holdingTotals: ["holding-totals", 8, 3],
   tags: ["tags"],
   transactionHistory: ["transaction-history", 31],
   cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
@@ -150,7 +152,7 @@ export const LOAN_SCREENS: Screen[] = [
   "loanRepaymentCandidates",
 ];
 
-/** The portfolios list and portfolio 3's page. */
+/** The portfolios list and portfolio 3's page, with a holding's totals. */
 export const PORTFOLIO_SCREENS: Screen[] = [
   "portfolios",
   "portfolio",
@@ -159,6 +161,7 @@ export const PORTFOLIO_SCREENS: Screen[] = [
   "portfolioHoldings",
   "portfolioTransactions",
   "portfolioHistoryStatus",
+  "holdingTotals",
 ];
 
 /**
