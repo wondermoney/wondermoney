@@ -38,6 +38,7 @@ import { transactionCreationService } from '@service/transaction/transaction-cre
 import { canEditTransactionDate, editTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { findManualDuplicate } from '@service/transaction/transaction-dedup.service';
 import { deleteTransactions as deleteTransactionRows } from '@service/transaction/transaction-deletion.service';
+import { historyVisibleTo } from '@service/transaction/transaction-history-visibility';
 import { listTransactions, toTransactionCategoryDtos } from '@service/transaction/transaction-list.service';
 import { updateTransactionNote } from '@service/transaction/transaction-note.service';
 import { getTransactionReviewSummary as getReviewSummary } from '@service/transaction/transaction-review-summary.service';
@@ -313,8 +314,9 @@ export async function getTransactionHistory(req: Request, res: Response, next: N
   const ruleKeys = [...new Set(history.flatMap(ruleKeysOf))];
   const rules = ruleKeys.length > 0 ? await DI.em.find(Rule, { ruleKey: { $in: ruleKeys }, tenantKey: tenant }, { fields: ['name', 'ruleKey'] }) : [];
   const ruleNames = new Map(rules.map((rule) => [rule.ruleKey, rule.name]));
+  const visibleChanges = await historyVisibleTo(DI.em, history.map((entry) => entry.changes), accountActor(req));
   const transformedData = history.map((entry) => {
-    const picked = pick(entry, ['transactionAuditLogKey', 'eventType', 'actorType', 'actorAppuserKey.appuserKey', 'source', 'changes', 'createdAt']);
+    const picked = { ...pick(entry, ['transactionAuditLogKey', 'eventType', 'actorType', 'actorAppuserKey.appuserKey', 'source', 'createdAt']), changes: visibleChanges(entry.changes) };
     const named = ruleKeysOf(entry).flatMap((ruleKey) => {
       const name = ruleNames.get(ruleKey);
       return name === undefined ? [] : [{ name, ruleKey }];

@@ -7773,7 +7773,7 @@
               "null"
             ],
             "additionalProperties": {},
-            "description": "Each changed field as `{ from, to }`."
+            "description": "Each changed field as `{ from, to }`. A side that names an account the caller cannot see, or a transaction on one (`transferDestination`, `transferCounterpartKey`, `flaggedAgainstTransactionKey`), is null, and so is `transferExchangeRate` beside a hidden `transferCounterpartKey`."
           },
           "createdAt": {
             "type": "string"
