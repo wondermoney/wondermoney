@@ -7,7 +7,8 @@ import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
-import { type BalanceSeries, type BalanceSeriesRequest, getBalanceSeries } from '@service/account/balance-series.service';
+import { FxStatus } from '@entity/Transaction';
+import { type BalanceSeries, type BalanceSeriesRequest, type ChainWindow, getBalanceSeries, loadChainAnchors, loadChainDays } from '@service/account/balance-series.service';
 import { NotFoundError } from '@utils/errors';
 
 /*
@@ -199,6 +200,32 @@ describe('the daily balance series', () => {
       expect(balances(result)).toEqual([1000, 1000, 1000]);
     });
 
+    it('reads a row stored before amounts were converted at its settlement amount, as the chain does', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const current = await account(em, owner, 940);
+      const legacy = await row(em, owner, current, -60, 940, '2026-12-13T10:00:00.000Z');
+      await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = null where "transaction_key" = ?', [legacy.transactionKey]);
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(result.points.map((point) => [point.balance, point.dailyAmount])).toEqual([[1000, 0], [940, 60], [940, 0]]);
+    });
+
+    it('leaves out an account whose balance is unknown from a row no rate converted', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      await account(em, owner, 500);
+      const unknown = await account(em, owner, 940);
+      const missing = await row(em, owner, unknown, -60, null, '2026-12-13T10:00:00.000Z');
+      await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, missing.transactionKey]);
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(balances(result)).toEqual([500, 500, 500]);
+      expect(result.completeness).toMatchObject({ isComplete: false, unconvertedAccounts: 1 });
+    });
+
     it('takes the balance before the period from the last row before it', async () => {
       const em = db.em();
       const owner = await household(em);
@@ -286,6 +313,40 @@ describe('the daily balance series', () => {
       const auckland = await series(owner, { fromDate: new Date('2026-12-12T11:00:00.000Z'), timeZone: 'Pacific/Auckland' });
 
       expect(auckland.points.map((point) => point.date)).toEqual(['2026-12-13', '2026-12-14', '2026-12-15']);
+    });
+
+    // A timed row late on the 9th in New York sorts after the 10th's date-only booking in the
+    // chain, so the stored balance after it already includes that booking.
+    it('adds each day\'s rows west of UTC even where the chain\'s order disagrees with the calendar', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const current = await account(em, owner, 850);
+      await row(em, owner, current, -100, 900, '2026-12-10T00:00:00.000Z');
+      await row(em, owner, current, -50, 850, '2026-12-10T02:00:00.000Z');
+
+      const newYork = await series(owner, { fromDate: new Date('2026-12-08T05:00:00.000Z'), timeZone: 'America/New_York' });
+
+      expect(newYork.points.map((point) => [point.date, point.balance, point.dailyAmount])).toEqual([
+        ['2026-12-08', 1000, 0],
+        ['2026-12-09', 950, 50],
+        ['2026-12-10', 850, 100],
+        ['2026-12-11', 850, 0],
+        ['2026-12-12', 850, 0],
+        ['2026-12-13', 850, 0],
+        ['2026-12-14', 850, 0],
+      ]);
+    });
+
+    it('opens on the same balance west of UTC when the late row is before the period', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const current = await account(em, owner, 850);
+      await row(em, owner, current, -100, 900, '2026-12-10T00:00:00.000Z');
+      await row(em, owner, current, -50, 850, '2026-12-10T02:00:00.000Z');
+
+      const newYork = await series(owner, { fromDate: new Date('2026-12-10T05:00:00.000Z'), timeZone: 'America/New_York' });
+
+      expect(newYork.points[0]).toEqual({ balance: 850, dailyAmount: 100, date: '2026-12-10' });
     });
 
     it('keeps a date-only booking on its own date west of UTC', async () => {
@@ -388,6 +449,28 @@ describe('the daily balance series', () => {
       const result = await series(partner, { accountKeys: [shared.accountKey, hidden.accountKey, theirs.accountKey], fromDate, tenant: owner });
 
       expect(balances(result)).toEqual([100, 100]);
+    });
+
+    it('never adds a row of another household, even one stored against a visible account', async () => {
+      const { neighbour, owner, shared } = await households();
+      const before = await series(owner, { fromDate, scope: { accountKey: shared.accountKey } });
+
+      const stray = await row(db.em(), owner, shared, -40, 60, '2026-12-13T12:00:00.000Z');
+      await db.em().getConnection().execute('update "transaction" set "tenant_key" = ? where "transaction_key" = ?', [neighbour.tenant.tenantKey, stray.transactionKey]);
+
+      expect(await series(owner, { fromDate, scope: { accountKey: shared.accountKey } })).toEqual(before);
+    });
+
+    it('reads no rows of an account the viewer cannot see or of another household', async () => {
+      const { hidden, owner, partner, theirs } = await households();
+      const window = (accountKeys: number[], viewer: Appuser): ChainWindow => ({ accountKeys, lastDay: '2026-12-14', tenantKey: owner.tenant.tenantKey, timeZone: 'UTC', viewerAppuserKey: viewer.appuserKey });
+
+      for (const asked of [window([hidden.accountKey], partner), window([theirs.accountKey], owner.appuser), { ...window([hidden.accountKey], partner), firstDay: '2026-12-01' }]) {
+        expect(await loadChainDays(db.em(), asked)).toEqual([]);
+        expect(await loadChainAnchors(db.em(), asked)).toEqual([]);
+      }
+      // The owner sees their own private account.
+      expect(await loadChainAnchors(db.em(), window([hidden.accountKey], owner.appuser))).toHaveLength(1);
     });
 
     it('answers not found for one account the viewer cannot see', async () => {

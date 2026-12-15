@@ -23,6 +23,7 @@ import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import CardInstallments from "@/components/installments/CardInstallments";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { FxStatusBadge } from "@/components/ui/FxStatusBadge";
 import { Link } from "@/components/ui/Link";
@@ -262,6 +263,12 @@ export default function AccountClient({
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
+          ) : balanceChart.isError ? (
+            // A failed request is not an empty chart: say so, and offer to try again.
+            <DataLoadError
+              error={balanceChart.error}
+              onRetry={() => void balanceChart.refetch()}
+            />
           ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
             <>
               <AccountBalanceChart

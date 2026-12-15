@@ -33,6 +33,9 @@ type BalanceChart = {
     };
   };
   isLoading: boolean;
+  isError?: boolean;
+  error?: unknown;
+  refetch?: () => Promise<unknown>;
 };
 
 const h = vi.hoisted(() => ({
@@ -291,4 +294,21 @@ test("the balance chart says which accounts it left out for want of an exchange 
     screen.getByRole("note").textContent ?? "",
     /1 account in USD is left out of this chart/,
   );
+});
+
+test("a failed balance series says so and offers to try again, rather than an empty chart", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  const refetch = vi.fn(async () => undefined);
+  h.balanceChart = {
+    isLoading: false,
+    isError: true,
+    error: new Error("server error"),
+    refetch,
+  };
+  renderPage();
+
+  // Only the cash flow's empty chart says it fills in with transactions; the balance chart does not.
+  assert.equal(screen.queryAllByText(commonMessages["empty-chart-description"]).length, 1);
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(refetch.mock.calls.length, 1);
 });

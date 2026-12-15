@@ -10,7 +10,7 @@ import { visibleAccountWhere } from '@service/account/account-access';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 import { ACCOUNT_BALANCE_POPULATE, accountBalanceIn, loadAccountRates } from '@service/currency/account-balance';
 import { loadRateTable, rateScope, type RateTable } from '@service/currency/exchange-rate';
-import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { NotFoundError } from '@utils/errors';
 import { Money } from '@utils/money';
 
@@ -20,23 +20,21 @@ import { Money } from '@utils/money';
  * to build from every row of the period, paged in a request at a time, now read from the stored
  * running balances in two queries.
  *
- * Each account counts on every day:
- *
- *   - at the running balance (`appuserCurrencyBalance`) of its last row of the balance chain on or
- *     before that day, in the chain's order (`balance-chain.service.ts`): booked rows, hidden ones
- *     included (hiding a row does not mean the money did not move), never a pending, expired or
- *     deleted one (a pending row has no running balance);
- *   - before its first row of the period, at the balance it opened the period with: the last row
- *     before the period, or else its first row's balance less that row's amount;
- *   - with no row at all, at its current balance throughout;
- *   - on today, at its current balance: the figure the accounts list shows and the Total balance
- *     header sums, so the line ends where the header does.
+ * Each account counts on every day at its balance by the end of that day: one stored running
+ * balance (`appuserCurrencyBalance`) as an anchor, the last of its balance chain before the period
+ * (`balance-chain.service.ts`), plus the amounts of its chain rows up to that day. Chain rows are
+ * the posted ones, hidden ones included (hiding a row does not mean the money did not move), never
+ * a pending, expired or deleted one. Without a row before the period the anchor is the account's
+ * first row's balance less that row's amount. An account with no row at all counts at its current
+ * balance throughout. Today it counts at its current balance: the figure the accounts list shows
+ * and the Total balance header sums, so the line ends where the header does.
  *
  * Running balances are stored in the account owner's currency. For a viewer in that currency they
  * are read as they are; for another member they are converted at the rate in force at the close of
  * each day (as the net worth history does), and today's balance as `accountBalanceIn` converts it.
- * An account that cannot be valued (no current balance, or no rate for a day it needs) is left out
- * of every point and counted in `completeness`, so a line never jumps where a rate starts.
+ * An account that cannot be valued (no current balance, a chain row with no converted amount, or no
+ * rate for a day it needs) is left out of every point and counted in `completeness`, so a line never
+ * jumps where a rate starts.
  *
  * A row's day is its own date when it is date-only (stored at UTC midnight) and the day of its
  * instant in the viewer's time zone otherwise (`transaction-date-range.ts`). The series runs from
@@ -94,23 +92,35 @@ export interface BalanceSeriesCompleteness {
   unconvertedCurrencies: string[];
 }
 
-/** One account's chain rows of one day, summed by the query. Amounts in the owner's currency. */
-interface DayRow {
+/** Where an account's chain starts for the series, in the owner's currency (see {@link loadChainAnchors}). */
+export interface ChainAnchor {
   account_key: number;
-  /** The running balance after the day's last row. */
-  closing: number | string;
-  day: string;
-  /** The running balance after the day's first row, and that row's amount. */
+  /** The running balance of the last chain row before the window; null when it has none or none known. */
+  anchor_balance: null | number | string;
+  /** Whether the account has a chain row before the window. */
+  anchored: boolean;
+  /** The first chain row at or after the window's start: its running balance and its amount. */
   first_amount: null | number | string;
-  first_balance: number | string;
+  first_balance: null | number | string;
+}
+
+/** One account's chain rows of one day, summed by the query. Amounts in the owner's currency. */
+export interface ChainDay {
+  account_key: number;
+  day: string;
+  /** The day's rows taken as positive, summed: the chart's bar. */
   moved: number | string;
+  /** The day's rows summed: how far the balance moved. */
+  net: number | string;
+  /** A row with no amount in the owner's currency: from there the balance is unknown. */
+  unknown: boolean;
 }
 
 /** A calendar day in milliseconds, for stepping through UTC midnights. */
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** A runaway guard on the period: one point per day, so at most this many points. */
-const MAX_SERIES_DAYS = 366 * 50;
+/** A runaway guard on the period: one point per day, so at most 30 years of points. */
+const MAX_SERIES_DAYS = 366 * 30;
 
 /** The daily series for the request, as the module comment describes it. */
 export async function getBalanceSeries(em: EntityManager, request: BalanceSeriesRequest): Promise<BalanceSeries> {
@@ -130,14 +140,17 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
   const today = calendarDay(now, timeZone);
   const lastDay = earlier(request.toDate ? calendarDay(request.toDate, timeZone) : today, today);
   const periodStart = request.fromDate ? clampSpan(earlier(calendarDay(request.fromDate, timeZone), lastDay), lastDay) : undefined;
-  const window = { accountKeys: valued.map((account) => account.accountKey), lastDay, tenantKey: request.tenantKey, timeZone, viewerAppuserKey: request.viewerAppuserKey };
-  const [dayRows, openings] = valued.length === 0
-    ? [[], new Map<number, number | string>()]
-    : await Promise.all([loadDayRows(em, { ...window, firstDay: periodStart }), periodStart ? loadOpenings(em, { ...window, firstDay: periodStart }) : new Map<number, number | string>()]);
+  const window: ChainWindow = { accountKeys: valued.map((account) => account.accountKey), firstDay: periodStart, lastDay, tenantKey: request.tenantKey, timeZone, viewerAppuserKey: request.viewerAppuserKey };
+  const [chainDays, anchors] = valued.length === 0 ? [[], []] : await Promise.all([loadChainDays(em, window), loadChainAnchors(em, window)]);
 
-  const rowsByAccount = new Map<number, DayRow[]>();
-  for (const row of dayRows) rowsByAccount.set(row.account_key, [...(rowsByAccount.get(row.account_key) ?? []), row]);
-  const firstDay = clampSpan(periodStart ?? earliestDay(valued, rowsByAccount, timeZone, lastDay), lastDay);
+  const daysByAccount = new Map<number, ChainDay[]>();
+  for (const day of chainDays) {
+    const list = daysByAccount.get(day.account_key);
+    if (list) list.push(day);
+    else daysByAccount.set(day.account_key, [day]);
+  }
+  const anchorByAccount = new Map(anchors.map((anchor) => [anchor.account_key, anchor]));
+  const firstDay = clampSpan(periodStart ?? earliestDay(valued, daysByAccount, timeZone, lastDay), lastDay);
   const days = daysBetween(firstDay, lastDay);
 
   const foreign = valued.filter((account) => ownerCurrencyOf(account) !== currencyCode);
@@ -148,12 +161,12 @@ export async function getBalanceSeries(em: EntityManager, request: BalanceSeries
   const lines: { balances: Money[]; moved: Money[] }[] = [];
   for (const account of valued) {
     const line = accountLine(account, {
+      anchor: anchorByAccount.get(account.accountKey),
+      chainDays: daysByAccount.get(account.accountKey) ?? [],
       currencyCode,
       current: current.get(account.accountKey) ?? Money.of(0, currencyCode),
       days,
       historyRates,
-      opening: openings.get(account.accountKey),
-      rows: rowsByAccount.get(account.accountKey) ?? [],
       today,
     });
     if (line) lines.push(line);
@@ -187,45 +200,64 @@ async function loadSeriesAccounts(em: EntityManager, request: BalanceSeriesReque
 
 /** What {@link accountLine} needs to draw one account. */
 interface LineInput {
+  anchor: ChainAnchor | undefined;
+  /** The account's chain rows summed per day, oldest day first. */
+  chainDays: readonly ChainDay[];
   currencyCode: string;
   /** The account's balance today, in the viewer's currency. */
   current: Money;
   days: readonly string[];
   historyRates: null | RateTable;
-  /** The running balance before the period, from the last row before it. */
-  opening: number | string | undefined;
-  rows: readonly DayRow[];
   today: string;
 }
 
-/** One account's balance and movement on each day, in the viewer's currency; null when a day cannot be converted. */
+/**
+ * One account's balance and movement on each day, in the viewer's currency; null when its balance
+ * is unknown on a day (a row with no converted amount, an anchor with no balance) or a day cannot
+ * be converted.
+ *
+ * The balance at the end of a day is one stored running balance (the anchor) plus the amounts of
+ * every row on or before that day by the viewer's calendar. Reading each day's last stored balance
+ * instead would be wrong where the calendar and the chain's order disagree: west of UTC, a timed
+ * row late on the 9th sorts after a date-only booking of the 10th in the chain, and the stored
+ * balance after it includes that booking.
+ */
 function accountLine(account: Account, input: LineInput): null | { balances: Money[]; moved: Money[] } {
-  const { currencyCode, current, days, historyRates, rows, today } = input;
+  const { anchor, chainDays, currencyCode, current, days, historyRates, today } = input;
   const zero = Money.of(0, currencyCode);
-  const first = rows[0];
-  // No row at all: the balance never moved, as far as the chain says.
-  if (input.opening === undefined && !first) return { balances: days.map(() => current), moved: days.map(() => zero) };
+  // No chain row at all: the balance never moved, as far as the chain says.
+  if (!anchor) return { balances: days.map(() => current), moved: days.map(() => zero) };
+  if (chainDays.some((day) => day.unknown)) return null;
 
   const ownerCurrency = ownerCurrencyOf(account);
-  const convert = (amount: number | string, day: string): Money | null => {
-    if (!ownerCurrency) return null;
-    if (ownerCurrency === currencyCode) return Money.of(amount, currencyCode);
+  if (!ownerCurrency) return null;
+  const convert = (amount: Money, day: string): Money | null => {
+    if (ownerCurrency === currencyCode) return Money.of(amount.amount, currencyCode);
     const rate = historyRates?.rateOn(ownerCurrency, currencyCode, endOfUtcDay(day));
-    return rate == null ? null : Money.convert(Money.of(amount, ownerCurrency), { rate, to: currencyCode });
+    return rate == null ? null : Money.convert(amount, { rate, to: currencyCode });
   };
 
-  const byDay = new Map(rows.map((row) => [row.day, row]));
-  const chainCurrency = ownerCurrency ?? currencyCode;
-  let running: Money = input.opening !== undefined ? Money.of(input.opening, chainCurrency) : Money.subtract(Money.of(first?.first_balance, chainCurrency), Money.of(first?.first_amount, chainCurrency));
-  // Rows before the first day (an "All time" cut short by the span guard) still set where it opens.
-  for (const row of rows) if (days[0] !== undefined && row.day < days[0]) running = Money.of(row.closing, chainCurrency);
+  let running: Money;
+  if (anchor.anchored) {
+    if (anchor.anchor_balance == null) return null;
+    running = Money.of(anchor.anchor_balance, ownerCurrency);
+  } else {
+    // The balance before the account's first row ever.
+    if (anchor.first_balance == null || anchor.first_amount == null) return null;
+    running = Money.subtract(Money.of(anchor.first_balance, ownerCurrency), Money.of(anchor.first_amount, ownerCurrency));
+  }
+
+  const byDay = new Map(chainDays.map((day) => [day.day, day]));
+  // Rows before the first day (the day before the period, or an "All time" cut short by the span
+  // guard) set where it opens.
+  for (const day of chainDays) if (days[0] !== undefined && day.day < days[0]) running = Money.add(running, Money.of(day.net, ownerCurrency));
   const balances: Money[] = [];
   const moved: Money[] = [];
-  for (const day of days) {
-    const row = byDay.get(day);
-    if (row) running = Money.of(row.closing, running.currency);
-    const balance = day === today ? current : convert(running.amount.toString(), day);
-    const amount = row ? convert(row.moved, day) : zero;
+  for (const date of days) {
+    const day = byDay.get(date);
+    if (day) running = Money.add(running, Money.of(day.net, ownerCurrency));
+    const balance = date === today ? current : convert(running, date);
+    const amount = day ? convert(Money.of(day.moved, ownerCurrency), date) : zero;
     if (!balance || !amount) return null;
     balances.push(balance);
     moved.push(amount);
@@ -234,9 +266,9 @@ function accountLine(account: Account, input: LineInput): null | { balances: Mon
 }
 
 /** The accounts and days a query reads rows for. */
-interface RowWindow {
-  accountKeys: number[];
-  /** Without it, every row up to `lastDay`. */
+export interface ChainWindow {
+  accountKeys: readonly number[];
+  /** The period's first day; without it, every row from the account's first. */
   firstDay?: string;
   lastDay: string;
   tenantKey: number;
@@ -245,63 +277,103 @@ interface RowWindow {
 }
 
 /**
- * The accounts' chain rows, each with its day on the viewer's calendar, as a subquery. The instant
- * bounds are a day wider than the days asked for on each side (no time zone is further than that
- * from UTC), for the date index; callers keep the exact days.
+ * The first instant a window reads rows from: a day before its first day's UTC midnight, since no
+ * time zone is further than that from UTC. Every row before it falls before the first day for any
+ * viewer. Null for a window with no first day.
  */
-function chainRowsSql(window: RowWindow, bounds: { after?: string; before: string }): RawBuilder<unknown> {
-  const lower = bounds.after ? sql`and t.transaction_date >= ${new Date(utcMidnight(bounds.after).getTime() - DAY_MS)}` : sql``;
-  const upper = new Date(utcMidnight(bounds.before).getTime() + 2 * DAY_MS);
-  return sql`(
-    select t.account_key, t.transaction_date, t.transaction_key, t.appuser_currency_balance, t.appuser_settlement_amount,
-      (case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then (t.transaction_date at time zone 'UTC')::date
-        else (t.transaction_date at time zone ${window.timeZone})::date end) as day
-    from "transaction" t
-    join "account" a on a.account_key = t.account_key
-    where t.tenant_key = ${window.tenantKey}
-      and a.tenant_key = ${window.tenantKey}
-      and a.deleted_at is null
-      and ${sql.raw(visibleAccountSql('a', window.viewerAppuserKey))}
-      and t.account_key = any(${window.accountKeys}::int[])
-      and t.deleted_at is null
-      and t.appuser_currency_balance is not null
-      and ${sql.raw(notExpiredTransactionSql('t'))}
-      and t.transaction_date < ${upper}
-      ${lower}
-  ) r`;
+function windowStart(window: ChainWindow): Date | null {
+  return window.firstDay ? new Date(utcMidnight(window.firstDay).getTime() - DAY_MS) : null;
 }
 
-/** Per account and day of the window: the closing balance, the first row's balance and amount, and how much moved. */
-async function loadDayRows(em: EntityManager, window: RowWindow): Promise<DayRow[]> {
-  const fromFirstDay = window.firstDay ? sql`and r.day >= ${window.firstDay}::date` : sql``;
-  const { rows } = await sql<DayRow>`
-    select r.account_key, r.day::text as day,
-      (array_agg(r.appuser_currency_balance order by r.transaction_date desc, r.transaction_key desc))[1] as closing,
-      (array_agg(r.appuser_currency_balance order by r.transaction_date, r.transaction_key))[1] as first_balance,
-      (array_agg(r.appuser_settlement_amount order by r.transaction_date, r.transaction_key))[1] as first_amount,
-      sum(abs(coalesce(r.appuser_settlement_amount, 0))) as moved
-    from ${chainRowsSql(window, { after: window.firstDay, before: window.lastDay })}
-    where r.day <= ${window.lastDay}::date ${fromFirstDay}
+/**
+ * SQL: the transaction aliased `t` is a member of the balance chain (`balance-chain.service.ts`) of
+ * an account in the window the viewer can see in this household: live, dated, posted (neither
+ * pending nor expired; hidden rows count), on a live account of the household that is visible to
+ * the viewer. Hand-written queries skip the tenant filter, so the predicates are all here.
+ */
+function chainMemberSql(window: ChainWindow): RawBuilder<unknown> {
+  return sql`t.tenant_key = ${window.tenantKey}
+    and t.account_key = any(${[...window.accountKeys]}::int[])
+    and t.deleted_at is null
+    and t.transaction_date is not null
+    and ${sql.raw(postedTransactionSql('t'))}
+    and exists (select 1 from "account" member_account where member_account.account_key = t.account_key
+      and member_account.tenant_key = ${window.tenantKey} and member_account.deleted_at is null
+      and ${sql.raw(visibleAccountSql('member_account', window.viewerAppuserKey))})`;
+}
+
+/** SQL: the amount the row aliased `t` adds to the owner-currency balance (`chainAppuserAmount`). */
+const CHAIN_AMOUNT_SQL = sql.raw('coalesce(t.appuser_settlement_amount, case when t.fx_status is null then t.settlement_amount end)');
+
+/** SQL: the owner-currency running balance stored on the row aliased `t` (`storedAppuserBalance`). */
+const CHAIN_BALANCE_SQL = sql.raw('coalesce(t.appuser_currency_balance, case when t.fx_status is null then t.balance end)');
+
+/**
+ * Per account and day of the viewer's calendar, the chain rows from the window's start (a day
+ * before its first day, see {@link windowStart}) to its last day: their sum, their sum taken as
+ * positive, and whether one has no amount. Only accounts the viewer can see in the household.
+ */
+export async function loadChainDays(em: EntityManager, window: ChainWindow): Promise<ChainDay[]> {
+  const start = windowStart(window);
+  const upper = new Date(utcMidnight(window.lastDay).getTime() + 2 * DAY_MS);
+  const { rows } = await sql<ChainDay>`
+    select r.account_key, r.day::text as day, sum(r.amount) as net, sum(abs(r.amount)) as moved, bool_or(r.amount is null) as unknown
+    from (
+      select t.account_key, ${CHAIN_AMOUNT_SQL} as amount,
+        (case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then (t.transaction_date at time zone 'UTC')::date
+          else (t.transaction_date at time zone ${window.timeZone})::date end) as day
+      from "transaction" t
+      where ${chainMemberSql(window)}
+        and t.transaction_date < ${upper}
+        ${start ? sql`and t.transaction_date >= ${start}` : sql``}
+    ) r
+    where r.day <= ${window.lastDay}::date
     group by r.account_key, r.day
     order by r.day`.execute(sqlQuery(em));
   return rows;
 }
 
-/** Each account's running balance before the window's first day: its last chain row before it. */
-async function loadOpenings(em: EntityManager, window: RowWindow & { firstDay: string }): Promise<Map<number, number | string>> {
-  const { rows } = await sql<{ account_key: number; balance: number | string }>`
-    select distinct on (r.account_key) r.account_key, r.appuser_currency_balance as balance
-    from ${chainRowsSql(window, { before: window.firstDay })}
-    where r.day < ${window.firstDay}::date
-    order by r.account_key, r.transaction_date desc, r.transaction_key desc`.execute(sqlQuery(em));
-  return new Map(rows.map((row) => [row.account_key, row.balance]));
+/**
+ * Where each account's chain starts for the window: the running balance of its last chain row
+ * before the window's start, read through the date index one row per account; else its first chain
+ * row from the start on, whose balance less its amount is what the account held before it. Only
+ * accounts the viewer can see in the household, and only those with a chain row at all.
+ */
+export async function loadChainAnchors(em: EntityManager, window: ChainWindow): Promise<ChainAnchor[]> {
+  const start = windowStart(window);
+  const { rows } = await sql<ChainAnchor & { anchor_key: null | number; first_key: null | number }>`
+    select a.account_key, before.transaction_key as anchor_key, before.balance as anchor_balance,
+      first_row.transaction_key as first_key, first_row.balance as first_balance, first_row.amount as first_amount
+    from "account" a
+    left join lateral (
+      select t.transaction_key, ${CHAIN_BALANCE_SQL} as balance
+      from "transaction" t
+      where t.account_key = a.account_key and ${chainMemberSql(window)}
+        and ${start ? sql`t.transaction_date < ${start}` : sql`false`}
+      order by t.transaction_date desc, t.transaction_key desc
+      limit 1
+    ) before on true
+    left join lateral (
+      select t.transaction_key, ${CHAIN_BALANCE_SQL} as balance, ${CHAIN_AMOUNT_SQL} as amount
+      from "transaction" t
+      where t.account_key = a.account_key and ${chainMemberSql(window)}
+        ${start ? sql`and t.transaction_date >= ${start}` : sql``}
+      order by t.transaction_date, t.transaction_key
+      limit 1
+    ) first_row on true
+    where a.account_key = any(${[...window.accountKeys]}::int[])
+      and a.tenant_key = ${window.tenantKey}
+      and a.deleted_at is null
+      and ${sql.raw(visibleAccountSql('a', window.viewerAppuserKey))}
+      and (before.transaction_key is not null or first_row.transaction_key is not null)`.execute(sqlQuery(em));
+  return rows.map(({ anchor_key: anchorKey, first_key: _firstKey, ...anchor }) => ({ ...anchor, anchored: anchorKey != null }));
 }
 
 /** Without a period start: the first day a counted account has a row, or was opened when it has none. */
-function earliestDay(accounts: readonly Account[], rowsByAccount: ReadonlyMap<number, readonly DayRow[]>, timeZone: string, lastDay: string): string {
+function earliestDay(accounts: readonly Account[], daysByAccount: ReadonlyMap<number, readonly ChainDay[]>, timeZone: string, lastDay: string): string {
   let earliest = lastDay;
   for (const account of accounts) {
-    const day = rowsByAccount.get(account.accountKey)?.[0]?.day ?? calendarDay(account.createdAt, timeZone);
+    const day = daysByAccount.get(account.accountKey)?.[0]?.day ?? calendarDay(account.createdAt, timeZone);
     earliest = earlier(day, earliest);
   }
   return earliest;

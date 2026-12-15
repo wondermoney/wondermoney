@@ -30,6 +30,7 @@ import TransactionsList from "@/components/account/TransactionsList";
 import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import { AccountsOnboarding } from "@/components/onboarding/AccountsOnboarding";
 import { Amount } from "@/components/ui/Amount";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { Link } from "@/components/ui/Link";
 import { StatCardsSkeleton } from "@/components/ui/PageSkeleton";
@@ -556,6 +557,12 @@ export default function AccountsClient({
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
+          ) : balanceChart.isError ? (
+            // A failed request is not an empty chart: say so, and offer to try again.
+            <DataLoadError
+              error={balanceChart.error}
+              onRetry={() => void balanceChart.refetch()}
+            />
           ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
             // Every account counts on every day, one with no row in the period at its balance, and
             // today at the balance the list shows: the line ends on the Total balance above.
