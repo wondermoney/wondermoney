@@ -89,7 +89,7 @@ export function isDataExportPreparing(dataExport?: DataExport | null) {
   );
 }
 
-/** The member's most recent export of the last 24 hours, polled while it is being prepared. */
+/** The member's latest listed export, polled while it is being prepared. */
 export function useLatestDataExport() {
   return useQuery({
     queryKey: DATA_EXPORTS_KEY,

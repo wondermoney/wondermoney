@@ -3,6 +3,7 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { DI } from '@app/database/di';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
 import { type BudgetMonth, budgetMonthOf, budgetPeriodRange, type BudgetPeriodSettings, shiftBudgetMonth } from '@service/budget/budget-period';
 import { monthlyPlan } from '@service/budget/budget-rollover.service';
@@ -107,7 +108,12 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
     }
   }
 
+  const selectedBudgetKeys = categoryKeysFilter
+    ? new Set((await DI.em.find(Category, { categoryKey: { $in: categoryKeysFilter.map(Number) }, deletedAt: null }))
+      .map((category) => resolveBudgetCategoryKey(budgetedByCategory, category)))
+    : null;
   const rows = [...budgetedByCategory.entries()]
+    .filter(([categoryKey]) => selectedBudgetKeys === null || selectedBudgetKeys.has(categoryKey))
     .map(([categoryKey, budgeted]) => {
       const info = categoryInfo.get(categoryKey);
       const actual = round2(actualByCategory.get(categoryKey) ?? 0);

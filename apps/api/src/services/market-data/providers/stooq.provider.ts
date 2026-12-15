@@ -1,6 +1,6 @@
 import { MarketDataProviderError } from '../errors';
 
-import { dayStartSeconds, getText } from './http';
+import { dayStartSeconds, getText, utcDay } from './http';
 import type { DailyBar, DateRange, MarketDataProvider, MarketQuote } from './types';
 
 /**
@@ -92,6 +92,8 @@ export function parseStooqDailyCsv(body: string): DailyBar[] {
     const day = cells[date] ?? '';
     const closeValue = toNumber(cells[close]);
     if (!/^\d{4}-\d{2}-\d{2}$/u.test(day) || closeValue === null) continue;
+    const epochSeconds = dayStartSeconds(day);
+    if (!Number.isFinite(epochSeconds) || utcDay(epochSeconds * 1000) !== day) continue;
     bars.push({
       adjusted_close: closeValue,
       close: closeValue,

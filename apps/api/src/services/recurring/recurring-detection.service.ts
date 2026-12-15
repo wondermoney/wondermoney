@@ -41,6 +41,7 @@ export interface RecurringCandidate {
   nextExpectedAt?: Date;
   normalizedMerchantKey: string;
   occurrenceCount: number;
+  preferredDayOfMonth: number;
   status: RecurringSeriesStatus;
   transactionKeys: number[];
   type: RecurringSeriesType;
@@ -82,7 +83,7 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
     const merchantLabel = getMerchantLabel(transaction);
     const normalizedMerchantKey = normalizeRecurringMerchant(merchantLabel);
     const amount = getAmount(transaction);
-    if (!normalizedMerchantKey || amount === null || amount >= 0 || !hasTransactionDate(transaction)) continue;
+    if (!normalizedMerchantKey || amount === null || amount >= 0 || !hasTransactionDate(transaction) || transaction.transactionDate > referenceDate) continue;
 
     const existing = grouped.get(getGroupKey(transaction, normalizedMerchantKey)) ?? [];
     existing.push(transaction);
@@ -113,6 +114,9 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
     const displayName = getMerchantLabel(firstTransaction) ?? normalizedMerchantKey;
     const firstSeenAt = firstTransaction.transactionDate;
     const lastSeenAt = lastTransaction.transactionDate;
+    const largestDay = dates.reduce((largest, date) => Math.max(largest, date.getUTCDate()), 1);
+    // Infer a clipped monthly payment day only when every observed booking fits that pattern.
+    const preferredDayOfMonth = dates.every((date) => date.getUTCDate() === Math.min(largestDay, getDaysInMonth(date))) ? largestDay : lastSeenAt.getUTCDate();
     const transactionKeys = sorted.map((transaction) => transaction.transactionKey);
     const seenRecently = referenceDate.getTime() - lastSeenAt.getTime() <= RECENT_DAYS_THRESHOLD * DAY_MS;
     const confidenceScore = scoreRecurringCandidate({
@@ -137,6 +141,7 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
       lastSeenAt,
       normalizedMerchantKey,
       occurrenceCount: sorted.length,
+      preferredDayOfMonth,
       status: RecurringSeriesStatus.candidate,
       transactionKeys,
     };
@@ -145,7 +150,7 @@ export function buildRecurringCandidatesFromTransactions(transactions: Transacti
       ...candidateBase,
       amountType,
       ...summarizeRecurringAmounts(amounts, amountType),
-      nextExpectedAt: getNextExpectedAt(lastSeenAt, cadenceMatch.cadence, referenceDate),
+      nextExpectedAt: getNextExpectedAt(lastSeenAt, cadenceMatch.cadence, referenceDate, preferredDayOfMonth),
       type,
     });
   }
@@ -170,7 +175,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
       deletedAt: null,
       [raw((alias: string) => `(${notTransferSql(alias)})`)]: true,
       tenantKey: getTenantRef(tenantKey, em),
-      transactionDate: { $gte: lookbackStart },
+      transactionDate: { $gte: lookbackStart, $lte: referenceDate },
       transferCounterpartKey: null,
     }), {
       orderBy: { transactionDate: 'asc' },
@@ -235,6 +240,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
           candidate.lastSeenAt,
           resolveRecurringCadence(series.cadence, candidate.cadence),
           referenceDate,
+          candidate.preferredDayOfMonth,
         );
       }
 
@@ -393,9 +399,8 @@ function getNextCadenceDate(lastSeenAt: Date, cadence: RecurringCadence, dayOfMo
  * whole date has passed (in UTC: detection runs with no viewer's calendar), not from its first
  * instant. Any other date is over once its instant has passed.
  */
-function getNextExpectedAt(lastSeenAt: Date, cadence: RecurringCadence, referenceDate: Date): Date {
+function getNextExpectedAt(lastSeenAt: Date, cadence: RecurringCadence, referenceDate: Date, dayOfMonth: number): Date {
   const isOver = (date: Date) => (isDateOnlyTransactionDate(date) ? date.getTime() + DAY_MS <= referenceDate.getTime() : date.getTime() < referenceDate.getTime());
-  const dayOfMonth = lastSeenAt.getUTCDate();
   let next = getNextCadenceDate(lastSeenAt, cadence, dayOfMonth);
   while (isOver(next)) {
     next = getNextCadenceDate(next, cadence, dayOfMonth);

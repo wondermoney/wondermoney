@@ -16,6 +16,7 @@ import { TransactionTag } from '@entity/TransactionTag';
 import { applyRulesToTransactions } from '@service/rules/rule-application.service';
 import type { RuleAction, RuleCondition } from '@service/rules/rule-schema';
 import { transactionCreationService } from '@service/transaction/transaction-creation.service';
+import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 /*
  * Applying rules writes what the engine planned, with one audit entry per changed transaction.
@@ -116,6 +117,29 @@ describe('applyRulesToTransactions', () => {
         expect(entry?.changes).toMatchObject({ description: { to: 'Netflix' }, hidden: { from: false, to: true }, notes: { from: null, to: 'Family plan' }, reviewed: { from: false, to: true }, ruleKeys: { to: [rule.ruleKey] }, tagKeys: { from: [], to: [tag.tagKey] } });
       }
       expect(await db.em().count(TransactionMerchant, { name: 'Netflix International' }, { filters: false })).toBe(1);
+    });
+
+    it('fills only the remaining tag slots in rule action order', async () => {
+      const { owner } = await households();
+      const em = db.em();
+      const tags = Array.from({ length: MAX_TAGS_PER_TRANSACTION + 1 }, (_, index) =>
+        em.create(Tag, { color: '#94a3b8', name: `Tag ${index}`, tenantKey: owner.tenant }, { partial: true }));
+      await em.flush();
+      const first = tags[MAX_TAGS_PER_TRANSACTION]!;
+      const second = tags[MAX_TAGS_PER_TRANSACTION - 1]!;
+      const payment = await netflixPayment(owner);
+      for (const tag of tags.slice(0, -2)) {
+        em.create(TransactionTag, { tagKey: tag, tenantKey: owner.tenant, transactionKey: payment }, { partial: true });
+      }
+      await em.flush();
+      await addRule(owner, owner.appuser, [{ tagIds: [first.tagKey, second.tagKey], type: 'add_tags' }]);
+
+      await apply(owner, [payment]);
+
+      const links = await db.em().find(TransactionTag, { transactionKey: payment });
+      expect(links).toHaveLength(MAX_TAGS_PER_TRANSACTION);
+      expect(links.map((link) => link.tagKey.tagKey)).toContain(first.tagKey);
+      expect(links.map((link) => link.tagKey.tagKey)).not.toContain(second.tagKey);
     });
 
     it('leaves a transaction no rule changes untouched and unaudited', async () => {

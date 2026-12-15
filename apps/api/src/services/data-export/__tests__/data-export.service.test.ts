@@ -173,6 +173,20 @@ describe('data export service', () => {
   });
 
   describe('with file storage', () => {
+    it('lists an archive for its full download window when the worker starts later', async () => {
+      const owner = await household();
+      const ctx = setup();
+      const { export: started } = await ctx.service().start(scopeOf(owner));
+      ctx.advance(HOUR);
+      await expect(runJob(ctx, started.id)).resolves.toBe(true);
+
+      ctx.advance(23 * HOUR);
+      await expect(ctx.service().list(owner.appuser.appuserKey)).resolves.toMatchObject([{ id: started.id, status: 'ready' }]);
+
+      ctx.advance(HOUR);
+      await expect(ctx.service().list(owner.appuser.appuserKey)).resolves.toEqual([]);
+    });
+
     it('stores the archive, emails the person and hands out a short-lived link', async () => {
       const owner = await household();
       const ctx = setup();
