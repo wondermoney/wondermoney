@@ -181,10 +181,12 @@ export class ReportCurrencyAmounts {
   }
 
   /**
-   * What the transaction adds to spending, as `calculateEffectiveSpendingAmount` reads it, in the
-   * report's currency: its amount, or for a loan repayment its interest and fees (positive), which
-   * are in the loan's currency and converted at the rate of the transaction's date. The payment's
-   * own converted amount is not needed then. Null (and counted) when no rate converts it.
+   * What the transaction adds to spending, signed like its amount (negative is money out), in the
+   * report's currency: its amount, or for a loan repayment minus its interest and fees, which are
+   * in the loan's currency and converted at the rate of the transaction's date. The principal pays
+   * down a debt and is not spending. The payment's own converted amount is not needed then. Null
+   * (and counted) when no rate converts it. Pass the applied links only
+   * ({@link loadLoanRepaymentLinks}): a suspended link leaves the payment ordinary spending.
    */
   spendingAmountOf(transaction: ReportTransaction, repayments: readonly ReportLoanRepayment[]): null | number {
     if (repayments.length === 0) return this.amountOf(transaction);
@@ -199,7 +201,7 @@ export class ReportCurrencyAmounts {
       }
       costs.push(converted);
     }
-    return Money.toNumber(Money.sum(costs, this.currencyCode));
+    return -Money.toNumber(Money.sum(costs, this.currencyCode));
   }
 
   private convert(amount: Money, date: Date): Money | null {

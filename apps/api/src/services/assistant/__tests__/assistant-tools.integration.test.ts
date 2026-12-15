@@ -41,7 +41,7 @@ vi.mock('@service/goal/goal.service', () => ({
   },
 }));
 vi.mock('@service/recurring/recurring-schedule.service', () => ({ loadRecurringSchedule: mocked.services.recurringSchedule }));
-vi.mock('@service/reports/report-currency', () => ({ loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
+vi.mock('@service/reports/report-currency', () => ({ loadLoanRepaymentLinks: () => Promise.resolve(new Map()), loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
 
 import { AssistantToolsService } from '../assistant-tools.service';
 

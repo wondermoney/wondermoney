@@ -18,7 +18,7 @@ import netWorthService from '@service/net-worth/net-worth.service';
 import portfolioDashboardService from '@service/portfolio/portfolio-dashboard.service';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
-import { loadViewerCurrencyAmounts } from '@service/reports/report-currency';
+import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts } from '@service/reports/report-currency';
 import { CATEGORY_LINE_POPULATE, netOfReimbursements, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { excludeExpired } from '@service/transaction/transaction-status';
@@ -121,10 +121,11 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
     withViewer(context, async (viewer) => {
       const resolved = AiToolPeriodService.resolve(input.period);
       const transactions = (await findScopedTransactions(viewer, resolved)).filter((transaction) => !isTransfer(transaction));
+      const spendingAmountOf = await loadSpendingAmounts(viewer, transactions);
       const totals = transactions.reduce(
         (acc, transaction) => {
           // Net of reimbursement links, as every total reads it (`category-lines.ts`).
-          const amount = netOfReimbursements(transaction, getEffectiveAmount(transaction)) ?? 0;
+          const amount = netOfReimbursements(transaction, spendingAmountOf(transaction)) ?? 0;
           if (amount > 0) acc.inflow += amount;
           if (amount < 0) acc.outflow += Math.abs(amount);
           acc.net += amount;
@@ -274,11 +275,12 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
       const resolved = { end: endOfMonth(now), granularity: 'month' as const, key: 'last_6_months' as const, start: startOfMonth(subMonths(now, 5)) };
       const transactions = await findOwnSpendingTransactions(viewer, resolved);
       const spendingFlags = await loadCategorySpendingFlags(DI.em, viewer.tenant.tenantKey);
+      const spendingAmountOf = await loadSpendingAmounts(viewer, transactions);
       const totals = new Map<string, number>();
       for (const transaction of transactions) {
         if (!transaction.transactionDate) continue;
-        const amount = getEffectiveAmount(transaction);
-        if (amount >= 0) continue;
+        const amount = spendingAmountOf(transaction);
+        if (amount === null || amount >= 0) continue;
         const month = format(transaction.transactionDate, 'yyyy-MM');
         for (const line of spendingLinesOf(transaction, amount, spendingFlags)) {
           if (!line.category) continue;
@@ -483,15 +485,33 @@ function endOfDay(date: string): Date {
 async function findOwnSpendingLines(viewer: AiToolViewer, period: { end: Date; start: Date }) {
   const transactions = await findOwnSpendingTransactions(viewer, period);
   const spendingFlags = await loadCategorySpendingFlags(DI.em, viewer.tenant.tenantKey);
+  const spendingAmountOf = await loadSpendingAmounts(viewer, transactions);
   return transactions.flatMap((transaction) => {
     if (isTransfer(transaction)) return [];
-    const amount = getEffectiveAmount(transaction);
-    return amount < 0 ? spendingLinesOf(transaction, amount, spendingFlags) : [];
+    const amount = spendingAmountOf(transaction);
+    return amount !== null && amount < 0 ? spendingLinesOf(transaction, amount, spendingFlags) : [];
   });
 }
 
+/**
+ * What each of `transactions` adds to spending: its amount, or for a payment linked to a loan
+ * minus its interest and fees, converted from the loan's currency into the viewer's at the rate of
+ * its date (null when there is none). The principal pays down a debt, so it is not spending, as
+ * every report reads it (`ReportCurrencyAmounts.spendingAmountOf`).
+ */
 function getEffectiveAmount(transaction: TransactionLike): number {
   return toNumber(getEffectiveAppuserAmount(transaction));
+}
+
+async function loadSpendingAmounts(viewer: AiToolViewer, transactions: Transaction[]): Promise<(transaction: Transaction) => null | number> {
+  const repayments = await loadLoanRepaymentLinks(DI.em, viewer.tenant, transactions);
+  if (repayments.size === 0) return getEffectiveAmount;
+  const linked = transactions.filter((transaction) => repayments.has(transaction.transactionKey));
+  const amounts = await loadViewerCurrencyAmounts(DI.em, viewer.appuser, rateScope(viewer.tenant), linked, repayments);
+  return (transaction) => {
+    const links = repayments.get(transaction.transactionKey);
+    return links ? amounts.spendingAmountOf(transaction, links) : getEffectiveAmount(transaction);
+  };
 }
 
 /**

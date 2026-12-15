@@ -2,7 +2,8 @@ import type { EntityManager } from '@mikro-orm/core';
 import type { Big } from 'big.js';
 
 import { rateScope } from '@service/currency/exchange-rate';
-import { amountInCurrencySql, completenessFromCounts, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
+import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
+import { amountInCurrencySql, completenessFromCounts, currencyKeySql, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
 import { big, toNumber } from '@utils/money';
 
 import { categoryLinesSql } from './category-lines';
@@ -44,6 +45,13 @@ export interface TransactionMonthTotal {
  * - **Reimbursements.** A row adds its amount net of its reimbursement links, as its lines do
  *   (`category-lines.ts`): a refund linked to an expense is that much less money in, and the
  *   expense that much less money out.
+ * - **Loan repayments.** With `lines.spendingOnly`, a payment linked to a loan adds only its interest
+ *   and fees, as money out: its principal pays down a debt, which is not spending
+ *   (`ReportCurrencyAmounts.spendingAmountOf`). They are in the loan's currency, so they take that
+ *   currency's rate for the payment's day, and the payment's own converted amount is not needed. A
+ *   link the payment no longer fits (`appliedRepaymentSql`: reversed, or settled below its
+ *   allocation) is suspended, and the payment counts whole. Without `spendingOnly` (the plain
+ *   transaction list) every row adds its own amount.
  * - **In and out.** A row is money in when what it adds (its lines that pass) is positive, money
  *   out when it is negative, as the cash flow report reads income and expenses.
  * - **Months.** With `byMonth`, rows are grouped by the month they fall in on the viewer's
@@ -70,14 +78,16 @@ interface TotalGroup {
   day: null | string;
   missing: boolean;
   month: null | string;
+  /** Rows summed; a payment linked to loans in two currencies is one row per currency. */
+  parts: number | string;
   transactions: number | string;
 }
 
 export async function getTransactionTotals(em: EntityManager, query: TransactionTotalsQuery): Promise<TransactionTotals> {
   const { currency, lines, rows, tenantKey } = query;
-  const amount = netOfReimbursementsSql('t', amountInCurrencySql('t', currency.currencyKey), 'reimbursed.reimbursed_amount');
-  const needsRate = needsRateSql('t', currency.currencyKey);
-  const leftOut = leftOutLinesSql(tenantKey, currency.currencyKey, lines);
+  const source = rowSourceSql(currency.currencyKey, lines?.spendingOnly === true);
+  const amount = netOfReimbursementsSql('t', source.amount, 'reimbursed.reimbursed_amount');
+  const leftOut = leftOutLinesSql(tenantKey, source.amount, lines);
   const month = query.byMonth
     ? `to_char(case when t.transaction_date = date_trunc('day', t.transaction_date, 'UTC') then t.transaction_date at time zone 'UTC' else t.transaction_date at time zone ? end, 'YYYY-MM')`
     : 'null::text';
@@ -85,14 +95,16 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
 
   const groups = await em.getConnection().execute<TotalGroup[]>(
     `select ${month} as month,
-       t.appuser_settlement_amount is null as missing,
-       case when t.appuser_settlement_amount is null then settlement_currency.code when ${needsRate} then member_currency.code end as "currencyCode",
-       case when ${needsRate} then ${transactionDaySql('t')} end as day,
+       ${source.missing} as missing,
+       case when ${source.missing} then settlement_currency.code when ${source.needsRate} then ${source.currencyCode} end as "currencyCode",
+       case when ${source.needsRate} then ${transactionDaySql('t')} end as day,
        sum(case when kept.amount > 0 then kept.amount else 0 end) as "amountIn",
        sum(case when kept.amount < 0 then -kept.amount else 0 end) as "amountOut",
-       count(*) as transactions
+       count(*) filter (where ${source.firstPart}) as transactions,
+       count(*) as parts
      from "transaction" t
      left join ${reimbursedAmountsSql(tenantKey)} reimbursed on reimbursed.transaction_key = t.transaction_key
+     ${source.join}
      cross join lateral (select ${amount} - ${leftOut} as amount) kept
      left join "currency" member_currency on member_currency.currency_key = t.appuser_currency_key
      left join "currency" settlement_currency on settlement_currency.currency_key = t.settlement_currency_key
@@ -102,7 +114,7 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
     params,
   );
 
-  const unconverted: UnconvertedCount[] = groups.filter((group: TotalGroup) => group.missing);
+  const unconverted: UnconvertedCount[] = groups.filter((group: TotalGroup) => group.missing).map((group: TotalGroup) => ({ currencyCode: group.currencyCode, transactions: group.parts }));
   const converted = groups.filter((group: TotalGroup) => !group.missing);
   const rateFor = await loadDailyRates(em, currency.code, converted, rateScope(tenantKey));
   // Insertion order keeps the query's newest-month-first order.
@@ -117,7 +129,7 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
     const rate = rateFor(group);
     if (rate == null) {
       // No rate converts this member's currency on that day: the month keeps its other rows.
-      unconverted.push({ currencyCode: group.currencyCode, transactions: group.transactions });
+      unconverted.push({ currencyCode: group.currencyCode, transactions: group.parts });
       continue;
     }
     totals.set(key, { in: total.in.plus(big(group.amountIn ?? 0).times(big(rate))), out: total.out.plus(big(group.amountOut ?? 0).times(big(rate))) });
@@ -131,8 +143,46 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
   };
 }
 
-/** The part of the row aliased `t` in lines the total does not add, in the total's currency before any rate. */
-function leftOutLinesSql(tenantKey: number, currencyKey: number, lines: TransactionTotalsQuery['lines']): string {
+/**
+ * What a row aliased `t` adds before reimbursements, lines and any rate, and the currency it is in.
+ *
+ * Every row adds `amountInCurrencySql`, in its member's currency (or the total's, when it settled
+ * in it). With `loanCosts`, a payment with applied loan repayment links (`repayment`) adds instead
+ * minus the interest and fees of its links, one part per loan currency: its own converted amount
+ * is not read, so it is never missing, and it needs a rate when the loan's currency is not the
+ * total's. Only its first part counts as a transaction.
+ */
+function rowSourceSql(currencyKey: number, loanCosts: boolean) {
+  const memberAmount = amountInCurrencySql('t', currencyKey);
+  const memberNeedsRate = needsRateSql('t', currencyKey);
+  if (!loanCosts) {
+    return { amount: memberAmount, currencyCode: 'member_currency.code', firstPart: 'true', join: '', missing: 't.appuser_settlement_amount is null', needsRate: memberNeedsRate };
+  }
+  const isRepayment = 'repayment.currency_key is not null';
+  return {
+    amount: `(case when ${isRepayment} then -repayment.cost else ${memberAmount} end)`,
+    currencyCode: `(case when ${isRepayment} then repayment.currency_code else member_currency.code end)`,
+    firstPart: 'repayment.first_part is not false',
+    join: `left join lateral (
+       select loan.currency_key, loan_currency.code as currency_code,
+         sum(coalesce(link.interest_amount, 0) + coalesce(link.fee_amount, 0)) as cost,
+         row_number() over (order by loan.currency_key) = 1 as first_part
+       from "loan_repayment_link" link
+       join "loan" loan on loan.loan_key = link.loan_key and loan.tenant_key = link.tenant_key
+       join "currency" loan_currency on loan_currency.currency_key = loan.currency_key
+       where link.transaction_key = t.transaction_key and ${appliedRepaymentSql('link', 't')}
+       group by loan.currency_key, loan_currency.code
+     ) repayment on true`,
+    missing: `(not (${isRepayment}) and t.appuser_settlement_amount is null)`,
+    needsRate: `(case when ${isRepayment} then repayment.currency_key <> ${currencyKeySql(currencyKey)} else ${memberNeedsRate} end)`,
+  };
+}
+
+/**
+ * The part of the row aliased `t` in lines the total does not add, as the lines share out
+ * `amountSql` (what the row adds, before any rate).
+ */
+function leftOutLinesSql(tenantKey: number, amountSql: string, lines: TransactionTotalsQuery['lines']): string {
   const kept: string[] = [];
   if (lines?.spendingOnly) kept.push('line.counts_as_spending');
   const categories = lines?.categoryKeys;
@@ -145,6 +195,6 @@ function leftOutLinesSql(tenantKey: number, currencyKey: number, lines: Transact
     kept.push(`(${matches.join(' or ')})`);
   }
   if (kept.length === 0) return '0';
-  return `coalesce((select sum(line.appuser_settlement_amount) from ${categoryLinesSql(tenantKey, { amountInCurrencyKey: currencyKey })} line
+  return `coalesce((select sum(line.appuser_settlement_amount) from ${categoryLinesSql(tenantKey, { amountSql })} line
     where line.transaction_key = t.transaction_key and not coalesce(${kept.join(' and ')}, false)), 0)`;
 }

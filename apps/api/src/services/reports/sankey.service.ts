@@ -7,7 +7,7 @@ import { accountNameOrNull } from '@utils/account-name';
 import { addMoney, DISPLAY_SCALE, Money, sumMoney } from '@utils/money';
 
 import { round2, toCsv } from './csv';
-import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
+import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
 export interface SankeyData {
@@ -77,7 +77,8 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
     populate: CATEGORY_POPULATE,
   });
-  const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), transactions);
+  const repayments = await loadLoanRepaymentLinks(DI.em, tenant, transactions);
+  const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), transactions, repayments);
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
 
   const categoryKeys = filters.categoryKeys;
@@ -92,8 +93,9 @@ export async function getSankeyReport(input: ReportServiceInput): Promise<Report
   // nothing left (a refund wholly taken off the expense it is linked to, `category-lines.ts`).
   const flows = transactions.flatMap((transaction) => {
     if (categoryKeys !== undefined && reportSpendingLines(transaction, null, spendingFlags, categoryKeys).length === 0) return [];
-    // In the viewer's currency; a row no rate converts is left out and counted.
-    const converted = amounts.amountOf(transaction);
+    // In the viewer's currency; a row no rate converts is left out and counted. A loan repayment
+    // flows out by its interest and fees only: its principal pays down a debt.
+    const converted = amounts.spendingAmountOf(transaction, repayments.get(transaction.transactionKey) ?? []);
     if (converted === null) return [];
     return reportSpendingLines(transaction, converted, spendingFlags, categoryKeys)
       .filter((line) => line.amount !== 0)
