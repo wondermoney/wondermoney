@@ -44,6 +44,9 @@ Usa-o como base para retorno e ganho ou perda não realizado.
 ### O que o pode alterar
 Novas compras, vendas, transferências e custos de compra registados.
 
+### Moeda
+O preço de custo, o preço médio de compra e cada lote de compra estão na tua moeda. Cada compra é convertida à taxa de câmbio do seu próprio dia, por isso os membros do agregado que usam moedas diferentes veem cada um o custo na sua. Quando uma compra ou venda não tem taxa de câmbio para o seu dia, o custo e os ganhos da posição aparecem como desconhecidos, com uma nota que indica a moeda, em vez de um valor parcial.
+
 ### Má interpretação comum
 Preço de custo não é o mesmo que valor atual.
 
@@ -100,6 +103,9 @@ Valores positivos significam que a posição está acima do preço de custo; val
 
 ### O que o pode alterar
 Mudanças de preço, comissões e efeitos cambiais.
+
+### Quando uma posição não tem preço atual
+Uma posição sem preço atual não tem ganho ou perda não realizado. O resumo do portefólio mostra então os ganhos totais e não realizados, o ganho de cada portefólio e o retorno do período como desconhecidos, com a nota "Uma posição não tem preço atual", em vez de contar o custo dessa posição contra um valor que ela não tem.
 
 ### Má interpretação comum
 Só se torna real quando vendes. Até lá, é não realizado.
