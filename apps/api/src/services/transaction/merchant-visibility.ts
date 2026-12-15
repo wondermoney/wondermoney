@@ -4,6 +4,8 @@ import { DI } from '@app/app';
 import { sqlQuery } from '@app/database/sql';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
 
+export { isMerchantUsable, usableMerchantKeys, usableMerchantSql } from './merchant-visibility-sql';
+
 /**
  * Merchants the household knows only from transactions on another member's private accounts.
  *

@@ -40,6 +40,7 @@ import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
 import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
@@ -391,6 +392,48 @@ describe('household export', () => {
     expect(theirs.text.toUpperCase()).not.toContain('SHARED-');
     expect(theirs.text.toUpperCase()).not.toContain('SECRET');
     expect(theirs.data['accounts']!.map((row) => row['name'])).toEqual(['NEIGHBOUR-ACCOUNT']);
+  });
+
+  /*
+   * Bank sync and imports create merchants with no household, which any household's rows may
+   * point at. The export holds one only when a transaction the member can see uses it, whatever
+   * else (a template, a learned category) names it: its name may be another household's payee.
+   */
+  it("holds a merchant with no household only when the member's visible transactions use it", async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const partner = await addPartner(em, owner);
+    const privateAccount = await addAccount(em, owner, { isPrivate: true });
+    const neighbour = await seedHousehold(em);
+    const globalMerchant = (name: string) => em.create(TransactionMerchant, { name, normalizedName: name.toLowerCase() }, { partial: true });
+    const theirs = globalMerchant('NEIGHBOUR-PAYEE');
+    const secret = globalMerchant('SECRET-PAYEE');
+    const shared = globalMerchant('Global Mart');
+    await em.flush();
+    await addTransaction(em, neighbour, { amount: -5, date: new Date('2026-07-10T12:00:00Z'), merchant: theirs, status: 'BOOKED' });
+    await addTransaction(em, owner, { account: privateAccount, amount: -80, date: new Date('2026-07-10T12:00:00Z'), merchant: secret, status: 'BOOKED' });
+    await addTransaction(em, owner, { amount: -9, date: new Date('2026-07-10T12:00:00Z'), merchant: shared, status: 'BOOKED' });
+    // Rows the API used to accept: templates and learned categories naming merchants the member cannot see.
+    const category = await addCategory(em, owner, 'Groceries');
+    for (const [member, merchant] of [[owner.appuser, theirs], [partner, theirs], [partner, secret]] as const) {
+      em.create(TransactionTemplate, { direction: TransactionTemplateDirection.OUT, name: `template-${merchant.transactionMerchantKey}`, ownerAppuserKey: member, tenantKey: owner.tenant, transactionMerchantKey: merchant }, { partial: true });
+      em.create(AppuserMerchantCategory, { appuserKey: member, categoryKey: category, source: Source.MANUAL, transactionMerchantKey: merchant }, { partial: true });
+    }
+    await em.flush();
+
+    const mine = await exportFor(scopeOf(owner));
+    const partners = await exportFor(scopeOf(owner, partner));
+
+    expect(mine.data['merchants']!.map((row) => [row['name'], row['global']]).sort()).toEqual([['Global Mart', true], ['SECRET-PAYEE', true]]);
+    expect(partners.data['merchants']!.map((row) => row['name'])).toEqual(['Global Mart']);
+    expect(mine.text.toUpperCase()).not.toContain('NEIGHBOUR');
+    expect(partners.text.toUpperCase()).not.toContain('NEIGHBOUR');
+    expect(partners.text.toUpperCase()).not.toContain('SECRET');
+    // The templates stay, without the merchant; the learned categories need it, so they go.
+    expect(mine.data['transaction-templates']!.map((row) => row['merchantId'])).toEqual([null]);
+    expect(partners.data['transaction-templates']!.map((row) => row['merchantId'])).toEqual([null, null]);
+    expect(mine.data['merchant-categories']).toEqual([]);
+    expect(partners.data['merchant-categories']).toEqual([]);
   });
 
   it('refuses a member of another household', async () => {

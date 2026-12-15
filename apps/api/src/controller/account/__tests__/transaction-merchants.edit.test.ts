@@ -183,5 +183,40 @@ describe('editing a transaction merchant', () => {
       expect(logo.status).toBe(404);
       expect(fetch).not.toHaveBeenCalled();
     });
+
+    it('serves a merchant with no household only to a household whose visible transactions use it, and answers every other key alike', async () => {
+      const em = db.em();
+      const { household, merchant: ownWithoutWebsite } = await householdWithMerchant();
+      const other = await seedHousehold(em);
+      const global = em.create(TransactionMerchant, { name: 'Jane Payee', normalizedName: 'jane payee', website: 'https://jane-payee.example.com' }, { partial: true });
+      await em.flush();
+      await addTransaction(em, other, { amount: -5, date: new Date(), merchant: global, status: 'BOOKED' });
+      const logoOf = (key: number) => http.as(household.appuser).get(`/v1/account/transaction-merchants/${key}/logo`);
+
+      const unusable = await logoOf(global.transactionMerchantKey);
+      const missing = await logoOf(2_000_000_000);
+      const noWebsite = await logoOf(ownWithoutWebsite.transactionMerchantKey);
+
+      expect([unusable.status, missing.status, noWebsite.status]).toEqual([404, 404, 404]);
+      expect(unusable.body).toEqual(missing.body);
+      expect(noWebsite.body).toEqual(missing.body);
+      expect(fetch).not.toHaveBeenCalled();
+      expect((await http.as(other.appuser).get(`/v1/account/transaction-merchants/${global.transactionMerchantKey}/logo`)).status).toBe(200);
+    });
+
+    it('serves no logo for a merchant the member only knows from the other member\'s private account', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const partner = await addPartner(em, household);
+      const privateAccount = await addAccount(em, household, { isPrivate: true });
+      const global = em.create(TransactionMerchant, { name: 'Private Clinic', normalizedName: 'private clinic', website: 'https://clinic.example.com' }, { partial: true });
+      await em.flush();
+      await addTransaction(em, household, { account: privateAccount, amount: -80, date: new Date(), merchant: global, status: 'BOOKED' });
+
+      const logo = await http.as(partner).get(`/v1/account/transaction-merchants/${global.transactionMerchantKey}/logo`);
+
+      expect(logo.status).toBe(404);
+      expect(fetch).not.toHaveBeenCalled();
+    });
   });
 });
