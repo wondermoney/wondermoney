@@ -327,5 +327,72 @@ describe('a household with members in two currencies', () => {
       expect(list.body).toMatchObject({ currencyCode: 'USD', totalBalance: 2000 });
       expect(series.body.points.at(-1)?.balance).toBe(2000);
     });
+
+    it('leaves an account out of the chart only before its first rate, while the header and today count it', async () => {
+      const { household, partner } = await mixedHousehold('USD', false);
+      const em = db.em();
+      const usd = await currencyFor(em, 'USD');
+      const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const yesterday = new Date(today.getTime() - 86_400_000);
+      // The first rates either way are yesterday's: the day before has none.
+      await addRate(em, household.currency, usd, 1.25, yesterday);
+      await addRate(em, usd, household.currency, 0.8, yesterday);
+      const from = new Date(today.getTime() - 2 * 86_400_000).toISOString();
+
+      const [ownerList, ownerSeries, partnerList, partnerSeries] = await Promise.all([
+        accounts.as(household.appuser).get('/v1/account'),
+        accounts.as(household.appuser).get(`/v1/account/balance-series?fromDate=${from}&timezone=UTC`),
+        accounts.as(partner).get('/v1/account'),
+        accounts.as(partner).get(`/v1/account/balance-series?fromDate=${from}&timezone=UTC`),
+      ]);
+
+      // The owner: the partner's 500 USD at 0.8 from yesterday on, left out the day before.
+      expect(ownerSeries.body.points.map((point: { balance: number }) => point.balance)).toEqual([1000, 1400, 1400]);
+      expect(ownerList.body).toMatchObject({ completeness: { isComplete: true, unconvertedAccounts: 0 }, currencyCode: 'EUR', totalBalance: 1400 });
+      expect(ownerSeries.body.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+
+      // The partner: the owner's 1000 EUR at 1.25 from yesterday on, left out the day before.
+      expect(partnerSeries.body.points.map((point: { balance: number }) => point.balance)).toEqual([500, 1750, 1750]);
+      expect(partnerList.body).toMatchObject({ completeness: { isComplete: true, unconvertedAccounts: 0 }, currencyCode: 'USD', totalBalance: 1750 });
+      expect(partnerSeries.body.completeness).toEqual({ currencyCode: 'USD', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['EUR'] });
+    });
+
+    it('counts an account without an owner in its own currency, in the header and on today\'s point', async () => {
+      const { household, partner } = await mixedHousehold();
+      const em = db.em();
+      // An account whose owner was deleted (`on delete set null`), in the household's euros, still
+      // holding a conversion into that owner's currency that nothing may read any more.
+      const orphan = await addAccount(em, household, { appuserCurrencyBalance: 300, balance: 300, name: 'Left behind' });
+      await em.getConnection().execute('update "account" set "account_owner_appuser_key" = null, "appuser_currency_balance" = 999 where "account_key" = ?', [orphan.accountKey]);
+      const from = new Date(Date.now() - 2 * 86_400_000).toISOString();
+
+      const [ownerList, ownerSeries, partnerList, partnerSeries] = await Promise.all([
+        accounts.as(household.appuser).get('/v1/account'),
+        accounts.as(household.appuser).get(`/v1/account/balance-series?fromDate=${from}&timezone=UTC`),
+        accounts.as(partner).get('/v1/account'),
+        accounts.as(partner).get(`/v1/account/balance-series?fromDate=${from}&timezone=UTC`),
+      ]);
+
+      expect(ownerList.status).toBe(200);
+      expect(ownerList.body).toMatchObject({
+        completeness: { currencyCode: 'EUR', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] },
+        currencyCode: 'EUR',
+        totalBalance: 1700,
+      });
+      expect(ownerList.body.accounts).toContainEqual(expect.objectContaining({
+        accountKey: orphan.accountKey,
+        accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } },
+        appuserCurrencyBalance: 300,
+        fxStatus: 'exact',
+      }));
+      expect(ownerSeries.body.points.at(-1)?.balance).toBe(1700);
+      expect(ownerSeries.body.completeness.isComplete).toBe(true);
+
+      // 1000 EUR + 300 EUR at 1.25, and 500 USD.
+      expect(partnerList.status).toBe(200);
+      expect(partnerList.body).toMatchObject({ completeness: { isComplete: true }, currencyCode: 'USD', totalBalance: 2125 });
+      expect(partnerSeries.body.points.at(-1)?.balance).toBe(2125);
+      expect(partnerSeries.body.completeness.isComplete).toBe(true);
+    });
   });
 });
