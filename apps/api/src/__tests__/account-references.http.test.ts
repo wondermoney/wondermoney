@@ -27,6 +27,7 @@ import { TransactionTemplate, TransactionTemplateDirection } from '@entity/Trans
 import { TransactionType } from '@entity/TransactionType';
 import { errorHandler } from '@middleware/error-handler';
 import { authedTenant } from '@middleware/stacks';
+import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 
 /*
  * Records that name an account: a transaction template, a receipt scan, a portfolio's link, a goal's
@@ -141,6 +142,21 @@ describe('a record that names an account the member can no longer see', () => {
     expect(names((await member.get('/v1/account/transaction')).body)).toBe(true);
     expect(names((await member.get(`/v1/budget/${seeded.budget.budgetKey}/accounts`)).body)).toBe(true);
     expect((await member.get(`/v1/account/${seeded.account.accountKey}/ownership`)).status).toBe(200);
+  });
+
+  it('leaves the transfer as it was when the re-type fails part way', async () => {
+    const seeded = await seed();
+    await withdraw('share removed', seeded);
+    const member = as(await app(), seeded.member);
+    // The audit entry is written after the hidden destination is cleared; make it fail there.
+    const log = vi.spyOn(TransactionAuditService, 'log').mockRejectedValueOnce(new Error('audit store unavailable'));
+
+    const response = await member.patch(`/v1/account/transaction/${seeded.transfer.transactionKey}`).send({ transactionType: 'PAYMENT' });
+    log.mockRestore();
+
+    expect(response.status).toBe(500);
+    const stored = await db.em().findOneOrFail(Transaction, { transactionKey: seeded.transfer.transactionKey }, { filters: false, populate: ['transactionTypeKey'] });
+    expect({ destination: stored.transferDestinationAccountKey?.accountKey ?? null, type: stored.transactionTypeKey?.name }).toEqual({ destination: seeded.account.accountKey, type: 'TRANSFER_OUT' });
   });
 
   describe.each(WAYS)('when the account is %s', (way) => {
