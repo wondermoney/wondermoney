@@ -940,7 +940,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/holding/:financialAssetKey/totals': {
     tag: 'Portfolio',
     summary: 'Get what a holding’s trades add up to',
-    description: 'Bought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover.',
+    description: 'Bought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover; `memberKeys` narrows either to the portfolios those members own.',
     request: getHoldingTotalsRequestSchema,
     response: holdingTotalsSchema,
   },

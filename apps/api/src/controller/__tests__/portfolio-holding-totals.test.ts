@@ -177,6 +177,38 @@ describe('GET /v1/portfolio/holding/:financialAssetKey/totals', () => {
     expect((await http.as(household.appuser).get(path(inPortfolio()))).body).toMatchObject({ totalBought: 1000, transactionCount: 1 });
   });
 
+  describe('with the overview\'s member filter', () => {
+    let partner: Appuser;
+    let partnersPortfolio: Portfolio;
+
+    beforeEach(async () => {
+      partner = await addPartner(db.em(), household);
+      partnersPortfolio = setup.em.create(Portfolio, { currencyKey: setup.portfolio.currencyKey, name: 'Partner shares', portfolioOwnerAppuserKey: partner, tenantKey: household.tenant }, { partial: true });
+      await setup.em.flush();
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 10, 100);
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-12', 2, 100, household.currency, { ...setup, appuser: partner, portfolio: partnersPortfolio });
+    });
+
+    it('covers only the chosen member\'s portfolios in the combined totals', async () => {
+      const owners = await http.as(partner).get(path(`?memberKeys=${household.appuser.appuserKey}`));
+      const partners = await http.as(household.appuser).get(path(`?memberKeys=${partner.appuserKey}`));
+      const everyone = await http.as(household.appuser).get(path());
+
+      expect(owners.body).toMatchObject({ totalBought: 1000, transactionCount: 1 });
+      expect(partners.body).toMatchObject({ totalBought: 200, transactionCount: 1 });
+      expect(everyone.body).toMatchObject({ totalBought: 1200, transactionCount: 2 });
+    });
+
+    it('narrows a named portfolio too: another member\'s portfolio filtered to you has no trades', async () => {
+      const filteredOut = await http.as(household.appuser).get(path(`?portfolioId=${partnersPortfolio.portfolioKey}&memberKeys=${household.appuser.appuserKey}`));
+      const kept = await http.as(household.appuser).get(path(`?portfolioId=${partnersPortfolio.portfolioKey}&memberKeys=${partner.appuserKey}`));
+
+      expect(filteredOut.status).toBe(200);
+      expect(filteredOut.body).toMatchObject({ totalBought: 0, transactionCount: 0 });
+      expect(kept.body).toMatchObject({ totalBought: 200, transactionCount: 1 });
+    });
+  });
+
   describe('another household', () => {
     let outsider: Household;
 

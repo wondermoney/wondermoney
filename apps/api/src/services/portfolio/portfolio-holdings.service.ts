@@ -828,6 +828,7 @@ class PortfolioHoldingsService {
     const totalDividends = roundDisplay(sumMoney(byAsset.map((asset) => asset.totalDividends)));
     return { byAsset, completeness: completenessFromCounts(viewerCurrency, unconverted), totalDividends };
   }
+
   /**
    * What one asset's buys, sales and dividends add up to (see {@link HoldingTotals}), over every
    * trade of it in `portfolios` (every portfolio of the household when absent). Summed in SQL per
@@ -1176,22 +1177,23 @@ async function convertFeeToAccountingCurrency(row: Record<string, unknown>, db: 
   return { amount: fee * Number(rateRow?.rate) };
 }
 
-/**
- * Which stored amount a trade or dividend is read at for a viewer whose currency is
- * `viewerCurrencyKey`, and the currency that amount is in. One already in the viewer's currency
- * when there is one (exact, no conversion), else its settlement amount, converted once. The amount
- * stored in its member's currency is read only when the settlement amount is missing, or when the
- * settlement records no currency and the member amount does. Dividend income, the investment cash
- * flows' dividends and the holding totals all read it, so they agree. The query joins `ft` (financial_transaction), `au` (its
- * member), `member_c` (the member's currency) and `settlement_c` (the settlement currency). The
- * key is inlined (not bound) so a select and a group-by repeat the same text.
- */
 function getFeeConversionIncompleteAssetKeys(transactionRows: Record<string, unknown>[]): number[] {
   return [...new Set(
     transactionRows.filter((row) => row['fee_conversion_incomplete'] === true).map((row) => Number(row['financial_asset_key'])),
   )].toSorted((a, b) => a - b);
 }
 
+/**
+ * Which stored amount a trade or dividend is read at for a viewer whose currency is
+ * `viewerCurrencyKey`, and the currency that amount is in. One already in the viewer's currency
+ * when there is one (exact, no conversion), else its settlement amount, converted once. The amount
+ * stored in its member's currency is read only when the settlement amount is missing, or when the
+ * settlement records no currency and the member amount does. Dividend income, the investment cash
+ * flows' dividends and the holding totals all read it, so they agree. The query joins `ft`
+ * (financial_transaction), `au` (its member), `member_c` (the member's currency) and
+ * `settlement_c` (the settlement currency). The key is inlined (not bound) so a select and a
+ * group-by repeat the same text.
+ */
 function viewerSourceAmount(viewerCurrencyKey: number) {
   const viewerKey = sql.raw(currencyKeySql(viewerCurrencyKey));
   const fromSettlement = sql<boolean>`(CASE

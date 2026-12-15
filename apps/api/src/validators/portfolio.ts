@@ -287,7 +287,8 @@ export const getRealizedGainsRequestSchema = z.object({
 
 /**
  * A holding's totals: its trades in one portfolio, or in every portfolio the combined views cover
- * (the household's, narrowed by `memberKeys`, less those excluded from the aggregate).
+ * (the household's, less those excluded from the aggregate). `memberKeys` narrows either to the
+ * portfolios those members own.
  */
 export const getHoldingTotalsRequestSchema = z.object({
   params: z.object({

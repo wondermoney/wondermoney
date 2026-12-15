@@ -21052,7 +21052,7 @@
     },
     "/v1/portfolio/holding/{financialAssetKey}/totals": {
       "get": {
-        "description": "**Required scope:** `read`.\n\nBought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover.",
+        "description": "**Required scope:** `read`.\n\nBought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover; `memberKeys` narrows either to the portfolios those members own.",
         "security": [
           {
             "bearerAuth": []

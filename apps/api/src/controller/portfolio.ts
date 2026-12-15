@@ -324,8 +324,15 @@ export async function getHoldingTotals(req: Request, res: Response) {
     if (!portfolio) throw new NotFoundError('Portfolio not found');
   }
   // One named portfolio is read even when excluded from the aggregate, as its holdings are; all of
-  // them together cover what the combined holdings cover.
-  const portfolios = portfolioId ?? await aggregatePortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
+  // them together cover what the combined holdings cover. The member filter narrows either, as for
+  // realized gains: another member's portfolio filtered to you has no trades of yours.
+  let portfolios: number | number[] | undefined;
+  if (portfolioId == null) {
+    portfolios = await aggregatePortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
+  } else {
+    const members = await memberPortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
+    portfolios = members === undefined ? portfolioId : members.filter((key) => key === portfolioId);
+  }
   return res.json(await portfolioHoldingsService.getHoldingTotals(user, financialAssetKey, { portfolios, tenantKey: tenant.tenantKey }));
 }
 

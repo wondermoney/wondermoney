@@ -112,6 +112,7 @@ export const invalidatePortfolios = (qc: QueryClient) => {
   qc.invalidateQueries({ queryKey: ["portfolio-calendar"] });
   qc.invalidateQueries({ queryKey: ["dividend-income"] });
   qc.invalidateQueries({ queryKey: ["realized-gains"] });
+  qc.invalidateQueries({ queryKey: ["holding-totals"] });
 };
 
 export const invalidatePortfolioDetail = (
@@ -125,6 +126,7 @@ export const invalidatePortfolioDetail = (
   qc.invalidateQueries({ queryKey: ["portfolio-holdings"] });
   qc.invalidateQueries({ queryKey: ["portfolio-transactions"] });
   qc.invalidateQueries({ queryKey: ["portfolios-transactions"] });
+  qc.invalidateQueries({ queryKey: ["holding-totals"] });
   if (portfolioId !== undefined) {
     qc.invalidateQueries({ queryKey: ["portfolio-dashboard", portfolioId] });
     qc.invalidateQueries({ queryKey: ["portfolio-performance", portfolioId] });

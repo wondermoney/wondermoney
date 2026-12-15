@@ -99,10 +99,8 @@ const PortfolioHoldingDetailsModal: React.FC<
     enabled: isOpen,
   });
   const portfoliosData = transactionsQuery.data;
-  const holdingTotals = totalsQuery.data;
-  const isTransactionsError = transactionsQuery.isError || totalsQuery.isError;
-  const isTransactionsLoading =
-    transactionsQuery.isLoading || totalsQuery.isLoading;
+  const isTransactionsError = transactionsQuery.isError;
+  const isTransactionsLoading = transactionsQuery.isLoading;
   const positionSummary =
     holding && ticker ? buildHoldingPositionSummary(holding) : null;
   const isHoldingTransactionForTicker = React.useCallback(
@@ -155,39 +153,45 @@ const PortfolioHoldingDetailsModal: React.FC<
             ) : null}
 
             <section className="space-y-3">
+              {/* The totals and the list load on their own: a failed totals read (an API
+                  without the endpoint, say) still leaves the trades listed. */}
+              {totalsQuery.data ? (
+                <HoldingActivitySummary summary={totalsQuery.data} />
+              ) : totalsQuery.isError ? (
+                <Text variant="smallText" className="text-muted-foreground">
+                  {t("holding-totals-unavailable")}
+                </Text>
+              ) : null}
               {isTransactionsLoading ? (
                 <div className="flex h-[240px] items-center justify-center">
                   <Spinner />
                 </div>
               ) : isTransactionsError ? (
                 <UnavailableState message={t("holding-activity-unavailable")} />
-              ) : portfoliosData && holdingTotals ? (
-                <>
-                  <HoldingActivitySummary summary={holdingTotals} />
-                  <PortfolioTransactionsTable
-                    transactions={filteredTransactions}
-                    serverTotal={portfoliosData.total}
-                    paginationBoundsKnown={!transactionsQuery.hasNextPage}
-                    withTickerFilter={false}
-                    withPagination={isOpen}
-                    pageParamName="holdingTransactionsPage"
-                    pageSizeParamName="holdingTransactionsSize"
-                    footerActions={
-                      transactionsQuery.hasNextPage ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => transactionsQuery.fetchNextPage()}
-                          disabled={transactionsQuery.isFetchingNextPage}
-                        >
-                          {transactionsQuery.isFetchingNextPage
-                            ? t("loading")
-                            : t("load-more")}
-                        </Button>
-                      ) : undefined
-                    }
-                  />
-                </>
+              ) : portfoliosData ? (
+                <PortfolioTransactionsTable
+                  transactions={filteredTransactions}
+                  serverTotal={portfoliosData.total}
+                  paginationBoundsKnown={!transactionsQuery.hasNextPage}
+                  withTickerFilter={false}
+                  withPagination={isOpen}
+                  pageParamName="holdingTransactionsPage"
+                  pageSizeParamName="holdingTransactionsSize"
+                  footerActions={
+                    transactionsQuery.hasNextPage ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => transactionsQuery.fetchNextPage()}
+                        disabled={transactionsQuery.isFetchingNextPage}
+                      >
+                        {transactionsQuery.isFetchingNextPage
+                          ? t("loading")
+                          : t("load-more")}
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ) : null}
             </section>
 
