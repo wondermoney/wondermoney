@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
+import { AppState, type AppStateStatus } from 'react-native'
 
 import { customReportDateRange } from './report-date-presets'
 import { useReportFilters } from './use-report-filters'
@@ -56,5 +57,27 @@ describe('useReportFilters', () => {
     expect(hook.result.current.preset).toEqual(custom)
     expect(hook.result.current.filters.fromDate).toBe(custom.from.toISOString())
     expect(hook.result.current.filters.toDate).toBe(custom.to.toISOString())
+  })
+
+  it('updates the current-month preset after the app returns in a new month', async () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(new Date(2026, 7, 31, 12))
+    let onStateChange: ((state: AppStateStatus) => void) | undefined
+    const subscription = jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+      onStateChange = listener as (state: AppStateStatus) => void
+      return { remove: jest.fn() } as ReturnType<typeof AppState.addEventListener>
+    })
+    try {
+      const hook = await renderHook(() => useReportFilters('thisMonth'))
+      expect(hook.result.current.filters.fromDate).toBe(new Date(2026, 7, 1).toISOString())
+
+      jest.setSystemTime(new Date(2026, 8, 1, 12))
+      await act(() => onStateChange?.('active'))
+
+      expect(hook.result.current.filters.fromDate).toBe(new Date(2026, 8, 1).toISOString())
+    } finally {
+      subscription.mockRestore()
+      jest.useRealTimers()
+    }
   })
 })

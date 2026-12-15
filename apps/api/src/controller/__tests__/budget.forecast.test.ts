@@ -168,6 +168,21 @@ describe('budget forecast', () => {
     expect(body.months[0]?.projectedSpend).toBe(0);
   });
 
+  it('removes a deleted category’s allocations and bills from the forecast', async () => {
+    const { budget, em, groceries, household } = await setup();
+    await addSeries(em, household, { amount: 45, category: groceries, nextExpectedAt: on(2026, 11, 20) });
+    groceries.deletedAt = new Date();
+    await em.flush();
+
+    const { months } = await forecast(household, budget);
+
+    expect(months).toMatchObject([
+      { budgeted: 0, expectedSpend: 0, projectedSpend: 0, recurring: [] },
+      { budgeted: 0, expectedSpend: 0, projectedSpend: 0, recurring: [] },
+      { budgeted: 0, expectedSpend: 0, projectedSpend: 0, recurring: [] },
+    ]);
+  });
+
   it('leaves out a partner\'s recurring item on their private account', async () => {
     const { budget, em, groceries, household } = await setup();
     const partner = await addPartner(em, household);

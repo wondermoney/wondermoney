@@ -130,7 +130,7 @@ class PortfolioImportFinalizeService {
 
         const existing = await em.findOne(FinancialTransaction, { internalTransactionId: row.internalTransactionId }, { populate: ['portfolioKey', 'financialAssetKey', 'financialTransactionTypeKey', 'settlementCurrencyKey'] });
         if (existing) {
-          if (matchesImportedTransaction(existing, session, row, transactionDate, type, currency, externalTransactionId, feeAmount, feeCurrencyId, originalCurrencyId, originalUnitPrice, quantity, unitPrice)) {
+          if (existing.deletedAt == null && matchesImportedTransaction(existing, session, row, transactionDate, type, currency, externalTransactionId, feeAmount, feeCurrencyId, originalCurrencyId, originalUnitPrice, quantity, unitPrice)) {
             row.status = PortfolioImportRowStatus.IMPORTED;
             row.importedFinancialTransactionKey = existing;
             row.failureReason = undefined;
@@ -185,7 +185,12 @@ class PortfolioImportFinalizeService {
         const created = row.internalTransactionId
           ? await em.findOne(FinancialTransaction, { internalTransactionId: row.internalTransactionId }, { populate: ['portfolioKey', 'financialAssetKey', 'financialTransactionTypeKey', 'settlementCurrencyKey'] })
           : null;
-        if (created) {
+        if (created?.deletedAt != null) {
+          row.status = PortfolioImportRowStatus.DUPLICATE;
+          row.importedFinancialTransactionKey = created;
+          row.failureReason = undefined;
+          row.skipReason = 'Duplicate internalTransactionId';
+        } else if (created) {
           row.status = PortfolioImportRowStatus.IMPORTED;
           row.importedFinancialTransactionKey = created;
           row.failureReason = undefined;

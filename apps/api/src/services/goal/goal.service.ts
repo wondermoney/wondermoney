@@ -1,6 +1,7 @@
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import Big from 'big.js';
 
+import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
@@ -69,6 +70,9 @@ export class GoalService {
 
   async assignMoneyToGoal(input: AssignMoneyToGoalInput) {
     return this.em.transactional(async (em) => {
+      // The available balance is shared across goals and members, even when the
+      // individual goals and their currencies never share a row lock.
+      await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.GOAL_ASSIGNMENT, input.tenantKey], 'all', em.getTransactionContext());
       const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
       this.assertGoalIsMutable(goal);
       const existing = await this.getGoalActivities(goal, input, em);
@@ -165,7 +169,7 @@ export class GoalService {
 
   /**
    * {@link getAvailableToAssign} with how complete it is: an account no rate converts into the
-   * viewer's currency is left out and counted, never added at its face value.
+   * viewer's currency is left out and counted. An unvalued assignment can consume the whole pool.
    */
   async getAvailableToAssignSummary(input: GoalContext, em: EntityManager = this.em): Promise<{ availableToAssign: number; isComplete: boolean; unconvertedAccounts: number }> {
     // Counted in the viewer's currency. Household members each keep their own, so every account
@@ -185,19 +189,24 @@ export class GoalService {
     }, { populate: ['currencyKey'] });
 
     const accountRates = await loadAccountRates(em, accounts, viewerCurrency, asOf, rateScope(input.tenantKey));
-    const activityCurrency = (activity: GoalActivity) => activity.currencyKey?.code ?? viewerCurrency;
-    const activityRates = await loadRateTable(em, activities.map((activity) => ({ from: activityCurrency(activity), to: viewerCurrency })), { from: asOf, to: asOf }, rateScope(input.tenantKey));
+    const assignedByCurrency = new Map<string, Big>();
+    for (const activity of activities) {
+      const code = activity.currencyKey?.code ?? viewerCurrency;
+      assignedByCurrency.set(code, (assignedByCurrency.get(code) ?? new Big(0)).plus(this.activityDelta(activity)));
+    }
+    const assignedCurrencies = [...assignedByCurrency].filter(([, amount]) => !amount.eq(0));
+    const activityRates = await loadRateTable(em, assignedCurrencies.map(([from]) => ({ from, to: viewerCurrency })), { from: asOf, to: asOf }, rateScope(input.tenantKey));
 
     // An account no rate converts cannot be assigned in this currency, so it is left out.
     const converted = accounts.map((account) => accountBalanceIn(account, viewerCurrency, accountRates, asOf));
     const balances = converted.filter((value): value is Money => value !== null);
     const unconvertedAccounts = converted.length - balances.length;
-    // Goal money in a currency with no stored rate cannot be valued either; it is left out too.
-    const assigned = activities.flatMap((activity) => {
-      const delta = Money.of(this.activityDelta(activity), activityCurrency(activity));
-      const rate = activityRates.rateOn(delta.currency, viewerCurrency, asOf);
-      return rate == null ? [] : [Money.convert(delta, { rate, to: viewerCurrency })];
-    });
+    const assigned: Money[] = [];
+    for (const [code, amount] of assignedCurrencies) {
+      const rate = activityRates.rateOn(code, viewerCurrency, asOf);
+      if (rate == null) return { availableToAssign: 0, isComplete: false, unconvertedAccounts };
+      assigned.push(Money.convert(Money.of(amount, code), { rate, to: viewerCurrency }));
+    }
 
     const available = Money.subtract(Money.sum(balances, viewerCurrency), Money.sum(assigned, viewerCurrency));
     return { availableToAssign: available.amount.lt(0) ? 0 : Money.toNumber(available), isComplete: unconvertedAccounts === 0, unconvertedAccounts };

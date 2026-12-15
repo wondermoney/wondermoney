@@ -59,6 +59,15 @@ describe('report date presets', () => {
     expect(reportPresetDateRange('lastMonth', jan).from).toEqual(new Date(2025, 11, 1, 0, 0, 0, 0))
   })
 
+  it('keeps the previous month and rolling windows on their intended calendars at month end', () => {
+    const marchEnd = new Date(2026, 2, 31, 12)
+    const lastMonth = reportPresetDateRange('lastMonth', marchEnd)
+    expect(lastMonth.from).toEqual(new Date(2026, 1, 1))
+    expect(lastMonth.to).toEqual(new Date(2026, 1, 28, 23, 59, 59, 999))
+    expect(reportPresetDateRange('last3Months', new Date(2026, 4, 31, 12)).from).toEqual(new Date(2026, 1, 28))
+    expect(reportPresetDateRange('last12Months', new Date(2024, 1, 29, 12)).from).toEqual(new Date(2023, 1, 28))
+  })
+
   it('falls back to the default preset for an unrecognized value', () => {
     expect(reportPresetDateRange('bogus' as never, now)).toEqual(reportPresetDateRange('last3Months', now))
   })

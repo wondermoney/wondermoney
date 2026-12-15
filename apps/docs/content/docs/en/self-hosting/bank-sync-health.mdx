@@ -129,5 +129,6 @@ What it does:
 - It moves onto it the household's transactions (deleted ones too, each with an entry in the transaction history), its templates and its rules. The learned categories of the household's members for the merchant and the rule suggestions they dismissed go with it: moved when this is their only household, copied to each household's merchant when they are a member of more than one. Where the household's merchant already had a learned category, the two are combined.
 - A shared merchant that no transaction, template or rule names any more is deleted. Running it over every household also deletes the shared merchants nothing names.
 - A shared merchant whose name has no letters or digits is left as it is and counted in the output.
+- Some transactions, templates and rules of one household use a merchant of another household: before merchants were per household, a sync or import sometimes matched another household's merchant of the exact same name. The command treats those like shared merchants: the household gets its own merchant of that name, with the name only (the website and logo were the other household's choice), and its rows move onto it. The other household's merchant and rows stay exactly as they were.
 
 Running it again moves nothing more.

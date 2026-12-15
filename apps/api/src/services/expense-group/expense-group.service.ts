@@ -21,8 +21,8 @@ import { fundedSettlementAmount, fundedSettlementAmountSql } from '@service/tran
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { removeGroupShareLines, writeGroupShareLines } from '@service/transaction/transaction-split.service';
-import { isExpiredStatusName } from '@service/transaction/transaction-status';
-import { TRANSFER_TYPE_NAMES } from '@service/transaction/transaction-type-sql';
+import { excludeExpired, isExpiredStatusName } from '@service/transaction/transaction-status';
+import { notTransferSql, TRANSFER_TYPE_NAMES } from '@service/transaction/transaction-type-sql';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -515,42 +515,44 @@ export async function suggestSettlementTransactions(em: EntityManager, actor: Ac
   const currency = input.currencyCode ? await findCurrency(em, input.currencyCode) : group.currencyKey;
   const sign = moneyIn ? '>' : '<';
   const search = input.search?.trim();
-  const candidates = await em.find(Transaction, {
+  const candidates = await em.find(Transaction, excludeExpired({
     $and: [
       { [raw((alias) => `(${fundedSettlementAmountSql(alias)} ${sign} 0)`)]: true },
+      { [raw(notTransferSql)]: true },
+      { [raw((alias) => `(${settlementCandidateSql(alias)})`)]: true },
       ...(search ? [{ $or: [{ description: { $ilike: `%${escapeLike(search)}%` } }, { transactionMerchantKey: { name: { $ilike: `%${escapeLike(search)}%` } } }] }] : [{ transactionDate: { $gte: new Date(Date.now() - SUGGESTION_WINDOW_DAYS * DAY_MS) } }]),
     ],
     accountKey: { ...writableAccountWhere(actor.appuserKey), deletedAt: null, tenantKey: { tenantKey: actor.tenantKey } },
     deletedAt: null,
     settlementCurrencyKey: currency,
     tenantKey: getRef(em, Tenant, actor.tenantKey),
-  }, { filters: false, limit: 200, orderBy: { transactionDate: 'desc', transactionKey: 'desc' }, populate: TRANSACTION_POPULATE });
+  }), { filters: false, limit: input.limit, orderBy: { transactionDate: 'desc', transactionKey: 'desc' }, populate: TRANSACTION_POPULATE });
 
   const sharedWithActor = await loadSharedAccountKeys(em, actor);
   const visible = candidates.filter((transaction) => isVisibleTo(transaction, actor, sharedWithActor) && !isExpiredStatusName(transaction.transactionStatusKey?.name) && !isTransfer(transaction));
   const keys = visible.map((transaction) => transaction.transactionKey);
   if (keys.length === 0) return [];
-  const [shared, reimbursements, repayments, settled] = await Promise.all([
-    em.find(TransactionSplit, { deletedAt: null, expenseGroupMemberKey: { $ne: null }, transactionKey: { transactionKey: { $in: keys } } }, { fields: ['transactionKey'], filters: false }),
-    em.find(TransactionReimbursement, { $or: [{ expenseTransactionKey: { transactionKey: { $in: keys } } }, { reimbursementTransactionKey: { transactionKey: { $in: keys } } }], deletedAt: null }, { fields: ['expenseTransactionKey', 'reimbursementTransactionKey'], filters: false }),
-    em.find(LoanRepaymentLink, { deletedAt: null, transactionKey: { transactionKey: { $in: keys } } }, { fields: ['transactionKey'], filters: false }),
-    em.find(ExpenseGroupSettlement, { deletedAt: null, transactionKey: { transactionKey: { $in: keys } } }, { fields: ['amount', 'transactionKey'], filters: false }),
-  ]);
-  const taken = new Set<number>([
-    ...shared.map((row) => row.transactionKey.transactionKey),
-    ...reimbursements.flatMap((row) => [row.expenseTransactionKey.transactionKey, row.reimbursementTransactionKey.transactionKey]),
-    ...repayments.map((row) => row.transactionKey.transactionKey),
-  ]);
+  const settled = await em.find(ExpenseGroupSettlement, { deletedAt: null, transactionKey: { transactionKey: { $in: keys } } }, { fields: ['amount', 'transactionKey'], filters: false });
   const settledTotals = new Map<number, number>();
   for (const row of settled) {
     const key = row.transactionKey?.transactionKey;
     if (key !== undefined) settledTotals.set(key, toNumber(big(settledTotals.get(key) ?? 0).plus(big(row.amount)), AMOUNT_SCALE));
   }
   return visible
-    .filter((transaction) => !taken.has(transaction.transactionKey))
     .map((transaction) => ({ ...toTransactionDto(transaction), remainingAmount: remainingOf(transaction, settledTotals.get(transaction.transactionKey) ?? 0) }))
-    .filter((suggestion) => suggestion.remainingAmount > 0)
-    .slice(0, input.limit);
+    .filter((suggestion) => suggestion.remainingAmount > 0);
+}
+
+/** Exclude money committed elsewhere or already used in full before applying the suggestion limit. */
+function settlementCandidateSql(alias: string): string {
+  const key = `"${alias}".transaction_key`;
+  return `not exists (select 1 from transaction_split s where s.transaction_key = ${key}
+      and s.expense_group_member_key is not null and s.deleted_at is null)
+    and not exists (select 1 from transaction_reimbursement r where
+      (r.expense_transaction_key = ${key} or r.reimbursement_transaction_key = ${key}) and r.deleted_at is null)
+    and not exists (select 1 from loan_repayment_link l where l.transaction_key = ${key} and l.deleted_at is null)
+    and abs(${fundedSettlementAmountSql(alias)}) > coalesce((select sum(s.amount)
+      from expense_group_settlement s where s.transaction_key = ${key} and s.deleted_at is null), 0)`;
 }
 
 // ---------------------------------------------------------------------------------------------

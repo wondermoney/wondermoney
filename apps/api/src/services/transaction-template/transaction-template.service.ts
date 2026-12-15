@@ -14,6 +14,7 @@ import { isMerchantUsable, usableMerchantKeys } from '@service/transaction/merch
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, NotFoundError } from '@utils/errors';
+import { MAX_TEMPLATE_DESCRIPTION_LENGTH, MAX_TEMPLATE_NAME_LENGTH, MAX_TEMPLATE_NOTES_LENGTH } from '@validators/transaction-template';
 
 /**
  * Saved manual entries ("templates") for frequent cash or offline transactions.
@@ -195,6 +196,11 @@ function definedFields(input: TransactionTemplateInput): Omit<TransactionTemplat
  * The template fields a transaction already carries. Read through the transaction filter, so
  * another household's row and the other member's private-account row are both a 404.
  */
+function copiedText(text: null | string | undefined, limit: number): null | string {
+  const trimmed = text?.trim().slice(0, limit).replace(/\p{Surrogate}$/u, '').trimEnd();
+  return trimmed || null;
+}
+
 async function copyFromTransaction(em: EntityManager, actor: TransactionTemplateActor, transactionKey: number): Promise<TransactionTemplateInput> {
   const transaction = await em.findOne(
     Transaction,
@@ -211,10 +217,10 @@ async function copyFromTransaction(em: EntityManager, actor: TransactionTemplate
     accountKey: transaction.accountKey?.accountKey ?? null,
     amount: signedAmount === 0 ? null : Math.abs(signedAmount),
     categoryKey: category?.categoryKey ?? null,
-    description: transaction.description ?? null,
+    description: copiedText(transaction.description, MAX_TEMPLATE_DESCRIPTION_LENGTH),
     direction: signedAmount < 0 ? TransactionTemplateDirection.OUT : TransactionTemplateDirection.IN,
-    name: merchant?.name ?? transaction.description?.trim() ?? undefined,
-    notes: transaction.notes ?? null,
+    name: copiedText(merchant?.name ?? transaction.description, MAX_TEMPLATE_NAME_LENGTH) ?? undefined,
+    notes: copiedText(transaction.notes, MAX_TEMPLATE_NOTES_LENGTH),
     transactionMerchantKey: merchant?.transactionMerchantKey ?? null,
   };
 }

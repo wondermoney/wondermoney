@@ -357,7 +357,7 @@ export async function getBudgetForecast(req: Request, res: Response, next: NextF
   const budget = await DI.em.findOne(
     Budget,
     { budgetKey, deletedAt: null },
-    { populate: ['currencyKey', 'budgetTemplatesCategory', 'budgetTemplatesCategory.accounts'] },
+    { populate: ['currencyKey', 'budgetTemplatesCategory', 'budgetTemplatesCategory.accounts', 'budgetTemplatesCategory.categoryKey.parentCategory'] },
   );
   if (!budget) {
     next(new NotFoundError('Budget not found')); return;

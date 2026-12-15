@@ -28,7 +28,11 @@ export const accountMetricSchema = z.object({
   transactionCountDeltaPercentage: money,
 })
 
-export const metricsResponseSchema = z.object({ metrics: z.array(accountMetricSchema) })
+export const metricsResponseSchema = z.object({
+  completeness: amountsCompletenessSchema.optional(),
+  currencyCode: currencyCode.optional(),
+  metrics: z.array(accountMetricSchema),
+})
 export const cashflowResponseSchema = z.object({ cashflow: z.array(z.object({
   amount: z.number().finite(),
   date: z.iso.datetime(),

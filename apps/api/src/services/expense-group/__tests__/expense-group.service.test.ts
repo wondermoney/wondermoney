@@ -502,6 +502,24 @@ describe('expense groups', () => {
       expect(suggestions.map(({ transactionKey }) => transactionKey)).toEqual([eligible.transactionKey]);
     });
 
+    it('finds an eligible settlement when recent expired transactions fill the suggestion window', async () => {
+      const { alice, group, household, you } = await setup();
+      const em = db.em();
+      const now = Date.now();
+      const eligible = await addTransaction(em, household, { amount: 30, date: new Date(now - 60_000), status: 'BOOKED' });
+      for (let index = 0; index < 200; index++) {
+        await addTransaction(em, household, { amount: 30, date: new Date(now), status: 'EXPIRED' });
+      }
+
+      const suggestions = await suggestSettlementTransactions(em, actorOf(household), group.expenseGroupKey, {
+        fromMemberKey: alice.expenseGroupMemberKey,
+        limit: 1,
+        toMemberKey: you.expenseGroupMemberKey,
+      });
+
+      expect(suggestions.map(({ transactionKey }) => transactionKey)).toEqual([eligible.transactionKey]);
+    });
+
     it('lets a member who may only view an account see its shared expense, but not change it', async () => {
       const { alice, group, household, you } = await setup();
       const partner = await addPartner(db.em(), household);

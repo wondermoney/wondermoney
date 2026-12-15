@@ -7,10 +7,13 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import { Rule, RuleMatchMode } from '@entity/Rule';
+import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
+import { TransactionTag } from '@entity/TransactionTag';
 import { applyRulesToTransactions } from '@service/rules/rule-application.service';
 import { previewRule, type RuleDraft } from '@service/rules/rule-preview.service';
 import type { RuleCondition } from '@service/rules/rule-schema';
+import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 /*
  * The preview answers "what would this unsaved rule do?" without writing anything. It judges the
@@ -51,6 +54,30 @@ describe('previewRule', () => {
   }
 
   describe('what it counts', () => {
+    it('reports only the tags there is space to add to each matched transaction', async () => {
+      const { owner } = await households();
+      const limited = await netflixPayment(owner);
+      const full = await netflixPayment(owner);
+      const em = db.em();
+      const tags = Array.from({ length: MAX_TAGS_PER_TRANSACTION + 2 }, (_, index) =>
+        em.create(Tag, { color: '#94a3b8', name: `Tag ${index}`, tenantKey: owner.tenant }, { partial: true }));
+      const [first, second] = tags.slice(-2);
+      if (!first || !second) throw new Error('Expected two new tags');
+      for (const tag of tags.slice(0, MAX_TAGS_PER_TRANSACTION)) {
+        em.create(TransactionTag, { tagKey: tag, tenantKey: owner.tenant, transactionKey: full }, { partial: true });
+      }
+      for (const tag of tags.slice(0, MAX_TAGS_PER_TRANSACTION - 1)) {
+        em.create(TransactionTag, { tagKey: tag, tenantKey: owner.tenant, transactionKey: limited }, { partial: true });
+      }
+      await em.flush();
+
+      const result = await preview(owner, owner.appuser, { actions: [{ tagIds: [first.tagKey, second.tagKey], type: 'add_tags' }], conditions: [netflix], match: 'all' });
+
+      expect(result).toMatchObject({ changeCount: 1, matchCount: 2 });
+      expect(result.transactions.find((row) => row.transactionKey === limited.transactionKey)?.changes).toEqual({ addTagKeys: [first.tagKey] });
+      expect(result.transactions.find((row) => row.transactionKey === full.transactionKey)?.changes).toEqual({});
+    });
+
     it('counts the household\'s matching rows, hidden ones included, and only those a change would reach', async () => {
       const { owner } = await households();
       const streaming = await addCategory(db.em(), owner, 'Streaming');

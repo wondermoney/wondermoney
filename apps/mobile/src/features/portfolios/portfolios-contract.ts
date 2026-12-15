@@ -607,10 +607,10 @@ const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 function freezeNonFutureDate(value: string, now: Date): string {
   const parsed = dateOnly.parse(value)
   const instant = new Date(`${parsed}T12:00:00.000Z`)
-  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || instant.getTime() > now.getTime()) {
+  if (Number.isNaN(instant.getTime()) || instant.toISOString().slice(0, 10) !== parsed || parsed > now.toISOString().slice(0, 10)) {
     throw new Error('Transaction date must be a real, non-future date.')
   }
-  return instant.toISOString()
+  return (instant > now ? now : instant).toISOString()
 }
 
 /** Resolves a draft with only the fields that actually changed into the exact write payload. Blank

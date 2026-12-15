@@ -348,7 +348,7 @@ export function AccountsScreen({
       ? <Text tone="muted" variant="label">{t('accountsOverview.totalIncomplete')}</Text>
       : undefined
   const metrics = insights?.metrics
-  const netChange = metrics?.status === 'loaded' && metrics.summary
+  const netChange = metrics?.status === 'loaded' && metrics.compare !== false && metrics.completeness?.isComplete !== false && metrics.summary
     ? metrics.summary.inflowCurrent - metrics.summary.outflowCurrent
     : null
 

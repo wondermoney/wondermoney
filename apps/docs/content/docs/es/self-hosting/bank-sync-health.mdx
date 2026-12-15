@@ -129,5 +129,6 @@ Qué hace:
 - Pasa a él las transacciones del hogar (también las eliminadas, cada una con una entrada en el historial de la transacción), sus plantillas y sus reglas. Las categorías que los miembros del hogar enseñaron para el comercio y las sugerencias de reglas que descartaron van con él: pasan, cuando este es su único hogar, o se copian al comercio de cada hogar, cuando son miembros de más de uno. Cuando el comercio del hogar ya tenía una categoría aprendida, las dos se combinan.
 - Un comercio compartido que ya no indica ninguna transacción, plantilla o regla se elimina. Si lo ejecutas para todos los hogares, también elimina los comercios compartidos que nada indica.
 - Un comercio compartido cuyo nombre no tiene letras ni cifras queda como está y se cuenta en el resultado.
+- Algunas transacciones, plantillas y reglas de un hogar usan un comercio de otro hogar: antes de que los comercios fueran de cada hogar, una sincronización o importación a veces encontraba el comercio de otro hogar con exactamente el mismo nombre. El comando los trata como comercios compartidos: el hogar pasa a tener su propio comercio con ese nombre, solo con el nombre (el sitio web y el logotipo fueron elección del otro hogar), y sus filas pasan a él. El comercio y las filas del otro hogar quedan exactamente como estaban.
 
 Ejecutarlo de nuevo no mueve nada más.

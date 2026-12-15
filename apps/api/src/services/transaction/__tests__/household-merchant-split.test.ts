@@ -103,8 +103,8 @@ describe('splitting shared merchants per household', () => {
 
     expect(await snapshot()).toEqual(before);
     const byHousehold = new Map(report.households.map((household) => [household.tenantKey, household]));
-    expect(byHousehold.get(first.tenant.tenantKey)?.splits).toEqual([{ action: 'create', dismissals: 1, from: shared.transactionMerchantKey, mappings: 1, rules: 1, templates: 1, to: null, transactions: 2, votes: 1 }]);
-    expect(byHousehold.get(second.tenant.tenantKey)?.splits).toEqual([{ action: 'merge', dismissals: 1, from: shared.transactionMerchantKey, mappings: 1, rules: 1, templates: 1, to: secondOwn.transactionMerchantKey, transactions: 2, votes: 1 }]);
+    expect(byHousehold.get(first.tenant.tenantKey)?.splits).toEqual([{ action: 'create', dismissals: 1, from: shared.transactionMerchantKey, mappings: 1, otherHousehold: false, rules: 1, templates: 1, to: null, transactions: 2, votes: 1 }]);
+    expect(byHousehold.get(second.tenant.tenantKey)?.splits).toEqual([{ action: 'merge', dismissals: 1, from: shared.transactionMerchantKey, mappings: 1, otherHousehold: false, rules: 1, templates: 1, to: secondOwn.transactionMerchantKey, transactions: 2, votes: 1 }]);
     expect(report.households.flatMap((household) => household.retired)).toEqual([shared.transactionMerchantKey]);
   });
 

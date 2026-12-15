@@ -3,9 +3,13 @@ import { z } from 'zod';
 import { TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { finiteAmount, positiveIntId } from '@validators/shared';
 
-const templateName = z.string().trim().min(1, 'Name is required').max(120);
-const templateDescription = z.string().max(500).nullable().optional();
-const templateNotes = z.string().max(1000).nullable().optional();
+export const MAX_TEMPLATE_NAME_LENGTH = 120;
+export const MAX_TEMPLATE_DESCRIPTION_LENGTH = 500;
+export const MAX_TEMPLATE_NOTES_LENGTH = 1000;
+
+const templateName = z.string().trim().min(1, 'Name is required').max(MAX_TEMPLATE_NAME_LENGTH);
+const templateDescription = z.string().max(MAX_TEMPLATE_DESCRIPTION_LENGTH).nullable().optional();
+const templateNotes = z.string().max(MAX_TEMPLATE_NOTES_LENGTH).nullable().optional();
 const direction = z.enum(TransactionTemplateDirection);
 
 /** A positive magnitude: the direction, not the sign, says which way the money moves. */

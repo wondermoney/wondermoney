@@ -581,6 +581,8 @@ const accountMetricSchema = open('AccountMetric', {
 });
 
 export const accountMetricsSchema = open('AccountMetrics', {
+  completeness: reportCompletenessSchema,
+  currencyCode: z.string().describe('The viewer’s reporting currency for all amounts in these metrics.'),
   metrics: z.array(accountMetricSchema),
 });
 
