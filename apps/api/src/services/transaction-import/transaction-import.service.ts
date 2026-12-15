@@ -372,10 +372,7 @@ export class TransactionImportService {
 
   async get(scope: TransactionImportScope, id: string, query: TransactionImportRowQuery): Promise<TransactionImportView> {
     const session = await this.find(scope, id);
-    // Its rows show the transactions they repeat: once the person can no longer see one of its
-    // accounts, the session is gone for them too.
-    const visible = await loadAccountAccess(this.em, sessionAccountKeys(session), scope);
-    if (sessionAccountKeys(session).some((key) => !visible.has(key))) throw new NotFoundError('Import not found');
+    await this.assertSessionVisible(scope, session);
     const pageSize = Math.min(Math.max(query.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
     const page = Math.max(query.page ?? 1, 1);
     const where = { transactionImportSessionKey: bySession(session.transactionImportSessionKey), ...(query.status ? { status: ROW_STATUS_OF[query.status] } : {}) };
@@ -497,6 +494,7 @@ export class TransactionImportService {
    */
   async cancel(scope: TransactionImportScope, id: string): Promise<TransactionImportSessionView> {
     const session = await this.find(scope, id);
+    await this.assertSessionVisible(scope, session);
     if (session.status === SESSION_STATUS.CANCELLED) return this.sessionView(session);
     const view = await this.sessionView(session);
     const stoppable = view.status === 'parsing' && (view.canRetry || session.format === 'pdf');
@@ -1217,6 +1215,16 @@ export class TransactionImportService {
       if (WRITABLE_ROW_STATUSES.includes(ROW_STATUS_OF[row.status]) && (row.decision === 'import' || row.decision === 'skip')) decisions[row.decision] += count;
     }
     return { decisions, statuses };
+  }
+
+  /**
+   * Refuse a session one of whose accounts the person can no longer see: its rows show the
+   * transactions they repeat, so the session is gone for them too (404, as for the account).
+   */
+  private async assertSessionVisible(scope: TransactionImportScope, session: TransactionImportSession): Promise<void> {
+    const keys = sessionAccountKeys(session);
+    const visible = await loadAccountAccess(this.em, keys, scope);
+    if (keys.some((key) => !visible.has(key))) throw new NotFoundError('Import not found');
   }
 
   /**

@@ -39,8 +39,9 @@ import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tena
 import { DI } from '@app/database/di';
 import { Account } from '@entity/Account';
 import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
-import type { Appuser } from '@entity/Appuser';
+import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
+import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionImportRow } from '@entity/TransactionImportRow';
 import { TransactionImportSession } from '@entity/TransactionImportSession';
@@ -49,6 +50,7 @@ import accountRoutes from '@route/account';
 import transactionImportRoutes from '@route/transaction-import';
 import type { Enqueue } from '@service/queue/enqueue';
 import { ACCOUNT_ACCESS_ERROR, TransactionImportService } from '@service/transaction-import/transaction-import.service';
+import { getRef } from '@utils/em-helpers';
 import { ERROR_CODE } from '@utils/errors';
 
 /*
@@ -290,12 +292,48 @@ describe('a statement import into an account the caller may write to', () => {
       expect((before.body.rows.items as { matchedTransaction: unknown }[]).some((row) => row.matchedTransaction !== null)).toBe(true);
 
       await takeBack(share);
+      const stored = (await sessionOf(id)).status;
 
       expect((await sessions.as(member).get(`/v1/transaction-import-sessions/${id}`)).status).toBe(404);
       expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/parse`).send({})).status).toBe(404);
       expect((await sessions.as(member).patch(`/v1/transaction-import-sessions/${id}/rows`).send({ decision: 'import', status: 'possible_duplicate' })).status).toBe(404);
       expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/commit`).send({})).status).toBe(404);
+      expect((await sessions.as(member).patch(`/v1/transaction-import-sessions/${id}/account-mapping`).send({ mapping: {} })).status).toBe(404);
+      expect((await sessions.as(member).patch(`/v1/transaction-import-sessions/${id}/category-mapping`).send({ mapping: {} })).status).toBe(404);
+      expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/cancel`).send({})).status).toBe(404);
+      expect((await sessionOf(id)).status).toBe(stored);
     });
+  });
+
+  it.each([
+    ['its account', false],
+    ['no account left (only the household keeps it out of reach)', true],
+  ])('never finds a session the person started in a household they have since left, with %s', async (_with, accountGone) => {
+    const left = await seed();
+    const member = await addPartner(db.em(), left);
+    const key = `account-${left.account.accountKey}-generic-left.csv`;
+    store.objects.set(key, Buffer.from(STATEMENT, 'latin1'));
+    const created = await sessions.as(member).post('/v1/transaction-import-sessions').send({ accountId: left.account.accountKey, format: 'statement', key });
+    expect(created.status).toBe(201);
+    const id = created.body.session.id as string;
+    await runLastJob();
+    const storedStatus = async () => (await db.em().findOneOrFail(TransactionImportSession, { publicId: id }, { filters: false })).status;
+    if (accountGone) await db.em().nativeUpdate(TransactionImportSession, { publicId: id }, { accountKey: null });
+    const status = await storedStatus();
+
+    // They move to another household: the old membership ends and a new one starts.
+    const joined = await seed();
+    const em = db.em();
+    await em.nativeUpdate(AppuserTenant, { appuserKey: { appuserKey: member.appuserKey }, tenantKey: { tenantKey: left.tenant.tenantKey } }, { deletedAt: new Date(), recordActive: false });
+    em.create(AppuserTenant, { appuserKey: getRef(em, Appuser, member.appuserKey), recordActive: true, role: HouseholdRole.MEMBER, tenantKey: getRef(em, Tenant, joined.tenant.tenantKey) }, { partial: true });
+    await em.flush();
+
+    expect((await sessions.as(member).get(`/v1/transaction-import-sessions/${id}`)).status).toBe(404);
+    expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/parse`).send({})).status).toBe(404);
+    expect((await sessions.as(member).patch(`/v1/transaction-import-sessions/${id}/category-mapping`).send({ mapping: {} })).status).toBe(404);
+    expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/commit`).send({})).status).toBe(404);
+    expect((await sessions.as(member).post(`/v1/transaction-import-sessions/${id}/cancel`).send({})).status).toBe(404);
+    expect(await storedStatus()).toBe(status);
   });
 
   it('refuses an import into a closed account before any upload link exists', async () => {
