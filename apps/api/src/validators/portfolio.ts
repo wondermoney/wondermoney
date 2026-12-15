@@ -259,7 +259,7 @@ const portfolioTransactionListQuery = z.object({
   toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
   type: transactionFilterList(z.enum(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'STOCK_SPLIT'])).describe('Only these activity types, including synthetic STOCK_SPLIT rows.'),
 }).refine(({ fromDate, toDate }) => !fromDate || !toDate || fromDate <= toDate, {
-  message: 'The from date must not be after the to date.',
+  error: 'The from date must not be after the to date.',
   path: ['toDate'],
 });
 
