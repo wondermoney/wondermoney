@@ -1,8 +1,8 @@
 import { Migration } from '@mikro-orm/migrations';
 
-export class Migration20261215142452 extends Migration {
+export class Migration20261215154435 extends Migration {
 
-  override name = 'Migration20261215142452';
+  override name = 'Migration20261215154435';
 
   override up(): void | Promise<void> {
     this.addSql(`create table "existing_account_offer" ("existing_account_offer_key" serial primary key, "created_at" timestamptz not null, "deleted_at" timestamptz null, "updated_at" timestamptz not null, "account_id" varchar(255) not null, "account_key" int not null, "appuser_key" int not null, "enable_banking_connection_key" int not null, "session_account" jsonb not null, "tenant_key" int not null);`);
