@@ -4924,7 +4924,15 @@
     "accountsWithCurrencies_one": "{{count}} cuenta en {{currencies}} queda fuera de este gráfico hasta que haya un tipo de cambio.",
     "accountsWithCurrencies_other": "{{count}} cuentas en {{currencies}} quedan fuera de este gráfico hasta que haya un tipo de cambio.",
     "accountsNoCurrency_one": "{{count}} cuenta queda fuera de este gráfico hasta que haya un tipo de cambio.",
-    "accountsNoCurrency_other": "{{count}} cuentas quedan fuera de este gráfico hasta que haya un tipo de cambio."
+    "accountsNoCurrency_other": "{{count}} cuentas quedan fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsPartialWithCurrencies_one": "{{count}} cuenta en {{currencies}} queda fuera de este gráfico en los días sin tipo de cambio.",
+    "accountsPartialWithCurrencies_other": "{{count}} cuentas en {{currencies}} quedan fuera de este gráfico en los días sin tipo de cambio.",
+    "accountsPartialNoCurrency_one": "{{count}} cuenta queda fuera de este gráfico en los días sin tipo de cambio.",
+    "accountsPartialNoCurrency_other": "{{count}} cuentas quedan fuera de este gráfico en los días sin tipo de cambio.",
+    "accountsTotalWithCurrencies_one": "{{count}} cuenta en {{currencies}} queda fuera de este total hasta que haya un tipo de cambio.",
+    "accountsTotalWithCurrencies_other": "{{count}} cuentas en {{currencies}} quedan fuera de este total hasta que haya un tipo de cambio.",
+    "accountsTotalNoCurrency_one": "{{count}} cuenta queda fuera de este total porque su saldo no está disponible.",
+    "accountsTotalNoCurrency_other": "{{count}} cuentas quedan fuera de este total porque sus saldos no están disponibles."
   },
   "portfolioTickerSearch": {
     "placeholder": "p. ej. AAPL",

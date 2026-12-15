@@ -158,6 +158,25 @@
               "null"
             ]
           },
+          "accountOwnerAppuserKey": {
+            "type": "object",
+            "properties": {
+              "currencyKey": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code"
+                ]
+              }
+            },
+            "required": [
+              "currencyKey"
+            ]
+          },
           "accountType": {
             "type": [
               "string",
@@ -236,6 +255,13 @@
             ],
             "additionalProperties": {}
           },
+          "csvImportFormat": {
+            "type": "string",
+            "enum": [
+              "bank",
+              "generic"
+            ]
+          },
           "currencyKey": {
             "type": "object",
             "properties": {
@@ -245,6 +271,12 @@
             },
             "required": [
               "code"
+            ]
+          },
+          "fxRateDate": {
+            "type": [
+              "string",
+              "null"
             ]
           },
           "fxStatus": {
@@ -292,12 +324,63 @@
               "manual",
               "open_banking"
             ]
+          },
+          "syncStatus": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "hasOpenIncident": {
+                "type": "boolean"
+              },
+              "lastError": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "occurredAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "occurredAt"
+                ]
+              },
+              "lastSyncedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "staleness": {
+                "type": "string",
+                "enum": [
+                  "error",
+                  "fresh",
+                  "stale",
+                  "very_stale"
+                ]
+              }
+            },
+            "required": [
+              "hasOpenIncident",
+              "lastError",
+              "lastSyncedAt",
+              "staleness"
+            ]
           }
         },
         "required": [
           "accountFinancialInstitutionKey",
           "accountKey",
           "accountName",
+          "accountOwnerAppuserKey",
           "accountType",
           "appuserCurrencyAvailableBalance",
           "appuserCurrencyBalance",
@@ -308,7 +391,9 @@
           "bankUnavailableSince",
           "closed",
           "creditCard",
+          "csvImportFormat",
           "currencyKey",
+          "fxRateDate",
           "fxStatus",
           "isJoint",
           "isOwnedByViewer",
@@ -317,7 +402,8 @@
           "ownerAppuserKey",
           "ownerFirstName",
           "refreshedAt",
-          "source"
+          "source",
+          "syncStatus"
         ],
         "additionalProperties": {}
       },
@@ -329,10 +415,27 @@
             "items": {
               "$ref": "#/components/schemas/Account"
             }
+          },
+          "completeness": {
+            "$ref": "#/components/schemas/AccountsCompleteness"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "The reader’s currency code: the currency `totalBalance` is in."
+          },
+          "totalBalance": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The sum of the convertible accounts in `currencyCode`, matching today’s point on `GET /v1/account/balance-series`; null when no account can be valued."
           }
         },
         "required": [
-          "accounts"
+          "accounts",
+          "completeness",
+          "currencyCode",
+          "totalBalance"
         ],
         "additionalProperties": {}
       },
@@ -526,6 +629,34 @@
         },
         "required": [
           "account"
+        ],
+        "additionalProperties": {}
+      },
+      "AccountsCompleteness": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "unconvertedAccounts": {
+            "type": "integer",
+            "description": "Accounts left out of the total because they have no balance or no exchange rate into the reader’s currency."
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "isComplete",
+          "unconvertedAccounts",
+          "unconvertedCurrencies"
         ],
         "additionalProperties": {}
       },
@@ -1117,9 +1248,13 @@
           "isComplete": {
             "type": "boolean"
           },
+          "partialDays": {
+            "type": "boolean",
+            "description": "True when at least one incomplete account was still counted on some days (such as today) and only left out of days without a rate or converted amount."
+          },
           "unconvertedAccounts": {
             "type": "integer",
-            "description": "Accounts left out of every point because no exchange rate converts them."
+            "description": "Accounts left out of at least one day because no exchange rate or converted amount was available."
           },
           "unconvertedCurrencies": {
             "type": "array",
@@ -1131,6 +1266,7 @@
         "required": [
           "currencyCode",
           "isComplete",
+          "partialDays",
           "unconvertedAccounts",
           "unconvertedCurrencies"
         ],
@@ -8565,7 +8701,7 @@
   "paths": {
     "/v1/account": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nThe accounts the caller can see, with `totalBalance` summed in the caller’s currency (`currencyCode`) using the same rate source as `GET /v1/account/balance-series` and `completeness` naming any accounts left out.",
         "security": [
           {
             "bearerAuth": []
@@ -8705,7 +8841,7 @@
     },
     "/v1/account/balance-series": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.\n\nOne point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nOne point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, with today’s point matching `totalBalance` on `GET /v1/account`. Without `fromDate` it starts on the first day an account has a transaction. An account missing a rate or converted amount is left out only on the days it affects and counted in `completeness`.",
         "security": [
           {
             "bearerAuth": []

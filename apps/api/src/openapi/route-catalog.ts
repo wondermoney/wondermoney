@@ -105,6 +105,7 @@ import { getReimbursementSuggestionsRequestSchema, getTransactionReimbursementsR
 import { setTransactionSplitsRequestSchema } from '@validators/transaction-split';
 
 import {
+  accountListSchema,
   accountSchema,
   accountOwnershipSchema,
   accountSharesSchema,
@@ -313,7 +314,8 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/account': {
     tag: 'Accounts',
     summary: 'List accounts',
-    response: listResponse('AccountList', 'accounts', accountSchema),
+    description: 'The accounts the caller can see, with `totalBalance` summed in the caller’s currency (`currencyCode`) using the same rate source as `GET /v1/account/balance-series` and `completeness` naming any accounts left out.',
+    response: accountListSchema,
   },
   'GET /v1/account/:accountId': {
     tag: 'Accounts',
@@ -379,7 +381,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/account/balance-series': {
     tag: 'Accounts',
     summary: 'Get the household’s daily balance',
-    description: 'One point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.',
+    description: 'One point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, with today’s point matching `totalBalance` on `GET /v1/account`. Without `fromDate` it starts on the first day an account has a transaction. An account missing a rate or converted amount is left out only on the days it affects and counted in `completeness`.',
     request: getBalanceSeriesRequestSchema,
     response: balanceSeriesSchema,
   },

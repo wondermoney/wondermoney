@@ -6,9 +6,9 @@ import { initMobileI18n } from '@/lib/i18n'
 
 import { type AccountsCompleteness, UnconvertedAmountsNote } from './unconverted-amounts-note'
 
-async function renderNote(completeness: AccountsCompleteness | AmountsCompleteness | undefined, language: 'en' | 'pt-PT' | 'es' = 'en') {
+async function renderNote(completeness: AccountsCompleteness | AmountsCompleteness | undefined, language: 'en' | 'pt-PT' | 'es' = 'en', scope?: 'chart' | 'total') {
   const i18n = await initMobileI18n(language)
-  return render(<I18nextProvider i18n={i18n}><UnconvertedAmountsNote completeness={completeness} /></I18nextProvider>)
+  return render(<I18nextProvider i18n={i18n}><UnconvertedAmountsNote completeness={completeness} scope={scope} /></I18nextProvider>)
 }
 
 describe('UnconvertedAmountsNote', () => {
@@ -47,5 +47,17 @@ describe('UnconvertedAmountsNote', () => {
     const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] }
     expect((await renderNote(completeness)).getByTestId('unconverted-amounts-note')).toHaveTextContent('1 account in USD is left out of this chart until an exchange rate is available.')
     expect((await renderNote(completeness, 'pt-PT')).getByTestId('unconverted-amounts-note')).toHaveTextContent(/1 conta em USD fica de fora deste gráfico/)
+  })
+
+  it('says an account with a missing historical rate is left out only on days without a rate', async () => {
+    const completeness = { currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] }
+    expect((await renderNote(completeness)).getByTestId('unconverted-amounts-note')).toHaveTextContent('1 account in USD is left out of this chart on days without an exchange rate.')
+    expect((await renderNote(completeness, 'pt-PT')).getByTestId('unconverted-amounts-note')).toHaveTextContent(/1 conta em USD fica de fora deste gráfico nos dias sem taxa de câmbio/)
+  })
+
+  it('names accounts left out of the Total balance header', async () => {
+    const completeness = { currencyCode: 'USD', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['JPY'] }
+    expect((await renderNote(completeness, 'en', 'total')).getByTestId('unconverted-amounts-note')).toHaveTextContent('1 account in JPY is left out of this total until an exchange rate is available.')
+    expect((await renderNote(completeness, 'es', 'total')).getByTestId('unconverted-amounts-note')).toHaveTextContent(/1 cuenta en JPY queda fuera de este total/)
   })
 })

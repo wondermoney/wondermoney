@@ -104,6 +104,7 @@ export const accountSchema = open('Account', {
     .nullable(),
   accountKey: id,
   accountName: nullableString,
+  accountOwnerAppuserKey: z.object({ currencyKey: z.object({ code: z.string() }) }),
   accountType: nullableString,
   appuserCurrencyAvailableBalance: nullableNumber,
   appuserCurrencyBalance: nullableNumber,
@@ -114,7 +115,9 @@ export const accountSchema = open('Account', {
   bankUnavailableSince: nullableString.openapi({ description: 'Since when the bank no longer gives access to this bank-linked account (closed there, or left out of the consent); null while it does. Cleared when the bank sends the account\u2019s transactions again.' }),
   closed: z.boolean().openapi({ description: 'A closed account: it keeps its history and takes no statement imports (409).' }),
   creditCard: z.record(z.string(), z.unknown()).nullable(),
+  csvImportFormat: z.enum(['bank', 'generic']),
   currencyKey: z.object({ code: z.string() }),
+  fxRateDate: nullableString,
   fxStatus: z.string(),
   isJoint: z.boolean().openapi({ description: 'A joint account: its money is Shared in reports and the member filter.' }),
   isOwnedByViewer: z.boolean(),
@@ -124,6 +127,28 @@ export const accountSchema = open('Account', {
   ownerFirstName: nullableString,
   refreshedAt: nullableString,
   source: z.enum(['manual', 'open_banking']),
+  syncStatus: z.object({
+    hasOpenIncident: z.boolean(),
+    lastError: z.object({ code: z.string(), occurredAt: dateTime }).nullable(),
+    lastSyncedAt: nullableString,
+    staleness: z.enum(['error', 'fresh', 'stale', 'very_stale']),
+  }).nullable(),
+});
+
+/** Which accounts a total could not count, for want of a balance or an exchange rate. */
+export const accountsCompletenessSchema = open('AccountsCompleteness', {
+  currencyCode: z.string(),
+  isComplete: z.boolean(),
+  unconvertedAccounts: z.number().int().openapi({ description: 'Accounts left out of the total because they have no balance or no exchange rate into the reader\u2019s currency.' }),
+  unconvertedCurrencies: z.array(z.string()),
+});
+
+/** `GET /v1/account`: the accounts the caller can see and their total in the caller's currency. */
+export const accountListSchema = open('AccountList', {
+  accounts: z.array(accountSchema),
+  completeness: accountsCompletenessSchema,
+  currencyCode: z.string().openapi({ description: 'The reader\u2019s currency code: the currency `totalBalance` is in.' }),
+  totalBalance: nullableNumber.openapi({ description: 'The sum of the convertible accounts in `currencyCode`, matching today\u2019s point on `GET /v1/account/balance-series`; null when no account can be valued.' }),
 });
 
 /** `GET /v1/account/:accountId/shares`: who sees the account and who may change it. */
@@ -576,7 +601,8 @@ export const balanceSeriesSchema = open('BalanceSeries', {
   completeness: open('BalanceSeriesCompleteness', {
     currencyCode: z.string(),
     isComplete: z.boolean(),
-    unconvertedAccounts: z.number().int().openapi({ description: 'Accounts left out of every point because no exchange rate converts them.' }),
+    partialDays: z.boolean().openapi({ description: 'True when at least one incomplete account was still counted on some days (such as today) and only left out of days without a rate or converted amount.' }),
+    unconvertedAccounts: z.number().int().openapi({ description: 'Accounts left out of at least one day because no exchange rate or converted amount was available.' }),
     unconvertedCurrencies: z.array(z.string()),
   }),
   currencyCode: z.string(),

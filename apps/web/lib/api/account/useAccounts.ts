@@ -109,8 +109,22 @@ export interface CreditCardSettings {
   minimumPaymentPercent: number | null;
 }
 
+/** Accounts left out of the viewer-currency total for want of a balance or an exchange rate. */
+export interface AccountsBalanceCompleteness {
+  currencyCode: string;
+  isComplete: boolean;
+  unconvertedAccounts: number;
+  unconvertedCurrencies: string[];
+}
+
 export interface GetAccountsResponse {
   accounts: Account[];
+  /** Viewer's currency code for `totalBalance`; absent on payloads from older servers. */
+  currencyCode?: string;
+  /** Sum of convertible accounts in `currencyCode`, matching the balance chart's point for today. */
+  totalBalance?: number | null;
+  /** Accounts left out of `totalBalance`, matching the series' today completeness. */
+  completeness?: AccountsBalanceCompleteness;
 }
 
 export interface AccountWire {
@@ -141,6 +155,14 @@ export interface AccountWire {
 
 export interface GetAccountsWireResponse {
   accounts: AccountWire[];
+  currencyCode?: string;
+  totalBalance?: number | null;
+  completeness?: {
+    currencyCode?: string;
+    isComplete?: boolean;
+    unconvertedAccounts?: number;
+    unconvertedCurrencies?: string[];
+  };
 }
 
 const INVALID_ACCOUNTS_RESPONSE = "Invalid accounts response";
@@ -381,6 +403,34 @@ function normalizeAccount(account: unknown): Account {
   };
 }
 
+function normalizeAccountsCompleteness(
+  value: unknown,
+): AccountsBalanceCompleteness | undefined {
+  if (!isRecord(value)) return undefined;
+  const currencyCode = value.currencyCode;
+  const isComplete = value.isComplete;
+  const unconvertedAccounts = value.unconvertedAccounts;
+  const unconvertedCurrencies = value.unconvertedCurrencies;
+  if (
+    typeof currencyCode !== "string" ||
+    !/^[A-Z]{3}$/.test(currencyCode) ||
+    typeof isComplete !== "boolean" ||
+    typeof unconvertedAccounts !== "number" ||
+    !Number.isInteger(unconvertedAccounts) ||
+    unconvertedAccounts < 0 ||
+    !Array.isArray(unconvertedCurrencies) ||
+    !unconvertedCurrencies.every((code) => typeof code === "string")
+  ) {
+    return undefined;
+  }
+  return {
+    currencyCode,
+    isComplete,
+    unconvertedAccounts,
+    unconvertedCurrencies: unconvertedCurrencies as string[],
+  };
+}
+
 export function normalizeAccountsResponse(
   response: unknown,
 ): GetAccountsResponse {
@@ -388,7 +438,29 @@ export function normalizeAccountsResponse(
     throw invalidAccountsResponse();
   }
 
-  return { accounts: response.accounts.map(normalizeAccount) };
+  const normalized: GetAccountsResponse = {
+    accounts: response.accounts.map(normalizeAccount),
+  };
+
+  if (
+    typeof response.currencyCode === "string" &&
+    /^[A-Z]{3}$/.test(response.currencyCode)
+  ) {
+    normalized.currencyCode = response.currencyCode;
+  }
+  if (
+    response.totalBalance === null ||
+    (typeof response.totalBalance === "number" &&
+      Number.isFinite(response.totalBalance))
+  ) {
+    normalized.totalBalance = response.totalBalance;
+  }
+  const completeness = normalizeAccountsCompleteness(response.completeness);
+  if (completeness) {
+    normalized.completeness = completeness;
+  }
+
+  return normalized;
 }
 
 /**

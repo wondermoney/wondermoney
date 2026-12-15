@@ -4924,7 +4924,15 @@
     "accountsWithCurrencies_one": "{{count}} account in {{currencies}} is left out of this chart until an exchange rate is available.",
     "accountsWithCurrencies_other": "{{count}} accounts in {{currencies}} are left out of this chart until an exchange rate is available.",
     "accountsNoCurrency_one": "{{count}} account is left out of this chart until an exchange rate is available.",
-    "accountsNoCurrency_other": "{{count}} accounts are left out of this chart until an exchange rate is available."
+    "accountsNoCurrency_other": "{{count}} accounts are left out of this chart until an exchange rate is available.",
+    "accountsPartialWithCurrencies_one": "{{count}} account in {{currencies}} is left out of this chart on days without an exchange rate.",
+    "accountsPartialWithCurrencies_other": "{{count}} accounts in {{currencies}} are left out of this chart on days without an exchange rate.",
+    "accountsPartialNoCurrency_one": "{{count}} account is left out of this chart on days without an exchange rate.",
+    "accountsPartialNoCurrency_other": "{{count}} accounts are left out of this chart on days without an exchange rate.",
+    "accountsTotalWithCurrencies_one": "{{count}} account in {{currencies}} is left out of this total until an exchange rate is available.",
+    "accountsTotalWithCurrencies_other": "{{count}} accounts in {{currencies}} are left out of this total until an exchange rate is available.",
+    "accountsTotalNoCurrency_one": "{{count}} account is left out of this total because its balance is unavailable.",
+    "accountsTotalNoCurrency_other": "{{count}} accounts are left out of this total because their balances are unavailable."
   },
   "portfolioTickerSearch": {
     "placeholder": "e.g. AAPL",

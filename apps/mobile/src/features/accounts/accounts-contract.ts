@@ -174,8 +174,22 @@ export const creditCardStatementsResponseSchema = z.object({
   statements: z.array(creditCardStatementSchema),
 })
 
+const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/)
+
+export const accountsCompletenessSchema = z.object({
+  currencyCode: currencyCodeSchema,
+  isComplete: z.boolean(),
+  unconvertedAccounts: z.number().int().nonnegative(),
+  unconvertedCurrencies: z.array(z.string()),
+})
+
 export const accountsResponseSchema = z.object({
   accounts: z.array(accountSummarySchema),
+  // Viewer-currency total and completeness matching the balance series' point for today.
+  // Optional and lenient so older servers that omit them still parse.
+  currencyCode: currencyCodeSchema.optional().catch(undefined),
+  totalBalance: z.number().finite().nullable().optional().catch(undefined),
+  completeness: accountsCompletenessSchema.optional().catch(undefined),
 })
 
 export const accountDetailResponseSchema = z.object({

@@ -20,6 +20,8 @@ export interface BalanceSeriesPoint {
 export interface BalanceSeriesCompleteness {
   currencyCode: string;
   isComplete: boolean;
+  /** True when at least one incomplete account still counts on some days (e.g. today). */
+  partialDays?: boolean;
   unconvertedAccounts: number;
   unconvertedCurrencies: string[];
 }
