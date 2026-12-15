@@ -107,7 +107,7 @@ Si lo ejecutas de nuevo, no elimina nada más: vuelve a mostrar los grupos que d
 
 Las versiones anteriores de WonderMoney guardaban el comercio de una transacción sincronizada o importada (a menudo el nombre de la persona a la que se pagó, en una transferencia) sin hogar, así que dos hogares que pagaban al mismo beneficiario compartían un comercio. Las sincronizaciones y las importaciones ahora dan a cada hogar sus propios comercios. El comando `split-shared-merchants` en el contenedor de la API hace lo mismo con los comercios guardados antes: cada hogar que usa un comercio compartido pasa a tener su propio comercio con ese nombre, o conserva el que ya tiene, y todo lo del hogar que indicaba el compartido pasa a él.
 
-1. Actualiza primero la API y el worker, para que ninguna sincronización use un comercio compartido mientras el comando se ejecuta, y haz una [copia de seguridad](/es/docs/self-hosting/upgrade-and-backup).
+1. Actualiza primero la API y el worker, para que las nuevas sincronizaciones e importaciones creen los comercios de cada hogar, y haz una [copia de seguridad](/es/docs/self-hosting/upgrade-and-backup).
 2. Ejecuta el comando sin opciones. Es una simulación: no cambia nada y muestra, por hogar, cuántos comercios separaría y cuántas filas movería.
 
    ```bash
@@ -115,13 +115,15 @@ Las versiones anteriores de WonderMoney guardaban el comercio de una transacció
    ```
 
    Para ver los comercios de un hogar, por número, añade `--tenant=` seguido del número del hogar en esa lista. El comando nunca muestra el nombre de un comercio.
-3. Ejecútalo de nuevo con `--apply`:
+3. Detén el worker para que no se ejecute ninguna sincronización bancaria mientras se separan los comercios: `docker compose stop worker`.
+4. Ejecútalo de nuevo con `--apply` y vuelve a iniciar el worker:
 
    ```bash
    docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   docker compose start worker
    ```
 
-En Kubernetes, ejecuta los mismos comandos con `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`. Cada hogar se trata de una vez: si uno falla, el comando indica cuál y termina con un error, ese hogar queda como estaba, los demás quedan separados y puedes ejecutarlo de nuevo.
+En Kubernetes, detén el worker con `kubectl -n wondermoney scale deploy wondermoney-worker --replicas 0`, ejecuta los mismos comandos con `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js` y vuelve a poner el worker en 1. Cada hogar se trata de una vez: si uno falla, el comando indica cuál y termina con un error, ese hogar queda como estaba, los demás quedan separados y puedes ejecutarlo de nuevo.
 
 Qué hace:
 

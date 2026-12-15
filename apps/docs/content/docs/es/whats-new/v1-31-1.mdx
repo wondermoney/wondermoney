@@ -1,0 +1,39 @@
+---
+title: WonderMoney 1.31.1
+description: Separar los comercios compartidos también cubre las filas que usaban el comercio de otro hogar, las cifras de las cuentas están en tu moneda en cualquier periodo, y veinte correcciones más pequeñas.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.1)
+
+## Actualizar
+
+Sin migraciones y sin ajustes nuevos ni cambiados. La app para iOS y Android se queda en la 1.0.18 y recibe esta versión en una actualización over-the-air.
+
+Si ya ejecutaste `split-shared-merchants` después de actualizar a la 1.31.0, ejecútalo de nuevo: ahora también mueve las filas que usaban el comercio de otro hogar. Como antes, ejecútalo primero sin opciones, una prueba que no cambia nada; después haz una copia de seguridad, detén el worker y ejecútalo con `--apply`. Si todavía no lo has ejecutado, ejecutarlo una vez en la 1.31.1 cubre las dos cosas. Consulta [Dar a cada hogar sus propios comercios](/es/docs/self-hosting/bank-sync-health#dar-a-cada-hogar-sus-propios-comercios).
+
+## Correcciones
+
+- **Comercios:** antes de la 1.31.0, una sincronización o una importación a veces usaba el comercio con el mismo nombre de otro hogar. `split-shared-merchants` da ahora al hogar su propio comercio con ese nombre, solo con el nombre, y le pasa sus transacciones, plantillas, reglas y categorías aprendidas. El comercio y las filas del otro hogar quedan exactamente como estaban.
+- **Cuentas:**
+  - las cifras de las cuentas, en la web y en la app, convierten el dinero que entra y sale a tu moneda al tipo de cada día, e indican los importes que no pudieron convertir;
+  - **Todo el periodo** cubre todo el historial hasta hoy y ya no muestra una comparación con un periodo anterior. Los demás periodos se comparan con el mismo número de días justo antes, también cuando cambia la hora;
+  - un saldo registrado de cero en otra moneda cuenta sin tipo de cambio;
+  - la previsión de saldo deja fuera las cuentas cerradas y sus facturas antiguas.
+- **Objetivos:** el dinero asignado a un objetivo sin tipo de cambio nunca aparece como disponible para gastar, una asignación anulada del todo ya no retiene dinero, y dos asignaciones a objetivos distintos hechas a la vez no pueden gastar el mismo dinero dos veces.
+- **Gastos compartidos y reembolsos:** las sugerencias de liquidación siguen encontrando un pago cuando hay filas más recientes caducadas, transferencias, vinculadas a otra cosa o usadas del todo, y las sugerencias de reembolso solo ofrecen cuentas que puedes editar en los dos lados.
+- **Sincronización bancaria:** cuando el banco pide a WonderMoney que espere antes de volver a sincronizar, una espera más corta ya no acorta otra más larga que ya estaba en vigor.
+- **Importaciones:** una fila de CSV con una fecha imposible se marca por separado, para que las demás filas se puedan importar, y una operación eliminada en una importación de cartera cuenta como duplicada y no como recuperada.
+- **Presupuestos y reglas:** una categoría eliminada no añade gasto previsto ni facturas recurrentes a la previsión del presupuesto, y la vista previa de una regla solo propone las etiquetas que todavía caben en la transacción.
+- **Otros:** una transacción con una descripción larga se puede guardar como plantilla, y los gráficos de mercado conservan los precios y volúmenes utilizables cuando un punto tiene una fecha no válida.
+
+## Alojamiento propio
+
+- Sin migraciones y sin ajustes nuevos. Si ya ejecutaste `split-shared-merchants`, ejecútalo de nuevo, primero como prueba.
+
+## Aplicación móvil
+
+- La app para iOS y Android (1.0.18) recibe los cambios en las cifras de las cuentas y estas correcciones de la app en una actualización over-the-air la próxima vez que se abra después de cerrarla: **Mes pasado** y los periodos móviles de los informes usan los días correctos cuando un mes es más corto, los periodos relativos avanzan cuando vuelves otro día o actualizas, una operación con fecha de hoy se puede guardar a cualquier hora del día, y un préstamo ya pagado muestra cero meses restantes. No hay una nueva versión de la app que instalar.
+
+## Agradecimientos
+
+- @nip10

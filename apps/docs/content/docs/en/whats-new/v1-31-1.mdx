@@ -1,0 +1,39 @@
+---
+title: WonderMoney 1.31.1
+description: Splitting shared merchants also covers rows that used another household's merchant, account figures are in your currency for every period, and twenty smaller corrections.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.1)
+
+## Upgrading
+
+No migrations and no new or changed settings. The iOS and Android app stays at 1.0.18 and gets this release as an over-the-air update.
+
+If you already ran `split-shared-merchants` after upgrading to 1.31.0, run it again: it now also moves rows that used another household's merchant. As before, run it without options first, a dry run that changes nothing; then take a backup, stop the worker and run it with `--apply`. If you haven't run it yet, running it once on 1.31.1 covers both. See [Give each household its own merchants](/en/docs/self-hosting/bank-sync-health#give-each-household-its-own-merchants).
+
+## Fixes
+
+- **Merchants:** before 1.31.0, a sync or import sometimes matched another household's merchant of the same name. `split-shared-merchants` now gives the household its own merchant of that name, with the name only, and moves its transactions, templates, rules and learned categories onto it. The other household's merchant and rows stay exactly as they were.
+- **Accounts:**
+  - the account figures on the web and in the app convert money in and out into your currency at each day's rate, and name any amount they couldn't convert;
+  - **All Time** covers the whole history up to today and no longer shows a comparison with a previous period. Other periods are compared with the same number of days just before them, also across daylight saving changes;
+  - a recorded balance of zero in another currency counts without an exchange rate;
+  - the balance forecast leaves out closed accounts and their old bills.
+- **Goals:** money assigned to a goal without an exchange rate is never shown as available to spend, an assignment that was fully reversed no longer holds money back, and two assignments to different goals made at the same time can't spend the same money twice.
+- **Shared expenses and reimbursements:** settlement suggestions still find a payment when more recent rows are expired, transfers, linked elsewhere or fully used, and reimbursement suggestions only offer accounts you can edit on both sides.
+- **Bank sync:** when the bank asks WonderMoney to wait before syncing again, a shorter wait no longer cuts short a longer one already in place.
+- **Imports:** a CSV row with an impossible date is flagged on its own, so the other rows can still be imported, and a deleted trade in a portfolio import counts as a duplicate rather than a recovered one.
+- **Budgets and rules:** a deleted category adds neither planned spending nor recurring bills to the budget forecast, and the rule preview proposes only as many tags as a transaction still has room for.
+- **Other:** a transaction with a long description can be saved as a template, and market charts keep the usable prices and volumes when one data point has a bad date.
+
+## Self-hosting
+
+- No migrations and no new settings. If you already ran `split-shared-merchants`, run it again, dry run first.
+
+## Mobile app
+
+- The iOS and Android app (1.0.18) gets the account figure changes and these mobile fixes as an over-the-air update the next time it opens from closed: **Last month** and rolling report ranges use the right days when a month is shorter, relative ranges move on when you come back on a later day or refresh, a trade dated today can be saved at any time of day, and a paid-off loan shows zero months left. There is no new app version to install.
+
+## Thanks to
+
+- @nip10
