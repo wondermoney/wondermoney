@@ -102,6 +102,16 @@ describe('the merchant bank sync gives a row', () => {
     expect(await storedMerchantsOf(db, linked.household)).toHaveLength(1);
   });
 
+  it('is none for a name with no letters left once normalized, and the row is still stored', async () => {
+    const linked = await linkedHousehold('session-own');
+
+    const result = await sync(linked, [paymentTo('\u0301', 'tx-1')]);
+
+    expect(result).toMatchObject({ transactionsCreated: 1 });
+    expect(await merchantOfRow(linked, 'tx-1')).toBeFalsy();
+    expect(await storedMerchantsOf(db, linked.household)).toEqual([]);
+  });
+
   it('is one merchant for every row of one name in a sync', async () => {
     const linked = await linkedHousehold('session-own');
 
@@ -150,6 +160,15 @@ describe('the merchant a statement import gives a line', () => {
     expect(first?.tenantKey?.tenantKey).toBe(household.tenant.tenantKey);
   });
 
+  it('is none for a name with no letters left once normalized', async () => {
+    const household = await seedHousehold(db.em());
+
+    const { first } = await build(household, '\u0301');
+
+    expect(first).toBeFalsy();
+    expect(await storedMerchantsOf(db, household)).toEqual([]);
+  });
+
   it('is the household\'s own merchant of that name, whatever its case', async () => {
     const household = await seedHousehold(db.em());
     const own = await addMerchant(db.em(), household, 'Padaria Lisboa');
@@ -173,7 +192,7 @@ describe('finding or creating a household merchant', () => {
       findOrCreateHouseholdMerchant(db.em(), household.tenant.tenantKey, 'Farmácia  Central'),
     ]);
 
-    expect(new Set(found.map((merchant) => merchant.transactionMerchantKey)).size).toBe(1);
+    expect(new Set(found.map((merchant) => merchant?.transactionMerchantKey)).size).toBe(1);
     expect(await storedMerchantsOf(db, household)).toHaveLength(1);
   });
 
@@ -185,8 +204,8 @@ describe('finding or creating a household merchant', () => {
 
     const merchant = await findOrCreateHouseholdMerchant(db.em(), household.tenant.tenantKey, 'Talho');
 
-    expect(merchant.transactionMerchantKey).not.toBe(deleted.transactionMerchantKey);
-    expect(merchant.deletedAt ?? null).toBeNull();
+    expect(merchant?.transactionMerchantKey).not.toBe(deleted.transactionMerchantKey);
+    expect(merchant?.deletedAt ?? null).toBeNull();
   });
 
   describe.runIf(process.env['TEST_POSTGRES_URL'])('on a server with concurrent sessions', () => {
@@ -204,9 +223,9 @@ describe('finding or creating a household merchant', () => {
           release();
           // Hold the transaction open while the other one inserts the same name.
           await new Promise((resolve) => setTimeout(resolve, 200));
-          return merchant.transactionMerchantKey;
+          return merchant?.transactionMerchantKey;
         }),
-        firstInserted.then(() => server.em().transactional(async (tx) => (await findOrCreateHouseholdMerchant(tx, tenantKey, 'QUIOSQUE')).transactionMerchantKey)),
+        firstInserted.then(() => server.em().transactional(async (tx) => (await findOrCreateHouseholdMerchant(tx, tenantKey, 'QUIOSQUE'))?.transactionMerchantKey)),
       ]);
 
       expect(second).toBe(first);

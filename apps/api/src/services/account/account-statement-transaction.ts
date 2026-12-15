@@ -251,12 +251,17 @@ async function cached<T>(cache: Map<string, null | T>, key: string, load: (key: 
   return value;
 }
 
-/** The line's merchant: the household's own of that name (`findOrCreateHouseholdMerchant`), cached by its normalized name for the import. */
-async function findOrCreateMerchant(em: EM, context: StatementWriteContext, merchantName: string) {
+/**
+ * The line's merchant: the household's own of that name (`findOrCreateHouseholdMerchant`), cached by
+ * its normalized name for the import. None for a name with nothing left once normalized.
+ */
+async function findOrCreateMerchant(em: EM, context: StatementWriteContext, merchantName: string): Promise<TransactionMerchant | undefined> {
   const key = normalizeMerchantName(merchantName);
+  if (!key) return undefined;
   const known = context.merchants.get(key);
   if (known) return known;
   const merchant = await findOrCreateHouseholdMerchant(em, context.account.tenantKey.tenantKey, merchantName);
+  if (!merchant) return undefined;
   context.merchants.set(key, merchant);
   return merchant;
 }

@@ -900,8 +900,8 @@ class AccountInitialSyncTransactionService {
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
   }
 
-  /** The row's merchant, the household's own of that name (`findOrCreateHouseholdMerchant`), never one another household's rows could share. */
-  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>, tenantKey: number) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; return findOrCreateHouseholdMerchant(em, tenantKey, merchantName); }
+  /** The row's merchant, the household's own of that name (`findOrCreateHouseholdMerchant`), never one another household's rows could share; none for a name with nothing left once normalized. */
+  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>, tenantKey: number) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; return (await findOrCreateHouseholdMerchant(em, tenantKey, merchantName)) ?? undefined; }
   /**
    * Income unless matched. A credit is a DEPOSIT (income); transfer matching re-types it
    * TRANSFER_IN only when it pairs with the same amount leaving another account of the household.
