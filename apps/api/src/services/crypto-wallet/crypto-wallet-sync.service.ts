@@ -28,8 +28,8 @@ import { NATIVE_TOKEN_REF, tokenQuantity } from './wallet-parts';
  *   prices are in; a viewer reads it in their own currency at the household's rates.
  * - A tracked token with a balance and no price is flagged `priceMissing`, and the day's value is
  *   not written: a value silently missing a holding would understate the wallet. The last value
- *   stands until the token is priced or unticked. Nor is a value written before any address has
- *   been read at least once.
+ *   stands until the token is priced or unticked. A wallet needs a first balance for every active
+ *   address. A wallet with no addresses left has a value of zero.
  *
  * This runs in the worker, outside any request, so the tenant filter is not armed: every query
  * names the wallet's own tenant.
@@ -172,8 +172,7 @@ async function valueWallet(asset: ManualAsset, addresses: CryptoWalletAddress[],
     else total = total.plus(new Big(tokenQuantity(token.rawBalance, token.decimals)).times(price));
   }
   const unpricedSymbols = [...unpriced].sort();
-  const everRead = addresses.some((address) => address.lastSyncedAt);
-  if (!everRead || unpricedSymbols.length > 0) return { unpricedSymbols, value: null };
+  if (addresses.some((address) => !address.lastSyncedAt) || unpricedSymbols.length > 0) return { unpricedSymbols, value: null };
   if (asset.currencyKey.code !== 'USD') {
     // Wallets are created in USD; anything else would need a conversion the sync does not make.
     logger.error({ currency: asset.currencyKey.code, manualAssetKey: asset.manualAssetKey }, 'Crypto wallet is not in USD; not valued');

@@ -272,10 +272,13 @@ export class GoalService {
       this.assertGoalIsMutable(goal);
       const account = await em.findOne(Account, { accountKey: input.accountKey, deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey) });
       if (!account) throw new NotFoundError('Account not found');
+      const tenantKey = getRef(em, Tenant, input.tenantKey);
+      const existing = await em.findOne(GoalAccountLink, { accountKey: account, deletedAt: undefined, goalKey: goal, tenantKey });
+      if (existing) return existing;
       const link = new GoalAccountLink();
       link.accountKey = account;
       link.goalKey = goal;
-      link.tenantKey = getRef(em, Tenant, input.tenantKey);
+      link.tenantKey = tenantKey;
       em.persist(link);
       await em.flush();
       return link;

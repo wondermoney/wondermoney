@@ -226,10 +226,18 @@ describe('account mapping', () => {
     expect(initialAccountMapping(session({ sourceAccounts, accountMapping: { Checking: 7 } }), [{ id: 7 }])).toEqual({ Checking: 7 })
   })
 
+  it('clears saved mappings whose targets the picker no longer offers', () => {
+    expect(initialAccountMapping(session({ sourceAccounts, accountMapping: { Checking: 7, DE89370400440532013000: 12 } }), [{ id: 9 }])).toEqual({
+      DE89370400440532013000: 9,
+    })
+  })
+
   it('is complete once every account in the file has a target', () => {
     const mapped = session({ sourceAccounts })
-    expect(isMappingComplete(mapped, { Checking: 7 })).toBe(false)
-    expect(isMappingComplete(mapped, { Checking: 7, DE89370400440532013000: 9 })).toBe(true)
+    const offered = [{ id: 7 }, { id: 9 }]
+    expect(isMappingComplete(mapped, { Checking: 7 }, offered)).toBe(false)
+    expect(isMappingComplete(mapped, { Checking: 7, DE89370400440532013000: 12 }, offered)).toBe(false)
+    expect(isMappingComplete(mapped, { Checking: 7, DE89370400440532013000: 9 }, offered)).toBe(true)
   })
 })
 

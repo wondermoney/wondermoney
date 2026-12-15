@@ -66,7 +66,7 @@ export function buildGoalSummary(input: GoalSummaryInput): GoalSummary {
 
   let status: GoalSummaryStatus = 'on_track';
   if (input.paused) status = 'paused';
-  else if (input.availableAmount >= input.targetAmount) status = 'funded';
+  else if (debtProjection?.currentBalance === 0 || input.availableAmount >= input.targetAmount) status = 'funded';
   else if (requiredMonthlyContribution !== null && input.assignedThisMonth < requiredMonthlyContribution) status = 'behind';
 
   return {

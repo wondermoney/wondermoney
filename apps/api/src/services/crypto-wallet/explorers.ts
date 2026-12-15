@@ -203,10 +203,11 @@ export function parseBlockscoutTokens(body: unknown): ReadBalance[] {
     const token = entry['token'];
     if (token['type'] !== 'ERC-20' || (entry['token_id'] !== null && entry['token_id'] !== undefined)) return [];
     const contract = token['address_hash'] ?? token['address'];
-    const decimals = Number(token['decimals']);
+    const rawDecimals = token['decimals'];
+    const decimals = typeof rawDecimals === 'string' && /^\d+$/u.test(rawDecimals) ? Number(rawDecimals) : rawDecimals;
     const value = entry['value'];
     if (typeof contract !== 'string' || !/^0x[0-9a-fA-F]{40}$/u.test(contract)) return [];
-    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) return [];
+    if (typeof decimals !== 'number' || !Number.isInteger(decimals) || decimals < 0 || decimals > 36) return [];
     if (typeof value !== 'string' || !/^\d+$/u.test(value)) return [];
     return [{
       contractAddress: contract.toLowerCase(),

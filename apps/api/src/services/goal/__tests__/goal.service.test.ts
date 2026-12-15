@@ -923,7 +923,7 @@ describe('GoalService', () => {
     const service = new GoalService(emManager);
     const goal = Object.assign(new Goal(), { goalKey: 1, status: GoalStatus.ACTIVE });
     const account = { accountKey: 9 };
-    const link = Object.assign(new GoalAccountLink(), { goalAccountLinkKey: 3 });
+    let link: GoalAccountLink | null = null;
     em.findOne.mockImplementation((Entity) => {
       if (Entity === Goal) return goal;
       if (Entity === GoalAccountLink) return link;
@@ -937,6 +937,7 @@ describe('GoalService', () => {
     expect(created).toBeDefined();
     expect(em.persist).toHaveBeenCalled();
 
+    link = created;
     const unlinked = await service.unlinkGoalAccount({ accountKey: 9, appuserKey: 11, goalKey: 1, tenantKey: 22 });
     expect(unlinked.deletedAt).toBeInstanceOf(Date);
   });

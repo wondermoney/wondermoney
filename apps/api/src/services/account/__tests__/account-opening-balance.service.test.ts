@@ -62,6 +62,20 @@ describe('opening balance backfill', () => {
     expect(await opening(savings)).toEqual({ openingBalance: 2500, openingBalanceDate: createdAt });
   });
 
+  it('ignores a deleted transaction when recovering an opening balance', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    await ageAccount(em, household.account, 1100);
+    const deleted = await addTransaction(em, household, { amount: -50, appuserCurrencyBalance: 200, date: new Date('2025-03-20T12:00:00Z'), status: 'BOOKED' });
+    deleted.deletedAt = new Date();
+    await addTransaction(em, household, { amount: 100, appuserCurrencyBalance: 1100, date: new Date('2025-04-01T12:00:00Z'), status: 'BOOKED' });
+    await em.flush();
+
+    await backfillAccountOpeningBalances(db.em());
+
+    expect(await opening(household.account)).toEqual({ openingBalance: 1000, openingBalanceDate: createdAt });
+  });
+
   it('leaves an account alone when its oldest row carries no balance to derive one from', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

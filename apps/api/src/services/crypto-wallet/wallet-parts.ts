@@ -75,7 +75,7 @@ export async function markWalletPartsDeleted(em: EntityManager, asset: ManualAss
 
 /** `rawBalance` in whole units, exact, without trailing zeros. */
 export function tokenQuantity(rawBalance: string, decimals: number): string {
-  return new Big(rawBalance).div(new Big(10).pow(decimals)).toFixed();
+  return new Big(rawBalance).times(`1e-${decimals}`).toFixed();
 }
 
 function toAddressDto(address: CryptoWalletAddress, tokens: CryptoWalletToken[]): CryptoWalletAddressDto {

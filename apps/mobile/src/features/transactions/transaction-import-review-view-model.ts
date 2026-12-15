@@ -203,22 +203,32 @@ export function dateOrderPrompt(session: Pick<TransactionImportSessionDto, 'warn
 }
 
 /**
- * The saved mapping, with the account the server matched by the file's own identifier where none
- * is chosen yet. A suggestion is taken only when it is one of the accounts the picker offers
- * (`offered`): one it does not list would show the placeholder while Save sent the rows to it.
+ * The saved mapping, with the server's suggestion where no valid target is chosen. Either
+ * target must still be in the accounts the picker offers.
  */
 export function initialAccountMapping(session: Pick<TransactionImportSessionDto, 'accountMapping' | 'sourceAccounts'>, offered: readonly Readonly<{ id: number }>[]): Record<string, number> {
   const ids = new Set(offered.map((account) => account.id))
-  const mapping: Record<string, number> = { ...session.accountMapping }
+  const mapping = new Map<string, number>()
   for (const source of session.sourceAccounts) {
-    if (mapping[source.label] === undefined && source.suggestedAccountId !== undefined && ids.has(source.suggestedAccountId)) mapping[source.label] = source.suggestedAccountId
+    const saved = session.accountMapping[source.label]
+    const suggested = source.suggestedAccountId
+    if (saved !== undefined && ids.has(saved)) mapping.set(source.label, saved)
+    else if (suggested !== undefined && ids.has(suggested)) mapping.set(source.label, suggested)
   }
-  return mapping
+  return Object.fromEntries(mapping)
 }
 
-export const isMappingComplete = (session: Pick<TransactionImportSessionDto, 'sourceAccounts'>, mapping: Readonly<Record<string, number | undefined>>): boolean => (
-  session.sourceAccounts.every((source) => mapping[source.label] !== undefined)
-)
+export function isMappingComplete(
+  session: Pick<TransactionImportSessionDto, 'sourceAccounts'>,
+  mapping: Readonly<Record<string, number | undefined>>,
+  offered: readonly Readonly<{ id: number }>[],
+): boolean {
+  const ids = new Set(offered.map((account) => account.id))
+  return session.sourceAccounts.every((source) => {
+    const target = mapping[source.label]
+    return target !== undefined && ids.has(target)
+  })
+}
 
 /**
  * A row decision as it will read once the API has it: the rows' own decisions and the session's

@@ -69,6 +69,43 @@ describe('goal writes answer the shapes the goal reads answer', () => {
     expect((movedOut.body as { summary: { availableAmount: number } }).summary.availableAmount).toBe(60);
   });
 
+  it('clears a saved target date when the edit explicitly sends null', async () => {
+    const { goalKey, partner } = await setUp();
+    expect((await read(partner, goalKey)).goal).toMatchObject({ targetDate: expect.any(String) });
+
+    const updated = await goals.as(partner).patch(`/v1/goals/${goalKey}`).send({ targetDate: null }).expect(200);
+
+    expect(updated.body).toMatchObject({ goal: { targetDate: null } });
+    expect((await read(partner, goalKey)).goal).toMatchObject({ targetDate: null });
+  });
+
+  it('records a zero balance when a debt is paid off', async () => {
+    const household = await seedHousehold(db.em());
+    const as = goals.as(household.appuser);
+    const created = await as.post('/v1/goals').send({ annualInterestRatePercent: 5, currentBalance: 700, minimumPayment: 100, name: 'Card debt', type: 'debt_paydown' }).expect(201);
+    const { goal } = created.body as { goal: { goalKey: number } };
+
+    await as.patch(`/v1/goals/${goal.goalKey}`).send({ currentBalance: -1 }).expect(400);
+    await as.patch(`/v1/goals/${goal.goalKey}`).send({ currentBalance: 0 }).expect(200);
+
+    expect(await read(household.appuser, goal.goalKey)).toMatchObject({
+      goal: { currentBalance: 0 },
+      summary: { debtProjection: { currentBalance: 0, months: 0, paidOffAmount: 700, paysOff: true }, status: 'funded' },
+    });
+  });
+
+  it('reuses the existing account link when a goal link request is retried', async () => {
+    const { goalKey, household, partner } = await setUp();
+    const as = goals.as(partner);
+    const link = () => as.post(`/v1/goals/${goalKey}/accounts`).send({ accountKey: household.account.accountKey }).expect(201);
+
+    const first = await link();
+    const retry = await link();
+
+    expect(retry.body).toEqual(first.body);
+    expect((await read(partner, goalKey)).goal).toMatchObject({ accountLinks: [{ accountKey: { accountKey: household.account.accountKey } }] });
+  });
+
   it('funding a transaction and undoing it answer the funding by its keys and amount', async () => {
     const { goalKey, household, partner } = await setUp();
     const as = goals.as(partner);
