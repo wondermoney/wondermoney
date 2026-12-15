@@ -222,8 +222,9 @@ export async function handleTransactionEnrichmentGptJob(
  * Apply a confident AI suggestion to a still-uncategorized transaction (write mode).
  *
  * Guardrails: needs a category suggestion, a confidence at/above the threshold, and a resolvable
- * account owner; and it only applies when the transaction has NO existing category for that user, so
- * it never overwrites a real user choice made between enqueue and apply. The applied category is
+ * account owner; and it only applies when the transaction has NO live category from any household
+ * member and was not categorized with `high` confidence (a person's edit or mapping), so it never
+ * overwrites a real user choice made between enqueue and apply. The applied category is
  * marked `ai_suggested` and left `reviewed=false`, so it shows up in the review inbox for the user to
  * confirm or correct — the human always stays in the loop. Returns whether it applied.
  */
@@ -243,10 +244,11 @@ async function applySuggestionIfEligible(
   if (!suggested) return false;
   if (isUninformativeCategory(suggested)) return false;
 
-  const existing = await em.findOne(
-    AppuserTransactionCategory,
-    { appuserKey: getRef(em, Appuser, appuserKey), deletedAt: undefined, transactionKey: transaction },
-  );
+  // A person's choice stands, whoever in the household made it: user categorization stores the
+  // assignment under the acting member, not the account owner, and a split leaves no single
+  // assignment but is stamped `high`.
+  if (transaction.categorizationConfidence === CategorizationConfidence.HIGH) return false;
+  const existing = await em.findOne(AppuserTransactionCategory, { deletedAt: null, transactionKey: transaction });
   if (existing) return false;
 
   const assignment = new AppuserTransactionCategory();
