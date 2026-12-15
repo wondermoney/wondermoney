@@ -1,5 +1,6 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
+import { sqlQuery } from '@app/database/sql';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Category } from '@entity/Category';
@@ -9,6 +10,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { findAssignableCategory } from '@service/transaction/household-category';
+import { isMerchantUsable } from '@service/transaction/merchant-visibility';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, NotFoundError } from '@utils/errors';
@@ -249,13 +251,20 @@ async function visibleAccountOrThrow(em: EntityManager, actor: TransactionTempla
   return account;
 }
 
-/** A merchant of the household, or a global one. Another household's merchant is a 404. */
+/**
+ * A merchant the member may use ({@link isMerchantUsable}): the household's own, or one with no
+ * household that the member's visible transactions already use. Anything else, another
+ * household's payee included, is the same 404 as a merchant that does not exist.
+ */
 async function visibleMerchantOrThrow(em: EntityManager, actor: TransactionTemplateActor, transactionMerchantKey: number): Promise<TransactionMerchant> {
-  const merchant = await em.findOne(TransactionMerchant, {
-    $or: [{ tenantKey: null }, { tenantKey: getRef(em, Tenant, actor.tenantKey) }],
-    deletedAt: null,
-    transactionMerchantKey,
-  });
+  const usable = await isMerchantUsable(sqlQuery(em), actor.tenantKey, actor.appuserKey, transactionMerchantKey);
+  const merchant = usable
+    ? await em.findOne(TransactionMerchant, {
+      $or: [{ tenantKey: null }, { tenantKey: getRef(em, Tenant, actor.tenantKey) }],
+      deletedAt: null,
+      transactionMerchantKey,
+    })
+    : null;
   if (!merchant) throw new NotFoundError('Merchant not found');
   return merchant;
 }

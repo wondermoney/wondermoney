@@ -11,6 +11,7 @@ import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { Goal } from '@entity/Goal';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 
 import { restoreHousehold } from '../household-restore';
@@ -107,7 +108,10 @@ describe('household restore', () => {
       await restore(scopeOf(target), await readRestoreArchive(source));
 
       const again = await exportBytes(db.em(), scopeOf(target));
-      const before = canonical(dataFiles(source));
+      // A merchant with no household comes back as the new household's own, the only difference.
+      expect(dataFiles(again)['merchants']!.every((row) => row['global'] === false)).toBe(true);
+      const asOwn = (files: Files): Files => ({ ...files, merchants: files['merchants']!.map((row) => ({ ...row, global: false })) });
+      const before = canonical(asOwn(dataFiles(source)));
       const after = canonical(dataFiles(again));
       for (const file of Object.keys(before)) expect({ file, rows: after[file] }).toEqual({ file, rows: before[file] });
       // Every file has something in it, so the comparison above covers every entity.
@@ -160,6 +164,58 @@ describe('household restore', () => {
     const [trade] = await db.em().getConnection().execute<{ amount: string }[]>(
       'select appuser_settlement_amount::text as amount from financial_transaction where tenant_key = ? and settlement_amount = 450.75', [target.tenant.tenantKey]);
     expect(trade?.amount).toBe('452.1022');
+  });
+
+  /*
+   * Bank sync and imports create merchants with no household, which any household's rows may
+   * point at. A restore names one only when the restoring household's own transactions already
+   * use it; otherwise it creates the household's own merchant, so an export naming any payee can
+   * neither link to another household's merchant nor learn whether one exists.
+   */
+  describe('merchants with no household', () => {
+    const merchantsOf = async (tenantKey: number) => db.em().getConnection().execute<{ name: string; tenant_key: null | number; transaction_merchant_key: number }[]>(
+      `select m.transaction_merchant_key, m.name, m.tenant_key from transaction_merchant m
+       where m.tenant_key = ? or m.transaction_merchant_key in (select transaction_merchant_key from "transaction" where tenant_key = ?)
+       order by m.name`, [tenantKey, tenantKey]);
+
+    it("creates the household's own merchant rather than link to one only another household uses", async () => {
+      const { owner } = await richHousehold(db.em());
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const exported = parsed.rows.merchants.find((row) => row.name === 'Global Mart');
+      expect(exported?.global).toBe(true);
+      // An edited export naming a payee only another household knows.
+      const neighbour = await seedHousehold(db.em());
+      const payee = db.em().create(TransactionMerchant, { name: 'Jane Neighbour', normalizedName: 'jane neighbour' }, { partial: true });
+      await db.em().flush();
+      await addTransaction(db.em(), neighbour, { amount: -5, date: new Date('2026-02-04T10:00:00Z'), merchant: payee, status: 'BOOKED' });
+      parsed.rows.merchants.push({ ...exported!, id: 999, name: 'Jane Neighbour' });
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), parsed);
+
+      const restored = await merchantsOf(target.tenant.tenantKey);
+      expect(restored.every((row) => row.tenant_key === target.tenant.tenantKey)).toBe(true);
+      expect(restored.map((row) => row.name)).toEqual(expect.arrayContaining(['Global Mart', 'Jane Neighbour']));
+      const globals = await db.em().getConnection().execute<{ n: number }[]>('select count(*)::int as n from transaction_merchant where tenant_key is null');
+      expect(globals[0]!.n).toBe(2);
+    });
+
+    it("reuses one the household's own transactions already use", async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      const globalMart = em.create(TransactionMerchant, { name: 'Global Mart', normalizedName: 'global mart' }, { partial: true });
+      await em.flush();
+      await addTransaction(em, household, { amount: -5, date: new Date('2026-02-04T10:00:00Z'), merchant: globalMart, status: 'BOOKED' });
+      // Archived, the account no longer counts as data: the household may restore.
+      household.account.deletedAt = new Date();
+      await em.flush();
+      const { owner } = await richHousehold(em);
+
+      await restore(scopeOf(household), await parsedExportOf(scopeOf(owner)));
+
+      const named = (await merchantsOf(household.tenant.tenantKey)).filter((row) => row.name === 'Global Mart');
+      expect(named).toEqual([{ name: 'Global Mart', tenant_key: null, transaction_merchant_key: globalMart.transactionMerchantKey }]);
+    });
   });
 
   describe('the target household', () => {
