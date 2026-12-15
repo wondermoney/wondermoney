@@ -52,9 +52,12 @@ export function partitionByEligibility(
 
 /**
  * Suppression precedence is load-bearing and matches the historical caller validation:
- * no accounts at all, then any unusable account, then any account owned by another user,
- * then any account belonging to another tenant. A cross-tenant link therefore withholds
+ * no accounts at all, then any unusable (deleted) account, then any account owned by another
+ * user, then any account belonging to another tenant. A cross-tenant link therefore withholds
  * the Budget even when the owner happens to match.
+ *
+ * An account closed since is not unusable: its spending still counts in the months it is linked
+ * to (`budgetScope` in `spending.ts`), so the month reads the same as before it was closed.
  */
 export function suppressionReasonForBudget(
   rows: readonly BudgetAllocationRow[],
@@ -62,7 +65,7 @@ export function suppressionReasonForBudget(
   tenantKey: number,
 ): BudgetSuppressionReason | null {
   if (rows.every((row) => row.accountKey == null)) return 'budget_no_accounts';
-  if (rows.some((row) => row.accountKey == null || row.accountClosed || row.accountDeleted)) return 'budget_account_unavailable';
+  if (rows.some((row) => row.accountKey == null || row.accountDeleted)) return 'budget_account_unavailable';
   if (rows.some((row) => row.accountOwnerAppuserKey !== appuserKey)) return 'budget_account_owner_mismatch';
   if (rows.some((row) => row.accountTenantKey !== tenantKey)) return 'budget_account_tenant_mismatch';
   return null;
