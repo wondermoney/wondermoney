@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The figures above the transactions ledger agree with the rest of the app: money in and out
- * leave out transfers between the household's own accounts, as the home's cash flow does, and
+ * leave out transfers between the household's own accounts and money in categories that don't
+ * count as spending, as the home's cash flow does, and
  * "N to review" is the review inbox's own count, the one its link leads to.
  */
 import assert from "node:assert/strict";
@@ -74,12 +75,15 @@ function renderLead() {
 
 const requests = () => state.requests as GetTransactionRequest[];
 
-test("money in and out leave out transfers between own accounts, over the date range", () => {
+test("money in and out leave out what the home cash flow leaves out, over the date range", () => {
   renderLead();
 
   assert.ok(requests().length > 0);
   for (const request of requests()) {
+    // Transfers between own accounts, and money in categories that don't count as spending
+    // (a 500 move into a savings category is not money out).
     assert.equal(request.excludeTransfers, true);
+    assert.equal(request.excludeNonSpending, true);
     assert.equal(request.fromDate, fromDate);
     assert.equal(request.toDate, toDate);
   }

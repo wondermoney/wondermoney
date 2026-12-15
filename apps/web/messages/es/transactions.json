@@ -5,7 +5,7 @@
     "money-out": "Salidas",
     "needs-review": "Por revisar",
     "review-link": "Revisarlas",
-    "flows-caption": "Las entradas y salidas cubren todas las cuentas en el rango de fechas, sean cuales sean los filtros, sin contar las transferencias entre tus cuentas.",
+    "flows-caption": "Las entradas y salidas cubren todas las cuentas en el rango de fechas, sean cuales sean los filtros, sin contar las transferencias entre tus cuentas ni las categorías que no cuentan como gasto.",
     "report-scope": {
       "title": "Transacciones detrás de un total del informe",
       "description": "Las transacciones que este informe contó, con sus filtros. Tus filtros las acotan aún más.",

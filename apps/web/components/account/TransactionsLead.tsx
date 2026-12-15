@@ -19,10 +19,11 @@ import { cn } from "@/lib/utils";
  * money in and out over the date range, and how many still need review.
  *
  * Money in and out are the transaction list's own sums (`moneyIn`,
- * `moneyOut`) for the date range alone, transfers between the household's own
- * accounts left out as the home's cash flow leaves them out: summed by the
- * same query as its count and in the viewer's currency, a partner's rows
- * converted. They cover every account whatever the table's filters, and the
+ * `moneyOut`) for the date range alone, with the rows the home's cash flow
+ * leaves out left out here too: transfers between the household's own
+ * accounts, and money in categories that don't count as spending (savings,
+ * investments). Summed by the same query as its count and in the viewer's
+ * currency, a partner's rows converted. They cover every account whatever the table's filters, and the
  * caption says so.
  *
  * The review count is the inbox's own (`review-summary`): every transaction
@@ -48,6 +49,7 @@ export function TransactionsLead({
     toDate,
     limit: 1,
     excludeTransfers: true,
+    excludeNonSpending: true,
   });
   const unreviewed = useTransactionReviewSummary();
   const currency =
