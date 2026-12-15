@@ -12,6 +12,8 @@ interface SnapshotFixture { appuserCurrencyKey: { code: string }; appuserCurrenc
 
 const state = vi.hoisted(() => ({
   flows: [] as FlowFixture[],
+  /** Portfolios with a holding that has no current price, so the live value leaves it out. */
+  liveIncomplete: new Set<number>(),
   liveValues: new Map<number, number>(),
   portfolios: [] as PortfolioFixture[],
   snapshots: [] as SnapshotFixture[],
@@ -51,7 +53,7 @@ vi.mock('@service/portfolio/portfolio-holdings.service', () => ({
     getInvestmentCashFlows: vi.fn((_appuserKey: number, tenantKey: number, portfolioKey: number) =>
       Promise.resolve(state.flows.filter((flow) => flow.tenantKey === tenantKey && flow.portfolioKey === portfolioKey))),
     getPortfolioValues: vi.fn((_appuser: unknown, portfolioKeys: number[]) =>
-      Promise.resolve(new Map(portfolioKeys.map((key) => [key, { isComplete: true, value: state.liveValues.get(key) ?? 0 }])))),
+      Promise.resolve(new Map(portfolioKeys.map((key) => [key, { isComplete: !state.liveIncomplete.has(key), value: state.liveValues.get(key) ?? 0 }])))),
   },
 }));
 
@@ -90,6 +92,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.snapshots = [];
     state.flows = [];
     state.liveValues = new Map();
+    state.liveIncomplete = new Set();
   });
 
   it('opens at the latest snapshot before the period and closes at the live value for a current period', async () => {
@@ -203,6 +206,29 @@ describe('getPortfolioPerformanceReport', () => {
     expect(row).toMatchObject({ moneyWeightedReturn: null, timeWeightedReturn: null });
   });
 
+  it('says the value is incomplete, and measures no change or return, when a holding has no current price', async () => {
+    state.snapshots = [snapshot(7, '2026-07-31', 10_000), snapshot(7, '2026-10-01', 10_200)];
+    // The live value counts only the holdings that have a price: one is missing.
+    state.liveValues.set(7, 4000);
+    state.liveIncomplete.add(7);
+
+    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+
+    expect(row).toMatchObject({ change: null, changePercent: null, endValue: 4000, isComplete: false, moneyWeightedReturn: null, startValue: 10_000, timeWeightedReturn: null });
+  });
+
+  it('calls a fully priced live value, and a past period closed at its snapshot, complete', async () => {
+    state.snapshots = [snapshot(7, '2026-07-31', 1000), snapshot(7, '2026-08-31', 1100)];
+    state.liveValues.set(7, 1200);
+
+    const [live] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    state.liveIncomplete.add(7);
+    const [past] = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
+
+    expect(live).toMatchObject({ change: 200, isComplete: true });
+    expect(past).toMatchObject({ change: 100, isComplete: true });
+  });
+
   it('returns no rows for a household without portfolios', async () => {
     state.portfolios = [];
 
@@ -211,15 +237,15 @@ describe('getPortfolioPerformanceReport', () => {
 });
 
 describe('buildPortfolioPerformanceCsv', () => {
-  it('emits one 2-decimal row per portfolio, with unknown values left blank', () => {
+  it('emits one 2-decimal row per portfolio, with unknown values left blank and whether its value is complete', () => {
     const csv = buildPortfolioPerformanceCsv([
-      { change: 50, changePercent: 5, currency: 'EUR', dividends: 2, endValue: 1050, missingSnapshotDates: [], moneyWeightedReturn: 5.1, moneyWeightedReturnAnnualized: true, name: 'Long-term', netContributions: 0, portfolioKey: '7', startValue: 1000, timeWeightedReturn: 5.2 },
-      { change: null, changePercent: null, currency: 'EUR', dividends: 0, endValue: 300, missingSnapshotDates: ['2026-08-02', '2026-08-03'], moneyWeightedReturn: null, moneyWeightedReturnAnnualized: false, name: 'Tech picks', netContributions: 10, portfolioKey: '8', startValue: null, timeWeightedReturn: null },
+      { change: 50, changePercent: 5, currency: 'EUR', dividends: 2, endValue: 1050, isComplete: true, missingSnapshotDates: [], moneyWeightedReturn: 5.1, moneyWeightedReturnAnnualized: true, name: 'Long-term', netContributions: 0, portfolioKey: '7', startValue: 1000, timeWeightedReturn: 5.2 },
+      { change: null, changePercent: null, currency: 'EUR', dividends: 0, endValue: 300, isComplete: false, missingSnapshotDates: ['2026-08-02', '2026-08-03'], moneyWeightedReturn: null, moneyWeightedReturnAnnualized: false, name: 'Tech picks', netContributions: 10, portfolioKey: '8', startValue: null, timeWeightedReturn: null },
     ]);
 
     const [header, first, second] = csv.replace('﻿', '').trim().split('\n');
-    expect(header?.split(',')).toHaveLength(13);
-    expect(first).toBe('7,Long-term,EUR,1000.00,0.00,50.00,5.00,2.00,1050.00,5.20,5.10,true,0');
-    expect(second).toBe('8,Tech picks,EUR,,10.00,,,0.00,300.00,,,false,2');
+    expect(header?.split(',')).toHaveLength(14);
+    expect(first).toBe('7,Long-term,EUR,1000.00,0.00,50.00,5.00,2.00,1050.00,5.20,5.10,true,0,true');
+    expect(second).toBe('8,Tech picks,EUR,,10.00,,,0.00,300.00,,,false,2,false');
   });
 });

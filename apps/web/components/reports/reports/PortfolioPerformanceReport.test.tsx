@@ -151,6 +151,31 @@ test("a portfolio with days missing a snapshot says how many", () => {
   assert.equal(cellsOf("Complete")[0].textContent, "Complete");
 });
 
+test("a portfolio with a holding that has no current price says so, and shows no change or return", () => {
+  state.rows = [
+    row({
+      isComplete: false,
+      change: null,
+      changePercent: null,
+      timeWeightedReturn: null,
+      moneyWeightedReturn: null,
+      endValue: 400,
+    }),
+    row({ portfolioKey: "8", name: "Priced", change: 1, isComplete: true }),
+  ];
+
+  renderReport();
+
+  const cells = cellsOf("Long-term");
+  assert.ok(cells[0].textContent?.includes(copy.noCurrentPrice));
+  for (const header of [copy.change, copy.timeWeighted, copy.moneyWeighted]) {
+    const cell = cells[columnIndex(header)];
+    assert.ok(within(cell).getByText("—"));
+    assert.ok(cell.querySelector(`[aria-label="${copy.noCurrentPrice}"]`));
+  }
+  assert.equal(cellsOf("Priced")[0].textContent, "Priced");
+});
+
 test("the household total does not invent a combined rate", () => {
   state.rows = [row(), row({ portfolioKey: "8", name: "Other", change: 1 })];
 

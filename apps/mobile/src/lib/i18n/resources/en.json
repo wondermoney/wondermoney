@@ -5120,6 +5120,7 @@
       "portfolio": "Portfolio",
       "total": "Total",
       "notCombined": "Measured per portfolio",
+      "noCurrentPrice": "A holding has no current price",
       "daysWithoutSnapshot_one": "{{count}} day without a snapshot",
       "daysWithoutSnapshot_other": "{{count}} days without a snapshot"
     },

@@ -141,6 +141,7 @@
         "returnUnavailable": "Storico insufficiente per il calcolo",
         "notCombined": "Non aggregato tra portafogli",
         "missingSnapshots": "{count, plural, one {# giorno senza istantanea, valore riportato} other {# giorni senza istantanea, valore riportato}}",
+        "noCurrentPrice": "Una posizione non ha un prezzo attuale",
         "noData": {
           "title": "Nessun portafoglio da mostrare",
           "description": "Aggiungi un portafoglio per vederne qui il rendimento."

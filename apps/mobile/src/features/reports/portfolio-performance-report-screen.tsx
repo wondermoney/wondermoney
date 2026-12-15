@@ -66,6 +66,7 @@ type Figures = Readonly<{
   moneyWeightedReturn?: number | null
   moneyWeightedReturnAnnualized?: boolean
   missingSnapshotDates?: readonly string[]
+  isComplete?: boolean
 }>
 
 /**
@@ -114,7 +115,12 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
 
   const toRow = (key: string, figures: Figures, withReturns: boolean, emphasis?: 'total'): ReportTableRow => {
     const total = emphasis === 'total'
-    const returnsUnknown = total ? notCombined : unknown
+    // A holding with no current price is left out of the live end value, so the API measures no
+    // change or return against it.
+    const unpriced = figures.isComplete === false
+    const noPrice = t('reports.portfolioPerformance.noCurrentPrice')
+    const changeUnknown = unpriced ? noPrice : unknown
+    const returnsUnknown = total ? notCombined : changeUnknown
     const missingDays = new Set(figures.missingSnapshotDates ?? []).size
     return {
       key,
@@ -123,7 +129,7 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
         figures.name,
         `${t('reports.portfolioPerformance.startValue')}, ${optionalMoneyLabel(figures.startValue)}`,
         `${t('reports.portfolioPerformance.netContributions')}, ${optionalMoneyLabel(figures.netContributions, noRate)}`,
-        `${t('reports.portfolioPerformance.change')}, ${changeLabel(figures.change, figures.changePercent)}`,
+        `${t('reports.portfolioPerformance.change')}, ${figures.change === null ? changeUnknown : changeLabel(figures.change, figures.changePercent)}`,
         ...(withReturns ? [
           `${t('portfolioSections.timeWeighted')}, ${returnLabel(figures.timeWeightedReturn, returnsUnknown)}`,
           `${t('portfolioSections.moneyWeighted')}, ${returnLabel(figures.moneyWeightedReturn, returnsUnknown, figures.moneyWeightedReturnAnnualized)}`,
@@ -131,17 +137,19 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
         `${t('reports.portfolioPerformance.dividends')}, ${optionalMoneyLabel(figures.dividends, noRate)}`,
         `${t('reports.portfolioPerformance.endValue')}, ${optionalMoneyLabel(figures.endValue)}`,
         ...(missingDays > 0 ? [t('portfolioSections.missingSnapshots', { count: missingDays })] : []),
+        ...(unpriced ? [noPrice] : []),
       ].join(', '),
       cells: {
-        portfolio: missingDays > 0 ? (
+        portfolio: missingDays > 0 || unpriced ? (
           <View style={styles.name}>
             <Text variant="meta">{figures.name}</Text>
-            <Text tone="muted" variant="label">{t('reports.portfolioPerformance.daysWithoutSnapshot', { count: missingDays })}</Text>
+            {unpriced ? <Text tone="muted" variant="label">{noPrice}</Text> : null}
+            {missingDays > 0 ? <Text tone="muted" variant="label">{t('reports.portfolioPerformance.daysWithoutSnapshot', { count: missingDays })}</Text> : null}
           </View>
         ) : figures.name,
         startValue: amount(figures.startValue),
         netContributions: amount(figures.netContributions, noRate),
-        change: figures.change === null ? amount(null) : (
+        change: figures.change === null ? amount(null, changeUnknown) : (
           <View style={styles.change}>
             <Text align="right" variant="amount">{signedMoney(figures.change)}</Text>
             <ReportTrend percentage={figures.changePercent} value={figures.change} />

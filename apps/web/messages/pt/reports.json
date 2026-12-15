@@ -141,6 +141,7 @@
         "returnUnavailable": "Sem histórico suficiente para medir",
         "notCombined": "Não combinado entre portefólios",
         "missingSnapshots": "{count, plural, one {# dia sem snapshot, valor mantido} other {# dias sem snapshot, valor mantido}}",
+        "noCurrentPrice": "Uma posição não tem preço atual",
         "noData": {
           "title": "Sem portefólios para mostrar",
           "description": "Adiciona um portefólio para ver a sua performance aqui."
