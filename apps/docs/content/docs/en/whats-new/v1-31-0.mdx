@@ -1,0 +1,74 @@
+---
+title: WonderMoney 1.31.0
+description: A joint bank account linked by a second member is offered instead of stored twice, Reconnect asks about a card it can't match, and every household gets its own merchants.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.0)
+
+## Upgrading
+
+Two database migrations apply when the API starts. They only add tables, so no backup is needed for them. No new or changed settings. The iOS and Android app stays at 1.0.18 and gets this release as an over-the-air update.
+
+We recommend running the new `split-shared-merchants` command once after upgrading. Earlier versions shared some merchants between households; the command gives each household its own copy of every merchant it uses. Until it runs, learned categories don't apply to new transactions whose merchant was shared before this release. Without options it is a dry run that changes nothing and shows what it would move: run that first. Before you run it with `--apply`, take a backup and stop the worker. See [Give each household its own merchants](/en/docs/self-hosting/bank-sync-health#give-each-household-its-own-merchants). If you upgrade straight to 1.31.1, run the command there: it also covers the case 1.31.1 adds.
+
+## New
+
+- **Joint accounts.** When two people in a household hold a bank account together and the second one links it, WonderMoney no longer stores the account and every transaction a second time. It shows **This account is already in your household**, with the account's name and who linked it, and nothing else about it until you choose:
+  - **Use existing account** — you see the existing account, with **Can view** access if it is private. Your bank connection is kept: if the connection that syncs the account stops working, it syncs through yours, without storing anything twice. The account's owner gets an email saying you now see it;
+  - **Add separate copy** — the account is added as yours too, and household totals count its transactions twice.
+
+  On the web the offer appears on the home page, **Accounts** and **Settings → Connections**; in the mobile app, under **More → Bank connections**. See [When the account is already in your household](/en/docs/accounts-transactions/manage-bank-connections#when-the-account-is-already-in-your-household).
+- **Reconnect asks about a card it can't match.** A card without an IBAN that a **Reconnect** can't recognise for sure, for example because you renamed it, is no longer added again with its whole history. WonderMoney asks **Is this a card you already have?**: **Same card as** one of your accounts keeps that account and its history, and **Different card** adds it as a new account. When the bank identifies the card, your answer is remembered for the next reconnect. See [When a reconnected card can't be matched](/en/docs/accounts-transactions/manage-bank-connections#when-a-reconnected-card-cant-be-matched).
+
+## Improved
+
+- **Transfers** are checked again as soon as who can see an account changes: you share it or stop sharing it, make it private or shared, or someone who sees it leaves the household or comes back. A pair that no longer qualifies separates and one that now does forms, across the account's whole history, without waiting for the next sync. See [Money that is not spending](/en/docs/accounts-transactions/categorize-transactions#money-that-is-not-spending).
+
+## Fixes
+
+- **Budgets:**
+  - creating a budget saves the budget, its incomes and its allocations together;
+  - **Budget vs actual** uses the same period for budgeted and actual amounts, counts a recurring allocation at its monthly amount, keeps its account filter to the accounts the budget tracks, and a category filter keeps the allocation of a parent category that covers a chosen subcategory;
+  - copying a budget into a new year leaves deleted categories in the earlier years, and a forecast keeps a bill with no estimate and no account in its own currency.
+- **Net worth and accounts:**
+  - periods before a loan in another currency opened stay complete, and open loans are converted at the rate of each date;
+  - a foreign asset worth zero, and a portfolio snapshot of zero, count without an exchange rate;
+  - working out a missing opening balance ignores deleted transactions;
+  - **crypto wallets** keep very small token amounts, wait for every address's first balance, and show zero once the last address is removed.
+- **Loans, debt and goals:**
+  - loan cards start on the first contracted payment date, the last instalment keeps its contracted day in a short month, and a loan with repayments keeps its currency;
+  - **Debt payoff strategy** shows balances and payments in your currency and names any missing exchange rate;
+  - a goal's target date can be cleared, a paid-off debt balance is accepted, and trying again after an error reuses the goal's account links.
+- **Shared expenses:** a split where rounding to the cent would flip a member's share is refused, and settlement suggestions offer only transactions you can link.
+- **Recurring payments and installments:**
+  - detection keeps the usual payment day after a short month, a February charge on the last day keeps its month-end day, and future-dated transactions don't count as payments made;
+  - the **Installments** pickers find charges by your own calendar;
+  - the **Calendar feed** leaves out paid bills and keeps the ones after them.
+- **Categories, tags and rules:**
+  - a category needs a name, can't be nested deeper than allowed, and a parent stays available while it has subcategories. Deleted subcategories no longer appear in the category picker;
+  - tag edits made at the same time no longer overwrite each other, and automatic tagging keeps to the tag limit and adds tags in the order of the rule's actions;
+  - importing rules keeps "uncategorized" conditions, creates a new category once whatever its capitalisation, and imports a rule whose account name matches more than one account as inactive.
+- **Portfolio and markets:**
+  - broker imports match an asset whatever the capitalisation of its name, and the activity list pages through trades without a date without repeating a split;
+  - quotes and price history skip unusable dates, and a bad exchange rate never replaces the last good one;
+  - number fields keep small prices and quantities as plain decimals, and editing another field leaves them as they were;
+  - adding the same asset to the **Watchlist** twice at once creates one entry.
+- **Backups and exports:** backups keep the confidence of recurring payment detection, stored backup links expire with their archive, and Settings lists stored exports for as long as they can be downloaded.
+- **API tokens:** expiry reminders are no longer sent for tokens of someone who has left the household.
+
+## Security and privacy
+
+- **Merchants per household.** Bank sync and statement imports looked merchants up by name across every household and stored them outside any household, so two households that paid the same payee shared one merchant, and an edit made in one could show in the other. Sync and imports now create every merchant inside the transaction's household. Self-hosted servers split the merchants stored before with the `split-shared-merchants` command (see Upgrading).
+
+## Self-hosting
+
+- The new `split-shared-merchants` command gives each household its own copy of every merchant it shares with another household. It is a dry run unless you pass `--apply`; see [Give each household its own merchants](/en/docs/self-hosting/bank-sync-health#give-each-household-its-own-merchants).
+- Two additive migrations, applied when the API starts, and no new settings. The data export format is now 1.15: it adds the confidence of recurring payment detection, and older exports still restore.
+
+## Mobile app
+
+- The iOS and Android app (1.0.18) gets the joint-account offer, the **Is this a card you already have?** question and the mobile fixes as an over-the-air update the next time it opens from closed: net worth charts and trends leave out incomplete totals, market history handles month ends and leap days, import account choices no longer keep removed accounts, earnings dates are right in every time zone, the earliest bank consent deadline is shown, a report export opens one share sheet, and a notification opens one screen. There is no new app version to install.
+
+## Thanks to
+
+- @nip10
