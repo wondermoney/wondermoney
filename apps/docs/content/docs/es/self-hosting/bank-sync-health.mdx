@@ -102,3 +102,32 @@ Qué hace:
 - Un grupo del que no está seguro aparece como "needs a look" y se queda como está: dos filas que tienen ambas algo que una persona añadió, un pendiente que podría ser de dos pagos o que pudo contabilizarse por otro importe, una fila a conservar que está oculta. Déjalos como están, o [abre una incidencia](https://github.com/wondermoney/wondermoney/issues) describiendo las filas, sin importes ni nombres reales. Ocultar una copia contabilizada la quita de las listas y los totales, pero sigue contando en el saldo acumulado de la cuenta, y una fila sincronizada no se puede eliminar desde la aplicación.
 
 Si lo ejecutas de nuevo, no elimina nada más: vuelve a mostrar los grupos que deja como están.
+
+## Dar a cada hogar sus propios comercios
+
+Las versiones anteriores de WonderMoney guardaban el comercio de una transacción sincronizada o importada (a menudo el nombre de la persona a la que se pagó, en una transferencia) sin hogar, así que dos hogares que pagaban al mismo beneficiario compartían un comercio. Las sincronizaciones y las importaciones ahora dan a cada hogar sus propios comercios. El comando `split-shared-merchants` en el contenedor de la API hace lo mismo con los comercios guardados antes: cada hogar que usa un comercio compartido pasa a tener su propio comercio con ese nombre, o conserva el que ya tiene, y todo lo del hogar que indicaba el compartido pasa a él.
+
+1. Actualiza primero la API y el worker, para que ninguna sincronización use un comercio compartido mientras el comando se ejecuta, y haz una [copia de seguridad](/es/docs/self-hosting/upgrade-and-backup).
+2. Ejecuta el comando sin opciones. Es una simulación: no cambia nada y muestra, por hogar, cuántos comercios separaría y cuántas filas movería.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js
+   ```
+
+   Para ver los comercios de un hogar, por número, añade `--tenant=` seguido del número del hogar en esa lista. El comando nunca muestra el nombre de un comercio.
+3. Ejecútalo de nuevo con `--apply`:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   ```
+
+En Kubernetes, ejecuta los mismos comandos con `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`. Cada hogar se trata de una vez: si uno falla, el comando indica cuál y termina con un error, ese hogar queda como estaba, los demás quedan separados y puedes ejecutarlo de nuevo.
+
+Qué hace:
+
+- Para cada hogar cuyas transacciones, plantillas o reglas usan un comercio compartido, incluidas las eliminadas, usa el comercio del propio hogar con el mismo nombre (sin contar mayúsculas ni acentos), o crea uno. Uno nuevo toma el sitio web del comercio compartido, y su logotipo solo cuando ese hogar es el único que lo usa, porque un logotipo fue la elección de un hogar. Uno que ya existía conserva su sitio web y su logotipo. Cuando solo filas eliminadas del hogar usan el comercio compartido, su nueva copia se crea ya eliminada, para que el nombre no aparezca en las listas ni en las búsquedas de comercios del hogar; si el hogar vuelve a usar ese nombre, obtiene un comercio nuevo.
+- Pasa a él las transacciones del hogar (también las eliminadas, cada una con una entrada en el historial de la transacción), sus plantillas y sus reglas. Las categorías que los miembros del hogar enseñaron para el comercio y las sugerencias de reglas que descartaron van con él: pasan, cuando este es su único hogar, o se copian al comercio de cada hogar, cuando son miembros de más de uno. Cuando el comercio del hogar ya tenía una categoría aprendida, las dos se combinan.
+- Un comercio compartido que ya no indica ninguna transacción, plantilla o regla se elimina. Si lo ejecutas para todos los hogares, también elimina los comercios compartidos que nada indica.
+- Un comercio compartido cuyo nombre no tiene letras ni cifras queda como está y se cuenta en el resultado.
+
+Ejecutarlo de nuevo no mueve nada más.

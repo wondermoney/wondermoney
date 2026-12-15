@@ -102,3 +102,32 @@ What it does:
 - A group it can't be sure of is listed as "needs a look" and left as it is: two rows that both hold something a person added, a pending that could belong to two payments or that may have been booked for another amount, a row to keep that is hidden. Leave these as they are, or [open an issue](https://github.com/wondermoney/wondermoney/issues) describing what the rows look like, without real amounts or names. Hiding a booked copy takes it out of lists and totals, but it still counts in the account's running balance, and a synced row can't be deleted from the app.
 
 Running it again removes nothing more: it lists the groups it leaves alone again.
+
+## Give each household its own merchants
+
+Earlier versions of WonderMoney stored the merchant of a synced or imported transaction (often the name of the person paid, for a transfer) without a household, so two households that paid the same payee shared one merchant. Syncs and imports now give every household its own merchants. The `split-shared-merchants` command in the api container gives the merchants stored before the same treatment: each household that uses a shared merchant gets its own merchant of that name, or keeps the one it already has, and everything of the household that named the shared one moves onto it.
+
+1. Upgrade the API and the worker first, so no sync uses a shared merchant while the command runs, and take a [backup](/en/docs/self-hosting/upgrade-and-backup).
+2. Run the command without options. That is a dry run: it changes nothing and prints, for each household, how many merchants it would split and how many rows it would move.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js
+   ```
+
+   To see the merchants of one household, by number, add `--tenant=` followed by the household number from that list. The command never prints a merchant's name.
+3. Run it again with `--apply`:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   ```
+
+On Kubernetes, run the same commands with `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`. Each household is split in one step: if one fails, the command says which and exits with an error, that household is left as it was, the others are split, and you can run it again.
+
+What it does:
+
+- For each household whose transactions, templates or rules use a shared merchant, deleted ones included, it uses the household's own merchant of the same name (case and accents aside), or creates one. A new one takes the shared merchant's website, and its logo only when that household is the only one using it, since a logo was one household's choice. An existing one keeps its own website and logo. When only deleted rows of the household use the shared merchant, its new copy is created already deleted, so the name doesn't appear in the household's merchant lists or searches; if the household uses that name again, it gets a new merchant.
+- It moves onto it the household's transactions (deleted ones too, each with an entry in the transaction history), its templates and its rules. The learned categories of the household's members for the merchant and the rule suggestions they dismissed go with it: moved when this is their only household, copied to each household's merchant when they are a member of more than one. Where the household's merchant already had a learned category, the two are combined.
+- A shared merchant that no transaction, template or rule names any more is deleted. Running it over every household also deletes the shared merchants nothing names.
+- A shared merchant whose name has no letters or digits is left as it is and counted in the output.
+
+Running it again moves nothing more.
