@@ -60,7 +60,7 @@ export class FinancialEmailCandidateRepository {
             from "appuser_tenant" membership
             join "account" stranded on stranded."tenant_key" = membership."tenant_key"
             where membership."appuser_key" = owner."appuser_key"
-              and membership."deleted_at" is null
+              and membership."record_active" = true and membership."deleted_at" is null
               and stranded."deleted_at" is null and stranded."closed" = false
               and stranded."nordigen_requisition_key" is not null
               and stranded."enable_banking_connection_key" is null
