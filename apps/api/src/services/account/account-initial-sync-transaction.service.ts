@@ -12,7 +12,6 @@ import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
 import { BankConnectionNotFoundError, type BankReportedErrorCode } from '@service/bank-providers/errors';
@@ -40,6 +39,7 @@ import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enri
 import { balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, planPendingExpirations } from '@service/transaction/pending-expiry.service';
 import { counterpartyFromText, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
 import { type BookedMatchable, getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
@@ -644,7 +644,7 @@ class AccountInitialSyncTransactionService {
         : Number(settlementAmountRaw);
     const appuserSettlementAmount = toAppuserCurrency(amount);
     const appuserCurrencyKey = appuser.currencyKey;
-    const transactionMerchantKey = await this.resolveMerchant(em, tx);
+    const transactionMerchantKey = await this.resolveMerchant(em, tx, tenant.tenantKey.tenantKey);
     const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
     const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
@@ -900,7 +900,8 @@ class AccountInitialSyncTransactionService {
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
   }
 
-  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; const existing = await em.findOne(TransactionMerchant, { name: merchantName }); if (existing) return existing; const merchant = em.create(TransactionMerchant, { name: merchantName }, { partial: true }); try { await em.persist(merchant).flush(); return merchant; } catch (error) { if (!isDuplicate(error)) throw error; const reloaded = await em.findOne(TransactionMerchant, { name: merchantName }); if (reloaded) return reloaded; throw error; } }
+  /** The row's merchant, the household's own of that name (`findOrCreateHouseholdMerchant`), never one another household's rows could share. */
+  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>, tenantKey: number) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; return findOrCreateHouseholdMerchant(em, tenantKey, merchantName); }
   /**
    * Income unless matched. A credit is a DEPOSIT (income); transfer matching re-types it
    * TRANSFER_IN only when it pairs with the same amount leaving another account of the household.

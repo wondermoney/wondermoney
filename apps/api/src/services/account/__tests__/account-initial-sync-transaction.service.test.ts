@@ -54,6 +54,15 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
   const flush = vi.fn();
   for (const rejection of overrides.persistRejects ?? []) flush.mockRejectedValueOnce(rejection);
   flush.mockResolvedValue(undefined);
+  // The household merchants the sync inserts (`findOrCreateHouseholdMerchant`), by normalized name.
+  const merchants = new Map<string, { name: string; normalizedName: string; transactionMerchantKey: number }>();
+  const execute = vi.fn((query: string, params: unknown[] = []) => {
+    if (query.includes('insert into "transaction_merchant"')) {
+      const [name, normalizedName] = params as [string, string];
+      if (!merchants.has(normalizedName)) merchants.set(normalizedName, { name, normalizedName, transactionMerchantKey: merchants.size + 1 });
+    }
+    return Promise.resolve([]);
+  });
   return {
     create: vi.fn((_entity: unknown, data: unknown) => data),
     find: vi.fn((entity: unknown, where?: Record<string, unknown>, _options?: Record<string, unknown>) => { const name = (entity as { name?: string }).name; if (name === 'Account') return overrides.accounts ?? accounts; if (name === 'Transaction') return isChainQuery(where) ? overrides.chainRows ?? [] : overrides.pendings ?? []; return []; }),
@@ -65,9 +74,12 @@ function createEm(overrides: Partial<{ accounts: unknown[]; chainRows: unknown[]
       if (name === 'TransactionStatus') return Object.hasOwn(overrides, 'status') ? overrides.status : { name: String(where['name']), transactionStatusKey: 1 };
       if (name === 'TransactionType') return Object.hasOwn(overrides, 'type') ? overrides.type : { name: String(where['name']), transactionTypeKey: 1 };
       if (name === 'Transaction') return Object.hasOwn(overrides, 'existing') ? overrides.existing : null;
+      if (name === 'TransactionMerchant') return merchants.get(String(where['normalizedName'])) ?? null;
       return null;
     }),
     flush,
+    getConnection: () => ({ execute }),
+    getTransactionContext: () => undefined,
     persist: vi.fn().mockReturnThis(),
   };
 }
@@ -576,7 +588,7 @@ describe('account initial sync transaction service', () => {
     const result = await service.syncTransactionsForRequisition({ connection: conn(1), correlationId: 'c2', queueJobId: 'j2' }, { em: asEm(em), provider: factory });
     expect(result.status).toBe('partial');
     expect(result.accountsFailed).toBe(1);
-    expect(heartbeatJob).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ transactionsCreated: 0, transactionsFailed: 2 });
   });
 
   it('marks account partial when some rows fail after fetch', async () => {
@@ -609,8 +621,8 @@ describe('account initial sync transaction service', () => {
     try {
       const em = createEm({ accounts: [{ accountId: 'acc-1', accountKey: 11 }], });
       await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', creditorName: 'Merchant Name', currency: 'EUR', remittanceInformationUnstructured: '  Hello\nWorld  ', transactionId: 'meta-1' }], pending: [] } }) });
-      const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls[0]?.[1];
-      expect(created).toMatchObject({ name: 'Merchant Name' });
+      const created = (em.create as unknown as { mock: { calls: [unknown, Record<string, unknown>][] } }).mock.calls.find(([, data]) => 'appuserKey' in data)?.[1];
+      expect(created).toMatchObject({ transactionMerchantKey: { name: 'Merchant Name' } });
     } finally {
       process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED'] = prev;
     }

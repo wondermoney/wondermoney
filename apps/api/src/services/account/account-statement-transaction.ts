@@ -5,7 +5,7 @@ import type { Account } from '@entity/Account';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
+import type { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
 import accountCsvBalanceRecalculationService from '@service/account/account-csv-balance-recalculation.service';
@@ -19,6 +19,8 @@ import { applyRulesToNewTransactions } from '@service/rules/rule-application.ser
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
+import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { transactionTypeForSignedAmount } from '@service/transaction/transaction-direction';
 import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
 import logger from '@utils/logger';
@@ -73,6 +75,7 @@ export interface StatementWriteContext {
   appuserCurrency: Currency;
   bookedStatus: TransactionStatus;
   currencies: Map<string, Currency | null>;
+  /** By normalized name. */
   merchants: Map<string, TransactionMerchant>;
   types: Map<string, null | TransactionType>;
 }
@@ -248,19 +251,13 @@ async function cached<T>(cache: Map<string, null | T>, key: string, load: (key: 
   return value;
 }
 
+/** The line's merchant: the household's own of that name (`findOrCreateHouseholdMerchant`), cached by its normalized name for the import. */
 async function findOrCreateMerchant(em: EM, context: StatementWriteContext, merchantName: string) {
-  const known = context.merchants.get(merchantName);
+  const key = normalizeMerchantName(merchantName);
+  const known = context.merchants.get(key);
   if (known) return known;
-  const existing = await em.findOne(TransactionMerchant, { name: merchantName });
-  if (existing) {
-    context.merchants.set(merchantName, existing);
-    return existing;
-  }
-  // Through the ORM, not upsert or a raw insert: those skip the entity defaults and send no
-  // created_at, which violates its NOT NULL and aborts the whole import transaction.
-  const merchant = em.create(TransactionMerchant, { name: merchantName }, { partial: true });
-  await em.persist(merchant).flush();
-  context.merchants.set(merchantName, merchant);
+  const merchant = await findOrCreateHouseholdMerchant(em, context.account.tenantKey.tenantKey, merchantName);
+  context.merchants.set(key, merchant);
   return merchant;
 }
 
