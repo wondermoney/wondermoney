@@ -1,6 +1,6 @@
 import { MarketDataProviderError } from '../errors';
 
-import { getJson, utcDay } from './http';
+import { getJson } from './http';
 import type { DailyBar, DateRange, MarketDataProvider, MarketQuote, SecurityMatch } from './types';
 
 /**
@@ -163,7 +163,9 @@ export function parseMarketChart(body: unknown): DailyBar[] {
       if (!Array.isArray(point)) continue;
       const [at, value] = point;
       if (typeof at !== 'number' || typeof value !== 'number' || !Number.isFinite(value)) continue;
-      const day = utcDay(at);
+      const observedAt = new Date(at);
+      if (!Number.isFinite(observedAt.getTime())) continue;
+      const day = observedAt.toISOString().slice(0, 10);
       const current = byDay.get(day);
       if (!current || at >= current.at) byDay.set(day, { at, value });
     }

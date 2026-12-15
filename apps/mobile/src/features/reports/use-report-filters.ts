@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 import type { MemberFilter } from '@/features/household/member-attribution'
+import { useToday } from '@/features/net-worth/use-today'
 import { deviceTimeZone } from '@/lib/dates/transaction-date'
 
 import { DEFAULT_REPORT_DATE_PRESET, type ReportDatePreset, reportPresetDateRange } from './report-date-presets'
@@ -29,9 +30,10 @@ const EMPTY_FIELDS: ReportFilterFields = {
 export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPORT_DATE_PRESET) {
   const [preset, setPreset] = useState<ReportDatePreset>(initialPreset)
   const [fields, setFields] = useState<ReportFilterFields>(EMPTY_FIELDS)
+  const { today, refreshToday } = useToday()
 
   const filters = useMemo<ReportFilters>(() => {
-    const range = reportPresetDateRange(preset)
+    const range = reportPresetDateRange(preset, today)
     return {
       fromDate: range.from.toISOString(),
       toDate: range.to.toISOString(),
@@ -45,7 +47,7 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
       // The calendar the presets are computed in, so months and bank bookings land on the same days.
       timezone: deviceTimeZone(),
     }
-  }, [preset, fields])
+  }, [preset, fields, today])
 
   const activeFilterCount = useMemo(() => (
     (fields.accountKeys.length > 0 ? 1 : 0)
@@ -57,7 +59,10 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
     + (fields.member !== null ? 1 : 0)
   ), [fields])
 
-  const selectPreset = useCallback((next: ReportDatePreset) => setPreset(next), [])
+  const selectPreset = useCallback((next: ReportDatePreset) => {
+    if (typeof next === 'string') refreshToday()
+    setPreset(next)
+  }, [refreshToday])
   const setAccountKeys = useCallback((accountKeys: readonly string[]) => setFields((prev) => ({ ...prev, accountKeys })), [])
   const setCategoryKeys = useCallback((categoryKeys: readonly string[]) => setFields((prev) => ({ ...prev, categoryKeys })), [])
   const setMerchantKeys = useCallback((merchantKeys: readonly string[]) => setFields((prev) => ({ ...prev, merchantKeys })), [])
@@ -70,5 +75,6 @@ export function useReportFilters(initialPreset: ReportDatePreset = DEFAULT_REPOR
   return {
     preset, filters, fields, activeFilterCount,
     selectPreset, setAccountKeys, setCategoryKeys, setMerchantKeys, setCurrencyKey, setIncludePending, setIncludeTransfers, setMember, resetFields,
+    refreshDate: typeof preset === 'string' ? refreshToday : undefined,
   }
 }

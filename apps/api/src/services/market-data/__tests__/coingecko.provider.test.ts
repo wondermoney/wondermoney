@@ -96,6 +96,14 @@ describe('CoinGecko daily history', () => {
     expect(NOW.getTime() / 1000 - from).toBeLessThanOrEqual(365 * 86_400);
   });
 
+  it('keeps usable history when an observation has a timestamp outside the calendar', async () => {
+    const observed = Date.parse('2026-03-03T10:00:00Z');
+    respond({ prices: [[observed, 41_000], [Number.MAX_SAFE_INTEGER, 50_000]], total_volumes: [[Number.MAX_SAFE_INTEGER, 25], [observed, 950]] });
+
+    await expect(createCoinGeckoProvider({ now: () => NOW }).dailyHistory?.('BTC-USD', { from: '2026-03-03', to: '2026-03-04' }))
+      .resolves.toMatchObject([{ close: 41_000, date: '2026-03-03', volume: 950 }]);
+  });
+
   it('reports an answer without prices as a parse failure', async () => {
     respond({ error: 'coin not found' });
     await expect(createCoinGeckoProvider({ now: () => NOW }).dailyHistory?.('BTC-USD', { from: '2026-03-01' })).rejects.toMatchObject({ code: 'parse_error' });

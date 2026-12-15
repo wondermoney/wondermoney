@@ -47,4 +47,6 @@ export const ADVISORY_LOCK_NAMESPACE = {
    * waits, so it takes this lock before writing them (`lockTransferMatching`).
    */
   TRANSFER_MATCHING: 650_072,
+  /** `goal.service.ts`: cash assignments against one household's shared available balance. */
+  GOAL_ASSIGNMENT: 650_073,
 } as const;

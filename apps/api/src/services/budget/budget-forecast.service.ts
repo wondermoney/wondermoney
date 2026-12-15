@@ -84,7 +84,8 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
   const lastDayOf = (month: { month: number; year: number }) => new Date(budgetPeriodRange(budget, month.year, month.month).end.getTime() - 86_400_000);
   const windowEnd = lastDayOf(last);
 
-  const allRows = budget.budgetTemplatesCategory.getItems();
+  const allRows = budget.budgetTemplatesCategory.getItems().filter(({ categoryKey }) =>
+    categoryKey.deletedAt == null && categoryKey.parentCategory?.deletedAt == null);
   const rowsByMonth = new Map<number, BudgetTemplateCategory[]>();
   for (const row of allRows) {
     const rows = rowsByMonth.get(monthIndex(row)) ?? [];

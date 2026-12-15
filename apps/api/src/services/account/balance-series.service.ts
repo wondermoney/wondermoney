@@ -235,6 +235,7 @@ function accountLine(account: Account, input: LineInput): AccountLine {
   const tail = chainTailOf(account, chainCurrency);
   let missing: AccountLine['missing'] = null;
   const convert = (amount: Money, day: string): Money | null => {
+    if (amount.amount.eq(0)) return zero;
     if (chainCurrency === currencyCode) return Money.of(amount.amount, currencyCode);
     const rate = historyRates?.rateOn(chainCurrency, currencyCode, endOfUtcDay(day));
     if (rate == null) {

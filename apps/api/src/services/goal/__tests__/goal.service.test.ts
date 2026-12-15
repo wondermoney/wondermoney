@@ -23,7 +23,9 @@ const em = {
   findOne: vi.fn(),
   findOneOrFail: vi.fn(() => Promise.resolve({ currencyKey: { code: 'EUR' } })),
   flush: vi.fn(),
+  getConnection: vi.fn(() => ({ execute: vi.fn().mockResolvedValue([]) })),
   getReference: vi.fn((Entity, id) => ({ [Entity.name === 'Goal' ? 'goalKey' : Entity.name === 'Appuser' ? 'appuserKey' : Entity.name === 'Tenant' ? 'tenantKey' : Entity.name === 'Transaction' ? 'transactionKey' : 'currencyKey']: id })),
+  getTransactionContext: vi.fn(),
   persist: vi.fn().mockReturnThis(),
   transactional: vi.fn((cb) => Promise.resolve(cb(emManager))),
 };

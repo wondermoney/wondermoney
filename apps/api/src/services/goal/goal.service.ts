@@ -1,6 +1,7 @@
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import Big from 'big.js';
 
+import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import { Currency } from '@entity/Currency';
@@ -69,6 +70,9 @@ export class GoalService {
 
   async assignMoneyToGoal(input: AssignMoneyToGoalInput) {
     return this.em.transactional(async (em) => {
+      // The available balance is shared across goals and members, even when the
+      // individual goals and their currencies never share a row lock.
+      await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.GOAL_ASSIGNMENT, input.tenantKey], 'all', em.getTransactionContext());
       const goal = await this.findGoal(input.goalKey, input, ['currencyKey'], em, LockMode.PESSIMISTIC_WRITE);
       this.assertGoalIsMutable(goal);
       const existing = await this.getGoalActivities(goal, input, em);
