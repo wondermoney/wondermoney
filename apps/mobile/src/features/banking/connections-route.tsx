@@ -14,6 +14,8 @@ import { classifyBankConnectionDisconnectFailure, useBankConnectionDisconnectMut
 import { useBankConnections } from './use-bank-connections'
 import type { ExistingAccountOfferFailureState } from './existing-account-offers-section'
 import { classifyExistingAccountOfferFailure, useDecideExistingAccountOffer, useExistingAccountOffers } from './use-existing-account-offers'
+import type { ReconnectCardQuestionFailureState } from './reconnect-card-questions-section'
+import { classifyReconnectCardQuestionFailure, useAnswerReconnectCardQuestion, useReconnectCardQuestions } from './use-reconnect-card-questions'
 import { classifyStartBankConnectionFailure, useStartBankConnection } from './use-start-bank-connection'
 
 function resolveViewState(query: ReturnType<typeof useBankConnections>) {
@@ -49,6 +51,9 @@ export function ConnectionsRoute() {
   const { offers, refetch: refetchOffers } = useExistingAccountOffers()
   const decideOffer = useDecideExistingAccountOffer()
   const [offerFailure, setOfferFailure] = useState<ExistingAccountOfferFailureState | null>(null)
+  const { questions: cardQuestions, refetch: refetchCardQuestions } = useReconnectCardQuestions()
+  const answerCardQuestion = useAnswerReconnectCardQuestion()
+  const [cardQuestionFailure, setCardQuestionFailure] = useState<ReconnectCardQuestionFailureState | null>(null)
   const { readOnly } = useHouseholdMembers()
 
 
@@ -68,6 +73,7 @@ export function ConnectionsRoute() {
       onRefresh={() => {
         void query.refetch()
         void refetchOffers()
+        void refetchCardQuestions()
       }}
       onConnectBank={() => router.push(connectBankHref('settings'))}
       onConnectSimplefin={offersSimplefin ? () => router.push('/more/banking/simplefin/connect' as Href) : undefined}
@@ -107,6 +113,7 @@ export function ConnectionsRoute() {
                 router.replace(bankConnectionsHref(readBankConnectionResult(result)) as Href)
                 void query.refetch()
                 void refetchOffers()
+                void refetchCardQuestions()
               },
               () => {
                 void query.refetch()
@@ -129,6 +136,15 @@ export function ConnectionsRoute() {
       }}
       decidingExistingAccountOffer={decideOffer.isPending ? (decideOffer.variables ?? null) : null}
       existingAccountOfferFailure={offerFailure}
+      reconnectCardQuestions={cardQuestions}
+      onAnswerReconnectCardQuestion={(questionId, answer) => {
+        setCardQuestionFailure(null)
+        answerCardQuestion.mutate({ questionId, answer }, {
+          onError: (error) => setCardQuestionFailure({ questionId, failure: classifyReconnectCardQuestionFailure(error) }),
+        })
+      }}
+      answeringReconnectCardQuestion={answerCardQuestion.isPending ? (answerCardQuestion.variables ?? null) : null}
+      reconnectCardQuestionFailure={cardQuestionFailure}
       readOnly={readOnly}
     />
   )

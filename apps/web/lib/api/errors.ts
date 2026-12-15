@@ -34,6 +34,14 @@ export const API_ERROR_CODE = {
   /** Adding a separate copy from a bank connection that has ended since the offer (409). */
   EXISTING_ACCOUNT_OFFER_CONNECTION_ENDED:
     "existing_account_offer_connection_ended",
+  /**
+   * The account a person answered a Reconnect's card is was taken by another
+   * card, moved or removed since the question (409). The card can still be
+   * added as a new account.
+   */
+  RECONNECT_CARD_UNAVAILABLE: "reconnect_card_unavailable",
+  /** Answering for a card on a bank connection that has ended (409); the next reconnect asks again. */
+  RECONNECT_CARD_CONNECTION_ENDED: "reconnect_card_connection_ended",
   /** Inviting, or accepting an invite for, someone already in that household (409). */
   ALREADY_HOUSEHOLD_MEMBER: "already_household_member",
   ASSISTANT_NOT_ENABLED: "assistant_not_enabled",
@@ -315,6 +323,14 @@ export function isExistingAccountOfferConnectionEndedError(
 
 export function isExistingAccountUnavailableError(error: unknown): boolean {
   return hasCode(error, API_ERROR_CODE.EXISTING_ACCOUNT_UNAVAILABLE);
+}
+
+export function isReconnectCardUnavailableError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.RECONNECT_CARD_UNAVAILABLE);
+}
+
+export function isReconnectCardConnectionEndedError(error: unknown): boolean {
+  return hasCode(error, API_ERROR_CODE.RECONNECT_CARD_CONNECTION_ENDED);
 }
 
 export function isAccountShareManagerRequiredError(error: unknown): boolean {

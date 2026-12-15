@@ -19,3 +19,7 @@ export const enableBankingCredentialKey = (epochId: number) =>
 /** Accounts the person's bank links found already in the household, waiting for their choice. */
 export const existingAccountOffersKey = (epochId: number) =>
   [...bankingRootKey(epochId), 'existing-account-offers'] as const
+
+/** Cards the person's Reconnects could not match for sure, waiting for their answer. */
+export const reconnectCardQuestionsKey = (epochId: number) =>
+  [...bankingRootKey(epochId), 'reconnect-card-questions'] as const

@@ -3,7 +3,7 @@ import express from 'express';
 import { getBankList, getBankSyncStatus, startBankConnection, unlinkRequisition } from '@controller/banking';
 import { getBankingAlerts } from '@controller/banking-alerts';
 import { getBankConnections, getBankConnectionSyncs } from '@controller/banking-connections';
-import { decideExistingAccountOfferHandler, getExistingAccountOffers } from '@controller/banking-existing-accounts';
+import { answerReconnectCardQuestionHandler, decideExistingAccountOfferHandler, getExistingAccountOffers, getReconnectCardQuestions } from '@controller/banking-existing-accounts';
 import { connectSimplefinBank, disconnectSimplefinBank, getSimplefinConnectionSyncs } from '@controller/banking-simplefin';
 import { blockDemoStateChange } from '@middleware/demo';
 import { bankConnectRateLimit } from '@middleware/rate-limit';
@@ -18,6 +18,9 @@ router.get('/sync/:incidentId/status', getBankSyncStatus);
 // Accounts a link found already in the household as another member's, and the person's choice for each.
 router.get('/existing-account-offers', getExistingAccountOffers);
 router.post('/existing-account-offers/:offerId', blockDemoStateChange, decideExistingAccountOfferHandler);
+// Cards a Reconnect could not match to the renewed connection's look-alikes, and the person's answer for each.
+router.get('/reconnect-card-questions', getReconnectCardQuestions);
+router.post('/reconnect-card-questions/:questionId', blockDemoStateChange, answerReconnectCardQuestionHandler);
 router.post('/simplefin/connections', blockDemoStateChange, bankConnectRateLimit(), connectSimplefinBank);
 router.get('/simplefin/connections/:connectionId/syncs', getSimplefinConnectionSyncs);
 router.delete('/simplefin/connections/:connectionId', disconnectSimplefinBank);

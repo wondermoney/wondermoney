@@ -1,11 +1,13 @@
-import { UniqueConstraintViolationException } from '@mikro-orm/core';
+import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
 import { AppuserTenant } from '@entity/AppuserTenant';
+import { BankConnection } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
@@ -14,6 +16,7 @@ import logger from '@utils/logger';
 
 import { endedStandbysOf, forgetConnectionLinks, memberChoseAccount, serveAccountFrom } from './account-standby.service';
 import { findHouseholdAccountWithIban, holdSessionAccount } from './existing-household-account';
+import { carriedQuestions, forgetQuestionsAbout, holdUnmatchedCard } from './reconnect-card-lookalike';
 
 /**
  * The shape of one entry in Enable Banking's `POST /sessions` response `accounts[]`
@@ -30,6 +33,12 @@ export interface CreateInitialEnableBankingAccountsOptions {
    * them already (`existing-account-offer.service.ts`): no offer is made for them again.
    */
   separateCopy?: boolean;
+  /**
+   * The person's answer to the question a Reconnect asked about these session accounts
+   * (`ReconnectCardQuestion`): the account they are, re-keyed as a Reconnect does, or `different`,
+   * added as a new account without asking again.
+   */
+  reconnectCardAnswer?: 'different' | { account: Account };
 }
 
 export interface CreateInitialEnableBankingAccountsResult {
@@ -46,6 +55,12 @@ export interface CreateInitialEnableBankingAccountsResult {
    * bank and currency: each waits as an `ExistingAccountOffer` for the person to choose.
    */
   offersHeld: number;
+  /**
+   * Session accounts without an IBAN held back because the connection the Reconnect renews holds
+   * look-alikes none of them matched: each waits as a `ReconnectCardQuestion` for the person to say
+   * whether it is one of them.
+   */
+  questionsHeld: number;
   skippedReasons: string[];
 }
 
@@ -73,6 +88,7 @@ interface EntityManagerLike {
   nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   nativeUpdate(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, data: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   persist(entity: unknown): { flush(): Promise<void> };
+  transactional<T>(callback: (em: EntityManagerLike) => Promise<T>): Promise<T>;
 }
 
 const DUPLICATE_ERROR_CODES = new Set(['23505']);
@@ -107,9 +123,12 @@ const DUPLICATE_ERROR_CODES = new Set(['23505']);
  * account had is kept (`legacyStableIdAccountId`) for the sync, which finds the id-less rows hashed
  * with it. An earlier connection whose every account moved over is then soft-deleted, so the
  * connections list does not keep showing the old consent with a "Reconnect" action. A session account
- * without an IBAN that matches nothing confidently is created as a new account, and when the
- * connection it renews (or, for a new connection, another one) holds look-alike accounts both are kept
- * and the link says so in the log: merging two cards would mix their histories.
+ * without an IBAN that matches nothing confidently, while the connection the Reconnect renews holds
+ * accounts like it (same kind and currency, no IBAN, not taken by another account of this link,
+ * whatever their names: the person may have renamed the card), is not added: it is held as a `ReconnectCardQuestion`, and the person says
+ * whether it is one of them (`options.reconnectCardAnswer`). Otherwise it is created as a new account,
+ * and when the connection holds other accounts of its kind (or, for a new connection, another one does)
+ * the link says so in the log: merging two cards would mix their histories.
  *
  * **Another member's account.** A session account whose IBAN, bank and currency are already on
  * another member's account in the household (two people linking the account they hold together) is
@@ -133,6 +152,7 @@ export async function createInitialEnableBankingAccounts(
     throw new ConflictError('Bank connection owner is not an active member of its household');
   }
   const household = { accountOwnerAppuserKey: connection.appuserKey, tenantKey };
+  const owner = { appuserKey: primaryKeyOfAppuser(connection.appuserKey), tenantKey: primaryKeyOf(tenantKey) };
 
   const institutionId = buildEnableBankingInstitutionRecordId({ country: connection.aspspCountry, name: connection.aspspName });
   let institution = await em.findOne(AccountFinancialInstitution, { deletedAt: undefined, id: institutionId });
@@ -164,66 +184,22 @@ export async function createInitialEnableBankingAccounts(
   }
   let accountsAdded = 0;
   let offersHeld = 0;
+  let questionsHeld = 0;
   const reconnects = await renewedConnectionKey(em, connection);
+  const answer = options.reconnectCardAnswer;
+  const answeredAccount = answer === undefined || answer === 'different' ? undefined : answer.account;
+  // Cards matched to nothing on a Reconnect: asked about, or added, once every other session account
+  // has taken its match, so a look-alike another card takes is not offered for this one.
+  const unmatchedCards: { accountId: string; reconnect: ReconnectInput; sessionAccount: EnableBankingSessionAccount }[] = [];
 
-  for (const raw of sessionAccounts) {
-    const sessionAccount = raw as EnableBankingSessionAccount;
-    const accountId = sessionAccount.uid;
-    if (!accountId) {
-      skippedReasons.push('missing uid');
-      logger.warn({}, 'Enable Banking session account missing uid — skipping');
-      continue;
-    }
-
-    const currencyCode = sessionAccount.currency;
-    const currency = currencyCode ? await em.findOne(Currency, { code: currencyCode }) : null;
-    if (!currency) {
-      skippedReasons.push(`unresolvable currency for ${accountId}`);
-      logger.warn({ accountId, currencyCode }, 'Enable Banking session account has no resolvable currency — skipping');
-      continue;
-    }
-
-    // Soft-delete revival + accountId/owner keying, then the reconnect match by IBAN, all within the
-    // connection's household. A `uid` the owner holds in another household is left there.
-    const existingDeleted = await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
-    const existingById = existingDeleted ?? await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
-    if (!existingById && await em.findOne(Account, { accountId, accountOwnerAppuserKey: connection.appuserKey, tenantKey: { $ne: primaryKeyOf(tenantKey) } }, { filters: false })) {
-      skippedReasons.push(`account ${accountId} belongs to another household`);
-      logger.warn({ accountId, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking session account is held by its owner in another household — skipping');
-      continue;
-    }
-    const card = sessionAccount.cash_account_type === 'CARD';
-    const identificationHash = sessionAccount.identification_hash?.trim() || undefined;
-    const sessionName = bankAccountName(sessionAccount.name, connection.aspspName);
-    const lookAlike = lookAlikeKey(sessionAccount, connection.aspspName);
-    const reconnect = { card, claimedAccountKeys, connection, currency, iban: sessionAccount.account_id?.iban, identificationHash, institution, name: sessionName, reconnects, tenantKey, uniqueInSession: lookAlike !== undefined && lookAlikes.get(lookAlike) === 1 };
-    const existingActive = existingById ?? await findReconnectedAccount(em, reconnect);
-    if (!existingActive && !options.separateCopy) {
-      const member = { appuserKey: primaryKeyOfAppuser(connection.appuserKey), tenantKey: primaryKeyOf(tenantKey) };
-      const householdAccount = await findHouseholdAccountWithIban(em, { currency, iban: sessionAccount.account_id?.iban, institution, member });
-      // The member chose this account before (an earlier connection of theirs serves it, as after a
-      // Reconnect): this connection serves it too, without asking again.
-      if (householdAccount && await memberChoseAccount(em, householdAccount, member.appuserKey)) {
-        for (const ended of await endedStandbysOf(em, householdAccount, member.appuserKey, connection.enableBankingConnectionKey)) previousConnectionKeys.add(ended);
-        const served = await serveAccountFrom(em, householdAccount, connection, accountId);
-        const movedFrom = served.movedFrom?.enableBankingConnectionKey;
-        if (movedFrom !== undefined) previousConnectionKeys.add(movedFrom);
-        if (served.outcome === 'moved') accounts.push(householdAccount);
-        continue;
-      }
-      if (householdAccount) {
-        await holdSessionAccount(em, connection, { ...sessionAccount, uid: accountId }, householdAccount);
-        offersHeld += 1;
-        logger.info({ accountKey: householdAccount.accountKey, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking link holds back an account another member already linked; offering it instead');
-        continue;
-      }
-    }
-    if (!existingActive && lookAlike !== undefined) await warnOfPossibleDuplicate(em, reconnect, accountId);
-    const previousConnectionKey = existingActive?.enableBankingConnectionKey?.enableBankingConnectionKey;
+  /** Links the session account to `existing`, or to a new account when there is none. */
+  const linkAccount = async ({ accountId, existing, existingDeleted, reconnect, sessionAccount }: { accountId: string; existing: Account | null; existingDeleted: Account | null; reconnect: ReconnectInput; sessionAccount: EnableBankingSessionAccount }) => {
+    const { card, currency, identificationHash, name: sessionName } = reconnect;
+    const previousConnectionKey = existing?.enableBankingConnectionKey?.enableBankingConnectionKey;
     if (previousConnectionKey !== undefined && previousConnectionKey !== connection.enableBankingConnectionKey) previousConnectionKeys.add(previousConnectionKey);
-    if (existingActive?.accountKey !== undefined) claimedAccountKeys.add(existingActive.accountKey);
+    if (existing?.accountKey !== undefined) claimedAccountKeys.add(existing.accountKey);
     // A new account belongs to the connection's household; an existing one is already in it.
-    const account = existingActive ?? em.create(Account, { accountId, tenantKey });
+    const account = existing ?? em.create(Account, { accountId, tenantKey });
     // The sync finds the id-less rows hashed with the `uid` the account had before its first reconnect.
     if (account.accountId && account.accountId !== accountId) account.legacyStableIdAccountId ??= account.accountId;
     account.accountId = accountId;
@@ -260,15 +236,101 @@ export async function createInitialEnableBankingAccounts(
       reloaded.bankConnectionKey = account.bankConnectionKey;
       await em.persist(reloaded).flush();
       accounts.push(reloaded);
+      return;
+    }
+    if (!existing) accountsAdded += 1;
+    accounts.push(account);
+  };
+
+  for (const raw of sessionAccounts) {
+    const sessionAccount = raw as EnableBankingSessionAccount;
+    const accountId = sessionAccount.uid;
+    if (!accountId) {
+      skippedReasons.push('missing uid');
+      logger.warn({}, 'Enable Banking session account missing uid — skipping');
       continue;
     }
-    if (!existingActive) accountsAdded += 1;
-    accounts.push(account);
+
+    const currencyCode = sessionAccount.currency;
+    const currency = currencyCode ? await em.findOne(Currency, { code: currencyCode }) : null;
+    if (!currency) {
+      skippedReasons.push(`unresolvable currency for ${accountId}`);
+      logger.warn({ accountId, currencyCode }, 'Enable Banking session account has no resolvable currency — skipping');
+      continue;
+    }
+
+    // Soft-delete revival + accountId/owner keying, then the reconnect match by IBAN, all within the
+    // connection's household. A `uid` the owner holds in another household is left there. The account
+    // the person answered this card is takes the place of all of them.
+    const existingDeleted = answeredAccount ? null : await em.findOne(Account, { accountId, ...household, deletedAt: { $ne: null } });
+    const existingById = answeredAccount ?? existingDeleted ?? await em.findOne(Account, { accountId, ...household, deletedAt: undefined });
+    if (!existingById && await em.findOne(Account, { accountId, accountOwnerAppuserKey: connection.appuserKey, tenantKey: { $ne: primaryKeyOf(tenantKey) } }, { filters: false })) {
+      skippedReasons.push(`account ${accountId} belongs to another household`);
+      logger.warn({ accountId, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking session account is held by its owner in another household — skipping');
+      continue;
+    }
+    const card = sessionAccount.cash_account_type === 'CARD';
+    const identificationHash = sessionAccount.identification_hash?.trim() || undefined;
+    const sessionName = bankAccountName(sessionAccount.name, connection.aspspName);
+    const lookAlike = lookAlikeKey(sessionAccount, connection.aspspName);
+    const reconnect = { card, claimedAccountKeys, connection, currency, iban: sessionAccount.account_id?.iban, identificationHash, institution, name: sessionName, reconnects, tenantKey, uniqueInSession: answer !== 'different' && lookAlike !== undefined && lookAlikes.get(lookAlike) === 1 };
+    const existingActive = existingById ?? await findReconnectedAccount(em, reconnect);
+    if (!existingActive && !options.separateCopy) {
+      const member = owner;
+      const householdAccount = await findHouseholdAccountWithIban(em, { currency, iban: sessionAccount.account_id?.iban, institution, member });
+      // The member chose this account before (an earlier connection of theirs serves it, as after a
+      // Reconnect): this connection serves it too, without asking again.
+      if (householdAccount && await memberChoseAccount(em, householdAccount, member.appuserKey)) {
+        for (const ended of await endedStandbysOf(em, householdAccount, member.appuserKey, connection.enableBankingConnectionKey)) previousConnectionKeys.add(ended);
+        const served = await serveAccountFrom(em, householdAccount, connection, accountId);
+        const movedFrom = served.movedFrom?.enableBankingConnectionKey;
+        if (movedFrom !== undefined) previousConnectionKeys.add(movedFrom);
+        if (served.outcome === 'moved') accounts.push(householdAccount);
+        continue;
+      }
+      if (householdAccount) {
+        await holdSessionAccount(em, connection, { ...sessionAccount, uid: accountId }, householdAccount);
+        offersHeld += 1;
+        logger.info({ accountKey: householdAccount.accountKey, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking link holds back an account another member already linked; offering it instead');
+        continue;
+      }
+    }
+    if (!existingActive && lookAlike !== undefined && reconnects !== undefined && answer === undefined) {
+      unmatchedCards.push({ accountId, reconnect, sessionAccount });
+      continue;
+    }
+    if (!existingActive && lookAlike !== undefined) await warnOfPossibleDuplicate(em, reconnect, accountId);
+    await linkAccount({ accountId, existing: existingActive, existingDeleted, reconnect, sessionAccount });
   }
+
+  // The renewed connection's own unanswered questions: their look-alikes stay candidates for this
+  // link's cards, and the questions are asked again here, so ignoring one never adds the card twice.
+  const carried = reconnects !== undefined && answer === undefined && !options.separateCopy
+    ? await carriedQuestions(em, owner, reconnects)
+    : { lookAlikeAccountKeys: [], questionKeys: [] };
+  for (const { accountId, reconnect, sessionAccount } of unmatchedCards) {
+    const candidates = await similarAccounts(em, reconnect, carried.lookAlikeAccountKeys);
+    if (candidates.length > 0) {
+      await holdUnmatchedCard(em, connection, owner, { ...sessionAccount, uid: accountId }, candidates);
+      questionsHeld += 1;
+      logger.info({ enableBankingConnectionKey: connection.enableBankingConnectionKey, lookAlikeAccountKeys: candidates.map((account) => account.accountKey) }, 'Enable Banking reconnect holds back a card it could not match; asking whether it is one of its look-alikes');
+      continue;
+    }
+    await warnOfPossibleDuplicate(em, reconnect, accountId);
+    await linkAccount({ accountId, existing: null, existingDeleted: null, reconnect, sessionAccount });
+  }
+
+  if (carried.questionKeys.length > 0 && reconnects !== undefined) {
+    await em.nativeDelete(ReconnectCardQuestion, { reconnectCardQuestionKey: { $in: carried.questionKeys } }, { filters: false });
+    // Its questions moved here; a connection left with no account is retired like any other.
+    previousConnectionKeys.add(reconnects);
+  }
+  // A card an account of the person's is now known by needs no question anywhere.
+  await forgetQuestionsAbout(em, owner, accounts.flatMap((account) => (account.identificationHash ? [account.identificationHash] : [])));
 
   const connectionsRetired = await retireEmptiedConnections(em, connection, previousConnectionKeys);
 
-  return { accounts, accountsAdded, accountsCreated: accounts.length, accountsSkipped: skippedReasons.length, connectionsRetired, offersHeld, skippedReasons };
+  return { accounts, accountsAdded, accountsCreated: accounts.length, accountsSkipped: skippedReasons.length, connectionsRetired, offersHeld, questionsHeld, skippedReasons };
 }
 
 /** What a reconnect match compares a session account with. */
@@ -284,7 +346,10 @@ interface ReconnectInput {
   /** The connection this link renews, the only one whose accounts are taken by name; undefined for a new connection. */
   reconnects: number | undefined;
   tenantKey: NonNullable<EnableBankingConnection['tenantKey']>;
-  /** No other session account of this link has the same `lookAlikeKey`. */
+  /**
+   * No other session account of this link has the same `lookAlikeKey`, and the person did not answer
+   * that it is a different card from those on the connection: only then is it matched by name.
+   */
   uniqueInSession: boolean;
 }
 
@@ -410,13 +475,30 @@ function connectionKeyOf(account: Account): number | undefined {
   return (account.enableBankingConnectionKey as undefined | { enableBankingConnectionKey?: number })?.enableBankingConnectionKey;
 }
 
-async function lookAlikeAccounts(em: EntityManagerLike, input: ReconnectInput): Promise<Account[]> {
-  const candidates = await em.find(Account, { ...sameBankAccounts(input), enableBankingConnectionKey: input.reconnects ?? { $ne: null } }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey'] });
+async function lookAlikeAccounts(em: EntityManagerLike, input: ReconnectInput, where: Record<string, unknown> = { enableBankingConnectionKey: input.reconnects ?? { $ne: null } }): Promise<Account[]> {
+  const candidates = await em.find(Account, { ...sameBankAccounts(input), ...where }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey'] });
   return candidates.filter((candidate) => !input.claimedAccountKeys.has(candidate.accountKey)
     && !candidate.closed
     && !candidate.accountNumber?.trim()
     && isCardAccount(candidate) === input.card
     && connectionKeyOf(candidate) !== input.connection.enableBankingConnectionKey);
+}
+
+/**
+ * The look-alikes a Reconnect asks the person about for a card it matched to nothing: those of
+ * {@link lookAlikeAccounts} on the renewed connection, and those the renewed connection's unanswered
+ * questions still offer (`carriedAccountKeys`), whatever their names (a card the person renamed shares
+ * nothing with the bank's name), except one that stores another identification hash (another card for
+ * certain).
+ */
+async function similarAccounts(em: EntityManagerLike, input: ReconnectInput, carriedAccountKeys: readonly number[]): Promise<Account[]> {
+  if (input.reconnects === undefined) return [];
+  const own = await lookAlikeAccounts(em, input);
+  const carried = carriedAccountKeys.length > 0 ? await lookAlikeAccounts(em, input, { accountKey: { $in: [...carriedAccountKeys] } }) : [];
+  const byKey = new Map([...own, ...carried].map((candidate) => [candidate.accountKey, candidate]));
+  return [...byKey.values()]
+    .sort((first, second) => first.accountKey - second.accountKey)
+    .filter((candidate) => !(candidate.identificationHash && input.identificationHash && candidate.identificationHash !== input.identificationHash));
 }
 
 /**
@@ -472,36 +554,37 @@ function primaryKeyOfAppuser(appuser: EnableBankingConnection['appuserKey']): nu
   return typeof appuser === 'number' ? appuser : appuser.appuserKey;
 }
 
-/** Soft-deletes the earlier connections (same owner and household) left with no active account. */
+/**
+ * Soft-deletes the earlier connections (same owner and household) left with no active account. Each
+ * is locked before its accounts are counted, in a short transaction of its own: an answer that moves
+ * an account onto it (`reconnect-card-question.service.ts`) holds the same lock, so a connection is
+ * never retired while an account is arriving on it, and an answer never lands on a retired one.
+ */
 async function retireEmptiedConnections(em: EntityManagerLike, connection: EnableBankingConnection, connectionKeys: Set<number>): Promise<number> {
-  let retired = 0;
   const retiredKeys: number[] = [];
   for (const enableBankingConnectionKey of connectionKeys) {
-    const remaining = await em.count(Account, { deletedAt: undefined, enableBankingConnectionKey });
-    if (remaining > 0) continue;
-    const previous = await em.findOne(
-      EnableBankingConnection,
-      {
-        appuserKey: connection.appuserKey,
-        deletedAt: undefined,
-        enableBankingConnectionKey,
-        tenantKey: connection.tenantKey,
-      },
-      { populate: ['bankConnectionKey'] },
-    );
-    if (!previous) continue;
-    retiredKeys.push(enableBankingConnectionKey);
-    const now = new Date();
-    previous.deletedAt = now;
-    if (previous.bankConnectionKey && !previous.bankConnectionKey.deletedAt) {
-      previous.bankConnectionKey.deletedAt = now;
-    }
-    retired += 1;
+    const retired = await em.transactional(async (tx) => {
+      const previous = await tx.findOne(
+        EnableBankingConnection,
+        { appuserKey: connection.appuserKey, deletedAt: undefined, enableBankingConnectionKey, tenantKey: connection.tenantKey },
+        { lockMode: LockMode.PESSIMISTIC_WRITE },
+      );
+      if (!previous) return false;
+      if (await tx.count(Account, { deletedAt: undefined, enableBankingConnectionKey }) > 0) return false;
+      const now = new Date();
+      previous.deletedAt = now;
+      // Read on its own: a populated read cannot take the lock (FOR UPDATE on an outer join).
+      const bankConnectionKey = (previous.bankConnectionKey as undefined | { bankConnectionKey?: number })?.bankConnectionKey;
+      const bankConnection = bankConnectionKey === undefined ? null : await tx.findOne(BankConnection, { bankConnectionKey, deletedAt: undefined });
+      if (bankConnection) bankConnection.deletedAt = now;
+      await tx.flush();
+      return true;
+    });
+    if (retired) retiredKeys.push(enableBankingConnectionKey);
   }
-  if (retired > 0) {
-    await em.flush();
+  if (retiredKeys.length > 0) {
     await forgetConnectionLinks(em, retiredKeys);
-    logger.info({ connectionsRetired: retired, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking reconnect moved every account off earlier connections; retired them');
+    logger.info({ connectionsRetired: retiredKeys.length, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking reconnect moved every account off earlier connections; retired them');
   }
-  return retired;
+  return retiredKeys.length;
 }

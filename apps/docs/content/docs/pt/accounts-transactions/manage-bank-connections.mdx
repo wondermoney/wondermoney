@@ -41,6 +41,15 @@ Quando duas pessoas de um agregado têm uma conta bancária em conjunto e ambas 
 
 Só tu vês a escolha para uma ligação que fizeste, e um observador do agregado não a pode fazer. Uma conta de outro agregado nunca é oferecida, nem uma conta privada de alguém que saiu do teu.
 
+## Quando um cartão não é reconhecido ao voltar a ligar
+
+Ao voltar a ligar o banco, o WonderMoney costuma reconhecer cada cartão sozinho, sem perguntar. Um cartão ligado antes de o WonderMoney guardar o identificador que o banco lhe dá, e a que mudaste o nome, ou um de dois cartões com o mesmo nome, pode não ser reconhecido com certeza. Adicioná-lo como conta nova guardaria todo o histórico pela segunda vez, por isso, quando a ligação que voltaste a ligar tem uma conta que pode ser ele (do mesmo tipo e moeda, sem IBAN e não ocupada por outro cartão, seja qual for o nome), o WonderMoney não o adiciona e pergunta **Já tens este cartão?** na web (na página inicial, em **Contas** e em **Definições → Ligações**) e na aplicação móvel (em **Mais → Ligações bancárias**):
+
+- **Mesmo cartão que** uma conta da lista — essa conta passa a ser este cartão: uma só conta, com o histórico e sem nada guardado a dobrar. Passa a sincronizar pela ligação nova, e a ligação antiga é removida quando já não tiver nenhuma conta.
+- **Cartão diferente** — o cartão é adicionado como conta nova, e começa a primeira sincronização.
+
+Quando o banco identifica o cartão, o WonderMoney lembra-se da tua resposta, e da próxima vez que voltares a ligar o banco o cartão é reconhecido sem perguntar. Se deixares a pergunta sem resposta e voltares a ligar essa ligação mais tarde, voltamos a perguntar-te aí, e nada é adicionado entretanto. Depois de a ligação terminar, só podes responder quando a voltares a ligar. Se a conta da lista já não estiver disponível (outro cartão ficou com ela, ou foi removida), podes adicionar o cartão como conta nova ou **Ignorar** a pergunta. Só tu vês a pergunta de uma ligação que fizeste, e um observador do agregado não lhe pode responder.
+
 ## Antes de começar
 
 Confirma se o problema afeta apenas uma conta ou toda a ligação bancária. Se aparecer um pedido de autenticação nova, conclui-o antes de fazer outras alterações.
@@ -49,7 +58,7 @@ Confirma se o problema afeta apenas uma conta ou toda a ligação bancária. Se 
 
 1. Abre **Definições → Ligações** na web, ou **Mais → Ligações bancárias** na aplicação móvel.
 2. Revê o estado de cada ligação e quando expira o consentimento. Abre **Histórico de sincronizações** para ver como correram as sincronizações recentes.
-3. Seleciona **Voltar a ligar** numa ligação cujo consentimento está a terminar, expirou ou foi terminado pelo banco, e aprova-a de novo no banco. Uma conta que o WonderMoney reconheça como uma que já tens mantém o seu histórico: pelo IBAN ou, numa conta que o banco partilhe sem IBAN, como um cartão, pelo nome e pela moeda entre as contas dessa ligação. Se adicionares o banco como ligação nova, nenhuma conta é associada pelo nome, exceto nas versões mais antigas da aplicação móvel, que ainda podem reutilizar um cartão da tua única ligação terminada a esse banco. Uma ligação SimpleFIN com o acesso revogado precisa antes de um novo token de configuração.
+3. Seleciona **Voltar a ligar** numa ligação cujo consentimento está a terminar, expirou ou foi terminado pelo banco, e aprova-a de novo no banco. Uma conta que o WonderMoney reconheça como uma que já tens mantém o seu histórico: pelo IBAN ou, numa conta que o banco partilhe sem IBAN, como um cartão, pelo nome e pela moeda entre as contas dessa ligação. Se adicionares o banco como ligação nova, nenhuma conta é associada pelo nome, exceto nas versões mais antigas da aplicação móvel, que ainda podem reutilizar um cartão da tua única ligação terminada a esse banco. Se um cartão não puder ser reconhecido com certeza, [é-te perguntado se já o tens](#quando-um-cartão-não-é-reconhecido-ao-voltar-a-ligar). Uma ligação SimpleFIN com o acesso revogado precisa antes de um novo token de configuração.
 4. Remove uma ligação apenas se já não quiseres novas importações a partir dela. Na web, seleciona o ícone de desligar na coluna **Ações** e confirma com **Desligar**; na aplicação móvel, ou numa ligação SimpleFIN, seleciona **Desligar**. Os dados já importados mantêm-se. Remover é seguro de repetir: se a primeira tentativa não terminar, repetir conclui a operação.
 
 Na Enable Banking, desligar também solicita a eliminação da sessão no fornecedor. Se o fornecedor estiver indisponível, o WonderMoney volta a tentar em segundo plano. Podes consultar ou revogar o acesso junto do teu banco ou nos [consentimentos de partilha de dados da Enable Banking](https://enablebanking.com/data-sharing-consents/). O encerramento do consentimento bancário depende do banco e do fornecedor.

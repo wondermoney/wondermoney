@@ -4672,6 +4672,22 @@
       "unavailable": "Quel conto non è più nella tua famiglia. Puoi aggiungere una copia tua.",
       "failed": "Non è andato a buon fine. Riprova.",
       "connectionEnded": "Questa connessione bancaria è terminata. Collega di nuovo la banca per aggiungere la tua copia."
+    },
+    "reconnectCardQuestions": {
+      "title_one": "Hai già questa carta?",
+      "title_other": "Hai già queste carte?",
+      "description": "Ricollegando la banca è arrivata una carta che non è stato possibile riconoscere con certezza. Se ce l’hai già, tienila in un solo conto così nulla viene salvato due volte.",
+      "question": "{{card}} presso {{bank}} potrebbe essere una carta che hai già. È la stessa carta di una di queste?",
+      "questionNoneLeft": "{{card}} presso {{bank}} sembrava una carta che hai già, ma quel conto non è più disponibile.",
+      "sameCard": "Stessa carta di «{{account}}»",
+      "different": "Carta diversa",
+      "dismiss": "Ignora",
+      "addNew": "Aggiungi come nuovo conto",
+      "choiceHint": "Se è la stessa carta, mantiene il suo conto e lo storico, e nulla viene salvato due volte. Una carta diversa viene aggiunta come nuovo conto. Quando la banca identifica la carta, WonderMoney ricorda la tua risposta per la prossima volta che ricolleghi la banca.",
+      "unnamedAccount": "un conto senza nome",
+      "unavailable": "Quel conto non può più essere questa carta. Scegline un altro, oppure aggiungi la carta come nuovo conto.",
+      "connectionEnded": "Questa connessione bancaria è terminata. Ricollega la banca e te lo chiederemo di nuovo.",
+      "failed": "Non è andato a buon fine. Riprova."
     }
   },
   "marketsSearch": {

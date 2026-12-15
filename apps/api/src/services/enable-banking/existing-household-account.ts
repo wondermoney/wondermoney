@@ -6,6 +6,8 @@ import type { Currency } from '@entity/Currency';
 import type { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { ExistingAccountOffer, type HeldSessionAccount } from '@entity/ExistingAccountOffer';
 
+import { heldCopyOf } from './reconnect-card-lookalike';
+
 /**
  * Finding the account a member's bank link shares that is already in the household as another
  * member's (two people linking their joint account), and holding the link's copy back as an offer.
@@ -77,20 +79,12 @@ export async function mayBeOffered(em: EntityManagerLike, account: Account, memb
 export async function holdSessionAccount(em: EntityManagerLike, connection: EnableBankingConnection, sessionAccount: HeldSessionAccount, account: Account): Promise<void> {
   const where = { accountId: sessionAccount.uid, enableBankingConnectionKey: connection.enableBankingConnectionKey };
   if (await em.findOne(ExistingAccountOffer, where, { filters: false })) return;
-  const held: HeldSessionAccount = {
-    ...(sessionAccount.account_id?.iban ? { account_id: { iban: sessionAccount.account_id.iban } } : {}),
-    ...(sessionAccount.cash_account_type ? { cash_account_type: sessionAccount.cash_account_type } : {}),
-    ...(sessionAccount.currency ? { currency: sessionAccount.currency } : {}),
-    ...(sessionAccount.identification_hash ? { identification_hash: sessionAccount.identification_hash } : {}),
-    ...(sessionAccount.name ? { name: sessionAccount.name } : {}),
-    uid: sessionAccount.uid,
-  };
   em.create(ExistingAccountOffer, {
     accountId: sessionAccount.uid,
     accountKey: account,
     appuserKey: connection.appuserKey,
     enableBankingConnectionKey: connection,
-    sessionAccount: held,
+    sessionAccount: heldCopyOf(sessionAccount),
     tenantKey: connection.tenantKey,
   }, { partial: true });
   await em.flush();

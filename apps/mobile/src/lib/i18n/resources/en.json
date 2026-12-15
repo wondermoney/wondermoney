@@ -4672,6 +4672,22 @@
       "unavailable": "That account is no longer in your household. You can add your own copy instead.",
       "failed": "That didn’t go through. Try again.",
       "connectionEnded": "This bank connection has ended. Connect the bank again to add your copy."
+    },
+    "reconnectCardQuestions": {
+      "title_one": "Is this a card you already have?",
+      "title_other": "Are these cards you already have?",
+      "description": "Reconnecting brought back a card that couldn’t be matched for sure. If it’s one you already have, keep it as one account so nothing is stored twice.",
+      "question": "{{card}} at {{bank}} may be a card you already have. Is it the same card as one of these?",
+      "questionNoneLeft": "{{card}} at {{bank}} looked like a card you already have, but that account is no longer available.",
+      "sameCard": "Same card as “{{account}}”",
+      "different": "Different card",
+      "dismiss": "Dismiss",
+      "addNew": "Add as new account",
+      "choiceHint": "The same card keeps its account and history, and nothing is stored twice. A different card is added as a new account. When the bank identifies the card, WonderMoney remembers your answer for the next reconnect.",
+      "unnamedAccount": "an unnamed account",
+      "unavailable": "That account can’t be this card any more. Choose another, or add the card as a new account.",
+      "connectionEnded": "This bank connection has ended. Reconnect the bank and you’ll be asked again.",
+      "failed": "That didn’t go through. Try again."
     }
   },
   "marketsSearch": {

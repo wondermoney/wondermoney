@@ -7,10 +7,11 @@ import { authedUser } from '@middleware/authed-context';
 import accountInitialSyncEnqueueService from '@service/account/account-initial-sync-enqueue.service';
 import { recordAccountCreated, requestPlatform } from '@service/analytics/service-events.service';
 import { bankConnectionFor, decideExistingAccountOffer, listExistingAccountOffers } from '@service/enable-banking/existing-account-offer.service';
+import { answerReconnectCardQuestion, listReconnectCardQuestions } from '@service/enable-banking/reconnect-card-question.service';
 import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { InternalServerError } from '@utils/errors';
 import logger from '@utils/logger';
-import { decideExistingAccountOfferRequestSchema } from '@validators/banking';
+import { answerReconnectCardQuestionRequestSchema, decideExistingAccountOfferRequestSchema } from '@validators/banking';
 
 /**
  * Accounts the caller's bank links found already in the household as another member's, waiting for
@@ -59,6 +60,46 @@ export async function decideExistingAccountOfferHandler(req: Request, res: Respo
     await enqueueAccountShareNotice({ accountShareKey: result.grantedShareKey }, { enqueue: req.enqueue }).catch((error: unknown) => {
       logger.warn({ accountShareKey: result.grantedShareKey, errorMessage: error instanceof Error ? error.message : undefined }, 'Could not queue the account share notice');
     });
+  }
+
+  return res.json({ accountKey: result.accountKey, choice: result.choice });
+}
+
+/**
+ * Cards the caller's Reconnects could not match, each listing the caller's own accounts it may be
+ * (`reconnect-card-question.service.ts`). Only the caller's own questions. Empty list is a 200.
+ */
+export async function getReconnectCardQuestions(req: Request, res: Response) {
+  const user = authedUser(req);
+  const tenantKey = requireTenantKey(req);
+  const questions = await listReconnectCardQuestions(systemEm(), { appuserKey: user.appuserKey, tenantKey });
+  return res.json({ questions });
+}
+
+/**
+ * The caller's answer for one of their questions: `same_card` (the named look-alike is re-keyed onto
+ * the new connection; 409 `reconnect_card_unavailable` when it no longer can be), `different` (the
+ * card is added as a new account), or `dismiss` (nothing is added). The first two are refused with 409
+ * `reconnect_card_connection_ended` once the connection has ended (the next Reconnect asks again), and
+ * queue the account's first sync. Another person's question, or one already answered, is a 404.
+ */
+export async function answerReconnectCardQuestionHandler(req: Request, res: Response) {
+  const user = authedUser(req);
+  const tenantKey = requireTenantKey(req);
+  const { body, params: { questionId } } = await zParse(answerReconnectCardQuestionRequestSchema, req);
+  const em = systemEm();
+  const result = await answerReconnectCardQuestion(em, questionId, { appuserKey: user.appuserKey, householdRole: req.householdRole, tenantKey }, body);
+
+  for (let added = 0; added < result.accountsAdded; added += 1) {
+    await recordAccountCreated(DI.em, user, { method: 'bank_connection', platform: requestPlatform(req) });
+  }
+  // Best-effort after the answer is stored, as at the consent callback.
+  if (result.bankConnectionKey !== undefined) {
+    try {
+      await accountInitialSyncEnqueueService.enqueue(await bankConnectionFor(em, result.bankConnectionKey), { enqueue: req.enqueue });
+    } catch (error) {
+      logger.warn({ bankConnectionKey: result.bankConnectionKey, errorMessage: error instanceof Error ? error.message : undefined }, 'A card added or moved by a Reconnect answer could not queue its first sync');
+    }
   }
 
   return res.json({ accountKey: result.accountKey, choice: result.choice });

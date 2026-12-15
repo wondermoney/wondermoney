@@ -70,6 +70,12 @@ jest.mock('../use-existing-account-offers', () => ({
   useDecideExistingAccountOffer: () => ({ mutate: mockDecideMutate, isPending: false, variables: undefined }),
   classifyExistingAccountOfferFailure: jest.requireActual('../use-existing-account-offers').classifyExistingAccountOfferFailure,
 }))
+const mockRefetchCardQuestions = jest.fn()
+jest.mock('../use-reconnect-card-questions', () => ({
+  useReconnectCardQuestions: () => ({ questions: [], refetch: mockRefetchCardQuestions }),
+  useAnswerReconnectCardQuestion: () => ({ mutate: jest.fn(), isPending: false, variables: undefined }),
+  classifyReconnectCardQuestionFailure: jest.requireActual('../use-reconnect-card-questions').classifyReconnectCardQuestionFailure,
+}))
 jest.mock('../use-bank-connection-disconnect-mutation', () => ({
   useBankConnectionDisconnectMutation: () => ({
     mutateAsync: mockMutateAsync,

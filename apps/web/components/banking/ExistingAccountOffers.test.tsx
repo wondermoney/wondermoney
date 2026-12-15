@@ -49,6 +49,10 @@ let offers: ExistingAccountOffer[] = [];
 beforeEach(() => {
   offers = [offer];
   vi.mocked(api.get).mockImplementation((url: string) => {
+    // The prompt also asks for a Reconnect's card questions (none here).
+    if (url === "/v1/banking/reconnect-card-questions") {
+      return Promise.resolve({ data: { questions: [] } });
+    }
     assert.equal(url, "/v1/banking/existing-account-offers");
     return Promise.resolve({ data: { offers } });
   });
