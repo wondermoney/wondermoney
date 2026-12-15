@@ -225,6 +225,29 @@ describe('crypto wallets', () => {
   });
 
   describe('failures', () => {
+    it('does not write a partial valuation before every address has a balance', async () => {
+      const owner = await household();
+      const { asset } = await createWallet(owner.appuser, [{ address: BTC.segwit, chain: 'bitcoin' }, { address: BTC.legacy, chain: 'bitcoin' }]);
+      const known = { [btcUrl(BTC.segwit)]: { body: esploraAddress(BTC.segwit, { funded: 50_000_000 }) } };
+      const first = await sync(asset.manualAssetKey, { ...known, [btcUrl(BTC.legacy)]: { status: 502 } });
+      expect(first.result).toMatchObject({ addresses: { failed: 1, synced: 1 }, value: null });
+      expect((await detail(owner.appuser, asset.manualAssetKey)).valuations).toEqual([]);
+
+      const second = await sync(asset.manualAssetKey, { ...known, [btcUrl(BTC.legacy)]: { body: esploraAddress(BTC.legacy, { funded: 25_000_000 }) } });
+      expect(second.result).toMatchObject({ addresses: { failed: 0, synced: 2 }, value: 45_000 });
+    });
+
+    it('clears the current wallet value once its last address is removed', async () => {
+      const owner = await household();
+      const { asset, wallet } = await createWallet(owner.appuser, [{ address: BTC.segwit, chain: 'bitcoin' }]);
+      expect((await sync(asset.manualAssetKey, { [btcUrl(BTC.segwit)]: { body: esploraAddress(BTC.segwit, { funded: 50_000_000 }) } })).result?.value).toBe(30_000);
+      const addressKey = wallet.addresses[0]?.cryptoWalletAddressKey;
+      await http.as(owner.appuser).delete(`/v1/manual-assets/${asset.manualAssetKey}/addresses/${addressKey}`).expect(200);
+
+      expect((await sync(asset.manualAssetKey, {})).result?.value).toBe(0);
+      expect((await detail(owner.appuser, asset.manualAssetKey)).asset.value).toBe(0);
+    });
+
     it('syncs the other addresses when one fails, and keeps the failed one\'s last balance', async () => {
       const owner = await household();
       const { asset } = await createWallet(owner.appuser, [{ address: BTC.segwit, chain: 'bitcoin' }, { address: BTC.legacy, chain: 'bitcoin' }, { address: ETH.checksummed, chain: 'ethereum' }]);

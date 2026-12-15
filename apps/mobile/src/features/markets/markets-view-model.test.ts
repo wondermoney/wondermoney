@@ -241,6 +241,17 @@ describe('formatDateOnly', () => {
     expect(formatDateOnly('2026-09-15', 'en', 'Unavailable')).toBe('Sep 15, 2026')
   })
 
+  it('keeps the earnings date on the same calendar day west of UTC', () => {
+    const DateTimeFormat = Intl.DateTimeFormat
+    const formatter = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locale, options) =>
+      new DateTimeFormat(locale, { ...options, timeZone: options?.timeZone ?? 'America/Los_Angeles' }))
+    try {
+      expect(formatDateOnly('2026-09-15', 'en', 'Unavailable')).toBe('Sep 15, 2026')
+    } finally {
+      formatter.mockRestore()
+    }
+  })
+
   it('falls back to the unavailable label for null', () => {
     expect(formatDateOnly(null, 'en', 'Unavailable')).toBe('Unavailable')
   })

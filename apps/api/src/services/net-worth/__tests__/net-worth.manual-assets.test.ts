@@ -252,6 +252,20 @@ describe('net worth with manually valued assets', () => {
       expect(pointOn(history, endOfMonthAgo(1))).toMatchObject({ isComplete: true, manualAssetsTotal: 90_000, totalNetWorth: 91_000 });
     });
 
+    it('counts a known zero value even when there is no exchange rate', async () => {
+      const seeded = await household();
+      const em = db.em();
+      const jpy = await currencyFor(em, 'JPY');
+      await addAsset(em, seeded, { currency: jpy, valuationDate: monthsAgo(4), value: 0 });
+
+      const service = new NetWorthService();
+      expect(await service.getNetWorth(seeded.appuser)).toMatchObject({
+        assets: { manualAssets: 0 }, isComplete: true, totalNetWorth: 1000, unconvertedCurrencies: [],
+      });
+      const history = await service.getNetWorthHistory(seeded.appuser, { months: 3 });
+      expect(pointOn(history, endOfMonthAgo(2))).toMatchObject({ isComplete: true, manualAssetsTotal: 0, totalNetWorth: 1000 });
+    });
+
     it('marks today incomplete when an asset cannot be converted today', async () => {
       const seeded = await household();
       const em = db.em();

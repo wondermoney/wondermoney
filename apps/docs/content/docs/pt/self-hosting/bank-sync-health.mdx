@@ -102,3 +102,32 @@ O que faz:
 - Um grupo de que não tem a certeza aparece como "needs a look" e fica como está: duas linhas que têm ambas algo que uma pessoa acrescentou, um pendente que pode pertencer a dois pagamentos ou que pode ter sido contabilizado por outro valor, uma linha a manter que está oculta. Deixa-os como estão, ou [abre uma issue](https://github.com/wondermoney/wondermoney/issues) a descrever as linhas, sem valores nem nomes reais. Ocultar uma cópia contabilizada tira-a das listas e dos totais, mas ela continua a contar no saldo acumulado da conta, e uma linha sincronizada não pode ser eliminada na aplicação.
 
 Se o correres de novo, não remove mais nada: volta a listar os grupos que deixa como estão.
+
+## Dar a cada agregado familiar os seus próprios comerciantes
+
+As versões anteriores do WonderMoney guardavam o comerciante de uma transação sincronizada ou importada (muitas vezes o nome da pessoa a quem se pagou, numa transferência) sem agregado familiar, pelo que dois agregados que pagavam ao mesmo beneficiário partilhavam um comerciante. As sincronizações e as importações dão agora a cada agregado familiar os seus próprios comerciantes. O comando `split-shared-merchants` no contentor da API faz o mesmo aos comerciantes guardados antes: cada agregado que usa um comerciante partilhado fica com o seu próprio comerciante com esse nome, ou mantém o que já tem, e tudo o que no agregado indicava o partilhado passa para ele.
+
+1. Atualiza primeiro a API e o worker, para que nenhuma sincronização use um comerciante partilhado enquanto o comando corre, e faz uma [cópia de segurança](/pt/docs/self-hosting/upgrade-and-backup).
+2. Corre o comando sem opções. É uma simulação: não altera nada e mostra, por agregado familiar, quantos comerciantes separaria e quantas linhas mudaria.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js
+   ```
+
+   Para veres os comerciantes de um agregado, pelo número, acrescenta `--tenant=` seguido do número do agregado nessa lista. O comando nunca mostra o nome de um comerciante.
+3. Corre-o de novo com `--apply`:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/split-shared-merchants.js --apply
+   ```
+
+No Kubernetes, corre os mesmos comandos com `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/split-shared-merchants.js`. Cada agregado familiar é tratado de uma só vez: se um falhar, o comando diz qual e termina com um erro, esse agregado fica como estava, os outros ficam separados e podes corrê-lo de novo.
+
+O que faz:
+
+- Para cada agregado familiar cujas transações, modelos ou regras usam um comerciante partilhado, incluindo os eliminados, usa o comerciante do próprio agregado com o mesmo nome (sem contar maiúsculas e acentos), ou cria um. Um novo fica com o site do comerciante partilhado, e com o logótipo só quando esse agregado é o único que o usa, porque um logótipo foi a escolha de um agregado. Um que já existia mantém o seu site e o seu logótipo. Quando só linhas eliminadas do agregado usam o comerciante partilhado, a nova cópia é criada já eliminada, para que o nome não apareça nas listas nem nas pesquisas de comerciantes do agregado; se o agregado voltar a usar esse nome, fica com um comerciante novo.
+- Passa para ele as transações do agregado (também as eliminadas, cada uma com uma entrada no histórico da transação), os seus modelos e as suas regras. As categorias que os membros do agregado ensinaram para o comerciante e as sugestões de regras que dispensaram vão com ele: passam, quando este é o seu único agregado, ou são copiadas para o comerciante de cada agregado, quando são membros de mais do que um. Quando o comerciante do agregado já tinha uma categoria ensinada, as duas são combinadas.
+- Um comerciante partilhado que nenhuma transação, modelo ou regra indica é eliminado. Se o correres para todos os agregados, também elimina os comerciantes partilhados que nada indica.
+- Um comerciante partilhado cujo nome não tem letras nem algarismos fica como está e é contado no resultado.
+
+Se o correres de novo, não muda mais nada.

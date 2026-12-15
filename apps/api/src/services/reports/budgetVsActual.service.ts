@@ -1,10 +1,12 @@
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
 import { DI } from '@app/database/di';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
 import { type BudgetMonth, budgetMonthOf, budgetPeriodRange, type BudgetPeriodSettings, shiftBudgetMonth } from '@service/budget/budget-period';
+import { monthlyPlan } from '@service/budget/budget-rollover.service';
 import { HOUSEHOLD_BUDGETS_FIRST } from '@service/budget/budget-visibility';
 import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
@@ -46,11 +48,12 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
   if (templates.length === 0) return nothingToReport();
 
   // Without a period, the budget month today is in so far: from its first day, which the budget's start day decides.
-  const now = new Date();
-  const current = budgetMonthOf(budget, now);
-  const fromDate = filters.fromDate ? new Date(filters.fromDate) : budgetPeriodRange(budget, current.year, current.month).start;
-  const toDate = filters.toDate ? new Date(filters.toDate) : now;
-  const coveredMonths = getMonthsInRange(budget, fromDate, toDate, resolveReportTimeZone(filters.timezone));
+  const timeZone = resolveReportTimeZone(filters.timezone);
+  const toDate = filters.toDate ? new Date(filters.toDate) : new Date();
+  const current = budgetMonthOf(budget, calendarDay(toDate, timeZone));
+  const firstDay = budgetPeriodRange(budget, current.year, current.month).start.toISOString().slice(0, 10);
+  const fromDate = filters.fromDate ? new Date(filters.fromDate) : fromZonedTime(`${firstDay}T00:00:00`, timeZone);
+  const coveredMonths = getMonthsInRange(budget, fromDate, toDate, timeZone);
 
   const budgetedByCategory = new Map<number, number>();
   const categoryInfo = new Map<number, { color: string; name: string }>();
@@ -59,7 +62,7 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
     if (!coveredMonths.has(monthKey(template.year, template.month))) continue;
     budgetedByCategory.set(
       template.categoryKey.categoryKey,
-      addMoney(budgetedByCategory.get(template.categoryKey.categoryKey), template.amountBudgeted),
+      addMoney(budgetedByCategory.get(template.categoryKey.categoryKey), monthlyPlan(template.amountBudgeted ?? 0, template.recurrency)),
     );
     categoryInfo.set(template.categoryKey.categoryKey, {
       color: template.categoryKey.bgColor,
@@ -71,10 +74,14 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
   // than erroring, so the web layer can render its "set up a budget" empty state.
   if (budgetedByCategory.size === 0) return nothingToReport();
 
-  // The budget's accounts, when it names any, in place of the report's account filter.
-  const where = buildTransactionWhere(filters, tenant, user, budgetAccountKeys.size > 0 ? { accountKeys: [...budgetAccountKeys] } : {});
-
-  const transactions = await DI.em.find(Transaction, where, { populate: CATEGORY_POPULATE });
+  const selectedAccounts = filters.accountKeys?.map(Number);
+  const accountKeys = selectedAccounts?.length ? selectedAccounts : [...budgetAccountKeys];
+  const trackedAccounts = accountKeys.filter((key) => budgetAccountKeys.size === 0 || budgetAccountKeys.has(key));
+  const boundedFilters = { ...filters, fromDate: fromDate.toISOString(), toDate: toDate.toISOString() };
+  const where = buildTransactionWhere(boundedFilters, tenant, user, { accountKeys: trackedAccounts });
+  const transactions = accountKeys.length > 0 && trackedAccounts.length === 0
+    ? []
+    : await DI.em.find(Transaction, where, { populate: CATEGORY_POPULATE });
   const repayments = await loadLoanRepaymentLinks(DI.em, tenant, transactions);
   // The budgeted amounts are in the budget's currency, so the actual spending is too, whoever views
   // it (as on the budget pages).
@@ -101,7 +108,12 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
     }
   }
 
+  const selectedBudgetKeys = categoryKeysFilter
+    ? new Set((await DI.em.find(Category, { categoryKey: { $in: categoryKeysFilter.map(Number) }, deletedAt: null }))
+      .map((category) => resolveBudgetCategoryKey(budgetedByCategory, category)))
+    : null;
   const rows = [...budgetedByCategory.entries()]
+    .filter(([categoryKey]) => selectedBudgetKeys === null || selectedBudgetKeys.has(categoryKey))
     .map(([categoryKey, budgeted]) => {
       const info = categoryInfo.get(categoryKey);
       const actual = round2(actualByCategory.get(categoryKey) ?? 0);

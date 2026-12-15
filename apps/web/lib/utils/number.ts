@@ -1,6 +1,7 @@
 import { evaluateAmountExpression } from "@wondermoney/shared/amount-expression";
 import {
   decimalSeparatorForLocale,
+  numberToPlainDecimal,
   parseDecimalNumber,
 } from "@wondermoney/shared/decimal";
 import { z } from "zod";
@@ -54,9 +55,7 @@ export function formatLocaleNumberInput(
   if (value === null || value === undefined) return "";
   if (typeof value === "string") return value;
   if (!Number.isFinite(value)) return "";
-  const plain = /e/i.test(String(value))
-    ? value.toFixed(20).replace(/\.?0+$/, "")
-    : String(value);
+  const plain = numberToPlainDecimal(value);
   return decimalSeparatorForLocale(locale) === ","
     ? plain.replace(".", ",")
     : plain;

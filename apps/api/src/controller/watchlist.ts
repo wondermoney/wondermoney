@@ -1,7 +1,7 @@
-import type { RequiredEntityData } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
+import { sqlQuery } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { FinancialAsset } from '@entity/FinancialAsset';
@@ -13,23 +13,12 @@ import { zParse } from '@validators/parser';
 
 export async function addToWatchlist(req: Request, res: Response) {
   const { params: { symbol } } = await zParse(watchlistSymbolParamSchema, req);
-  const normalizedSymbol = symbol.toUpperCase();
   const { appuser, tenant } = await getWatchlistContext(req);
-  // Idempotent: adding a symbol already on the list is a no-op (the unique
-  // constraint on (appuser, symbol) also guards against duplicates).
-  const existing = await DI.em.findOne(Watchlist, {
-    appuserKey: appuser,
-    symbol: normalizedSymbol,
-    tenantKey: tenant,
-  });
-  if (!existing) {
-    const item = DI.em.create(Watchlist, {
-      appuserKey: appuser,
-      symbol: normalizedSymbol,
-      tenantKey: tenant,
-    } as RequiredEntityData<Watchlist>);
-    await DI.em.persist(item).flush();
-  }
+  const now = new Date();
+  await sqlQuery(DI.em).insertInto('watchlist')
+    .values({ appuser_key: appuser.appuserKey, created_at: now, symbol: symbol.toUpperCase(), tenant_key: tenant.tenantKey, updated_at: now })
+    .onConflict((conflict) => conflict.columns(['appuser_key', 'symbol']).doNothing())
+    .execute();
   return res.sendStatus(204);
 }
 

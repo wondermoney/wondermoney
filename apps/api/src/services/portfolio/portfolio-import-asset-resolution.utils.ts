@@ -54,13 +54,13 @@ export function scorePortfolioImportAssetCandidate(identity: PortfolioImportAsse
   const identityTicker = normalizeUpper(identity.brokerTicker);
   const identityExchange = normalizeUpper(identity.brokerExchange);
   const identityCurrency = normalizeUpper(identity.currency);
-  const identityName = normalizeName(identity.brokerAssetName);
+  const identityName = normalizeAssetName(identity.brokerAssetName);
 
   const candidateIsin = normalizeUpper(candidate.isin);
   const candidateTicker = normalizeUpper(candidate.symbol);
   const candidateExchange = normalizeUpper(candidate.exchange);
   const candidateCurrency = normalizeUpper(candidate.currency);
-  const candidateName = normalizeName(candidate.name);
+  const candidateName = normalizeAssetName(candidate.name);
 
   if (identityIsin && candidateIsin && identityIsin === candidateIsin) return { confidence: 1 };
   if (identityIsin && candidateIsin && identityIsin !== candidateIsin) return { confidence: 0.1, rejectedReason: 'isin_mismatch' };
@@ -91,10 +91,6 @@ export function scorePortfolioImportAssetCandidate(identity: PortfolioImportAsse
 function normalizeAssetName(value?: string): string | undefined {
   const normalized = normalizeWhitespace(value);
   return normalized ? normalized.toLowerCase() : undefined;
-}
-
-function normalizeName(value?: string): string | undefined {
-  return normalizeWhitespace(value);
 }
 
 function normalizeReadableName(value?: string): string | undefined {

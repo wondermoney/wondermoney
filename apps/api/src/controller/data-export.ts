@@ -19,7 +19,7 @@ export async function startDataExport(req: Request, res: Response) {
   return res.status(created ? 202 : 200).json({ export: view });
 }
 
-/** `GET /v1/user/me/exports`: the person's exports of the last 24 hours, newest first. */
+/** `GET /v1/user/me/exports`: recent requests and downloadable archives, newest first. */
 export async function listDataExports(req: Request, res: Response) {
   const { appuserKey } = authedContext(req);
   const exports = await new DataExportService(DI.em).list(appuserKey);

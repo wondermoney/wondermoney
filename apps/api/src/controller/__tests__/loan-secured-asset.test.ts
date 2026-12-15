@@ -74,6 +74,36 @@ describe('a loan secured against an asset', () => {
     return response.body.loan as LoanDto;
   }
 
+  it('shows the contracted first payment even when the regular payment day is sooner', async () => {
+    const owner = await seedHousehold(db.em());
+    const firstPaymentDate = isoDaysFromNow(75);
+    const loan = await createLoan(owner.appuser, owner.currency, {
+      firstPaymentDate,
+      openingBalanceDate: isoDaysFromNow(-1),
+      paymentDayOfMonth: Number(firstPaymentDate.slice(-2)),
+    });
+
+    const response = await loans.as(owner.appuser).get(`/v1/loan/${loan.loanKey}`).expect(200);
+    expect(response.body.loan.nextPaymentDate?.slice(0, 10)).toBe(firstPaymentDate);
+  });
+
+  it('protects the currency of an existing loan allocation', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    const loan = await createLoan(owner.appuser, owner.currency);
+    const payment = await addTransaction(em, owner, { amount: -200, date: new Date(), status: 'BOOKED' });
+    const api = loans.as(owner.appuser);
+    const path = `/v1/loan/${loan.loanKey}`;
+    await api.post(`${path}/repayments/link?transactionKey=${payment.transactionKey}`)
+      .send({ feeAmount: 0, interestAmount: 0, principalAmount: 200, totalPaymentAmount: 200 })
+      .expect(201);
+
+    await api.patch(path).send({ currencyKey: usd.currencyKey }).expect(409);
+    const result = await api.get(path).expect(200);
+    expect(result.body.loan).toMatchObject({ currency: { code: 'EUR' }, outstandingPrincipal: 199_800 });
+  });
+
   it('removes an expired repayment from balances, schedule, and net worth in the same way', async () => {
     const owner = await seedHousehold(db.em());
     const home = await createAsset(owner.appuser, owner);

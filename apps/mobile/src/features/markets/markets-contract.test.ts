@@ -378,6 +378,12 @@ describe('historical price', () => {
     expect(historicalPriceRange('ALL', today)).toEqual({})
   })
 
+  it('clips monthly and yearly history starts to the target month', () => {
+    expect(historicalPriceRange('1M', new Date('2026-03-31T12:00:00Z'))).toEqual({ from: '2026-02-28', to: '2026-03-31' })
+    expect(historicalPriceRange('3M', new Date('2026-05-31T12:00:00Z'))).toEqual({ from: '2026-02-28', to: '2026-05-31' })
+    expect(historicalPriceRange('1Y', new Date('2028-02-29T12:00:00Z'))).toEqual({ from: '2027-02-28', to: '2028-02-29' })
+  })
+
   it('builds the historical-price path with a computed range, and no query string for ALL', () => {
     const today = new Date('2026-08-10T00:00:00.000Z')
     expect(createHistoricalPriceEndpoint('AAPL', '1M', today)).toMatchObject({ method: 'GET', path: '/v1/financial-markets/ticker/AAPL/historical-price?from=2026-07-10&to=2026-08-10' })

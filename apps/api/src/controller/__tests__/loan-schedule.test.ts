@@ -125,6 +125,21 @@ describe('GET /v1/loan/:loanId/schedule', () => {
     expect(afterSettlement.body.schedule.rows.map((row: { paid: boolean }) => row.paid)).toEqual([false, false, false]);
   });
 
+  it('preserves the contractual day when the last instalment falls in a short month', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const loan = await addLoan(household, { firstPaymentDate: day('2026-01-31'), termMonths: 2 });
+    const transaction = await addTransaction(em, household, { amount: -500, date: day('2026-03-30'), status: 'BOOKED' });
+    const api = http.as(household.appuser);
+    const path = `/v1/loan/${loan.loanKey}`;
+    await api.post(`${path}/repayments/link?transactionKey=${transaction.transactionKey}`)
+      .send({ feeAmount: 0, interestAmount: 0, principalAmount: 500, totalPaymentAmount: 500 })
+      .expect(201);
+
+    const response = await api.get(`${path}/schedule`).expect(200);
+    expect(response.body.schedule.rows.map((row: { paid: boolean }) => row.paid)).toEqual([false, true]);
+  });
+
   it('returns 422 with a reason when the loan lacks the rate a schedule needs', async () => {
     const household = await seedHousehold(db.em());
     const loan = await addLoan(household, { annualInterestRateBps: undefined });

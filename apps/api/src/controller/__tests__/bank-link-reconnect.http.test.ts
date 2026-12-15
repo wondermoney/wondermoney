@@ -263,7 +263,8 @@ describe('reconnecting the bank connection the person chose', () => {
 
       await link(household, household.appuser, { reconnectConnectionId: chosen.enableBankingConnectionKey }, [visa('card-new')]);
 
-      expect(await cardsIn(household)).toHaveLength(2);
+      // The new card waits for the person to say whether it is the chosen connection's card.
+      expect(await cardsIn(household)).toHaveLength(1);
       const untouched = await reload(otherCard);
       expect(untouched.accountId).toBe('card-other');
       expect(untouched.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(other.enableBankingConnectionKey);

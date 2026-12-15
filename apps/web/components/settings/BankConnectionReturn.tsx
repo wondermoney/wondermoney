@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import BankConnectionResultNotice from "@/components/account/BankConnectionResultNotice";
+import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import {
   type BankConnectionResult,
@@ -63,8 +64,12 @@ export default function BankConnectionReturn() {
   }, [pathname, router, searchParams]);
 
   return notice ? (
-    <div className="mb-4">
+    <div className="mb-4 flex flex-col gap-4">
       <BankConnectionResultNotice result={notice} />
+      {/* The Connections tab shows the offers itself: once on a page. */}
+      {notice === "success" && searchParams.get("tab") !== "connections" ? (
+        <ExistingAccountOffers />
+      ) : null}
     </div>
   ) : null;
 }

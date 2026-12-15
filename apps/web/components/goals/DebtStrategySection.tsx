@@ -9,7 +9,6 @@ import { Card } from "@/components/ui/card";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import useAccounts from "@/lib/api/account/useAccounts";
 import type { StrategyResult } from "@/lib/api/goals/types";
 import useDebtStrategy from "@/lib/api/goals/useDebtStrategy";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
@@ -70,15 +69,22 @@ export default function DebtStrategySection() {
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
   const { data } = useDebtStrategy();
-  const { data: accountsData } = useAccounts();
-  const currencyCode =
-    accountsData?.accounts[0]?.accountOwnerAppuserKey.currencyKey.code;
+  const currencyCode = data?.currencyCode;
 
   const names = useMemo(
     () => new Map((data?.debts ?? []).map((debt) => [debt.id, debt.name])),
     [data?.debts],
   );
 
+  if (data?.unconvertedCurrencies?.length) {
+    return (
+      <Card className="p-4">
+        <p className="text-muted-foreground text-sm">
+          {t("fx.missing-rates", { currencies: data.unconvertedCurrencies.join(", ") })}
+        </p>
+      </Card>
+    );
+  }
   if (!data?.avalanche || !data.snowball || data.debts.length < 2) return null;
 
   const { avalanche, snowball } = data;

@@ -137,9 +137,12 @@ export function historicalPriceRange(period: HistoricalPricePeriod, today: Date)
   const to = today.toISOString().slice(0, 10)
   const from = new Date(today)
   if (period === 'YTD') from.setUTCMonth(0, 1)
-  else if (period === '1M') from.setUTCMonth(from.getUTCMonth() - 1)
-  else if (period === '3M') from.setUTCMonth(from.getUTCMonth() - 3)
-  else if (period === '1Y') from.setUTCFullYear(from.getUTCFullYear() - 1)
+  else {
+    const months = { '1M': 1, '3M': 3, '1Y': 12 }[period]
+    const targetMonth = from.getUTCMonth() - months
+    const lastDay = new Date(Date.UTC(from.getUTCFullYear(), targetMonth + 1, 0)).getUTCDate()
+    from.setUTCMonth(targetMonth, Math.min(from.getUTCDate(), lastDay))
+  }
   return { from: from.toISOString().slice(0, 10), to }
 }
 

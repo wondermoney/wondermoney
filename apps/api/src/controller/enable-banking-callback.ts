@@ -118,6 +118,9 @@ export async function enableBankingCallback(req: Request, res: Response) {
     } else if (completed.accountsCreated > 0) {
       const connection = await DI.em.findOneOrFail(BankConnection, { bankConnectionKey: completed.bankConnectionKey });
       await accountInitialSyncEnqueueService.enqueue(connection, { enqueue: req.enqueue });
+    } else if ((completed.offersHeld ?? 0) + (completed.questionsHeld ?? 0) > 0) {
+      // Every account is already in the household, or may be: nothing to sync until the person chooses.
+      logger.info({ bankConnectionKey: completed.bankConnectionKey, offersHeld: completed.offersHeld, questionsHeld: completed.questionsHeld }, 'Enable Banking callback linked only accounts the household already holds or may hold — waiting for the person to choose');
     } else {
       logger.warn({ bankConnectionKey: completed.bankConnectionKey }, 'Enable Banking callback linked but created zero accounts — skipping initial sync enqueue');
     }

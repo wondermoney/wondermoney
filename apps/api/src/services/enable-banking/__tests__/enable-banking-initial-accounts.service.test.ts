@@ -19,7 +19,7 @@ function createEm(overrides: Partial<{ accountType: unknown; currency: unknown; 
   const flush = vi.fn();
   for (const rejection of overrides.persistRejects ?? []) flush.mockRejectedValueOnce(rejection);
   flush.mockResolvedValue(undefined);
-  return {
+  const em = {
     count: vi.fn().mockResolvedValue(0),
     create: vi.fn((_entity: unknown, data: unknown) => data),
     find: vi.fn().mockResolvedValue([]),
@@ -37,8 +37,12 @@ function createEm(overrides: Partial<{ accountType: unknown; currency: unknown; 
     }),
     findOneOrFail: vi.fn(() => (Object.hasOwn(overrides, 'institution') ? overrides.institution : { id: 'enable_banking:pt:test-bank' })),
     flush,
+    nativeDelete: vi.fn().mockResolvedValue(0),
     persist: vi.fn().mockReturnThis(),
+    // One session here: a transaction runs on the same double.
+    transactional: vi.fn(<T>(callback: (tx: unknown) => Promise<T>): Promise<T> => callback(em)),
   };
+  return em;
 }
 
 describe('createInitialEnableBankingAccounts', () => {
@@ -150,7 +154,7 @@ describe('createInitialEnableBankingAccounts', () => {
   });
 
   it('soft-deletes both the retired EnableBankingConnection and its paired BankConnection on reconnect', async () => {
-    const previousBankConnection = { deletedAt: undefined as Date | undefined };
+    const previousBankConnection = { bankConnectionKey: 7, deletedAt: undefined as Date | undefined };
     const previousEnableBankingConnection = {
       bankConnectionKey: previousBankConnection,
       deletedAt: undefined as Date | undefined,
@@ -171,6 +175,7 @@ describe('createInitialEnableBankingAccounts', () => {
       if (name === 'AppuserTenant') return Promise.resolve({ appuserTenantKey: 1 });
       if (name === 'Currency') return Promise.resolve({ code: 'EUR' });
       if (name === 'EnableBankingConnection') return Promise.resolve(previousEnableBankingConnection);
+      if (name === 'BankConnection') return Promise.resolve(previousBankConnection);
       return Promise.resolve(null);
     });
 

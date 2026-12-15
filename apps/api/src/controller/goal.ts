@@ -159,7 +159,7 @@ export async function updateGoal(req: Request, res: Response) {
     name: body.name,
     priority: body.priority,
     targetAmount: body.targetAmount,
-    targetDate: body.targetDate ?? undefined,
+    targetDate: body.targetDate,
     type: body.type !== undefined ? (body.type === 'debt_paydown' ? GoalType.DEBT_PAYDOWN : GoalType.SAVE_UP) : undefined,
   });
   return res.json({ goal: await readGoal(context, params.goalKey) });

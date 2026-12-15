@@ -16,6 +16,7 @@ import { BankProviderError } from '@service/bank-providers/errors';
 import { toHttpError } from '@service/bank-providers/http-errors';
 import { ENABLE_BANKING_PROVIDER_ID, requireBankProvider } from '@service/bank-providers/registry';
 import { BankSyncStatusService } from '@service/bank-sync/bank-sync-status.service';
+import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
 import { householdCan } from '@service/household/household-permissions';
 import { ENABLE_BANKING_CALLBACK_URL } from '@utils/constants';
@@ -160,6 +161,8 @@ export async function unlinkRequisition(req: Request, res: Response, next: NextF
     DI.em.persist(connection.bankConnectionKey);
   }
   await DI.em.persist(connection).flush();
+  // What the connection held back or served goes with it: its offers carry the bank's IBAN.
+  await forgetConnectionLinks(DI.em, [connection.enableBankingConnectionKey]);
   await revokeDeletedEnableBankingSession(DI.em, connection);
 
   return res.sendStatus(200);

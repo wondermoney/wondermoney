@@ -65,7 +65,7 @@ export function formatDateOnly(value: string | null, locale: string, unavailable
   if (value === null) return unavailable
   const date = new Date(`${value}T00:00:00Z`)
   if (Number.isNaN(date.getTime())) return unavailable
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(date)
 }
 
 /** Projection-only view model, same convention as QuoteViewModel: nothing added or renamed. */

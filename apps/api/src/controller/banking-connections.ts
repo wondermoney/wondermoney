@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 
 import { bankConnectionSyncsRequestSchema } from '@app/validators/banking';
 import { zParse } from '@app/validators/parser';
+import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { NordigenRequisition, NordigenRequisitionStatus } from '@entity/NordigenRequisition';
@@ -232,10 +233,13 @@ function resolveLinkedConnectionStatus(expiresAt: Date | null | undefined, accou
  * Otherwise the same freshness rules as a GoCardless `LN` requisition decide between
  * `processing` and `connected`.
  */
-function computeEnableBankingStatus(connection: OwnedEnableBankingConnection, accounts: AccountWithInstitution[]): ConnectionStatus {
+function computeEnableBankingStatus(connection: OwnedEnableBankingConnection, accounts: AccountWithInstitution[], standsBy = false): ConnectionStatus {
   const { state } = enableBankingConsentOf(connection);
   switch (state) {
     case 'active':
+      // A connection that only stands by for a household account another member's connection
+      // syncs (`AccountStandbyConnection`) has nothing of its own to import: it is connected.
+      if (accounts.length === 0 && standsBy) return 'connected';
       return resolveLinkedConnectionStatus(connection.accessValidUntil, accounts);
     case 'error':
     case 'expired':
@@ -277,7 +281,7 @@ interface OwnedSimplefinConnection {
   simplefinConnectionKey: number;
 }
 
-function mapEnableBankingConnection(connection: OwnedEnableBankingConnection, lastError: BankSyncLastError | null = null): BankConnectionDto {
+function mapEnableBankingConnection(connection: OwnedEnableBankingConnection, lastError: BankSyncLastError | null = null, standsBy = false): BankConnectionDto {
   const accounts = connection.accounts.getItems();
   return {
     accessType: ACCESS_TYPE,
@@ -291,7 +295,7 @@ function mapEnableBankingConnection(connection: OwnedEnableBankingConnection, la
     institutionName: isNullOrBlank(connection.aspspName) ? null : (connection.aspspName?.trim() ?? null),
     lastError,
     provider: ENABLE_BANKING_PROVIDER,
-    status: computeEnableBankingStatus(connection, accounts),
+    status: computeEnableBankingStatus(connection, accounts, standsBy),
   };
 }
 
@@ -388,6 +392,11 @@ export async function getBankConnections(req: Request, res: Response) {
     ),
   ]);
   const viewer: Viewer = { appuserKey: user.appuserKey, tenantKey: req.tenant.tenantKey };
+  const standbyKeys = enableBankingConnections.length === 0 ? new Set<number>() : new Set((await DI.em.find(
+    AccountStandbyConnection,
+    { enableBankingConnectionKey: { $in: enableBankingConnections }, tenantKey: req.tenant },
+    { fields: ['enableBankingConnectionKey'], filters: false },
+  )).map((row) => row.enableBankingConnectionKey.enableBankingConnectionKey));
   const history = new BankSyncHistoryService(DI.em);
   const lastErrorByRequisitionId = await history
     .getLastErrorByRequisitionId(user, [
@@ -406,6 +415,7 @@ export async function getBankConnections(req: Request, res: Response) {
       ...enableBankingConnections.map((connection) => mapEnableBankingConnection(
         connection,
         lastErrorByRequisitionId.get(connectionRequisitionId(connection)) ?? null,
+        standbyKeys.has(connection.enableBankingConnectionKey),
       )),
       ...simplefinConnections.map((connection) => mapSimplefinConnection(
         connection,

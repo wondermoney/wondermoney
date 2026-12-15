@@ -46,6 +46,12 @@ describe('exchange rate rows', () => {
 });
 
 describe('ECB XML', () => {
+  it('retains the valid observation when a duplicate day has no usable rates', () => {
+    const series = service.parseEcbXml("<Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.2'/></Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.2.3'/><Cube currency='GBP' rate='0'/></Cube></Cube>");
+
+    expect(series).toEqual([{ date: '2026-06-05', rates: { USD: 1.2 } }]);
+  });
+
   it('keeps one entry per day, the last one listed, so no statement stores a pair twice', () => {
     const series = service.parseEcbXml("<Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.2'/></Cube><Cube time='2026-06-04'><Cube currency='USD' rate='1.1'/></Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.25'/></Cube></Cube>");
 

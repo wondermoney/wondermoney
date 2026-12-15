@@ -32,6 +32,7 @@ export async function backfillAccountOpeningBalances(em: EntityManager): Promise
          from "transaction" t
          join "transaction_status" ts on ts."transaction_status_key" = t."transaction_status_key"
          where t."account_key" = a."account_key"
+           and t."deleted_at" is null
            and ts."name" = 'BOOKED'
            and t."transaction_date" is not null
          order by t."transaction_date" asc, t."transaction_key" asc

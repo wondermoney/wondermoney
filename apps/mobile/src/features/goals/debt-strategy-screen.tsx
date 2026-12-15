@@ -77,7 +77,9 @@ export function DebtStrategyScreen({ state, currencyCode, onBack, onRefresh }: P
 
         {!data.eligible ? (
           <Section title={t('goals.debtStrategy.ineligibleTitle')} variant="open">
-            <Text tone="muted" variant="meta">{t('goals.debtStrategy.ineligibleMessage')}</Text>
+            <Text tone="muted" variant="meta">{data.unconvertedCurrencies?.length
+              ? t('netWorth.unconvertedCurrencies', { currencies: data.unconvertedCurrencies.join(', ') })
+              : t('goals.debtStrategy.ineligibleMessage')}</Text>
           </Section>
         ) : (
           <>

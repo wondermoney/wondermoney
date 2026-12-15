@@ -31,6 +31,17 @@ describe('useReportExport', () => {
     expect(hook.result.current.state).toEqual({ status: 'idle' })
   })
 
+  it('opens one share sheet when export is tapped twice before the button rerenders', async () => {
+    const hook = await renderHook(() => useReportExport('cashflow', filters, '2026-08-11'))
+
+    await act(async () => { await Promise.all([hook.result.current.exportCsv(), hook.result.current.exportCsv()]) })
+
+    expect(mockReadRaw).toHaveBeenCalledTimes(1)
+    expect(mockShareReportCsv).toHaveBeenCalledTimes(1)
+    await act(async () => { await hook.result.current.exportCsv() })
+    expect(mockShareReportCsv).toHaveBeenCalledTimes(2)
+  })
+
   it('surfaces an error state without throwing when the fetch fails', async () => {
     mockReadRaw.mockRejectedValue(new Error('network'))
     const hook = await renderHook(() => useReportExport('sankey', filters, '2026-08-11'))

@@ -27,6 +27,7 @@ import { FirstTransactionsActions } from "@/components/account/FirstTransactions
 import MetricsCards from "@/components/account/MetricsCards";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import TransactionsList from "@/components/account/TransactionsList";
+import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import { AccountsOnboarding } from "@/components/onboarding/AccountsOnboarding";
 import { Amount } from "@/components/ui/Amount";
@@ -338,7 +339,12 @@ export default function AccountsClient({
         onAddAccountManually={onRecoveryManual}
         onImportStatement={onRecoveryImport}
       />
-    ) : bankConnection === "success" || bankConnection === "no_accounts" ? (
+    ) : bankConnection === "success" ? (
+      <div className="flex flex-col gap-4">
+        <BankConnectionResultNotice result={bankConnection} />
+        <ExistingAccountOffers />
+      </div>
+    ) : bankConnection === "no_accounts" ? (
       <BankConnectionResultNotice result={bankConnection} />
     ) : null;
 

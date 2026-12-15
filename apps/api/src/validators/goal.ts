@@ -102,7 +102,7 @@ export const createGoalRequestSchema = z.object({
 });
 
 export const updateGoalRequestSchema = z.object({
-  body: goalBodySchema.partial(),
+  body: goalBodySchema.partial().extend({ currentBalance: nonNegativeFiniteMoneySchema.optional() }),
   params: z.object({
     goalKey: positiveKeySchema,
   }),

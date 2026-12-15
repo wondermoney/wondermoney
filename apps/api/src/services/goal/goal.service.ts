@@ -18,7 +18,7 @@ import { getEffectiveAppuserAmount } from '@utils/account-amounts';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
-import { Money } from '@utils/money';
+import { convertMoney, Money, sumMoney } from '@utils/money';
 
 import { compareStrategies } from './debt-projection.service';
 import { buildGoalSummary } from './goal-summary.service';
@@ -215,32 +215,49 @@ export class GoalService {
    * extra budget (the sum of each debt goal's extra payment).
    */
   async getDebtStrategy(input: GoalContext) {
-    // Goals sort by priority ascending (0=low first); flip to 'desc' if high-priority-first was the intent.
+    const viewer = await this.em.findOneOrFail(Appuser, { appuserKey: input.appuserKey }, { populate: ['currencyKey'] });
+    const currencyCode = viewer.currencyKey.code;
     const goals = await this.em.find(Goal, {
       deletedAt: undefined,
       status: GoalStatus.ACTIVE,
       tenantKey: getRef(this.em, Tenant, input.tenantKey),
       type: GoalType.DEBT_PAYDOWN,
-    }, { orderBy: { priority: 'desc' } });
+    }, { orderBy: { priority: 'desc' }, populate: ['currencyKey'] });
 
-    const debts = goals
-      .filter((goal) => (goal.currentBalance ?? 0) > 0 && (goal.minimumPayment ?? 0) > 0)
-      .map((goal) => ({
-        annualInterestRateBps: goal.annualInterestRateBps ?? 0,
-        balance: goal.currentBalance ?? 0,
-        id: goal.goalKey,
-        minimumPayment: goal.minimumPayment ?? 0,
-        name: goal.name,
-      }));
-    const extraBudget = goals.reduce((sum, goal) => sum + (goal.extraPayment ?? 0), 0);
+    const eligible = (goal: Goal) => (goal.currentBalance ?? 0) > 0 && (goal.minimumPayment ?? 0) > 0;
+    const empty = { avalanche: null, currencyCode, debts: [], extraBudget: 0, snowball: null, unconvertedCurrencies: [] };
+    if (!goals.some(eligible)) return empty;
 
-    if (debts.length === 0) return { avalanche: null, debts: [], extraBudget: 0, snowball: null };
+    const relevant = goals.filter((goal) => eligible(goal) || (goal.extraPayment ?? 0) > 0);
+    const asOf = new Date();
+    const pairs = relevant.map((goal) => ({ from: goal.currencyKey.code, to: currencyCode }));
+    const rates = await loadRateTable(this.em, pairs, { from: asOf, to: asOf }, rateScope(input.tenantKey));
+    const missing = new Set<string>();
+    const converted = relevant.flatMap((goal) => {
+      const from = goal.currencyKey.code;
+      const rate = rates.rateOn(from, currencyCode, asOf);
+      if (rate == null) {
+        missing.add(from);
+        return [];
+      }
+      return [{ goal, rate }];
+    });
+    if (missing.size > 0) return { ...empty, unconvertedCurrencies: [...missing].sort() };
+
+    const debts = converted.filter(({ goal }) => eligible(goal)).map(({ goal, rate }) => ({
+      annualInterestRateBps: goal.annualInterestRateBps ?? 0,
+      balance: convertMoney(goal.currentBalance ?? 0, rate),
+      id: goal.goalKey,
+      minimumPayment: convertMoney(goal.minimumPayment ?? 0, rate),
+      name: goal.name,
+    }));
+    const extraBudget = sumMoney(converted.map(({ goal, rate }) => convertMoney(goal.extraPayment ?? 0, rate)));
 
     const { avalanche, snowball } = compareStrategies({
       debts: debts.map((debt) => ({ annualInterestRateBps: debt.annualInterestRateBps, balance: debt.balance, id: debt.id, minimumPayment: debt.minimumPayment })),
       extraBudget,
     });
-    return { avalanche, debts, extraBudget, snowball };
+    return { avalanche, currencyCode, debts, extraBudget, snowball, unconvertedCurrencies: [] };
   }
 
   /**
@@ -272,10 +289,13 @@ export class GoalService {
       this.assertGoalIsMutable(goal);
       const account = await em.findOne(Account, { accountKey: input.accountKey, deletedAt: undefined, tenantKey: getRef(em, Tenant, input.tenantKey) });
       if (!account) throw new NotFoundError('Account not found');
+      const tenantKey = getRef(em, Tenant, input.tenantKey);
+      const existing = await em.findOne(GoalAccountLink, { accountKey: account, deletedAt: undefined, goalKey: goal, tenantKey });
+      if (existing) return existing;
       const link = new GoalAccountLink();
       link.accountKey = account;
       link.goalKey = goal;
-      link.tenantKey = getRef(em, Tenant, input.tenantKey);
+      link.tenantKey = tenantKey;
       em.persist(link);
       await em.flush();
       return link;

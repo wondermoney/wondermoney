@@ -973,6 +973,22 @@ describe('transfer matching', () => {
       ]);
     });
 
+    it('never pairs two private accounts no active member sees, and ends such a pair already stored', () => {
+      // `''`: the account's owner and everyone it is shared with have left the household.
+      const base = { booked: true, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: '', synced: true, transferRate: null, userTyped: false };
+      const rows: TransferRow[] = [
+        { ...base, accountKey: 1, cents: -10_000, counterpartKey: null, day: 3, transactionKey: 1, typeName: 'PAYMENT' },
+        { ...base, accountKey: 2, cents: 10_000, counterpartKey: null, day: 3, transactionKey: 2, typeName: 'DEPOSIT' },
+        { ...base, accountKey: 1, cents: -5_000, counterpartKey: 4, day: 9, transactionKey: 3, typeName: 'TRANSFER_OUT' },
+        { ...base, accountKey: 2, cents: 5_000, counterpartKey: 3, day: 9, transactionKey: 4, typeName: 'TRANSFER_IN' },
+      ];
+
+      const plan = planTransfers(rows);
+
+      expect(plan.pairsMatched).toBe(0);
+      expect(plan.changes.map((change) => [change.transactionKey, change.typeName.to, change.counterpartKey.to])).toEqual([[3, 'PAYMENT', null], [4, 'DEPOSIT', null]]);
+    });
+
     it('dissolves a stored pair that spans a shared and a private account, leaving the shared side a payment', async () => {
       const ctx = await twoMembers();
       const partnersPrivate = await addAccount(ctx.em, ctx.household, { isPrivate: true, name: "Partner's private", owner: ctx.partner });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { currencyFor, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Loan } from '@entity/Loan';
 import { ManualAsset } from '@entity/ManualAsset';
 import { LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
@@ -43,6 +44,67 @@ describe('net worth with a loan secured against an asset', () => {
 
     expect(unlinked.today).toMatchObject({ assets: { manualAssets: 300_000 }, liabilities: { loans: 230_000 }, totalNetWorth: 71_000 });
     expect(linked).toEqual(unlinked);
+  });
+
+  it('keeps history complete before an unsupported-currency loan opens', async () => {
+    const em = db.em();
+    const seeded = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    const now = new Date();
+    const openingBalanceDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    const beforeOpening = new Date(openingBalanceDate.getTime() - 86_400_000);
+    em.create(Loan, {
+      currencyKey: usd,
+      includeInNetWorth: true,
+      name: 'USD mortgage',
+      openingBalanceDate,
+      openingPrincipalBalance: 100_000,
+      ownerAppuserKey: seeded.appuser,
+      paymentFrequency: LoanPaymentFrequency.MONTHLY,
+      rateType: LoanRateType.FIXED,
+      status: LoanStatus.ACTIVE,
+      tenantKey: seeded.tenant,
+      type: LoanType.MORTGAGE,
+    }, { partial: true });
+    await em.flush();
+
+    const service = new NetWorthService();
+    expect((await service.getNetWorthHistory(seeded.appuser, { months: 1, toDate: beforeOpening })).points.at(-1)?.loansTotal).toBe(0);
+    expect((await service.getNetWorthHistory(seeded.appuser, { months: 1, toDate: openingBalanceDate })).points.at(-1)?.loansTotal).toBeNull();
+  });
+
+  it('converts an outstanding foreign loan at the applicable rate on each date', async () => {
+    const em = db.em();
+    const seeded = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    const now = new Date();
+    const before = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1));
+    const after = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+    em.create(ExchangeRate, { date: before, fromCurrency: usd, rate: 0.8, toCurrency: seeded.currency }, { partial: true });
+    em.create(ExchangeRate, { date: after, fromCurrency: usd, rate: 0.9, toCurrency: seeded.currency }, { partial: true });
+    em.create(Loan, {
+      currencyKey: usd,
+      includeInNetWorth: true,
+      name: 'USD mortgage',
+      openingBalanceDate: before,
+      openingPrincipalBalance: 100_000,
+      ownerAppuserKey: seeded.appuser,
+      paymentFrequency: LoanPaymentFrequency.MONTHLY,
+      rateType: LoanRateType.FIXED,
+      status: LoanStatus.ACTIVE,
+      tenantKey: seeded.tenant,
+      type: LoanType.MORTGAGE,
+    }, { partial: true });
+    await em.flush();
+
+    const service = new NetWorthService();
+    expect(await service.getNetWorth(seeded.appuser)).toMatchObject({
+      isComplete: true,
+      liabilities: { loans: 90_000 },
+      unconvertedCurrencies: [],
+    });
+    const history = await service.getNetWorthHistory(seeded.appuser, { months: 2, toDate: before });
+    expect(history.points.at(-1)).toMatchObject({ isComplete: true, loansTotal: 80_000 });
   });
 
   it('excludes closed and paid-off loans from net worth and linked manual-asset debt', async () => {

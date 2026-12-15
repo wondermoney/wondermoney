@@ -3050,7 +3050,7 @@
     "suggestion-body": "Tens uma conta de investimento e um portefólio sem conta ligada. Se a conta já inclui o portefólio, liga-os para que o património o conte uma só vez.",
     "suggestion-body-create": "Se este portefólio está numa das tuas contas, liga-o para que o património não conte o mesmo dinheiro duas vezes.",
     "suggestion-link": "Ligar um portefólio",
-    "dismiss": "Dispensar",
+    "dismiss": "Ignorar",
     "dialog-title": "Ligar um portefólio à sua conta",
     "portfolio-label": "Portefólio",
     "select-portfolio": "Escolhe um portefólio",
@@ -3481,5 +3481,34 @@
   "sign-in-steps": {
     "continue": "Continuar",
     "change-email": "Usar outro email"
+  },
+  "existing-account-offers": {
+    "title": "{count, plural, one {Esta conta já está no teu agregado} other {Estas contas já estão no teu agregado}}",
+    "description": "Outro membro já ligou a mesma conta bancária. Usa a que já existe para nada contar a dobrar, ou adiciona uma cópia só tua.",
+    "offer": "{account} do banco {bank} já está cá como “{existing}”, ligada por {member}.",
+    "offer-with-iban": "{account} (…{ending}) do banco {bank} já está cá como “{existing}”, ligada por {member}.",
+    "use-existing": "Usar a conta existente",
+    "add-separate": "Adicionar cópia separada",
+    "choice-hint": "Ao usá-la passas a vê-la e nada fica guardado a dobrar. A tua ligação bancária mantém-se: se a ligação que sincroniza esta conta deixar de funcionar, passa a sincronizar pela tua. Uma cópia separada guarda de novo todas as transações, e os totais do agregado contam-nas a dobrar.",
+    "another-member": "outro membro",
+    "unnamed-account": "uma conta sem nome",
+    "unavailable": "Essa conta já não está no teu agregado. Podes adicionar uma cópia tua.",
+    "failed": "Não foi possível concluir. Tenta outra vez.",
+    "connection-ended": "Esta ligação bancária terminou. Liga o banco de novo para adicionares a tua cópia."
+  },
+  "reconnect-card-questions": {
+    "title": "{count, plural, one {Já tens este cartão?} other {Já tens estes cartões?}}",
+    "description": "Ao voltar a ligar o banco, veio um cartão que não foi possível reconhecer com certeza. Se já o tens, mantém-no numa só conta para nada ficar guardado a dobrar.",
+    "question": "{card} do banco {bank} pode ser um cartão que já tens. É o mesmo cartão que um destes?",
+    "question-none-left": "{card} do banco {bank} parecia um cartão que já tens, mas essa conta já não está disponível.",
+    "same-card": "Mesmo cartão que “{account}”",
+    "different": "Cartão diferente",
+    "dismiss": "Ignorar",
+    "add-new": "Adicionar como conta nova",
+    "choice-hint": "Se for o mesmo cartão, mantém a conta e o histórico, e nada fica guardado a dobrar. Um cartão diferente é adicionado como conta nova. Quando o banco identifica o cartão, o WonderMoney lembra-se da tua resposta da próxima vez que voltares a ligar o banco.",
+    "unnamed-account": "uma conta sem nome",
+    "unavailable": "Essa conta já não pode ser este cartão. Escolhe outra, ou adiciona o cartão como conta nova.",
+    "connection-ended": "Esta ligação bancária terminou. Volta a ligar o banco e voltamos a perguntar-te.",
+    "failed": "Não foi possível concluir. Tenta outra vez."
   }
 }

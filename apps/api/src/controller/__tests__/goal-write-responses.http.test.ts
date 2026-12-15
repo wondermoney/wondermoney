@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
 
-import { addPartner, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Appuser } from '@entity/Appuser';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import goalRoutes from '@route/goal';
 
 /*
@@ -67,6 +68,73 @@ describe('goal writes answer the shapes the goal reads answer', () => {
     const movedOut = await as.post(`/v1/goals/${goalKey}/move-out`).send({ amount: 40 }).expect(200);
     expect(movedOut.body).toEqual(await read(partner, goalKey));
     expect((movedOut.body as { summary: { availableAmount: number } }).summary.availableAmount).toBe(60);
+  });
+
+  it('clears a saved target date when the edit explicitly sends null', async () => {
+    const { goalKey, partner } = await setUp();
+    expect((await read(partner, goalKey)).goal).toMatchObject({ targetDate: expect.any(String) });
+
+    const updated = await goals.as(partner).patch(`/v1/goals/${goalKey}`).send({ targetDate: null }).expect(200);
+
+    expect(updated.body).toMatchObject({ goal: { targetDate: null } });
+    expect((await read(partner, goalKey)).goal).toMatchObject({ targetDate: null });
+  });
+
+  it('records a zero balance when a debt is paid off', async () => {
+    const household = await seedHousehold(db.em());
+    const as = goals.as(household.appuser);
+    const created = await as.post('/v1/goals').send({ annualInterestRatePercent: 5, currentBalance: 700, minimumPayment: 100, name: 'Card debt', type: 'debt_paydown' }).expect(201);
+    const { goal } = created.body as { goal: { goalKey: number } };
+
+    await as.patch(`/v1/goals/${goal.goalKey}`).send({ currentBalance: -1 }).expect(400);
+    await as.patch(`/v1/goals/${goal.goalKey}`).send({ currentBalance: 0 }).expect(200);
+
+    expect(await read(household.appuser, goal.goalKey)).toMatchObject({
+      goal: { currentBalance: 0 },
+      summary: { debtProjection: { currentBalance: 0, months: 0, paidOffAmount: 700, paysOff: true }, status: 'funded' },
+    });
+  });
+
+  it('compares debts and pools payments in the viewer currency', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    const partner = await addPartner(em, household, { currency: usd });
+    const eurView = goals.as(household.appuser);
+    const debt = { annualInterestRatePercent: 5, extraPayment: 10, minimumPayment: 20, type: 'debt_paydown' };
+    const eurDebt = await eurView.post('/v1/goals').send({ ...debt, currentBalance: 90, name: 'Euro debt' }).expect(201);
+    const usdDebt = await goals.as(partner).post('/v1/goals').send({ ...debt, currentBalance: 100, name: 'Dollar debt' }).expect(201);
+    const [eurKey, usdKey] = [eurDebt.body.goal.goalKey, usdDebt.body.goal.goalKey];
+
+    const unavailable = await eurView.get('/v1/goals/debt-strategy').expect(200);
+    expect(unavailable.body).toMatchObject({ avalanche: null, snowball: null, unconvertedCurrencies: ['USD'] });
+
+    em.create(ExchangeRate, { date: new Date('2026-01-01'), fromCurrency: usd, rate: 0.8, toCurrency: household.currency }, { partial: true });
+    await em.flush();
+
+    const response = await eurView.get('/v1/goals/debt-strategy').expect(200);
+    expect(response.body).toMatchObject({
+      currencyCode: 'EUR',
+      debts: expect.arrayContaining([
+        expect.objectContaining({ balance: 90, id: eurKey, minimumPayment: 20 }),
+        expect.objectContaining({ balance: 80, id: usdKey, minimumPayment: 16 }),
+      ]),
+      extraBudget: 18,
+      snowball: { order: [usdKey, eurKey] },
+      unconvertedCurrencies: [],
+    });
+  });
+
+  it('reuses the existing account link when a goal link request is retried', async () => {
+    const { goalKey, household, partner } = await setUp();
+    const as = goals.as(partner);
+    const link = () => as.post(`/v1/goals/${goalKey}/accounts`).send({ accountKey: household.account.accountKey }).expect(201);
+
+    const first = await link();
+    const retry = await link();
+
+    expect(retry.body).toEqual(first.body);
+    expect((await read(partner, goalKey)).goal).toMatchObject({ accountLinks: [{ accountKey: { accountKey: household.account.accountKey } }] });
   });
 
   it('funding a transaction and undoing it answer the funding by its keys and amount', async () => {

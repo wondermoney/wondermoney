@@ -2,6 +2,7 @@ import type {
   Installment,
   InstallmentPlanDetail,
 } from "@/lib/api/installment-plans/types";
+import { localCalendarDay } from "@/lib/utils/transaction-date";
 
 /**
  * Choosing what to link by hand: a posted card row and an installment of a plan on that card.
@@ -94,7 +95,8 @@ export function closeness(
     amount,
     amountDifference,
     dayDistance: Math.abs(
-      dayNumber(row.transactionDate) - dayNumber(installment.scheduledDate),
+      dayNumber(localCalendarDay(row.transactionDate)) -
+        dayNumber(installment.scheduledDate),
     ),
     amountClose:
       Math.abs(amountDifference) <= amountTolerance(installment.amount) + 1e-9,

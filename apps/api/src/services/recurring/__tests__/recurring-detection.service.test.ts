@@ -210,6 +210,59 @@ describe('recurring detection service', () => {
     expect(candidates[0]?.nextExpectedAt).toEqual(new Date('2026-04-30'));
   });
 
+  it('keeps the original payment day when rolling past a short month', () => {
+    const [candidate] = buildRecurringCandidatesFromTransactions([
+      tx({ transactionDate: new Date('2025-11-30'), transactionKey: 1 }),
+      tx({ transactionDate: new Date('2025-12-31'), transactionKey: 2 }),
+      tx({ transactionDate: new Date('2026-01-31'), transactionKey: 3 }),
+    ], { referenceDate: new Date('2026-03-01') });
+
+    expect(candidate?.nextExpectedAt).toEqual(new Date('2026-03-31'));
+  });
+
+  it('keeps the observed month-end schedule after importing a February payment', () => {
+    const [candidate] = buildRecurringCandidatesFromTransactions([
+      tx({ transactionDate: new Date('2025-12-31'), transactionKey: 1 }),
+      tx({ transactionDate: new Date('2026-01-31'), transactionKey: 2 }),
+      tx({ transactionDate: new Date('2026-02-28'), transactionKey: 3 }),
+    ], { referenceDate: new Date('2026-03-01') });
+
+    expect(candidate?.nextExpectedAt).toEqual(new Date('2026-03-31'));
+  });
+
+  it('does not count a future-dated transaction as a payment already made', () => {
+    const [candidate] = buildRecurringCandidatesFromTransactions([
+      tx({ transactionDate: new Date('2026-01-05'), transactionKey: 1 }),
+      tx({ transactionDate: new Date('2026-02-05'), transactionKey: 2 }),
+      tx({ transactionDate: new Date('2026-03-05'), transactionKey: 3 }),
+      tx({ transactionDate: new Date('2026-04-05'), transactionKey: 4 }),
+    ], { referenceDate: new Date('2026-03-15') });
+
+    expect(candidate).toMatchObject({ nextExpectedAt: new Date('2026-04-05'), transactionKeys: [1, 2, 3] });
+  });
+
+  it('updates an existing month-end series using the observed unshortened day', async () => {
+    const existing = { cadence: RecurringCadence.monthly, nextExpectedAt: new Date('2026-02-28'), recurringSeriesKey: 9, status: RecurringSeriesStatus.confirmed };
+    mocks.find.mockResolvedValueOnce([
+      tx({ transactionDate: new Date('2025-12-31'), transactionKey: 1 }),
+      tx({ transactionDate: new Date('2026-01-31'), transactionKey: 2 }),
+      tx({ transactionDate: new Date('2026-02-28'), transactionKey: 3 }),
+    ]);
+    mocks.findOne.mockResolvedValue(existing);
+
+    await detectRecurringCandidatesForTenant(1, { referenceDate: new Date('2026-03-01') });
+
+    expect(existing.nextExpectedAt).toEqual(new Date('2026-03-31'));
+  });
+
+  it('keeps the lookback in the target month when it has fewer days', async () => {
+    await detectRecurringCandidatesForTenant(1, { referenceDate: new Date('2027-08-31T12:00:00Z') });
+
+    expect(mocks.find.mock.calls[0]?.[1]).toMatchObject({
+      transactionDate: { $gte: new Date('2026-02-28T12:00:00Z') },
+    });
+  });
+
   it('scores cadence confidence', () => {
     const candidates = buildRecurringCandidatesFromTransactions([
       tx({ transactionDate: new Date('2026-01-05'), transactionKey: 1 }),

@@ -1,4 +1,4 @@
-import { decimalSeparatorForLocale, parseDecimal, parseDecimalNumber } from '@wondermoney/shared/decimal'
+import { decimalSeparatorForLocale, numberToPlainDecimal, parseDecimal, parseDecimalNumber } from '@wondermoney/shared/decimal'
 import { evaluateAmountExpression } from '@wondermoney/shared/amount-expression'
 
 /**
@@ -51,7 +51,7 @@ function formatExpressionResult(value: number): string {
  * pt-PT input would otherwise read as 1234.
  */
 export function formatNumberInput(value: number | string, locale: string): string {
-  const text = String(value)
+  const text = typeof value === 'number' ? numberToPlainDecimal(value) : value
   return decimalSeparatorForLocale(locale) === ',' ? text.replace('.', ',') : text
 }
 

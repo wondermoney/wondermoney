@@ -13,7 +13,7 @@ export function isDataExportPreparing(dataExport: DataExport | null | undefined)
   return dataExport?.delivery === 'storage' && (dataExport.status === 'queued' || dataExport.status === 'running')
 }
 
-/** The member's most recent export of the last 24 hours, polled while it is being prepared. */
+/** The member's latest listed export, polled while it is being prepared. */
 export function useLatestDataExport(enabled: boolean) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useLatestDataExport requires an authenticated runtime')

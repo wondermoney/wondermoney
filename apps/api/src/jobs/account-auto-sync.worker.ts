@@ -22,6 +22,7 @@ import {
 } from '@service/bank-sync-run/bank-sync-run';
 import { BankSyncIncidentService } from '@service/bank-sync/bank-sync-incident.service';
 import { SCHEDULED_SYNC_WINDOW } from '@service/bank-sync/sync-window';
+import { promoteStandbyConnections } from '@service/enable-banking/account-standby.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import { type JobLease, JobLeaseError } from '@service/operations/job-lease';
 import { finishLeasedJob, type JobLeaseService, releaseLeasedJob, runWithJobLease } from '@service/operations/leased-job';
@@ -255,7 +256,7 @@ const runAccountAutoSyncRequisitionJob = async (job: JobWithMetadata<AccountAuto
   }
 };
 
-export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ correlationId?: string }>, deps: { backgroundOperationService?: BgDeps; boss?: Pick<PgBossLike, 'send'>; logger?: Pick<Logger, 'warn'>; schedulerService?: typeof schedulerService } = {}) => {
+export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ correlationId?: string }>, deps: { backgroundOperationService?: BgDeps; boss?: Pick<PgBossLike, 'send'>; logger?: Pick<Logger, 'warn'>; promoteStandbys?: () => Promise<unknown>; schedulerService?: typeof schedulerService } = {}) => {
   const correlationId = job.data.correlationId ?? `account.auto-sync.schedule:${job.id}`;
   const bg = deps.backgroundOperationService ?? backgroundOperationService;
   try { await bg.createQueuedOperation({ correlationId, operationType: 'account.auto-sync.schedule', resourceId: 'account-auto-sync:scheduled-scan' }); } catch (error) { if (!isDuplicate(error)) throw error; }
@@ -269,6 +270,12 @@ export const handleAccountAutoSyncScheduleJob = async (job: JobWithMetadata<{ co
       return await releaseLeasedJob(bg, lease, { stage }) === 'finished';
     };
     try {
+      // An account whose own connection ended moves onto another member's live connection that
+      // serves it (a joint account both linked), so the scan syncs it through that one, and only
+      // that one. Best-effort: a failure here never holds up the rest of the scan.
+      await (deps.promoteStandbys ?? (() => promoteStandbyConnections(DI.em)))().catch((error: unknown) => {
+        (deps.logger ?? logger).warn({ errorMessage: error instanceof Error ? error.message : undefined }, 'Moving accounts onto standby connections failed; scheduling the rest');
+      });
       const result = await (deps.schedulerService ?? schedulerService).enqueueDueAccountSyncs({ boss: deps.boss, scheduleRunId: job.id });
       await bg.heartbeatJobLease(lease, { progress: result, stage: 'account.auto-sync.schedule:scan-complete' });
       const status = result.failed > 0 && result.enqueued + result.skipped > 0 ? BackgroundOperationStatus.PARTIAL : result.failed > 0 ? BackgroundOperationStatus.FAILED : BackgroundOperationStatus.SUCCEEDED;

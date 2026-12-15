@@ -20,7 +20,7 @@ vi.mock('@app/app', () => ({
       getRepository: vi.fn(() => ({ getAppuserTenantByAppuser: mocks.getAppuserTenantByAppuser })),
       persist: mocks.persist,
       // A delete retires the category's merchant mappings in the same transaction.
-      transactional: (work: (em: unknown) => Promise<unknown>) => work({ execute: vi.fn(), persist: mocks.persist }),
+      transactional: (work: (em: unknown) => Promise<unknown>) => work({ count: vi.fn().mockResolvedValue(0), execute: vi.fn(), find: mocks.find, findOne: mocks.findOne, persist: mocks.persist }),
     },
   },
 }));
@@ -58,7 +58,7 @@ describe('category controller tenant authorization', () => {
       ],
       categoryKey: 22,
       deletedAt: undefined,
-    });
+    }, expect.objectContaining({ lockMode: expect.anything() }));
     expect(mocks.persist).not.toHaveBeenCalled();
   });
 
@@ -74,8 +74,8 @@ describe('category controller tenant authorization', () => {
     await createCategory(Object.assign(mockReq({ body: {} }), { user }), mockRes({ status }), vi.fn());
     await createCategory(Object.assign(mockReq({ body: {} }), { user }), mockRes({ status }), vi.fn());
 
-    expect(mocks.findOne).toHaveBeenNthCalledWith(1, Category, expect.objectContaining({ categoryKey: 22, deletedAt: undefined }));
-    expect(mocks.findOne).toHaveBeenNthCalledWith(2, Category, expect.objectContaining({ categoryKey: 23, deletedAt: undefined }));
+    expect(mocks.findOne).toHaveBeenNthCalledWith(1, Category, expect.objectContaining({ categoryKey: 22, deletedAt: undefined }), expect.objectContaining({ lockMode: expect.anything() }));
+    expect(mocks.findOne).toHaveBeenNthCalledWith(2, Category, expect.objectContaining({ categoryKey: 23, deletedAt: undefined }), expect.objectContaining({ lockMode: expect.anything() }));
     expect(mocks.persist).toHaveBeenCalledTimes(2);
     expect(mocks.persist.mock.calls[0]?.[0].parentCategory).toBe(sameTenantParent);
     expect(mocks.persist.mock.calls[1]?.[0].parentCategory).toBe(globalSystemParent);
@@ -112,7 +112,7 @@ describe('category controller tenant authorization', () => {
       deletedAt: undefined,
       isSystemCategory: false,
       tenantKey: tenant,
-    });
+    }, expect.objectContaining({ lockMode: expect.anything() }));
     expect(mocks.persist).not.toHaveBeenCalled();
   });
 

@@ -3481,5 +3481,34 @@
   "sign-in-steps": {
     "continue": "Continuar",
     "change-email": "Usar otro email"
+  },
+  "existing-account-offers": {
+    "title": "{count, plural, one {Esta cuenta ya está en tu hogar} other {Estas cuentas ya están en tu hogar}}",
+    "description": "Otro miembro ya vinculó la misma cuenta bancaria. Usa la suya para no contar nada dos veces, o añade una copia propia.",
+    "offer": "{account} en {bank} ya está aquí como «{existing}», vinculada por {member}.",
+    "offer-with-iban": "{account} (…{ending}) en {bank} ya está aquí como «{existing}», vinculada por {member}.",
+    "use-existing": "Usar la cuenta existente",
+    "add-separate": "Añadir copia aparte",
+    "choice-hint": "Si la usas, podrás verla y nada se guarda dos veces. Tu conexión bancaria se mantiene: si la conexión que sincroniza esta cuenta deja de funcionar, se sincroniza por la tuya. Una copia aparte vuelve a guardar todas las transacciones, y los totales del hogar las cuentan dos veces.",
+    "another-member": "otro miembro",
+    "unnamed-account": "una cuenta sin nombre",
+    "unavailable": "Esa cuenta ya no está en tu hogar. Puedes añadir tu propia copia.",
+    "failed": "No se pudo completar. Inténtalo de nuevo.",
+    "connection-ended": "Esta conexión bancaria ha terminado. Vuelve a conectar el banco para añadir tu copia."
+  },
+  "reconnect-card-questions": {
+    "title": "{count, plural, one {¿Ya tienes esta tarjeta?} other {¿Ya tienes estas tarjetas?}}",
+    "description": "Al volver a conectar el banco llegó una tarjeta que no se pudo reconocer con seguridad. Si ya la tienes, mantenla en una sola cuenta para no guardar nada dos veces.",
+    "question": "{card} en {bank} puede ser una tarjeta que ya tienes. ¿Es la misma tarjeta que una de estas?",
+    "question-none-left": "{card} en {bank} parecía una tarjeta que ya tienes, pero esa cuenta ya no está disponible.",
+    "same-card": "Misma tarjeta que «{account}»",
+    "different": "Tarjeta diferente",
+    "dismiss": "Descartar",
+    "add-new": "Añadir como cuenta nueva",
+    "choice-hint": "Si es la misma tarjeta, conserva su cuenta y su historial, y nada se guarda dos veces. Una tarjeta diferente se añade como cuenta nueva. Cuando el banco identifica la tarjeta, WonderMoney recuerda tu respuesta para la próxima vez que vuelvas a conectar.",
+    "unnamed-account": "una cuenta sin nombre",
+    "unavailable": "Esa cuenta ya no puede ser esta tarjeta. Elige otra, o añade la tarjeta como cuenta nueva.",
+    "connection-ended": "Esta conexión bancaria ha terminado. Vuelve a conectar el banco y te lo preguntaremos de nuevo.",
+    "failed": "No se pudo completar. Inténtalo de nuevo."
   }
 }

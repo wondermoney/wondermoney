@@ -44,7 +44,7 @@ export function historyInViewerCurrency(snapshots: PortfolioSnapshotValue[], vie
 export function historyRatePairs(snapshots: PortfolioSnapshotValue[], viewerCurrency: string): CurrencyPair[] {
   const currencies = new Set<string>();
   for (const snapshot of snapshots) {
-    if (snapshot.currencyCode && snapshot.currencyCode !== viewerCurrency) currencies.add(snapshot.currencyCode);
+    if (snapshot.value !== 0 && snapshot.currencyCode && snapshot.currencyCode !== viewerCurrency) currencies.add(snapshot.currencyCode);
   }
   return [...currencies].map((from) => ({ from, to: viewerCurrency }));
 }
@@ -84,6 +84,7 @@ export function snapshotInViewerCurrency(snapshot: PortfolioSnapshotValue, viewe
 
 function convertAtCloseOf(snapshot: PortfolioSnapshotValue, viewerCurrency: string, rates: RateTable): Money | null {
   if (!snapshot.currencyCode) return null;
+  if (snapshot.value === 0) return Money.of(0, viewerCurrency);
   const closeOfDay = new Date(`${snapshot.date}T23:59:59.999Z`);
   const rate = rates.rateOn(snapshot.currencyCode, viewerCurrency, closeOfDay);
   if (rate == null) return null;

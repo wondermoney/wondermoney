@@ -79,6 +79,15 @@ describe('portfolio history in the viewer\'s currency', () => {
     expect(history).toEqual({ dataPoints: [{ date: '2026-03-02', value: 1000 }], incompleteDates: ['2026-03-02'] });
   });
 
+  it('keeps a known zero value when no exchange rate is available', () => {
+    const history = historyInViewerCurrency([
+      { currencyCode: 'USD', date: '2026-03-02', value: 0 },
+      { currencyCode: null, date: '2026-03-03', value: 0 },
+    ], 'EUR', rateTable({}));
+
+    expect(history).toEqual({ dataPoints: [{ date: '2026-03-02', value: 0 }], incompleteDates: ['2026-03-03'] });
+  });
+
   it('returns the days in date order whatever order the snapshots come in', () => {
     const history = historyInViewerCurrency([
       { currencyCode: 'EUR', date: '2026-03-03', value: 2 },

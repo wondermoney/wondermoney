@@ -60,6 +60,23 @@ export const ERROR_CODE = {
   /** Changing who owns what share of an account, by someone other than its owner or the household owner (403). */
   ACCOUNT_OWNERSHIP_MANAGER_REQUIRED: 'account_ownership_manager_required',
   /**
+   * The account a bank link offered to use instead of a second copy was removed or closed since, or
+   * its owner left the household (409). The member can still add their own account.
+   */
+  EXISTING_ACCOUNT_UNAVAILABLE: 'existing_account_unavailable',
+  /** Adding a separate copy from a bank connection that has ended since the offer (409): connect the bank again. */
+  EXISTING_ACCOUNT_OFFER_CONNECTION_ENDED: 'existing_account_offer_connection_ended',
+  /**
+   * The account a person answered a Reconnect's card is was taken by another card, moved, closed or
+   * removed since the question, or was never one of its look-alikes (409). They can still add the card
+   * as a new account.
+   */
+  RECONNECT_CARD_UNAVAILABLE: 'reconnect_card_unavailable',
+  /** Answering for a card on a bank connection that has ended (409): the next Reconnect asks again. */
+  RECONNECT_CARD_CONNECTION_ENDED: 'reconnect_card_connection_ended',
+  /** A card the answer could not add: a currency WonderMoney does not know, or held in another household (409). */
+  RECONNECT_CARD_NOT_ADDED: 'reconnect_card_not_added',
+  /**
    * Ownership shares that do not add up to 100%, carry more than two decimals, or name someone who is
    * not an active member of the household able to see the account (400).
    */

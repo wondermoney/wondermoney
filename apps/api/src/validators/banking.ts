@@ -62,3 +62,32 @@ export const simplefinConnectionRequestSchema = z.object({
     connectionId: positiveIntId,
   }),
 });
+
+/**
+ * The person's answer to a Reconnect's question about a card it could not match: the same card as one
+ * of the look-alikes it listed (`accountKey`), a different card, added as a new account, or dismissed,
+ * adding nothing.
+ */
+export const answerReconnectCardQuestionRequestSchema = z.object({
+  body: z.discriminatedUnion('choice', [
+    z.object({ accountKey: positiveIntId, choice: z.literal('same_card') }),
+    z.object({ choice: z.literal('different') }),
+    z.object({ choice: z.literal('dismiss') }),
+  ]),
+  params: z.object({
+    questionId: positiveIntId,
+  }),
+});
+
+/**
+ * The person's choice for an account their bank link found already in the household: use the
+ * existing account, or add their own copy of it.
+ */
+export const decideExistingAccountOfferRequestSchema = z.object({
+  body: z.object({
+    choice: z.enum(['use_existing', 'add_separate']),
+  }),
+  params: z.object({
+    offerId: positiveIntId,
+  }),
+});

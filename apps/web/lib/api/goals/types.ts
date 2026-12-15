@@ -39,9 +39,11 @@ export interface DebtStrategyDebt {
 
 export interface DebtStrategyResponse {
   avalanche: null | StrategyResult;
+  currencyCode?: string;
   debts: DebtStrategyDebt[];
   extraBudget: number;
   snowball: null | StrategyResult;
+  unconvertedCurrencies?: string[];
 }
 
 export type GoalActivityType =

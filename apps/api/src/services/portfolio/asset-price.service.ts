@@ -204,11 +204,13 @@ class AssetPriceService {
     if (close === null || close === undefined || !Number.isFinite(price)) {
       return null;
     }
-    if (timestamp === null || timestamp === undefined || !Number.isFinite(Number(timestamp))) {
-      return null;
-    }
+    const seconds = typeof timestamp === 'number' || (typeof timestamp === 'string' && timestamp.trim() !== '')
+      ? Number(timestamp)
+      : Number.NaN;
+    const date = new Date(seconds * 1000);
+    if (!Number.isFinite(date.getTime())) return null;
     return DI.em.upsert(FinancialAssetPrice, {
-      date: new Date(Number(timestamp) * 1000),
+      date,
       financialAssetKey: financialAsset,
       price,
       source: provider,

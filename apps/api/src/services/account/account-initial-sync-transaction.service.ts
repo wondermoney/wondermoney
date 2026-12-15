@@ -12,7 +12,6 @@ import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
 import { BankConnectionNotFoundError, type BankReportedErrorCode } from '@service/bank-providers/errors';
@@ -40,6 +39,7 @@ import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enri
 import { balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, planPendingExpirations } from '@service/transaction/pending-expiry.service';
 import { counterpartyFromText, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
 import { type BookedMatchable, getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
@@ -75,7 +75,12 @@ interface Deps {
   reportAccountFailure?: AccountFailureReporter;
 }
 
-interface PersistOutcome { created: number; createdTransaction?: Transaction; failed: number; notStored?: SyncedTransactionNotStoredError; skipped: number; tenantKey?: number }
+/**
+ * `referenceRekeyed`: a row the bank names by an `entry_reference` no stored row carries, which matched
+ * a stored row by its content and gave it that reference (a joint account now fetched through the other
+ * holder's consent, whose bank may name the same transactions otherwise).
+ */
+interface PersistOutcome { created: number; createdTransaction?: Transaction; failed: number; notStored?: SyncedTransactionNotStoredError; referenceRekeyed?: boolean; skipped: number; tenantKey?: number }
 
 /**
  * A row the bank sent that the sync could not store. Its message names only the reason, the driver
@@ -263,11 +268,16 @@ class AccountInitialSyncTransactionService {
         const rows: { pending: boolean; row: BankSyncTransaction }[] = [...listedPending.map((row) => ({ pending: true, row })), ...booked.map((row) => ({ pending: false, row }))];
         transactionsFetched += pending.length + booked.length;
         const accountTransactionsStart = createdTransactions.length;
+        let referencesRekeyed = 0;
         for (const item of rows) {
           const mapped = await this.persistTransaction(em, account, tenant, item.row, item.pending, settledStatusByName, transactionTypes, metadataEnrichmentEnabled, enableBanking, fetchContext);
           fetchContext?.processedRows.add(item.row);
+          if (mapped.referenceRekeyed) referencesRekeyed += 1;
           accountCreated += mapped.created; accountSkipped += mapped.skipped; accountFailed += mapped.failed; accountNotStored ??= mapped.notStored; if (mapped.createdTransaction) createdTransactions.push(mapped.createdTransaction); if (mapped.created > 0 && mapped.tenantKey) affectedTenantKeys.add(mapped.tenantKey);
         }
+        // How often a stored row took a new reference by its content: expected after a joint account
+        // moved to the other holder's consent, or a reconnect. Counts only: a reference names a row.
+        if (referencesRekeyed > 0) log.info({ accountKey: account.accountKey, referencesRekeyed, requisitionId }, 'Enable Banking named stored transactions by new entry_references; matched them by content and re-keyed them');
         transactionsCategorized += await this.categorizeNewTransactions(em, tenant, createdTransactions.slice(accountTransactionsStart));
         await this.auditMissingOccurrences(em, account, tenant, booked, enableBanking, card);
         // The running balance is a chain over the whole account, not a per-batch suffix.
@@ -634,7 +644,7 @@ class AccountInitialSyncTransactionService {
         : Number(settlementAmountRaw);
     const appuserSettlementAmount = toAppuserCurrency(amount);
     const appuserCurrencyKey = appuser.currencyKey;
-    const transactionMerchantKey = await this.resolveMerchant(em, tx);
+    const transactionMerchantKey = await this.resolveMerchant(em, tx, tenant.tenantKey.tenantKey);
     const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
     const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
@@ -689,6 +699,7 @@ class AccountInitialSyncTransactionService {
       // (which pairs and un-pairs rows, and re-types a legacy TRANSFER_IN credit). Re-fetching a row
       // must not undo a pair, or a type a user set.
       delete common.transactionTypeKey;
+      const previousId = existing.enableBankingTransactionId;
       Object.assign(existing as unknown as Record<string, unknown>, common);
       try {
         await em.persist(existing).flush();
@@ -705,7 +716,8 @@ class AccountInitialSyncTransactionService {
       } catch (error) {
         logger.warn({ error: sanitizeError(error), transactionKey: existing.transactionKey }, 'Rescaling a split transaction after sync failed');
       }
-      return { created: 0, failed: 0, skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
+      const referenceRekeyed = existingMatch.matchedOn === CONTENT_MATCH && Boolean(nonEmpty(tx.entryReference)) && previousId !== enableBankingTransactionId;
+      return { created: 0, failed: 0, ...(referenceRekeyed ? { referenceRekeyed } : {}), skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
     }
     const transactionEntity = em.create(Transaction, { ...common, appuserKey: tenant.appuserKey }, { partial: true });
     try { await em.persist(transactionEntity).flush(); fetchContext?.claimed.add(transactionEntity.transactionKey); return { created: 1, createdTransaction: transactionEntity, failed: 0, skipped: 0, tenantKey: transactionEntity.tenantKey?.tenantKey }; } catch (error) { if (isDuplicate(error)) return { created: 0, failed: 0, skipped: 1 }; return notStoredBy(error); }
@@ -888,7 +900,8 @@ class AccountInitialSyncTransactionService {
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
   }
 
-  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; const existing = await em.findOne(TransactionMerchant, { name: merchantName }); if (existing) return existing; const merchant = em.create(TransactionMerchant, { name: merchantName }, { partial: true }); try { await em.persist(merchant).flush(); return merchant; } catch (error) { if (!isDuplicate(error)) throw error; const reloaded = await em.findOne(TransactionMerchant, { name: merchantName }); if (reloaded) return reloaded; throw error; } }
+  /** The row's merchant, the household's own of that name (`findOrCreateHouseholdMerchant`), never one another household's rows could share; none for a name with nothing left once normalized. */
+  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>, tenantKey: number) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; return (await findOrCreateHouseholdMerchant(em, tenantKey, merchantName)) ?? undefined; }
   /**
    * Income unless matched. A credit is a DEPOSIT (income); transfer matching re-types it
    * TRANSFER_IN only when it pairs with the same amount leaving another account of the household.

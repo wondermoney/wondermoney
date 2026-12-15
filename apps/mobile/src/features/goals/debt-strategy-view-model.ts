@@ -15,7 +15,7 @@ export type DebtStrategyPlan = Readonly<{
 }>
 
 export type DebtStrategyViewModel =
-  | Readonly<{ eligible: false }>
+  | Readonly<{ eligible: false; unconvertedCurrencies?: readonly string[] }>
   | Readonly<{
     eligible: true
     avalanche: DebtStrategyPlan
@@ -42,6 +42,7 @@ function mapPlan(strategy: DebtStrategyResultDto, names: Map<number, string>): D
  * debts, matching the API which returns null strategies (and the section renders nothing) below
  * that threshold. */
 export function mapDebtStrategy(data: DebtStrategyResponseDto): DebtStrategyViewModel {
+  if (data.unconvertedCurrencies?.length) return { eligible: false, unconvertedCurrencies: data.unconvertedCurrencies }
   if (!data.avalanche || !data.snowball || data.debts.length < 2) return { eligible: false }
   const names = new Map(data.debts.map((debt) => [debt.id, debt.name] as const))
   const avalanche = mapPlan(data.avalanche, names)

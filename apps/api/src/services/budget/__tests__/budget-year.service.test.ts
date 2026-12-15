@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { addBudget, budgetRows } from '@app/__tests__/__helpers__/budget-fixtures';
-import { addAccount, addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
 import { Recurrency } from '@utils/budget';
@@ -141,5 +141,22 @@ describe('extending a budget into a new year', () => {
 
     expect(created).toBe(0);
     expect(await budgetRows(db.em(), budget.budgetKey, { year: 2027 })).toHaveLength(0);
+  });
+
+  it('leaves a deleted December category out of the new year', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const old = await addCategory(em, household, 'Old category');
+    const current = await addCategory(em, household, 'Groceries');
+    const { budget } = await addBudget(em, household, { lines: [
+      { amount: 60, category: old, year: 2026 },
+      { amount: 100, category: current, year: 2026 },
+    ] });
+    old.deletedAt = new Date();
+    await em.flush();
+
+    await expect(ensureBudgetYear(db.em(), { budgetKey: budget.budgetKey, tenantKey: household.tenant.tenantKey, year: 2027 })).resolves.toBe(12);
+    const rows = await budgetRows(db.em(), budget.budgetKey, { year: 2027 });
+    expect(rows.map((row) => row.categoryKey.categoryKey)).toEqual(Array(12).fill(current.categoryKey));
   });
 });

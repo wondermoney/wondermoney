@@ -34,7 +34,7 @@ import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD } from './rule.service'
  * Resolution rules:
  * - a missing custom category is reported, and created when `createCategories` is confirmed;
  * - a missing system category or tag skips the rule (it cannot be represented);
- * - a missing account, or one the importer can only view, imports the rule switched off, without
+ * - a missing or ambiguous account name, or one the importer can only view, imports the rule switched off, without
  *   that account condition, because the account may exist on the other instance but not here.
  *
  * Replace mode removes the household's existing rules in the same transaction that creates the
@@ -227,8 +227,10 @@ async function loadLookups(em: EntityManager, actor: Actor): Promise<Lookups> {
     return map;
   };
 
+  const accountNames = Map.groupBy(accounts, (account) => normalize(account.accountName ?? ''));
+  const uniquelyNamedAccounts = [...accountNames.values()].filter((matches) => matches.length === 1).flat();
   return {
-    accounts: lookup(accounts, (account) => account.accountName),
+    accounts: lookup(uniquelyNamedAccounts, (account) => account.accountName),
     customCategories: lookup(categories.filter((category) => !category.isSystemCategory), (category) => category.name),
     merchants: lookup(merchants, (merchant) => merchant.name),
     systemCategories: lookup(categories.filter((category) => category.isSystemCategory), (category) => category.name),
@@ -241,7 +243,7 @@ function planImport(rules: ExportedRule[], lookups: Lookups, options: { createMi
   const duplicates: { name: string }[] = [];
   const resolvedRules: ResolvedRule[] = [];
   const unresolved: RuleImportUnresolved[] = [];
-  const categoriesToCreate = new Set<string>();
+  const categoriesToCreate = new Map<string, string>();
   const seenNames = new Set(options.existingNames);
 
   for (const rule of rules) {
@@ -253,7 +255,10 @@ function planImport(rules: ExportedRule[], lookups: Lookups, options: { createMi
     seenNames.add(key);
 
     const resolution = resolveRule(rule, lookups, options.createMissingCategories);
-    for (const name of resolution.missingCategories) categoriesToCreate.add(name);
+    for (const name of resolution.missingCategories) {
+      const categoryName = normalize(name);
+      if (!categoriesToCreate.has(categoryName)) categoriesToCreate.set(categoryName, name);
+    }
 
     if (resolution.kind === 'skip') {
       unresolved.push(...resolution.unresolved);
@@ -264,7 +269,7 @@ function planImport(rules: ExportedRule[], lookups: Lookups, options: { createMi
     resolvedRules.push(resolution.rule);
   }
 
-  return { categoriesToCreate: [...categoriesToCreate], creates, duplicates, resolvedRules, unresolved };
+  return { categoriesToCreate: [...categoriesToCreate.values()], creates, duplicates, resolvedRules, unresolved };
 }
 
 function resolveCategory(reference: CategoryReference, lookups: Lookups): CategoryResolution {
@@ -308,6 +313,10 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
     if (condition.field === 'category') {
       const values: (number | typeof UNCATEGORIZED)[] = [];
       for (const reference of condition.values) {
+        if (reference === UNCATEGORIZED) {
+          values.push(reference);
+          continue;
+        }
         const resolved = resolveCategory(reference, lookups);
         if (resolved.kind === 'resolved') {
           values.push(resolved.categoryKey);
@@ -315,8 +324,8 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
         }
         if (resolved.kind === 'missing') {
           missingCategories.add(resolved.name);
-          if (createMissingCategories) values.push(PENDING_CATEGORY_KEY);
-          else {
+          values.push(PENDING_CATEGORY_KEY);
+          if (!createMissingCategories) {
             unresolved.push({ kind: 'category', reference: resolved.name, ruleName: rule.name });
             hardUnresolved = true;
           }
@@ -326,7 +335,7 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
         blockedByOther = true;
         hardUnresolved = true;
       }
-      if (values.length > 0) conditions.push({ field: 'category', operator: condition.operator, values });
+      if (values.length > 0) conditions.push({ field: 'category', operator: condition.operator, values: [...new Set(values)] });
       continue;
     }
 
@@ -343,8 +352,8 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
       }
       if (resolved.kind === 'missing') {
         missingCategories.add(resolved.name);
-        if (createMissingCategories) actions.push({ categoryId: PENDING_CATEGORY_KEY, type: 'set_category' });
-        else {
+        actions.push({ categoryId: PENDING_CATEGORY_KEY, type: 'set_category' });
+        if (!createMissingCategories) {
           unresolved.push({ kind: 'category', reference: resolved.name, ruleName: rule.name });
           hardUnresolved = true;
         }
@@ -378,13 +387,11 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
     actions.push(action);
   }
 
-  if (hardUnresolved) return { kind: 'skip', missingCategories: blockedByOther ? [] : [...missingCategories], unresolved };
-
   if (conditions.length === 0 || actions.length === 0) {
-    // Only an unresolved account can empty a rule without also being a hard failure.
     if (unresolved.length === 0) throw new BadRequestError(`Rule "${rule.name}" has no conditions or actions left after resolving its references`);
-    return { kind: 'skip', missingCategories: [...missingCategories], unresolved };
+    return { kind: 'skip', missingCategories: [], unresolved };
   }
+  if (hardUnresolved) return { kind: 'skip', missingCategories: blockedByOther ? [] : [...missingCategories], unresolved };
 
   const parsedConditions = ruleConditionsSchema.safeParse(conditions);
   const parsedActions = ruleActionsSchema.safeParse(actions);

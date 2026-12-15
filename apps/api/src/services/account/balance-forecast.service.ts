@@ -243,7 +243,8 @@ export function projectBalanceForecast(input: ProjectBalanceForecastInput): Bala
   const accountByKey = new Map(input.accounts.map((account) => [account.accountKey, account]));
   const accountCurrencies = new Set(input.accounts.map((account) => account.currency));
   const onlyAccountCurrency = accountCurrencies.size === 1 ? ([...accountCurrencies][0] ?? null) : null;
-  const skippedAccounts = new Set<null | number>();
+  const skippedAccounts = new Set<number>();
+  const skippedUnassignedCurrencies = new Set<null | string>();
 
   interface ResolvedOccurrence {
     accountKey: null | number;
@@ -267,7 +268,8 @@ export function projectBalanceForecast(input: ProjectBalanceForecastInput): Bala
       ? (occurrence.currency == null || occurrence.currency === account.currency ? account.currency : null)
       : (occurrence.currency ?? onlyAccountCurrency);
     if (currency == null || occurrence.amount == null || !Number.isFinite(occurrence.amount)) {
-      skippedAccounts.add(occurrence.accountKey ?? null);
+      if (occurrence.accountKey != null) skippedAccounts.add(occurrence.accountKey);
+      else skippedUnassignedCurrencies.add(currency);
       continue;
     }
     resolved.push({
@@ -298,6 +300,9 @@ export function projectBalanceForecast(input: ProjectBalanceForecastInput): Bala
   const currencies = new Set<string>();
   for (const account of input.accounts) currencies.add(account.currency);
   for (const occurrence of resolved) currencies.add(occurrence.currency);
+  for (const currency of skippedUnassignedCurrencies) {
+    if (currency != null) currencies.add(currency);
+  }
 
   const totals = [...currencies].sort().map((currency): BalanceForecastSeries => {
     const accountsInCurrency = input.accounts.filter((account) => account.currency === currency);
@@ -308,7 +313,8 @@ export function projectBalanceForecast(input: ProjectBalanceForecastInput): Bala
         : null;
     const complete =
       openingBalance != null
-      && !skippedAccounts.has(null)
+      && !skippedUnassignedCurrencies.has(null)
+      && !skippedUnassignedCurrencies.has(currency)
       && !accountsInCurrency.some((account) => skippedAccounts.has(account.accountKey));
     const relevant = resolved.filter((occurrence) => occurrence.currency === currency);
     const relevantInstallments = installments.filter((installment) => installment.currency === currency);

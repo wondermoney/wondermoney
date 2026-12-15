@@ -21,6 +21,7 @@ import {
 } from '@app/jobs/account-initial-sync.queue';
 import { handleAccountInitialSyncJob } from '@app/jobs/account-initial-sync.worker';
 import { ACCOUNT_RECALCULATE_QUEUE, type AccountRecalculatePayload, ensureAccountRecalculateQueue } from '@app/jobs/account-recalculate.queue';
+import { ACCOUNT_SHARE_NOTICE_QUEUE, ensureAccountShareNoticeQueue } from '@app/jobs/account-share-notice.queue';
 import {
   ACTIVATION_NUDGE_CRON,
   ACTIVATION_NUDGE_QUEUE,
@@ -229,6 +230,7 @@ import {
   TRANSACTION_IMPORT_SWEEP_QUEUE,
   type TransactionImportJobPayload,
 } from '@app/jobs/transaction-import.queue';
+import { ensureTransferAudienceChangeQueue, TRANSFER_AUDIENCE_CHANGE_QUEUE } from '@app/jobs/transfer-audience-change.queue';
 import { ensureTransferMatchQueue, scheduleTransferMatchJob, TRANSFER_MATCH_CRON, TRANSFER_MATCH_QUEUE } from '@app/jobs/transfer-match.queue';
 import { type BackgroundOperationServiceDeps } from '@app/jobs/types';
 import {
@@ -385,12 +387,14 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureAnalyticsOutboxQueue(boss);
     await ensureTransferMatchQueue(boss);
     await ensureAnalyticsVisitorAliasQueue(boss);
+    await ensureAccountShareNoticeQueue(boss);
     await ensureBackgroundOperationRecoveryQueue(boss);
     await ensureAssetPriceRefreshQueue(boss);
     await ensureDemoDataRefreshQueue(boss);
     await ensureExchangeRateRefreshQueue(boss);
     await ensureFxReconvertQueue(boss);
     await ensureRuleApplyQueue(boss);
+    await ensureTransferAudienceChangeQueue(boss);
     await ensureAccountRecalculateQueue(boss);
     await ensureHistoricalAssetPriceBackfillQueue(boss);
     await ensureCertificadoAforroRateSyncQueue(boss);
@@ -651,6 +655,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
       }),
     );
 
+    await boss.work(TRANSFER_AUDIENCE_CHANGE_QUEUE, workJobs<Job<unknown>>(TRANSFER_AUDIENCE_CHANGE_QUEUE, async (job) => {
+      const { handleTransferAudienceChangeJob } = await import('@app/jobs/transfer-audience-change.worker');
+      await runInRequestContext(() => handleTransferAudienceChangeJob(job, { logger: log }));
+    }));
+
     await boss.work<Partial<AccountRecalculatePayload>>(
       ACCOUNT_RECALCULATE_QUEUE,
       { includeMetadata: true },
@@ -868,6 +877,10 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await boss.work(ANALYTICS_VISITOR_ALIAS_QUEUE, workJobs<Job<unknown>>(ANALYTICS_VISITOR_ALIAS_QUEUE, async (job) => {
       const { handleAnalyticsVisitorAliasJob } = await import('@app/jobs/analytics-visitor-alias.worker');
       await runInRequestContext(() => handleAnalyticsVisitorAliasJob(job, { logger: log }));
+    }));
+    await boss.work(ACCOUNT_SHARE_NOTICE_QUEUE, workJobs<Job<unknown>>(ACCOUNT_SHARE_NOTICE_QUEUE, async (job) => {
+      const { handleAccountShareNoticeJob } = await import('@app/jobs/account-share-notice.worker');
+      await runInRequestContext(() => handleAccountShareNoticeJob(job, { logger: log }));
     }));
     await boss.work(CREDIT_CARD_DUE_REMINDER_QUEUE, workCronJobs<Job<unknown>>(
       CREDIT_CARD_DUE_REMINDER_QUEUE,

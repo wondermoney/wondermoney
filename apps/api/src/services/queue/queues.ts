@@ -9,6 +9,7 @@ import type { ProducerOperations } from './pgboss-client';
  * deliberately absent: nothing enqueues to them, they are scheduled by `boss.schedule`.
  */
 export type QueueName =
+  | 'account-share.notice'
   | 'account.csv-import'
   | 'account.initial-sync'
   | 'account.recalculate'
@@ -35,6 +36,7 @@ export type QueueName =
   | 'rule.apply'
   | 'transaction-import'
   | 'transaction.enrichment.gpt'
+  | 'transfer.audience-change'
   | 'user.data-export'
   | 'user.data-export.cleanup'
   | 'user.data-restore'

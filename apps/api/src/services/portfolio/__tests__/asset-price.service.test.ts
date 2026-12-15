@@ -168,7 +168,7 @@ describe('fetchAndSaveAssetPrice', () => {
     expect(mockedEm.upsert).not.toHaveBeenCalled();
   });
 
-  it('returns null and does not upsert when the quote timestamp is missing', async () => {
+  it.each([null, '', 1e15])('returns null and does not upsert an unusable quote timestamp %s', async (timestamp) => {
     mockedGetQuote.mockResolvedValueOnce({
       change: 0,
       change_p: 0,
@@ -179,7 +179,7 @@ describe('fetchAndSaveAssetPrice', () => {
       low: 122,
       open: 122.5,
       previousClose: 122.34,
-      timestamp: null as unknown as number,
+      timestamp: timestamp as unknown as number,
       volume: 6789,
     });
 

@@ -270,6 +270,24 @@ export interface WelcomeEmailProps {
 }
 
 /** The data export the person asked for is ready to download. Account mail: no unsubscribe link. */
+/**
+ * Another member now sees one of the person's private accounts, because they linked the same bank
+ * account and chose to use it (a view-only share). Account mail.
+ */
+export interface AccountSharedEmailProps {
+  /** The account's name as the household sees it; without one, the copy says "one of your accounts". */
+  accountName?: string;
+  brandName?: string;
+  /** The recipient: the account's owner. */
+  firstName?: string;
+  language: TransactionalEmailLanguage;
+  /** The member who now sees it, by their first name; without one the copy says "A household member". */
+  memberName?: string;
+  settingsUrl: string;
+  /** Absolute link to the account's sharing settings. */
+  sharingUrl: string;
+}
+
 export interface DataExportReadyEmailProps {
   brandName?: string;
   /** Absolute link to Settings > Privacy, which makes a fresh download link. */

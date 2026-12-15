@@ -47,6 +47,12 @@ describe('sharing a transaction out', () => {
     }
   });
 
+  it.each([-0.02, 0.02])('rejects a %s split that would reverse a share after rounding', (total) => {
+    const members = [1, 2, 3, 4].map((memberKey) => ({ memberKey, percentage: 25 }));
+    expect(() => computeShares(total, 'equal', members)).toThrow(/share/i);
+    expect(() => computeShares(total, 'percentages', members)).toThrow(/share/i);
+  });
+
   it('refuses a share that would round to nothing, nobody, and the same person twice', () => {
     expect(() => computeShares(-0.02, 'equal', [{ memberKey: 1 }, { memberKey: 2 }, { memberKey: 3 }])).toThrow();
     expect(() => computeShares(-10, 'equal', [])).toThrow();

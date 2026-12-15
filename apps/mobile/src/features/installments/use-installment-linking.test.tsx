@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { ApiError } from '@/lib/api/errors'
+import { inTimeZone } from '@/test/time-zone'
 
 import { planDetailFixture } from './test-fixtures'
 import { useInstallmentLinking } from './use-installment-linking'
@@ -28,6 +29,8 @@ const setup = () => {
 }
 
 describe('useInstallmentLinking', () => {
+  inTimeZone('America/New_York')
+
   beforeEach(() => { mockRead.mockReset(); mockWrite.mockReset() })
 
   it('searches and links positive statement payments only after opting in', async () => {
@@ -66,7 +69,9 @@ describe('useInstallmentLinking', () => {
     expect(path).toContain('direction=out')
     expect(path).toContain('statuses=BOOKED')
     expect(path).toContain('limit=500')
-    expect(path).toContain(`fromDate=${Date.parse('2026-10-05T00:00:00.000Z')}`)
+    expect(path).toContain(`fromDate=${Date.parse('2026-10-05T04:00:00.000Z')}`)
+    expect(path).toContain(`toDate=${Date.parse('2026-12-07T04:59:59.999Z')}`)
+    expect(path).toContain('timezone=America%2FNew_York')
     expect(hook.result.current.target).toBe(3)
     const rows = () => (hook.result.current.candidates.status === 'loaded' ? hook.result.current.candidates.rows : [])
     expect(rows().map((row) => row.transactionKey)).toEqual([904])

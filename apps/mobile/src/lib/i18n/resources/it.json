@@ -4657,6 +4657,37 @@
         "action": "Aggiungi un conto manualmente",
         "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
       }
+    },
+    "existingAccountOffers": {
+      "title_one": "Questo conto è già nella tua famiglia",
+      "title_other": "Questi conti sono già nella tua famiglia",
+      "description": "Un altro membro ha già collegato lo stesso conto bancario. Usa il suo per non contare nulla due volte, oppure aggiungi una copia tua.",
+      "offer": "{{account}} presso {{bank}} è già qui come «{{existing}}», collegato da {{member}}.",
+      "offerWithIban": "{{account}} (…{{ending}}) presso {{bank}} è già qui come «{{existing}}», collegato da {{member}}.",
+      "useExisting": "Usa il conto esistente",
+      "addSeparate": "Aggiungi una copia separata",
+      "choiceHint": "Se lo usi puoi vederlo e nulla viene salvato due volte. La tua connessione bancaria resta: se la connessione che sincronizza questo conto smette di funzionare, si sincronizza tramite la tua. Una copia separata salva di nuovo tutte le transazioni, e i totali della famiglia le contano due volte.",
+      "anotherMember": "un altro membro",
+      "unnamedAccount": "un conto senza nome",
+      "unavailable": "Quel conto non è più nella tua famiglia. Puoi aggiungere una copia tua.",
+      "failed": "Non è andato a buon fine. Riprova.",
+      "connectionEnded": "Questa connessione bancaria è terminata. Collega di nuovo la banca per aggiungere la tua copia."
+    },
+    "reconnectCardQuestions": {
+      "title_one": "Hai già questa carta?",
+      "title_other": "Hai già queste carte?",
+      "description": "Ricollegando la banca è arrivata una carta che non è stato possibile riconoscere con certezza. Se ce l’hai già, tienila in un solo conto così nulla viene salvato due volte.",
+      "question": "{{card}} presso {{bank}} potrebbe essere una carta che hai già. È la stessa carta di una di queste?",
+      "questionNoneLeft": "{{card}} presso {{bank}} sembrava una carta che hai già, ma quel conto non è più disponibile.",
+      "sameCard": "Stessa carta di «{{account}}»",
+      "different": "Carta diversa",
+      "dismiss": "Ignora",
+      "addNew": "Aggiungi come nuovo conto",
+      "choiceHint": "Se è la stessa carta, mantiene il suo conto e lo storico, e nulla viene salvato due volte. Una carta diversa viene aggiunta come nuovo conto. Quando la banca identifica la carta, WonderMoney ricorda la tua risposta per la prossima volta che ricolleghi la banca.",
+      "unnamedAccount": "un conto senza nome",
+      "unavailable": "Quel conto non può più essere questa carta. Scegline un altro, oppure aggiungi la carta come nuovo conto.",
+      "connectionEnded": "Questa connessione bancaria è terminata. Ricollega la banca e te lo chiederemo di nuovo.",
+      "failed": "Non è andato a buon fine. Riprova."
     }
   },
   "marketsSearch": {

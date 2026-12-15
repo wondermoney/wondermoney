@@ -43,6 +43,12 @@ describe("parseLocaleNumber", () => {
 });
 
 describe("formatLocaleNumberInput", () => {
+  it("preserves all digits of a small number when reopening a field", () => {
+    expect(formatLocaleNumberInput(0.000000123456789012345, "pt")).toBe(
+      "0,000000123456789012345",
+    );
+  });
+
   it("writes a stored number back with the locale's decimal separator", () => {
     expect(formatLocaleNumberInput(1.234, "pt")).toBe("1,234");
     expect(formatLocaleNumberInput(1.234, "es")).toBe("1,234");

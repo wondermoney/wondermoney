@@ -30,6 +30,13 @@ describe('orderBankAlerts', () => {
     expect(ordered.map((item) => item.id)).toEqual(['revoked', 'tomorrow', 'failing-old', 'failing-new', 'three', 'week'])
   })
 
+  it('puts the earlier consent deadline first when days remaining tie', () => {
+    const later = { ...endsTomorrow, expiresAt: '2026-11-09T22:00:00.000Z', id: 'a' }
+    const sooner = { ...endsTomorrow, expiresAt: '2026-11-09T07:00:00.000Z', id: 'z' }
+
+    expect(selectBankAlertBanner([later, sooner], new Set())?.primary).toEqual(sooner)
+  })
+
   it('keeps a stable order for alerts without dates', () => {
     const a = alert({ id: 'a', kind: 'sync_failing', failingSince: 'not a date' })
     const b = alert({ id: 'b', kind: 'sync_failing' })

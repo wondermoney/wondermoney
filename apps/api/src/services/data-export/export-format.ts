@@ -97,8 +97,9 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * merchant the member may not use comes without it (`merchantId: null`) or is left out
  * (wondermoney/wondermoney#1481). A restore reuses such a merchant only when the household's own
  * transactions use it, and otherwise creates the household's own.
+ * 1.15 adds recurring detection scores and version to `data/recurring-series.json`.
  */
-export const EXPORT_FORMAT_VERSION = '1.14';
+export const EXPORT_FORMAT_VERSION = '1.15';
 
 export interface ExportManifest {
   appVersion: string;

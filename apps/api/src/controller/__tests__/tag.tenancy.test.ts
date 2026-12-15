@@ -23,7 +23,7 @@ import { reportFiltersSchema } from '@validators/reports';
  * filter or a tag-filtered report.
  */
 describe('tags', () => {
-  const db = useTestDatabase();
+  const db = useTestDatabase({ postgresUrl: process.env['TEST_POSTGRES_URL'] });
   useRequestContextEm(db);
   const tags = tenantHttp('/v1/tag', tagRoutes);
   const accounts = tenantHttp('/v1/account', accountRoutes);
@@ -149,6 +149,23 @@ describe('tags', () => {
       const response = await accounts.as(owner.appuser).get('/v1/account/transaction');
       const row = (response.body.transactions as Row[]).find((candidate) => candidate.transactionKey === shared.transactionKey);
       expect(row?.tags).toEqual([{ color: trip.color, name: 'Trip', tagKey: trip.tagKey }]);
+    });
+
+    it('applies each concurrent replacement as a whole list', async () => {
+      const { owner, partner, shared } = await households();
+      const work = await createTag(owner.appuser, 'Work');
+      const trip = await createTag(owner.appuser, 'Trip');
+      const key = shared.transactionKey;
+
+      const responses = await Promise.all([
+        setTags(owner.appuser, key, [work.tagKey]),
+        setTags(partner, key, [trip.tagKey]),
+      ]);
+
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+      const stored = await db.em().find(TransactionTag, { transactionKey: shared });
+      expect(stored).toHaveLength(1);
+      expect([work.tagKey, trip.tagKey]).toContain(stored[0]?.tagKey.tagKey);
     });
 
     it('untags a transaction with an empty list', async () => {

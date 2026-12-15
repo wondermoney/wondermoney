@@ -44,7 +44,7 @@ describe('portfolio transaction list paging', () => {
     viewer = setup.appuser;
   });
 
-  function trade(em: typeof setup.em, input: { asset: FinancialAsset; date: string; owner: Appuser; portfolio: Portfolio; quantity?: number; tenant: Household['tenant']; type?: number; }) {
+  function trade(em: typeof setup.em, input: { asset: FinancialAsset; date?: string; owner: Appuser; portfolio: Portfolio; quantity?: number; tenant: Household['tenant']; type?: number; }) {
     return em.create(FinancialTransaction, {
       appuserKey: input.owner,
       financialAssetKey: input.asset,
@@ -56,7 +56,7 @@ describe('portfolio transaction list paging', () => {
       settlementCurrencyKey: getRef(em, Currency, household.currency.currencyKey),
       settlementUnitAmount: 100,
       tenantKey: getRef(em, Tenant, input.tenant.tenantKey),
-      transactionDate: new Date(input.date),
+      transactionDate: input.date === undefined ? undefined : new Date(input.date),
     }, { partial: true });
   }
 
@@ -116,6 +116,25 @@ describe('portfolio transaction list paging', () => {
     expect(pages.map((page) => page.transactions.length)).toEqual([2, 2, 1]);
     expect(pages[0]?.total).toBe(5);
     expect(new Set(pages.flatMap((page) => keysOf(page.transactions))).size).toBe(5);
+  });
+
+  it('pages dated and legacy undated trades and shows each split once', async () => {
+    const together = { asset: setup.asset, owner: setup.appuser, portfolio: setup.portfolio, tenant: household.tenant };
+    const dated = trade(setup.em, { ...together, date: '1969-12-30' });
+    const first = trade(setup.em, together);
+    const second = trade(setup.em, together);
+    setup.em.create(FinancialAssetStockAdjustment, { adjustmentType: 'SPLIT', date: new Date('2026-01-03'), denominator: 1, financialAssetKey: setup.asset, name: `split-${randomUUID()}`, numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+
+    const pages = await allPages({ limit: 1, portfolioId: setup.portfolio.portfolioKey });
+    const rows = pages.flatMap((page) => page.transactions);
+
+    expect(pages[0]?.total).toBe(4);
+    expect(keysOf(rows.filter((row) => !('itemType' in row)))).toEqual([dated.transactionKey, second.transactionKey, first.transactionKey]);
+    expect(rows.filter((row) => 'itemType' in row)).toHaveLength(1);
+    const singlePage = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 10, portfolioId: setup.portfolio.portfolioKey });
+    expect(keysOf(singlePage.transactions)).toEqual(keysOf(rows));
   });
 
   it('answers an exactly full last page with a cursor, then an empty page with none', async () => {

@@ -28,6 +28,7 @@ import { createElement, type ComponentType } from "react";
 
 import {
   renderAccountDeletedEmail,
+  renderAccountSharedEmail,
   renderActivationNudgeEmail,
   renderApiTokenExpiryEmail,
   renderBankRecoveryEmail,
@@ -59,6 +60,7 @@ const failures: string[] = [];
 /** Each template's public render function: what the API calls, so what a reader gets. Each preview's props fit its own template. */
 const RENDERERS: Record<string, (props: any) => Promise<RenderedEmail>> = {
   "account-deleted": renderAccountDeletedEmail,
+  "account-shared": renderAccountSharedEmail,
   "activation-nudge": renderActivationNudgeEmail,
   "api-token-expiry": renderApiTokenExpiryEmail,
   "bank-recovery": renderBankRecoveryEmail,

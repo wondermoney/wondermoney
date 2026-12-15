@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -11,7 +11,6 @@ import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Transaction } from '@entity/Transaction';
 import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
-import logger from '@utils/logger';
 
 import { createInitialEnableBankingAccounts } from '../enable-banking-initial-accounts.service';
 
@@ -245,12 +244,13 @@ describe('reconnecting an Enable Banking bank', () => {
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-new');
     });
 
-    it('does not merge another card of the same bank into it, and keeps the old card as it was', async () => {
+    // Whether it is the same card is the person's call (a card can be renamed): nothing is merged until they answer.
+    it('does not merge another card of the same bank into it, asks instead, and keeps the old card as it was', async () => {
       const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
 
       const { result } = await reconnect(household, [visa('card-new', { identification_hash: 'hash-mastercard', name: 'Mastercard Gold' })], { reconnects: oldConnection });
 
-      expect(result.accountsAdded).toBe(1);
+      expect(result).toMatchObject({ accountsAdded: 0, questionsHeld: 1 });
       const kept = await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey }, { populate: ['enableBankingConnectionKey'] });
       expect(kept.accountId).toBe('card-old-0');
       expect(kept.deletedAt).toBeFalsy();
@@ -277,17 +277,14 @@ describe('reconnecting an Enable Banking bank', () => {
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-old-0');
     });
 
-    it('does not guess between two cards of the same name, and says it created another', async () => {
+    it('does not guess between two cards of the same name, and asks which one it is instead of adding another', async () => {
       const { cards, household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic', 'Visa Classic']);
-      const warn = vi.spyOn(logger, 'warn');
 
       const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })], { reconnects: oldConnection });
 
-      expect(result.accountsAdded).toBe(1);
+      expect(result).toMatchObject({ accountsAdded: 0, questionsHeld: 1 });
       const kept = await db.em().fork().find(Account, { accountKey: { $in: cards.map((row) => row.accountKey) } });
       expect(kept.map((row) => row.accountId).sort()).toEqual(['card-old-0', 'card-old-1']);
-      expect(warn.mock.calls.some(([, message]) => typeof message === 'string' && /possible duplicate/i.test(message))).toBe(true);
-      warn.mockRestore();
     });
 
     it('takes no card by name for a new connection, nor retires the connection the card is on', async () => {

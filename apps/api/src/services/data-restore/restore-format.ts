@@ -29,7 +29,8 @@ import { isSafeImageUrl, MERCHANT_LOGO_URL_MAX_LENGTH, MERCHANT_WEBSITE_MAX_LENG
  * group files and a split line's `memberId`, likewise absent from older exports. 1.12 added a
  * budget's owner (`ownerMemberId`); an older export has none, so every budget in it is a household
  * budget. 1.14 changed only which merchants an export holds, so an older export reads as it is; its
- * merchants with no household are matched as a 1.14 one's are. Another major version is refused.
+ * merchants with no household are matched as a 1.14 one's are. 1.15 adds recurring detection
+ * scores and version, which use the entity defaults for older exports. Another major version is refused.
  */
 export const RESTORE_MAJOR_VERSION = 1;
 
@@ -282,8 +283,11 @@ const recurringSeries = z.object({
   amountType: z.enum(['fixed', 'variable']),
   averageAmount: optionalDecimal,
   cadence: z.enum(['biweekly', 'monthly', 'quarterly', 'weekly', 'yearly']),
+  cadenceConfidence: z.number().min(0).max(100).default(0),
   categoryId: ref,
+  confidenceScore: z.number().min(0).max(100).default(0),
   currency: currency.nullable(),
+  detectionVersion: z.number().int().min(1).default(1),
   displayName: name(255),
   expectedAmount: optionalDecimal,
   expectedAmountMax: optionalDecimal,

@@ -1,3 +1,4 @@
+import { numberToPlainDecimal } from '@wondermoney/shared/decimal'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -219,8 +220,8 @@ function ActivityRow({ row, locale, palette, separated, onDelete, onEdit }: { ro
     setSaving(true)
     setEditFailure(null)
     void onEdit!(row.transactionKey!, {
-      quantity: quantityWire !== String(row.quantity ?? '') ? quantityWire : undefined,
-      unitPrice: unitPriceWire !== String(row.unitPrice ?? '') ? unitPriceWire : undefined,
+      quantity: quantityWire !== '' && (row.quantity === null || quantityWire !== numberToPlainDecimal(row.quantity)) ? quantityWire : undefined,
+      unitPrice: unitPriceWire !== '' && (row.unitPrice === null || unitPriceWire !== numberToPlainDecimal(row.unitPrice)) ? unitPriceWire : undefined,
       transactionDate: dateDraft.trim() !== originalDate ? dateDraft : undefined,
       notes: notesDraft.trim() !== (row.notes ?? '') ? notesDraft : undefined,
     })

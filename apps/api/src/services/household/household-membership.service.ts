@@ -10,7 +10,10 @@ import { PushDevice } from '@entity/PushDevice';
 import { SimplefinConnection } from '@entity/SimplefinConnection';
 import { Tenant } from '@entity/Tenant';
 import { endAllAuthSessions } from '@service/auth/better-auth';
+import { forgetConnectionLinks } from '@service/enable-banking/account-standby.service';
+import type { Enqueue } from '@service/queue/enqueue';
 import { wipeAccessUrl } from '@service/simplefin/simplefin-credential';
+import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -26,6 +29,8 @@ export interface HouseholdMemberView {
 export interface RemoveMemberDeps {
   /** Ends every session of the removed person (better-auth by default). */
   endSessions?: (externalUserId: string) => Promise<void>;
+  /** Queues the household's transfer matching, since who sees the person's private accounts and shares changed. */
+  enqueue?: Enqueue;
 }
 
 /**
@@ -95,6 +100,9 @@ export async function revokeBankConnectionsOf(em: EntityManager, tenant: Tenant,
   for (const revoked of [...requisitions, ...connections, ...bankConnections, ...simplefinConnections]) {
     revoked.deletedAt = now;
   }
+  // Their undecided offers (which carry an IBAN) and the household accounts their connections
+  // stood by for go too: a member who left serves no account.
+  await forgetConnectionLinks(em, connections.map((connection) => connection.enableBankingConnectionKey));
 }
 
 /**
@@ -119,7 +127,8 @@ export async function revokePendingInvites(em: EntityManager, scope: { sentBy: n
  * or leave (they anchor the household — dissolving it is account deletion). The member's data
  * stays; their bank connections and the invites they sent are revoked. A removed person — not one
  * who leaves, whose own client signs out — is also signed out everywhere and their phones stop
- * getting this household's notifications.
+ * getting this household's notifications. Once it has committed, the household's transfer matching
+ * is queued: they no longer count among who sees the private accounts they own or have a share in.
  */
 export async function leaveOrRemoveMember(
   em: EntityManager,
@@ -152,6 +161,8 @@ export async function leaveOrRemoveMember(
     await tx.flush();
     return membership.appuserKey;
   });
+  // Who sees the private accounts they own or have a share in changed: the household's transfer pairs are matched again.
+  await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey: tenant.tenantKey });
 
   if (!isSelf && removed.externalUserId) {
     const endSessions = deps.endSessions ?? endAllAuthSessions;
