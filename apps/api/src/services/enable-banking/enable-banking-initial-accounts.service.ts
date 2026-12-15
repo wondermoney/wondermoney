@@ -5,7 +5,7 @@ import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from
 import { AccountType } from '@entity/AccountType';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
-import { EnableBankingConnection } from '@entity/EnableBankingConnection';
+import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
@@ -283,22 +283,75 @@ function sameBankAccounts(input: ReconnectInput) {
   };
 }
 
+/** Statuses of a connection that completed its consent and moved accounts. */
+const COMPLETED_CONNECTION_STATUSES = [EnableBankingConnectionStatus.LINKED, EnableBankingConnectionStatus.EXPIRED];
+/** Safety bound when walking a renewal chain. */
+const MAX_RENEWAL_CHAIN_HOPS = 10;
+
 /**
  * The connection this link renews: the one the person chose to Reconnect, checked when the link
- * started. Undefined for a new connection, and when that connection was removed or retired since the
- * link started (two links started for it, and the other one completed first): its accounts have moved
- * on, so none is taken by name.
+ * started. Undefined for a new connection.
+ *
+ * When two Reconnect links were started for the same connection and the first already completed,
+ * the chosen connection was retired and its accounts moved to the connection that renewed it
+ * (`reconnectsEnableBankingConnectionKey`). Follow that pointer to the single live connection
+ * holding those accounts so the second link reuses its IBAN-less cards and retires the first
+ * instead of duplicating them. Never reaches beyond the chosen connection and its renewal chain:
+ * if the chosen connection was removed without being renewed, or no single live renewing
+ * connection exists, returns undefined and logs why.
  */
 async function renewedConnectionKey(em: EntityManagerLike, connection: EnableBankingConnection): Promise<number | undefined> {
   const key = (connection.reconnectsEnableBankingConnectionKey as null | undefined | { enableBankingConnectionKey?: number })?.enableBankingConnectionKey;
   if (key === undefined) return undefined;
   const renewed = await em.findOne(EnableBankingConnection, { enableBankingConnectionKey: key }, { filters: false, refresh: true });
   if (renewed && !renewed.deletedAt) return key;
+
+  const followed = await followRenewalChain(em, connection, key);
+  if (followed !== undefined) return followed;
+
   logger.warn(
     { enableBankingConnectionKey: connection.enableBankingConnectionKey, reconnectsEnableBankingConnectionKey: key },
     'Enable Banking reconnect: the connection it renews was removed or retired since the link started; matching no account by name',
   );
   return undefined;
+}
+
+/**
+ * Follows `reconnectsEnableBankingConnectionKey` forward from a retired connection `startKey`
+ * (scoped to the same owner, household and bank) to find the single live completed connection that
+ * now holds its accounts. Uses a visited set and hop cap so cycles can never loop, and returns
+ * undefined unless exactly one live renewing connection exists.
+ */
+async function followRenewalChain(em: EntityManagerLike, connection: EnableBankingConnection, startKey: number): Promise<number | undefined> {
+  const visited = new Set<number>([connection.enableBankingConnectionKey, startKey]);
+  let frontier = [startKey];
+  const liveKeys = new Set<number>();
+
+  for (let hop = 0; hop < MAX_RENEWAL_CHAIN_HOPS && frontier.length > 0; hop += 1) {
+    const nextConnections = await em.find(
+      EnableBankingConnection,
+      {
+        appuserKey: connection.appuserKey,
+        aspspCountry: connection.aspspCountry,
+        aspspName: connection.aspspName,
+        reconnectsEnableBankingConnectionKey: { $in: frontier },
+        status: { $in: COMPLETED_CONNECTION_STATUSES },
+        tenantKey: connection.tenantKey,
+      },
+      { filters: false, refresh: true },
+    );
+    const nextFrontier: number[] = [];
+    for (const candidate of nextConnections) {
+      const candidateKey = candidate.enableBankingConnectionKey;
+      if (visited.has(candidateKey)) continue;
+      visited.add(candidateKey);
+      if (candidate.deletedAt) nextFrontier.push(candidateKey);
+      else liveKeys.add(candidateKey);
+    }
+    frontier = nextFrontier;
+  }
+
+  return liveKeys.size === 1 ? [...liveKeys][0] : undefined;
 }
 
 /**

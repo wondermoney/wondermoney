@@ -265,6 +265,7 @@ class AccountInitialSyncTransactionService {
         const accountTransactionsStart = createdTransactions.length;
         for (const item of rows) {
           const mapped = await this.persistTransaction(em, account, tenant, item.row, item.pending, settledStatusByName, transactionTypes, metadataEnrichmentEnabled, enableBanking, fetchContext);
+          fetchContext?.processedRows.add(item.row);
           accountCreated += mapped.created; accountSkipped += mapped.skipped; accountFailed += mapped.failed; accountNotStored ??= mapped.notStored; if (mapped.createdTransaction) createdTransactions.push(mapped.createdTransaction); if (mapped.created > 0 && mapped.tenantKey) affectedTenantKeys.add(mapped.tenantKey);
         }
         transactionsCategorized += await this.categorizeNewTransactions(em, tenant, createdTransactions.slice(accountTransactionsStart));
@@ -553,6 +554,7 @@ class AccountInitialSyncTransactionService {
     const accountId = identity.id;
     const stableId = buildStableId(accountId, row, enableBanking ? 'enable_banking' : 'nordigen', { card });
     const nordigenInternalTransactionId = enableBanking ? undefined : (tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? stableId);
+    const enableBankingEntryReference = enableBanking ? nonEmpty(tx.entryReference) : undefined;
     const enableBankingTransactionId = enableBanking ? enableBankingTransactionIdFor(accountId, row, { card }) : undefined;
     const generatedInternalTransactionId = this.buildGeneratedInternalTransactionId(row, card);
     const internalTransactionId = generatedInternalTransactionId ?? nordigenInternalTransactionId ?? enableBankingTransactionId;
@@ -606,7 +608,7 @@ class AccountInitialSyncTransactionService {
       // it holds refuses the insert; this one takes the id this sync gives it, still deleted, so that
       // holds on every later sync too.
       try {
-        await writeIsolated(em, existing, enableBanking ? { enableBankingTransactionId } : { nordigenInternalTransactionId });
+        await writeIsolated(em, existing, enableBanking ? { enableBankingEntryReference, enableBankingTransactionId } : { nordigenInternalTransactionId });
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
@@ -634,7 +636,7 @@ class AccountInitialSyncTransactionService {
     const appuserCurrencyKey = appuser.currencyKey;
     const transactionMerchantKey = await this.resolveMerchant(em, tx);
     const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
-    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
+    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
       // A stored row stays in its household: one of another household is never written, and an
       // update never changes the household of the row it updates. Skipped, not failed: a failure
@@ -815,7 +817,7 @@ class AccountInitialSyncTransactionService {
         const pendingId = pending.enableBankingTransactionId;
         const bookedId = enableBankingTransactionIdFor(accountId, row, { card });
         await writeIsolated(em, pending, enableBanking
-          ? { enableBankingTransactionId: bookedId }
+          ? { enableBankingEntryReference: nonEmpty(tx.entryReference), enableBankingTransactionId: bookedId }
           : { nordigenInternalTransactionId: tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? buildStableId(accountId, row, 'nordigen', { card }) });
         handled.add(pendingKey);
         fetchContext?.promoted.add(pendingKey);
@@ -1115,10 +1117,18 @@ async function findEnableBankingTransaction(identity: StableIdentity, row: BankS
   const legacy = legacyId === id ? null : await lookup(legacyId);
   if (legacy && (fallbacks?.mayTake(legacy) ?? true) && isSameEnableBankingTransaction(legacy, row, currency, card)) {
     // A positional `transaction_id` (`p-0`, `p-1`) names another row once the list shifts, and a row of
-    // the same status dated another day may be its lookalike (the same coffee a day apart): the row
-    // closest by content wins, which is the legacy row itself when it is the closest.
-    const closer = fallbacks?.sameStatus(legacy) && !isDatedAs(legacy, row, card) ? await fallbacks.byContent() : null;
-    return closer && closer !== legacy ? { existing: closer, matchedOn: CONTENT_MATCH } : { existing: legacy, matchedOn: LEGACY_MATCH };
+    // the same status dated another day may be its lookalike (the same coffee a day apart): a row on
+    // the incoming row's own date wins, and a legacy row spoken for by another incoming row of its
+    // date is left for that row instead of being taken.
+    if (fallbacks?.sameStatus(legacy) && !isDatedAs(legacy, row, card)) {
+      const closer = await fallbacks.byContent();
+      if (closer && closer !== legacy) return { existing: closer, matchedOn: CONTENT_MATCH };
+      if (!closer && await fallbacks.isReservedForSameDay(legacy)) {
+        const byTransactionId = await fallbacks.byTransactionId();
+        return byTransactionId ? { existing: byTransactionId, matchedOn: TRANSACTION_ID_MATCH } : null;
+      }
+    }
+    return { existing: legacy, matchedOn: LEGACY_MATCH };
   }
   const byContent = await fallbacks?.byContent();
   if (byContent) return { existing: byContent, matchedOn: CONTENT_MATCH };
@@ -1187,7 +1197,7 @@ function isDatedAs(stored: Transaction, row: BankSyncTransaction, card: boolean)
  * - `unsettled`: the statuses a booked row's pending may be stored with (PENDING, or EXPIRED once it
  *   outlived its grace).
  */
-interface FetchContext { absorbed: Set<number>; claimed: Set<number>; fetchedIds: Set<string>; namesOf: (row: BankSyncTransaction) => (string | undefined)[]; promoted: Set<number>; promotedEarlier: Map<string, number>; promotedFrom: Map<string, number>; storedRows: boolean; storedUnderPrevious: Map<string, Transaction>; unsettled: TransactionStatus[]; windowStart: Date }
+interface FetchContext { absorbed: Set<number>; booked: BankSyncTransaction[]; claimed: Set<number>; fetchedIds: Set<string>; identity: StableIdentity; namesOf: (row: BankSyncTransaction) => (string | undefined)[]; pending: BankSyncTransaction[]; processedRows: Set<BankSyncTransaction>; promoted: Set<number>; promotedEarlier: Map<string, number>; promotedFrom: Map<string, number>; storedRows: boolean; storedUnderPrevious: Map<string, Transaction>; unsettled: TransactionStatus[]; windowStart: Date }
 
 /** How many ids one `$in` lookup carries. */
 const ID_LOOKUP_CHUNK = 1000;
@@ -1203,9 +1213,13 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
   }
   return {
     absorbed: new Set(),
+    booked: lists.booked,
     claimed: new Set(),
     fetchedIds: new Set(rows.flatMap((row) => [enableBankingTransactionIdFor(identity.id, row, { card: input.card }), ...previousStableIds(identity, row, input.card)])),
+    identity,
     namesOf: (row) => namesOfRow(row, input.metadataEnrichmentEnabled),
+    pending: lists.pending,
+    processedRows: new Set(),
     promoted: new Set(),
     // Best-effort: without it a still-listed pending is stored again, as before, and later expires.
     promotedEarlier: anyStored ? await earlierPromotionsOf(em, { account, identity, tenantKey: input.tenantKey, unsettled: input.unsettled }, lists, input.card).catch((error: unknown) => {
@@ -1336,7 +1350,7 @@ function withoutReusedEntryReferences<T extends BankSyncTransaction>(accountId: 
 /** `byTransactionId`: whether the lookup may end with `findByTransactionId` (not for the promotion's already-stored check). */
 interface ContentLookup { account: Account; byTransactionId: boolean; card: boolean; currency: Currency; pending: boolean; row: BankSyncTransaction; status: null | TransactionStatus; tenantKey: number }
 
-interface Fallbacks { byContent: () => Promise<null | Transaction>; byPreviousId: (id: string) => null | Transaction; byTransactionId: () => Promise<null | Transaction>; mayTake: (stored: Transaction) => boolean; sameStatus: (stored: Transaction) => boolean }
+interface Fallbacks { byContent: () => Promise<null | Transaction>; byPreviousId: (id: string) => null | Transaction; byTransactionId: () => Promise<null | Transaction>; isReservedForSameDay: (stored: Transaction) => Promise<boolean>; mayTake: (stored: Transaction) => boolean; sameStatus: (stored: Transaction) => boolean }
 
 function fallbacksFor(em: EntityManager, context: FetchContext, lookup: ContentLookup): Fallbacks {
   return {
@@ -1347,6 +1361,7 @@ function fallbacksFor(em: EntityManager, context: FetchContext, lookup: ContentL
       return stored?.enableBankingTransactionId === id ? stored : null;
     },
     byTransactionId: () => (lookup.byTransactionId ? findByTransactionId(em, context, lookup) : Promise.resolve(null)),
+    isReservedForSameDay: (stored) => isReservedForSameDay(em, context, stored, lookup),
     mayTake: (stored) => isFree(context, stored, lookup.pending) && !before(stored, context.windowStart),
     sameStatus: (stored) => lookup.status !== null && primaryKeyOf(stored.transactionStatusKey, 'transactionStatusKey') === lookup.status.transactionStatusKey,
   };
@@ -1391,11 +1406,104 @@ async function findByContent(em: EntityManager, context: FetchContext, lookup: C
     transactionDate: { $gte: window.from, $lte: window.to },
     transactionStatusKey: status,
   } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
-  const target = roundMoney(amount, 2);
   const names = context.namesOf(row);
-  return closestOf(candidates.filter((stored) => isFree(context, stored, pending)
-    && [stored.originalAmount, stored.settlementAmount, stored.uneditedSettlementAmount].some((value) => value != null && roundMoney(toNumber(value), 2) === target)
-    && namesAgree([stored.transactionMerchantKey?.name, stored.descriptionDirty], names)), window.dates);
+  const matching = candidates.filter((stored) => isFree(context, stored, pending)
+    && amountMatchesStored(stored, amount)
+    && namesAgree([stored.transactionMerchantKey?.name, stored.descriptionDirty], names));
+  const sameDay = matching.filter((stored) => isDatedAs(stored, row, card));
+  if (sameDay.length > 0) return closestOf(sameDay, window.dates);
+  const available: Transaction[] = [];
+  for (const stored of matching) {
+    if (!(await isReservedForSameDay(em, context, stored, lookup, matching))) available.push(stored);
+  }
+  return closestOf(available, window.dates);
+}
+
+/** Whether `stored`'s bank or edited amount matches `amount` (rounded to 2dp). */
+function amountMatchesStored(stored: Transaction, amount: number, allowUnsigned = false): boolean {
+  const target = roundMoney(amount, 2);
+  const absTarget = Math.abs(target);
+  return [stored.originalAmount, stored.settlementAmount, stored.uneditedSettlementAmount].some((value) => {
+    if (value == null) return false;
+    const rounded = roundMoney(toNumber(value), 2);
+    return rounded === target || (allowUnsigned && Math.abs(rounded) === absTarget);
+  });
+}
+
+/**
+ * Whether `stored` (dated on another day than `lookup.row`) is spoken for by unprocessed incoming
+ * rows of the same status in this fetch that ARE dated on `stored`'s day. Leaving it for those
+ * rows stops a new lookalike listed first (e.g. yesterday's coffee under `p-0`, Monday's under
+ * `p-1`) from taking Monday's stored row, while a single re-dated row still falls back to closest
+ * content match.
+ */
+async function isReservedForSameDay(
+  em: EntityManager,
+  context: FetchContext,
+  stored: Transaction,
+  lookup: ContentLookup,
+  sameDayPool?: Transaction[],
+): Promise<boolean> {
+  if (!stored.transactionDate || !lookup.status) return false;
+  const list = lookup.pending ? context.pending : context.booked;
+  const rowAmount = Number(lookup.row.transactionAmount?.amount ?? lookup.row.amount);
+  const allowUnsigned = Number.isFinite(rowAmount) && !amountMatchesStored(stored, rowAmount);
+  if (stored.transactionMerchantKey && !stored.transactionMerchantKey.name) {
+    await em.populate(stored, ['transactionMerchantKey']);
+  }
+  const storedNames = [stored.transactionMerchantKey?.name, stored.descriptionDirty];
+  const matchingIncoming = list.filter((incoming) => {
+    if (incoming === lookup.row || context.processedRows.has(incoming)) return false;
+    if (!isDatedAs(stored, incoming, lookup.card)) return false;
+    if ((incoming.transactionAmount?.currency ?? incoming.currency) !== lookup.currency.code) return false;
+    const incomingAmount = Number(incoming.transactionAmount?.amount ?? incoming.amount);
+    if (!Number.isFinite(incomingAmount) || !amountMatchesStored(stored, incomingAmount, allowUnsigned)) return false;
+    return namesAgree(storedNames, context.namesOf(incoming));
+  });
+  if (matchingIncoming.length === 0) return false;
+
+  const contentIdsByRow = matchingIncoming.map((incoming) => ({
+    ids: contentIdsOf(context.identity, incoming, lookup.card),
+    incoming,
+  }));
+  const allIds = [...new Set(contentIdsByRow.flatMap(({ ids }) => ids))];
+  const existingIds = new Set<string>();
+  for (let start = 0; start < allIds.length; start += ID_LOOKUP_CHUNK) {
+    const found = await em.find(
+      Transaction,
+      { accountKey: lookup.account, enableBankingTransactionId: { $in: allIds.slice(start, start + ID_LOOKUP_CHUNK) } },
+      { fields: ['enableBankingTransactionId'], filters: { [HIDDEN_FILTER]: false } },
+    );
+    for (const foundRow of found) if (foundRow.enableBankingTransactionId) existingIds.add(foundRow.enableBankingTransactionId);
+  }
+  const needingMatch = contentIdsByRow.filter(({ ids }) => !ids.some((id) => existingIds.has(id))).map(({ incoming }) => incoming);
+  if (needingMatch.length === 0) return false;
+
+  if (stored.enableBankingTransactionId && needingMatch.some((incoming) => legacyEnableBankingTransactionIdFor(context.identity.id, incoming, { card: lookup.card }) === stored.enableBankingTransactionId)) {
+    return true;
+  }
+
+  const storedDay = isoDate(new Date(stored.transactionDate));
+  let availableOnDay: number;
+  if (sameDayPool) {
+    availableOnDay = sameDayPool.filter((candidate) => candidate.transactionDate && isoDate(new Date(candidate.transactionDate)) === storedDay).length;
+  } else {
+    const dayStart = new Date(`${storedDay}T00:00:00.000Z`);
+    const dayEnd = new Date(`${storedDay}T23:59:59.999Z`);
+    const dayRows = await em.find(Transaction, {
+      accountKey: lookup.account,
+      enableBankingTransactionId: { $ne: null },
+      settlementCurrencyKey: lookup.currency,
+      tenantKey: lookup.tenantKey,
+      transactionDate: { $gte: dayStart, $lte: dayEnd },
+      transactionStatusKey: lookup.status,
+    } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
+    availableOnDay = dayRows.filter((candidate) => isFree(context, candidate, lookup.pending)
+      && Number.isFinite(rowAmount)
+      && amountMatchesStored(candidate, rowAmount, allowUnsigned)
+      && namesAgree([candidate.transactionMerchantKey?.name, candidate.descriptionDirty], storedNames)).length;
+  }
+  return availableOnDay <= needingMatch.length;
 }
 
 /**

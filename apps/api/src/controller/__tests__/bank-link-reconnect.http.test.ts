@@ -192,28 +192,64 @@ describe('reconnecting the bank connection the person chose', () => {
       expect((await reloadConnection(first)).deletedAt).toBeFalsy();
     });
 
-    // Two links started for one connection (two tabs, a retry): the first to complete takes the card
-    // and retires the connection. The second then takes no card by name, and says why.
-    it('takes no card by name for a second link once the first has retired the chosen connection', async () => {
+    // Two links started for one connection (two tabs, a retry): the first to complete moves its
+    // accounts and retires the chosen connection. The second follows the renewal pointer to the
+    // connection that renewed it, reuses the card and retires the first, leaving one card and one
+    // live connection while never touching an unrelated connection's same-named card.
+    it('leaves one card and one live connection when two Reconnect links for the same connection both complete', async () => {
       const household = await seedHousehold(db.em());
+      const unrelated = await endedConnection(household);
+      const unrelatedCard = await cardOn(household, unrelated, 'Visa Classic', 'card-unrelated');
       const chosen = await endedConnection(household);
       const card = await cardOn(household, chosen, 'Visa Classic', 'card-old');
       for (let started = 0; started < 2; started += 1) {
         expect((await startLink(household.appuser, { reconnectConnectionId: chosen.enableBankingConnectionKey })).status).toBe(200);
       }
       const [firstState, secondState] = await startedStates(household);
-      provider.sessionAccounts = [visa('card-first-link')];
+      const checking = (uid: string) => ({ account_id: { iban: 'PT50000201231234567890154' }, currency: 'EUR', name: 'Checking', uid });
+      provider.sessionAccounts = [checking('chk-first-link'), visa('card-first-link')];
       await callback(firstState ?? '');
-      const movedTo = (await reload(card)).enableBankingConnectionKey?.enableBankingConnectionKey;
-      const warn = vi.spyOn(logger, 'warn');
+      const firstRenewingKey = (await reload(card)).enableBankingConnectionKey?.enableBankingConnectionKey;
+      expect(firstRenewingKey).toBeDefined();
+      expect((await reloadConnection(chosen)).deletedAt).toBeInstanceOf(Date);
 
-      provider.sessionAccounts = [visa('card-second-link')];
+      provider.sessionAccounts = [checking('chk-second-link'), visa('card-second-link')];
       const completed = await callback(secondState ?? '');
 
       expect(completed.headers['location']).toContain('enableBankingConnection=success');
-      const kept = await reload(card);
-      expect(kept.accountId).toBe('card-first-link');
-      expect(kept.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(movedTo);
+      // Only the original card for `chosen` plus the untouched unrelated card exist.
+      expect((await cardsIn(household)).map((row) => row.accountKey)).toEqual([unrelatedCard.accountKey, card.accountKey]);
+      const reused = await reload(card);
+      expect(reused.accountId).toBe('card-second-link');
+      const secondRenewingKey = reused.enableBankingConnectionKey?.enableBankingConnectionKey;
+      expect(secondRenewingKey).toBeDefined();
+      expect(secondRenewingKey).not.toBe(firstRenewingKey);
+      // Both `chosen` and the first renewing connection are retired; only `second` (plus `unrelated`) stays live.
+      const liveConnections = (await connectionsIn(household)).filter((connection) => !connection.deletedAt);
+      expect(liveConnections.map((connection) => connection.enableBankingConnectionKey).sort((a, b) => a - b)).toEqual(
+        [unrelated.enableBankingConnectionKey, secondRenewingKey ?? -1].sort((a, b) => a - b),
+      );
+      const untouched = await reload(unrelatedCard);
+      expect(untouched.accountId).toBe('card-unrelated');
+      expect(untouched.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(unrelated.enableBankingConnectionKey);
+    });
+
+    it('takes no card by name when the chosen connection was removed rather than renewed before the callback', async () => {
+      const household = await seedHousehold(db.em());
+      const unrelated = await endedConnection(household);
+      const unrelatedCard = await cardOn(household, unrelated, 'Visa Classic', 'card-unrelated');
+      const chosen = await endedConnection(household);
+      await cardOn(household, chosen, 'Visa Classic', 'card-old');
+      expect((await startLink(household.appuser, { reconnectConnectionId: chosen.enableBankingConnectionKey })).status).toBe(200);
+      const state = await startedState(household);
+      await db.em().fork().nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: chosen.enableBankingConnectionKey }, { deletedAt: new Date() });
+      const warn = vi.spyOn(logger, 'warn');
+
+      provider.sessionAccounts = [visa('card-after-removal')];
+      const completed = await callback(state);
+
+      expect(completed.headers['location']).toContain('enableBankingConnection=success');
+      expect((await reload(unrelatedCard)).accountId).toBe('card-unrelated');
       expect(warnings(warn, /removed or retired since the link started/)).toHaveLength(1);
       warn.mockRestore();
     });

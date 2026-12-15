@@ -5,9 +5,10 @@ vi.mock('@service/transaction/transaction-deterministic-categorization.service',
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
 
-import { addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addCategory, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
+import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Transaction } from '@entity/Transaction';
@@ -485,6 +486,91 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
     expect((await described(bank.account)).map(({ date, key }) => ({ date, key }))).toEqual([
       { date: daysAgo(3), key: monday.transactionKey },
       { date: daysAgo(2), key: tuesday.transactionKey },
+    ]);
+  });
+
+  it.each([
+    ['under the older row\'s positional transaction_id', 'p-0'],
+    ['under a brand-new transaction_id', 'tx-new'],
+  ])('stores a new identical purchase listed first as a new row and keeps the older stored row\'s date, category and notes (%s)', async (_label, newTransactionId) => {
+    const bank = await linkedBank();
+    const em = db.em();
+    const cafe = await merchantNamed('Cafe Central');
+    const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
+    const monday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
+    const category = await addCategory(em, bank.household, 'Coffee');
+    em.create(AppuserTransactionCategory, { appuserKey: bank.household.appuser, categoryKey: category, source: Source.USER, transactionKey: monday }, { partial: true });
+    monday.notes = 'Monday morning coffee';
+    await em.flush();
+
+    const result = await sync(bank, [
+      bookedPurchase({ ...coffee, booking_date: daysAgo(1), transaction_id: newTransactionId, value_date: daysAgo(1) }),
+      bookedPurchase({ ...coffee, booking_date: daysAgo(3), transaction_id: 'p-1', value_date: daysAgo(3) }),
+    ]);
+
+    expect(result.transactionsCreated).toBe(1);
+    const fresh = db.em().fork();
+    const rows = await fresh.find(Transaction, { accountKey: bank.account }, { filters: false, orderBy: { transactionKey: 'ASC' } });
+    expect(rows.map((row) => ({ date: new Date(row.transactionDate ?? 0).toISOString().slice(0, 10), isMonday: row.transactionKey === monday.transactionKey, notes: row.notes ?? null }))).toEqual([
+      { date: daysAgo(3), isMonday: true, notes: 'Monday morning coffee' },
+      { date: daysAgo(1), isMonday: false, notes: null },
+    ]);
+    const categories = await fresh.find(AppuserTransactionCategory, { deletedAt: null }, { filters: false });
+    expect(categories.map((link) => [link.transactionKey.transactionKey, link.categoryKey.categoryKey])).toEqual([[monday.transactionKey, category.categoryKey]]);
+  });
+
+  it('keeps each older stored lookalike on its own day when a new lookalike shifts every positional id', async () => {
+    const bank = await linkedBank();
+    const em = db.em();
+    const cafe = await merchantNamed('Cafe Central');
+    const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
+    const monday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
+    const tuesday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(2)}T00:00:00Z`), enableBankingTransactionId: 'p-1', merchant: cafe, status: 'BOOKED' });
+    monday.notes = 'Monday';
+    tuesday.notes = 'Tuesday';
+    await em.flush();
+
+    const result = await sync(bank, [
+      bookedPurchase({ ...coffee, booking_date: daysAgo(1), transaction_id: 'p-0', value_date: daysAgo(1) }),
+      bookedPurchase({ ...coffee, booking_date: daysAgo(2), transaction_id: 'p-1', value_date: daysAgo(2) }),
+      bookedPurchase({ ...coffee, booking_date: daysAgo(3), transaction_id: 'p-2', value_date: daysAgo(3) }),
+    ]);
+
+    expect(result.transactionsCreated).toBe(1);
+    const rows = await db.em().fork().find(Transaction, { accountKey: bank.account }, { filters: false, orderBy: { transactionKey: 'ASC' } });
+    expect(rows.map((row) => ({ date: new Date(row.transactionDate ?? 0).toISOString().slice(0, 10), key: row.transactionKey, notes: row.notes ?? null }))).toEqual([
+      { date: daysAgo(3), key: monday.transactionKey, notes: 'Monday' },
+      { date: daysAgo(2), key: tuesday.transactionKey, notes: 'Tuesday' },
+      { date: daysAgo(1), key: expect.any(Number), notes: null },
+    ]);
+  });
+
+  it('promotes a newer pending instead of mistaking it for an older identical booked row listed under its positional id', async () => {
+    const bank = await linkedBank();
+    const em = db.em();
+    const cafe = await merchantNamed('Cafe Central');
+    const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
+    const monday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
+    monday.notes = 'Monday';
+    await em.flush();
+    await sync(bank, [
+      pendingPurchase({ ...coffee, transaction_id: 'pend-1', value_date: daysAgo(1) }),
+      bookedPurchase({ ...coffee, booking_date: daysAgo(3), transaction_id: 'p-0', value_date: daysAgo(3) }),
+    ]);
+    // Reset Monday back to its legacy positional id to simulate the first sync after the id upgrade.
+    await db.em().fork().nativeUpdate(Transaction, { transactionKey: monday.transactionKey }, { enableBankingTransactionId: 'p-0' }, { filters: false });
+    const [mondayBefore, pendingBefore] = await described(bank.account);
+    expect(pendingBefore?.status).toBe('PENDING');
+
+    const result = await sync(bank, [
+      bookedPurchase({ ...coffee, booking_date: daysAgo(1), transaction_id: 'p-0', value_date: daysAgo(1) }),
+      bookedPurchase({ ...coffee, booking_date: daysAgo(3), transaction_id: 'p-1', value_date: daysAgo(3) }),
+    ]);
+
+    expect(result.transactionsCreated).toBe(0);
+    expect((await described(bank.account)).map(({ date, key, status }) => ({ date, key, status }))).toEqual([
+      { date: daysAgo(3), key: mondayBefore?.key, status: 'BOOKED' },
+      { date: daysAgo(1), key: pendingBefore?.key, status: 'BOOKED' },
     ]);
   });
 
