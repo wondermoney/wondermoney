@@ -1,21 +1,20 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
 import { DI } from '@app/database/di';
+import { Account } from '@entity/Account';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
-import { Category } from '@entity/Category';
-import { Transaction } from '@entity/Transaction';
 import { type BudgetMonth, budgetMonthOf, budgetPeriodRange, type BudgetPeriodSettings, shiftBudgetMonth } from '@service/budget/budget-period';
 import { monthlyPlan } from '@service/budget/budget-rollover.service';
 import { HOUSEHOLD_BUDGETS_FIRST } from '@service/budget/budget-visibility';
+import { type BudgetRowFilter, measureBudgetRows } from '@service/budget/spending';
 import { rateScope } from '@service/currency/exchange-rate';
-import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
-import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
+import { parseMemberFilter } from '@service/household/member-attribution';
 import { addMoney, subtractMoney } from '@utils/money';
 
 import { reportPercentage, round2, toCsv } from './csv';
-import { isMoneyOut, loadLoanRepaymentLinks, loadReportCurrencyAmounts, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
-import { buildTransactionWhere, lineMatchesCategoryKeys, type ReportServiceInput } from './report-filters';
+import { completenessFromCounts, loadReportCurrencyAmounts, loadViewerCurrencyAmounts, type ReportResult, type UnconvertedCount } from './report-currency';
+import type { ReportServiceInput } from './report-filters';
 import { resolveReportTimeZone } from './report-months';
 
 export interface BudgetVsActualRow {
@@ -28,7 +27,30 @@ export interface BudgetVsActualRow {
   variance: number;
 }
 
-const CATEGORY_POPULATE = [...CATEGORY_LINE_POPULATE, ...REPORT_CURRENCY_POPULATE] as const;
+/**
+ * The budget page's figures for the budget months a period touches, per category: each month's
+ * monthly plan (a quarterly or yearly amount spread over the year, `monthlyPlan`) and what the
+ * month spent, measured by the budget page's own query (`measureBudgetRows` in `spending.ts`):
+ * refunds taken off, pending payments counted, hidden rows and transfers left out, an installment
+ * in its schedule's month, on the accounts that month links.
+ *
+ * The report's filters narrow that: the period, accounts (within those the month links), members,
+ * merchants, member currency, tags and categories. Its pending and transfer switches do not apply:
+ * a budget's spending is what the budget counts.
+ */
+export function buildBudgetVsActualCsv(rows: BudgetVsActualRow[]): string {
+  const header = ['categoryKey', 'name', 'color', 'budgeted', 'actual', 'variance', 'percentUsed'];
+  const body = rows.map((row) => [
+    row.categoryKey,
+    row.name,
+    row.color,
+    row.budgeted.toFixed(2),
+    row.actual.toFixed(2),
+    row.variance.toFixed(2),
+    row.percentUsed.toFixed(2),
+  ]);
+  return toCsv(header, body);
+}
 
 export async function getBudgetVsActualReport(input: ReportServiceInput): Promise<ReportResult<BudgetVsActualRow[]>> {
   const { filters, tenant, user } = input;
@@ -43,7 +65,7 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
   const templates = await DI.em.find(
     BudgetTemplateCategory,
     { budgetKey: budget },
-    { populate: ['categoryKey', 'accounts'] },
+    { populate: ['categoryKey', 'categoryKey.parentCategory', 'accounts'] },
   );
   if (templates.length === 0) return nothingToReport();
 
@@ -55,101 +77,90 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
   const fromDate = filters.fromDate ? new Date(filters.fromDate) : fromZonedTime(`${firstDay}T00:00:00`, timeZone);
   const coveredMonths = getMonthsInRange(budget, fromDate, toDate, timeZone);
 
-  const budgetedByCategory = new Map<number, number>();
-  const categoryInfo = new Map<number, { color: string; name: string }>();
-  const budgetAccountKeys = new Set<number>();
-  for (const template of templates) {
-    if (!coveredMonths.has(monthKey(template.year, template.month))) continue;
-    budgetedByCategory.set(
-      template.categoryKey.categoryKey,
-      addMoney(budgetedByCategory.get(template.categoryKey.categoryKey), monthlyPlan(template.amountBudgeted ?? 0, template.recurrency)),
-    );
-    categoryInfo.set(template.categoryKey.categoryKey, {
-      color: template.categoryKey.bgColor,
-      name: template.categoryKey.name,
-    });
-    for (const account of template.accounts.getItems()) budgetAccountKeys.add(account.accountKey);
+  // A month counts the accounts any of its rows link, as the budget page does.
+  const monthTemplates = templates.filter((template) => coveredMonths.has(monthKey(template.year, template.month)));
+  const linkedByMonth = new Map<string, Set<number>>();
+  for (const template of monthTemplates) {
+    const linked = linkedByMonth.get(monthKey(template.year, template.month)) ?? new Set<number>();
+    for (const account of template.accounts.getItems()) linked.add(account.accountKey);
+    linkedByMonth.set(monthKey(template.year, template.month), linked);
   }
+  // The rows a budget month shows: a subcategory's, as only a subcategory is budgeted.
+  const shown = monthTemplates.filter(({ categoryKey: category }) => category.deletedAt == null && category.parentCategory != null && category.parentCategory.deletedAt == null);
   // No budget rows overlap the requested period: return an empty dataset rather
   // than erroring, so the web layer can render its "set up a budget" empty state.
-  if (budgetedByCategory.size === 0) return nothingToReport();
+  if (shown.length === 0) return nothingToReport();
 
-  const selectedAccounts = filters.accountKeys?.map(Number);
-  const accountKeys = selectedAccounts?.length ? selectedAccounts : [...budgetAccountKeys];
-  const trackedAccounts = accountKeys.filter((key) => budgetAccountKeys.size === 0 || budgetAccountKeys.has(key));
-  const boundedFilters = { ...filters, fromDate: fromDate.toISOString(), toDate: toDate.toISOString() };
-  const where = buildTransactionWhere(boundedFilters, tenant, user, { accountKeys: trackedAccounts });
-  const transactions = accountKeys.length > 0 && trackedAccounts.length === 0
-    ? []
-    : await DI.em.find(Transaction, where, { populate: CATEGORY_POPULATE });
-  const repayments = await loadLoanRepaymentLinks(DI.em, tenant, transactions);
-  // The budgeted amounts are in the budget's currency, so the actual spending is too, whoever views
-  // it (as on the budget pages).
-  const amounts = await loadReportCurrencyAmounts(DI.em, budget.currencyKey.code, transactions, rateScope(tenant), repayments);
-  const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
+  const selectedCategories = filters.categoryKeys ? new Set(filters.categoryKeys.map(Number)) : null;
+  const rows = selectedCategories ? shown.filter((template) => selectedCategories.has(template.categoryKey.categoryKey)) : shown;
 
-  const categoryKeysFilter = filters.categoryKeys;
-  const actualByCategory = new Map<number, number>();
-  for (const transaction of transactions.filter(isMoneyOut)) {
-    // Each line of a split counts towards its own category's budget; with a category filter, only
-    // the matching lines count. A line in a category that is not spending is left out.
-    const budgetedLines = spendingLinesOf(transaction, null, spendingFlags).filter((line) => line.category !== null && lineMatchesCategoryKeys(line, categoryKeysFilter) && resolveBudgetCategoryKey(budgetedByCategory, line.category) !== null);
-    if (budgetedLines.length === 0) continue;
-    // In the budget's currency (a loan repayment by its interest and fees, from the loan's
-    // currency); a row with no converted amount, or no rate into the budget's currency, is left
-    // out and counted.
-    const effectiveAmount = amounts.spendingAmountOf(transaction, repayments.get(transaction.transactionKey) ?? []);
-    if (effectiveAmount === null) continue;
-    for (const line of spendingLinesOf(transaction, effectiveAmount, spendingFlags)) {
-      if (line.category === null || !lineMatchesCategoryKeys(line, categoryKeysFilter)) continue;
-      const budgetCategoryKey = resolveBudgetCategoryKey(budgetedByCategory, line.category);
-      if (budgetCategoryKey === null) continue;
-      actualByCategory.set(budgetCategoryKey, addMoney(actualByCategory.get(budgetCategoryKey) ?? 0, Math.abs(line.amount ?? 0)));
-    }
+  // A month's accounts, within those the report selects. A budget that links none is read on
+  // every account the viewer sees (the scope in `spending.ts` keeps out the ones they do not).
+  const selectedAccounts = filters.accountKeys?.length ? new Set(filters.accountKeys.map(Number)) : null;
+  let everyAccount: number[] | undefined;
+  const accountsOf = async (month: string): Promise<number[]> => {
+    const linked = [...(linkedByMonth.get(month) ?? [])];
+    if (linked.length > 0) return selectedAccounts ? linked.filter((key) => selectedAccounts.has(key)) : linked;
+    if (selectedAccounts) return [...selectedAccounts];
+    everyAccount ??= (await DI.em.find(Account, { deletedAt: null, tenantKey: tenant }, { fields: ['accountKey'] })).map((account) => account.accountKey);
+    return everyAccount;
+  };
+  // Months with the same accounts are measured together.
+  const groups = new Map<string, { accountKeys: number[]; templateKeys: number[] }>();
+  for (const template of rows) {
+    const accountKeys = (await accountsOf(monthKey(template.year, template.month))).toSorted((left, right) => left - right);
+    const group = groups.get(accountKeys.join(',')) ?? { accountKeys, templateKeys: [] };
+    group.templateKeys.push(template.budgetTemplateCategoryKey);
+    groups.set(accountKeys.join(','), group);
+  }
+  const filter: BudgetRowFilter = {
+    dateRange: { from: fromDate, timeZone, to: toDate },
+    memberCurrencyCode: filters.currencyKey,
+    merchantKeys: filters.merchantKeys?.map(Number),
+    tagKeys: filters.tagKeys?.map(Number),
+  };
+  const spent = new Map<number, number>();
+  const unconverted: UnconvertedCount[] = [];
+  for (const group of groups.values()) {
+    const measure = await measureBudgetRows({
+      ...group,
+      currency: budget.currencyKey,
+      filter,
+      members: parseMemberFilter(filters.memberKeys),
+      periodStartDay: budget.periodStartDay,
+      tenantKey: tenant.tenantKey,
+      viewerAppuserKey: user.appuserKey,
+    });
+    for (const [key, amount] of measure.spent) spent.set(key, amount);
+    unconverted.push(...measure.unconverted);
   }
 
-  const selectedBudgetKeys = categoryKeysFilter
-    ? new Set((await DI.em.find(Category, { categoryKey: { $in: categoryKeysFilter.map(Number) }, deletedAt: null }))
-      .map((category) => resolveBudgetCategoryKey(budgetedByCategory, category)))
-    : null;
-  const rows = [...budgetedByCategory.entries()]
-    .filter(([categoryKey]) => selectedBudgetKeys === null || selectedBudgetKeys.has(categoryKey))
-    .map(([categoryKey, budgeted]) => {
-      const info = categoryInfo.get(categoryKey);
-      const actual = round2(actualByCategory.get(categoryKey) ?? 0);
-      const budgetedRounded = round2(budgeted);
+  const byCategory = new Map<number, { actual: number; budgeted: number; color: string; name: string }>();
+  for (const template of rows) {
+    const category = template.categoryKey;
+    const totals = byCategory.get(category.categoryKey) ?? { actual: 0, budgeted: 0, color: category.bgColor, name: category.name };
+    totals.budgeted = addMoney(totals.budgeted, monthlyPlan(template.amountBudgeted ?? 0, template.recurrency));
+    totals.actual = addMoney(totals.actual, spent.get(template.budgetTemplateCategoryKey) ?? 0);
+    byCategory.set(category.categoryKey, totals);
+  }
+
+  const data = [...byCategory.entries()]
+    .map(([categoryKey, totals]) => {
+      const actual = round2(totals.actual);
+      const budgeted = round2(totals.budgeted);
       return {
         actual,
-        budgeted: budgetedRounded,
+        budgeted,
         categoryKey: String(categoryKey),
-        color: info?.color ?? '#000000',
-        name: info?.name ?? 'Uncategorized',
-        percentUsed: budgetedRounded > 0 ? reportPercentage(actual, budgetedRounded) : 0,
-        variance: subtractMoney(budgetedRounded, actual),
+        color: totals.color,
+        name: totals.name,
+        percentUsed: budgeted > 0 ? reportPercentage(actual, budgeted) : 0,
+        variance: subtractMoney(budgeted, actual),
       };
     })
     .sort((a, b) => b.budgeted - a.budgeted);
 
-  return { completeness: amounts.completeness(), data: rows };
-}
-
-/**
- * Budgets live on parent categories while transactions are categorized on child
- * categories, so a transaction counts toward the budgeted category when its
- * assigned category (or that category's parent) is the budgeted one.
- */
-export function buildBudgetVsActualCsv(rows: BudgetVsActualRow[]): string {
-  const header = ['categoryKey', 'name', 'color', 'budgeted', 'actual', 'variance', 'percentUsed'];
-  const body = rows.map((row) => [
-    row.categoryKey,
-    row.name,
-    row.color,
-    row.budgeted.toFixed(2),
-    row.actual.toFixed(2),
-    row.variance.toFixed(2),
-    row.percentUsed.toFixed(2),
-  ]);
-  return toCsv(header, body);
+  return { completeness: completenessFromCounts(budget.currencyKey.code, unconverted), data };
 }
 
 /**
@@ -183,14 +194,4 @@ function getMonthsInRange(budget: BudgetPeriodSettings, from: Date, to: Date, ti
 /** UTC midnight of the calendar day `instant` is on in `timeZone`. */
 function calendarDay(instant: Date, timeZone: string): Date {
   return new Date(`${formatInTimeZone(instant, timeZone, 'yyyy-MM-dd')}T00:00:00.000Z`);
-}
-
-function resolveBudgetCategoryKey(
-  budgetedByCategory: ReadonlyMap<number, number>,
-  assignedCategory: { categoryKey: number; parentCategory?: null | { categoryKey: number } },
-): null | number {
-  if (budgetedByCategory.has(assignedCategory.categoryKey)) return assignedCategory.categoryKey;
-  const parentKey = assignedCategory.parentCategory?.categoryKey;
-  if (parentKey !== undefined && budgetedByCategory.has(parentKey)) return parentKey;
-  return null;
 }

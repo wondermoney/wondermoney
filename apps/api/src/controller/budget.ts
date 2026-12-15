@@ -4,6 +4,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
 import { DI } from '@app/app';
+import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
@@ -90,6 +91,7 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
   const laterYears = [...new Set(laterYearRows.map((row) => row.year))].filter(
     (year) => !laterYearRows.some((row) => row.year === year && row.categoryKey.categoryKey === category.categoryKey),
   );
+  const monthAccounts = await budgetMonthAccounts(budget.budgetKey);
   const budgetTemplateCategories = [];
   for (const year of [currentYear, ...laterYears]) {
     for (let month = 1; month <= 12; month++) {
@@ -100,6 +102,7 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
       budgetTemplateCategory.recurrency = recurrency || category.recurrency;
       budgetTemplateCategory.year = year;
       budgetTemplateCategory.month = month;
+      budgetTemplateCategory.accounts.add(monthAccounts(year, month));
       budgetTemplateCategories.push(budgetTemplateCategory);
     }
   }
@@ -961,6 +964,35 @@ export async function updateBudgetTemplateAccounts(req: Request, res: Response, 
 }
 
 const PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET = 'A private account can only be linked to a personal budget';
+
+/**
+ * The accounts a new row of the budget links in each month: those its month's rows already link,
+ * so adding a category changes no month's accounts (and alerts, which need every row of a budget
+ * to link its accounts, stay on). A month with no rows yet takes the budget's latest month's
+ * accounts, less any closed or deleted since.
+ *
+ * The links are read whole, as a new year copies December's (`budget-year.service.ts`): the
+ * request's privacy filter would hide a partner's private account and drop its link. The budget
+ * itself was found through that filter, so it is the household's.
+ */
+async function budgetMonthAccounts(budgetKey: number): Promise<(year: number, month: number) => Account[]> {
+  const rows = await DI.em.find(
+    BudgetTemplateCategory,
+    { budgetKey: { budgetKey } },
+    { filters: { [TENANT_FILTER]: false }, orderBy: [{ year: QueryOrder.DESC }, { month: QueryOrder.DESC }], populate: ['accounts'] },
+  );
+  const byMonth = new Map<string, Map<number, Account>>();
+  for (const row of rows) {
+    const accounts = byMonth.get(`${row.year}-${row.month}`) ?? new Map<number, Account>();
+    for (const account of row.accounts.getItems()) accounts.set(account.accountKey, account);
+    byMonth.set(`${row.year}-${row.month}`, accounts);
+  }
+  const latest = rows[0] ? [...(byMonth.get(`${rows[0].year}-${rows[0].month}`)?.values() ?? [])].filter((account) => !account.closed && account.deletedAt == null) : [];
+  return (year, month) => {
+    const accounts = byMonth.get(`${year}-${month}`);
+    return accounts ? [...accounts.values()] : latest;
+  };
+}
 
 /**
  * A household budget is shared with the whole household, so it links shared accounts only; a
