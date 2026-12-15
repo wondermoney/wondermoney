@@ -4144,6 +4144,23 @@
       "Holding": {
         "type": "object",
         "properties": {
+          "averageUnitCost": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "All-in cost per open unit in the reader’s currency; null when unconverted trades make the cost unknown. Prefer over legacy averageBuyPrice."
+          },
+          "gainsCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "Distinct unconverted trades across open cost and realized gains; a partially sold buy counts once."
+              }
+            ]
+          },
           "completeness": {
             "allOf": [
               {
@@ -5551,8 +5568,7 @@
         "type": "object",
         "properties": {
           "metrics": {
-            "type": "object",
-            "additionalProperties": {}
+            "$ref": "#/components/schemas/PortfolioMetrics"
           }
         },
         "required": [
@@ -5902,6 +5918,22 @@
         ],
         "additionalProperties": {}
       },
+      "PortfolioMetrics": {
+        "type": "object",
+        "properties": {
+          "totalReturn": {
+            "type": "number"
+          },
+          "totalReturnIncomplete": {
+            "type": "boolean",
+            "description": "True when totalReturn covers only measurable positions because a holding has no value, no convertible cost, or is invalid."
+          }
+        },
+        "required": [
+          "totalReturn"
+        ],
+        "additionalProperties": {}
+      },
       "PortfolioPerformance": {
         "type": "object",
         "properties": {
@@ -6124,7 +6156,11 @@
         "type": "object",
         "properties": {
           "costBasis": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Unknown for a sale left out of totals because a trade has no exchange rate; never a mixed-currency amount."
           },
           "currencyCode": {
             "type": [
@@ -6163,7 +6199,10 @@
             "type": "number"
           },
           "realizedGain": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "symbol": {
             "type": "string"

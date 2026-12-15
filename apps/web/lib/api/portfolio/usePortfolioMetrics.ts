@@ -29,6 +29,8 @@ export interface PortfolioMetrics {
   currentValue: number | null;
   assetAllocation: Record<string, number>;
   totalReturn: number | null;
+  /** The numeric totalReturn omits holdings whose value or cost is unknown. */
+  totalReturnIncomplete?: boolean;
   annualYield: number | null;
   volatility: number | null;
   sharpeRatio: number | null;

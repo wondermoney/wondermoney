@@ -158,6 +158,8 @@ export function mapPortfolioOverview(
 export type HoldingViewModel = Readonly<{
   allocation: number | null
   averageBuyPrice: number | null
+  /** Distinct unconverted trades across open and realized gains, supplied by newer servers. */
+  gainsCompleteness?: AmountsCompleteness
   currency: string
   currentPrice: number | null
   currentValue: number | null
@@ -247,7 +249,8 @@ export function mapHoldings(holdings: PortfolioHoldingsResponseDto): HoldingView
     const costUnknown = invalid || holding.completeness?.isComplete === false
     return {
       allocation: invalid ? null : holding.allocation,
-      averageBuyPrice: costUnknown ? null : holding.averageBuyPrice,
+      averageBuyPrice: costUnknown ? null : holding.averageUnitCost === undefined ? holding.averageBuyPrice : holding.averageUnitCost,
+      ...(holding.gainsCompleteness ? { gainsCompleteness: holding.gainsCompleteness } : {}),
       ...(holding.completeness ? { costCompleteness: holding.completeness } : {}),
       ...(holding.realizedCompleteness ? { realizedCompleteness: holding.realizedCompleteness } : {}),
       currency: holding.currency,

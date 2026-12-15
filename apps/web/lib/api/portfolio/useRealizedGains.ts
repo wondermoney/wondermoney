@@ -18,7 +18,8 @@ export interface RealizedGainsTotals {
 
 /** One sale. Amounts are in `currencyCode`: the viewer's, unless no rate converts it. */
 export interface RealizedDisposal {
-  costBasis: number;
+  /** Unknown when a sale reads an unconverted trade. */
+  costBasis: number | null;
   currencyCode: string | null;
   /** ISO 8601. */
   date: string;
@@ -33,7 +34,7 @@ export interface RealizedDisposal {
   /** Proceeds less the sale's fee. */
   proceeds: number;
   quantity: number;
-  realizedGain: number;
+  realizedGain: number | null;
   symbol: string;
   transactionKey: number;
 }

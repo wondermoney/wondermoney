@@ -33,6 +33,8 @@ interface PortfolioMetrics {
   riskLevel: 'High' | 'Low' | 'Medium' | null;
   sharpeRatio: null | number;
   totalReturn: number;
+  /** The legacy numeric return covers only measurable positions; true when any position was omitted. */
+  totalReturnIncomplete: boolean;
   volatility: null | number;
 }
 
@@ -226,6 +228,7 @@ class PortfolioMetricsService {
         riskLevel,
         sharpeRatio,
         totalReturn,
+        totalReturnIncomplete: measured.length !== currentHoldings.length,
         volatility,
       },
     };

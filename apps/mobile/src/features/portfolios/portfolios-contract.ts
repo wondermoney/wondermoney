@@ -135,6 +135,8 @@ const holdingBase = z.object({
   allocation: finiteNullable,
   // Reads as unknown when `completeness.isComplete` is false.
   averageBuyPrice: finite,
+  averageUnitCost: finiteNullable.optional(),
+  gainsCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   // The buys the open position holds that no exchange rate converts into `currency`: not whole, the
   // unrealized gain is null and the average buy price unknown. Optional so older APIs still parse.
   completeness: amountsCompletenessSchema.optional().catch(undefined),
@@ -413,6 +415,7 @@ export const portfolioMetricsResponseSchema = z.object({
     riskLevel: tolerantEnum(['High', 'Low', 'Medium'], null).nullable(),
     sharpeRatio: finiteNullable,
     totalReturn: finite,
+    totalReturnIncomplete: z.boolean().optional(),
     volatility: finiteNullable,
   }),
 })
