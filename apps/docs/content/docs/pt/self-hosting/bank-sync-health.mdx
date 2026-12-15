@@ -125,8 +125,9 @@ No Kubernetes, corre os mesmos comandos com `kubectl -n wondermoney exec deploy/
 
 O que faz:
 
-- Para cada agregado familiar cujas transações, modelos ou regras usam um comerciante partilhado, usa o comerciante do próprio agregado com o mesmo nome (sem contar maiúsculas e acentos), ou cria um. Um novo fica com o site do comerciante partilhado; um que já existia mantém o seu site e o seu logótipo.
-- Passa para ele as transações do agregado (também as eliminadas, cada uma com uma entrada no histórico da transação), os seus modelos e as suas regras. As categorias que uma pessoa ensinou para o comerciante e as sugestões de regras que dispensou também passam, quando este é o seu único agregado; quando o comerciante do agregado já tinha uma categoria ensinada, as duas são combinadas.
-- Um comerciante partilhado que nenhum agregado usa é eliminado. Se o correres para todos os agregados, também elimina os comerciantes partilhados que nada usa.
+- Para cada agregado familiar cujas transações, modelos ou regras usam um comerciante partilhado, incluindo os eliminados, usa o comerciante do próprio agregado com o mesmo nome (sem contar maiúsculas e acentos), ou cria um. Um novo fica com o site do comerciante partilhado, e com o logótipo só quando esse agregado é o único que o usa, porque um logótipo foi a escolha de um agregado. Um que já existia mantém o seu site e o seu logótipo.
+- Passa para ele as transações do agregado (também as eliminadas, cada uma com uma entrada no histórico da transação), os seus modelos e as suas regras. As categorias que os membros do agregado ensinaram para o comerciante e as sugestões de regras que dispensaram vão com ele: passam, quando este é o seu único agregado, ou são copiadas para o comerciante de cada agregado, quando são membros de mais do que um. Quando o comerciante do agregado já tinha uma categoria ensinada, as duas são combinadas.
+- Um comerciante partilhado que nenhuma transação, modelo ou regra indica é eliminado. Se o correres para todos os agregados, também elimina os comerciantes partilhados que nada indica.
+- Um comerciante partilhado cujo nome não tem letras nem algarismos fica como está e é contado no resultado.
 
 Se o correres de novo, não muda mais nada.

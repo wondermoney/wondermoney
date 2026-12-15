@@ -125,8 +125,9 @@ En Kubernetes, ejecuta los mismos comandos con `kubectl -n wondermoney exec depl
 
 Qué hace:
 
-- Para cada hogar cuyas transacciones, plantillas o reglas usan un comercio compartido, usa el comercio del propio hogar con el mismo nombre (sin contar mayúsculas ni acentos), o crea uno. Uno nuevo toma el sitio web del comercio compartido; uno que ya existía conserva su sitio web y su logotipo.
-- Pasa a él las transacciones del hogar (también las eliminadas, cada una con una entrada en el historial de la transacción), sus plantillas y sus reglas. Las categorías que una persona enseñó para el comercio y las sugerencias de reglas que descartó también pasan, cuando este es su único hogar; cuando el comercio del hogar ya tenía una categoría aprendida, las dos se combinan.
-- Un comercio compartido que ya no usa ningún hogar se elimina. Si lo ejecutas para todos los hogares, también elimina los comercios compartidos que nada usa.
+- Para cada hogar cuyas transacciones, plantillas o reglas usan un comercio compartido, incluidas las eliminadas, usa el comercio del propio hogar con el mismo nombre (sin contar mayúsculas ni acentos), o crea uno. Uno nuevo toma el sitio web del comercio compartido, y su logotipo solo cuando ese hogar es el único que lo usa, porque un logotipo fue la elección de un hogar. Uno que ya existía conserva su sitio web y su logotipo.
+- Pasa a él las transacciones del hogar (también las eliminadas, cada una con una entrada en el historial de la transacción), sus plantillas y sus reglas. Las categorías que los miembros del hogar enseñaron para el comercio y las sugerencias de reglas que descartaron van con él: pasan, cuando este es su único hogar, o se copian al comercio de cada hogar, cuando son miembros de más de uno. Cuando el comercio del hogar ya tenía una categoría aprendida, las dos se combinan.
+- Un comercio compartido que ya no indica ninguna transacción, plantilla o regla se elimina. Si lo ejecutas para todos los hogares, también elimina los comercios compartidos que nada indica.
+- Un comercio compartido cuyo nombre no tiene letras ni cifras queda como está y se cuenta en el resultado.
 
 Ejecutarlo de nuevo no mueve nada más.
