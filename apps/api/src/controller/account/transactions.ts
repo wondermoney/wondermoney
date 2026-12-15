@@ -413,11 +413,23 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     throw new BadRequestError('Only manual transactions can change date');
   }
   try {
+    const previousDate = transaction.transactionDate;
     // A conflicting amount edit must also roll back any other fields in the request.
-    const result = body.updatedAmount === undefined
+    const applied = body.updatedAmount === undefined
       ? await applyTransactionUpdate(transaction, body, context)
       : await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em));
-    return res.json(result);
+    let updated = applied.transaction;
+    if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
+      // A new amount or date can make or break a transfer pair: match again over the row's old and
+      // new days, once the edit has committed. Best-effort: a failure is logged and the edit stands.
+      const matched = await rematchTransfersAfterEdit(DI.em, { dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
+      // Answer with the row as stored: the amount edit ran on its own unit of work, and matching
+      // on another, which may have changed the row's type.
+      if (body.updatedAmount !== undefined || (matched && matched.rowsChanged > 0)) {
+        updated = (await DI.em.findOne(Transaction, { tenantKey: context.tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true })) ?? updated;
+      }
+    }
+    return res.json(await transactionUpdateResponse(updated, applied.ruleSuggestion, context));
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof BadRequestError) { next(error); return; }
     throw error;
@@ -585,14 +597,9 @@ async function applyTransactionUpdate(
           },
           { flush: false },
         );
-
-        // Reflect the mutated values on the entity loaded by the outer request EM for the response.
-        transaction.editedSettlementAmount = lockedTransaction.editedSettlementAmount;
-        transaction.balance = lockedTransaction.balance;
-        transaction.appuserCurrencyBalance = lockedTransaction.appuserCurrencyBalance;
-        transaction.reviewed = lockedTransaction.reviewed;
       }
       if (transactionDate !== undefined) {
+        // Transfer matching runs once the edit has committed (`updateTransaction`).
         await editTransactionDate(em, {
           account,
           actorKey: user.appuserKey,
@@ -616,6 +623,34 @@ async function applyTransactionUpdate(
     await em.persist(transaction).flush();
   }
 
+  return { ruleSuggestion, transaction };
+}
+
+async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
+  const accountKey = transaction.accountKey?.accountKey;
+  if (accountKey == null) throw new NotFoundError('Account not found');
+  // Hold the account lock before locking its row, as balance maintenance does.
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+  if (!account) throw new NotFoundError('Account not found');
+  const lockedTransaction = await em.findOne(Transaction, {
+    accountKey: account,
+    deletedAt: undefined,
+    tenantKey: tenant,
+    transactionKey: transaction.transactionKey,
+  }, {
+    filters: { [HIDDEN_FILTER]: false },
+    lockMode: LockMode.PESSIMISTIC_WRITE,
+    populate: UPDATE_TRANSACTION_POPULATE,
+    refresh: true,
+    strategy: LoadStrategy.SELECT_IN,
+  });
+  if (!lockedTransaction) throw new NotFoundError('Transaction not found');
+  return { account, transaction: lockedTransaction };
+}
+
+/** The edited transaction as `PATCH /v1/account/transaction/:transactionId` answers it, with the rule to offer. */
+async function transactionUpdateResponse(transaction: Transaction, ruleSuggestion: null | RuleSuggestion, { tenant, tenantKey, user }: AuthedContext) {
+  const em = DI.em;
   const transformedData = withAccountNameOrNull(pick(transaction, [
     'transactionKey',
     'transactionDate',
@@ -642,28 +677,6 @@ async function applyTransactionUpdate(
   const sharedAccountKeys = await loadSharedAccountKeys(em, { appuserKey: user.appuserKey, tenantKey });
   const attribution = transactionAttributionDto(transaction, await loadActiveMembers(em, tenant.tenantKey));
   return { ruleSuggestion, transaction: { ...transformedData, ...merchant, appuserTransactionCategories, attribution, transferDestination: transferDestinationOf(transaction, user.appuserKey, sharedAccountKeys) } };
-}
-
-async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
-  const accountKey = transaction.accountKey?.accountKey;
-  if (accountKey == null) throw new NotFoundError('Account not found');
-  // Hold the account lock before locking its row, as balance maintenance does.
-  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
-  if (!account) throw new NotFoundError('Account not found');
-  const lockedTransaction = await em.findOne(Transaction, {
-    accountKey: account,
-    deletedAt: undefined,
-    tenantKey: tenant,
-    transactionKey: transaction.transactionKey,
-  }, {
-    filters: { [HIDDEN_FILTER]: false },
-    lockMode: LockMode.PESSIMISTIC_WRITE,
-    populate: UPDATE_TRANSACTION_POPULATE,
-    refresh: true,
-    strategy: LoadStrategy.SELECT_IN,
-  });
-  if (!lockedTransaction) throw new NotFoundError('Transaction not found');
-  return { account, transaction: lockedTransaction };
 }
 
 /** The transaction's category as a list row carries it; its parent is loaded for the household's spending flag. */

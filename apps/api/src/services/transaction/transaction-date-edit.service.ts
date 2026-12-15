@@ -9,7 +9,6 @@ import { BadRequestError } from '@utils/errors';
 
 import { accumulateChain, isBankLinkedAccount, loadChainRows, recalculateChainFromAccountBalance, wholeChainOpening } from './balance-chain.service';
 import { TransactionAuditService } from './transaction-audit.service';
-import { reconcileTransfers } from './transfer-matching.service';
 
 /** Manual rows have an account and no provider or file-import identity. */
 export function canEditTransactionDate(row: Pick<Transaction, 'accountKey' | 'descriptionDirty' | 'enableBankingTransactionId' | 'externalTransactionId' | 'nordigenInternalTransactionId' | 'transactionDate'>): boolean {
@@ -17,7 +16,11 @@ export function canEditTransactionDate(row: Pick<Transaction, 'accountKey' | 'de
     && row.externalTransactionId == null && row.nordigenInternalTransactionId == null && row.descriptionDirty == null;
 }
 
-/** Called in the transaction that owns the account and transaction row locks. */
+/**
+ * Called in the transaction that owns the account and transaction row locks. Transfer matching is
+ * the caller's, once that transaction has committed (`rematchTransfersAfterEdit` over the old and
+ * new dates), so a matching failure never undoes the date.
+ */
 export async function editTransactionDate(em: EntityManager, input: { account: Account; actorKey: number; date: Date; row: Transaction; tenantKey: number }): Promise<void> {
   const { account, actorKey, date, row, tenantKey } = input;
   const previous = row.transactionDate;
@@ -61,5 +64,4 @@ export async function editTransactionDate(em: EntityManager, input: { account: A
     tenantKey,
     transactionKey: row.transactionKey,
   }, { flush: false });
-  await reconcileTransfers(em, { actorType: TransactionAuditActorType.SYSTEM, apply: true, from: date < previous ? date : previous, source: 'transfer-matching', tenantKey });
 }

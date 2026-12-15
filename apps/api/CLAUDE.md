@@ -249,7 +249,8 @@ Every integration is optional and fails closed: unconfigured, its feature report
   overwritten, and a synced row in the Income tree (its category or a split line) is never
   re-typed, unless a categorizer only guessed Income and the other side is a transfer a person
   typed (`heldAsIncome`); a stored pair with such a side dissolves. Every category write (the
-  single and bulk edits, splits, once at the end of a rule run) calls
+  single and bulk edits, splits, once at the end of a rule run), a transaction entered by hand
+  or from a receipt, and an amount or date edit (after its transaction commits) call
   `rematchTransfersAfterEdit`, bounded to the edited days plus the matching window (rows a
   window further out are read but frozen), best-effort (a failure is logged; the edit stands).
   The file header has the full rule.
