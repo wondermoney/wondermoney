@@ -40,14 +40,15 @@ describe('data export service', () => {
       for await (const chunk of body as Readable) chunks.push(chunk as Buffer);
       objects.set(`${bucket}/${key}`, Buffer.concat(chunks));
     });
+    const generatePresignedDownloadUrl = vi.fn((bucket: string, key: string, _filename: string, _seconds: number) => Promise.resolve(`https://files.example.test/${bucket}/${key}?signed`));
     const storage: StorageLike = {
       deleteObject,
-      generatePresignedDownloadUrl: vi.fn((bucket: string, key: string) => Promise.resolve(`https://files.example.test/${bucket}/${key}?signed`)),
+      generatePresignedDownloadUrl,
       getFilesBucketName: () => 'files',
       isEnabled: () => enabled,
       uploadStream,
     };
-    return { deleteObject, objects, storage, uploadStream };
+    return { deleteObject, generatePresignedDownloadUrl, objects, storage, uploadStream };
   }
 
   function fakeQueue() {
@@ -67,11 +68,11 @@ describe('data export service', () => {
 
   function setup(options: { storage?: boolean } = {}) {
     let now = START;
-    const { deleteObject, objects, storage, uploadStream } = fakeStorage(options.storage ?? true);
+    const { deleteObject, generatePresignedDownloadUrl, objects, storage, uploadStream } = fakeStorage(options.storage ?? true);
     const { enqueue, sent } = fakeQueue();
     const sendReadyEmail = vi.fn((_appuser: Appuser) => Promise.resolve());
     const service = () => new DataExportService(DI.em.fork(), { enqueue, now: () => now, sendReadyEmail, storage });
-    return { advance: (ms: number) => { now = new Date(now.getTime() + ms); }, deleteObject, objects, sendReadyEmail, sent, service, uploadStream };
+    return { advance: (ms: number) => { now = new Date(now.getTime() + ms); }, deleteObject, generatePresignedDownloadUrl, objects, sendReadyEmail, sent, service, uploadStream };
   }
 
   const scopeOf = (household: Household, member: Appuser = household.appuser) => ({ appuserKey: member.appuserKey, tenantKey: household.tenant.tenantKey });
@@ -212,6 +213,17 @@ describe('data export service', () => {
       ctx.advance(24 * HOUR);
 
       await expect(ctx.service().get(owner.appuser.appuserKey, started.id)).resolves.toMatchObject({ downloadUrl: null, status: 'expired' });
+    });
+
+    it('bounds a signed download link by the archive expiration', async () => {
+      const owner = await household();
+      const ctx = setup();
+      const { export: started } = await ctx.service().start(scopeOf(owner));
+      await runJob(ctx, started.id);
+      ctx.advance(24 * HOUR - 20_000);
+
+      await expect(ctx.service().get(owner.appuser.appuserKey, started.id)).resolves.toMatchObject({ status: 'ready' });
+      expect(ctx.generatePresignedDownloadUrl).toHaveBeenLastCalledWith('files', expect.any(String), started.fileName, 20);
     });
 
     it('records a failed export without retrying it, and lets the person start another', async () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type {
   Installment,
@@ -41,6 +41,16 @@ const installment = (fields: Partial<Installment> = {}): Installment => ({
 });
 
 describe("linkCandidates", () => {
+  test("keeps a late local charge on the last day of the search", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    try {
+      const late = { ...row(1, "2026-11-05", -100), transactionDate: "2026-11-06T04:30:00.000Z" };
+      assert.equal(linkCandidates([late], installment())[0]?.dayDistance, 31);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   test("offers positive statement payments only when explicitly requested, using their magnitude", () => {
     const rows = [
       row(1, "2026-10-05", -935),

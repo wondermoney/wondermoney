@@ -374,8 +374,13 @@ export class DataExportService {
       if (operation.status === BackgroundOperationStatus.QUEUED) status = 'queued';
       else if (operation.status === BackgroundOperationStatus.RUNNING) status = 'running';
       else if (operation.status === BackgroundOperationStatus.SUCCEEDED) {
-        status = progress.deletedAt || !expiresAt || now >= expiresAt.getTime() || !progress.bucket || !progress.key ? 'expired' : 'ready';
-        if (status === 'ready') downloadUrl = await this.storage.generatePresignedDownloadUrl(progress.bucket!, progress.key!, progress.fileName ?? exportFileName(createdAt), DOWNLOAD_URL_TTL_SECONDS);
+        const { bucket, key } = progress;
+        const remainingSeconds = expiresAt ? Math.floor((expiresAt.getTime() - now) / 1000) : 0;
+        if (progress.deletedAt || !(remainingSeconds > 0) || !bucket || !key) status = 'expired';
+        else {
+          status = 'ready';
+          downloadUrl = await this.storage.generatePresignedDownloadUrl(bucket, key, progress.fileName ?? exportFileName(createdAt), Math.min(remainingSeconds, DOWNLOAD_URL_TTL_SECONDS));
+        }
       } else status = 'failed';
     }
 

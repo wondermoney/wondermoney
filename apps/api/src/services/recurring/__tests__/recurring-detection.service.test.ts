@@ -210,6 +210,24 @@ describe('recurring detection service', () => {
     expect(candidates[0]?.nextExpectedAt).toEqual(new Date('2026-04-30'));
   });
 
+  it('keeps the original payment day when rolling past a short month', () => {
+    const [candidate] = buildRecurringCandidatesFromTransactions([
+      tx({ transactionDate: new Date('2025-11-30'), transactionKey: 1 }),
+      tx({ transactionDate: new Date('2025-12-31'), transactionKey: 2 }),
+      tx({ transactionDate: new Date('2026-01-31'), transactionKey: 3 }),
+    ], { referenceDate: new Date('2026-03-01') });
+
+    expect(candidate?.nextExpectedAt).toEqual(new Date('2026-03-31'));
+  });
+
+  it('keeps the lookback in the target month when it has fewer days', async () => {
+    await detectRecurringCandidatesForTenant(1, { referenceDate: new Date('2027-08-31T12:00:00Z') });
+
+    expect(mocks.find.mock.calls[0]?.[1]).toMatchObject({
+      transactionDate: { $gte: new Date('2026-02-28T12:00:00Z') },
+    });
+  });
+
   it('scores cadence confidence', () => {
     const candidates = buildRecurringCandidatesFromTransactions([
       tx({ transactionDate: new Date('2026-01-05'), transactionKey: 1 }),
