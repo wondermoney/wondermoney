@@ -178,3 +178,12 @@ describe('isQifFile', () => {
     expect(isQifFile(new Uint8Array(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('!Type:Bank\n^\n')])))).toBe(true);
   });
 });
+
+it('does not use an impossible date to choose the order of valid rows', async () => {
+  const file = new TextEncoder().encode('!Type:Bank\nD02/30/2026\nT-10\n^\nD03/04/2026\nT-12\n^');
+  const result = await qifImportAdapter.parse(file, {});
+
+  expect(result.rows[0]?.error).toBe('Unreadable date');
+  expect(result.warnings).toContainEqual({ code: 'date_order_ambiguous', detail: 'day-first' });
+  expect(result.rows[1]?.normalized?.date.slice(0, 10)).toBe('2026-04-03');
+});

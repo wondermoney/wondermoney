@@ -15,10 +15,7 @@ import { toast } from "sonner";
 import { useShallow } from "zustand/react/shallow";
 
 import { BudgetSuggestionsCard } from "@/components/budget/BudgetSuggestionsCard";
-import BudgetTableNew, {
-  type BudgetRow,
-  type BudgetSubRow,
-} from "@/components/budget/BudgetTableNew";
+import BudgetTableNew, { type BudgetRow } from "@/components/budget/BudgetTableNew";
 import WizardAddCategoryForm from "@/components/budget/WizardAddCategoryForm";
 import { Alert, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
@@ -31,9 +28,7 @@ import { Heading } from "@/components/ui/Typography";
 import Text from "@/components/ui/Typography/Text";
 import { useRouter } from "@/i18n/navigation";
 import useBudget from "@/lib/api/budget/useBudget";
-import useBudgetTemplateByDate, {
-  BudgetCategory,
-} from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
+import useBudgetTemplateByDate from "@/lib/api/budget/useBudgetTemplateByYearAndMonth";
 import useEditBudgetCategory from "@/lib/api/budget/useEditBudgetCategory";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import { useUser } from "@/lib/auth/user-context";
@@ -43,6 +38,7 @@ import {
 } from "@/lib/onboarding/firstRunOnboarding";
 import { cn } from "@/lib/utils";
 import {
+  convertBudgetTemplatesIntoRows,
   getBudgetRowMonthlyBudgetedTotal,
   getMonthlyBudgetedValue,
 } from "@/lib/utils/budget";
@@ -54,7 +50,6 @@ import {
   calculateStarterProfileMonthlyTotal,
 } from "@/lib/utils/budget-wizard";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -117,66 +112,10 @@ export default function CategoriesPage() {
     budgetTemplateData?.budget.incomes ?? []
   ).reduce((acc, income) => acc + income.amount, 0);
 
-  const data = useMemo(() => {
-    if (!budgetTemplateData) return null;
-
-    // Group child categories by parent category name
-    const childCategoriesByParent: Record<string, BudgetCategory[]> = {};
-    for (const category of budgetTemplateData.budget.categories) {
-      if (category.child_category_name !== null) {
-        const parentName = category.parent_category_name;
-        childCategoriesByParent[parentName] =
-          childCategoriesByParent[parentName] || [];
-        childCategoriesByParent[parentName].push(category);
-      }
-    }
-
-    // Create parent rows and child rows, using the childCategoriesByParent map
-    const tableRows: BudgetRow[] = [];
-    for (const category of budgetTemplateData.budget.categories) {
-      const isParentCategory = category.child_category_name === null;
-      const categoryName =
-        category.child_category_name || category.parent_category_name;
-
-      if (isParentCategory) {
-        const parentRow: BudgetRow = {
-          key: category.category_key,
-          name: categoryName,
-          budgeted: category.category_budgeted_amount,
-          recurrency: category.category_recurrency
-            ? convertRecurrencyIntoMonthsInYear(category.category_recurrency)
-            : undefined,
-          icon: category.category_icon,
-          textColor: category.category_text_color,
-          bgColor: category.category_bg_color,
-          isSystemCategory: category.category_is_system_category,
-          subRows: [],
-        };
-        tableRows.push(parentRow);
-
-        const childCategories = childCategoriesByParent[categoryName] || [];
-        for (const childCategory of childCategories) {
-          const childRow: BudgetSubRow = {
-            key: childCategory.category_key,
-            name: childCategory.child_category_name ?? "",
-            budgeted: childCategory.category_budgeted_amount,
-            icon: childCategory.category_icon,
-            textColor: childCategory.category_text_color,
-            bgColor: childCategory.category_bg_color,
-            isSystemCategory: childCategory.category_is_system_category,
-            recurrency: childCategory.category_recurrency
-              ? convertRecurrencyIntoMonthsInYear(
-                  childCategory.category_recurrency,
-                )
-              : 12,
-          };
-          parentRow.subRows.push(childRow);
-        }
-      }
-    }
-
-    return tableRows;
-  }, [budgetTemplateData]);
+  const data = useMemo(
+    () => budgetTemplateData ? convertBudgetTemplatesIntoRows(budgetTemplateData.budget.categories) : null,
+    [budgetTemplateData],
+  );
 
   const [budgetRows, setBudgetRows] = useState<BudgetRow[] | null>(data);
   // Reset the editable rows when the template data changes (adjusted during

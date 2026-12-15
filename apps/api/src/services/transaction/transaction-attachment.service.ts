@@ -95,7 +95,8 @@ export function sanitizeAttachmentFileName(fileName: string): string {
  * files with the same name apart.
  */
 export function buildAttachmentStorageKey(tenantKey: number, fileName: string): string {
-  return `${TRANSACTION_ATTACHMENT_STORAGE_PREFIX}/${tenantKey}/${uuidv4()}/${sanitizeAttachmentFileName(fileName)}`;
+  const storageName = sanitizeAttachmentFileName(fileName).replace(/\.{2,}/g, '.');
+  return `${TRANSACTION_ATTACHMENT_STORAGE_PREFIX}/${tenantKey}/${uuidv4()}/${storageName === '.' ? 'attachment' : storageName}`;
 }
 
 /** Whether `key` is an attachment key that belongs to `tenantKey` (and is not a traversal attempt). */

@@ -206,3 +206,13 @@ describe('adversarial inputs (linear-time scanning)', () => {
     }
   });
 });
+
+it.each(['UTF-16LE', 'UTF-16BE'])('recognizes and reads an OFX XML statement encoded as %s', async (encoding) => {
+  const xml = fixture('statement-xml.ofx').toString('utf8').replace('UTF-8', 'UTF-16').replace('CAFE BOAVISTA', 'CAFÉ BOAVISTA');
+  const file = Buffer.from('\ufeff' + xml, 'utf16le');
+  if (encoding === 'UTF-16BE') file.swap16();
+
+  expect(isOfxFile(file)).toBe(true);
+  const result = await ofxImportAdapter.parse(file, {});
+  expect(result.rows[0]?.normalized).toMatchObject({ amount: -7.8, merchant: 'CAFÉ BOAVISTA' });
+});

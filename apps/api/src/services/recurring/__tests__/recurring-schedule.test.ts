@@ -115,6 +115,16 @@ describe('expandRecurringSchedule', () => {
     expect(dates.map(iso)).toEqual(['2026-03-05']);
   });
 
+  it.each(['2014-03-03', '2040-03-05'])('uses the right weekly cycles from a distant anchor on %s', (anchor) => {
+    const dates = expandRecurringSchedule(
+      { cadence: RecurringCadence.weekly, nextExpectedAt: day(anchor) },
+      day('2026-03-01'),
+      day('2026-03-31'),
+    );
+
+    expect(dates.map(iso)).toEqual(['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23', '2026-03-30']);
+  });
+
   it('steps back to an earlier occurrence when the next date is later than the range', () => {
     const dates = expandRecurringSchedule(
       { cadence: RecurringCadence.monthly, nextExpectedAt: day('2026-04-05') },

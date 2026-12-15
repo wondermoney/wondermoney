@@ -209,3 +209,11 @@ describe('a file that is not a CAMT.053 document', () => {
     await expect(result).rejects.toBeInstanceOf(Camt053UnreadableError);
   });
 });
+
+it('identifies an unreadable amount on a row with a valid booking date', async () => {
+  const file = fixture('bank-pt.camt053.xml').toString('utf8').replace('>42.50</Amt>', '>unreadable</Amt>');
+  const result = await camt053ImportAdapter.parse(new TextEncoder().encode(file), {});
+
+  expect(result.rows[0]).toMatchObject({ error: 'Unreadable amount', raw: { date: '2026-01-15' } });
+  expect(result.rows[1]?.normalized?.amount).toBe(1500);
+});

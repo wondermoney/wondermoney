@@ -378,7 +378,7 @@ function groupStatements(statements: CamtStatement[]): StatementGroup[] {
 function draftsOf(entry: CamtEntry, statementCurrency: string | undefined, decimal: DecimalSeparator | undefined): RowDraft[] {
   const date = parseCamtDate(entry.bookingDate ?? entry.valueDate);
   const amount = camtAmountUnits(entry.amount, entry.creditDebit, decimal);
-  if (!date || amount === undefined) return [{ raw: rawOf(entry, undefined), sourceRow: entry.line }];
+  if (!date || amount === undefined) return [{ date, raw: rawOf(entry, undefined), sourceRow: entry.line }];
   const currency = entry.currency ?? statementCurrency;
   const details = splitDetails(entry, amount, currency, decimal);
   if (details) {

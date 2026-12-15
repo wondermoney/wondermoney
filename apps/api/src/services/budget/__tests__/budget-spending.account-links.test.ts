@@ -5,9 +5,11 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
+import { Recurrency } from '@utils/budget';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
+import { withRollover } from '../budget-rollover.service';
 import { getBudgetSpending } from '../spending';
 
 /*
@@ -37,5 +39,28 @@ describe('monthly budget spending and linked accounts', () => {
 
     expect(rows.find((row) => row.child_category_name === 'Groceries')).toMatchObject({ category_amount: 10 });
     expect(rows.find((row) => row.child_category_name === null && row.parent_category_name === 'Food')).toMatchObject({ category_amount: 10 });
+  });
+
+  it.each(['monthly', 'annual'] as const)('keeps same-named parent plans separate in %s budget data', async (period) => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const first = await addCategory(em, household, 'Home');
+    const second = await addCategory(em, household, 'Home');
+    const repairs = await addCategory(em, household, 'Repairs', first);
+    const decor = await addCategory(em, household, 'Decor', second);
+    const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
+    const templates = [
+      { amount: 40, category: repairs },
+      { amount: 100, category: decor },
+    ].map(({ amount, category }) => em.create(BudgetTemplateCategory, { amountBudgeted: amount, budgetKey: budget, categoryKey: category, month: 7, recurrency: Recurrency.MONTHLY, year: 2026 }, { partial: true }));
+    await em.flush();
+
+    const { categories } = await getBudgetSpending({ accountKeys: [household.account.accountKey], currency: household.currency, period, periodStartDay: 1, templateKeys: templates.map((row) => row.budgetTemplateCategoryKey), tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+    const parents = withRollover(categories, new Map()).filter((row) => row.child_category_name === null);
+
+    expect(parents.find((row) => row.category_key === first.categoryKey)?.category_available).toBe(40);
+    expect(parents.find((row) => row.category_key === second.categoryKey)?.category_available).toBe(100);
+    expect(categories.find((row) => row.category_key === repairs.categoryKey)).toMatchObject({ parent_category_key: first.categoryKey });
+    expect(categories.find((row) => row.category_key === decor.categoryKey)).toMatchObject({ parent_category_key: second.categoryKey });
   });
 });

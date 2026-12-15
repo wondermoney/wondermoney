@@ -420,6 +420,28 @@ describe('a loan secured against an asset', () => {
         expect(await assetFor(owner.appuser, condo)).toMatchObject({ equity: 50_000, linkedDebt: 50_000 });
       });
 
+      it('shows equity when a foreign loan has already been paid off and has no rate', async () => {
+        const { owner } = await households();
+        const em = db.em();
+        const jpy = await currencyFor(em, 'JPY');
+        const home = await createAsset(owner.appuser, owner);
+        const loan = await createLoan(owner.appuser, jpy, { openingPrincipalBalance: 1000, securedAssetKey: home.manualAssetKey });
+        const stored = await em.findOneOrFail(Loan, { loanKey: loan.loanKey });
+        em.create(LoanAdjustment, {
+          amount: 1000,
+          createdByAppuserKey: owner.appuser,
+          effectiveDate: new Date(isoDaysFromNow(-1)),
+          loanKey: stored,
+          tenantKey: owner.tenant,
+          type: LoanAdjustmentType.PRINCIPAL_DECREASE,
+        }, { partial: true });
+        await em.flush();
+
+        const asset = await assetFor(owner.appuser, home);
+        expect(asset).toMatchObject({ equity: 300_000, linkedDebt: 0, unconvertedLoanCurrencies: [] });
+        expect(asset.linkedLoans[0]).toMatchObject({ outstandingPrincipal: 0, outstandingPrincipalInAssetCurrency: 0 });
+      });
+
       it('has no equity when a loan has no rate, and says which currency is missing', async () => {
         const { owner } = await households();
         const jpy = await currencyFor(db.em(), 'JPY');

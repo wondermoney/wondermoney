@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 import { inTimeZone } from '@/test/time-zone'
 
+import type { TransactionFilters } from './transactions-contract'
 import { presetRange } from './transactions-date-range'
 import { TransactionsScreen } from './transactions-screen'
 import { mapTransactions } from './transactions-view-model'
@@ -749,6 +750,23 @@ describe('TransactionsScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'All dates' }))
     expect(changeFilters).toHaveBeenLastCalledWith({ limit: 100 })
   })
+  it('keeps the active account, category, type and merchant when switching date presets', async () => {
+    const active: TransactionFilters = { accountIds: [7], categoryIds: [8], transactionTypes: ['CARD_PAYMENT'], merchantSearch: 'bakery', limit: 100 }
+    const { view, changeFilters } = await renderLoaded([transactionFixture], {
+      ...active,
+      fromDate: '2026-09-06T00:00:00.000Z',
+      toDate: '2026-11-05T23:59:59.999Z',
+    })
+
+    await openDateRange(view)
+    await fireEvent.press(view.getByRole('radio', { name: 'Last 30 days' }))
+    expect(changeFilters).toHaveBeenLastCalledWith({ ...active, ...presetRange(30) })
+
+    await openDateRange(view)
+    await fireEvent.press(view.getByRole('radio', { name: 'All dates' }))
+    expect(changeFilters).toHaveBeenLastCalledWith(active)
+  })
+
   it('loads the next page on request, every time the server has one', async () => {
     const loadMore = jest.fn()
     const { view, changeFilters } = await renderLoaded([transactionFixture], {}, { hasMore: true, onLoadMore: loadMore, total: 1200 })

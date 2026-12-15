@@ -34,10 +34,10 @@ import { linkableAccountsFor } from "@/lib/budget/visibility";
 import {
   calculateAnnualIncome,
   calculateAverageMonthlyIncome,
+  incomePaymentsPerYear,
   replaceIncomeById,
   toBudgetCreateIncomes,
 } from "@/lib/utils/budget-wizard";
-import { convertRecurrencyIntoMonthsInYear } from "@/lib/utils/recurrency";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { type IncomeData, incomeSchema, useBudgetWizardStore } from "../store";
@@ -237,10 +237,7 @@ export default function IncomePage() {
           <div className="mt-10 flex flex-col gap-4">
             {incomes.map((income, index) => {
               const amountControlId = `income-${index}`;
-              const paymentsPerYear =
-                income.isRecurrent && income.recurrency
-                  ? convertRecurrencyIntoMonthsInYear(income.recurrency)
-                  : undefined;
+              const paymentsPerYear = income.isRecurrent ? incomePaymentsPerYear(income) : undefined;
               // One whole ICU message per case rather than a name glued to an
               // amount glued to a frequency: the order of those three parts is
               // the translator's to decide. The figure goes through the same

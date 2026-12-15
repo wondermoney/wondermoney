@@ -1,6 +1,6 @@
 import { initMobileI18n } from '@/lib/i18n'
 
-import { budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
+import { budgetCategoryRowSchema, budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
 import { adjacentBudgetPeriod, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
 import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
@@ -66,6 +66,18 @@ describe('budget view model', () => {
       { planned: 10, remaining: 0 },
     ])
     expect(value.totals).toMatchObject({ planned: 170, spent: 100, remaining: 70 })
+  })
+
+  it('keeps children grouped by parent identity after parsing the budget response', () => {
+    const categories = [
+      { ...parentRow, category_key: 10, parent_category_name: 'Home' },
+      { ...parentRow, category_key: 20, parent_category_name: 'Home' },
+      { ...child(21, 'Home', 60, 'MONTHLY', 30), parent_category_key: 20 },
+    ].map((row) => budgetCategoryRowSchema.parse(row))
+    const value = mapBudget({ ...budgetFixture, categories }, fixtureT)
+
+    expect(value.categories.map((row) => [row.id, row.children.map((entry) => entry.id)])).toEqual([[10, []], [20, [21]]])
+    expect(value.totals.planned).toBe(60)
   })
 
   it('measures remaining, progress and over against the available amount when rollover carries', () => {
