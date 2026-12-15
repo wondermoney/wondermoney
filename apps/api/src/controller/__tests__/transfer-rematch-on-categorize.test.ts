@@ -26,6 +26,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Category } from '@entity/Category';
 import { Rule, RuleMatchMode } from '@entity/Rule';
 import { Transaction } from '@entity/Transaction';
@@ -33,6 +34,7 @@ import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 import backgroundOperationService from '@service/operations/background-operation.service';
+import { type JobLease, JobLeaseError } from '@service/operations/job-lease';
 import { runRuleRun, startRuleRun } from '@service/rules/rule-run.service';
 import { reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 
@@ -182,13 +184,62 @@ describe('transfer matching after a category change', () => {
     expect(input?.dates.map((date) => date?.toISOString().slice(0, 10)).sort()).toEqual(['2026-03-15', '2026-07-01', '2026-09-15']);
   });
 
-  /** Apply every active rule to the household's existing rows, as the worker does, `batchSize` rows at a time. */
-  async function runRules(owner: Household, batchSize?: number): Promise<boolean> {
+  it('matches over the days of a dead delivery\'s committed batches too, once a later delivery finishes the run', async () => {
+    const { owner, rent, salary, salaryCategory } = await pairedSalary();
+    await payrollRule(owner, salaryCategory);
+    const types = { DEPOSIT: await type(db.em(), 'DEPOSIT'), PAYMENT: await type(db.em(), 'PAYMENT') };
+    await synced(owner, { amount: -45, date: new Date('2026-09-02T12:00:00Z') }, types);
+    const operationId = await startRules(owner);
+
+    // The first delivery commits the salary's batch, then its worker dies.
+    const crash = new Error('worker stopped');
+    await expect(deliver(operationId, 1, { afterBatch: () => Promise.reject(crash), batchSize: 1 })).rejects.toBe(crash);
+    expect(await types_(salary, rent)).toEqual(['TRANSFER_IN', 'TRANSFER_OUT']);
+    // pg-boss hands the job back; the second delivery goes through the remaining rows, none in Income.
+    expect(await deliver(operationId, 2, { batchSize: 1 })).toBe(true);
+
+    expect(await types_(salary, rent)).toEqual(['DEPOSIT', 'PAYMENT']);
+  });
+
+  it('leaves the final matching to the delivery that took the run over, and the one that did matches the whole run', async () => {
+    const { owner, rent, salary, salaryCategory } = await pairedSalary();
+    await payrollRule(owner, salaryCategory);
+    const operationId = await startRules(owner);
+    vi.mocked(rematchTransfersAfterEdit).mockClear();
+
+    // After its last batch the delivery stalls past its expiry, and pg-boss's next delivery takes the run over.
+    let taken: JobLease | undefined;
+    const takeOver = async () => {
+      const claim = await backgroundOperationService.claimJobLease(operationId, 'job-1', 2, { resume: true });
+      if (claim.claimed) taken = claim.lease;
+    };
+    await expect(deliver(operationId, 1, { afterBatch: takeOver })).rejects.toBeInstanceOf(JobLeaseError);
+
+    expect(rematchTransfersAfterEdit).not.toHaveBeenCalled();
+    expect(await types_(salary, rent)).toEqual(['TRANSFER_IN', 'TRANSFER_OUT']);
+    expect((await db.em().findOneOrFail(BackgroundOperation, { correlationId: operationId })).status).toBe(BackgroundOperationStatus.RUNNING);
+    // The delivery that holds the run finds no batch left, and matches over the days the first one recategorized.
+    if (!taken) throw new Error('expected the later delivery to take the run over');
+    expect(await runRuleRun(db.em(), taken)).toBe(true);
+    expect(await types_(salary, rent)).toEqual(['DEPOSIT', 'PAYMENT']);
+  });
+
+  async function startRules(owner: Household): Promise<string> {
     const enqueue = { send: vi.fn().mockResolvedValue('job-1'), sendAfter: vi.fn() };
     const { operationId } = await startRuleRun(db.em(), { appuserKey: owner.appuser.appuserKey, ruleKey: null, tenantKey: owner.tenant.tenantKey }, { enqueue });
-    const claim = await backgroundOperationService.claimJobLease(operationId, 'job-1', 1, { resume: true });
+    return operationId;
+  }
+
+  /** Delivery `queueAttempt` of the run's job, as the worker runs it. */
+  async function deliver(operationId: string, queueAttempt: number, options: Parameters<typeof runRuleRun>[2]): Promise<boolean> {
+    const claim = await backgroundOperationService.claimJobLease(operationId, 'job-1', queueAttempt, { resume: true });
     if (!claim.claimed) throw new Error('expected the delivery to claim the run');
-    return runRuleRun(db.em(), claim.lease, { batchSize });
+    return runRuleRun(db.em(), claim.lease, options);
+  }
+
+  /** Apply every active rule to the household's existing rows, as the worker does, `batchSize` rows at a time. */
+  async function runRules(owner: Household, batchSize?: number): Promise<boolean> {
+    return deliver(await startRules(owner), 1, { batchSize });
   }
 
   async function payrollRule(owner: Household, salaryCategory: Category) {

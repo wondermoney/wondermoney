@@ -248,12 +248,19 @@ Every integration is optional and fails closed: unconfigured, its feature report
   (default 0.02), only between accounts the same members can see. A user-set type is never
   overwritten, and a synced row in the Income tree (its category or a split line) is never
   re-typed, unless a categorizer only guessed Income and the other side is a transfer a person
-  typed (`heldAsIncome`); a stored pair with such a side dissolves. Every category write (the
+  typed without naming as where it went a portfolio or a goal not linked to the deposit's account
+  (`heldAsIncome`); a stored pair with such a side dissolves, and naming such a destination
+  re-matches the row at once. A pair dissolves once its dates are more than 3 days apart when matching
+  made it on its own (both sides synced, no type user-set) or a person just edited one row's date
+  (`dateEditedKeys`); a person-typed side keeps its type. Every category write (the
   single and bulk edits, splits, once at the end of a rule run), a transaction entered by hand
   or from a receipt, and an amount or date edit (after its transaction commits) call
   `rematchTransfersAfterEdit`, bounded to the edited days plus the matching window (rows a
-  window further out are read but frozen), best-effort (a failure is logged; the edit stands).
-  The file header has the full rule.
+  window further out are read but frozen, and read a window further when a row's closest match
+  is frozen), best-effort (a failure is logged; the edit stands). A run that writes holds
+  `pg_advisory_xact_lock(TRANSFER_MATCHING, tenantKey)` from its first read to its commit; a
+  caller that writes rows and then matches in the same transaction takes it first
+  (`lockTransferMatching`). The file header has the full rule.
 - **Market data** goes through one registry (`services/market-data/registry.ts`) over the ordered
   `MARKET_DATA_PROVIDERS` (default `eodhd`; `stooq` and `coingecko` are opt-in for operators). It
   falls through per capability and per symbol, and stored prices record their `source`.
