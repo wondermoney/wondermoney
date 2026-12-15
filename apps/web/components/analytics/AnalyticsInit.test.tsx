@@ -136,6 +136,14 @@ test("a first session starts usage analytics with no prompt, without replay or p
   assert.equal(mocked.posthog.reset.mock.calls.length, 1);
 });
 
+test("a self-hosted instance sends straight to PostHog, not through wonder.money's proxy", () => {
+  mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
+  render(<AnalyticsInit />);
+  const options = mocked.posthog.init.mock.calls[0]?.[1];
+  assert.equal(options.api_host, "https://eu.posthog.com");
+  assert.equal(options.ui_host, "https://eu.posthog.com");
+});
+
 test("events from a staging deployment say so, and still carry the app and surface", () => {
   mocked.env.NEXT_PUBLIC_POSTHOG_KEY = "phc_key";
   mocked.env.NEXT_PUBLIC_VERCEL_ENV = "preview";
