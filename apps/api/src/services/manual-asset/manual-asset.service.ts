@@ -184,6 +184,7 @@ export function assetValueFor(loaded: LoadedManualAsset, viewerCurrency: string,
   const value = valueOn(toValuedAsset(loaded), on.valueDate);
   if (value == null) return null;
   const currencyCode = loaded.asset.currencyKey.code;
+  if (value === 0) return { currencyCode, value, valueInViewerCurrency: 0 };
   const rate = rates.rateOn(currencyCode, viewerCurrency, on.rateDate);
   return {
     currencyCode,

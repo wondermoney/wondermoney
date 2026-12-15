@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications'
 import { useRouter } from 'expo-router'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { expoPushDevice } from '@/lib/push/push-device'
@@ -16,11 +16,15 @@ import { refreshPushRegistration } from './push-registration'
  */
 export function usePushNotificationNavigation() {
   const router = useRouter()
+  const handled = useRef(new Set<string>())
   useEffect(() => {
     let active = true
     const open = (response: Notifications.NotificationResponse | null) => {
       if (!active || !response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return
-      const href = notificationHref(response.notification.request.content.data)
+      const request = response.notification.request
+      if (handled.current.has(request.identifier)) return
+      handled.current.add(request.identifier)
+      const href = notificationHref(request.content.data)
       void Notifications.clearLastNotificationResponseAsync().catch(() => undefined)
       if (href) router.push(href)
     }

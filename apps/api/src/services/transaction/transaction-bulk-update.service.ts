@@ -55,8 +55,14 @@ export async function applyBulkTransactionChange(
   const selectedKeys = transactions.map((transaction) => transaction.transactionKey);
 
   // Tags are resolved (404 for a tag that is not the household's) before anything is written.
-  const tagChanges = await changeTransactionTags(em, { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey }, transactions, { add: change.addTagIds ?? [], remove: change.removeTagIds ?? [] });
-  if (tagChanges.size > 0) await em.flush();
+  const tags = { add: change.addTagIds ?? [], remove: change.removeTagIds ?? [] };
+  const tagChanges = tags.add.length > 0 || tags.remove.length > 0
+    ? await em.transactional(async (tx) => {
+        const applied = await changeTransactionTags(tx, { appuserKey: appuser.appuserKey, tenantKey: tenant.tenantKey }, transactions, tags);
+        await tx.flush();
+        return applied;
+      })
+    : new Map<number, { from: number[]; to: number[] }>();
   // Bulk categorize persists the assignment and learns the merchant mapping exactly like the
   // single-transaction path — both go through applyUserCategorization, which also hands back each
   // transaction's *original* category so the audit `from` recorded below stays correct.

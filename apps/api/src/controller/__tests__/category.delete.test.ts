@@ -48,6 +48,48 @@ describe('deleting a category', () => {
     expect(await activeMappings()).toEqual([{ category: 'Dining', person: household.appuser.appuserKey }, { category: 'Their groceries', person: other.appuser.appuserKey }]);
   });
 
+  it('keeps a category with live subcategories available until its children are removed', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const root = await addCategory(em, household, 'Food');
+    const child = await addCategory(em, household, 'Groceries', root);
+    const api = http.as(household.appuser);
+
+    await api.delete(`/v1/category/${root.categoryKey}`).expect(409);
+    const response = await api.get('/v1/category').expect(200);
+    expect(response.body.categories).toContainEqual(expect.objectContaining({
+      categoryKey: root.categoryKey,
+      childCategory: [expect.objectContaining({ categoryKey: child.categoryKey })],
+    }));
+
+    await api.delete(`/v1/category/${child.categoryKey}`).expect(200);
+    await api.delete(`/v1/category/${root.categoryKey}`).expect(200);
+  });
+
+  it('refuses to create a subcategory under another subcategory', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const root = await addCategory(em, household, 'Food');
+    const child = await addCategory(em, household, 'Groceries', root);
+    const api = http.as(household.appuser);
+
+    await api.post('/v1/category').send({ name: 'Supermarket', parentCategoryKey: String(child.categoryKey) }).expect(400);
+    expect(await em.count(Category, { name: 'Supermarket', tenantKey: household.tenant })).toBe(0);
+  });
+
+  it('rejects blank category names on create and rename', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const root = await addCategory(em, household, 'Food');
+    const api = http.as(household.appuser);
+
+    const create = await api.post('/v1/category').send({ name: '  ' });
+    const rename = await api.patch(`/v1/category/${root.categoryKey}`).send({ name: '  ' });
+
+    expect([create.status, rename.status]).toEqual([400, 400]);
+    expect(await db.em().findOneOrFail(Category, root.categoryKey)).toMatchObject({ name: 'Food' });
+  });
+
   it('retires nothing when the category is not the household\'s', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

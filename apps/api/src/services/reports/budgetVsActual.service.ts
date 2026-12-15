@@ -5,6 +5,7 @@ import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { Transaction } from '@entity/Transaction';
 import { type BudgetMonth, budgetMonthOf, budgetPeriodRange, type BudgetPeriodSettings, shiftBudgetMonth } from '@service/budget/budget-period';
+import { monthlyPlan } from '@service/budget/budget-rollover.service';
 import { HOUSEHOLD_BUDGETS_FIRST } from '@service/budget/budget-visibility';
 import { rateScope } from '@service/currency/exchange-rate';
 import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
@@ -60,7 +61,7 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
     if (!coveredMonths.has(monthKey(template.year, template.month))) continue;
     budgetedByCategory.set(
       template.categoryKey.categoryKey,
-      addMoney(budgetedByCategory.get(template.categoryKey.categoryKey), template.amountBudgeted),
+      addMoney(budgetedByCategory.get(template.categoryKey.categoryKey), monthlyPlan(template.amountBudgeted ?? 0, template.recurrency)),
     );
     categoryInfo.set(template.categoryKey.categoryKey, {
       color: template.categoryKey.bgColor,
