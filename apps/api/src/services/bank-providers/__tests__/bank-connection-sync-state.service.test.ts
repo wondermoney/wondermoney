@@ -22,8 +22,9 @@ function createHarness(options: {
   const provider: Pick<BankProvider, 'getSessionStatus'> = {
     getSessionStatus: vi.fn().mockResolvedValue(options.sessionStatus ?? 'active'),
   };
+  const em = { findOne, flush, transactional: async <T>(work: (tx: { findOne: typeof findOne; flush: typeof flush }) => Promise<T>) => work({ findOne, flush }) };
   const service = new BankConnectionSyncState({
-    em: () => ({ findOne, flush }) as unknown as ReturnType<NonNullable<BankConnectionSyncStateDeps['em']>>,
+    em: () => em as unknown as ReturnType<NonNullable<BankConnectionSyncStateDeps['em']>>,
     now: () => NOW,
     providerFor: () => provider as BankProvider,
   });
@@ -83,5 +84,16 @@ describe('BankConnectionSyncState', () => {
     await service.markAttempt(9);
 
     expect(findOne).not.toHaveBeenCalledWith(EnableBankingConnection, expect.anything());
+  });
+
+  it('keeps the existing longer hold when a later rate limit asks for a shorter wait', async () => {
+    const existing = new Date('2026-10-01T14:00:00.000Z');
+    const bankConnection = { bankConnectionKey: 7, nextEligibleSyncAt: existing, provider: 'enable_banking', status: BankConnectionStatus.LINKED };
+    const enableBankingConnection = { nextEligibleSyncAt: existing, status: EnableBankingConnectionStatus.LINKED };
+    const { service } = createHarness({ bankConnection, enableBankingConnection });
+
+    await expect(service.deferNextSync(7, 300)).resolves.toEqual(existing);
+    expect(bankConnection.nextEligibleSyncAt).toEqual(existing);
+    expect(enableBankingConnection.nextEligibleSyncAt).toEqual(existing);
   });
 });

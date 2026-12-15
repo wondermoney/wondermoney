@@ -82,5 +82,12 @@ describe('loan view models', () => {
     it('has no remaining term without a maturity date or an estimate', () => {
       expect(mapLoan({ ...seeded, maturityDate: null, remainingTermMonthsEstimated: null }, now)).toMatchObject({ remainingTerm: null, payoffBeyondContractMonths: null })
     })
+
+    it('shows zero months left after a loan is paid off early', () => {
+      expect(mapLoan({ ...seeded, outstandingPrincipal: 0, remainingTermMonthsEstimated: 0, status: 'PAID_OFF' }, now)).toMatchObject({
+        remainingTerm: { months: 0, basis: 'estimate' },
+        payoffBeyondContractMonths: null,
+      })
+    })
   })
 })

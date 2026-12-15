@@ -377,6 +377,18 @@ describe('transaction templates', () => {
       expect(created).toMatchObject({ amount: 5, direction: 'in', name: 'My coffee' });
     });
 
+    it('saves a template for a transaction whose description is longer than a template name', async () => {
+      const { owner } = await households();
+      const em = db.em();
+      const transaction = await addTransaction(em, owner, { amount: -30, date: new Date(), status: 'BOOKED' });
+      transaction.description = 'Marketplace order reference '.repeat(5).trim();
+      await em.flush();
+
+      const created = await createTemplate(owner.appuser, { fromTransactionId: transaction.transactionKey });
+
+      expect(created).toMatchObject({ description: transaction.description, direction: 'out', name: transaction.description.slice(0, 120).trim() });
+    });
+
     it('does not copy another household\'s transaction', async () => {
       const { neighbour, owner } = await households();
       const theirs = await transactionFor(neighbour);

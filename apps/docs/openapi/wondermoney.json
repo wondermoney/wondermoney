@@ -522,6 +522,13 @@
       "AccountMetrics": {
         "type": "object",
         "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "The viewer’s reporting currency for all amounts in these metrics."
+          },
           "metrics": {
             "type": "array",
             "items": {
@@ -530,6 +537,8 @@
           }
         },
         "required": [
+          "completeness",
+          "currencyCode",
           "metrics"
         ],
         "additionalProperties": {}

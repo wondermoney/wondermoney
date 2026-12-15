@@ -73,6 +73,19 @@ async function addSeries(em: EntityManager, input: SeriesInput) {
 describe('forecastBalances', () => {
   const db = useTestDatabase();
 
+  it('excludes closed accounts and the bills that were attached to them', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const closed = await addAccount(em, household, { balance: 825, name: 'Closed account' });
+    closed.closed = true;
+    await addSeries(em, { account: closed, currencyKey: household.currency, displayName: 'Old bill', expectedAmount: 125, nextExpectedAt: day('2026-03-06'), tenantKey: household.tenant });
+
+    const forecast = await forecastBalances(em, { days: 30, from, tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+
+    expect(forecast.accounts.map(({ accountKey }) => accountKey)).toEqual([household.account.accountKey]);
+    expect(forecast.total).toMatchObject({ openingBalance: 1000, projected: [] });
+  });
+
   it('returns a daily series and its low point from the current balance and the projected bills', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

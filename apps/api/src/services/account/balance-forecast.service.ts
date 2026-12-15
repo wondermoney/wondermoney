@@ -156,6 +156,7 @@ export async function forecastBalances(em: EntityManager, request: BalanceForeca
         visibleAccountWhere(request.viewerAppuserKey),
         ...(request.accountKeys && request.accountKeys.length > 0 ? [{ accountKey: { $in: request.accountKeys } }] : []),
       ],
+      closed: false,
       deletedAt: null,
     },
     { orderBy: { accountKey: 'asc' }, populate: ['currencyKey'] },

@@ -1,3 +1,5 @@
+import { LockMode } from '@mikro-orm/core';
+
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { DEFAULT_ACCOUNT_SYNC_INTERVAL_HOURS } from '@service/account/account-sync-interval';
@@ -31,6 +33,7 @@ export type ConsentCheckResult = 'active' | 'ended' | 'unknown';
 interface SyncStateEm {
   findOne<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<null | T>;
   flush(): Promise<void>;
+  transactional<T>(work: (em: SyncStateEm) => Promise<T>): Promise<T>;
 }
 
 /** An absurd `Retry-After` must not park a connection for months. */
@@ -67,16 +70,19 @@ export class BankConnectionSyncState {
   /** Returns the time the connection becomes eligible again, or undefined when it no longer exists. */
   async deferNextSync(bankConnectionKey: number, retryAfterSeconds?: number): Promise<Date | undefined> {
     const em = await this.em();
-    const connection = await em.findOne(BankConnection, { bankConnectionKey, deletedAt: undefined });
-    if (!connection) return undefined;
-    const seconds = Math.min(retryAfterSeconds ?? DEFAULT_ACCOUNT_SYNC_INTERVAL_HOURS * 60 * 60, MAX_DEFER_SECONDS);
-    const now = (this.deps.now ?? (() => new Date()))();
-    const nextEligibleSyncAt = new Date(now.getTime() + seconds * 1000);
-    connection.nextEligibleSyncAt = nextEligibleSyncAt;
-    const mirror = await this.enableBankingMirror(em, connection);
-    if (mirror) mirror.nextEligibleSyncAt = nextEligibleSyncAt;
-    await em.flush();
-    return connection.nextEligibleSyncAt;
+    return em.transactional(async (tx) => {
+      const connection = await tx.findOne(BankConnection, { bankConnectionKey, deletedAt: null }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!connection) return undefined;
+      const seconds = Math.min(retryAfterSeconds ?? DEFAULT_ACCOUNT_SYNC_INTERVAL_HOURS * 60 * 60, MAX_DEFER_SECONDS);
+      const now = (this.deps.now ?? (() => new Date()))();
+      const nextEligibleSyncAt = new Date(now.getTime() + seconds * 1000);
+      const mirror = await this.enableBankingMirror(tx, connection);
+      const latest = new Date(Math.max(nextEligibleSyncAt.getTime(), connection.nextEligibleSyncAt?.getTime() ?? 0, mirror?.nextEligibleSyncAt?.getTime() ?? 0));
+      connection.nextEligibleSyncAt = latest;
+      if (mirror) mirror.nextEligibleSyncAt = latest;
+      await tx.flush();
+      return latest;
+    });
   }
 
   /**

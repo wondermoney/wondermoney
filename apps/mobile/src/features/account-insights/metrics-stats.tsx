@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native'
 import { Amount } from '@/components/ui/amount'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { Text } from '@/components/ui/text'
+import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
+import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { themeTokens } from '@/theme/tokens'
 import { usePalette } from '@/theme/use-palette'
 
@@ -12,7 +14,7 @@ import type { MetricsSummary } from './metrics-summary'
 export type MetricsSectionState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'loaded'; summary: MetricsSummary | null }
+  | { status: 'loaded'; summary: MetricsSummary | null; completeness?: AmountsCompleteness; currencyCode?: string; compare?: boolean }
 
 /**
  * Web's `MetricsCards`, compacted for a phone: Inflow and Outflow side by side
@@ -34,25 +36,27 @@ export function MetricsStats({ state, currency, locale, testID }: { state: Metri
     return <Text testID={testID} tone="muted" variant="meta">{t('accountsOverview.noMetrics')}</Text>
   }
   const summary = state.summary
+  const reportingCurrency = state.currencyCode ?? currency
+  const compare = state.compare !== false && state.completeness?.isComplete !== false
   const vs = t('accountsOverview.vsLastPeriod')
   return (
     <View style={styles.block} testID={testID}>
       <View style={styles.columns}>
         <CompactStat
-          comparison={summary.inflowPast}
+          comparison={compare ? summary.inflowPast : null}
           comparisonLabel={vs}
-          currency={currency}
-          deltaPercent={summary.inflowPct}
+          currency={reportingCurrency}
+          deltaPercent={compare ? summary.inflowPct : undefined}
           icon="arrow-down-left"
           label={t('accountsOverview.inflow')}
           locale={locale}
           value={summary.inflowCurrent}
         />
         <CompactStat
-          comparison={summary.outflowPast}
+          comparison={compare ? summary.outflowPast : null}
           comparisonLabel={vs}
-          currency={currency}
-          deltaPercent={summary.outflowPct}
+          currency={reportingCurrency}
+          deltaPercent={compare ? summary.outflowPct : undefined}
           icon="arrow-up-right"
           label={t('accountsOverview.outflow')}
           locale={locale}
@@ -62,9 +66,9 @@ export function MetricsStats({ state, currency, locale, testID }: { state: Metri
       </View>
       <View style={[styles.savings, { borderTopColor: palette.border }]}>
         <CompactStat
-          comparison={summary.netSavingsPast}
+          comparison={compare ? summary.netSavingsPast : null}
           comparisonLabel={vs}
-          currency={currency}
+          currency={reportingCurrency}
           helper={t('accountsOverview.netSavingsRate', { rate: percent(summary.savingsRate, locale) })}
           icon="piggy-bank"
           label={t('accountsOverview.savingsRate')}
@@ -72,6 +76,7 @@ export function MetricsStats({ state, currency, locale, testID }: { state: Metri
           value={summary.netSavings}
         />
       </View>
+      <UnconvertedAmountsNote completeness={state.completeness} testID="account-metrics-unconverted" />
     </View>
   )
 }

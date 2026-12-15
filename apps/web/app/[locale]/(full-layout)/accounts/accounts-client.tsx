@@ -166,11 +166,14 @@ export default function AccountsClient({
 
   const isLoadingTransactions = isLoadingTransactionsData || isLoadingConfigs;
 
+  // All Time has no start. An end date distinguishes it from the API's
+  // default request for the current month.
+  const metricsToDate = useMemo(() => toDate ?? new Date(), [toDate]);
   const {
     data: accountsMetricsData,
     isLoading: isLoadingAccountsMetricsData,
     isPlaceholderData: isAccountsMetricsPlaceholderData,
-  } = useAccountsMetrics({ fromDate, toDate });
+  } = useAccountsMetrics({ fromDate, toDate: metricsToDate });
 
   // The new bank's accounts were created before the redirect back here.
   const handledSuccessRef = useRef(false);
@@ -397,7 +400,7 @@ export default function AccountsClient({
     accountsMetricsData?.metrics && accountsMetricsData.metrics.length > 0
       ? aggregateMetrics(accountsMetricsData.metrics)
       : null;
-  const netChange = metricsAgg
+  const netChange = metricsAgg && timeframe !== "ALL" && accountsMetricsData?.completeness?.isComplete !== false
     ? metricsAgg.inflowCurrent - metricsAgg.outflowCurrent
     : null;
 
@@ -545,8 +548,10 @@ export default function AccountsClient({
             <MetricsCards
               compactOnMobile
               className="max-sm:contents max-sm:[&>*]:col-span-1 max-sm:[&>:last-child:nth-child(odd)]:col-span-1"
+              comparePeriods={timeframe !== "ALL"}
+              completeness={accountsMetricsData.completeness}
               metrics={accountsMetricsData.metrics}
-              userCurrency={userCurrency}
+              userCurrency={accountsMetricsData.currencyCode ?? userCurrency}
             />
           ) : (
             <p className="text-muted-foreground text-sm">{t("no-metrics")}</p>

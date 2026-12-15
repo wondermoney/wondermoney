@@ -76,7 +76,7 @@ export function AccountDetailRoute() {
     const data: AccountDetailData = {
       ...mapAccountDetail(query.data.account),
       metrics: metrics.data
-        ? { status: 'loaded', summary: summarizeMetrics(metrics.data.metrics) }
+        ? { status: 'loaded', summary: summarizeMetrics(metrics.data.metrics), completeness: metrics.data.completeness, currencyCode: metrics.data.currencyCode }
         : metrics.isLoading ? { status: 'loading' } : { status: 'error' },
       balance: balanceSeries.data
         ? { status: 'loaded', data: toBalancePoints(balanceSeries.data.points) }
