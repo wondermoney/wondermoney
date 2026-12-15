@@ -3,13 +3,13 @@ import { UniqueConstraintViolationException } from '@mikro-orm/core';
 import { Appuser } from '@entity/Appuser';
 import { AppuserMerchantCategory } from '@entity/AppuserMerchantCategory';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
-import { Category } from '@entity/Category';
+import type { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
 import { TransactionCategoryStats, Source as TransactionCategoryStatsSource } from '@entity/TransactionCategoryStats';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 
 import { pickRecencyWeightedTopStat } from './category-stats-recency';
-import { assignableCategoryWhere } from './household-category';
+import { assignableSignals, latestMappedCategory } from './learned-category-signals';
 
 export type DeterministicCategorizationReason =
   | 'already_categorized'
@@ -59,31 +59,29 @@ class TransactionDeterministicCategorizationService {
     const merchant = matchedMerchant[0];
     if (!merchant) return { assigned: false, reason: 'merchant_no_mapping' };
 
+    // The person's mapping for the merchant wins. One to a category the household can no longer use
+    // (deleted, or another household's) is passed over, and the merchant's votes decide instead.
     const mappings = await em.find(AppuserMerchantCategory, { appuserKey: appuser, deletedAt: undefined, transactionMerchantKey: merchant });
-    const category = await this.pickUniqueValidCategory(em, mappings.map((mapping) => mapping.categoryKey), transaction);
-    if (category) return this.persistAssignment(em, appuser, transaction, category, 'user_mapping');
-    if (mappings.length > 0) return { assigned: false, reason: 'category_invalid' };
+    const mapped = latestMappedCategory(await assignableSignals(em, transaction.tenantKey, mappings));
+    if (mapped) return this.persistAssignment(em, appuser, transaction, mapped, 'user_mapping');
 
     // Stats are scoped to THIS user: in a household, only the requesting member's own
     // merchant→category votes may inform their suggestions — never a co-member's. `appuser` is a
-    // required, non-null `Appuser` here (enforced by the type + every call site), so the per-user
-    // predicate can never be silently stripped by MikroORM into an unscoped, cross-member read.
+    // required, non-null `Appuser` here (enforced by the type + every call site).
     const stats = await em.find(TransactionCategoryStats, { appuserKey: appuser, deletedAt: undefined, source: TransactionCategoryStatsSource.USER, transactionMerchantKey: merchant });
-    const defaultStats = stats.filter((stat) => stat.default);
-    if (defaultStats.length === 1) {
-      const stat = defaultStats[0];
-      if (!stat) return { assigned: false, reason: 'stats_tie' };
-      const matchedCategory = await this.pickUniqueValidCategory(em, [stat.categoryKey], transaction);
-      return matchedCategory ? this.persistAssignment(em, appuser, transaction, matchedCategory, 'stats_default') : { assigned: false, reason: 'category_invalid' };
-    }
-    if (defaultStats.length > 1) return { assigned: false, reason: 'stats_tie' };
-    if (stats.length === 0) return { assigned: false, reason: 'merchant_no_mapping' };
+    // Learned signals exist but name no category the household can use: `category_invalid`.
+    if (stats.length === 0) return { assigned: false, reason: mappings.length > 0 ? 'category_invalid' : 'merchant_no_mapping' };
+    const votes = await assignableSignals(em, transaction.tenantKey, stats);
+    if (votes.length === 0) return { assigned: false, reason: 'category_invalid' };
+    const defaults = votes.filter((vote) => vote.signal.default);
+    if (defaults.length > 1) return { assigned: false, reason: 'stats_tie' };
+    if (defaults[0]) return this.persistAssignment(em, appuser, transaction, defaults[0].category, 'stats_default');
     // Recency-weighted winner: a recent correction outweighs a stale pile of votes; a
     // shared top score is still a tie the user should resolve.
-    const topStat = pickRecencyWeightedTopStat(stats);
-    if (!topStat) return { assigned: false, reason: 'stats_tie' };
-    const matchedCategory = await this.pickUniqueValidCategory(em, [topStat.categoryKey], transaction);
-    return matchedCategory ? this.persistAssignment(em, appuser, transaction, matchedCategory, 'stats_top_count') : { assigned: false, reason: 'category_invalid' };
+    const topStat = pickRecencyWeightedTopStat(votes.map((vote) => vote.signal));
+    const top = votes.find((vote) => vote.signal === topStat);
+    if (!top) return { assigned: false, reason: 'stats_tie' };
+    return this.persistAssignment(em, appuser, transaction, top.category, 'stats_top_count');
   }
 
   private async persistAssignment(em: EntityManagerLike, appuser: Appuser, transaction: Transaction, category: Category, source: DeterministicCategorizationResult['source']): Promise<DeterministicCategorizationResult> {
@@ -99,23 +97,6 @@ class TransactionDeterministicCategorizationService {
       if (error instanceof UniqueConstraintViolationException) return { assigned: false, reason: 'duplicate-assignment' };
       throw error;
     }
-  }
-
-  /**
-   * The one category the learned signals resolve to, or null when none or several do: any live
-   * category of the row's household, whoever in it created it, or a system one. Another
-   * household's or a deleted category is skipped.
-   */
-  private async pickUniqueValidCategory(em: EntityManagerLike, categories: Category[], transaction: Transaction): Promise<Category | null> {
-    const valid: Category[] = [];
-    for (const candidate of categories) {
-      const categoryKey = candidate.categoryKey;
-      if (typeof categoryKey !== 'number') continue;
-      const category = await em.findOne(Category, { ...assignableCategoryWhere(transaction.tenantKey), categoryKey });
-      if (category) valid.push(category);
-    }
-    if (valid.length !== 1) return null;
-    return valid[0] ?? null;
   }
 }
 

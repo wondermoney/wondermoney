@@ -19,6 +19,8 @@ vi.mock('@app/app', () => ({
       findOne: mocks.findOne,
       getRepository: vi.fn(() => ({ getAppuserTenantByAppuser: mocks.getAppuserTenantByAppuser })),
       persist: mocks.persist,
+      // A delete retires the category's merchant mappings in the same transaction.
+      transactional: (work: (em: unknown) => Promise<unknown>) => work({ execute: vi.fn(), persist: mocks.persist }),
     },
   },
 }));

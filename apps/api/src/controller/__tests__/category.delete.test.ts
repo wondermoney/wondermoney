@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
+vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
+
+import { addCategory, addMerchant, addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { AppuserMerchantCategory } from '@entity/AppuserMerchantCategory';
+import { Category } from '@entity/Category';
+import categoryRoutes from '@route/category';
+import { learnAppuserMerchantCategory } from '@service/transaction/merchant-category-stats.service';
+
+/*
+ * Deleting a category retires every learned merchant mapping to it, whichever member of the
+ * household learned it, so learned categorization goes back to the merchant's votes. Mappings to
+ * other categories stay.
+ */
+describe('deleting a category', () => {
+  const db = useTestDatabase();
+  useRequestContextEm(db);
+  const http = tenantHttp('/v1/category', categoryRoutes);
+
+  async function activeMappings(): Promise<{ category: string; person: number }[]> {
+    const mappings = await db.em().find(AppuserMerchantCategory, { deletedAt: null }, { filters: false, orderBy: { appuserMerchantCategoryKey: 'asc' }, populate: ['categoryKey'] });
+    return mappings.map((mapping) => ({ category: mapping.categoryKey.name, person: mapping.appuserKey.appuserKey }));
+  }
+
+  it('retires the mappings of every member to it and keeps the others', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const partner = await addPartner(em, household);
+    const groceries = await addCategory(em, household, 'Groceries', undefined, household.appuser);
+    const dining = await addCategory(em, household, 'Dining', undefined, partner);
+    const grocer = await addMerchant(em, household, 'Corner Grocer');
+    const cafe = await addMerchant(em, household, 'Corner Cafe');
+    await learnAppuserMerchantCategory(em, household.appuser, grocer, groceries);
+    await learnAppuserMerchantCategory(em, partner, grocer, groceries);
+    await learnAppuserMerchantCategory(em, household.appuser, cafe, dining);
+    const other = await seedHousehold(em);
+    const theirs = await addCategory(em, other, 'Their groceries', undefined, other.appuser);
+    await learnAppuserMerchantCategory(em, other.appuser, await addMerchant(em, other, 'Corner Grocer'), theirs);
+
+    const response = await http.as(household.appuser).delete(`/v1/category/${groceries.categoryKey}`);
+
+    expect(response.status).toBe(200);
+    expect(await db.em().findOne(Category, { categoryKey: groceries.categoryKey, deletedAt: null }, { filters: false })).toBeNull();
+    expect(await activeMappings()).toEqual([{ category: 'Dining', person: household.appuser.appuserKey }, { category: 'Their groceries', person: other.appuser.appuserKey }]);
+  });
+
+  it('retires nothing when the category is not the household\'s', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const other = await seedHousehold(em);
+    const theirs = await addCategory(em, other, 'Their groceries', undefined, other.appuser);
+    const merchant = await addMerchant(em, other, 'Their grocer');
+    await learnAppuserMerchantCategory(em, other.appuser, merchant, theirs);
+
+    const response = await http.as(household.appuser).delete(`/v1/category/${theirs.categoryKey}`);
+
+    expect(response.status).toBe(404);
+    expect(await activeMappings()).toEqual([{ category: 'Their groceries', person: other.appuser.appuserKey }]);
+  });
+});

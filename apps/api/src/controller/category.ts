@@ -13,6 +13,7 @@ import { AppuserTenant } from '@entity/AppuserTenant';
 import { Category } from '@entity/Category';
 import { authedUser } from '@middleware/authed-context';
 import { loadCategorySpendingFlags, setCategoryCountsAsSpending } from '@service/transaction/category-spending';
+import { retireCategoryMerchantMappings } from '@service/transaction/merchant-category-stats.service';
 import { pickTextColorBasedOnBgColorAdvanced } from '@utils/category';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 
@@ -80,8 +81,12 @@ export async function deleteCategory(req: Request, res: Response, next: NextFunc
     next(new NotFoundError('Category not found'));
     return;
   }
-  category.deletedAt = new Date();
-  await DI.em.persist(category).flush();
+  await DI.em.transactional(async (em) => {
+    category.deletedAt = new Date();
+    em.persist(category);
+    // Learned categorization falls back to the merchant's votes for these.
+    await retireCategoryMerchantMappings(em, category);
+  });
   return res.sendStatus(StatusCodes.OK);
 }
 

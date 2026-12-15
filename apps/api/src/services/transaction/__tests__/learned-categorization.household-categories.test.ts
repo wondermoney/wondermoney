@@ -57,6 +57,14 @@ async function seedWorld(em: EntityManager): Promise<World> {
   return { deleted, foreign, household, merchant, partner, partners };
 }
 
+/** An active mapping written as it is stored, last changed at `updatedAt`. */
+async function addMapping(em: EntityManager, world: World, category: Category, updatedAt: Date): Promise<void> {
+  await em.execute(
+    `insert into "appuser_merchant_category" ("created_at", "updated_at", "appuser_key", "transaction_merchant_key", "category_key", "source") values (?, ?, ?, ?, ?, 'user')`,
+    [updatedAt, updatedAt, world.household.appuser.appuserKey, world.merchant.transactionMerchantKey, category.categoryKey],
+  );
+}
+
 /** Teach the person, as the app does when they categorize a row: a mapping and a vote, or a vote alone. */
 async function teach(em: EntityManager, world: World, category: Category, signal: Signal): Promise<void> {
   if (signal === 'mapping') await learnAppuserMerchantCategory(em, world.household.appuser, world.merchant, category);
@@ -106,6 +114,80 @@ describe.each(learnedPaths)('learned categorization on $path', ({ categorize }) 
     const row = await newRow(em, world);
 
     await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: false });
+
+    expect(await categoryOf(row)).toBeNull();
+  });
+
+  it.each(['deleted', 'foreign'] as const)('applies the votes of a merchant whose only mapping is to a %s category', async (kind) => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    await learnAppuserMerchantCategory(em, world.household.appuser, world.merchant, world[kind]);
+    await incrementMerchantCategoryStat(em, world.merchant, world.partners, world.household.appuser);
+    const row = await newRow(em, world);
+
+    await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: true });
+
+    expect(await categoryOf(row)).toBe('Groceries');
+  });
+
+  it('passes over a top vote on a deleted category to the next one', async () => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    await incrementMerchantCategoryStat(em, world.merchant, world.deleted, world.household.appuser, undefined, 5);
+    await incrementMerchantCategoryStat(em, world.merchant, world.partners, world.household.appuser);
+    const row = await newRow(em, world);
+
+    await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: true });
+
+    expect(await categoryOf(row)).toBe('Groceries');
+  });
+
+  it('applies the most recently updated of two active mappings', async () => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    const dining = await addCategory(em, world.household, 'Dining', undefined, world.household.appuser);
+    // Older data can hold two active mappings for one person and merchant (the write is last-wins now).
+    // The newer one is inserted first, so the order of the rows does not decide it.
+    await addMapping(em, world, dining, new Date('2026-03-01T00:00:00Z'));
+    await addMapping(em, world, world.partners, new Date('2026-01-01T00:00:00Z'));
+    const row = await newRow(em, world);
+
+    await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: true, reason: 'user_mapping' });
+
+    expect(await categoryOf(row)).toBe('Dining');
+  });
+});
+
+describe('learned categorization on import, for a row without a merchant', () => {
+  /** A row whose merchant is not set yet, so the import looks its merchant up by the row's text. */
+  async function rowNamed(em: EntityManager, world: World, text: string): Promise<Transaction> {
+    const row = await addTransaction(em, world.household, { amount: -12, date: new Date('2026-06-01T00:00:00Z'), status: 'BOOKED' });
+    row.description = text;
+    await em.flush();
+    return row;
+  }
+
+  it('finds the household\'s merchant by name and applies the person\'s vote', async () => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    await incrementMerchantCategoryStat(em, world.merchant, world.partners, world.household.appuser);
+    const row = await rowNamed(em, world, 'Corner Grocer');
+
+    await accountCsvCategorizationService.categorizeTransaction(db.em(), world.household.appuser, row);
+
+    expect(await categoryOf(row)).toBe('Groceries');
+  });
+
+  it('never finds another household\'s merchant by name', async () => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    const other = await seedHousehold(em);
+    const theirs = await addMerchant(em, other, 'Faraway Shop');
+    // The person's own vote on that merchant (kept from a household they were in before).
+    await incrementMerchantCategoryStat(em, theirs, world.partners, world.household.appuser);
+    const row = await rowNamed(em, world, 'Faraway Shop');
+
+    await expect(accountCsvCategorizationService.categorizeTransaction(db.em(), world.household.appuser, row)).resolves.toMatchObject({ assigned: false, reason: 'merchant_no_mapping' });
 
     expect(await categoryOf(row)).toBeNull();
   });
