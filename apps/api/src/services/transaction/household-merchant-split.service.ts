@@ -5,13 +5,13 @@ import { sqlQuery } from '@app/database/sql';
 import type { RuleAction } from '@service/rules/rule-schema';
 import { fingerprintOf } from '@service/rules/rule-suggestion.service';
 
-import { findOrCreateHouseholdMerchant } from './household-merchant';
+import { resolveHouseholdMerchant } from './household-merchant';
 import { normalizeMerchantName } from './merchant-normalization';
 
 /**
  * Splits the merchants with no household (bank sync and imports created those before they named
- * merchants per household) into each household's own: for every household whose live
- * transactions, templates or rules use such a merchant, the household's own merchant of that
+ * merchants per household) into each household's own: for every household whose transactions,
+ * templates or rules use such a merchant (deleted ones too), the household's own merchant of that
  * normalized name (an existing one, or a new copy), and everything of the household that named the
  * shared one moves to it. Run by an operator through `database/scripts/split-shared-merchants.ts`;
  * there is no job.
@@ -21,17 +21,21 @@ import { normalizeMerchantName } from './merchant-normalization';
  * - every transaction of the household on the shared merchant, deleted ones too, each with an audit
  *   entry (`SYSTEM_EDIT`, source {@link AUDIT_SOURCE}, `transactionMerchantKey` from and to);
  * - its templates, and the `set_merchant` actions of its rules;
- * - the learned mappings and votes of the people whose only household it is (a mapping or vote is
- *   a person's, not a household's). One that the household's merchant already has for the same
- *   category is merged into it: votes add up, the later mapping wins, and the copy is retired;
+ * - the live learned mappings and votes of its active members (a mapping or vote is a person's, not
+ *   a household's): moved when it is the person's only household, copied when they are an active
+ *   member of another one too, so each of their households' merchants learns them. One that the
+ *   household's merchant already has for the same category is merged into it: votes add up, the
+ *   later mapping wins, and a moved one is retired;
  * - "don't suggest this again" on a rule suggestion for the shared merchant, carried to the
  *   household's merchant for the same people.
  *
- * A new copy takes the shared merchant's name and its website when it had one; an existing
- * merchant of the household keeps its own website and logo, and takes the website only when it had
- * none. A shared merchant nothing live uses any more (no live transaction, template or rule of any
- * household) is soft-deleted; a run over every household also retires the ones nothing live used.
- * Mappings and votes left on a retired merchant are no longer read: no row names it.
+ * A new copy takes the shared merchant's name and its website when it had one, and its logo only
+ * when this household is the only one that uses it (the logo is a household's choice); an existing
+ * merchant of the household keeps its own website and logo, and takes them only when it had none.
+ * A shared merchant with nothing left once its name is normalized is left as it is and reported. A
+ * shared merchant no transaction, template or rule of any household names any more is soft-deleted;
+ * a run over every household also retires the ones nothing names. Mappings and votes left on a
+ * retired merchant are no longer read: no row names it.
  *
  * A dry run (`apply: false`) only reads. A second apply finds nothing left to move. A household that
  * fails is reported and left as it was; the others go on. Reads and writes carry their household
@@ -49,15 +53,19 @@ export interface HouseholdMerchantSplitReport {
   retired: number[];
   splits: MerchantSplit[];
   tenantKey: number;
+  /** Shared merchants the household uses whose name is nothing once normalized: left as they are. */
+  unnamed: number[];
 }
 
 export interface MerchantSplit {
-  /** A new household merchant, or one the household already had (or this run created for another shared merchant of the same name). */
+  /** A new household merchant, or one the household already had at the time of the move (or this run created for another shared merchant of the same name). */
   action: 'create' | 'merge';
   dismissals: number;
   /** The shared merchant. */
   from: number;
+  /** Live mappings of the household's active members, moved or copied. */
   mappings: number;
+  /** Live rules; deleted ones are rewritten too, uncounted. */
   rules: number;
   templates: number;
   /** The household's merchant; null in a dry run for one it would create. */
@@ -69,12 +77,19 @@ export interface MerchantSplit {
 
 export interface SharedMerchantSplitReport {
   households: HouseholdMerchantSplitReport[];
-  /** Shared merchants nothing live used, retired at the end of a run over every household (dry run: would retire). */
+  /** Shared merchants nothing named, retired at the end of a run over every household (dry run: would retire). */
   unusedRetired: number;
+}
+
+/** A household's active members: those for whom it is their only household, and those active in another too. */
+interface Members {
+  elsewhere: number[];
+  sole: number[];
 }
 
 interface SharedMerchant {
   key: number;
+  logo_url: null | string;
   name: string;
   website: null | string;
 }
@@ -99,21 +114,29 @@ export async function splitSharedMerchants(em: EntityManager, options: { apply: 
       households.push(report);
       processed.push(tenantKey);
     } catch (error) {
-      households.push({ failure: errorText(error), retired: [], splits: [], tenantKey });
+      households.push({ failure: errorText(error), retired: [], splits: [], tenantKey, unnamed: [] });
     }
   }
   if (options.tenantKey !== undefined) return { households, unusedRetired: 0 };
-  // The rest of the shared merchants: nothing live uses them, so no household gets a copy.
-  const alreadyRetired = households.flatMap((household) => household.retired);
-  const unused = await unreferencedSharedMerchants(em.fork(), null, options.apply ? [] : processed, alreadyRetired);
+  // The rest of the shared merchants: nothing names them, so no household gets a copy.
+  // A dry run counts its households' references as moved: not those of the merchants it leaves as they are.
+  const leftOut = households.flatMap((household) => [...household.retired, ...household.unnamed]);
+  const unused = await unreferencedSharedMerchants(em.fork(), null, options.apply ? [] : processed, leftOut);
   if (options.apply) await retire(em.fork(), unused);
   return { households, unusedRetired: unused.length };
 }
 
-async function moveMerchant(em: EntityManager, input: { carried: { appuserKey: number; categoryKey: number }[]; from: SharedMerchant; members: number[]; owner: number; rules: { actions: unknown; rule_key: number }[]; tenantKey: number; to: number }): Promise<void> {
+async function moveMerchant(em: EntityManager, input: { carried: { appuserKey: number; categoryKey: number }[]; from: SharedMerchant; members: Members; owner: number; rules: { actions: unknown; rule_key: number }[]; tenantKey: number; to: number }): Promise<void> {
   const { from, members, owner, tenantKey, to } = input;
   const db = sqlQuery(em);
   if (from.website) await sql`update transaction_merchant set website = ${from.website}, updated_at = now() where transaction_merchant_key = ${to} and website is null`.execute(db);
+  if (from.logo_url) {
+    // A logo is one household's choice: it goes with the merchant only when this household is the
+    // only one naming it. Otherwise it is dropped, so a later household's run does not take it either.
+    const users = await householdsNaming(em, from.key);
+    if (users.length === 1 && users[0] === tenantKey) await sql`update transaction_merchant set logo_url = ${from.logo_url}, updated_at = now() where transaction_merchant_key = ${to} and logo_url is null`.execute(db);
+    else await sql`update transaction_merchant set logo_url = null, updated_at = now() where transaction_merchant_key = ${from.key} and tenant_key is null`.execute(db);
+  }
 
   await sql`
     with moved as (
@@ -133,18 +156,19 @@ async function moveMerchant(em: EntityManager, input: { carried: { appuserKey: n
     await sql`update rule set actions = ${JSON.stringify(actions)}::jsonb where rule_key = ${rule.rule_key} and tenant_key = ${tenantKey}`.execute(db);
   }
 
-  if (members.length > 0) {
+  if (members.sole.length > 0) {
+    const sole = members.sole;
     // Mappings: one the household's merchant already has for the category keeps the later choice.
     await sql`
       update appuser_merchant_category t set deleted_at = null, updated_at = s.updated_at, source = s.source
       from appuser_merchant_category s
-      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${members}::int[])
+      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${sole}::int[])
         and t.appuser_key = s.appuser_key and t.transaction_merchant_key = ${to} and t.category_key = s.category_key and s.updated_at > t.updated_at`.execute(db);
     await sql`
       update appuser_merchant_category s set deleted_at = now(), updated_at = now()
-      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${members}::int[])
+      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${sole}::int[])
         and exists (select 1 from appuser_merchant_category t where t.appuser_key = s.appuser_key and t.transaction_merchant_key = ${to} and t.category_key = s.category_key)`.execute(db);
-    await sql`update appuser_merchant_category set transaction_merchant_key = ${to} where transaction_merchant_key = ${from.key} and deleted_at is null and appuser_key = any(${members}::int[])`.execute(db);
+    await sql`update appuser_merchant_category set transaction_merchant_key = ${to} where transaction_merchant_key = ${from.key} and deleted_at is null and appuser_key = any(${sole}::int[])`.execute(db);
 
     // Votes: one the household's merchant already has for the category and source adds up.
     await sql`
@@ -153,13 +177,33 @@ async function moveMerchant(em: EntityManager, input: { carried: { appuserKey: n
         "default" = case when t.deleted_at is null then t."default" or s."default" else s."default" end,
         deleted_at = null, updated_at = greatest(t.updated_at, s.updated_at)
       from transaction_category_stats s
-      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${members}::int[])
+      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${sole}::int[])
         and t.transaction_merchant_key = ${to} and t.category_key = s.category_key and t.source = s.source and t.appuser_key = s.appuser_key`.execute(db);
     await sql`
       update transaction_category_stats s set deleted_at = now(), updated_at = now()
-      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${members}::int[])
+      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${sole}::int[])
         and exists (select 1 from transaction_category_stats t where t.transaction_merchant_key = ${to} and t.category_key = s.category_key and t.source = s.source and t.appuser_key = s.appuser_key)`.execute(db);
-    await sql`update transaction_category_stats set transaction_merchant_key = ${to} where transaction_merchant_key = ${from.key} and deleted_at is null and appuser_key = any(${members}::int[])`.execute(db);
+    await sql`update transaction_category_stats set transaction_merchant_key = ${to} where transaction_merchant_key = ${from.key} and deleted_at is null and appuser_key = any(${sole}::int[])`.execute(db);
+  }
+
+  if (members.elsewhere.length > 0) {
+    // A person active in another household too: copied, so the other household's run copies them as well.
+    const elsewhere = members.elsewhere;
+    await sql`
+      insert into appuser_merchant_category (created_at, updated_at, appuser_key, transaction_merchant_key, category_key, source)
+      select s.created_at, s.updated_at, s.appuser_key, ${to}, s.category_key, s.source from appuser_merchant_category s
+      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${elsewhere}::int[])
+      on conflict (appuser_key, transaction_merchant_key, category_key) do update
+        set deleted_at = null, updated_at = excluded.updated_at, source = excluded.source
+        where excluded.updated_at > appuser_merchant_category.updated_at`.execute(db);
+    await sql`
+      insert into transaction_category_stats (created_at, updated_at, transaction_merchant_key, category_key, appuser_key, count, source, "default")
+      select s.created_at, s.updated_at, ${to}, s.category_key, s.appuser_key, s.count, s.source, s."default" from transaction_category_stats s
+      where s.transaction_merchant_key = ${from.key} and s.deleted_at is null and s.appuser_key = any(${elsewhere}::int[])
+      on conflict (transaction_merchant_key, category_key, source, appuser_key) do update set
+        count = case when transaction_category_stats.deleted_at is null then transaction_category_stats.count + excluded.count else excluded.count end,
+        "default" = case when transaction_category_stats.deleted_at is null then transaction_category_stats."default" or excluded."default" else excluded."default" end,
+        deleted_at = null, updated_at = greatest(transaction_category_stats.updated_at, excluded.updated_at)`.execute(db);
   }
 
   for (const { appuserKey, categoryKey } of input.carried) {
@@ -171,15 +215,18 @@ async function moveMerchant(em: EntityManager, input: { carried: { appuserKey: n
 
 async function splitHousehold(em: EntityManager, tenantKey: number, scope: SplitScope): Promise<HouseholdMerchantSplitReport> {
   const rules = await rows<{ actions: unknown; deleted_at: null | string; rule_key: number }>(em, sql`select rule_key, actions, deleted_at from rule where tenant_key = ${tenantKey} order by rule_key`);
-  const liveRuleMerchants = rules.filter((rule) => rule.deleted_at === null).flatMap((rule) => merchantIdsOf(rule.actions));
-  const shared = await rows<SharedMerchant>(em, sql`
-    select m.transaction_merchant_key as key, m.name, m.website from transaction_merchant m
+  const ruleMerchants = rules.flatMap((rule) => merchantIdsOf(rule.actions));
+  // Deleted rows too: a deleted transaction, template or rule left on a retired merchant would name nothing live.
+  const named = await rows<SharedMerchant>(em, sql`
+    select m.transaction_merchant_key as key, m.name, m.website, m.logo_url from transaction_merchant m
     where m.tenant_key is null and m.deleted_at is null and m.transaction_merchant_key in (
-      select t.transaction_merchant_key from "transaction" t where t.tenant_key = ${tenantKey} and t.deleted_at is null and t.transaction_merchant_key is not null
-      union select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.deleted_at is null and tt.transaction_merchant_key is not null
-      union select unnest(${liveRuleMerchants}::int[]))
+      select t.transaction_merchant_key from "transaction" t where t.tenant_key = ${tenantKey} and t.transaction_merchant_key is not null
+      union select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.transaction_merchant_key is not null
+      union select unnest(${ruleMerchants}::int[]))
     order by m.transaction_merchant_key`);
-  if (shared.length === 0) return { retired: [], splits: [], tenantKey };
+  const unnamed = named.filter((merchant) => !normalizeMerchantName(merchant.name)).map((merchant) => merchant.key);
+  const shared = named.filter((merchant) => normalizeMerchantName(merchant.name));
+  if (shared.length === 0) return { retired: [], splits: [], tenantKey, unnamed };
   const keys = shared.map((merchant) => merchant.key);
 
   // The household's own merchants by normalized name; one stored without it is read by its name.
@@ -192,13 +239,14 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
     if (!own.has(normalized)) own.set(normalized, row.key);
   }
 
-  // The people whose learned signals move: active members of this household and of no other.
-  const members = (await rows<{ appuser_key: number }>(em, sql`
-    select m.appuser_key from appuser_tenant m
-    where m.tenant_key = ${tenantKey} and m.record_active and m.deleted_at is null
-      and not exists (select 1 from appuser_tenant o where o.appuser_key = m.appuser_key and o.tenant_key <> ${tenantKey} and o.record_active and o.deleted_at is null)`)).map((row) => row.appuser_key);
-  const counts = await countsOf(em, tenantKey, keys, members);
-  const dismissed = await dismissalsOf(em, tenantKey, keys, members);
+  // The people whose learned signals move (this is their only household) or are copied (they are active in another too).
+  const memberRows = await rows<{ appuser_key: number; elsewhere: boolean }>(em, sql`
+    select m.appuser_key, exists (select 1 from appuser_tenant o where o.appuser_key = m.appuser_key and o.tenant_key <> ${tenantKey} and o.record_active and o.deleted_at is null) as elsewhere
+    from appuser_tenant m where m.tenant_key = ${tenantKey} and m.record_active and m.deleted_at is null`);
+  const members: Members = { elsewhere: memberRows.filter((row) => row.elsewhere).map((row) => row.appuser_key), sole: memberRows.filter((row) => !row.elsewhere).map((row) => row.appuser_key) };
+  const everyMember = [...members.sole, ...members.elsewhere];
+  const counts = await countsOf(em, tenantKey, keys, everyMember);
+  const dismissed = await dismissalsOf(em, tenantKey, keys, everyMember);
 
   const splits: MerchantSplit[] = [];
   const planned = new Map<string, null | number>();
@@ -206,7 +254,6 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
   if (owner === undefined) throw new Error(`Household ${tenantKey} not found`);
   for (const merchant of shared) {
     const normalized = normalizeMerchantName(merchant.name);
-    if (!normalized) throw new Error(`Shared merchant ${merchant.key} has no name`);
     const existing = own.get(normalized) ?? planned.get(normalized);
     const action = own.has(normalized) || planned.has(normalized) ? 'merge' : 'create';
     const carried = dismissed.get(merchant.key) ?? [];
@@ -215,7 +262,7 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
       dismissals: carried.length,
       from: merchant.key,
       mappings: counts.mappings.get(merchant.key) ?? 0,
-      rules: rules.filter((rule) => merchantIdsOf(rule.actions).includes(merchant.key)).length,
+      rules: rules.filter((rule) => rule.deleted_at === null && merchantIdsOf(rule.actions).includes(merchant.key)).length,
       templates: counts.templates.get(merchant.key) ?? 0,
       to: existing ?? null,
       transactions: counts.transactions.get(merchant.key) ?? 0,
@@ -226,7 +273,15 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
       planned.set(normalized, existing ?? null);
       continue;
     }
-    const to = existing ?? (await findOrCreateHouseholdMerchant(em, tenantKey, merchant.name)).transactionMerchantKey;
+    let to = existing;
+    if (to === undefined || to === null) {
+      // What the household has at the time of the move decides: a merchant of that name written
+      // since the read above (a sync) is merged into, not reported as new.
+      const resolved = await resolveHouseholdMerchant(em, tenantKey, merchant.name);
+      if (!resolved) throw new Error(`Shared merchant ${merchant.key} has no name`);
+      to = resolved.merchant.transactionMerchantKey;
+      split.action = resolved.created ? 'create' : 'merge';
+    }
     split.to = to;
     planned.set(normalized, to);
     await moveMerchant(em, { carried, from: merchant, members, owner, rules, tenantKey, to });
@@ -234,10 +289,10 @@ async function splitHousehold(em: EntityManager, tenantKey: number, scope: Split
 
   const retired = await unreferencedSharedMerchants(em, keys, scope.movedTenants, []);
   if (scope.apply) await retire(em, retired);
-  return { retired, splits, tenantKey };
+  return { retired, splits, tenantKey, unnamed };
 }
 
-/** Rows moved per shared merchant: the household's transactions (deleted too) and templates, its members' live mappings and votes. */
+/** Rows moved per shared merchant: the household's transactions and templates (deleted too), its active members' live mappings and votes. */
 async function countsOf(em: EntityManager, tenantKey: number, keys: number[], members: number[]) {
   const grouped = async (query: RawBuilder<unknown>) => new Map((await rows<{ count: number | string; key: number }>(em, query)).map((row) => [row.key, Number(row.count)]));
   const none = new Map<number, number>();
@@ -272,34 +327,33 @@ async function dismissalsOf(em: EntityManager, tenantKey: number, keys: number[]
   return found;
 }
 
-/** The households whose live transactions, templates or rules use a shared merchant. */
+/** The households whose transactions, templates or rules (deleted ones too) name a shared merchant. */
 async function householdsUsingSharedMerchants(em: EntityManager): Promise<number[]> {
   const fromRows = await rows<{ tenant_key: number }>(em, sql`
     select t.tenant_key from "transaction" t join transaction_merchant m on m.transaction_merchant_key = t.transaction_merchant_key
-    where t.deleted_at is null and t.tenant_key is not null and m.tenant_key is null and m.deleted_at is null
+    where t.tenant_key is not null and m.tenant_key is null and m.deleted_at is null
     union select tt.tenant_key from transaction_template tt join transaction_merchant m on m.transaction_merchant_key = tt.transaction_merchant_key
-    where tt.deleted_at is null and m.tenant_key is null and m.deleted_at is null`);
+    where m.tenant_key is null and m.deleted_at is null`);
   const shared = new Set((await rows<{ key: number }>(em, sql`select transaction_merchant_key as key from transaction_merchant where tenant_key is null and deleted_at is null`)).map((row) => row.key));
-  const fromRules = (await liveRuleMerchants(em, [])).filter((rule) => rule.merchantIds.some((key) => shared.has(key))).map((rule) => rule.tenantKey);
+  const fromRules = (await ruleMerchantsOf(em, [])).filter((rule) => rule.merchantIds.some((key) => shared.has(key))).map((rule) => rule.tenantKey);
   return [...new Set([...fromRows.map((row) => row.tenant_key), ...fromRules])].sort((a, b) => a - b);
 }
 
-/** The merchant keys of every live rule's `set_merchant` actions, per rule, leaving out the households in `excluded`. */
-async function liveRuleMerchants(em: EntityManager, excluded: number[]): Promise<{ merchantIds: number[]; tenantKey: number }[]> {
-  const found = await rows<{ actions: unknown; tenant_key: number }>(em, sql`
-    select actions, tenant_key from rule where deleted_at is null and actions::text like '%set_merchant%' and not (tenant_key = any(${excluded}::int[]))`);
-  return found.map((rule) => ({ merchantIds: merchantIdsOf(rule.actions), tenantKey: rule.tenant_key }));
+/** The households whose transactions, templates or rules (deleted ones too) name `merchantKey`. */
+async function householdsNaming(em: EntityManager, merchantKey: number): Promise<number[]> {
+  const fromRows = await rows<{ tenant_key: number }>(em, sql`
+    select tenant_key from "transaction" where transaction_merchant_key = ${merchantKey} and tenant_key is not null
+    union select tenant_key from transaction_template where transaction_merchant_key = ${merchantKey}`);
+  const fromRules = (await ruleMerchantsOf(em, [])).filter((rule) => rule.merchantIds.includes(merchantKey)).map((rule) => rule.tenantKey);
+  return [...new Set([...fromRows.map((row) => row.tenant_key), ...fromRules])];
 }
 
+/** The merchant keys of every rule's `set_merchant` actions (deleted rules too), per rule, leaving out the households in `excluded`. */
 function merchantIdsOf(actions: unknown): number[] {
   if (!Array.isArray(actions)) return [];
   return (actions as Partial<RuleAction>[]).flatMap((action) => (action.type === 'set_merchant' && typeof action.merchantId === 'number' ? [action.merchantId] : []));
 }
 
-/**
- * The live shared merchants among `keys` (all of them when null) that no live transaction, template
- * or rule uses, counting those of the households in `moved` as already moved. `skip` is left out.
- */
 async function retire(em: EntityManager, keys: number[]): Promise<void> {
   if (keys.length === 0) return;
   await sql`update transaction_merchant set deleted_at = now(), updated_at = now() where transaction_merchant_key = any(${keys}::int[]) and tenant_key is null and deleted_at is null`.execute(sqlQuery(em));
@@ -309,16 +363,27 @@ async function rows<T>(em: EntityManager, query: RawBuilder<unknown>): Promise<T
   return (await query.execute(sqlQuery(em))).rows as T[];
 }
 
+async function ruleMerchantsOf(em: EntityManager, excluded: number[]): Promise<{ merchantIds: number[]; tenantKey: number }[]> {
+  const found = await rows<{ actions: unknown; tenant_key: number }>(em, sql`
+    select actions, tenant_key from rule where actions::text like '%set_merchant%' and not (tenant_key = any(${excluded}::int[]))`);
+  return found.map((rule) => ({ merchantIds: merchantIdsOf(rule.actions), tenantKey: rule.tenant_key }));
+}
+
+/**
+ * The live shared merchants among `keys` (all of them when null) that no transaction, template or
+ * rule names, deleted ones included, counting those of the households in `moved` as already moved.
+ * `skip` is left out.
+ */
 async function unreferencedSharedMerchants(em: EntityManager, keys: null | number[], moved: number[], skip: number[]): Promise<number[]> {
-  const ruleReferences = [...new Set((await liveRuleMerchants(em, moved)).flatMap((rule) => rule.merchantIds))];
+  const ruleReferences = [...new Set((await ruleMerchantsOf(em, moved)).flatMap((rule) => rule.merchantIds))];
   const found = await rows<{ key: number }>(em, sql`
     select m.transaction_merchant_key as key from transaction_merchant m
     where m.tenant_key is null and m.deleted_at is null
       ${keys === null ? sql`` : sql`and m.transaction_merchant_key = any(${keys}::int[])`}
       and not (m.transaction_merchant_key = any(${skip}::int[]))
       and not (m.transaction_merchant_key = any(${ruleReferences}::int[]))
-      and not exists (select 1 from "transaction" t where t.transaction_merchant_key = m.transaction_merchant_key and t.deleted_at is null and (t.tenant_key is null or not (t.tenant_key = any(${moved}::int[]))))
-      and not exists (select 1 from transaction_template tt where tt.transaction_merchant_key = m.transaction_merchant_key and tt.deleted_at is null and not (tt.tenant_key = any(${moved}::int[])))
+      and not exists (select 1 from "transaction" t where t.transaction_merchant_key = m.transaction_merchant_key and (t.tenant_key is null or not (t.tenant_key = any(${moved}::int[]))))
+      and not exists (select 1 from transaction_template tt where tt.transaction_merchant_key = m.transaction_merchant_key and not (tt.tenant_key = any(${moved}::int[])))
     order by m.transaction_merchant_key`);
   return found.map((row) => row.key);
 }

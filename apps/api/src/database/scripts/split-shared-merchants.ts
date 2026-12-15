@@ -1,8 +1,8 @@
 /**
  * Splits the merchants with no household, which bank sync and statement imports created before they
  * named merchants per household, into each household's own, and with `--apply` moves every
- * household's transactions, templates, rules, learned mappings, votes and rule-suggestion
- * dismissals onto them. The rules are in `services/transaction/household-merchant-split.service.ts`.
+ * household's transactions, templates and rules (deleted ones too) onto them, with its members'
+ * learned mappings, votes and rule-suggestion dismissals. The rules are in `services/transaction/household-merchant-split.service.ts`.
  *
  * A dry run unless `--apply` is passed. Over every household it prints counts per household; with
  * `--tenant=<key>` (one household) every merchant it moves, by key. It never prints a merchant's
@@ -38,11 +38,13 @@ export function formatSplitReport(report: SharedMerchantSplitReport, args: Split
     `Rows ${moved}: ${counts(splits)}.`,
     `Shared merchants ${args.apply ? 'retired' : 'to retire'}: ${report.households.reduce((total, household) => total + household.retired.length, 0)} no longer used${args.tenantKey === undefined ? `, ${report.unusedRetired} used by nothing` : ''}.`,
   ];
-  const affected = report.households.filter((household) => household.splits.length > 0 || household.failure !== undefined);
+  const unnamed = report.households.reduce((total, household) => total + household.unnamed.length, 0);
+  if (unnamed > 0) lines.push(`Shared merchants left as they are, with no name once normalized: ${unnamed}.`);
+  const affected = report.households.filter((household) => household.splits.length > 0 || household.unnamed.length > 0 || household.failure !== undefined);
   if (affected.length > 0 && args.tenantKey === undefined) lines.push('', 'Per household (add --tenant=<key> for the merchants of one):');
   for (const household of affected) {
     if (args.tenantKey === undefined) {
-      lines.push(`  Household ${household.tenantKey}: ${household.splits.length} merchant(s), ${counts(household.splits)}${failure(household)}`);
+      lines.push(`  Household ${household.tenantKey}: ${household.splits.length} merchant(s), ${counts(household.splits)}${household.unnamed.length > 0 ? `, ${household.unnamed.length} left with no name` : ''}${failure(household)}`);
       continue;
     }
     lines.push('', `Household ${household.tenantKey}: ${household.splits.length} merchant(s)${failure(household)}`);
@@ -51,6 +53,7 @@ export function formatSplitReport(report: SharedMerchantSplitReport, args: Split
       lines.push(`  merchant #${split.from} -> ${to}: ${counts([split])}`);
     }
     if (household.retired.length > 0) lines.push(`  retired: ${household.retired.map((key) => `#${key}`).join(', ')}`);
+    if (household.unnamed.length > 0) lines.push(`  left as they are, no name: ${household.unnamed.map((key) => `#${key}`).join(', ')}`);
   }
   return lines.join('\n');
 }

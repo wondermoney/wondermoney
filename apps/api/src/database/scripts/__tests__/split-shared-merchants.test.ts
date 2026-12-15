@@ -19,11 +19,11 @@ describe('the shared merchant split command', () => {
     expect(() => parseSplitSharedMerchantsArgs(args)).toThrow();
   });
 
-  const split: HouseholdMerchantSplitReport = { retired: [501], splits: [{ action: 'create', dismissals: 0, from: 501, mappings: 1, rules: 0, templates: 0, to: 9001, transactions: 4, votes: 2 }], tenantKey: 42 };
+  const split: HouseholdMerchantSplitReport = { retired: [501], splits: [{ action: 'create', dismissals: 0, from: 501, mappings: 1, rules: 0, templates: 0, to: 9001, transactions: 4, votes: 2 }], tenantKey: 42, unnamed: [502] };
   const report: SharedMerchantSplitReport = {
     households: [
       split,
-      { failure: 'DriverException (SQLSTATE 40001)', retired: [], splits: [], tenantKey: 43 },
+      { failure: 'DriverException (SQLSTATE 40001)', retired: [], splits: [], tenantKey: 43, unnamed: [] },
     ],
     unusedRetired: 7,
   };
@@ -34,9 +34,11 @@ describe('the shared merchant split command', () => {
     expect(all).toContain('Household 43');
     expect(all).toContain('SQLSTATE 40001');
     expect(all).not.toContain('#501');
+    expect(all).toContain('no name once normalized: 1');
 
     const one = formatSplitReport({ ...report, households: [split] }, { apply: true, tenantKey: 42 });
     expect(one).toContain('#501');
     expect(one).toContain('#9001');
+    expect(one).toContain('#502');
   });
 });
