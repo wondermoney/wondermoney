@@ -16,7 +16,7 @@ vi.mock('@service/account/account-access', async (importOriginal) => {
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 
-import { addAccount, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
@@ -284,6 +284,7 @@ describe('transfer matching after a transaction is entered or its amount or date
       const response = await patch(owner, sent, { transactionDate: '2026-07-02' });
 
       expect(response.status).toBe(200);
+      expect(response.body.transaction).toMatchObject({ transactionDate: '2026-07-02T00:00:00.000Z', transactionTypeKey: { name: 'TRANSFER_OUT' } });
       expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
         expect.objectContaining({ counterpart: deposit.transactionKey, date: '2026-07-02', type: 'TRANSFER_OUT' }),
         expect.objectContaining({ counterpart: sent.transactionKey, type: 'TRANSFER_IN' }),
@@ -301,6 +302,65 @@ describe('transfer matching after a transaction is entered or its amount or date
       expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
         expect.objectContaining({ date: '2026-07-02', type: 'TRANSFER_OUT' }),
         expect.objectContaining({ type: 'DEPOSIT' }),
+      ]);
+    });
+  });
+
+  describe('one edit of amount, date and category together', () => {
+    it('ends with the pair the new amount and date make, and the response says so', async () => {
+      const { owner, savings, types } = await seed();
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: JULY_3 });
+      const sent = await manual(owner, { amount: -600, date: new Date('2026-07-20T00:00:00Z'), type: types.TRANSFER_OUT });
+      const transfers = await addCategory(db.em(), owner, 'Transfers');
+
+      const response = await patch(owner, sent, { categoryKey: String(transfers.categoryKey), transactionDate: '2026-07-02', updatedAmount: -500 });
+
+      expect(response.status).toBe(200);
+      expect(response.body.transaction).toMatchObject({ settlementAmount: -500, transactionDate: '2026-07-02T00:00:00.000Z', transactionTypeKey: { name: 'TRANSFER_OUT' } });
+      expect(response.body.transaction.appuserTransactionCategories).toEqual([expect.objectContaining({ categoryKey: transfers.categoryKey })]);
+      expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
+        expect.objectContaining({ amount: -500, counterpart: deposit.transactionKey, date: '2026-07-02', type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ amount: 500, counterpart: sent.transactionKey, type: 'TRANSFER_IN' }),
+      ]);
+    });
+  });
+
+  describe('the transfer destination in the response', () => {
+    it('is not named by matching: a pair it forms or dissolves answers with none', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await synced(owner, types, { amount: -500, date: JULY_2 });
+      await synced(owner, types, { account: savings, amount: 450, date: JULY_3 });
+
+      const formed = await patch(owner, sent, { updatedAmount: -450 });
+      expect(formed.body.transaction).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: null });
+
+      const dissolved = await patch(owner, sent, { updatedAmount: -400 });
+      expect(dissolved.body.transaction).toMatchObject({ transactionTypeKey: { name: 'PAYMENT' }, transferDestination: null });
+    });
+
+    it('keeps the account a person named while a pair dissolves and forms again', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await synced(owner, types, { amount: -500, date: JULY_2 });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: JULY_3 });
+      const marked = await patch(owner, sent, { transactionType: 'TRANSFER_OUT', transferDestination: { key: savings.accountKey, type: 'account' } });
+      expect(marked.status).toBe(200);
+      expect(await typesOf(sent.transactionKey, deposit.transactionKey)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN']);
+      const destination = { key: savings.accountKey, name: 'Savings', type: 'account' };
+
+      const dissolved = await patch(owner, sent, { updatedAmount: -450 });
+
+      expect(dissolved.body.transaction).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: destination });
+      expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
+        expect.objectContaining({ counterpart: null, type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: null, type: 'DEPOSIT' }),
+      ]);
+
+      const formed = await patch(owner, sent, { updatedAmount: -500 });
+
+      expect(formed.body.transaction).toMatchObject({ transactionTypeKey: { name: 'TRANSFER_OUT' }, transferDestination: destination });
+      expect(await stored(sent.transactionKey, deposit.transactionKey)).toEqual([
+        expect.objectContaining({ counterpart: deposit.transactionKey, type: 'TRANSFER_OUT' }),
+        expect.objectContaining({ counterpart: sent.transactionKey, type: 'TRANSFER_IN' }),
       ]);
     });
   });

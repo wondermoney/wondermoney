@@ -426,7 +426,7 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
       // Answer with the row as stored: the amount edit ran on its own unit of work, and matching
       // on another, which may have changed the row's type.
       if (body.updatedAmount !== undefined || (matched && matched.rowsChanged > 0)) {
-        updated = (await DI.em.findOne(Transaction, { tenantKey: context.tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true })) ?? updated;
+        updated = await rereadEditedTransaction(updated, context);
       }
     }
     return res.json(await transactionUpdateResponse(updated, applied.ruleSuggestion, context));
@@ -646,6 +646,22 @@ async function lockTransactionForEdit(em: EntityManager, transaction: Transactio
   });
   if (!lockedTransaction) throw new NotFoundError('Transaction not found');
   return { account, transaction: lockedTransaction };
+}
+
+/**
+ * The edited row as stored, read again after the edit committed. The edit is saved either way, so
+ * a failed read is logged and answered with the row in hand; a row deleted since is not found.
+ */
+async function rereadEditedTransaction(transaction: Transaction, { tenant }: AuthedContext): Promise<Transaction> {
+  let stored: null | Transaction;
+  try {
+    stored = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true });
+  } catch (error) { // no-excuse-ok: catch -- the edit has committed; answer with the row in hand
+    logger.warn({ error: error instanceof Error ? error.message : String(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
+    return transaction;
+  }
+  if (!stored) throw new NotFoundError('Transaction not found');
+  return stored;
 }
 
 /** The edited transaction as `PATCH /v1/account/transaction/:transactionId` answers it, with the rule to offer. */
