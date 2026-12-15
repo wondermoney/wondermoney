@@ -1,0 +1,53 @@
+---
+title: WonderMoney 1.30.0
+description: Balance charts end on the balance your accounts show, Reconnect renews exactly the connection you chose, and the Review Inbox, lists and reports reach every row.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.30.0)
+
+## Upgrading
+
+Nothing to do. Two database migrations, both additive, apply when the API starts: they only add columns, so no backup is needed for them, and 1.29.0 still runs on a database that has them. No new or changed settings. The iOS and Android app stays at 1.0.18 and gets this release as an over-the-air update.
+
+## New
+
+- **Balance charts** on the Accounts overview and on each account, on the web and in the app, are drawn from one daily series WonderMoney works out over the whole period. The line ends on the balance the accounts list shows, and the chart names any account it couldn't convert into your currency.
+- **Reconnect** renews exactly the bank connection you pressed it on. A card without an IBAN is taken over only from that connection, and adding a bank as a new connection never takes over a card you already have. See [Manage bank connections](/en/docs/accounts-transactions/manage-bank-connections).
+
+## Improved
+
+- Budget alerts, the weekly and monthly budget status, budget pace and forecasts count the same spending as the budget page, including rollover, the budget's currency and statement dates.
+- Learned categorization also learns from categories another household member created.
+- Screens refresh after every change that affects them, on the web and in the app, and each open list is fetched once. The loan page refreshes after you edit the loan, and creating your first portfolio completes that onboarding step.
+
+## Fixes
+
+- **Review Inbox:** the count no longer stops at 100, and you can load every row. Categorizing a single transaction marks it as reviewed. The inbox lists only transactions you can change, and imported rows with a category you mapped, and split transactions, no longer stay in it. See [Categorize transactions](/en/docs/accounts-transactions/categorize-transactions).
+- **Income:** income always counts in the cash flow, so the monthly balance on Home no longer shows only spending when Income's **Counts as spending** switch had been turned off. Transfer matching never turns categorized income into a transfer.
+- **Lists that stopped early:** the account page, the app's list filters (which now search every transaction), portfolio transactions, goal activity, trades, category shares and the transactions header now reach every row. A filter that matches nothing keeps the transaction list on screen.
+- **Reports:** **All time** works again. Report totals and financial emails leave out hidden transactions and show loan costs in your currency.
+- **Bank sync duplicates:** a transaction is stored once when the bank changes its ID. A pending payment is matched to its booked version more reliably, including MB WAY, Bizum and direct-debit lines, and isn't stored again once matched. **Reconnect** keeps your transactions and cards.
+- **Transfers** are matched right after you add a transaction by hand or change an amount.
+- **Portfolio:** holding totals, average buy price, gains and lots are in your own currency. A holding with no price no longer shows a made-up gain or loss on the dashboard or in the performance report's total.
+- **Budgets:** removing a category keeps its past months.
+- **Loans:** repayments are reconciled in the loan's currency. A correction or reversal from the bank suspends the repayment instead of reducing the loan by too much, and repayment suggestions give readable reasons.
+- **Linked payments:** reimbursements and expense group settlements count only what the bank actually settled. Recurring payments follow the booked charge, and a posted charge can replace an expired installment payment.
+- **Households:** members can add transactions to an account they can write to and see its recent transactions. AI enrichment no longer overrides a category a member chose, former members no longer block transfer pairing, and transactions with no date or dated before 1970 no longer break paging.
+
+## Security and privacy
+
+- Removing an account share removes every way in through it, import sessions included.
+- Records linked to an account are access-checked against the stored record.
+- A transaction's history no longer reveals accounts you can't see.
+
+## Mobile app
+
+- The iOS and Android app (1.0.18) gets the list filters, balance charts, Review Inbox, portfolio currency and Reconnect changes above as an over-the-air update the next time it opens from closed. There is no new app version to install.
+
+## Self-hosting
+
+- When you run WonderMoney from source, local development loads `.env` first and can create the Enable Banking certificates for you.
+
+## Thanks to
+
+- @nip10
