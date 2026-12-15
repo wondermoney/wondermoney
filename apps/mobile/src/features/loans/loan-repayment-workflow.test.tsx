@@ -45,6 +45,33 @@ describe('LoanRepaymentWorkflow', () => {
     view.unmount()
   })
 
+  it('reviews a split against the bank amount in the loan currency', async () => {
+    const candidate = {
+      ...repaymentCandidateFixture,
+      amount: 800,
+      maximumPaymentAmount: 950,
+      transaction: { ...repaymentCandidateFixture.transaction, currencyCode: 'USD', settlementAmount: -800 },
+    }
+    const { view } = await renderWorkflow({ candidates: { status: 'loaded', candidates: [candidate] } })
+    await fireEvent.press(view.getByRole('button', { name: 'Review candidate' }))
+    await fireEvent.press(view.getByRole('button', { name: 'Review allocation' }))
+    expect(view.getByRole('header', { name: 'Review repayment link' })).toBeOnTheScreen()
+    view.unmount()
+  })
+
+  it('starts an unpriced payment with a blank allocation and accepts amounts from the loan statement', async () => {
+    const candidate = { ...repaymentCandidateFixture, amount: 80, maximumPaymentAmount: null, suggestedAllocation: null }
+    const { view } = await renderWorkflow({ candidates: { status: 'loaded', candidates: [candidate] } })
+    await fireEvent.press(view.getByRole('button', { name: 'Review candidate' }))
+    expect(view.getByLabelText('Principal')).toHaveProp('value', '')
+    expect(view.getByLabelText('Total payment')).toHaveProp('value', '')
+    await fireEvent.changeText(view.getByLabelText('Principal'), '100')
+    await fireEvent.changeText(view.getByLabelText('Total payment'), '100')
+    await fireEvent.press(view.getByRole('button', { name: 'Review allocation' }))
+    expect(view.getByRole('header', { name: 'Review repayment link' })).toBeOnTheScreen()
+    view.unmount()
+  })
+
   it('requires an explicit frozen review before linking and explains classification-only behavior', async () => {
     const write = jest.fn().mockResolvedValue('success')
     const { view } = await renderWorkflow({ onWrite: write })

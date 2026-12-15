@@ -162,6 +162,7 @@ export interface LoanOverview {
 
 export interface LoanRepayment {
   loanRepaymentLinkKey: number;
+  maximumPaymentAmount?: number | null;
   loanKey: number;
   transactionKey?: number;
   accountName?: string | null;
@@ -188,6 +189,7 @@ export interface LoanRepaymentCandidate {
   amount: number;
   candidateScore: number;
   confidence: "HIGH" | "MEDIUM" | "LOW" | number | null;
+  maximumPaymentAmount?: number | null;
   outstandingPrincipal: number;
   reasons: string[];
   suggestedAllocation?: {
@@ -197,7 +199,7 @@ export interface LoanRepaymentCandidate {
     negativeAmortization: boolean;
     principalAmount: number;
     totalPaymentAmount: number;
-  };
+  } | null;
   transaction: {
     transactionKey: number;
     description?: string | null;

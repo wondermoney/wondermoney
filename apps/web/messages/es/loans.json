@@ -156,6 +156,8 @@
         },
         "high": "alta",
         "medium": "media",
+        "manualAmount": "Introduce los importes del extracto del préstamo en {currency}.",
+        "abovePaymentAmount": "El pago total supera el importe registrado por el banco.",
         "totalPayment": "Pago total",
         "splitMismatch": "El principal, los intereses y las comisiones deben sumar el total del pago.",
         "saveAllocation": "Guardar asignación",

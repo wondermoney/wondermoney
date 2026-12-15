@@ -163,3 +163,38 @@ it("prefills the suggested allocation and shows its review status", () => {
   expect(screen.getByLabelText<HTMLInputElement>("Interest").value).toBe("5");
   expect(screen.getByRole("status").textContent).toBe("Needs review");
 });
+
+it("keeps an unpriced foreign payment blank and saves the lender’s amounts", async () => {
+  mocks.candidates.mockReturnValue({
+    data: {
+      candidates: [{
+        amount: 80,
+        candidateScore: 0,
+        confidence: "LOW",
+        maximumPaymentAmount: null,
+        outstandingPrincipal: 250,
+        reasons: [],
+        suggestedAllocation: null,
+        transaction: { currencyCode: "USD", transactionKey: 82 },
+      }],
+    },
+    isLoading: false,
+  });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <RepaymentCandidateDrawer loan={loan} onOpenChange={vi.fn()} open />
+    </NextIntlClientProvider>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Link repayment" }));
+  expect(screen.getByLabelText<HTMLInputElement>("Total payment").value).toBe("");
+  expect(screen.getByRole("status").textContent).toBe("Enter the amounts from your loan statement in EUR.");
+
+  fireEvent.change(screen.getByLabelText("Principal"), { target: { value: "100" } });
+  fireEvent.change(screen.getByLabelText("Total payment"), { target: { value: "100" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save allocation" }));
+  await waitFor(() => expect(mocks.link).toHaveBeenCalledWith({
+    loanId: 5,
+    payload: { feeAmount: 0, interestAmount: 0, principalAmount: 100, totalPaymentAmount: 100, transactionKey: 82 },
+  }));
+});

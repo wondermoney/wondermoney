@@ -2063,6 +2063,7 @@
     "allocateLink": "Ripartisci il rimborso candidato",
     "allocateEdit": "Modifica la ripartizione del rimborso",
     "readOnlyClassification": "Le note e la classificazione di revisione provengono dal server, ma questa API non consente di modificarle.",
+    "manualAmount": "Inserisci gli importi dell’estratto del prestito in {{currency}}.",
     "suggestionNeedsReview": "Il server segnala che questa ripartizione suggerita va rivista.",
     "serverNotes": "Note del server: {{notes}}",
     "serverNeedsReview": "Questa ripartizione collegata è segnata come da rivedere.",

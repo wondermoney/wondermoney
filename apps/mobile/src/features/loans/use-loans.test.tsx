@@ -41,7 +41,7 @@ describe('loan query hooks', () => {
     ['list', () => useLoans(), { loans: [loanFixture] }, '/v1/loan', ['loans', 'list', 6]],
     ['detail', () => useLoan(7), { loan: loanFixture }, '/v1/loan/7', ['loans', 'detail', 6, 7]],
     ['repayments', () => useLoanRepayments(7), { repayments: [repaymentFixture] }, '/v1/loan/7/repayments', ['loans', 'repayments', 6, 7]],
-    ['repayment candidates', () => useLoanRepaymentCandidates(7), { candidates: [repaymentCandidateFixture] }, '/v1/loan/7/repayment-candidates', ['loans', 'repayment-candidates', 6, 7]],
+    ['repayment candidates', () => useLoanRepaymentCandidates(7), { candidates: [repaymentCandidateFixture] }, '/v1/loan/7/repayment-candidates?includeUnpriced=true', ['loans', 'repayment-candidates', 6, 7]],
   ] as const)('loads %s with an exact GET endpoint and epoch key', async (_label, hookFactory, value, path, key) => {
     await verifyReadHook(hookFactory, value, path, key)
   })

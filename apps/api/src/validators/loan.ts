@@ -174,6 +174,7 @@ export const repaymentCandidatesSchema = z.object({
     accountKey: z.coerce.number().int().positive().optional(),
     amount: z.coerce.number().positive().optional(),
     endDate: z.coerce.date().optional(),
+    includeUnpriced: booleanLike.optional().describe('Include foreign-currency payments without a loan-currency estimate. Their suggested allocation is null.'),
     search: z.string().min(1).optional(),
     startDate: z.coerce.date().optional(),
   }).partial(),

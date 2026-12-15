@@ -18,7 +18,7 @@ async function getLoanRepaymentCandidates(
 ): Promise<GetLoanRepaymentCandidatesResponse> {
   const { data } = await apiClient.get<GetLoanRepaymentCandidatesResponse>(
     `/v1/loan/${loanId}/repayment-candidates`,
-    { params: filters },
+    { params: { ...filters, includeUnpriced: true } },
   );
   return data;
 }

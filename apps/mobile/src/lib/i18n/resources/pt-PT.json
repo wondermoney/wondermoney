@@ -2063,6 +2063,7 @@
     "allocateLink": "Distribuir reembolso candidato",
     "allocateEdit": "Editar distribuição do reembolso",
     "readOnlyClassification": "As notas e o estado de revisão são mostrados pelo servidor, mas esta API não permite alterá-los.",
+    "manualAmount": "Introduz os montantes do extrato do empréstimo em {{currency}}.",
     "suggestionNeedsReview": "O servidor marca esta distribuição sugerida como a precisar de revisão.",
     "serverNotes": "Notas do servidor: {{notes}}",
     "serverNeedsReview": "Esta distribuição associada está marcada como a precisar de revisão.",

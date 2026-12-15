@@ -21,6 +21,7 @@ import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
 import { exceedsRepaymentLimit } from '@service/loan/loan-calculation.service';
+import { fundingSettlementAmount, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
 import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE } from '@service/reports/report-currency';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
@@ -435,11 +436,19 @@ async function applyTransactionUpdate(
   if (updatedAmount !== undefined) {
     if (exceedsUneditedAmount(transaction, updatedAmount)) throw new BadRequestError('Amount cannot be greater than the original amount');
     const repayments = await em.find(
-      LoanRepaymentLink, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }, { fields: ['totalPaymentAmount'] },
+      LoanRepaymentLink, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], populate: ['loanKey'] },
     );
     if (repayments.length > 0) {
-      const allocated = repayments.reduce((total, repayment) => total.plus(repayment.totalPaymentAmount), big(0));
-      if (updatedAmount >= 0 || exceedsRepaymentLimit(allocated, Math.abs(updatedAmount))) {
+      const byCurrency = new Map<number, ReturnType<typeof big>>();
+      for (const repayment of repayments) {
+        const currency = repayment.loanKey.currencyKey.currencyKey;
+        byCurrency.set(currency, big(byCurrency.get(currency)).plus(repayment.totalPaymentAmount));
+      }
+      const underfunded = [...byCurrency].some(([currency, allocated]) => {
+        const maximum = repaymentPaymentMaximum(transaction, currency, updatedAmount);
+        return maximum !== null && exceedsRepaymentLimit(allocated, maximum);
+      });
+      if (fundingSettlementAmount(transaction, updatedAmount) >= 0 || underfunded) {
         throw new ConflictError('Adjust the loan repayment before changing this transaction amount', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
       }
     }

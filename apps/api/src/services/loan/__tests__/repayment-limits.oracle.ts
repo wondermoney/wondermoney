@@ -7,6 +7,8 @@ vi.mock('@utils/logger', () => ({ default: { error: vi.fn(), warn: vi.fn() } }))
 
 import { assertAllocationWithinTransactionAmount, assertPrincipalWithinOutstanding } from '@controller/loan';
 
+import { repaymentPaymentMaximum } from '../loan-repayment-validity';
+
 interface History {
   limit: number;
   overage: number;
@@ -63,7 +65,7 @@ oracleProperty<History, Result>({
       settlementAmount: source === 'settlement' ? -maximum : source === 'edited' ? -(maximum + 10) : undefined,
     };
     observe('repayment limit', {
-      allocation: errorFrom(() => { assertAllocationWithinTransactionAmount(requested, transaction); }),
+      allocation: errorFrom(() => { assertAllocationWithinTransactionAmount(requested, repaymentPaymentMaximum(transaction, 1)); }),
       principal: errorFrom(() => { assertPrincipalWithinOutstanding(requested, maximum); }),
     });
   },

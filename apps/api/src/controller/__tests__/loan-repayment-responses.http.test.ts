@@ -9,6 +9,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { storedRowFieldsIn } from '@app/__tests__/__helpers__/response-keys';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { AccountShareAccess } from '@entity/AccountShare';
+import { ExchangeRate } from '@entity/ExchangeRate';
 import { Loan } from '@entity/Loan';
 import { LoanAdjustment } from '@entity/LoanAdjustment';
 import { LoanRatePeriod } from '@entity/LoanRatePeriod';
@@ -405,10 +406,77 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     await edit(40).expect(200);
   });
 
-  it.each([0, 10])('excludes a restored payment edited to %s from repayment candidates and links', async (editedSettlementAmount) => {
+  it('uses the bank amount in the loan currency for suggestions, allocation limits, and edits', async () => {
+    const { em, household, loan } = await seedLoan();
+    const usd = await currencyFor(em, 'USD');
+    const payment = await addTransaction(em, household, { amount: -80, currency: usd, date: new Date('2026-03-10'), status: 'BOOKED' });
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { originalAmount: -100, originalCurrencyKey: household.currency });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+    const allocation = (totalPaymentAmount: number) => ({ feeAmount: 0, interestAmount: 0, principalAmount: totalPaymentAmount, totalPaymentAmount });
+    const link = (total: number) => as.post(`${base}/repayments/link?transactionKey=${payment.transactionKey}`).send(allocation(total));
+
+    const listed = await as.get(`${base}/repayment-candidates?amount=80`).expect(200);
+    expect(listed.body.candidates).toEqual([expect.objectContaining({
+      amount: 80,
+      maximumPaymentAmount: 100,
+      suggestedAllocation: expect.objectContaining({ totalPaymentAmount: 100 }),
+      transaction: expect.objectContaining({ currencyCode: 'USD', settlementAmount: -80 }),
+    })]);
+
+    await link(100.0101).expect(400);
+    const linked = await link(100).expect(201);
+    expect(linked.body.repayment).toMatchObject({ maximumPaymentAmount: 100, needsReview: false });
+    const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
+    const edit = (total: number) => as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send(allocation(total));
+    const editPayment = () => accounts.as(household.appuser).patch(`/v1/account/transaction/${payment.transactionKey}`).send({ updatedAmount: -72 });
+
+    await editPayment().expect(409);
+    await edit(90).expect(200);
+    await editPayment().expect(200);
+    await edit(90.0101).expect(400);
+    expect((await as.get(`${base}/repayments`).expect(200)).body.repayments).toEqual([
+      expect.objectContaining({ maximumPaymentAmount: 90, needsReview: false }),
+    ]);
+
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { originalAmount: -75, uneditedSettlementAmount: -60 });
+    expect((await as.get(`${base}/repayments`).expect(200)).body.repayments).toEqual([
+      expect.objectContaining({ maximumPaymentAmount: 75, needsReview: true }),
+    ]);
+    expect((await as.get(base).expect(200)).body.loan).toMatchObject({ outstandingPrincipal: 1000 });
+  });
+
+  it('uses the payment-date rate for foreign estimates and leaves an unknown conversion for manual allocation', async () => {
+    const { em, household, loan } = await seedLoan();
+    const usd = await currencyFor(em, 'USD');
+    em.create(ExchangeRate, { date: new Date('2026-03-10'), fromCurrency: usd, rate: 1.25, toCurrency: household.currency }, { partial: true });
+    const earlier = await addTransaction(em, household, { amount: -80, currency: usd, date: new Date('2026-03-09'), status: 'BOOKED' });
+    const later = await addTransaction(em, household, { amount: -80, currency: usd, date: new Date('2026-03-11'), status: 'BOOKED' });
+    await em.nativeUpdate(Transaction, { transactionKey: later.transactionKey }, { editedSettlementAmount: -80, originalAmount: -72, uneditedSettlementAmount: -72 });
+    const as = http.as(household.appuser);
+    const base = `/v1/loan/${loan.loanKey}`;
+
+    const listed = await as.get(`${base}/repayment-candidates?includeUnpriced=true`).expect(200);
+    expect(listed.body.candidates).toEqual([
+      expect.objectContaining({ amount: 80, maximumPaymentAmount: null, suggestedAllocation: expect.objectContaining({ needsReview: true, totalPaymentAmount: 90 }), transaction: expect.objectContaining({ transactionKey: later.transactionKey }) }),
+      expect.objectContaining({ maximumPaymentAmount: null, suggestedAllocation: null, transaction: expect.objectContaining({ transactionKey: earlier.transactionKey }) }),
+    ]);
+    expect((await as.get(`${base}/repayment-candidates`).expect(200)).body.candidates).toEqual([
+      expect.objectContaining({ transaction: expect.objectContaining({ transactionKey: later.transactionKey }) }),
+    ]);
+
+    await as.post(`${base}/repayments/link?transactionKey=${earlier.transactionKey}`)
+      .send({ feeAmount: 0, interestAmount: 5, principalAmount: 95, totalPaymentAmount: 100 }).expect(201);
+  });
+
+  it.each([
+    { editedSettlementAmount: 0, uneditedSettlementAmount: -50 },
+    { editedSettlementAmount: 10, uneditedSettlementAmount: -50 },
+    { editedSettlementAmount: -50, uneditedSettlementAmount: 50 },
+  ])('excludes the payment when the edited amount is $editedSettlementAmount and the bank amount is $uneditedSettlementAmount', async (amounts) => {
     const { em, household, loan } = await seedLoan();
     const payment = await addTransaction(em, household, { amount: -50, date: new Date('2026-03-10'), status: 'BOOKED' });
-    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { editedSettlementAmount });
+    await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, amounts);
     const as = http.as(household.appuser);
     const base = `/v1/loan/${loan.loanKey}`;
 
@@ -428,6 +496,19 @@ describe('loan repayment writes answer the repayment the list shows, with its ke
     const { repayment: { loanRepaymentLinkKey } } = releasedMobileRepaymentWriteSchema.parse(linked.body);
     return { as, base, household, loanRepaymentLinkKey, payment };
   }
+
+  it.each([-30, 50])('reviews a locally edited payment when sync changes the bank amount to %s', async (bankAmount) => {
+    const { as, base, loanRepaymentLinkKey, payment } = await seedLinkedPayment();
+    await db.em().nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, {
+      editedSettlementAmount: -50, originalAmount: bankAmount, settlementAmount: -50, uneditedSettlementAmount: bankAmount,
+    });
+
+    expect((await as.get(`${base}/repayments`).expect(200)).body.repayments).toEqual([
+      expect.objectContaining({ maximumPaymentAmount: Math.max(0, -bankAmount), needsReview: true }),
+    ]);
+    expect((await as.get(base).expect(200)).body.loan).toMatchObject({ outstandingPrincipal: 1000 });
+    await as.patch(`${base}/repayments/${loanRepaymentLinkKey}`).send({ feeAmount: 0 }).expect(400);
+  });
 
   it('keeps the transaction amount and other edits intact when a new amount would invalidate a repayment', async () => {
     const { as, base, household, loanRepaymentLinkKey, payment } = await seedLinkedPayment();

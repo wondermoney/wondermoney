@@ -49,6 +49,7 @@ const TENANT = { tenantKey: 7 };
 
 function makeLoan(overrides: Record<string, unknown> = {}) {
   return {
+    currencyKey: { code: 'EUR', currencyKey: 1 },
     loanKey: 10,
     openingPrincipalBalance: 100,
     ownerAppuserKey: APPUSER,

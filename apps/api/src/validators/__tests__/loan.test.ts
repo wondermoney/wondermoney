@@ -244,7 +244,7 @@ describe('loan validators', () => {
 
   it('rejects allocations over transaction amount', () => {
     expect(() =>
-      { assertAllocationWithinTransactionAmount(101, { originalAmount: undefined, settlementAmount: -100 }); },
+      { assertAllocationWithinTransactionAmount(101, 100); },
     ).toThrow();
   });
 
