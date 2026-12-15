@@ -65,9 +65,9 @@ export async function decrementMerchantCategoryStat(
 /**
  * Learn the per-user merchant→category mapping from an explicit user categorization.
  *
- * Maintains exactly ONE active `AppuserMerchantCategory` per (appuser, merchant) — the categorizer's
- * `pickUniqueValidCategory` treats >1 active mapping as ambiguous and ignores the signal, so this is
- * a last-wins replace: retire other-category actives, then upsert (create/restore/no-op) the target.
+ * Maintains exactly ONE active `AppuserMerchantCategory` per (appuser, merchant), as a last-wins
+ * replace: retire other-category actives, then upsert (create/restore/no-op) the target. (Should
+ * older data hold two, the categorizers apply the most recently updated: `latestMappedCategory`.)
  *
  * Best-effort: a failure here must never break the user's category edit.
  */
@@ -106,4 +106,21 @@ export async function learnAppuserMerchantCategory(
       'merchant-category mapping write failed',
     );
   }
+}
+
+/**
+ * Retire every member's merchant mapping to a household category being deleted, so none lingers
+ * pointing at it. Learned categorization skips such a mapping anyway and falls back to the
+ * merchant's votes; this keeps the table saying what the categorizer does. Votes stay: their
+ * history is the person's. Only a category of `tenantKey`'s own household qualifies: a system
+ * category is shared by every household, and its mappings are never touched here.
+ */
+export async function retireCategoryMerchantMappings(em: EntityManager, tenantKey: number, category: Category): Promise<void> {
+  await em.execute(
+    `update "appuser_merchant_category"
+        set "deleted_at" = now(), "updated_at" = now()
+      where "category_key" = ? and "deleted_at" is null
+        and "category_key" in (select "category_key" from "category" where "tenant_key" = ? and not "is_system_category")`,
+    [category.categoryKey, tenantKey],
+  );
 }

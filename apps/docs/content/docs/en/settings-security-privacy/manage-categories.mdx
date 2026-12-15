@@ -28,11 +28,13 @@ Income and the categories under it always count, so they have no switch.
 
 An edit applies everywhere at once: if you rename a category or change its color or icon, the change appears wherever that category is shown, on past transactions too. The form warns you when a name or a color is already in use.
 
-Deleting a category removes it from the category list, so it can no longer be chosen for a transaction, a budget or a rule. It changes nothing else:
+Deleting a category removes it from the category list, so it can no longer be chosen for a transaction, a budget or a rule. Your transactions, budgets and rules are left as they are:
 
 - Transactions that had the category are not moved to another one. Recategorize them yourself, before or after.
 - Budgets that plan an amount for the category are not edited.
 - Rules that set the category are kept, but they stop setting it.
+
+WonderMoney also stops putting a deleted category on new transactions from the merchants it had learned to file there. A new transaction from such a merchant gets the category you have chosen most often for that merchant instead, with recent choices counting more. It is marked with medium confidence, so it stays in the Review Inbox for you to approve or change.
 
 On the web, the delete action takes effect as soon as you select it, without a confirmation step.
 

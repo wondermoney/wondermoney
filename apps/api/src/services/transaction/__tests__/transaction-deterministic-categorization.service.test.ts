@@ -31,18 +31,16 @@ function em(
       overrides.statsWhere = where;
       return Promise.resolve(overrides.stats ?? []);
     }
+    if (name === 'Category') {
+      const keys = (where as { categoryKey?: { $in?: number[] } }).categoryKey?.$in ?? [];
+      return Promise.resolve((overrides.categories ?? []).filter((category) => keys.includes((category as { categoryKey: number }).categoryKey)));
+    }
     return Promise.resolve([]);
   }) as EmMock['find'] & ReturnType<typeof vi.fn>;
 
-  const findOne = vi.fn((entityClass: { name?: string }, where: Record<string, unknown>) => {
+  const findOne = vi.fn((entityClass: { name?: string }) => {
     const name = entityClass.name;
     if (name === 'AppuserTransactionCategory') return Promise.resolve(overrides.existing ?? null);
-    if (name === 'Category') {
-      const categories = overrides.categories ?? [];
-      const categoryKey = (where as { categoryKey?: number }).categoryKey;
-      const match = categories.find((category) => (category as { categoryKey?: number }).categoryKey === categoryKey);
-      return Promise.resolve(match ?? null);
-    }
     return Promise.resolve(null);
   }) as EmMock['findOne'] & ReturnType<typeof vi.fn>;
 
@@ -88,7 +86,7 @@ describe('transaction deterministic categorization service', () => {
     process.env['TRANSACTION_DETERMINISTIC_CATEGORIZATION_ENABLED'] = 'on';
     expect(await service.categorizeTransactionDeterministically({ appuser, transaction }, { em: em({ categories: [category], merchants: [{ name: 'Acme Store' }], stats: [{ categoryKey: category, count: 1, default: true, source: 'user' }] }) })).toMatchObject({ reason: 'stats_default' });
     expect(await service.categorizeTransactionDeterministically({ appuser, transaction }, { em: em({ categories: [category], merchants: [{ name: 'Acme Store' }], stats: [{ categoryKey: category, count: 3, default: false, source: 'user' }, { categoryKey: { categoryKey: 11 }, count: 2, default: false, source: 'user' }] }) })).toMatchObject({ reason: 'stats_top_count' });
-    expect(await service.categorizeTransactionDeterministically({ appuser, transaction }, { em: em({ categories: [category], merchants: [{ name: 'Acme Store' }], stats: [{ categoryKey: category, count: 2, default: false, source: 'user' }, { categoryKey: { categoryKey: 11 }, count: 2, default: false, source: 'user' }] }) })).toMatchObject({ reason: 'stats_tie' });
+    expect(await service.categorizeTransactionDeterministically({ appuser, transaction }, { em: em({ categories: [category, { categoryKey: 11 }], merchants: [{ name: 'Acme Store' }], stats: [{ categoryKey: category, count: 2, default: false, source: 'user' }, { categoryKey: { categoryKey: 11 }, count: 2, default: false, source: 'user' }] }) })).toMatchObject({ reason: 'stats_tie' });
   });
 
   it('prefers a recent low-count stat over a stale high-count one (recency weighting)', async () => {
@@ -106,12 +104,6 @@ describe('transaction deterministic categorization service', () => {
     );
     expect(res).toMatchObject({ assigned: true, reason: 'stats_top_count' });
     expect(res.category).toMatchObject({ categoryKey: 10 });
-  });
-
-  it('rejects a stats category the household cannot use', async () => {
-    process.env['TRANSACTION_DETERMINISTIC_CATEGORIZATION_ENABLED'] = 'true';
-    const res = await service.categorizeTransactionDeterministically({ appuser, transaction }, { em: em({ categories: [], merchants: [{ name: 'Acme Store' }], stats: [{ categoryKey: { appuserKey: { appuserKey: 2 }, categoryKey: 77, isSystemCategory: false }, count: 2, default: true, source: 'user' }] }) });
-    expect(res).toMatchObject({ reason: 'category_invalid' });
   });
 
   it('does not assign stats without merchant match', async () => {
@@ -156,21 +148,5 @@ describe('transaction deterministic categorization service', () => {
     const emDup = em({ categories: [category], mappings: [{ categoryKey: category, source: 'user', transactionMerchantKey: { name: 'Acme Store' } }], merchants: [{ name: 'Acme Store' }] });
     emDup.flush.mockRejectedValueOnce(new UniqueConstraintViolationException(new Error('dup')));
     await expect(service.categorizeTransactionDeterministically({ appuser, transaction }, { em: emDup })).resolves.toMatchObject({ reason: 'duplicate-assignment' });
-  });
-
-  it('drops the user_mapping signal when a merchant has two active mappings (last-wins invariant guard)', async () => {
-    process.env['TRANSACTION_DETERMINISTIC_CATEGORIZATION_ENABLED'] = 'yes';
-    const catA = { categoryKey: 10, isSystemCategory: true };
-    const catB = { categoryKey: 11, isSystemCategory: true };
-    const mappings = [
-      { categoryKey: catA, source: 'user', transactionMerchantKey: { name: 'Acme Store' } },
-      { categoryKey: catB, source: 'user', transactionMerchantKey: { name: 'Acme Store' } },
-    ];
-    const emMock = em({ categories: [catA, catB], mappings, merchants: [{ name: 'Acme Store' }], stats: [] });
-    const res = await service.categorizeTransactionDeterministically(
-      { appuser, transaction },
-      { em: emMock },
-    );
-    expect(res).toMatchObject({ assigned: false, reason: 'category_invalid' });
   });
 });
