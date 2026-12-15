@@ -67,6 +67,8 @@ function transaction(transactionKey: number, accountKey: number) {
   };
 }
 
+const readsUndatedRows = (where: unknown) => (where as { $and?: { transactionDate?: unknown }[] }).$and?.some((part) => part.transactionDate === null) ?? false;
+
 const transactionFind = () => db.find.mock.calls.find(([entity]) => entity === Transaction);
 
 describe('listTransactions', () => {
@@ -75,7 +77,8 @@ describe('listTransactions', () => {
     db.many.clear();
     db.one.clear();
     db.one.set(Appuser, { appuserKey: 1, currencyKey: eur });
-    db.find.mockImplementation((entity: unknown) => Promise.resolve(db.many.get(entity) ?? []));
+    // The list reads the dated rows, then the undated ones; every row here has a date.
+    db.find.mockImplementation((entity: unknown, where: unknown) => Promise.resolve(entity === Transaction && readsUndatedRows(where) ? [] : (db.many.get(entity) ?? [])));
     db.findOne.mockImplementation((entity: unknown) => Promise.resolve(db.one.get(entity) ?? null));
     db.count.mockResolvedValue(0);
   });
