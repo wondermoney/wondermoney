@@ -43,6 +43,10 @@ export const portfolioAnalyticsKey = (epochId: number, resource: 'allocation' | 
 export const portfolioDividendIncomeKey = (epochId: number, portfolioId: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'dividend-income'] as const
 )
+/** Under `portfolio-analytics`, so a trade write refreshes it with the portfolio's other figures. */
+export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
+  ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const
+)
 export const portfolioPerformancePrefix = (epochId: number, portfolioId: number | 'aggregate') => ['portfolio-performance', epochId, portfolioId] as const
 export const portfolioPerformanceKey = (epochId: number, portfolioId: number | 'aggregate', period: string, member?: string) => (
   [...portfolioPerformancePrefix(epochId, portfolioId), period, ...memberTail(member)] as const

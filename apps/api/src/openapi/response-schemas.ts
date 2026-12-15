@@ -1065,6 +1065,19 @@ export const realizedGainsSchema = open('RealizedGains', {
   year: z.number().int().nullable(),
 });
 
+/** What one asset's trades add up to, in the reader's currency; trades no rate converted are left out and counted. */
+export const holdingTotalsSchema = open('HoldingTotals', {
+  completeness: reportCompletenessSchema,
+  currencyCode: z.string(),
+  dividendsReceived: money,
+  firstTransactionDate: nullableString,
+  lastTransactionDate: nullableString,
+  netInvested: money,
+  totalBought: money,
+  totalSold: money,
+  transactionCount: z.number().int(),
+});
+
 export const recurringSeriesSchema = open('RecurringSeries', {
   amount: nullableNumber,
   frequency: z.string().optional(),

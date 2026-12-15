@@ -59,6 +59,7 @@ test("invalidates portfolio aggregate queries", async () => {
     ["portfolio-calendar"],
     ["dividend-income"],
     ["realized-gains"],
+    ["holding-totals"],
   ]);
 });
 

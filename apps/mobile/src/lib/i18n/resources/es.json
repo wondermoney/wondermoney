@@ -4990,6 +4990,10 @@
     "activity": "Actividad",
     "emptyActivity": "Todavía no hay transacciones para este activo",
     "stockSplit": "Desdoblamiento de acciones",
+    "totalBought": "Total comprado",
+    "totalSold": "Total vendido",
+    "netInvested": "Inversión neta",
+    "dividendsReceived": "Dividendos recibidos",
     "error": {
       "title": "No se pudo cargar este activo",
       "message": "Comprueba tu conexión e inténtalo de nuevo"

@@ -14,6 +14,7 @@ import {
   getBrokers,
   getDividendIncome,
   getHoldingAnalystData,
+  getHoldingTotals,
   getHoldingValuation,
   getPerformance,
   getPortfolio,
@@ -72,6 +73,8 @@ router.get('/realized-gains', getRealizedGains);
 // Holding-level market-data endpoints (analyst/valuation stubbed — not covered by the EODHD plan)
 router.get('/holding/:symbol/analyst', marketDataLimiter, getHoldingAnalystData);
 router.get('/holding/:symbol/valuation', marketDataLimiter, getHoldingValuation);
+// What a holding's trades add up to, in the caller's currency (one portfolio via ?portfolioId)
+router.get('/holding/:financialAssetKey/totals', getHoldingTotals);
 // A household's manual prices for a security, over the shared market prices
 router.get('/holding/:financialAssetKey/prices', getAssetPriceHistory);
 router.get('/holding/:financialAssetKey/prices/:date', getAssetPriceOverride);

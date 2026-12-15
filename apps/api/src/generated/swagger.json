@@ -4204,6 +4204,26 @@
         }
       }
     },
+    "/v1/portfolio/holding/{financialAssetKey}/totals": {
+      "get": {
+        "description": "",
+        "parameters": [
+          {
+            "name": "financialAssetKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/portfolio/holding/{financialAssetKey}/prices": {
       "get": {
         "description": "",

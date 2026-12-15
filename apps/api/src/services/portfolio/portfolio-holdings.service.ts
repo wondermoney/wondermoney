@@ -10,7 +10,7 @@ import type { Appuser } from '@entity/Appuser';
 import { FEED_RATES_ONLY } from '@service/currency/exchange-rate';
 import { completenessFromCounts, currencyKeySql, loadDailyRates, type ReportCompleteness, type UnconvertedCount } from '@service/reports/report-currency';
 import logger from '@utils/logger';
-import { addMoney, big, convertMoney, roundDisplay, roundMoney, subtractMoney, sumMoney } from '@utils/money';
+import { addMoney, big, convertMoney, DISPLAY_SCALE, Money, roundDisplay, roundMoney, subtractMoney, sumMoney } from '@utils/money';
 
 import assetPriceService from './asset-price.service';
 import { enrichSavingsCertificateHoldings, isSavingsCertificateBatch } from './certificado-aforro-holdings.service';
@@ -122,6 +122,27 @@ export interface DividendIncome {
   /** The dividends left out of the totals because no rate converts them. */
   completeness: ReportCompleteness;
   totalDividends: number;
+}
+
+/**
+ * What one asset's trades add up to, in the viewer's currency (`currencyCode`). Each trade counts
+ * at the stored amount {@link viewerSourceAmount} picks, converted at the rate of its UTC day; one
+ * with no rate is left out of the amounts and counted in `completeness`, never added at face value.
+ * `transactionCount` and the dates cover every trade, converted or not.
+ */
+export interface HoldingTotals {
+  completeness: ReportCompleteness;
+  currencyCode: string;
+  dividendsReceived: number;
+  /** The earliest trade's date, ISO 8601; null when there is none. */
+  firstTransactionDate: null | string;
+  lastTransactionDate: null | string;
+  /** Bought less sold. */
+  netInvested: number;
+  totalBought: number;
+  /** Sale proceeds, positive. */
+  totalSold: number;
+  transactionCount: number;
 }
 
 /** One purchase lot as the holding-detail lots view reads it. */
@@ -691,14 +712,14 @@ class PortfolioHoldingsService {
    * first, for money-weighted returns. Trades are priced exactly as the holdings and realized gains
    * price them: a buy at its quantity times its unit amount plus its converted fee, a sale at its
    * proceeds less its fee. A dividend counts at the stored amount dividend income reads it at
-   * ({@link dividendSourceAmount}), so the two agree for every member. Each flow carries its
+   * ({@link viewerSourceAmount}), so the two agree for every member. Each flow carries its
    * currency (`currencyCode`) for the reader to convert into the viewer's. With `tenantKey`, the
    * household's flows, otherwise the viewer's own; with `portfolioKey`, only those portfolios'.
    */
   async getInvestmentCashFlows(viewer: Appuser, tenantKey?: number, portfolioKey?: PortfolioSelection): Promise<InvestmentCashFlow[]> {
     const appuserKey = viewer.appuserKey;
     const { transactionRows } = await this.getPortfolioTransactionRows(appuserKey, portfolioKey, tenantKey);
-    const dividend = dividendSourceAmount(viewer.currencyKey.currencyKey);
+    const dividend = viewerSourceAmount(viewer.currencyKey.currencyKey);
     const dividendRows = (await sqlQuery(DI.em)
       .selectFrom('financial_transaction as ft')
       .innerJoin('portfolio as p', 'ft.portfolio_key', 'p.portfolio_key')
@@ -749,7 +770,7 @@ class PortfolioHoldingsService {
 
   /**
    * Every dividend received, per asset and in total, in the viewer's currency. A dividend counts at
-   * the stored amount {@link dividendSourceAmount} picks: exact when one is already in the viewer's
+   * the stored amount {@link viewerSourceAmount} picks: exact when one is already in the viewer's
    * currency, otherwise converted into it at the rate of the dividend's UTC day. One with no rate is
    * left out of both totals and counted in `completeness`, never added at face value. With
    * `tenantKey`, the household's dividends; otherwise the viewer's own (worker path). With
@@ -760,7 +781,7 @@ class PortfolioHoldingsService {
     const viewerCurrency = viewer.currencyKey.code;
     // Summed per asset, currency and UTC day (rates are daily), so each day's sum is converted once.
     const day = sql<string>`to_char(ft.transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
-    const { amount, currencyCode } = dividendSourceAmount(viewer.currencyKey.currencyKey);
+    const { amount, currencyCode } = viewerSourceAmount(viewer.currencyKey.currencyKey);
     const rows = (await sqlQuery(DI.em)
       .selectFrom('financial_transaction as ft')
       .innerJoin('financial_asset as fa', 'ft.financial_asset_key', 'fa.financial_asset_key')
@@ -807,6 +828,85 @@ class PortfolioHoldingsService {
     const totalDividends = roundDisplay(sumMoney(byAsset.map((asset) => asset.totalDividends)));
     return { byAsset, completeness: completenessFromCounts(viewerCurrency, unconverted), totalDividends };
   }
+
+  /**
+   * What one asset's buys, sales and dividends add up to (see {@link HoldingTotals}), over every
+   * trade of it in `portfolios` (every portfolio of the household when absent). Summed in SQL per
+   * type, currency and UTC day, so the work grows with the days traded, not the trades, and no
+   * trade is left out for being old. Household-scoped on both the trade and its portfolio, as the
+   * other raw reads here are.
+   */
+  async getHoldingTotals(viewer: Appuser, financialAssetKey: number, options: { portfolios?: PortfolioSelection; tenantKey: number }): Promise<HoldingTotals> {
+    if (!viewer.currencyKey.code) await DI.em.populate(viewer, ['currencyKey']);
+    const viewerCurrency = viewer.currencyKey.code;
+    const { portfolios, tenantKey } = options;
+    const day = sql<null | string>`to_char(ft.transaction_date AT TIME ZONE 'UTC', 'YYYY-MM-DD')`;
+    const { amount, currencyCode } = viewerSourceAmount(viewer.currencyKey.currencyKey);
+    const tradeTypes = [FINANCIAL_TRANSACTION_TYPES.BUY, FINANCIAL_TRANSACTION_TYPES.SELL, FINANCIAL_TRANSACTION_TYPES.DIVIDEND];
+    const rows = (await sqlQuery(DI.em)
+      .selectFrom('financial_transaction as ft')
+      .innerJoin('portfolio as p', 'ft.portfolio_key', 'p.portfolio_key')
+      .leftJoin('appuser as au', 'ft.appuser_key', 'au.appuser_key')
+      .leftJoin('currency as member_c', 'au.currency_key', 'member_c.currency_key')
+      .leftJoin('currency as settlement_c', 'ft.settlement_currency_key', 'settlement_c.currency_key')
+      .select([
+        'ft.financial_transaction_type_key as type',
+        currencyCode.as('currency_code'),
+        day.as('day'),
+        // Buys and sales are stored signed by quantity; the totals read both as positive amounts.
+        sql<null | string>`SUM(CASE WHEN ft.financial_transaction_type_key = ${FINANCIAL_TRANSACTION_TYPES.DIVIDEND} THEN ${amount} ELSE ABS(${amount}) END)`.as('amount'),
+        sql<string>`COUNT(*)`.as('transactions'),
+        sql<null | string>`COUNT(*) - COUNT(${amount})`.as('without_amount'),
+        sql<Date | null>`MIN(ft.transaction_date)`.as('first_date'),
+        sql<Date | null>`MAX(ft.transaction_date)`.as('last_date'),
+      ])
+      .where('ft.financial_asset_key', '=', financialAssetKey)
+      .where('ft.financial_transaction_type_key', 'in', tradeTypes)
+      .where('ft.tenant_key', '=', tenantKey)
+      .where('p.tenant_key', '=', tenantKey)
+      .where('ft.deleted_at', 'is', null)
+      .where('p.deleted_at', 'is', null)
+      .$if(portfolios != null, (query) => query.where(inPortfolios('ft.portfolio_key', portfolios ?? [])))
+      .groupBy(['ft.financial_transaction_type_key', currencyCode, day])
+      .execute()) as { amount: null | string; currency_code: null | string; day: null | string; first_date: Date | null | string; last_date: Date | null | string; transactions: string; type: number; without_amount: string }[];
+
+    const rateFor = await loadDailyRates(DI.em, viewerCurrency, rows.flatMap((row) => (row.currency_code == null ? [] : [{ currencyCode: row.currency_code, day: row.day }])), FEED_RATES_ONLY);
+    const totals = { bought: Money.of(0, viewerCurrency), dividends: Money.of(0, viewerCurrency), sold: Money.of(0, viewerCurrency) };
+    const unconverted: UnconvertedCount[] = [];
+    let transactionCount = 0;
+    let first: Date | null = null;
+    let last: Date | null = null;
+    for (const row of rows) {
+      transactionCount += Number(row.transactions);
+      const firstDate = row.first_date == null ? null : new Date(row.first_date);
+      const lastDate = row.last_date == null ? null : new Date(row.last_date);
+      if (firstDate && (!first || firstDate < first)) first = firstDate;
+      if (lastDate && (!last || lastDate > last)) last = lastDate;
+      // A group that records no currency cannot be read in the viewer's; one with no rate neither.
+      const rate = row.currency_code == null ? null : rateFor({ currencyCode: row.currency_code, day: row.day });
+      if (rate == null || row.amount == null) {
+        unconverted.push({ currencyCode: row.currency_code, transactions: row.transactions });
+        continue;
+      }
+      if (Number(row.without_amount) > 0) unconverted.push({ currencyCode: row.currency_code, transactions: row.without_amount });
+      const converted = Money.convert(Money.of(row.amount, row.currency_code ?? viewerCurrency), { rate, to: viewerCurrency });
+      const key = row.type === FINANCIAL_TRANSACTION_TYPES.BUY ? 'bought' : row.type === FINANCIAL_TRANSACTION_TYPES.SELL ? 'sold' : 'dividends';
+      totals[key] = Money.add(totals[key], converted);
+    }
+
+    return {
+      completeness: completenessFromCounts(viewerCurrency, unconverted),
+      currencyCode: viewerCurrency,
+      dividendsReceived: Money.toNumber(totals.dividends, DISPLAY_SCALE),
+      firstTransactionDate: first?.toISOString() ?? null,
+      lastTransactionDate: last?.toISOString() ?? null,
+      netInvested: Money.toNumber(Money.subtract(totals.bought, totals.sold), DISPLAY_SCALE),
+      totalBought: Money.toNumber(totals.bought, DISPLAY_SCALE),
+      totalSold: Money.toNumber(totals.sold, DISPLAY_SCALE),
+      transactionCount,
+    };
+  }
+
   /**
    * Calculate portfolio-weighted ESG score
    */
@@ -1077,17 +1177,24 @@ async function convertFeeToAccountingCurrency(row: Record<string, unknown>, db: 
   return { amount: fee * Number(rateRow?.rate) };
 }
 
+function getFeeConversionIncompleteAssetKeys(transactionRows: Record<string, unknown>[]): number[] {
+  return [...new Set(
+    transactionRows.filter((row) => row['fee_conversion_incomplete'] === true).map((row) => Number(row['financial_asset_key'])),
+  )].toSorted((a, b) => a - b);
+}
+
 /**
- * Which stored amount a dividend is read at for a viewer whose currency is `viewerCurrencyKey`,
- * and the currency that amount is in. One already in the viewer's currency when there is one
- * (exact, no conversion), else its settlement amount, converted once. The amount stored in its
- * member's currency is read only when the settlement amount is missing, or when the settlement
- * records no currency and the member amount does. Dividend income and the investment cash flows
- * both read it, so the two agree. The query joins `ft` (financial_transaction), `au` (its
- * member), `member_c` (the member's currency) and `settlement_c` (the settlement currency). The
- * key is inlined (not bound) so a select and a group-by repeat the same text.
+ * Which stored amount a trade or dividend is read at for a viewer whose currency is
+ * `viewerCurrencyKey`, and the currency that amount is in. One already in the viewer's currency
+ * when there is one (exact, no conversion), else its settlement amount, converted once. The amount
+ * stored in its member's currency is read only when the settlement amount is missing, or when the
+ * settlement records no currency and the member amount does. Dividend income, the investment cash
+ * flows' dividends and the holding totals all read it, so they agree. The query joins `ft`
+ * (financial_transaction), `au` (its member), `member_c` (the member's currency) and
+ * `settlement_c` (the settlement currency). The key is inlined (not bound) so a select and a
+ * group-by repeat the same text.
  */
-function dividendSourceAmount(viewerCurrencyKey: number) {
+function viewerSourceAmount(viewerCurrencyKey: number) {
   const viewerKey = sql.raw(currencyKeySql(viewerCurrencyKey));
   const fromSettlement = sql<boolean>`(CASE
     WHEN ft.settlement_amount IS NOT NULL AND ft.settlement_currency_key = ${viewerKey} THEN TRUE
@@ -1098,12 +1205,6 @@ function dividendSourceAmount(viewerCurrencyKey: number) {
     amount: sql<null | string>`CASE WHEN ${fromSettlement} THEN ft.settlement_amount ELSE ft.appuser_settlement_amount END`,
     currencyCode: sql<null | string>`CASE WHEN ${fromSettlement} THEN settlement_c.code ELSE member_c.code END`,
   };
-}
-
-function getFeeConversionIncompleteAssetKeys(transactionRows: Record<string, unknown>[]): number[] {
-  return [...new Set(
-    transactionRows.filter((row) => row['fee_conversion_incomplete'] === true).map((row) => Number(row['financial_asset_key'])),
-  )].toSorted((a, b) => a - b);
 }
 
 /** Marks every holding of an asset that has a fee we could not convert. */

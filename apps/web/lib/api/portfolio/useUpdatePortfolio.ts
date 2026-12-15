@@ -40,6 +40,7 @@ const useUpdatePortfolio = () => {
       queryClient.invalidateQueries({ queryKey: ["portfolio-top-movers"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio-calendar"] });
       queryClient.invalidateQueries({ queryKey: ["dividend-income"] });
+      queryClient.invalidateQueries({ queryKey: ["holding-totals"] });
       // A link or an exclusion changes what net worth counts, today and over time.
       void invalidateNetWorth(queryClient);
     },

@@ -4,16 +4,15 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import React from "react";
 
+import { Button } from "@/components/ui/button";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import type { PortfolioTransaction } from "@/lib/api/portfolio/portfolioTransactionTypes";
+import useHoldingTotals from "@/lib/api/portfolio/useHoldingTotals";
 import useHoldingTransactions from "@/lib/api/portfolio/useHoldingTransactions";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
-import {
-  buildHoldingActivitySummary,
-  buildHoldingPositionSummary,
-} from "@/lib/portfolio/holding-detail-summary";
+import { buildHoldingPositionSummary } from "@/lib/portfolio/holding-detail-summary";
 
 import CompanyInfo from "../financial-market/FinancialMarketsTickerInfo";
 import FinancialMarketsTickerPrice from "../financial-market/FinancialMarketsTickerPrice";
@@ -32,6 +31,8 @@ interface PortfolioHoldingDetailsModalProps {
   closeModal: () => void;
   holding: PortfolioHolding | null;
   portfolioId?: string;
+  /** The overview's member filter, for a holding of the combined view. */
+  memberKeys?: readonly string[];
 }
 
 // Static-mode Certificado de Aforro series (Séries A/B) — legacy, perpetual,
@@ -81,10 +82,17 @@ class ErrorBoundary extends React.Component<
 
 const PortfolioHoldingDetailsModal: React.FC<
   PortfolioHoldingDetailsModalProps
-> = ({ isOpen, closeModal, holding, portfolioId }) => {
+> = ({ isOpen, closeModal, holding, portfolioId, memberKeys }) => {
   const t = useTranslations();
   const ticker = holding?.financialAssetSymbol;
-  // Every trade of the asset, so the totals below add up all of them, not only the newest page.
+  // The totals are summed by the API over every trade, in the viewer's currency; the list below
+  // only shows the trades, a page at a time.
+  const totalsQuery = useHoldingTotals({
+    financialAssetKey: holding?.financialAssetKey,
+    portfolioId,
+    memberKeys,
+    enabled: isOpen,
+  });
   const transactionsQuery = useHoldingTransactions({
     ticker,
     portfolioId,
@@ -110,11 +118,6 @@ const PortfolioHoldingDetailsModal: React.FC<
     positionSummary.type.toLowerCase() !== "cash" &&
     !isSavingsCertificate,
   );
-  const activitySummary = portfoliosData
-    ? buildHoldingActivitySummary(
-        portfoliosData.transactions.filter(isHoldingTransactionForTicker),
-      )
-    : null;
   const [expandedMarketTicker, setExpandedMarketTicker] = React.useState<
     string | null
   >(null);
@@ -150,6 +153,15 @@ const PortfolioHoldingDetailsModal: React.FC<
             ) : null}
 
             <section className="space-y-3">
+              {/* The totals and the list load on their own: a failed totals read (an API
+                  without the endpoint, say) still leaves the trades listed. */}
+              {totalsQuery.data ? (
+                <HoldingActivitySummary summary={totalsQuery.data} />
+              ) : totalsQuery.isError ? (
+                <Text variant="smallText" className="text-muted-foreground">
+                  {t("holding-totals-unavailable")}
+                </Text>
+              ) : null}
               {isTransactionsLoading ? (
                 <div className="flex h-[240px] items-center justify-center">
                   <Spinner />
@@ -157,38 +169,29 @@ const PortfolioHoldingDetailsModal: React.FC<
               ) : isTransactionsError ? (
                 <UnavailableState message={t("holding-activity-unavailable")} />
               ) : portfoliosData ? (
-                <>
-                  <HoldingActivitySummary
-                    summary={
-                      activitySummary ?? {
-                        transactionCount: 0,
-                        firstTransactionDate: null,
-                        lastTransactionDate: null,
-                        totalBought: 0,
-                        totalSold: 0,
-                        dividendsReceived: 0,
-                        netInvested: 0,
-                      }
-                    }
-                    currency={positionSummary.currency}
-                  />
-                  {portfoliosData.complete ? null : (
-                    <Text variant="smallText" className="text-muted-foreground">
-                      {t("holding-activity-partial", {
-                        loaded: filteredTransactions.length,
-                        total:
-                          portfoliosData.total ?? filteredTransactions.length,
-                      })}
-                    </Text>
-                  )}
-                  <PortfolioTransactionsTable
-                    transactions={filteredTransactions}
-                    withTickerFilter={false}
-                    withPagination={isOpen}
-                    pageParamName="holdingTransactionsPage"
-                    pageSizeParamName="holdingTransactionsSize"
-                  />
-                </>
+                <PortfolioTransactionsTable
+                  transactions={filteredTransactions}
+                  serverTotal={portfoliosData.total}
+                  paginationBoundsKnown={!transactionsQuery.hasNextPage}
+                  withTickerFilter={false}
+                  withPagination={isOpen}
+                  pageParamName="holdingTransactionsPage"
+                  pageSizeParamName="holdingTransactionsSize"
+                  footerActions={
+                    transactionsQuery.hasNextPage ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => transactionsQuery.fetchNextPage()}
+                        disabled={transactionsQuery.isFetchingNextPage}
+                      >
+                        {transactionsQuery.isFetchingNextPage
+                          ? t("loading")
+                          : t("load-more")}
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ) : null}
             </section>
 

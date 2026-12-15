@@ -4166,6 +4166,56 @@
         ],
         "additionalProperties": {}
       },
+      "HoldingTotals": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "dividendsReceived": {
+            "type": "number"
+          },
+          "firstTransactionDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastTransactionDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "netInvested": {
+            "type": "number"
+          },
+          "totalBought": {
+            "type": "number"
+          },
+          "totalSold": {
+            "type": "number"
+          },
+          "transactionCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "completeness",
+          "currencyCode",
+          "dividendsReceived",
+          "firstTransactionDate",
+          "lastTransactionDate",
+          "netInvested",
+          "totalBought",
+          "totalSold",
+          "transactionCount"
+        ],
+        "additionalProperties": {}
+      },
       "ImageFile": {
         "type": "string",
         "format": "binary",
@@ -20958,6 +21008,127 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssetPriceOnDay"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portfolio/holding/{financialAssetKey}/totals": {
+      "get": {
+        "description": "**Required scope:** `read`.\n\nBought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover; `memberKeys` narrows either to the portfolios those members own.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get what a holding’s trades add up to",
+        "tags": [
+          "Portfolio"
+        ],
+        "x-required-scopes": [
+          "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "financialAssetKey",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "memberKeys",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": false,
+            "name": "portfolioId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingTotals"
                 }
               }
             }

@@ -18,6 +18,9 @@ const activityResponse = { total: 1, transactions: [
   { financialAssetKey: { financialAssetKey: 8, name: 'Apple Inc.', symbol: 'AAPL' }, financialTransactionTypeKey: { financialTransactionTypeKey: 1, name: 'BUY' }, portfolioKey: { name: 'Broker', portfolioKey: 3 }, quantity: 10, settlementAmount: 1100, transactionDate: '2026-07-20T00:00:00.000Z', transactionKey: 1 },
 ] }
 const mockUseActivity = jest.fn()
+const mockUseTotals = jest.fn()
+const totalsResponse = { completeness: { currencyCode: 'USD', isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 }, currencyCode: 'USD', dividendsReceived: 7, firstTransactionDate: '2026-07-20T00:00:00.000Z', lastTransactionDate: '2026-07-20T00:00:00.000Z', netInvested: 1100, totalBought: 1100, totalSold: 0, transactionCount: 1 }
+let mockTotals: { data?: unknown; refetch: jest.Mock } = { data: totalsResponse, refetch: jest.fn() }
 
 let mockDetail: { data?: unknown; isAccessTransition: boolean; isInitialLoading: boolean; isInvalidId: boolean; isNotFound: boolean; isRefreshing: boolean; refetch: jest.Mock } = {
   data: { dashboard, holdings, metadata }, isAccessTransition: false, isInitialLoading: false, isInvalidId: false, isNotFound: false, isRefreshing: false, refetch: jest.fn(),
@@ -29,6 +32,7 @@ let mockActivity: { data?: unknown; hasMore?: boolean; isLoadMoreError?: boolean
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: mockSignOut }) }))
 jest.mock('./use-portfolio-detail', () => ({ usePortfolioDetail: () => mockDetail }))
+jest.mock('./use-holding-totals', () => ({ useHoldingTotals: (...args: unknown[]) => { mockUseTotals(...args); return mockTotals } }))
 jest.mock('./use-portfolio-activity', () => ({ usePortfolioActivity: (...args: unknown[]) => { mockUseActivity(...args); return mockActivity } }))
 
 async function renderRoute() {
@@ -38,7 +42,8 @@ async function renderRoute() {
 
 describe('HoldingDetailRoute', () => {
   beforeEach(() => {
-    mockReplace.mockReset(); mockSignOut.mockReset(); mockUseActivity.mockReset()
+    mockReplace.mockReset(); mockSignOut.mockReset(); mockUseActivity.mockReset(); mockUseTotals.mockReset()
+    mockTotals = { data: totalsResponse, refetch: jest.fn() }
     mockParams = { portfolioId: '3', assetId: '8' }
     mockDetail = { data: { dashboard, holdings, metadata }, isAccessTransition: false, isInitialLoading: false, isInvalidId: false, isNotFound: false, isRefreshing: false, refetch: jest.fn() }
     mockActivity = { data: activityResponse, isAccessTransition: false, isInitialLoading: false, isRefreshing: false, refetch: jest.fn() }
@@ -49,6 +54,20 @@ describe('HoldingDetailRoute', () => {
     expect(view.getByText('AAPL')).toBeOnTheScreen()
     expect(view.getByText('Buy')).toBeOnTheScreen()
     expect(mockUseActivity).toHaveBeenLastCalledWith(3, {}, { ticker: 'AAPL', enabled: true })
+  })
+
+  it('shows the holding\'s totals from the API, in the currency it summed them in', async () => {
+    const view = await renderRoute()
+    expect(mockUseTotals).toHaveBeenLastCalledWith(3, 8, { enabled: true })
+    expect(view.getByLabelText('Total bought, $1,100.00')).toBeOnTheScreen()
+    expect(view.getByLabelText('Dividends received, $7.00')).toBeOnTheScreen()
+  })
+
+  it('shows the holding without totals while they are not there', async () => {
+    mockTotals = { data: undefined, refetch: jest.fn() }
+    const view = await renderRoute()
+    expect(view.getByText('AAPL')).toBeOnTheScreen()
+    expect(view.queryByLabelText(/Total bought/)).not.toBeOnTheScreen()
   })
 
   it('holds the activity read until the holding is known', async () => {

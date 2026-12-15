@@ -362,6 +362,20 @@ export const portfolioDividendIncomeResponseSchema = z.object({
   totalDividends: finite,
   completeness: amountsCompletenessSchema.optional(),
 })
+// What a holding's trades add up to, summed by the API over every trade in the viewer's currency
+// (`currencyCode`); a trade with no exchange rate is left out of the amounts and counted in
+// `completeness`.
+export const holdingTotalsResponseSchema = z.object({
+  completeness: amountsCompletenessSchema,
+  currencyCode: z.string(),
+  dividendsReceived: finite,
+  firstTransactionDate: z.string().nullable(),
+  lastTransactionDate: z.string().nullable(),
+  netInvested: finite,
+  totalBought: finite,
+  totalSold: finite,
+  transactionCount: z.number().int().nonnegative(),
+})
 // Values this build doesn't know read as "not ready yet", which the screens already handle.
 const historyStatusSchema = tolerantEnum(['empty', 'insufficient_history', 'ready'], 'insufficient_history')
 export const portfolioMetricsResponseSchema = z.object({
@@ -388,6 +402,7 @@ export type PortfolioActivityDto = z.infer<typeof portfolioActivityResponseSchem
 export type PortfolioActivityItemDto = PortfolioActivityDto['transactions'][number]
 export type PortfolioAllocationDto = z.infer<typeof portfolioAllocationResponseSchema>
 export type PortfolioDividendIncomeDto = z.infer<typeof portfolioDividendIncomeResponseSchema>
+export type HoldingTotalsDto = z.infer<typeof holdingTotalsResponseSchema>
 export type PortfolioMetricsDto = z.infer<typeof portfolioMetricsResponseSchema>
 
 export const portfoliosEndpoint = readEndpoint({
@@ -495,6 +510,14 @@ export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
 export const createPortfolioDividendIncomeEndpoint = (id: number) => readEndpoint({
   method: 'GET' as const, path: portfolioPath(id, '/dividend-income'), schema: portfolioDividendIncomeResponseSchema,
 })
+/** One holding's totals in one portfolio (`financialAssetKey` is the holding's id). */
+export const createHoldingTotalsEndpoint = (portfolioId: number, financialAssetKey: number) => {
+  if (!isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
+  if (!isValidPortfolioId(financialAssetKey)) throw new Error('A positive safe asset id is required.')
+  return readEndpoint({
+    method: 'GET' as const, path: `/v1/portfolio/holding/${financialAssetKey}/totals?portfolioId=${portfolioId}`, schema: holdingTotalsResponseSchema,
+  })
+}
 export const createPortfolioAllocationEndpoint = (id: number) => readEndpoint({
   method: 'GET' as const, path: portfolioPath(id, '/allocation'), schema: portfolioAllocationResponseSchema,
 })

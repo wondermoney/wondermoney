@@ -12,6 +12,7 @@ import { SafeAreaView } from '@/components/ui/screen-safe-area'
 import { Section } from '@/components/ui/section'
 import { Stat, StatList, StatValue } from '@/components/ui/stat'
 import { Text as UiText } from '@/components/ui/text'
+import { UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import { formatPercentagePoints } from '@/lib/formatters/financial'
 import { useFormatMoney, useFormatQuantity } from '@/lib/formatters/money-display'
 import { themeTokens } from '@/theme/tokens'
@@ -20,6 +21,7 @@ import { usePalette } from '@/theme/use-palette'
 import { FeeConversionNotice } from './fee-conversion-notice'
 import type { PortfolioActivityRow } from './portfolio-activity-view-model'
 import { PortfolioFailure, PortfolioLoading } from './portfolio-screen-parts'
+import type { HoldingTotalsDto } from './portfolios-contract'
 import type { HoldingViewModel } from './portfolios-view-model'
 
 export type HoldingDetailViewState =
@@ -27,7 +29,7 @@ export type HoldingDetailViewState =
   | { status: 'error' }
   | { status: 'not-found' }
   | { status: 'access-transition' }
-  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean }
+  | { status: 'loaded'; holding: HoldingViewModel; activity: readonly PortfolioActivityRow[]; refreshing: boolean; activityHasMore?: boolean; activityLoadingMore?: boolean; activityLoadMoreError?: boolean; totals?: HoldingTotalsDto | null }
 
 export type HoldingDetailScreenProps = {
   state: HoldingDetailViewState
@@ -120,6 +122,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
           </View>
 
           <Section title={t('holdingDetail.activity')} variant="open">
+            {state.totals ? <HoldingTotalsStats totals={state.totals} locale={locale} /> : null}
             {activity.length === 0 ? (
               <UiText tone="muted" variant="meta">{t('holdingDetail.emptyActivity')}</UiText>
             ) : (
@@ -135,6 +138,30 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
         </View>
       </ScrollView>
     </SafeAreaView>
+  )
+}
+
+/** What the holding's trades add up to, summed by the API in the viewer's currency. */
+function HoldingTotalsStats({ totals, locale }: { totals: HoldingTotalsDto; locale: string }) {
+  const formatMoney = useFormatMoney()
+  const { t } = useTranslation()
+  const cells = [
+    { key: 'bought', label: t('holdingDetail.totalBought'), value: totals.totalBought },
+    { key: 'sold', label: t('holdingDetail.totalSold'), value: totals.totalSold },
+    { key: 'net', label: t('holdingDetail.netInvested'), value: totals.netInvested },
+    { key: 'dividends', label: t('holdingDetail.dividendsReceived'), value: totals.dividendsReceived },
+  ].map((cell) => ({ ...cell, text: formatMoney(cell.value, { locale, currency: totals.currencyCode }) }))
+  return (
+    <View>
+      <StatList>
+        {cells.map((cell) => (
+          <View accessible accessibilityLabel={`${cell.label}, ${cell.text}`} key={cell.key}>
+            <Stat label={cell.label} locale={locale} valueNode={<StatValue tone={cell.value === 0 ? 'muted' : 'default'}>{cell.text}</StatValue>} />
+          </View>
+        ))}
+      </StatList>
+      <UnconvertedAmountsNote completeness={totals.completeness} testID="holding-totals-unconverted" />
+    </View>
   )
 }
 
