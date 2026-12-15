@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
+import { sqlQuery } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { FinancialAsset } from '@entity/FinancialAsset';
@@ -14,10 +15,9 @@ export async function addToWatchlist(req: Request, res: Response) {
   const { params: { symbol } } = await zParse(watchlistSymbolParamSchema, req);
   const { appuser, tenant } = await getWatchlistContext(req);
   const now = new Date();
-  await DI.em.createQueryBuilder(Watchlist)
-    .insert({ appuserKey: appuser, createdAt: now, symbol: symbol.toUpperCase(), tenantKey: tenant, updatedAt: now })
-    .onConflict(['appuserKey', 'symbol'])
-    .ignore()
+  await sqlQuery(DI.em).insertInto('watchlist')
+    .values({ appuser_key: appuser.appuserKey, created_at: now, symbol: symbol.toUpperCase(), tenant_key: tenant.tenantKey, updated_at: now })
+    .onConflict((conflict) => conflict.columns(['appuser_key', 'symbol']).doNothing())
     .execute();
   return res.sendStatus(204);
 }
