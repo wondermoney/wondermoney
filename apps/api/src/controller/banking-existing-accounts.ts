@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/database/di';
+import { enqueueAccountShareNotice } from '@app/jobs/account-share-notice.queue';
 import { zParse } from '@app/validators/parser';
 import { authedUser } from '@middleware/authed-context';
 import accountInitialSyncEnqueueService from '@service/account/account-initial-sync-enqueue.service';
@@ -46,6 +47,13 @@ export async function decideExistingAccountOfferHandler(req: Request, res: Respo
     } catch (error) {
       logger.warn({ bankConnectionKey: result.bankConnectionKey, errorMessage: error instanceof Error ? error.message : undefined }, 'Adding a separate copy of a household account could not queue its first sync');
     }
+  }
+  // The owner hears that someone new sees their private account, once the share committed. A failed
+  // enqueue is logged: the share stands, and the owner sees it in the account's sharing.
+  if (result.grantedShareKey !== undefined) {
+    await enqueueAccountShareNotice({ accountShareKey: result.grantedShareKey }, { enqueue: req.enqueue }).catch((error: unknown) => {
+      logger.warn({ accountShareKey: result.grantedShareKey, errorMessage: error instanceof Error ? error.message : undefined }, 'Could not queue the account share notice');
+    });
   }
   // Committed first; a failed revocation stays on the removed row for the sweep.
   if (result.retiredConnection) await revokeDeletedEnableBankingSession(em, result.retiredConnection);

@@ -199,6 +199,9 @@ describe('linking a bank account another member already linked', () => {
     expect(chosen.body).toEqual({ accountKey: existing.accountKey, choice: 'use_existing' });
     expect((await accountsWithIban(household)).map((account) => account.accountKey)).toEqual([existing.accountKey]);
     expect(await accessOf(household, partner, existing)).toBe('read');
+    // The owner is told, once, about this share and no other.
+    const [share] = await db.em().fork().find(AccountShare, { accountKey: existing }, { filters: false });
+    expect(sent).toEqual([{ payload: { accountShareKey: share?.accountShareKey }, queue: 'account-share.notice' }]);
     expect(await offersOf(partner)).toEqual([]);
     // The partner's connection was made only for that account: it holds nothing, so it is removed.
     expect((await reloadConnection(connection)).deletedAt).toBeInstanceOf(Date);
@@ -233,6 +236,8 @@ describe('linking a bank account another member already linked', () => {
     expect(await accountsWithIban(household)).toHaveLength(1);
     expect(await db.em().fork().count(AccountShare, { accountKey: existing }, { filters: false })).toBe(0);
     expect(await accessOf(household, partner, existing)).toBe('write');
+    // Nobody gained access, so nobody is told.
+    expect(sent.filter((job) => job.queue === 'account-share.notice')).toEqual([]);
   });
 
   it('never lowers a share the member already has', async () => {
@@ -247,6 +252,7 @@ describe('linking a bank account another member already linked', () => {
 
     const shares = await db.em().fork().find(AccountShare, { accountKey: existing }, { filters: false });
     expect(shares.map((share) => share.access)).toEqual([AccountShareAccess.WRITE]);
+    expect(sent.filter((job) => job.queue === 'account-share.notice')).toEqual([]);
   });
 
   it('adds a separate account of the member\'s own when they choose to', async () => {

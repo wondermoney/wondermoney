@@ -245,6 +245,7 @@ describe('createWorker', () => {
       'analytics.outbox',
       'transfer.match',
       'analytics.visitor-alias',
+      'account-share.notice',
       'background-operation.recovery',
       'asset-price.refresh',
       'demo-data.refresh',
@@ -300,6 +301,7 @@ describe('createWorker', () => {
     expect(workMock).toHaveBeenCalledWith('account.auto-sync.requisition', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('analytics.outbox', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('analytics.visitor-alias', expect.any(Function));
+    expect(workMock).toHaveBeenCalledWith('account-share.notice', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('asset-price.refresh', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('demo-data.refresh', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('exchange-rate.refresh', { includeMetadata: true }, expect.any(Function));

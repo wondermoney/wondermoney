@@ -65,6 +65,11 @@ export interface DecideExistingAccountOfferResult extends ExistingAccountDecisio
   accountsAdded: number;
   /** The connection's `BankConnection`, when an account was added and its first sync is due. */
   bankConnectionKey?: number;
+  /**
+   * The share the choice created (or brought back) on a private account the member could not see:
+   * its owner is told (`account-share.notice`), once it committed. Absent when access already existed.
+   */
+  grantedShareKey?: number;
   /** The member's connection, removed because it holds no account and nothing to decide. */
   retiredConnection?: EnableBankingConnection;
 }
@@ -127,26 +132,35 @@ export async function decideExistingAccountOffer(em: EntityManager, offerId: num
     if (!account || !(await mayBeOffered(tx, account, actor))) {
       throw new ConflictError('The account is no longer in the household', ERROR_CODE.EXISTING_ACCOUNT_UNAVAILABLE);
     }
-    await grantRead(tx, account, actor);
+    const granted = await grantRead(tx, account, actor);
     tx.remove(offer);
     await tx.flush();
     const retiredConnection = await retireIfEmpty(tx, connection);
-    return { accountKey: account.accountKey, accountsAdded: 0, choice, ...(retiredConnection ? { retiredConnection } : {}) };
+    return {
+      accountKey: account.accountKey,
+      accountsAdded: 0,
+      choice,
+      ...(granted ? { grantedShareKey: granted.accountShareKey } : {}),
+      ...(retiredConnection ? { retiredConnection } : {}),
+    };
   });
 }
 
-/** A `read` share for the actor on a private account they cannot see yet; a share they hold already is kept as it is. */
-async function grantRead(em: EntityManager, account: Account, actor: AccountActor): Promise<void> {
-  if (!account.isPrivate || account.accountOwnerAppuserKey?.appuserKey === actor.appuserKey) return;
+/**
+ * A `read` share for the actor on a private account they cannot see yet, returned so its owner can
+ * be told; a share they hold already is kept as it is, and nothing is returned.
+ */
+async function grantRead(em: EntityManager, account: Account, actor: AccountActor): Promise<AccountShare | undefined> {
+  if (!account.isPrivate || account.accountOwnerAppuserKey?.appuserKey === actor.appuserKey) return undefined;
   const share = await em.findOne(AccountShare, { accountKey: account, appuserKey: getRef(em, Appuser, actor.appuserKey) }, { filters: false });
-  if (share && !share.deletedAt) return;
+  if (share && !share.deletedAt) return undefined;
   if (share) {
     // A soft-deleted row grants nothing; it comes back as read, as a new one would be.
     share.deletedAt = undefined;
     share.access = AccountShareAccess.READ;
-    return;
+    return share;
   }
-  em.create(AccountShare, {
+  return em.create(AccountShare, {
     access: AccountShareAccess.READ,
     accountKey: account,
     appuserKey: getRef(em, Appuser, actor.appuserKey),
