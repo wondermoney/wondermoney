@@ -86,9 +86,6 @@ describe('the member filter, in every total', () => {
     const former = await addPartner(em, household);
     const food = await addCategory(em, household, 'Food');
     const groceries = await addCategory(em, household, 'Groceries', food);
-    // The household's categories, made by the owner (the aggregation behind spending vs normal reads them so).
-    food.appuserKey = owner;
-    groceries.appuserKey = owner;
 
     const ownerChecking = household.account;
     ownerChecking.balance = 1000;
@@ -254,14 +251,13 @@ describe('the member filter, in every total', () => {
       expect(report.data.categories.map((row) => row.base)).toEqual([60]);
     });
 
-    it('spending vs normal reads the viewer\'s own accounts by who spent the money', async () => {
-      // The report reads the viewer's own accounts: the current account, the private one and the
-      // joint one. Owner 100 + 5, partner 40, Kid 9, Shared 30 + 60.
+    it('spending vs normal splits the household total between the members and Shared', async () => {
+      // The same rows as spending by category: every account the viewer sees.
       const service = new SpendingVsNormalReportService(undefined, () => new Date('2026-07-20T12:00:00Z'));
       const food = async (part?: string) => (await service.getReport(reportInput(part), '2026-07')).data.rows.find((row) => row.parentKey === null)?.total ?? 0;
 
       const totals = await Promise.all(parts().map(food));
-      expect(totals).toEqual([105, 40, 9, 90]);
+      expect(totals).toEqual([112, 60, 9, 101]);
       expect(sum(totals)).toBe(await food());
     });
 

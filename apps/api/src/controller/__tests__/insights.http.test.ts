@@ -124,7 +124,7 @@ describe('GET /v1/insights', () => {
 
     // The owner sees their own private account and the shared account, never the partner's private one.
     expect(spending(ownerView.body)).toBe('1300');
-    // The partner sees their own private account only, never the owner's accounts.
-    expect(spending(partnerView.body)).toBe('5000');
+    // The partner sees their own private account and the shared one, never the owner's private one.
+    expect(spending(partnerView.body)).toBe('5300');
   });
 });
