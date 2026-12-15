@@ -1,17 +1,16 @@
 import { formatInTimeZone } from 'date-fns-tz';
 
 import { classifyTransactions, createDiagnostics } from '@service/budget/aggregation-classifier';
-import { getLisbonBudgetPeriod } from '@service/budget/aggregation-periods';
+import { getLisbonBudgetPeriod, LISBON_TIME_ZONE } from '@service/budget/aggregation-periods';
 import type { InstantRange, LisbonBudgetPeriod } from '@service/budget/aggregation-periods';
 import type { BudgetAllocationRow, TenantAggregationRepository, TransactionAggregationRow } from '@service/budget/aggregation-types';
 import { MikroOrmTenantAggregationRepository } from '@service/budget/tenant-aggregation.repository';
 import { partitionByEligibility } from '@service/budget/tenant-budget-eligibility';
+import { calendarDateRange, isInTransactionDateRange } from '@service/transaction/transaction-date-range';
 
 import { INSIGHTS } from './insights.constants';
 import { generateInsights } from './insights.generators';
 import type { BudgetPaceInput, Insight } from './insights.types';
-
-const LISBON_TIME_ZONE = 'Europe/Lisbon';
 
 export interface InsightsInput {
   appuserKey: number;
@@ -66,12 +65,12 @@ export class InsightsService {
       : await this.repository.loadTransactions(input.appuserKey, input.tenantKey, {
         end: period.asOf,
         start: oldestBaseline.monthRange.start,
-      });
+      }, LISBON_TIME_ZONE);
     const diagnostics = createDiagnostics();
-    const transactions = classifyTransactions(rows, input.appuserKey, input.tenantKey, diagnostics);
+    const transactions = classifyTransactions(rows, input.tenantKey, diagnostics);
 
     const currentTransactions = transactions.filter(
-      (transaction) => inRange(transaction.transactionDate, period.monthRange) && transaction.transactionDate < period.asOf,
+      (transaction) => inRange(transaction.transactionDate, { end: period.asOf, start: period.monthRange.start }),
     );
     const baselineMonths = baselinePeriods.map((baseline) => ({
       month: baseline.month,
@@ -86,9 +85,10 @@ export class InsightsService {
     // a start day after the 1st can move on), else the budget month named like the one asked for.
     const allocationRows = await this.repository.loadBudgetAllocations(
       input.appuserKey,
+      input.tenantKey,
       period.isCurrent ? { day: lisbonDay(period.asOf) } : { month: period.month, year: period.year },
     );
-    const allocations = partitionByEligibility(allocationRows, { appuserKey: input.appuserKey, tenantKey: input.tenantKey });
+    const allocations = partitionByEligibility(allocationRows, { tenantKey: input.tenantKey });
     const spending = await this.repository.loadBudgetSpending(allocations.rows, {
       appuserKey: input.appuserKey, before: period.isCurrent ? period.asOf : undefined, tenantKey: input.tenantKey,
     });
@@ -151,8 +151,9 @@ function hasRows(rows: readonly TransactionAggregationRow[], range: InstantRange
   return rows.some((row) => row.transactionDate !== null && inRange(row.transactionDate, range));
 }
 
+/** Whether a transaction is on one of the range's days in Lisbon: a bank booking by its own date. */
 function inRange(date: Date, range: InstantRange): boolean {
-  return date >= range.start && date < range.end;
+  return isInTransactionDateRange(date, calendarDateRange(range, LISBON_TIME_ZONE));
 }
 
 /** UTC midnight of the Lisbon calendar day `instant` is on: the day budget months are looked up by. */

@@ -37,10 +37,8 @@ export interface BudgetAggregationResult {
 }
 
 export interface BudgetAllocationRow {
-  accountClosed: boolean | null;
   accountDeleted: boolean | null;
   accountKey: null | number;
-  accountOwnerAppuserKey: null | number;
   accountTenantKey: null | number;
   /**
    * What the month may spend: `amountBudgeted` plus the rollover carried in from last month
@@ -53,13 +51,9 @@ export interface BudgetAllocationRow {
   budgetTemplateCategoryKey: number;
   categoryKey: number;
   categoryName: string;
-  categoryOwnerAppuserKey: null | number;
-  categorySystem: boolean;
   currencyCode: string;
   parentCategoryKey: null | number;
   parentCategoryName: null | string;
-  parentCategoryOwnerAppuserKey: null | number;
-  parentCategorySystem: boolean | null;
   /** The row's budget month: named as its budget names it, which its start day decides. */
   month: number;
   year: number;
@@ -94,7 +88,6 @@ export interface BudgetRemainingResult {
 }
 
 export type BudgetSuppressionReason =
-  | 'budget_account_owner_mismatch'
   | 'budget_account_tenant_mismatch'
   | 'budget_account_unavailable'
   | 'budget_no_accounts';
@@ -199,45 +192,42 @@ export interface TenantAggregationInput {
 
 export interface TenantAggregationRepository {
   hasActiveMembership(appuserKey: number, tenantKey: number): Promise<boolean>;
-  loadBudgetAllocations(appuserKey: number, month: BudgetMonthSelector): Promise<BudgetAllocationRow[]>;
+  /** Every budget of the household the member sees (`budget-visibility.ts`), whoever created it. */
+  loadBudgetAllocations(appuserKey: number, tenantKey: number, month: BudgetMonthSelector): Promise<BudgetAllocationRow[]>;
   loadBudgetSpending(allocations: readonly BudgetAllocationRow[], scope: { appuserKey: number; before?: Date; tenantKey: number }): Promise<ReadonlyMap<number, BudgetRowSpending>>;
-  loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange): Promise<TransactionAggregationRow[]>;
+  /**
+   * The category lines of every transaction the member sees in the household, as the reports read
+   * them (`transaction-scope.ts`), on the days of `range` on the calendar of `timeZone`
+   * (`transaction-date-range.ts`), with amounts in the member's currency.
+   */
+  loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange, timeZone: string): Promise<TransactionAggregationRow[]>;
 }
 
 export interface TransactionAggregationRow {
-  accountClosed: boolean;
   accountDeleted: boolean;
   accountKey: number;
-  accountOwnerAppuserKey: number;
   accountTenantKey: number;
-  appuserKey: number;
-  assignmentAppuserKey: null | number;
   assignmentDeleted: boolean | null;
-  /** Whose money the transaction is (`member-attribution.ts`): a member's key, null for Shared. */
   assignmentKey: null | number;
+  /** Whose money the transaction is (`member-attribution.ts`): a member's key, null for Shared. */
   attribution?: null | number;
   categoryDeleted: boolean | null;
-  categoryHasActiveChildren: boolean | null;
   categoryKey: null | number;
   categoryName: null | string;
-  categoryOwnerAppuserKey: null | number;
-  categorySystem: boolean | null;
   /** False for a line in a category that is not spending (its flag or its parent's is off). */
   countsAsSpending?: boolean | null;
+  /** The signed amount (money out is negative), net of reimbursements, in the member's currency; null when it cannot be converted. */
   effectiveAmount: null | string;
   /** This category line's share of `effectiveAmount` (the whole of it for an unsplit transaction). */
   lineAmount?: null | string;
-  /** Loan interest and fees in the recipient's currency, or null when the conversion is missing. */
+  /** Loan interest and fees in the member's currency, or null when the conversion is missing. */
   loanCostAmount: null | string;
   loanLinkDeleted: boolean | null;
-  loanLinkedByAppuserKey: null | number;
   loanLinkKey: null | number;
   loanLinkTenantKey: null | number;
   parentCategoryDeleted: boolean | null;
   parentCategoryKey: null | number;
   parentCategoryName: null | string;
-  parentCategoryOwnerAppuserKey: null | number;
-  parentCategorySystem: boolean | null;
   /** Set on the rows of a split transaction's lines; null for an unsplit transaction. */
   splitKey?: null | number;
   tenantKey: number;

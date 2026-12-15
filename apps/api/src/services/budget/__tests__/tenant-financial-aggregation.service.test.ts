@@ -9,10 +9,8 @@ import { TenantFinancialAggregationService } from '../tenant-financial-aggregati
 const input = { appuserKey: 7, scheduledFor: '2026-07-13T08:00:00Z', tenantKey: 11 };
 
 const allocation = (overrides: Partial<BudgetAllocationRow> = {}): BudgetAllocationRow => ({
-  accountClosed: false,
   accountDeleted: false,
   accountKey: 3,
-  accountOwnerAppuserKey: 7,
   accountTenantKey: 11,
   amountBudgeted: '100',
   budgetKey: 1,
@@ -20,46 +18,32 @@ const allocation = (overrides: Partial<BudgetAllocationRow> = {}): BudgetAllocat
   budgetTemplateCategoryKey: 2,
   categoryKey: 10,
   categoryName: 'Groceries',
-  categoryOwnerAppuserKey: 7,
-  categorySystem: false,
   currencyCode: 'EUR',
   month: 7,
   parentCategoryKey: 9,
   parentCategoryName: 'Food',
-  parentCategoryOwnerAppuserKey: 7,
-  parentCategorySystem: false,
   period: { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') },
   year: 2026,
   ...overrides,
 });
 
 const transaction = (overrides: Partial<TransactionAggregationRow> = {}): TransactionAggregationRow => ({
-  accountClosed: false,
   accountDeleted: false,
   accountKey: 3,
-  accountOwnerAppuserKey: 7,
   accountTenantKey: 11,
-  appuserKey: 7,
-  assignmentAppuserKey: 7,
   assignmentDeleted: false,
   assignmentKey: 100,
   categoryDeleted: false,
-  categoryHasActiveChildren: false,
   categoryKey: 10,
   categoryName: 'Groceries',
-  categoryOwnerAppuserKey: 7,
-  categorySystem: false,
   effectiveAmount: '-80',
   loanCostAmount: null,
   loanLinkDeleted: null,
-  loanLinkedByAppuserKey: null,
   loanLinkKey: null,
   loanLinkTenantKey: null,
   parentCategoryDeleted: false,
   parentCategoryKey: 9,
   parentCategoryName: 'Food',
-  parentCategoryOwnerAppuserKey: 7,
-  parentCategorySystem: false,
   tenantKey: 11,
   transactionDate: new Date('2026-07-07T12:00:00Z'),
   transactionKey: 50,
@@ -92,7 +76,6 @@ describe('TenantFinancialAggregationService', () => {
 
   it.each([
     [{ accountTenantKey: 99 }, 'budget_account_tenant_mismatch'],
-    [{ accountOwnerAppuserKey: 99 }, 'budget_account_owner_mismatch'],
     [{ accountDeleted: true }, 'budget_account_unavailable'],
     [{ accountKey: null }, 'budget_no_accounts'],
   ])('suppresses the entire budget for an invalid linked account', async (changes, reason) => {
@@ -166,7 +149,6 @@ describe('TenantFinancialAggregationService', () => {
         effectiveAmount: '-1000',
         loanCostAmount: '12',
         loanLinkDeleted: false,
-        loanLinkedByAppuserKey: 7,
         loanLinkKey: 70,
         loanLinkTenantKey: 11,
       }),
@@ -221,8 +203,8 @@ describe('TenantFinancialAggregationService', () => {
   });
 
   it('sums distinct valid loan links despite assignment Cartesian rows and rejects any invalid active link', async () => {
-    const first = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 1, loanLinkTenantKey: 11 });
-    const second = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkedByAppuserKey: 7, loanLinkKey: 2, loanLinkTenantKey: 11 });
+    const first = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkKey: 1, loanLinkTenantKey: 11 });
+    const second = transaction({ loanCostAmount: '5', loanLinkDeleted: false, loanLinkKey: 2, loanLinkTenantKey: 11 });
     loadTransactions.mockResolvedValue([first, first, second, second]);
     await expect(service.aggregateMonthlyInsights(input)).resolves.toMatchObject({ facts: { monthTotal: '10' } });
     loadTransactions.mockResolvedValue([first, transaction({ ...second, loanLinkTenantKey: 99 })]);

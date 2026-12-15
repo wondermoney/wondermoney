@@ -47,14 +47,12 @@ describe('a split transaction counts like separate transactions', () => {
     templateKeys: number[];
   }
 
-  /** Shopping > Groceries, Homeware, owned by the household's owner (the monthly emails count a member's own categories). */
+  /** Shopping > Groceries, Homeware: household categories. */
   async function categories(household: Household) {
     const em = db.em();
     const shopping = await addCategory(em, household, 'Shopping');
     const groceries = await addCategory(em, household, 'Groceries', shopping);
     const homeware = await addCategory(em, household, 'Homeware', shopping);
-    for (const category of [shopping, groceries, homeware]) category.appuserKey = household.appuser;
-    await em.flush();
     return { groceries, homeware };
   }
 
@@ -209,10 +207,10 @@ describe('a split transaction counts like separate transactions', () => {
 
   it('in the monthly email and budget alert aggregation', async () => {
     const { separate, split } = await both(async (scenario) => {
-      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') });
+      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') }, 'UTC');
       const diagnostics = createDiagnostics();
       const byCategory = new Map<string, number>();
-      for (const line of classifyTransactions(rows, scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, diagnostics)) {
+      for (const line of classifyTransactions(rows, scenario.household.tenant.tenantKey, diagnostics)) {
         byCategory.set(line.categoryName, Number(line.amount.plus(byCategory.get(line.categoryName) ?? 0).toFixed(4)));
       }
       return { byCategory: Object.fromEntries(byCategory), uncategorized: diagnostics.uncategorizedTransactions };

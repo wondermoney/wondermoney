@@ -10,9 +10,10 @@ const TRANSFER_TYPES = ['TRANSFER_IN', 'TRANSFER_OUT'] as const;
  * The households among `tenantKeys` in which this person had activity in the story's month, read
  * the way the story reads it (`MikroOrmTenantAggregationRepository.loadTransactions` and
  * `classifyTransactions`): a visible transaction of theirs in that household, not deleted or expired
- * and not a transfer, dated inside `range`, on an account of that household they own that is open and
- * not deleted. The monthly story goes only where there is such a household: someone with nothing
- * of their own that month, or only transfers, gets no email rather than one saying there was nothing.
+ * and not a transfer, dated inside `range`, on an account of that household they own that is not
+ * deleted (closed since or not: the month still had that spending). The monthly story goes only
+ * where there is such a household: someone with nothing of their own that month, or only
+ * transfers, gets no email rather than one saying there was nothing.
  *
  * Raw SQL bypasses the tenant filter, so the household is named on both the transaction and the
  * account, and the person on both too: another household's rows, or another member's, can neither
@@ -32,7 +33,7 @@ export async function householdsWithStoryActivity(em: EntityManager, appuserKey:
        and ${notExpiredTransactionSql('tx')}
        and coalesce(transaction_type."name", '') not in (?, ?)
        and account."tenant_key" = tx."tenant_key" and account."account_owner_appuser_key" = ?
-       and account."closed" = false and account."deleted_at" is null
+       and account."deleted_at" is null
      order by tx."tenant_key"`,
     [appuserKey, ...tenantKeys, range.start, range.end, ...TRANSFER_TYPES, appuserKey],
   );

@@ -76,21 +76,29 @@ describe('households with monthly story activity', () => {
     await expect(householdsWithStoryActivity(db.em(), idle.appuser.appuserKey, [idle.tenant.tenantKey], JULY)).resolves.toEqual([idle.tenant.tenantKey]);
   });
 
-  it('ignores what the story leaves out: deleted, expired and transfer transactions, and closed or deleted accounts', async () => {
+  it('ignores what the story leaves out: deleted, expired and transfer transactions, and deleted accounts', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const deleted = await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED' });
     deleted.deletedAt = new Date();
     await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'EXPIRED' });
     await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED', type: await transferType(em) });
-    const closed = await addAccount(em, household);
-    await addTransaction(em, household, { account: closed, amount: -12, date: MID_JULY, status: 'BOOKED' });
-    closed.closed = true;
     const removed = await addAccount(em, household);
     await addTransaction(em, household, { account: removed, amount: -12, date: MID_JULY, status: 'BOOKED' });
     removed.deletedAt = new Date();
     await em.flush();
 
     await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
+  });
+
+  it('counts the month\'s spending on an account closed since', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const card = await addAccount(em, household, { name: 'Card' });
+    await addTransaction(em, household, { account: card, amount: -12, date: MID_JULY, status: 'BOOKED' });
+    card.closed = true;
+    await em.flush();
+
+    await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([household.tenant.tenantKey]);
   });
 });
