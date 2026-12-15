@@ -3,7 +3,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { escapeLike } from '@app/database/sql';
 import { Appuser } from '@entity/Appuser';
-import { AppuserTenant } from '@entity/AppuserTenant';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import type { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { ExpenseGroup } from '@entity/ExpenseGroup';
@@ -16,7 +16,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
-import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadSharedAccountKeys } from '@service/account/account-access';
+import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadSharedAccountKeys, writableAccountWhere } from '@service/account/account-access';
 import { fundedSettlementAmount, fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
@@ -510,7 +510,7 @@ export async function suggestSettlementTransactions(em: EntityManager, actor: Ac
   const group = await findGroup(em, actor, expenseGroupKey);
   const from = memberOf(group, input.fromMemberKey, invalid);
   const to = memberOf(group, input.toMemberKey, invalid);
-  if ((from.appuserKey != null) === (to.appuserKey != null)) return [];
+  if (actor.householdRole === HouseholdRole.VIEWER || (from.appuserKey != null) === (to.appuserKey != null)) return [];
   const moneyIn = to.appuserKey != null;
   const currency = input.currencyCode ? await findCurrency(em, input.currencyCode) : group.currencyKey;
   const sign = moneyIn ? '>' : '<';
@@ -520,6 +520,7 @@ export async function suggestSettlementTransactions(em: EntityManager, actor: Ac
       { [raw((alias) => `(${fundedSettlementAmountSql(alias)} ${sign} 0)`)]: true },
       ...(search ? [{ $or: [{ description: { $ilike: `%${escapeLike(search)}%` } }, { transactionMerchantKey: { name: { $ilike: `%${escapeLike(search)}%` } } }] }] : [{ transactionDate: { $gte: new Date(Date.now() - SUGGESTION_WINDOW_DAYS * DAY_MS) } }]),
     ],
+    accountKey: { ...writableAccountWhere(actor.appuserKey), deletedAt: null, tenantKey: { tenantKey: actor.tenantKey } },
     deletedAt: null,
     settlementCurrencyKey: currency,
     tenantKey: getRef(em, Tenant, actor.tenantKey),

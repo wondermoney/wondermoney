@@ -1,4 +1,4 @@
-import { QueryOrder } from '@mikro-orm/core';
+import { LockMode, QueryOrder } from '@mikro-orm/core';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import { pick } from 'lodash-es';
@@ -15,7 +15,7 @@ import { authedUser } from '@middleware/authed-context';
 import { loadCategorySpendingFlags, setCategoryCountsAsSpending } from '@service/transaction/category-spending';
 import { retireCategoryMerchantMappings } from '@service/transaction/merchant-category-stats.service';
 import { pickTextColorBasedOnBgColorAdvanced } from '@utils/category';
-import { BadRequestError, NotFoundError } from '@utils/errors';
+import { BadRequestError, ConflictError, NotFoundError } from '@utils/errors';
 
 import { DI } from '../app';
 
@@ -30,34 +30,38 @@ export async function createCategory(req: Request, res: Response, next: NextFunc
     next(new NotFoundError('Tenant not found'));
     return;
   }
-  const category = new Category();
-  category.appuserKey = user;
-  category.tenantKey = appuserTenant.tenantKey;
-  category.name = name;
-  category.icon = icon;
-  category.bgColor = color ?? '#f3f3f3';
-  category.textColor = pickTextColorBasedOnBgColorAdvanced(color ?? '#f3f3f3');
-  if (parentCategoryKey) {
-    const parentCategory = await DI.em.findOne(Category, {
-      $or: [
-        { isSystemCategory: true, tenantKey: null },
-        { isSystemCategory: false, tenantKey: appuserTenant.tenantKey },
-      ],
-      categoryKey: parentCategoryKey,
-      deletedAt: undefined,
-    });
-    if (!parentCategory) {
-      next(new NotFoundError('Parent category not found'));
-      return;
+  const result = await DI.em.transactional(async (em) => {
+    const category = new Category();
+    category.appuserKey = user;
+    category.tenantKey = appuserTenant.tenantKey;
+    category.name = name;
+    category.icon = icon;
+    category.bgColor = color ?? '#f3f3f3';
+    category.textColor = pickTextColorBasedOnBgColorAdvanced(category.bgColor);
+    if (parentCategoryKey) {
+      // The same parent lock protects deletion while a child is being created.
+      const parent = await em.findOne(Category, {
+        $or: [
+          { isSystemCategory: true, tenantKey: null },
+          { isSystemCategory: false, tenantKey: appuserTenant.tenantKey },
+        ],
+        categoryKey: parentCategoryKey,
+        deletedAt: undefined,
+      }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+      if (!parent) return new NotFoundError('Parent category not found');
+      if (parent.parentCategory) return new BadRequestError('Choose a main category as the parent');
+      category.parentCategory = parent;
     }
-    category.parentCategory = parentCategory;
+    const flags = await loadCategorySpendingFlags(em, appuserTenant.tenantKey.tenantKey);
+    category.countsAsSpending = countsAsSpending ?? (category.parentCategory ? flags.ownValue(category.parentCategory) : true);
+    await em.persist(category).flush();
+    return category;
+  });
+  if (result instanceof Error) {
+    next(result);
+    return;
   }
-  // A child starts with the household's value for its parent: a child of a category that is not
-  // spending (investments, savings) is not spending either, unless the household switched it on.
-  const flags = await loadCategorySpendingFlags(DI.em, appuserTenant.tenantKey.tenantKey);
-  category.countsAsSpending = countsAsSpending ?? (category.parentCategory ? flags.ownValue(category.parentCategory) : true);
-  await DI.em.persist(category).flush();
-  const transformedData = pick(category, ['categoryKey', 'name', 'icon', 'bgColor', 'countsAsSpending']);
+  const transformedData = pick(result, ['categoryKey', 'name', 'icon', 'bgColor', 'countsAsSpending']);
   return res.status(StatusCodes.CREATED).json({ category: transformedData });
 }
 
@@ -71,22 +75,26 @@ export async function deleteCategory(req: Request, res: Response, next: NextFunc
     next(new NotFoundError('Tenant not found'));
     return;
   }
-  const category = await DI.em.findOne(Category, {
-    categoryKey: categoryId,
-    deletedAt: undefined,
-    isSystemCategory: false,
-    tenantKey: appuserTenant.tenantKey,
-  });
-  if (!category) {
-    next(new NotFoundError('Category not found'));
-    return;
-  }
-  await DI.em.transactional(async (em) => {
+  const error = await DI.em.transactional(async (em) => {
+    const category = await em.findOne(Category, {
+      categoryKey: categoryId,
+      deletedAt: undefined,
+      isSystemCategory: false,
+      tenantKey: appuserTenant.tenantKey,
+    }, { lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!category) return new NotFoundError('Category not found');
+    const children = await em.count(Category, { deletedAt: null, parentCategory: category, tenantKey: appuserTenant.tenantKey });
+    if (children > 0) return new ConflictError('Remove the subcategories before deleting this category');
     category.deletedAt = new Date();
     em.persist(category);
     // Learned categorization falls back to the merchant's votes for these.
     await retireCategoryMerchantMappings(em, appuserTenant.tenantKey.tenantKey, category);
+    return undefined;
   });
+  if (error) {
+    next(error);
+    return;
+  }
   return res.sendStatus(StatusCodes.OK);
 }
 

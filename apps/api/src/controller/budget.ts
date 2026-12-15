@@ -150,10 +150,9 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
   budget.currencyKey = user.currencyKey;
   budget.numAdults = houseHoldSize - dependentsNum;
   budget.numDependents = dependentsNum;
-  await DI.em.persist(budget).flush();
 
   // Create budget template INCOMES, each its monthly equivalent beside its frequency.
-  await DI.em.persist((incomes ?? []).map((income) => newBudgetIncome(budget, income))).flush();
+  const incomeTemplates = (incomes ?? []).map((income) => newBudgetIncome(budget, income));
 
   // Create budget template categories
   // Get default categories
@@ -197,9 +196,8 @@ export async function createBudget(req: Request, res: Response, next: NextFuncti
     }
     return categoriesTemplates;
   });
-  await DI.em.persist(budgetTemplateCategories).flush();
   budget.budgetTemplatesCategory.add(budgetTemplateCategories);
-  await DI.em.persist(budget).flush();
+  await DI.em.persist([budget, ...incomeTemplates, ...budgetTemplateCategories]).flush();
   await recordBudgetCreated(DI.em, user, { platform: requestPlatform(req) });
 
   return res.status(StatusCodes.CREATED).json({ budgetKey: budget.budgetKey });

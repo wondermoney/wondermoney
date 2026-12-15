@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { usePushNotificationNavigation } from './use-push-lifecycle'
 
@@ -20,9 +20,9 @@ jest.mock('expo-notifications', () => ({
   getLastNotificationResponseAsync: () => Promise.resolve(mockLastResponse),
 }))
 
-const tap = (url: unknown, actionIdentifier = 'expo.modules.notifications.actions.DEFAULT') => ({
+const tap = (url: unknown, actionIdentifier = 'expo.modules.notifications.actions.DEFAULT', identifier = 'notification-1') => ({
   actionIdentifier,
-  notification: { request: { content: { data: { url } } } },
+  notification: { request: { content: { data: { url } }, identifier } },
 })
 
 describe('usePushNotificationNavigation', () => {
@@ -46,6 +46,18 @@ describe('usePushNotificationNavigation', () => {
     renderHook(() => usePushNotificationNavigation())
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/accounts/42'))
+  })
+
+  it('opens a notification once when both launch recovery and the listener deliver it', async () => {
+    mockLastResponse = tap('/accounts/42')
+    renderHook(() => usePushNotificationNavigation())
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/accounts/42'))
+
+    await act(async () => { mockListeners[0]?.(mockLastResponse) })
+    expect(mockPush).toHaveBeenCalledTimes(1)
+
+    await act(async () => { mockListeners[0]?.(tap('/accounts/42', undefined, 'notification-2')) })
+    expect(mockPush).toHaveBeenCalledTimes(2)
   })
 
   it('stays put for a link to anywhere else, or a dismissal', async () => {

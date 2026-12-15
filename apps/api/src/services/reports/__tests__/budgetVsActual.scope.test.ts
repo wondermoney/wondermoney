@@ -5,6 +5,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { budgetMonthOf, budgetPeriodRange } from '@service/budget/budget-period';
+import { Recurrency } from '@utils/budget';
 
 import { getBudgetVsActualReport } from '../budgetVsActual.service';
 
@@ -49,6 +50,18 @@ describe('budget vs actual transaction scope', () => {
     const result = await getBudgetVsActualReport({ filters, tenant: household.tenant, user: household.appuser });
 
     expect(result.data).toMatchObject([{ actual: 25, budgeted: 200 }]);
+  });
+
+  it('uses the monthly plan for a quarterly allocation', async () => {
+    const { category, em, household, range, template } = await setUp();
+    template.amountBudgeted = 300;
+    template.recurrency = Recurrency.QUARTERLY;
+    await em.flush();
+    await addTransaction(em, household, { amount: -125, category, date: range.start, status: 'BOOKED' });
+
+    const result = await getBudgetVsActualReport({ filters, tenant: household.tenant, user: household.appuser });
+
+    expect(result.data).toMatchObject([{ actual: 125, budgeted: 100, percentUsed: 125, variance: -25 }]);
   });
 
   it('intersects selected report accounts with the accounts tracked by the budget', async () => {

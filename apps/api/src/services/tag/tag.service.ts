@@ -1,4 +1,4 @@
-import { UniqueConstraintViolationException } from '@mikro-orm/core';
+import { LockMode, UniqueConstraintViolationException } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -123,29 +123,34 @@ export function linkTags(em: EntityManager, transaction: Transaction, tags: Tag[
  * transaction or a tag is not one of the household's live tags. Audited when anything changed.
  */
 export async function setTransactionTags(em: EntityManager, actor: Actor, transactionKey: number, tagKeys: number[]): Promise<TagDto[]> {
-  const tenant = getRef(em, Tenant, actor.tenantKey);
-  // A revealed hidden transaction must stay taggable: only the hidden filter is turned off; the
-  // tenant filter and its private-account carve-out stay on.
-  const transaction = await em.findOne(Transaction, { deletedAt: null, tenantKey: tenant, transactionKey }, { filters: { [HIDDEN_FILTER]: false } });
-  if (!transaction) throw new NotFoundError('Transaction not found');
-  const tags = await resolveTags(em, actor.tenantKey, tagKeys);
+  return em.transactional(async (tx) => {
+    const tenant = getRef(tx, Tenant, actor.tenantKey);
+    // Lock before reading the current set so competing writes each replace the entire list.
+    // A revealed hidden transaction stays taggable through the normal account visibility rules.
+    const transaction = await tx.findOne(Transaction, { deletedAt: null, tenantKey: tenant, transactionKey }, {
+      filters: { [HIDDEN_FILTER]: false },
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    });
+    if (!transaction) throw new NotFoundError('Transaction not found');
+    const tags = await resolveTags(tx, actor.tenantKey, tagKeys);
 
-  const current = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: transaction });
-  const wanted = new Set(tags.map((tag) => tag.tagKey));
-  const kept = new Set<number>();
-  for (const link of current) {
-    if (wanted.has(link.tagKey.tagKey)) kept.add(link.tagKey.tagKey);
-    else em.remove(link);
-  }
-  linkTags(em, transaction, tags.filter((tag) => !kept.has(tag.tagKey)));
+    const current = await tx.find(TransactionTag, { tenantKey: tenant, transactionKey: transaction });
+    const wanted = new Set(tags.map((tag) => tag.tagKey));
+    const kept = new Set<number>();
+    for (const link of current) {
+      if (wanted.has(link.tagKey.tagKey)) kept.add(link.tagKey.tagKey);
+      else tx.remove(link);
+    }
+    linkTags(tx, transaction, tags.filter((tag) => !kept.has(tag.tagKey)));
 
-  const from = current.map((link) => link.tagKey.tagKey).sort(ascending);
-  const to = [...wanted].sort(ascending);
-  if (from.length !== to.length || from.some((key, index) => key !== to[index])) {
-    await TransactionAuditService.log(em, auditEntry(actor, transaction, from, to, 'transaction-tags'), { flush: false });
-  }
-  await em.flush();
-  return tags.map(toTagDto).sort(compareTags);
+    const from = current.map((link) => link.tagKey.tagKey).sort(ascending);
+    const to = [...wanted].sort(ascending);
+    if (from.length !== to.length || from.some((key, index) => key !== to[index])) {
+      await TransactionAuditService.log(tx, auditEntry(actor, transaction, from, to, 'transaction-tags'), { flush: false });
+    }
+    await tx.flush();
+    return tags.map(toTagDto).sort(compareTags);
+  });
 }
 
 /**
@@ -153,7 +158,8 @@ export async function setTransactionTags(em: EntityManager, actor: Actor, transa
  * `transactions` through the tenant filter, so every row is one the member can see; the tags must be
  * live tags of the household (404 otherwise). A row that already carries a tag being added, or does
  * not carry one being removed, is left as it is. Returns each changed row's tag keys before and
- * after, for its audit entry; unchanged rows are absent. The caller flushes.
+ * after, for its audit entry; unchanged rows are absent. The caller runs this inside its
+ * transaction and flushes before releasing the locks.
  */
 export async function changeTransactionTags(
   em: EntityManager,
@@ -168,7 +174,15 @@ export async function changeTransactionTags(
   const removing = new Set(change.remove);
   if (removing.size > 0) await resolveTags(em, actor.tenantKey, change.remove);
 
-  const links = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: { $in: transactions } });
+  const locked = await em.find(Transaction, { deletedAt: null, tenantKey: tenant, transactionKey: { $in: transactions.map((transaction) => transaction.transactionKey) } }, {
+    fields: ['transactionKey'],
+    filters: { [HIDDEN_FILTER]: false },
+    lockMode: LockMode.PESSIMISTIC_WRITE,
+    orderBy: { transactionKey: 'asc' },
+  });
+  if (locked.length === 0) return changes;
+  const lockedKeys = new Set(locked.map((transaction) => transaction.transactionKey));
+  const links = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: { transactionKey: { $in: [...lockedKeys] } } });
   const linksByTransaction = new Map<number, TransactionTag[]>();
   for (const link of links) {
     const key = link.transactionKey.transactionKey;
@@ -177,7 +191,7 @@ export async function changeTransactionTags(
 
   // Planned for every row before anything is written, so a row that would go over the limit
   // refuses the whole request rather than leaving it half applied.
-  const plans = transactions.map((transaction) => {
+  const plans = transactions.filter((transaction) => lockedKeys.has(transaction.transactionKey)).map((transaction) => {
     const current = linksByTransaction.get(transaction.transactionKey) ?? [];
     const from = current.map((link) => link.tagKey.tagKey).sort(ascending);
     const missing = adding.filter((tag) => !from.includes(tag.tagKey));

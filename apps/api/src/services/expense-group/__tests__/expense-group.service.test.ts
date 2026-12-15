@@ -484,6 +484,24 @@ describe('expense groups', () => {
   });
 
   describe('tenancy and privacy', () => {
+    it('offers only accounts the member can use when linking a settlement', async () => {
+      const { alice, group, household, you } = await setup();
+      const em = db.em();
+      const partner = await addPartner(em, household);
+      const privateAccount = await addAccount(em, household, { isPrivate: true });
+      await addShare(em, household, privateAccount, partner, 'read');
+      await addTransaction(em, household, { account: privateAccount, amount: 30, date: new Date(), status: 'BOOKED' });
+      const eligible = await addTransaction(em, household, { amount: 30, date: new Date(), status: 'BOOKED' });
+
+      const suggestions = await suggestSettlementTransactions(em, { appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey }, group.expenseGroupKey, {
+        fromMemberKey: alice.expenseGroupMemberKey,
+        limit: 10,
+        toMemberKey: you.expenseGroupMemberKey,
+      });
+
+      expect(suggestions.map(({ transactionKey }) => transactionKey)).toEqual([eligible.transactionKey]);
+    });
+
     it('lets a member who may only view an account see its shared expense, but not change it', async () => {
       const { alice, group, household, you } = await setup();
       const partner = await addPartner(db.em(), household);
