@@ -30,6 +30,16 @@ describe('report date range', () => {
     const { from } = reportDateRange(reportFiltersSchema.parse({ timezone: 'America/New_York', toDate }));
     expect(from.toISOString()).toBe(expectedFrom);
   });
+
+  it('preserves the viewer’s time during a daylight-saving gap in the server’s time zone', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles');
+    try {
+      const { from } = reportDateRange(reportFiltersSchema.parse({ timezone: 'UTC', toDate: '2026-03-08T02:30:00.000Z' }));
+      expect(from.toISOString()).toBe('2024-03-08T02:30:00.000Z');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 /**

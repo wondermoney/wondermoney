@@ -1,6 +1,3 @@
-import { subMonths } from 'date-fns';
-import { fromZonedTime, toZonedTime } from 'date-fns-tz';
-
 import type { Appuser } from '@entity/Appuser';
 import type { Tenant } from '@entity/Tenant';
 import type { Transaction } from '@entity/Transaction';
@@ -40,7 +37,10 @@ export function reportDateRange(filters: ReportFilters): TransactionDateRange & 
   const to = filters.toDate ? new Date(filters.toDate) : undefined;
   const from = filters.fromDate
     ? new Date(filters.fromDate)
-    : fromZonedTime(subMonths(toZonedTime(to ?? new Date(), timeZone), REPORT_DEFAULT_WINDOW_MONTHS), timeZone);
+    : new Date(Temporal.Instant.fromEpochMilliseconds(to?.getTime() ?? Date.now())
+        .toZonedDateTimeISO(timeZone)
+        .subtract({ months: REPORT_DEFAULT_WINDOW_MONTHS })
+        .epochMilliseconds);
   return { from, timeZone, to };
 }
 
