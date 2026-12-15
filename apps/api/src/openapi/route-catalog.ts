@@ -5,6 +5,7 @@ import { RULE_SUGGESTION_POLICY } from '@service/rules/rule-suggestion-pattern';
 import {
   createOfflineAccountRequestSchema,
   createTransactionRequestSchema,
+  getAccountBalanceSeriesRequestSchema,
   getAccountMetricsRequestSchema,
   getAccountRequestSchema,
   getAccountOwnershipRequestSchema,
@@ -13,6 +14,7 @@ import {
   getAccountsForecastRequestSchema,
   getAccountsMetricsRequestSchema,
   getAccountTransactionsRequestSchema,
+  getBalanceSeriesRequestSchema,
   getCategorySpendingRequestSchema,
   getCreditCardStatementDetailRequestSchema,
   getCreditCardStatementsRequestSchema,
@@ -112,6 +114,7 @@ import {
   assistantConsentSchema,
   assistantProposalSchema,
   attachmentSchema,
+  balanceSeriesSchema,
   budgetCreatedSchema,
   budgetAccountSchema,
   budgetIncomeSchema,
@@ -330,6 +333,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: getAccountOwnershipRequestSchema,
     response: accountOwnershipSchema,
   },
+  'GET /v1/account/:accountId/balance-series': {
+    tag: 'Accounts',
+    summary: 'Get one account’s daily balance',
+    description: 'As `GET /v1/account/balance-series`, for one account. 404 for an account the caller cannot see.',
+    request: getAccountBalanceSeriesRequestSchema,
+    response: balanceSeriesSchema,
+  },
   'GET /v1/account/:accountId/metrics': {
     tag: 'Accounts',
     summary: 'Get one account’s balance metrics',
@@ -365,6 +375,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Accounts',
     summary: 'List account types',
     response: listResponse('AccountTypeList', 'accountTypes', accountTypeSchema),
+  },
+  'GET /v1/account/balance-series': {
+    tag: 'Accounts',
+    summary: 'Get the household’s daily balance',
+    description: 'One point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.',
+    request: getBalanceSeriesRequestSchema,
+    response: balanceSeriesSchema,
   },
   'GET /v1/account/cashflow': {
     tag: 'Accounts',

@@ -47,6 +47,7 @@ const AGGREGATES = [
   '/v1/account/metrics',
   `/v1/account/cashflow?${range}`,
   '/v1/account/forecast?days=30',
+  `/v1/account/balance-series?${range}`,
   '/v1/account/transaction',
   `/v1/account/transaction/category-spending?${range}`,
   '/v1/account/transaction/review-summary',
@@ -157,7 +158,7 @@ describe('a private account hidden from a member', () => {
 
     await db.em().nativeUpdate(AccountShare, { accountShareKey: share.accountShareKey }, { deletedAt: new Date() });
 
-    for (const path of [`/v1/account/${hidden.accountKey}`, `/v1/account/${hidden.accountKey}/transaction`, `/v1/account/${hidden.accountKey}/shares`, `/v1/account/transaction/${transaction.transactionKey}/history`]) {
+    for (const path of [`/v1/account/${hidden.accountKey}`, `/v1/account/${hidden.accountKey}/transaction`, `/v1/account/${hidden.accountKey}/balance-series`, `/v1/account/${hidden.accountKey}/shares`, `/v1/account/transaction/${transaction.transactionKey}/history`]) {
       expect({ path, status: (await read(server, path, member)).status }).toEqual({ path, status: 404 });
     }
     const withRemovedShare = new Map<string, Awaited<ReturnType<typeof read>>>();

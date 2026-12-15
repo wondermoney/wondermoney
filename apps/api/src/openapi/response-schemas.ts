@@ -568,6 +568,22 @@ export const cashflowSchema = open('Cashflow', {
   completeness: z.record(z.string(), z.unknown()).nullable(),
 });
 
+/** A balance chart's line: one point per day, in the reader's currency, and the accounts it had to leave out. */
+export const balanceSeriesSchema = open('BalanceSeries', {
+  completeness: open('BalanceSeriesCompleteness', {
+    currencyCode: z.string(),
+    isComplete: z.boolean(),
+    unconvertedAccounts: z.number().int().openapi({ description: 'Accounts left out of every point because no exchange rate converts them.' }),
+    unconvertedCurrencies: z.array(z.string()),
+  }),
+  currencyCode: z.string(),
+  points: z.array(open('BalanceSeriesPoint', {
+    balance: money.openapi({ description: 'The accounts\u2019 balances summed at the end of the day.' }),
+    dailyAmount: money.openapi({ description: 'The day\u2019s booked amounts, each taken as positive.' }),
+    date: date.openapi({ description: '`YYYY-MM-DD` on the caller\u2019s calendar.' }),
+  })),
+});
+
 export const forecastSchema = open('Forecast', {
   completeness: z.record(z.string(), z.unknown()).nullable(),
   days: z.array(z.record(z.string(), z.unknown())).optional(),
