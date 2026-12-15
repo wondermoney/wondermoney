@@ -28,7 +28,11 @@ import { counterpartyFromText, namedInText, namesAgree } from './pending-posted-
  * A pending is a copy of a booked row dated the same day or up to {@link PENDING_WINDOW_DAYS} after it,
  * never before it (a later pending is a new purchase). Each pending day attaches to one booked
  * transaction and each booked transaction to one pending day; anything else is ambiguous and left for
- * a look. Same-day pendings may be several copies of one transaction.
+ * a look. Same-day pendings may be several copies of one transaction. A pending a sync wrote more than
+ * {@link SEEN_TOGETHER_MS} after the booked row was booked (`bookedAt`) was listed by the bank beside
+ * it: most likely a second purchase like the first (Tuesday's coffee still pending beside Monday's,
+ * booked), so it is left for a look, never merged. A pending of the same merchant whose booked
+ * version may have settled at another amount (within the sync's loose margin) is listed for a look too.
  *
  * The kept row is the one a person touched (any edit, category, note, split, tag or link; `touches`). With
  * none, the booked row the sync keys most stably: on its `entry_reference`, else on its content hash,
@@ -50,6 +54,8 @@ export interface DuplicateCandidate {
   externalTransactionId?: null | string;
   hidden: boolean;
   merchant?: null | string;
+  /** A booked row: when it became booked (created as booked, or promoted from its pending), in ms. */
+  bookedAt?: number;
   status: 'BOOKED' | 'PENDING';
   /** When a sync wrote the row (created it, refreshed it), in ms. */
   syncedAt: number[];
@@ -78,7 +84,7 @@ export interface DuplicateReview {
   transactionKeys: number[];
 }
 
-export type DuplicateReviewReason = 'kept_row_hidden' | 'no_owner' | 'pending_matches_several' | 'rows_disagree' | 'rows_unclear' | 'several_rows_touched';
+export type DuplicateReviewReason = 'amount_differs' | 'kept_row_hidden' | 'no_owner' | 'pending_listed_beside_booked' | 'pending_matches_several' | 'rows_disagree' | 'rows_unclear' | 'several_rows_touched';
 
 export type DuplicateShape = 'booked_beside_pending' | 'booked_twice' | 'pending_per_transaction_id';
 
@@ -91,6 +97,9 @@ export const PENDING_WINDOW_DAYS = 5;
 export const SEEN_TOGETHER_MS = 5 * 60 * 1000;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+/** The sync's loose pending↔booked margin (`pending-posted-match.service.ts`). */
+const LOOSE_AMOUNT_SHARE = 0.2;
+const LOOSE_AMOUNT_MARGIN = 1;
 const CONTENT_HASH_PREFIX = 'enable_banking:';
 const ID_KIND_RANK: Record<DuplicateIdKind, number> = { content_hash: 1, entry_reference: 0, transaction_id: 2 };
 
@@ -98,6 +107,8 @@ const ID_KIND_RANK: Record<DuplicateIdKind, number> = { content_hash: 1, entry_r
  * What a stored id is: a content hash (`enable_banking:<hash>[:<n>]`), the `transaction_id` a row was
  * keyed on before (the same value as its `externalTransactionId`), or else its `entry_reference`.
  */
+type Relation = 'distinct' | 'duplicate' | 'unsure';
+
 export function idKindOf(row: Pick<DuplicateCandidate, 'enableBankingTransactionId' | 'externalTransactionId'>): DuplicateIdKind {
   if (row.enableBankingTransactionId.startsWith(CONTENT_HASH_PREFIX)) return 'content_hash';
   if (row.externalTransactionId != null && row.enableBankingTransactionId === row.externalTransactionId) return 'transaction_id';
@@ -105,8 +116,6 @@ export function idKindOf(row: Pick<DuplicateCandidate, 'enableBankingTransaction
 }
 
 /** Plans one account's rows. */
-type Relation = 'distinct' | 'duplicate' | 'unsure';
-
 export function planDuplicateRepair(rows: DuplicateCandidate[]): DuplicatePlan {
   const buckets = new Map<string, DuplicateCandidate[]>();
   for (const row of rows) {
@@ -120,7 +129,40 @@ export function planDuplicateRepair(rows: DuplicateCandidate[]): DuplicatePlan {
     plan.merges.push(...part.merges);
     plan.review.push(...part.review);
   }
-  return plan;
+  plan.review.push(...settledOtherwise(rows, plan));
+  return { merges: plan.merges, review: mergeOverlapping(plan.review) };
+}
+
+/**
+ * Pendings no group took that may be the pending of a booked row which settled at another amount: the
+ * same currency, sign and names, within the window and the sync's loose margin (20 % of the pending,
+ * or 1), and not listed beside it. Listed for a look, never merged: an amount alone is no proof.
+ */
+function settledOtherwise(rows: DuplicateCandidate[], plan: DuplicatePlan): DuplicateReview[] {
+  const used = new Set([...plan.merges.flatMap((merge) => [merge.keep, ...merge.remove]), ...plan.review.flatMap((item) => item.transactionKeys)]);
+  const booked = rows.filter((row) => row.status === 'BOOKED');
+  return rows.filter((row) => row.status === 'PENDING' && !used.has(row.transactionKey)).flatMap((pending) => {
+    const settled = booked.filter((target) => target.currencyCode === pending.currencyCode
+      && target.amount !== pending.amount
+      && Math.sign(target.amount) === Math.sign(pending.amount)
+      && withinLooseMargin(pending.amount, target.amount)
+      && attaches([pending], [target])
+      && !listedBeside([pending], [target]));
+    return settled.length > 0 ? [{ reason: 'amount_differs' as const, transactionKeys: [pending, ...settled].map((row) => row.transactionKey).sort((a, b) => a - b) }] : [];
+  });
+}
+
+function withinLooseMargin(pendingAmount: number, bookedAmount: number): boolean {
+  const difference = Math.abs(bookedAmount - pendingAmount);
+  return difference <= Math.abs(pendingAmount) * LOOSE_AMOUNT_SHARE || difference <= LOOSE_AMOUNT_MARGIN;
+}
+
+/** Whether a sync wrote one of the pendings after the booked row was booked: the bank listed both. */
+function listedBeside(pendings: DuplicateCandidate[], booked: DuplicateCandidate[]): boolean {
+  return booked.some((target) => {
+    const bookedAt = target.bookedAt ?? Math.min(...target.syncedAt);
+    return pendings.some((row) => row.syncedAt.some((at) => at > bookedAt + SEEN_TOGETHER_MS));
+  });
 }
 
 function planBucket(rows: DuplicateCandidate[]): DuplicatePlan {
@@ -157,7 +199,8 @@ function planBucket(rows: DuplicateCandidate[]): DuplicatePlan {
     if (targets.length === 0) continue;
     const [target] = targets;
     const clean = targets.length === 1 && target && !pending.excluded.has(group) && !booked.excluded.has(target) && (bookedCandidates.get(target)?.length ?? 0) === 1;
-    if (clean) attached.set(target, group);
+    if (clean && listedBeside(group, target)) flag('pending_listed_beside_booked', [...group, ...target]);
+    else if (clean) attached.set(target, group);
     else flag('pending_matches_several', [...group, ...targets.flat(), ...targets.flatMap((one) => bookedCandidates.get(one) ?? []).flat()]);
   }
 
@@ -183,7 +226,7 @@ function planBucket(rows: DuplicateCandidate[]): DuplicatePlan {
     const shape: DuplicateShape = target.length > 1 ? 'booked_twice' : copies.length > 1 ? 'pending_per_transaction_id' : 'booked_beside_pending';
     merges.push({ identityFrom: identity.transactionKey, keep: keep.transactionKey, remove: members.filter((row) => row !== keep).map((row) => row.transactionKey).sort((a, b) => a - b), shape });
   }
-  return { merges, review: mergeOverlapping(review) };
+  return { merges, review };
 }
 
 /** Whether two rows of one status are copies of one transaction; see the module comment. */

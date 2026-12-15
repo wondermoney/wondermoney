@@ -8,16 +8,19 @@ import { GoalActivity } from '@entity/GoalActivity';
 import { GoalTransactionFunding } from '@entity/GoalTransactionFunding';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import { RecurringOccurrence } from '@entity/RecurringOccurrence';
-import { Transaction } from '@entity/Transaction';
+import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAttachment } from '@entity/TransactionAttachment';
+import { TransactionAttachmentUpload } from '@entity/TransactionAttachmentUpload';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionEnrichment } from '@entity/TransactionEnrichment';
+import { TransactionImportRow } from '@entity/TransactionImportRow';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
 import { roundMoney, toNumber } from '@utils/money';
 
-import { recalculateChainFromAccountBalance } from './balance-chain.service';
+import { recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { reconcileTransfers } from './transfer-matching.service';
@@ -29,7 +32,7 @@ import { reconcileTransfers } from './transfer-matching.service';
  * `database/scripts/repair-enable-banking-duplicates.ts`; there is no job.
  *
  * Applying a group, in one database transaction per account under the account's row lock (the lock
- * bank sync and deletes take):
+ * deletes and amount edits take; bank sync does not take it, so syncs are paused while it applies):
  *
  * - The kept row takes the sync identity of the booked row the sync keys most stably, when it is
  *   another row (a pending a person categorized): its status, date, ids, bank amounts, and its merchant
@@ -38,14 +41,20 @@ import { reconcileTransfers } from './transfer-matching.service';
  *   removed as a deleted synced row does.
  * - When the kept row has no category and a removed copy has one, that category moves onto it; when a
  *   person marked a removed copy reviewed, the kept row is marked reviewed.
- * - Every other row of the group is soft-deleted. The removed rows were never touched by a person
- *   (otherwise the group is left for a look), so no note, split, tag or link goes with them.
+ * - Every other row of the group is soft-deleted. The removed rows hold nothing a person added and no
+ *   link (otherwise the group is left for a look). An import row that matched a removed copy, and
+ *   the copy's enrichment when the kept row has none, move to the kept row.
  * - Every change gets an audit entry (`SYSTEM_EDIT` on the kept row, `SOFT_DELETED` on each removed
  *   one, source {@link AUDIT_SOURCE}), with the group's other rows in `flaggedAgainstTransactionKey`.
- * - The running balance chain is rebuilt from the account's stored balance, which is not changed.
+ * - The running balance chain is rebuilt from the account's stored balance, which is not changed. When
+ *   that balance was derived from the chain (`balanceDerivedAt`: the bank sent none), it counted the
+ *   copies, so the copies are taken out of the chain as a delete takes them (`removeFromChain`) and the
+ *   new tail becomes the balance.
  *
- * Then transfer matching runs over the household's affected days. Reads and writes are scoped by
- * household explicitly (the tenant filter is off outside a request).
+ * Right after an account commits, transfer matching runs over its affected days, so a run stopped
+ * part-way leaves every committed account matched. An account that fails is reported and skipped; the
+ * others go on. Reads and writes are scoped by household explicitly (the tenant filter is off outside
+ * a request).
  */
 
 export const AUDIT_SOURCE = 'enable-banking-duplicate-repair';
@@ -80,6 +89,8 @@ export interface DuplicateRowReport {
 
 export interface HouseholdDuplicateReport {
   accountsChecked: number;
+  /** Accounts the run could not finish: nothing of a failed repair was written; a failed transfer matching is retried by the next run of transfer matching (any edit or sync on those days). */
+  failures: { accountKey: number; error: string; step: 'repair' | 'transfer_matching' }[];
   groups: DuplicateGroupReport[];
   review: DuplicateReviewReport[];
   rowsRemoved: number;
@@ -100,34 +111,38 @@ const NEIGHBOUR_DAYS = 5;
 /** Plans, and with `apply` repairs, every household's accounts, or one household's (`tenantKey`). */
 export async function repairEnableBankingDuplicates(em: EntityManager, options: { apply: boolean; tenantKey?: number }): Promise<HouseholdDuplicateReport[]> {
   const accounts = await em.fork().find(Account, { deletedAt: null, tenantKey: options.tenantKey ?? { $ne: null } } as FilterQuery<Account>, { fields: ['accountKey', 'tenantKey'], filters: false, orderBy: { accountKey: 'ASC' } });
-  const households = new Map<number, { accountsChecked: number; affectedDays: Date[]; groups: DuplicateGroupReport[]; review: DuplicateReviewReport[] }>();
+  const households = new Map<number, HouseholdDuplicateReport>();
   for (const account of accounts) {
     const tenantKey = account.tenantKey.tenantKey;
-    const household = households.get(tenantKey) ?? { accountsChecked: 0, affectedDays: [], groups: [], review: [] };
+    const household = households.get(tenantKey) ?? { accountsChecked: 0, failures: [], groups: [], review: [], rowsRemoved: 0, tenantKey };
     households.set(tenantKey, household);
-    // One transaction per account, so a failure leaves every other account as it was.
-    const result = await em.fork().transactional((tx) => repairAccount(tx, account.accountKey, tenantKey, options.apply));
     household.accountsChecked += 1;
+    let result: AccountResult;
+    try {
+      // One transaction per account, so a failure leaves this account as it was and every other one consistent.
+      result = await em.fork().transactional((tx) => repairAccount(tx, account.accountKey, tenantKey, options.apply));
+    } catch (error) {
+      household.failures.push({ accountKey: account.accountKey, error: errorText(error), step: 'repair' });
+      continue;
+    }
     household.groups.push(...result.groups);
     household.review.push(...result.review);
-    household.affectedDays.push(...result.affectedDays);
-  }
-
-  const reports: HouseholdDuplicateReport[] = [];
-  for (const [tenantKey, household] of households) {
-    if (options.apply && household.affectedDays.length > 0) {
-      // A removed row may have been half of a transfer pair, and the kept row may pair now.
-      const times = household.affectedDays.map((day) => day.getTime());
-      const ranges = [{ from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) }];
+    household.rowsRemoved += result.groups.reduce((sum, group) => sum + group.remove.length, 0);
+    if (!options.apply || result.affectedDays.length === 0) continue;
+    // A removed row may have been half of a transfer pair, and the kept row may pair now.
+    const times = result.affectedDays.map((day) => day.getTime());
+    const ranges = [{ from: new Date(Math.min(...times)), to: new Date(Math.max(...times)) }];
+    try {
       await em.fork().transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges, source: 'transfer-matching', tenantKey }));
+    } catch (error) {
+      household.failures.push({ accountKey: account.accountKey, error: errorText(error), step: 'transfer_matching' });
     }
-    reports.push({ accountsChecked: household.accountsChecked, groups: household.groups, review: household.review, rowsRemoved: household.groups.reduce((sum, group) => sum + group.remove.length, 0), tenantKey });
   }
-  return reports;
+  return [...households.values()];
 }
 
-async function applyMerge(em: EntityManager, input: { account: Account; identity: Transaction; keep: Transaction; merge: DuplicateMerge; now: Date; removed: Transaction[]; reviewedByHand: boolean; tenantKey: number }): Promise<void> {
-  const { identity, keep, merge, now, removed, tenantKey } = input;
+async function applyMerge(em: EntityManager, input: { account: Account; identity: Transaction; keep: Transaction; merge: DuplicateMerge; removed: Transaction[]; reviewedByHand: boolean; tenantKey: number }): Promise<void> {
+  const { identity, keep, merge, removed, tenantKey } = input;
   const accountKey = input.account.accountKey;
   const changes: Record<string, { from: unknown; to: unknown }> = {
     flaggedAgainstTransactionKey: { from: null, to: merge.remove },
@@ -179,10 +194,9 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
   if (movedCategory) changes['categoryKey'] = { from: null, to: movedCategory };
 
   await TransactionAuditService.log(em, { accountKey, actorType: TransactionAuditActorType.SYSTEM, appuserKey: keep.appuserKey?.appuserKey ?? 0, changes, eventType: TransactionAuditEventType.SYSTEM_EDIT, source: AUDIT_SOURCE, tenantKey, transactionKey: keep.transactionKey }, { flush: false });
+  await repointToKept(em, keep, [identity, ...removed]);
   for (const row of removed) {
     const balance = row.balance == null ? null : toNumber(row.balance);
-    row.deletedAt = now;
-    Object.assign(row, { appuserCurrencyBalance: null, balance: null });
     await TransactionAuditService.log(em, {
       accountKey,
       actorType: TransactionAuditActorType.SYSTEM,
@@ -200,6 +214,10 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
       transactionKey: row.transactionKey,
     }, { flush: false });
   }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 300) : 'Unknown error';
 }
 
 async function repairAccount(em: EntityManager, accountKey: number, tenantKey: number, apply: boolean): Promise<AccountResult> {
@@ -221,9 +239,10 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   if (rows.length === 0) return result;
 
   const touches = await touchesOf(em, rows, tenantKey);
-  const syncedAt = await syncTimesOf(em, rows, tenantKey);
+  const { bookedAt, syncedAt } = await syncTimesOf(em, rows, tenantKey);
   const candidates = rows.map((row): DuplicateCandidate => ({
     amount: bankAmountOf(row),
+    bookedAt: bookedAt.get(row.transactionKey),
     currencyCode: row.settlementCurrencyKey?.code ?? '',
     day: isoDay(row.transactionDate),
     description: row.descriptionDirty ?? row.description,
@@ -261,13 +280,55 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     if (!keep || !identity || removed.length !== merge.remove.length) continue;
     for (const row of [keep, ...removed]) if (row.transactionDate) result.affectedDays.push(row.transactionDate);
     const reviewedByHand = merge.remove.some((key) => candidateByKey.get(key)?.touches.includes('reviewed'));
-    await applyMerge(em, { account, identity, keep, merge, now, removed, reviewedByHand, tenantKey });
+    await applyMerge(em, { account, identity, keep, merge, removed, reviewedByHand, tenantKey });
   }
   await em.flush();
-  // Tail anchor (no `anchor`): the account's stored balance stays, the rows' running balances follow.
+  const removedKeys = new Set(merges.flatMap((merge) => merge.remove));
+  if (account.balanceDerivedAt) {
+    // A balance derived from the chain counted the copies: it follows the chain without them, as after a delete.
+    const rebuilt = await removeFromChain(em, account, removedKeys);
+    markRemoved(merges, byKey, now);
+    if (rebuilt) {
+      account.balance = rebuilt.tail.balance;
+      account.appuserCurrencyBalance = rebuilt.tail.appuserCurrencyBalance;
+      if (rebuilt.tail.appuserCurrencyBalance === null) account.fxStatus = FxStatus.MISSING;
+    }
+    await em.flush();
+    return result;
+  }
+  markRemoved(merges, byKey, now);
+  await em.flush();
+  // Tail anchor (no `anchor`): the account's stored balance (the bank's) stays, the rows' running balances follow.
   await recalculateChainFromAccountBalance(em, account);
   await em.flush();
   return result;
+}
+
+/** Soft-deletes the removed rows of every group (their audit entries are already written). */
+function markRemoved(merges: DuplicateMerge[], byKey: Map<number, Transaction>, now: Date): void {
+  for (const key of merges.flatMap((merge) => merge.remove)) {
+    const row = byKey.get(key);
+    if (!row) continue;
+    row.deletedAt = now;
+    Object.assign(row, { appuserCurrencyBalance: null, balance: null });
+  }
+}
+
+/**
+ * What points at a removed copy without being a person's link moves to the kept row: an import row
+ * that matched it (so the import still says the line is already there), and its enrichment when the
+ * kept row has none.
+ */
+async function repointToKept(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<void> {
+  const removed = copies.filter((row) => row !== keep);
+  if (removed.length === 0) return;
+  const imports = await em.find(TransactionImportRow, { matchedTransactionKey: { $in: removed } }, { filters: false });
+  for (const row of imports) row.matchedTransactionKey = keep;
+  const enrichments = await em.find(TransactionEnrichment, { deletedAt: null, transactionKey: { $in: [keep, ...removed] } }, { filters: false });
+  if (enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === keep.transactionKey)) return;
+  const donor = removed.find((row) => enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === row.transactionKey));
+  if (!donor) return;
+  for (const enrichment of enrichments) if (enrichment.transactionKey.transactionKey === donor.transactionKey) enrichment.transactionKey = keep;
 }
 
 /** When `keep` has no category and a copy has one (the identity row first), that category moves onto it. Returns the category's key. */
@@ -285,15 +346,25 @@ async function moveCategoryIfMissing(em: EntityManager, keep: Transaction, copie
   return moving[0]?.categoryKey.categoryKey ?? null;
 }
 
-/** The rows with a look-alike (same currency and bank amount) within the planner's reach; the rest cannot be duplicates. */
+/**
+ * The rows within the planner's reach of a look-alike, the rest cannot be duplicates: the same
+ * currency and bank amount, or a pending and a booked row of the same currency and sign whose amounts
+ * are within the loose margin (a pending that may have settled at another amount).
+ */
 function withLookAlikes(rows: Transaction[]): Transaction[] {
-  const buckets = new Map<string, Transaction[]>();
-  for (const row of rows) {
-    const key = `${row.settlementCurrencyKey?.code ?? ''}|${bankAmountOf(row).toFixed(2)}`;
-    buckets.set(key, [...(buckets.get(key) ?? []), row]);
-  }
-  const time = (row: Transaction) => row.transactionDate?.getTime() ?? 0;
-  return [...buckets.values()].flatMap((bucket) => bucket.filter((row) => bucket.some((other) => other !== row && Math.abs(time(other) - time(row)) <= (NEIGHBOUR_DAYS + 1) * MS_PER_DAY)));
+  const near = (a: Transaction, b: Transaction) => Math.abs((a.transactionDate?.getTime() ?? 0) - (b.transactionDate?.getTime() ?? 0)) <= (NEIGHBOUR_DAYS + 1) * MS_PER_DAY;
+  const currency = (row: Transaction) => row.settlementCurrencyKey?.code ?? '';
+  const pending = (row: Transaction) => row.transactionStatusKey?.name === 'PENDING';
+  const alike = (a: Transaction, b: Transaction) => {
+    const left = bankAmountOf(a); const right = bankAmountOf(b);
+    if (left === right) return true;
+    if (pending(a) === pending(b) || Math.sign(left) !== Math.sign(right)) return false;
+    const pendingAmount = pending(a) ? left : right;
+    return Math.abs(left - right) <= Math.max(Math.abs(pendingAmount) * 0.2, 1);
+  };
+  const byCurrency = new Map<string, Transaction[]>();
+  for (const row of rows) byCurrency.set(currency(row), [...(byCurrency.get(currency(row)) ?? []), row]);
+  return rows.filter((row) => (byCurrency.get(currency(row)) ?? []).some((other) => other !== row && near(row, other) && alike(row, other)));
 }
 
 /** The settlement amount the bank sent: a person's edit keeps the bank's in `uneditedSettlementAmount`. */
@@ -350,18 +421,28 @@ async function touchesOf(em: EntityManager, rows: Transaction[], tenantKey: numb
   await linked(GoalTransactionFunding, 'goal', 'transactionKey', { deletedAt: null, reversedAt: null });
   await linked(GoalActivity, 'goal', 'transactionKey');
   await linked(TransactionAttachment, 'attachment', 'transactionKey');
+  // An upload issued for the row and not confirmed yet: a person is attaching a file to it.
+  await linked(TransactionAttachmentUpload, 'attachment', 'transactionKey', {});
   return new Map([...touches].map(([key, labels]) => [key, [...labels].sort()]));
 }
 
 /** The audited fields a person's edit names, as the report labels them. */
 const AUDITED_TOUCH: Record<string, string> = { categoryKey: 'category', hidden: 'hidden', notes: 'notes', reviewed: 'reviewed', splits: 'splits', tagKeys: 'tags' };
 
-/** When a sync wrote each row: when it was created, and each refresh (`DEDUP_SKIPPED`). */
-async function syncTimesOf(em: EntityManager, rows: Transaction[], tenantKey: number): Promise<Map<number, number[]>> {
-  const times = new Map(rows.map((row) => [row.transactionKey, [row.createdAt.getTime()]]));
-  const refreshes = await em.find(TransactionAuditLog, { eventType: TransactionAuditEventType.DEDUP_SKIPPED, tenantKey: { tenantKey }, transactionKey: { $in: rows } }, { fields: ['createdAt', 'transactionKey'] });
-  for (const refresh of refreshes) times.get(refresh.transactionKey.transactionKey)?.push(refresh.createdAt.getTime());
-  return times;
+/**
+ * When a sync wrote each row (when it was created, and each refresh: `DEDUP_SKIPPED`), and when each
+ * booked row became booked: its last promotion from a pending (`PENDING_PROMOTED`), else its creation.
+ */
+async function syncTimesOf(em: EntityManager, rows: Transaction[], tenantKey: number): Promise<{ bookedAt: Map<number, number>; syncedAt: Map<number, number[]> }> {
+  const syncedAt = new Map(rows.map((row) => [row.transactionKey, [row.createdAt.getTime()]]));
+  const bookedAt = new Map(rows.filter((row) => row.transactionStatusKey?.name === 'BOOKED').map((row) => [row.transactionKey, row.createdAt.getTime()]));
+  const entries = await em.find(TransactionAuditLog, { eventType: { $in: [TransactionAuditEventType.DEDUP_SKIPPED, TransactionAuditEventType.PENDING_PROMOTED] }, tenantKey: { tenantKey }, transactionKey: { $in: rows } }, { fields: ['createdAt', 'eventType', 'transactionKey'] });
+  for (const entry of entries) {
+    const key = entry.transactionKey.transactionKey; const at = entry.createdAt.getTime();
+    if (entry.eventType === TransactionAuditEventType.DEDUP_SKIPPED) syncedAt.get(key)?.push(at);
+    else if (bookedAt.has(key)) bookedAt.set(key, Math.max(bookedAt.get(key) ?? 0, at));
+  }
+  return { bookedAt, syncedAt };
 }
 
 const SHAPE_WHY: Record<DuplicateShape, string> = {
@@ -373,7 +454,7 @@ const SHAPE_WHY: Record<DuplicateShape, string> = {
 function whyOf(merge: DuplicateMerge, rows: Map<number, DuplicateCandidate>): string {
   const keep = rows.get(merge.keep);
   const reason = keep && keep.touches.length > 0
-    ? `kept because it was edited (${keep.touches.join(', ')})`
+    ? `kept because it holds a person's changes or links (${keep.touches.join(', ')})`
     : `kept as the booked row the sync keys on its ${(keep ? idKindOf(keep) : 'entry_reference').replace('_', ' ')}`;
   return `${SHAPE_WHY[merge.shape]}: same account, amount, currency and merchant within the pending↔booked window; ${reason}`;
 }

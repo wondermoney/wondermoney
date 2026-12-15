@@ -5,10 +5,11 @@
  * pending. The rules are in `services/transaction/enable-banking-duplicate-plan.ts`, the repair in
  * `services/transaction/enable-banking-duplicate-repair.service.ts`.
  *
- * A dry run unless `--apply` is passed: it prints, per household, every group with the row it keeps
- * and the rows it would remove (amounts, dates, why), and the groups it leaves for a person to look
- * at. Run it, read it, then run it again with `--apply`. `--tenant=<key>` limits it to one household.
- * Applying twice changes nothing the second time.
+ * A dry run unless `--apply` is passed. Over every household it prints counts per household; with
+ * `--tenant=<key>` (one household) every group with the row it keeps and the rows it would remove
+ * (amounts, dates, why), and the groups it leaves for a person to look at. Run it, read it, pause bank
+ * syncs (stop the worker), then run it again with `--apply`. A second apply removes nothing more; the
+ * groups left for a look are listed again. Exits 1 when an account failed.
  *
  * Usage: pnpm repair:enable-banking-duplicates [-- --tenant=<key>] [-- --apply]
  *        (in the api container: node dist/database/scripts/repair-enable-banking-duplicates.js [--tenant=<key>] [--apply])
@@ -23,23 +24,35 @@ export interface RepairDuplicatesArgs {
   tenantKey?: number;
 }
 
+/**
+ * The report. Without `--tenant`, per-household counts only (one line each); with it, every group
+ * and every row left for a look, with keys, amounts and dates. Failures are always listed.
+ */
 export function formatReports(reports: HouseholdDuplicateReport[], args: RepairDuplicatesArgs): string {
-  const affected = reports.filter((report) => report.groups.length > 0 || report.review.length > 0);
+  const affected = reports.filter((report) => report.groups.length > 0 || report.review.length > 0 || report.failures.length > 0);
+  const removed = args.apply ? 'removed' : 'to remove';
   const lines = [
     args.apply ? 'Enable Banking duplicate repair (applied)' : 'Enable Banking duplicate repair (dry run, nothing written; add --apply to repair)',
-    `Households checked: ${reports.length}, with duplicates: ${affected.length}. Groups: ${sum(reports, (report) => report.groups.length)}, rows ${args.apply ? 'removed' : 'to remove'}: ${sum(reports, (report) => report.rowsRemoved)}, groups left for a look: ${sum(reports, (report) => report.review.length)}.`,
+    `Households checked: ${reports.length}, with duplicates: ${affected.length}. Groups: ${sum(reports, (report) => report.groups.length)}, rows ${removed}: ${sum(reports, (report) => report.rowsRemoved)}, groups left for a look: ${sum(reports, (report) => report.review.length)}, accounts failed: ${sum(reports, (report) => report.failures.length)}.`,
   ];
+  if (affected.length > 0 && args.tenantKey === undefined) lines.push('', 'Per household (add --tenant=<key> for the groups and rows of one):');
   for (const report of affected) {
-    lines.push('', `Household ${report.tenantKey}: ${report.groups.length} group(s), ${report.rowsRemoved} row(s) ${args.apply ? 'removed' : 'to remove'}, ${report.review.length} left for a look`);
-    for (const group of report.groups) {
-      lines.push(`  account ${group.accountKey}, ${group.shape}`, `    keep    ${describe(group.keep)}`);
-      for (const row of group.remove) lines.push(`    remove  ${describe(row)}`);
-      lines.push(`    why     ${group.why}`);
+    const counts = `${report.groups.length} group(s), ${report.rowsRemoved} row(s) ${removed}, ${report.review.length} left for a look`;
+    if (args.tenantKey === undefined) {
+      lines.push(`  Household ${report.tenantKey}: ${counts}${report.failures.length > 0 ? `, ${report.failures.length} account(s) failed` : ''}`);
+    } else {
+      lines.push('', `Household ${report.tenantKey}: ${counts}`);
+      for (const group of report.groups) {
+        lines.push(`  account ${group.accountKey}, ${group.shape}`, `    keep    ${describe(group.keep)}`);
+        for (const row of group.remove) lines.push(`    remove  ${describe(row)}`);
+        lines.push(`    why     ${group.why}`);
+      }
+      for (const item of report.review) {
+        lines.push(`  account ${item.accountKey}, needs a look (${item.reason}), left as it is`);
+        for (const row of item.rows) lines.push(`    ${describe(row)}`);
+      }
     }
-    for (const item of report.review) {
-      lines.push(`  account ${item.accountKey}, needs a look (${item.reason}), left as it is`);
-      for (const row of item.rows) lines.push(`    ${describe(row)}`);
-    }
+    for (const failure of report.failures) lines.push(`    account ${failure.accountKey} failed (${failure.step}): ${failure.error}`);
   }
   return lines.join('\n');
 }
@@ -51,6 +64,7 @@ export async function main(argv = process.argv.slice(2)) {
   try {
     const reports = await repairEnableBankingDuplicates(DI.em.fork(), args);
     console.log(formatReports(reports, args));
+    if (reports.some((report) => report.failures.length > 0)) process.exitCode = 1;
     return reports;
   } finally {
     await closeDatabase();
@@ -63,9 +77,10 @@ export function parseRepairDuplicatesArgs(args: string[]): RepairDuplicatesArgs 
     if (arg === '--') continue;
     if (arg === '--apply') parsed.apply = true;
     else if (arg.startsWith('--tenant=')) {
-      const tenantKey = Number(arg.slice('--tenant='.length));
-      if (!Number.isInteger(tenantKey) || tenantKey <= 0) throw new Error(`--tenant must be a household key, got ${arg}`);
-      parsed.tenantKey = tenantKey;
+      const value = arg.slice('--tenant='.length);
+      if (parsed.tenantKey !== undefined) throw new Error('--tenant may be given once');
+      if (!/^\d+$/.test(value) || Number(value) <= 0 || !Number.isSafeInteger(Number(value))) throw new Error(`--tenant must be a household key (digits only), got ${arg}`);
+      parsed.tenantKey = Number(value);
     } else throw new Error(`Unknown argument: ${arg}`);
   }
   return parsed;
