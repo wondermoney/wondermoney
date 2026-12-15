@@ -29,4 +29,23 @@ describe('CategorySpendingList', () => {
     const view = await renderList({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0, unconvertedCurrencies: [] } })
     expect(view.queryByTestId('category-spending-unconverted')).not.toBeOnTheScreen()
   })
+
+  it('shows each category\'s share of the period\'s whole spending, not of the rows shown', async () => {
+    const shown = [
+      { id: 1, name: 'Groceries', amount: 300, currency: 'EUR', transactionCount: 4 },
+      { id: 2, name: 'Restaurants', amount: 300, currency: 'EUR', transactionCount: 2 },
+    ]
+    const view = await renderList({ rows: shown, total: 1000 })
+    expect(view.getAllByText('30%')).toHaveLength(2)
+    expect(view.queryByText('50%')).not.toBeOnTheScreen()
+  })
+
+  it('divides by the rows shown when the server sends no total', async () => {
+    const shown = [
+      { id: 1, name: 'Groceries', amount: 300, currency: 'EUR', transactionCount: 4 },
+      { id: 2, name: 'Restaurants', amount: 300, currency: 'EUR', transactionCount: 2 },
+    ]
+    const view = await renderList({ rows: shown })
+    expect(view.getAllByText('50%')).toHaveLength(2)
+  })
 })

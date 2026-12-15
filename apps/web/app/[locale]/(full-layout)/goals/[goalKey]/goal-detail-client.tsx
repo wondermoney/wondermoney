@@ -25,7 +25,7 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
   const [editOpen, setEditOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
   const goalQuery = useGoal(goalKey);
-  const activityQuery = useGoalActivity(goalKey);
+  const activity = useGoalActivity(goalKey);
 
   if (!Number.isInteger(goalKey) || goalKey <= 0) {
     return (
@@ -79,7 +79,7 @@ export default function GoalDetailClient({ goalKey }: { goalKey: number }) {
             <GoalFundingPanel goal={goal} summary={summary} />
           )}
           <GoalActivityList
-            activityQuery={activityQuery}
+            activity={activity}
             currencyCode={currencyCode}
           />
         </div>

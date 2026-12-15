@@ -55,7 +55,9 @@ export const categorySpendingSchema = z.object({
   childCategories: z.array(childCategorySchema),
 })
 // A transaction with no exchange rate to the viewer's currency is left out and counted in `completeness`.
-export const categorySpendingResponseSchema = z.object({ categorySpending: z.array(categorySpendingSchema), completeness: amountsCompletenessSchema.optional() })
+// `totalSpending` is the period's spending over every category, those past `limit` included: what a
+// category's share is of. A server older than the field sends none.
+export const categorySpendingResponseSchema = z.object({ categorySpending: z.array(categorySpendingSchema), completeness: amountsCompletenessSchema.optional(), totalSpending: z.number().finite().nonnegative().optional() })
 
 export type InsightPeriod = 'month' | '30-days' | '90-days'
 export type AccountMetricDto = z.infer<typeof accountMetricSchema>

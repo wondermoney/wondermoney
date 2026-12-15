@@ -1499,11 +1499,16 @@
           },
           "completeness": {
             "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "totalSpending": {
+            "type": "number",
+            "description": "Money out over every category in the period, those past `limit` included, positive, in the reader’s currency: the whole that a category’s share is of."
           }
         },
         "required": [
           "categorySpending",
-          "completeness"
+          "completeness",
+          "totalSpending"
         ],
         "additionalProperties": {}
       },

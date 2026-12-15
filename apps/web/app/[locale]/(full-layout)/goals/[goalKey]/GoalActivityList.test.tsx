@@ -1,15 +1,13 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import type { UseQueryResult } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test } from "vitest";
+import { afterEach, test, vi } from "vitest";
 
-import type {
-  GetGoalActivityResponse,
-  GoalActivity,
-} from "@/lib/api/goals/types";
+import type { GoalActivity } from "@/lib/api/goals/types";
+import type { GoalActivityPages } from "@/lib/api/goals/useGoalActivity";
 
 import enMessages from "../../../../../messages/en/common.json";
 import GoalActivityList from "./GoalActivityList";
@@ -41,18 +39,49 @@ const spent = (
   type: "spent_from_goal",
 });
 
-function renderActivities(activities: GoalActivity[]) {
-  const activityQuery = {
-    data: { activities, limit: 25, offset: 0, total: activities.length },
+function renderActivities(
+  activities: GoalActivity[],
+  overrides: Partial<GoalActivityPages> = {},
+) {
+  const activity: GoalActivityPages = {
+    activities,
+    hasMore: false,
     isError: false,
     isLoading: false,
-  } as UseQueryResult<GetGoalActivityResponse, Error>;
+    isLoadingMore: false,
+    loadMore: () => {},
+    ...overrides,
+  };
   render(
     <NextIntlClientProvider locale="en" messages={enMessages}>
-      <GoalActivityList activityQuery={activityQuery} currencyCode="EUR" />
+      <GoalActivityList activity={activity} currencyCode="EUR" />
     </NextIntlClientProvider>,
   );
 }
+
+test("offers the next page while the API counts more entries than are loaded", async () => {
+  const loadMore = vi.fn();
+  renderActivities([spent(1), spent(2)], { hasMore: true, loadMore });
+
+  await userEvent.click(
+    screen.getByRole("button", { name: enMessages["load-more"] }),
+  );
+
+  assert.equal(loadMore.mock.calls.length, 1);
+});
+
+test("offers no next page once every entry is loaded", () => {
+  renderActivities([spent(1), spent(2)]);
+  assert.equal(
+    screen.queryByRole("button", { name: enMessages["load-more"] }),
+    null,
+  );
+});
+
+test("keeps the loaded entries when a later page fails", () => {
+  renderActivities([spent(1)], { hasMore: true, isError: true });
+  assert.equal(screen.getAllByRole("listitem").length, 1);
+});
 
 test("warns, in words, on a funding whose transaction the bank has since dropped", () => {
   renderActivities([spent(1, true)]);

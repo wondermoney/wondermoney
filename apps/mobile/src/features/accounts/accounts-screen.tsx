@@ -54,6 +54,8 @@ export type AccountsInsights = Readonly<{
   categories: SectionState<readonly CategoryRow[]>
   /** Category spending left out for want of an exchange rate, when the API says so. */
   categoriesCompleteness?: AmountsCompleteness
+  /** The period's spending over every category, which each category's share is of; absent from an older API. */
+  categoriesTotal?: number
   balance: SectionState<readonly BalancePoint[]>
   transactions: SectionState<readonly TransactionViewModel[]>
   cashflow: SectionState<readonly CashflowRow[]>
@@ -360,7 +362,7 @@ export function AccountsScreen({
 
           {insights ? (
             <Section title={t('accountsOverview.spendingByCategory')} variant="open">
-              <SectionBody state={insights.categories} render={(rows) => <CategorySpendingList completeness={insights.categoriesCompleteness} currency={currency} locale={locale} rows={rows} />} />
+              <SectionBody state={insights.categories} render={(rows) => <CategorySpendingList completeness={insights.categoriesCompleteness} currency={currency} locale={locale} rows={rows} total={insights.categoriesTotal} />} />
             </Section>
           ) : null}
 

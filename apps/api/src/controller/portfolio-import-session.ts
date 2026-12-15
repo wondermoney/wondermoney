@@ -85,10 +85,10 @@ export async function triggerPortfolioImportSessionParse(req: Request, res: Resp
 
 /** Positions files: include, or skip again, rows whose asset already has trades in the portfolio. */
 export async function updatePortfolioImportSessionRowInclusion(req: Request, res: Response) {
-  const { body: { rows }, params: { importSessionId } } = await zParse(updatePortfolioImportRowInclusionRequestSchema, req);
+  const { body, params: { importSessionId } } = await zParse(updatePortfolioImportRowInclusionRequestSchema, req);
   if (!req.user) throw new BadRequestError('Unauthorized');
   if (!req.tenant) throw new NotFoundError('Tenant not found');
 
-  const result = await updatePositionRowInclusion({ appuser: req.user, importSessionId, rows, tenant: req.tenant });
+  const result = await updatePositionRowInclusion({ ...body, appuser: req.user, importSessionId, tenant: req.tenant });
   return res.status(200).json(result);
 }

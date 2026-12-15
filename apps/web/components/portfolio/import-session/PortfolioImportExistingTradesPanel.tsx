@@ -5,6 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type {
   PortfolioImportPreviewRow,
@@ -36,7 +37,8 @@ function rowNumber(row: PortfolioImportPreviewRow, key: "quantity" | "unitPrice"
 /**
  * Positions files (the caller renders it only for one): the rows for assets the portfolio already trades. An opening buy on top of
  * those trades would count the holding twice, so they are skipped unless the person includes
- * them, one by one.
+ * them, one by one or all at once. The preview lists only its first rows; "Include all" and
+ * "Skip all" reach the rest.
  */
 export function PortfolioImportExistingTradesPanel({
   importSessionId,
@@ -46,23 +48,34 @@ export function PortfolioImportExistingTradesPanel({
   const t = useTranslations();
   const formatNumber = useFormatNumber();
   const updateInclusion = useUpdatePortfolioImportRowInclusion();
-  const [pendingRowId, setPendingRowId] = useState<number>();
+  // A row's id while its switch is saved, or "all" while every row is.
+  const [pending, setPending] = useState<number | "all">();
   const rows = preview.rows.existingTrades ?? [];
-  const total = preview.summary.existingTradeRows ?? rows.length;
+  const total = Math.max(preview.summary.existingTradeRows ?? rows.length, rows.length);
+  const skipped =
+    preview.summary.existingTradeSkippedRows ??
+    rows.filter((row) => row.status !== "ready").length;
+  const unlisted = total - rows.length;
 
   if (rows.length === 0) return null;
 
-  const onToggle = async (row: PortfolioImportPreviewRow, include: boolean) => {
-    setPendingRowId(row.id);
+  const save = async (
+    target: number | "all",
+    decision: { allExistingTrades: boolean } | { rows: { include: boolean; rowId: number }[] },
+  ) => {
+    setPending(target);
     try {
-      await updateInclusion.mutateAsync({ importSessionId, rows: [{ include, rowId: row.id }] });
+      await updateInclusion.mutateAsync({ importSessionId, ...decision });
       await onPreviewRefetch();
     } catch {
       toast.error(t("server-error"), { duration: 9000 });
     } finally {
-      setPendingRowId(undefined);
+      setPending(undefined);
     }
   };
+  const onToggle = (row: PortfolioImportPreviewRow, include: boolean) =>
+    save(row.id, { rows: [{ include, rowId: row.id }] });
+  const onAll = (include: boolean) => save("all", { allExistingTrades: include });
 
   return (
     <Alert variant="warning" className="py-3">
@@ -94,7 +107,7 @@ export function PortfolioImportExistingTradesPanel({
                   <Switch
                     id={switchId}
                     checked={included}
-                    disabled={pendingRowId !== undefined}
+                    disabled={pending !== undefined}
                     aria-label={t("portfolio-import-existing-trades-include", { asset: label })}
                     onCheckedChange={(checked) => void onToggle(row, checked)}
                   />
@@ -103,6 +116,33 @@ export function PortfolioImportExistingTradesPanel({
             );
           })}
         </ul>
+        {unlisted > 0 ? (
+          <p className="text-sm leading-6">
+            {t("portfolio-import-existing-trades-unlisted", { count: unlisted })}
+          </p>
+        ) : null}
+        {total > 1 ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending !== undefined || skipped === 0}
+              onClick={() => void onAll(true)}
+            >
+              {t("portfolio-import-existing-trades-include-all")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={pending !== undefined || skipped === total}
+              onClick={() => void onAll(false)}
+            >
+              {t("portfolio-import-existing-trades-skip-all")}
+            </Button>
+          </div>
+        ) : null}
       </AlertDescription>
     </Alert>
   );

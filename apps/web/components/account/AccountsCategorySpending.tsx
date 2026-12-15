@@ -22,7 +22,7 @@ interface AccountsCategorySpendingProps {
 
 /**
  * The accounts overview's spending by category for the period: the six biggest top-level
- * categories, each with its share of their total.
+ * categories, each with its share of the period's whole spending.
  *
  * It follows the member filter (`?member=`, `lib/household/member-attribution.ts`), whose control
  * sits in the section's head because the rest of the overview (balances, cash flow, the latest
@@ -47,10 +47,11 @@ export default function AccountsCategorySpending({
     });
 
   const categories = categorySpendingData?.categorySpending ?? [];
-  const totalSpending = categories.reduce(
-    (sum, category) => sum + Math.abs(category.amount),
-    0,
-  );
+  // Shares are of the period's whole spending, which the API sends beside the rows; an API older
+  // than that field leaves only the rows shown to divide by.
+  const totalSpending =
+    categorySpendingData?.totalSpending ??
+    categories.reduce((sum, category) => sum + Math.abs(category.amount), 0);
 
   return (
     <Section

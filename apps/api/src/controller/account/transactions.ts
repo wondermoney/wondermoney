@@ -266,8 +266,11 @@ export async function getCategorySpending(req: Request, res: Response, _next: Ne
   }));
 
   const limitedData = orderBy(transformedData, 'amount', 'desc').slice(0, limit);
+  // Every category's spending, the ones past `limit` included, so a client's shares are of the
+  // period's whole spending rather than of the rows it shows.
+  const totalSpending = transformedData.reduce((sum, entry) => addMoney(sum, entry.amount), 0);
 
-  return res.json({ categorySpending: limitedData, completeness: amounts.completeness() });
+  return res.json({ categorySpending: limitedData, completeness: amounts.completeness(), totalSpending });
 }
 
 export async function getTransactionHistory(req: Request, res: Response, next: NextFunction) {

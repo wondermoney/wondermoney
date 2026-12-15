@@ -11,7 +11,11 @@ import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
 
-import type { GetTransactionsCategorySpendingRequest } from "@/lib/api/account/useTransactionsCategorySpending";
+import type {
+  CategoriesSpending,
+  GetTransactionsCategorySpendingRequest,
+  GetTransactionsCategorySpendingResponse,
+} from "@/lib/api/account/useTransactionsCategorySpending";
 import type { Household, HouseholdMember } from "@/lib/api/household/types";
 
 import enCategories from "../../messages/en/categories.json";
@@ -24,6 +28,7 @@ const state = vi.hoisted(() => ({
   search: "",
   replace: vi.fn(),
   requests: [] as unknown[],
+  data: undefined as GetTransactionsCategorySpendingResponse | undefined,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -39,25 +44,7 @@ vi.mock("@/lib/api/household/useHousehold", () => ({
 vi.mock("@/lib/api/account/useTransactionsCategorySpending", () => ({
   default: (params: unknown) => {
     state.requests.push(params);
-    return {
-      isLoading: false,
-      data: {
-        categorySpending: [
-          {
-            amount: -120,
-            bgColor: "#ffcc00",
-            categoryKey: 7,
-            childCategories: [],
-            currency: "EUR",
-            icon: undefined,
-            isSystemCategory: false,
-            name: "Groceries",
-            numTransactions: 3,
-            textColor: "#000000",
-          },
-        ],
-      },
-    };
+    return { isLoading: false, data: state.data };
   },
 }));
 
@@ -84,7 +71,25 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture ??= () => {};
 });
 
+const category = (
+  categoryKey: number,
+  name: string,
+  amount: number,
+): CategoriesSpending => ({
+  amount,
+  bgColor: "#ffcc00",
+  categoryKey,
+  childCategories: [],
+  currency: "EUR",
+  icon: undefined,
+  isSystemCategory: false,
+  name,
+  numTransactions: 3,
+  textColor: "#000000",
+});
+
 beforeEach(() => {
+  state.data = { categorySpending: [category(7, "Groceries", -120)] };
   state.household = householdOf([member(1, "Ana"), member(2, "Rui")]);
   state.search = "";
   state.replace.mockReset();
@@ -165,4 +170,30 @@ test("a household of one has no control, and a stale URL member is ignored", () 
   assert.equal(screen.queryByRole("combobox"), null);
   assert.equal("memberKeys" in lastRequest(), false);
   assert.ok(screen.getByText("Spending by category"));
+});
+
+test("a category's share is of the period's whole spending, not only of the rows shown", () => {
+  state.data = {
+    categorySpending: [
+      category(7, "Groceries", 300),
+      category(8, "Restaurants", 300),
+    ],
+    totalSpending: 1000,
+  };
+  renderSection();
+
+  assert.equal(screen.getAllByText("30%").length, 2);
+  assert.equal(screen.queryByText("50%"), null);
+});
+
+test("from a server without the total, a share is of the rows shown", () => {
+  state.data = {
+    categorySpending: [
+      category(7, "Groceries", 300),
+      category(8, "Restaurants", 300),
+    ],
+  };
+  renderSection();
+
+  assert.equal(screen.getAllByText("50%").length, 2);
 });

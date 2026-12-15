@@ -18,6 +18,12 @@ describe('account insight contracts', () => {
     expect(category).not.toHaveProperty('budget')
     expect(cashflowResponseSchema.parse({ cashflow: [{ ...cashflowFixture, balance: 1 }] }).cashflow[0]).toEqual(cashflowFixture)
   })
+  it('reads the period\'s total spending, and parses a server that sends none', () => {
+    expect(categorySpendingResponseSchema.parse({ categorySpending: [categoryFixture], totalSpending: 1000 }).totalSpending).toBe(1000)
+    expect(categorySpendingResponseSchema.parse({ categorySpending: [categoryFixture] }).totalSpending).toBeUndefined()
+    expect(() => categorySpendingResponseSchema.parse({ categorySpending: [], totalSpending: Number.NaN })).toThrow()
+  })
+
   it('accepts signed cashflow and validates dates', () => {
     expect(cashflowResponseSchema.parse({ cashflow: [cashflowFixture] }).cashflow[0]?.amount).toBe(-42.5)
     expect(cashflowResponseSchema.safeParse({ cashflow: [{ ...cashflowFixture, date: 'July' }] }).success).toBe(false)

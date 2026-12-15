@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { getAccountsOverviewCurrencyCode } from "@/lib/account/accounts-overview-state";
 import type { Account } from "@/lib/api/account/useAccounts";
+import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useTransactions from "@/lib/api/account/useTransactions";
 import { cn } from "@/lib/utils";
 
@@ -18,10 +19,15 @@ import { cn } from "@/lib/utils";
  * money in and out over the date range, and how many still need review.
  *
  * Money in and out are the transaction list's own sums (`moneyIn`,
- * `moneyOut`) for the date range alone: the rows the table lists with no
- * filter set, summed by the same query as its count and in the viewer's
- * currency, a partner's rows converted. They cover every account whatever the
- * table's filters, and the caption says so.
+ * `moneyOut`) for the date range alone, with the rows the home's cash flow
+ * leaves out left out here too: transfers between the household's own
+ * accounts, and money in categories that don't count as spending (savings,
+ * investments). Summed by the same query as its count and in the viewer's
+ * currency, a partner's rows converted. They cover every account whatever the table's filters, and the
+ * caption says so.
+ *
+ * The review count is the inbox's own (`review-summary`): every transaction
+ * waiting for review, whatever the date range, as the link leads there.
  */
 export function TransactionsLead({
   accounts,
@@ -38,14 +44,14 @@ export function TransactionsLead({
   const t = useTranslations("transactionsPage");
   const common = useTranslations();
   const [expanded, setExpanded] = useState(false);
-  const flows = useTransactions({ fromDate, toDate, limit: 1 });
-  const unreviewed = useTransactions({
+  const flows = useTransactions({
     fromDate,
     toDate,
     limit: 1,
-    unreviewedOnly: true,
     excludeTransfers: true,
+    excludeNonSpending: true,
   });
+  const unreviewed = useTransactionReviewSummary();
   const currency =
     flows.data?.completeness?.currencyCode ??
     getAccountsOverviewCurrencyCode(
@@ -53,8 +59,7 @@ export function TransactionsLead({
     );
   const moneyIn = flows.data?.moneyIn ?? 0;
   const moneyOut = flows.data?.moneyOut ?? 0;
-  const reviewCount =
-    unreviewed.data?.total ?? unreviewed.data?.transactions.length;
+  const reviewCount = unreviewed.data?.count;
 
   const figure = (loading: boolean, value: React.ReactNode) =>
     loading ? <Skeleton className="h-8 w-28" aria-hidden="true" /> : value;
