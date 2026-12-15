@@ -159,6 +159,16 @@ describe('counterpartyFromText', () => {
     ['a creditor the description fell back to', 'AMAZON PRIME VIDEO', 'AMAZON PRIME VIDEO', false],
     ['a remittance line whose description was dropped as bank filler', 'COMPRA 4321 PINGO DOCE', undefined, true],
     ['a creditor with no description', 'Uber Eats', undefined, false],
+    ['an MB WAY line', 'MB WAY 912345678 JOAO', 'MB WAY 912345678 JOAO', true],
+    ['an MB WAY line written as one word', 'MBWAY 912345678 JOAO', 'MBWAY 912345678 JOAO', true],
+    ['a Bizum line', 'BIZUM 600123123 ANA', 'BIZUM 600123123 ANA', true],
+    ['a service payment line', 'PAG SERV 21312 EDP COMERCIAL', undefined, true],
+    ['a direct debit line', 'DD 123456 EDP COMERCIAL', undefined, true],
+    ['a SEPA line', 'SEPA CT VODAFONE', undefined, true],
+    ['a creditor whose name has a number', '7-Eleven', '7-ELEVEN', false],
+    ['a creditor whose name starts with a number', '24 Horas', '24 HORAS', false],
+    ['a creditor whose name has one-letter words', 'C&A', 'C&A', false],
+    ['a creditor whose name ends with "way"', 'Milky Way', 'MILKY WAY', false],
   ])('reads %s', (_label, merchant, description, expected) => {
     expect(counterpartyFromText(merchant, description)).toBe(expected);
   });

@@ -35,7 +35,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * Words a bank adds to a card or transfer line that say nothing about the merchant
  * (`COMPRA 4412 CONTINENTE`, `CARD PAYMENT TO NETFLIX`), in the languages the banks write in.
  */
-const GENERIC_WORDS = new Set([
+export const GENERIC_WORDS = new Set([
   'card', 'compra', 'compras', 'credit', 'credito', 'deb', 'debit', 'debito', 'direct', 'mb', 'pagamento', 'pago', 'payment', 'pos', 'purchase', 'tpa', 'transf', 'transfer', 'transferencia', 'trf', 'visa', 'way',
 ]);
 
