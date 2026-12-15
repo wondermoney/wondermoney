@@ -37,7 +37,7 @@ jest.mock('@/lib/server/use-instance', () => ({
 
 const mockStartMutate = jest.fn()
 let mockStartPending = false
-let mockStartVariables: string | undefined
+let mockStartVariables: { bankId: string; reconnectConnectionId: null | number } | undefined
 const mockOpenAuthSessionAsync = jest.fn()
 jest.mock('expo-web-browser', () => ({
   openAuthSessionAsync: (...args: unknown[]) => mockOpenAuthSessionAsync(...args),
@@ -83,9 +83,9 @@ jest.mock('../connections-screen', () => ({
     disconnectingConnection: { connectionId: number; provider: string } | null
     disconnectFailure: { connectionId: number; provider: string; failure: string } | null
     onImportStatement?: () => void
-    onReconnect: (bankId: string) => void
-    reconnectingBankId: string | null
-    reconnectFailure: { bankId: string; failure: string } | null
+    onReconnect: (target: { bankId: string; connectionId: number }) => void
+    reconnectingConnectionId: number | null
+    reconnectFailure: { connectionId: number; failure: string } | null
   }) => {
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return (
@@ -104,9 +104,9 @@ jest.mock('../connections-screen', () => ({
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Refresh" onPress={props.onRefresh}><Native.Text>Refresh</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Disconnect" onPress={() => void props.onDisconnect({ connectionId: 42, provider: 'EnableBanking' })}><Native.Text>Disconnect</Native.Text></Native.Pressable>
         {props.onImportStatement ? <Native.Pressable accessibilityRole="button" accessibilityLabel="ImportStatement" onPress={props.onImportStatement}><Native.Text>Import statement</Native.Text></Native.Pressable> : null}
-        <Native.Text testID="reconnecting">{String(props.reconnectingBankId)}</Native.Text>
-        <Native.Text testID="reconnectFailure">{props.reconnectFailure ? `${props.reconnectFailure.bankId}:${props.reconnectFailure.failure}` : 'none'}</Native.Text>
-        <Native.Pressable accessibilityRole="button" accessibilityLabel="Reconnect" onPress={() => props.onReconnect('UFQ6OlJldm9sdXQ')}><Native.Text>Reconnect</Native.Text></Native.Pressable>
+        <Native.Text testID="reconnecting">{String(props.reconnectingConnectionId)}</Native.Text>
+        <Native.Text testID="reconnectFailure">{props.reconnectFailure ? `${props.reconnectFailure.connectionId}:${props.reconnectFailure.failure}` : 'none'}</Native.Text>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Reconnect" onPress={() => props.onReconnect({ bankId: 'UFQ6OlJldm9sdXQ', connectionId: 42 })}><Native.Text>Reconnect</Native.Text></Native.Pressable>
       </>
     )
   },
@@ -123,9 +123,9 @@ describe('ConnectionsRoute', () => {
   })
 
   describe('reconnecting a bank', () => {
-    it('starts a new connection for the bank, opens its consent and returns to the list with the outcome', async () => {
+    it('starts a new connection for the bank that renews the chosen one, opens its consent and returns to the list with the outcome', async () => {
       mockOpenAuthSessionAsync.mockResolvedValue({ type: 'success', url: 'wondermoney://more/banking?enableBankingConnection=success' })
-      mockStartMutate.mockImplementation((_bankId: string, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
+      mockStartMutate.mockImplementation((_input: unknown, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
         options.onSuccess({ redirectUrl: 'https://bank.example/consent' })
       })
       const view = await render(<ConnectionsRoute />)
@@ -133,7 +133,7 @@ describe('ConnectionsRoute', () => {
       await fireEvent.press(view.getByRole('button', { name: 'Reconnect' }))
       await Promise.resolve()
 
-      expect(mockStartMutate).toHaveBeenCalledWith('UFQ6OlJldm9sdXQ', expect.anything())
+      expect(mockStartMutate).toHaveBeenCalledWith({ bankId: 'UFQ6OlJldm9sdXQ', reconnectConnectionId: 42 }, expect.anything())
       expect(mockOpenAuthSessionAsync).toHaveBeenCalledWith('https://bank.example/consent', 'wondermoney://more/banking')
       expect(mockReplace).toHaveBeenCalledWith({ pathname: '/more/banking', params: { justStarted: '1', connection: 'success' } })
       expect(captured.mock.calls).toEqual([['bank_connection_started', { provider: 'enable_banking' }]])
@@ -141,7 +141,7 @@ describe('ConnectionsRoute', () => {
 
     it('records an abandoned reconnect when the consent page is closed', async () => {
       mockOpenAuthSessionAsync.mockResolvedValue({ type: 'cancel' })
-      mockStartMutate.mockImplementation((_bankId: string, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
+      mockStartMutate.mockImplementation((_input: unknown, options: { onSuccess: (data: { redirectUrl: string }) => void }) => {
         options.onSuccess({ redirectUrl: 'https://bank.example/consent' })
       })
       const view = await render(<ConnectionsRoute />)
@@ -156,22 +156,22 @@ describe('ConnectionsRoute', () => {
     })
 
     it('shows a classified failure on the row when the connection cannot start', async () => {
-      mockStartMutate.mockImplementation((_bankId: string, options: { onError: (error: unknown) => void }) => {
+      mockStartMutate.mockImplementation((_input: unknown, options: { onError: (error: unknown) => void }) => {
         options.onError(new ApiError('http', 404))
       })
       const view = await render(<ConnectionsRoute />)
 
       await fireEvent.press(view.getByRole('button', { name: 'Reconnect' }))
 
-      expect(view.getByTestId('reconnectFailure')).toHaveTextContent('UFQ6OlJldm9sdXQ:not-found')
+      expect(view.getByTestId('reconnectFailure')).toHaveTextContent('42:not-found')
       expect(mockOpenAuthSessionAsync).not.toHaveBeenCalled()
     })
 
-    it('passes through the bank being reconnected while it starts', async () => {
+    it('passes through the connection being reconnected while it starts', async () => {
       mockStartPending = true
-      mockStartVariables = 'UFQ6OlJldm9sdXQ'
+      mockStartVariables = { bankId: 'UFQ6OlJldm9sdXQ', reconnectConnectionId: 42 }
       const view = await render(<ConnectionsRoute />)
-      expect(view.getByTestId('reconnecting')).toHaveTextContent('UFQ6OlJldm9sdXQ')
+      expect(view.getByTestId('reconnecting')).toHaveTextContent('42')
     })
   })
 

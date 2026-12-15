@@ -29,6 +29,17 @@ export const startBankConnectionResponseSchema = z.object({
 })
 
 /**
+ * The body of a start: the connection the person pressed Reconnect on, or null for a new
+ * connection. The API takes an account the bank sends without an IBAN by its name only from that
+ * connection, and answers 404 for one the person may not reconnect.
+ */
+export const startBankConnectionRequestSchema = z.object({
+  reconnectConnectionId: z.number().int().positive().nullable(),
+}).strict()
+
+export type StartBankConnectionRequest = z.infer<typeof startBankConnectionRequestSchema>
+
+/**
  * `returnTo=mobile` makes the API's callback redirect to this app's return link
  * (see bank-connection-return.ts) instead of the web app.
  */

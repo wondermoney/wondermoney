@@ -4,7 +4,10 @@ import { useRef } from 'react'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
-import { createStartBankConnectionEndpoint, ENABLE_BANKING_APPLICATION_NOT_ACTIVATED } from './start-connection-contract'
+import { createStartBankConnectionEndpoint, ENABLE_BANKING_APPLICATION_NOT_ACTIVATED, startBankConnectionRequestSchema } from './start-connection-contract'
+
+/** A bank to link, and the connection it renews when the person pressed Reconnect (null for a new one). */
+export type StartBankConnectionInput = Readonly<{ bankId: string; reconnectConnectionId: null | number }>
 
 export type StartBankConnectionFailure = 'access' | 'application-inactive' | 'mfa' | 'not-found' | 'unavailable' | 'general'
 
@@ -45,11 +48,12 @@ export function useStartBankConnection() {
   return useMutation({
     retry: false,
     networkMode: 'always',
-    mutationFn: async (bankId: string) => {
+    mutationFn: async ({ bankId, reconnectConnectionId }: StartBankConnectionInput) => {
       if (inFlight.current) throw new Error('A bank connection is already starting.')
       inFlight.current = true
       try {
-        return await runtime.apiClient.write(createStartBankConnectionEndpoint(bankId), { commit: () => undefined })
+        const body = startBankConnectionRequestSchema.parse({ reconnectConnectionId })
+        return await runtime.apiClient.write(createStartBankConnectionEndpoint(bankId), { body, commit: () => undefined })
       } finally {
         inFlight.current = false
       }

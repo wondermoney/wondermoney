@@ -126,11 +126,24 @@ describe('ConnectionsScreen import-statement fallback', () => {
 describe('ConnectionsScreen reconnect', () => {
   const reconnectable = (over: Partial<BankConnectionRow> = {}) => row({ bankId: 'UFQ6OlJlYWwgQmFuaw', provider: 'EnableBanking', ...over })
 
-  it.each(['expiring', 'expired', 'revoked'] as const)('offers Reconnect on a %s connection and starts it for that bank', async (status) => {
+  it.each(['expiring', 'expired', 'revoked'] as const)('offers Reconnect on a %s connection and starts it for that bank and connection', async (status) => {
     const onReconnect = jest.fn()
     const view = await renderScreen({ state: loadedState([reconnectable({ daysUntilExpiry: 5, status })]), onReconnect })
     await fireEvent.press(view.getByRole('button', { name: 'Reconnect Real Bank' }))
-    expect(onReconnect).toHaveBeenCalledWith('UFQ6OlJlYWwgQmFuaw')
+    expect(onReconnect).toHaveBeenCalledWith({ bankId: 'UFQ6OlJlYWwgQmFuaw', connectionId: 42 })
+  })
+
+  // The API takes the bank's accounts without an IBAN by name only from the connection renewed.
+  it('renews the row\'s own connection when two connections to one bank wait for a Reconnect', async () => {
+    const onReconnect = jest.fn()
+    const view = await renderScreen({
+      state: loadedState([reconnectable({ status: 'expired' }), reconnectable({ connectionId: 43, status: 'revoked' })]),
+      onReconnect,
+      reconnectFailure: { connectionId: 43, failure: 'not-found' },
+    })
+    await fireEvent.press(view.getAllByRole('button', { name: 'Reconnect Real Bank' })[1]!)
+    expect(onReconnect).toHaveBeenCalledWith({ bankId: 'UFQ6OlJlYWwgQmFuaw', connectionId: 43 })
+    expect(view.getAllByRole('alert')).toHaveLength(1)
   })
 
   it('does not offer Reconnect on a working connection, or on one with no bank id', async () => {
@@ -155,8 +168,8 @@ describe('ConnectionsScreen reconnect', () => {
     const view = await renderScreen({
       state: loadedState([reconnectable({ status: 'expired' })]),
       onReconnect: jest.fn(),
-      reconnectingBankId: 'UFQ6OlJlYWwgQmFuaw',
-      reconnectFailure: { bankId: 'UFQ6OlJlYWwgQmFuaw', failure: 'not-found' },
+      reconnectingConnectionId: 42,
+      reconnectFailure: { connectionId: 42, failure: 'not-found' },
     })
     expect(view.getByRole('button', { name: 'Reconnect Real Bank' })).toBeDisabled()
     expect(view.getByRole('alert')).toHaveTextContent('That bank is no longer available. Choose another one.')

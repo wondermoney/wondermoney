@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
-import type { GoCardlessRequisition } from "@/lib/api/user/useRequisitions";
+import api from "@/lib/api/api";
+import type { EnableBankingRequisition, GoCardlessRequisition } from "@/lib/api/user/useRequisitions";
 
 import enCommon from "../../../messages/en/common.json";
 import ConnectionsTable from "./ConnectionsTable";
@@ -39,6 +40,20 @@ beforeAll(() => {
 });
 
 afterEach(cleanup);
+
+function renderTable(data: Parameters<typeof ConnectionsTable>[0]["data"]) {
+  return render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
+        <ConnectionsTable data={data} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+}
 
 function requisition(accounts: GoCardlessRequisition["accounts"]): GoCardlessRequisition {
   return {
@@ -81,4 +96,35 @@ test("lists an account without a name as Unknown, not as an empty bullet", () =>
       .map((item) => item.textContent),
     ["Everyday checking", enCommon.unknown, enCommon.unknown],
   );
+});
+
+function endedConnection(enableBankingConnectionKey: number): EnableBankingRequisition {
+  return {
+    accounts: [{ accountKey: enableBankingConnectionKey * 10, accountName: "Visa Classic" }],
+    aspspCountry: "PT",
+    aspspName: "Banco Exemplo",
+    consentStatus: "expired",
+    createdAt: "2026-07-01T00:00:00.000Z",
+    daysUntilExpiry: 0,
+    enableBankingConnectionKey,
+    expiresAt: "2026-12-01T00:00:00.000Z",
+    institution: { country: "PT", logoUrl: null, name: "Banco Exemplo" },
+    provider: "EnableBanking",
+    status: "expired",
+    updatedAt: "2026-07-02T00:00:00.000Z",
+  };
+}
+
+// Two connections to one bank can both wait for a Reconnect; the API takes accounts by name only
+// from the one the person chose, so the link says which.
+test("starts a Reconnect naming the connection whose Reconnect was pressed", async () => {
+  vi.mocked(api.get).mockResolvedValue({ data: [{ country: "PT", id: "bank-id", logo: null, name: "Banco Exemplo" }] });
+  vi.mocked(api.post).mockResolvedValue({ data: { redirectUrl: "https://bank.example/consent" } });
+  renderTable([endedConnection(7), endedConnection(8)]);
+
+  const secondRow = screen.getAllByRole("row")[2]!;
+  fireEvent.click(within(secondRow).getByRole("button", { name: enCommon.reconnect }));
+
+  await waitFor(() => assert.equal(vi.mocked(api.post).mock.calls.length, 1));
+  assert.deepEqual(vi.mocked(api.post).mock.calls[0], ["/v1/banking/bank/bank-id/start", { reconnectConnectionId: 8 }]);
 });

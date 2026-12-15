@@ -41,16 +41,22 @@ const wrapperFor = (queryClient: QueryClient) =>
 const BANK = "UFQ6OkJhbmNvIEV4ZW1wbG8";
 
 test("starts a bank link with a POST and answers the consent URL", async () => {
-  const requests: { method: string; url: string }[] = [];
-  const record = (method: string) => async (url: string) => {
-    requests.push({ method, url });
+  const requests: { body: unknown; method: string; url: string }[] = [];
+  const record = (method: string) => async (url: string, body?: unknown) => {
+    requests.push({ body, method, url });
     return { data: { redirectUrl: "https://bank.example/consent" } };
   };
   const apiClient = { get: record("get"), post: record("post") } as unknown as AxiosInstance;
 
-  const started = await getCreateRequisition(BANK, apiClient);
+  const started = await getCreateRequisition(BANK, null, apiClient);
+  await getCreateRequisition(BANK, 42, apiClient);
 
-  assert.deepEqual(requests, [{ method: "post", url: `/v1/banking/bank/${BANK}/start` }]);
+  // A new connection says so, and a Reconnect names the connection it renews, so the API takes
+  // accounts by name only from that one.
+  assert.deepEqual(requests, [
+    { body: { reconnectConnectionId: null }, method: "post", url: `/v1/banking/bank/${BANK}/start` },
+    { body: { reconnectConnectionId: 42 }, method: "post", url: `/v1/banking/bank/${BANK}/start` },
+  ]);
   assert.deepEqual(started, { redirectUrl: "https://bank.example/consent" });
 });
 

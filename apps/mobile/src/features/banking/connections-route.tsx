@@ -86,11 +86,11 @@ export function ConnectionsRoute() {
       disconnectingConnection={disconnectMutation.isPending ? (disconnectMutation.variables ?? null) : null}
       disconnectFailure={disconnectFailure}
       // Reconnecting is the connect flow for the row's bank: a new consent, opened in an auth
-      // session that returns here. The API matches the new session's accounts to the existing
-      // ones, so the user keeps their accounts and history.
-      onReconnect={(bankId) => {
+      // session that returns here. It names the connection it renews, whose accounts the API
+      // matches the new session's to, so the user keeps their accounts and history.
+      onReconnect={({ bankId, connectionId }) => {
         setReconnectFailure(null)
-        start.mutate(bankId, {
+        start.mutate({ bankId, reconnectConnectionId: connectionId }, {
           onSuccess: ({ redirectUrl }) => {
             captureAnalyticsEvent('bank_connection_started', { provider: 'enable_banking' })
             WebBrowser.openAuthSessionAsync(redirectUrl, BANK_CONNECTION_RETURN_URL).then(
@@ -105,11 +105,11 @@ export function ConnectionsRoute() {
             )
           },
           onError: (error) => {
-            setReconnectFailure({ bankId, failure: classifyStartBankConnectionFailure(error) })
+            setReconnectFailure({ connectionId, failure: classifyStartBankConnectionFailure(error) })
           },
         })
       }}
-      reconnectingBankId={start.isPending ? (start.variables ?? null) : null}
+      reconnectingConnectionId={start.isPending ? (start.variables?.reconnectConnectionId ?? null) : null}
       reconnectFailure={reconnectFailure}
     />
   )

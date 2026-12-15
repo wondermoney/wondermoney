@@ -124,6 +124,8 @@ const ConnectionsTable: React.FC<ConnectionsTableProps> = ({ data }) => {
     isError: isReconnectRequisitionError,
   } = useCreateRequisition(reconnectBankId ?? "", {
     enabled: !!reconnectBankId,
+    // The API takes the bank's accounts without an IBAN by name only from this connection.
+    reconnectConnectionId: reconnectTarget?.key ?? null,
     retry: false,
   });
 
