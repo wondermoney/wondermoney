@@ -114,6 +114,8 @@ export const invalidateTransactions = async (qc: QueryClient) => {
       ["account-transaction-review-summary"],
       ["accounts-metrics"],
       ["account-metrics"],
+      // The balance charts' daily series.
+      ["account-balance-series"],
       ["accounts-cashflow"],
       ["transactions-category-spending"],
       ["net-worth"],

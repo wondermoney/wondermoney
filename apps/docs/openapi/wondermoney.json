@@ -1085,6 +1085,80 @@
         ],
         "additionalProperties": {}
       },
+      "BalanceSeries": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/BalanceSeriesCompleteness"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceSeriesPoint"
+            }
+          }
+        },
+        "required": [
+          "completeness",
+          "currencyCode",
+          "points"
+        ],
+        "additionalProperties": {}
+      },
+      "BalanceSeriesCompleteness": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "unconvertedAccounts": {
+            "type": "integer",
+            "description": "Accounts left out of every point because no exchange rate converts them."
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "isComplete",
+          "unconvertedAccounts",
+          "unconvertedCurrencies"
+        ],
+        "additionalProperties": {}
+      },
+      "BalanceSeriesPoint": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "number",
+            "description": "The accounts’ balances summed at the end of the day."
+          },
+          "dailyAmount": {
+            "type": "number",
+            "description": "The day’s booked amounts, each taken as positive."
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD` on the caller’s calendar."
+          }
+        },
+        "required": [
+          "balance",
+          "dailyAmount",
+          "date"
+        ],
+        "additionalProperties": {}
+      },
       "Broker": {
         "type": "object",
         "properties": {
@@ -8570,6 +8644,152 @@
         }
       }
     },
+    "/v1/account/balance-series": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nOne point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get the household’s daily balance",
+        "tags": [
+          "Accounts"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "toDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "required": false,
+            "name": "accountKeys",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSeries"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/cashflow": {
       "get": {
         "description": "**Required scope:** any of `read`, `write`.",
@@ -11682,6 +11902,140 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OperationStarted"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/{accountId}/balance-series": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nAs `GET /v1/account/balance-series`, for one account. 404 for an account the caller cannot see.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one account’s daily balance",
+        "tags": [
+          "Accounts"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "accountId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "toDate",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSeries"
                 }
               }
             }

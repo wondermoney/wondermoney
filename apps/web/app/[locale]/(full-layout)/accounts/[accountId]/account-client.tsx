@@ -23,6 +23,7 @@ import ProjectedTransactions from "@/components/account/ProjectedTransactions";
 import { useStatementImportAvailable } from "@/components/account/StatementImportFlow";
 import { clampSyncedAt } from "@/components/account/sync-time";
 import CardInstallments from "@/components/installments/CardInstallments";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { FxStatusBadge } from "@/components/ui/FxStatusBadge";
 import { Link } from "@/components/ui/Link";
@@ -31,6 +32,7 @@ import { Section } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import {
   canEditAccount,
   readOnlyAccountKeys,
@@ -38,7 +40,6 @@ import {
 import { hasRealTransaction } from "@/lib/account/real-transactions";
 import type { GetAccountResponse } from "@/lib/api/account/useAccount";
 import useAccount from "@/lib/api/account/useAccount";
-import { useAccountBalanceChartTransactions } from "@/lib/api/account/useAccountBalanceChartTransactions";
 import type { GetAccountForecastResponse } from "@/lib/api/account/useAccountForecast";
 import useAccountForecast from "@/lib/api/account/useAccountForecast";
 import type { GetAccountMetricsResponse } from "@/lib/api/account/useAccountMetrics";
@@ -47,16 +48,20 @@ import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
 import useAccounts from "@/lib/api/account/useAccounts";
 import type { GetAccountTransactionsResponse } from "@/lib/api/account/useAccountTransactions";
 import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
+import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { serverSeed } from "@/lib/query/server-seed";
 
 // Code-split heavy chart component
-const AccountTransactionsChart = dynamic(
-  () => import("@/components/account/AccountTransactionsChart"),
+const AccountBalanceChart = dynamic(
+  () => import("@/components/account/AccountBalanceChart"),
   { loading: () => <Spinner /> },
 );
+
+/** The days the account's balance chart covers, up to today. */
+const BALANCE_CHART_DAYS = 90;
 
 // ---------- Main Component ----------
 
@@ -93,39 +98,27 @@ export default function AccountClient({
   const { data: accountsListData, isLoading: isLoadingAccountsList } =
     useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
 
-  const {
-    data: transactionsData,
-    isLoading: isLoadingTransactionsData,
-    isPlaceholderData: isTransactionsPlaceholderData,
-  } = useAccountTransactions(
-    { accountId },
-    {
-      enabled: !!accountId && !Number.isNaN(accountId),
-      ...serverSeed(initialTransactionsData, serverRenderedAt),
-    },
-  );
+  const { data: transactionsData, isLoading: isLoadingTransactionsData } =
+    useAccountTransactions(
+      { accountId },
+      {
+        enabled: !!accountId && !Number.isNaN(accountId),
+        ...serverSeed(initialTransactionsData, serverRenderedAt),
+      },
+    );
 
-  // The balance chart's own rows: every row of its window, not the list's first page. An
-  // account with nothing in the window keeps the latest rows, so its chart is not empty.
-  const balanceChart = useAccountBalanceChartTransactions(
-    accountId,
-    !!accountId && !Number.isNaN(accountId),
+  // The balance chart: the account's daily balance over its window, in one request. The start is
+  // fixed for the page's life: a fresh date on each render would make a new query each time.
+  const [balanceChartFrom] = useState(() =>
+    startOfDay(subDays(new Date(), BALANCE_CHART_DAYS)),
   );
-  const chartTransactions = useMemo(() => {
-    // A failed window falls back to the latest rows rather than spinning.
-    if (!balanceChart.complete && !balanceChart.isError) return undefined;
-    const windowRows = balanceChart.complete
-      ? (balanceChart.transactions ?? [])
-      : [];
-    return hasRealTransaction(windowRows)
-      ? windowRows
-      : transactionsData?.transactions;
-  }, [
-    balanceChart.complete,
-    balanceChart.isError,
-    balanceChart.transactions,
-    transactionsData?.transactions,
-  ]);
+  const balanceSeriesRequest = useMemo(
+    () => ({ accountId, fromDate: balanceChartFrom }),
+    [accountId, balanceChartFrom],
+  );
+  const balanceChart = useBalanceSeries(balanceSeriesRequest, {
+    enabled: !!accountId && !Number.isNaN(accountId),
+  });
 
   const transactionsForTable = useMemo(
     () => transactionsData?.transactions.slice(0, 5),
@@ -266,17 +259,20 @@ export default function AccountClient({
       {/* Balance chart */}
       <Section id="balance-growth-heading" title={t("balance-growth")}>
         <div>
-          {(isLoadingTransactionsData && !isTransactionsPlaceholderData) ||
-          (chartTransactions === undefined &&
-            !balanceChart.complete &&
-            !balanceChart.isError) ? (
+          {balanceChart.isLoading ? (
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
-          ) : chartTransactions && chartTransactions.length > 0 ? (
+          ) : balanceChart.isError ? (
+            // A failed request is not an empty chart: say so, and offer to try again.
+            <DataLoadError
+              error={balanceChart.error}
+              onRetry={() => void balanceChart.refetch()}
+            />
+          ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
             <>
-              <AccountTransactionsChart
-                currencyCode={currency}
+              <AccountBalanceChart
+                currencyCode={balanceChart.data.currencyCode}
                 forecast={
                   accountForecast
                     ? {
@@ -285,7 +281,7 @@ export default function AccountClient({
                       }
                     : null
                 }
-                transactions={chartTransactions}
+                points={balanceChart.data.points}
               />
               {accountForecast ? (
                 <div className="mt-4">
@@ -303,6 +299,11 @@ export default function AccountClient({
               </p>
             </div>
           )}
+          {/* With no exchange rate the account cannot be drawn in the viewer's currency. */}
+          <UnconvertedAmountsNotice
+            className="mt-3"
+            completeness={balanceChart.data?.completeness}
+          />
         </div>
       </Section>
 

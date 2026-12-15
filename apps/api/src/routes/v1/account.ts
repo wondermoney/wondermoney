@@ -12,6 +12,7 @@ import {
   deleteTransactionAttachment,
   deleteTransactions,
   getAccount,
+  getAccountBalanceSeriesController,
   getAccountFinancialInstitutions,
   getAccountMetrics,
   getAccountOwnershipController,
@@ -22,6 +23,7 @@ import {
   getAccountsMetrics,
   getAccountTransactions,
   getAccountTypes,
+  getBalanceSeriesController,
   getCategorySpending,
   getCurrencies,
   getRecentTransactions,
@@ -103,9 +105,11 @@ router.get('/transaction/:transactionId/attachments', getTransactionAttachments)
 router.delete('/transaction/:transactionId/attachments/:attachmentId', requireWritableTransaction, deleteTransactionAttachment);
 router.get('/cashflow', getAccountsCashflow);
 router.get('/forecast', getAccountsForecast);
+router.get('/balance-series', getBalanceSeriesController);
 router.patch('/:accountId', requireWritableAccount, updateAccount);
 router.delete('/:accountId', requireWritableAccount, deleteAccount);
 router.get('/:accountId/metrics', getAccountMetrics);
+router.get('/:accountId/balance-series', getAccountBalanceSeriesController);
 router.put('/:accountId/credit-card', requireWritableAccount, putCreditCardSettings);
 router.get('/:accountId/statements', getCreditCardStatementsHandler);
 router.get('/:accountId/statements/:statementDate', getCreditCardStatementDetailHandler);

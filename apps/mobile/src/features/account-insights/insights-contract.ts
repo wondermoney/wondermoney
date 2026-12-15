@@ -59,6 +59,24 @@ export const categorySpendingSchema = z.object({
 // category's share is of. A server older than the field sends none.
 export const categorySpendingResponseSchema = z.object({ categorySpending: z.array(categorySpendingSchema), completeness: amountsCompletenessSchema.optional(), totalSpending: z.number().finite().nonnegative().optional() })
 
+/**
+ * A balance chart's line (`GET /v1/account/balance-series` and one account's): one point per day of
+ * the viewer's calendar, in the viewer's currency, today on the accounts list's balances.
+ * `completeness` counts the accounts no exchange rate converts, which the line leaves out.
+ */
+export const balanceSeriesResponseSchema = z.object({
+  currencyCode,
+  points: z.array(z.object({ date: z.iso.date(), balance: z.number().finite(), dailyAmount: z.number().finite() })),
+  completeness: z.object({
+    currencyCode,
+    isComplete: z.boolean(),
+    unconvertedAccounts: z.number().int().nonnegative(),
+    unconvertedCurrencies: z.array(z.string()),
+  }),
+})
+export type BalanceSeriesDto = z.infer<typeof balanceSeriesResponseSchema>
+export type BalanceSeriesCompleteness = BalanceSeriesDto['completeness']
+
 export type InsightPeriod = 'month' | '30-days' | '90-days'
 export type AccountMetricDto = z.infer<typeof accountMetricSchema>
 export type CashflowDto = z.infer<typeof cashflowResponseSchema>['cashflow'][number]
@@ -85,5 +103,17 @@ const joinQuery = (...parts: string[]) => parts.filter(Boolean).join('&')
 export const createAggregateMetricsEndpoint = (scope: DateScope) => readEndpoint({ method: 'GET', path: withQuery('/v1/account/metrics', dateQuery(scope)), schema: metricsResponseSchema })
 /** Without `fromDate` the API uses its own default period, as web's account page does. */
 export const createAccountMetricsEndpoint = (accountId: number, fromDate?: string) => readEndpoint({ method: 'GET', path: withQuery(`/v1/account/${accountId}/metrics`, fromDate ? dateQuery({ fromDate, toDate: fromDate }, false) : ''), schema: metricsResponseSchema })
+/**
+ * The balance chart's line over a period, the household's or one account's. The device's time zone
+ * goes even without a period, so "All time" is cut into the viewer's days too.
+ */
+export const createBalanceSeriesEndpoint = (scope: Readonly<{ fromDate?: string; toDate?: string }>, accountId?: number, timeZone = deviceTimeZone()) => {
+  const query = joinQuery(
+    scope.fromDate ? `fromDate=${Date.parse(scope.fromDate)}` : '',
+    scope.toDate ? `toDate=${Date.parse(scope.toDate)}` : '',
+    timeZone ? `timezone=${encodeURIComponent(timeZone)}` : '',
+  )
+  return readEndpoint({ method: 'GET', path: withQuery(accountId === undefined ? '/v1/account/balance-series' : `/v1/account/${accountId}/balance-series`, query), schema: balanceSeriesResponseSchema })
+}
 export const createCashflowEndpoint = (scope: DateScope, memberKeys?: string) => readEndpoint({ method: 'GET', path: withQuery('/v1/account/cashflow', joinQuery(dateQuery(scope), memberQuery(memberKeys))), schema: cashflowResponseSchema })
 export const createCategorySpendingEndpoint = (scope: DateScope, limit: number, memberKeys?: string) => readEndpoint({ method: 'GET', path: `/v1/account/transaction/category-spending?${joinQuery(dateQuery(scope), `limit=${limit}`, memberQuery(memberKeys))}`, schema: categorySpendingResponseSchema })

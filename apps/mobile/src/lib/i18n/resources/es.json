@@ -4920,7 +4920,11 @@
     "withCurrencies_one": "Algunos importes están en otras monedas: {{count}} transacción en {{currencies}} queda fuera de este total hasta que haya un tipo de cambio.",
     "withCurrencies_other": "Algunos importes están en otras monedas: {{count}} transacciones en {{currencies}} quedan fuera de este total hasta que haya un tipo de cambio.",
     "noCurrency_one": "Algunos importes están en otras monedas: {{count}} transacción queda fuera de este total hasta que haya un tipo de cambio.",
-    "noCurrency_other": "Algunos importes están en otras monedas: {{count}} transacciones quedan fuera de este total hasta que haya un tipo de cambio."
+    "noCurrency_other": "Algunos importes están en otras monedas: {{count}} transacciones quedan fuera de este total hasta que haya un tipo de cambio.",
+    "accountsWithCurrencies_one": "{{count}} cuenta en {{currencies}} queda fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsWithCurrencies_other": "{{count}} cuentas en {{currencies}} quedan fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsNoCurrency_one": "{{count}} cuenta queda fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsNoCurrency_other": "{{count}} cuentas quedan fuera de este gráfico hasta que haya un tipo de cambio."
   },
   "portfolioTickerSearch": {
     "placeholder": "p. ej. AAPL",

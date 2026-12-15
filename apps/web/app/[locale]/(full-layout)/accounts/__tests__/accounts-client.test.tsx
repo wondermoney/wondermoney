@@ -22,11 +22,20 @@ type Account = {
 };
 
 type BalanceChart = {
-  transactions: unknown[];
+  data?: {
+    currencyCode: string;
+    points: { date: string; balance: number; dailyAmount: number }[];
+    completeness: {
+      currencyCode: string;
+      isComplete: boolean;
+      unconvertedAccounts: number;
+      unconvertedCurrencies: string[];
+    };
+  };
   isLoading: boolean;
-  complete: boolean;
-  truncated: boolean;
-  isError: boolean;
+  isError?: boolean;
+  error?: unknown;
+  refetch?: () => Promise<unknown>;
 };
 
 const h = vi.hoisted(() => ({
@@ -80,15 +89,8 @@ vi.mock("@/lib/api/account/useTransactions", () => ({
     isPlaceholderData: false,
   }),
 }));
-vi.mock("@/lib/api/account/useAccountBalanceChartTransactions", () => ({
-  useAccountsBalanceChartTransactions: () =>
-    h.balanceChart ?? {
-      transactions: [],
-      isLoading: false,
-      complete: true,
-      truncated: false,
-      isError: false,
-    },
+vi.mock("@/lib/api/account/useBalanceSeries", () => ({
+  default: () => h.balanceChart ?? { data: undefined, isLoading: false },
 }));
 vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
   default: () => ({
@@ -232,51 +234,81 @@ test("an account added by hand opens on its own page", async () => {
   assert.deepEqual(h.push.mock.calls, [["/accounts/5"]]);
 });
 
-// Issue #1398: the Balance growth chart summed only the accounts with rows among the first 100.
+// The Balance growth chart draws the API's daily series (issue #1429), in one request.
 const balanceChartProps = () =>
-  h.chartProps.filter((props) => "accounts" in props).at(-1);
+  h.chartProps.filter((props) => "points" in props).at(-1);
 
-test("the balance chart sums every account, one with no row in the period too", () => {
-  h.accounts = [
-    { accountKey: 1, myAccess: "owner", appuserCurrencyBalance: 1149 },
-    { accountKey: 2, myAccess: "owner", appuserCurrencyBalance: 10_000 },
-  ];
-  // Every account was quiet over the period: still a line, at their balances.
-  renderPage();
-
-  const props = balanceChartProps();
-  assert.ok(props, "the chart is drawn with no row in the period");
-  assert.deepEqual(
-    (props.accounts as Account[]).map((account) => account.accountKey),
-    [1, 2],
-  );
-  assert.ok(props.fromDate instanceof Date);
+const series = (
+  completeness: Partial<NonNullable<BalanceChart["data"]>["completeness"]> = {},
+): BalanceChart => ({
+  data: {
+    currencyCode: "EUR",
+    points: [
+      { date: "2026-12-13", balance: 11_200, dailyAmount: 0 },
+      { date: "2026-12-14", balance: 11_149, dailyAmount: 51 },
+    ],
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: true,
+      unconvertedAccounts: 0,
+      unconvertedCurrencies: [],
+      ...completeness,
+    },
+  },
+  isLoading: false,
 });
 
-test("the balance chart waits for every page, and starts at the oldest row loaded when paging stopped short", () => {
-  h.accounts = [
-    { accountKey: 1, myAccess: "owner", appuserCurrencyBalance: 5 },
-  ];
-  h.balanceChart = {
-    transactions: [],
-    isLoading: false,
-    complete: false,
-    truncated: false,
-    isError: false,
-  };
+test("the balance chart draws the API's series in its currency", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = series();
   renderPage();
-  assert.equal(balanceChartProps(), undefined);
-  cleanup();
 
+  const props = balanceChartProps();
+  assert.ok(props, "the chart is drawn");
+  assert.equal(props.currencyCode, "EUR");
+  assert.deepEqual(
+    (props.points as { balance: number }[]).map((point) => point.balance),
+    [11_200, 11_149],
+  );
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("the balance chart waits for its series", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = { isLoading: true };
+  renderPage();
+
+  assert.equal(balanceChartProps(), undefined);
+});
+
+test("the balance chart says which accounts it left out for want of an exchange rate", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = series({
+    isComplete: false,
+    unconvertedAccounts: 1,
+    unconvertedCurrencies: ["USD"],
+  });
+  renderPage();
+
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /1 account in USD is left out of this chart/,
+  );
+});
+
+test("a failed balance series says so and offers to try again, rather than an empty chart", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  const refetch = vi.fn(async () => undefined);
   h.balanceChart = {
-    transactions: [{ transactionKey: 1 }],
     isLoading: false,
-    complete: true,
-    truncated: true,
     isError: true,
+    error: new Error("server error"),
+    refetch,
   };
   renderPage();
-  const props = balanceChartProps();
-  assert.ok(props);
-  assert.equal(props.fromDate, undefined);
+
+  // Only the cash flow's empty chart says it fills in with transactions; the balance chart does not.
+  assert.equal(screen.queryAllByText(commonMessages["empty-chart-description"]).length, 1);
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(refetch.mock.calls.length, 1);
 });

@@ -191,6 +191,20 @@ describe('documented responses match the API', () => {
       route: 'GET /v1/account/:accountId/recent-transactions',
       variant: 'opening balance',
     },
+    {
+      call: async (household) => {
+        await richLedger(household);
+        return accounts.as(household.appuser).get(`/v1/account/balance-series?fromDate=${new Date(Date.now() - 7 * 86_400_000).toISOString()}&timezone=Europe/Lisbon`);
+      },
+      route: 'GET /v1/account/balance-series',
+    },
+    {
+      call: async (household) => {
+        await richLedger(household);
+        return accounts.as(household.appuser).get(`/v1/account/${household.account.accountKey}/balance-series`);
+      },
+      route: 'GET /v1/account/:accountId/balance-series',
+    },
 
     // -------------------------------------------------------------------------
     // Transactions

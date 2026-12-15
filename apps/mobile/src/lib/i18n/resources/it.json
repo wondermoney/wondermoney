@@ -4920,7 +4920,11 @@
     "withCurrencies_one": "Alcuni importi sono in altre valute: {{count}} transazione in {{currencies}} resta fuori da questo totale finché non è disponibile un tasso di cambio.",
     "withCurrencies_other": "Alcuni importi sono in altre valute: {{count}} transazioni in {{currencies}} restano fuori da questo totale finché non è disponibile un tasso di cambio.",
     "noCurrency_one": "Alcuni importi sono in altre valute: {{count}} transazione resta fuori da questo totale finché non è disponibile un tasso di cambio.",
-    "noCurrency_other": "Alcuni importi sono in altre valute: {{count}} transazioni restano fuori da questo totale finché non è disponibile un tasso di cambio."
+    "noCurrency_other": "Alcuni importi sono in altre valute: {{count}} transazioni restano fuori da questo totale finché non è disponibile un tasso di cambio.",
+    "accountsWithCurrencies_one": "{{count}} conto in {{currencies}} resta fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsWithCurrencies_other": "{{count}} conti in {{currencies}} restano fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsNoCurrency_one": "{{count}} conto resta fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsNoCurrency_other": "{{count}} conti restano fuori da questo grafico finché non è disponibile un tasso di cambio."
   },
   "portfolioTickerSearch": {
     "placeholder": "es. AAPL",

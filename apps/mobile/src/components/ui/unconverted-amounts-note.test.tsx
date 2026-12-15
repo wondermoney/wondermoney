@@ -4,9 +4,9 @@ import { I18nextProvider } from 'react-i18next'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { initMobileI18n } from '@/lib/i18n'
 
-import { UnconvertedAmountsNote } from './unconverted-amounts-note'
+import { type AccountsCompleteness, UnconvertedAmountsNote } from './unconverted-amounts-note'
 
-async function renderNote(completeness: AmountsCompleteness | undefined, language: 'en' | 'pt-PT' | 'es' = 'en') {
+async function renderNote(completeness: AccountsCompleteness | AmountsCompleteness | undefined, language: 'en' | 'pt-PT' | 'es' = 'en') {
   const i18n = await initMobileI18n(language)
   return render(<I18nextProvider i18n={i18n}><UnconvertedAmountsNote completeness={completeness} /></I18nextProvider>)
 }
@@ -41,5 +41,11 @@ describe('UnconvertedAmountsNote', () => {
     const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedTransactions: 2, unconvertedCurrencies: ['USD'] }
     expect((await renderNote(completeness, 'pt-PT')).getByTestId('unconverted-amounts-note')).toHaveTextContent(/2 transações em USD ficam de fora deste total/)
     expect((await renderNote(completeness, 'es')).getByTestId('unconverted-amounts-note')).toHaveTextContent(/2 transacciones en USD quedan fuera de este total/)
+  })
+
+  it('counts the accounts a balance chart left out', async () => {
+    const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] }
+    expect((await renderNote(completeness)).getByTestId('unconverted-amounts-note')).toHaveTextContent('1 account in USD is left out of this chart until an exchange rate is available.')
+    expect((await renderNote(completeness, 'pt-PT')).getByTestId('unconverted-amounts-note')).toHaveTextContent(/1 conta em USD fica de fora deste gráfico/)
   })
 })
