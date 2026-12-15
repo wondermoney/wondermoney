@@ -1,4 +1,4 @@
-import type { EntityManager, Rel } from '@mikro-orm/core';
+import type { EntityManager, ObjectQuery, Rel } from '@mikro-orm/core';
 
 import { Category } from '@entity/Category';
 import type { Tenant } from '@entity/Tenant';
@@ -9,13 +9,18 @@ import type { Tenant } from '@entity/Tenant';
  * system category. Soft-deleted categories are never assignable.
  */
 export function findAssignableCategory(em: EntityManager, tenant: number | Rel<Tenant>, categoryKey: number): Promise<Category | null> {
+  return em.findOne(Category, { ...assignableCategoryWhere(tenant), categoryKey });
+}
+
+/**
+ * The condition {@link findAssignableCategory} applies, for callers that query through their own
+ * entity manager shape (learned categorization). With no household it fails closed to the system
+ * categories: an absent tenant key would otherwise be stripped from the query and match every
+ * household's categories.
+ */
+export function assignableCategoryWhere(tenant: null | number | Rel<Tenant> | undefined): ObjectQuery<Category> {
+  const system = { isSystemCategory: true, tenantKey: null };
+  if (tenant == null) return { $or: [system], deletedAt: undefined };
   const tenantKey = typeof tenant === 'number' ? { tenantKey: tenant } : tenant;
-  return em.findOne(Category, {
-    $or: [
-      { isSystemCategory: false, tenantKey },
-      { isSystemCategory: true, tenantKey: null },
-    ],
-    categoryKey,
-    deletedAt: undefined,
-  });
+  return { $or: [{ isSystemCategory: false, tenantKey }, system], deletedAt: undefined };
 }
