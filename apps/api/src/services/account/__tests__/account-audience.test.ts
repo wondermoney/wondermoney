@@ -44,6 +44,21 @@ describe('account audience', () => {
     expect(after.get(formerlyShared.accountKey)).toBe(after.get(ownPrivate.accountKey));
   });
 
+  it('leaves out the owner of a private account once they leave, counting the active members it is shared with', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const partner = await addPartner(em, household);
+    const partnersAccount = await addAccount(em, household, { isPrivate: true, name: "Partner's, shared with the owner", owner: partner });
+    const ownPrivate = await addAccount(em, household, { isPrivate: true, name: 'Own private' });
+    await addShare(em, household, partnersAccount, household.appuser);
+
+    await leave(em, household, partner);
+
+    const audiences = await loadAccountAudiences(db.em(), [partnersAccount.accountKey, ownPrivate.accountKey]);
+    expect(audiences.get(partnersAccount.accountKey)).toBe(String(household.appuser.appuserKey));
+    expect(audiences.get(partnersAccount.accountKey)).toBe(audiences.get(ownPrivate.accountKey));
+  });
+
   it("counts a share by its holder's membership of the account's household, not of another one", async () => {
     const em = db.em();
     const household = await seedHousehold(em);
