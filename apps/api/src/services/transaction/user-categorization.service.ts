@@ -99,7 +99,8 @@ export async function applyUserCategorization(em: EntityManager, input: UserCate
  * Teach the actor's merchant statistics and learned mappings from transactions they categorized:
  * one vote per transaction, written once per (merchant, category), and each merchant's learned
  * category is that of its most recent transaction (by date, then the later-stored one), whatever
- * order the choices come in.
+ * order the choices come in. The rows are written in (merchant, category) order, so two changes
+ * teaching the same merchants at once take their row locks in the same order.
  */
 export async function learnMerchantCategories(em: EntityManager, actor: Appuser, choices: readonly MerchantCategoryChoice[]): Promise<void> {
   const votes = new Map<string, { category: Category; count: number; merchant: TransactionMerchant }>();
@@ -112,8 +113,10 @@ export async function learnMerchantCategories(em: EntityManager, actor: Appuser,
     const current = latest.get(choice.merchant.transactionMerchantKey);
     if (!current || isLater(choice, current)) latest.set(choice.merchant.transactionMerchantKey, choice);
   }
-  for (const { category, count, merchant } of votes.values()) await incrementMerchantCategoryStat(em, merchant, category, actor, StatSource.USER, count);
-  for (const { category, merchant } of latest.values()) await learnAppuserMerchantCategory(em, actor, merchant, category);
+  const byMerchantThenCategory = (a: { category: Category; merchant: TransactionMerchant }, b: { category: Category; merchant: TransactionMerchant }) =>
+    a.merchant.transactionMerchantKey - b.merchant.transactionMerchantKey || a.category.categoryKey - b.category.categoryKey;
+  for (const { category, count, merchant } of [...votes.values()].sort(byMerchantThenCategory)) await incrementMerchantCategoryStat(em, merchant, category, actor, StatSource.USER, count);
+  for (const { category, merchant } of [...latest.values()].sort(byMerchantThenCategory)) await learnAppuserMerchantCategory(em, actor, merchant, category);
 }
 
 function isLater(choice: MerchantCategoryChoice, than: MerchantCategoryChoice): boolean {

@@ -73,8 +73,11 @@ import { statementImportAdapter, StatementUnreadableError, toStatementLine } fro
  *            chunk is one database transaction, under a lock on the session, that writes its
  *            transactions and flips its rows to `imported`, so a job that stops part way resumes
  *            where it stopped and never writes a row twice. A row whose file category maps to a
- *            category is written with it, as the person's choice. After the last chunk it settles the
- *            accounts once (balance chain, rules, learned categories) and sets the outcome; then
+ *            category is written with it: as the person's choice (reviewed) when they mapped that
+ *            category, as a suggestion to approve when only its name matched (`categoriesFor`).
+ *            After the last chunk it settles the accounts once (balance chain, rules, learned
+ *            categories), then teaches the importer's merchants the categories the person mapped
+ *            (`learnChosenCategories`), and sets the outcome; then
  *            transfer matching, recurring detection and enrichment follow. The job heartbeats
  *            between chunks, and on a timer through the settling and follow-ups. Before every
  *            chunk it checks again that its starter may still write to the session's accounts:
@@ -1177,7 +1180,13 @@ export class TransactionImportService {
    * After every row of the import is written and settled: teach the merchants of the rows the
    * person put in a category (`chosen` labels only) to the importer, as their choices would
    * (`learnMerchantCategories`: a vote per row, each merchant learning its most recent row's
-   * category), or to the account owner when the session has no importer.
+   * category, the later-written row on a tie of dates), or to the account owner when the session
+   * has no importer. "Most recent" is within this import: an import of old history still replaces
+   * the merchant's current learned category with the one its newest row in the file had, as a
+   * category edit of an old transaction would.
+   *
+   * Best-effort, in a savepoint: a failed learning write skips the learning (none of it is kept)
+   * and the import settles all the same.
    */
   private async learnChosenCategories(tx: EntityManager, session: TransactionImportSession, rows: Pick<TransactionImportRow, 'importedTransactionKey' | 'normalized'>[], written: Transaction[]): Promise<void> {
     const categories = await this.categoriesFor(tx, session);
@@ -1192,9 +1201,18 @@ export class TransactionImportService {
       if (!mapped?.chosen || !transaction || !merchant) continue;
       const actorKey = importer ?? keyOf(transaction.appuserKey, 'appuserKey');
       if (actorKey === null) continue;
-      byActor.set(actorKey, [...(byActor.get(actorKey) ?? []), { category: mapped.category, merchant, transactionDate: transaction.transactionDate, transactionKey: transaction.transactionKey }]);
+      const choices = byActor.get(actorKey) ?? [];
+      if (choices.length === 0) byActor.set(actorKey, choices);
+      choices.push({ category: mapped.category, merchant, transactionDate: transaction.transactionDate, transactionKey: transaction.transactionKey });
     }
-    for (const [actorKey, choices] of byActor) await learnMerchantCategories(tx, appuserRef(tx, actorKey), choices);
+    if (byActor.size === 0) return;
+    try {
+      await tx.transactional(async (savepoint) => {
+        for (const [actorKey, choices] of byActor) await learnMerchantCategories(savepoint, appuserRef(savepoint, actorKey), choices);
+      });
+    } catch (error) {
+      logger.warn({ error: error instanceof Error ? error.message : String(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
+    }
   }
 
   /**

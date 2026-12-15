@@ -4,6 +4,18 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 // Follow-up jobs after a commit; they have no bearing on the stored rows.
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
+// Learning runs as it does in the app, unless a test makes it fail after its writes.
+const learning = vi.hoisted(() => ({ failAfterWrites: false }));
+vi.mock('@service/transaction/user-categorization.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@service/transaction/user-categorization.service')>();
+  return {
+    ...actual,
+    learnMerchantCategories: async (...args: Parameters<typeof actual.learnMerchantCategories>) => {
+      await actual.learnMerchantCategories(...args);
+      if (learning.failAfterWrites) await args[0].execute('select 1 / 0');
+    },
+  };
+});
 
 import { addAccount, addCategory, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -34,6 +46,7 @@ describe('staged YNAB import', () => {
   let household: Household;
 
   beforeEach(async () => {
+    learning.failAfterWrites = false;
     const em = db.em();
     household = await seedHousehold(em);
     for (const name of ['DEPOSIT', 'PAYMENT', 'TRANSFER_IN', 'TRANSFER_OUT']) em.create(TransactionType, { displayName: name, name }, { partial: true });
@@ -252,8 +265,8 @@ describe('staged YNAB import', () => {
 
   it('treats a mapped category as the person\'s choice: the row is reviewed, its history says so, and its merchant learns the category', async () => {
     const ctx = setup();
-    const groceries = await addCategory(db.em(), household, 'Groceries');
-    const utilities = await addCategory(db.em(), household, 'Utilities');
+    const groceries = await addCategory(db.em(), household, 'Groceries', undefined, household.appuser);
+    const utilities = await addCategory(db.em(), household, 'Utilities', undefined, household.appuser);
     const view = await staged(ctx, budget());
     // The web's mapping step saves every label it shows, the suggested ones too.
     await ctx.service().setCategoryMapping(ownerScope(), view.session.id, { 'Bills: Electricity': utilities.categoryKey, 'Everyday Expenses: Groceries': groceries.categoryKey, 'Fun: Dining Out': null });
@@ -300,10 +313,8 @@ describe('staged YNAB import', () => {
   };
 
   it('leaves a row the person mapped to no category uncategorized and in the inbox, though a mapped row shares its merchant', async () => {
-    // Created by the person, as the app stores it: learned categorization only assigns such a category.
-    const em = db.em();
-    const groceries = em.create(Category, { appuserKey: household.appuser, bgColor: '#000', isSystemCategory: false, name: 'Groceries', tenantKey: household.tenant, textColor: '#fff' }, { partial: true });
-    await em.flush();
+    // Created by the person, so learned categorization could assign it.
+    const groceries = await addCategory(db.em(), household, 'Groceries', undefined, household.appuser);
     const file = ynabFile('web', [
       { account: 'Checking', category: ['Everyday Expenses', 'Groceries'], date: '01/15/2026', outflow: '$30.00', payee: 'Mega Store' },
       { account: 'Checking', category: ['Fun', 'Gifts'], date: '01/25/2026', outflow: '$25.00', payee: 'Mega Store' },
@@ -320,8 +331,8 @@ describe('staged YNAB import', () => {
   });
 
   it('teaches each merchant the category of its most recent row, and counts every row once', async () => {
-    const groceries = await addCategory(db.em(), household, 'Groceries');
-    const homeware = await addCategory(db.em(), household, 'Homeware');
+    const groceries = await addCategory(db.em(), household, 'Groceries', undefined, household.appuser);
+    const homeware = await addCategory(db.em(), household, 'Homeware', undefined, household.appuser);
     // The newest row is first in the file, so the file's order alone would end on Groceries.
     const file = ynabFile('web', [
       { account: 'Checking', category: ['Home', 'Homeware'], date: '01/20/2026', outflow: '$40.00', payee: 'Mega Store' },
@@ -333,6 +344,18 @@ describe('staged YNAB import', () => {
 
     expect(await learnedFor('Mega Store')).toEqual(['Homeware']);
     expect(await votesFor('Mega Store')).toEqual({ Groceries: 2, Homeware: 1 });
+  });
+
+  it('still imports when learning the merchants fails, keeping none of what it learned', async () => {
+    const groceries = await addCategory(db.em(), household, 'Groceries', undefined, household.appuser);
+    learning.failAfterWrites = true;
+    const file = ynabFile('web', [{ account: 'Checking', category: ['Everyday Expenses', 'Groceries'], date: '01/15/2026', outflow: '$30.00', payee: 'Mega Store' }]);
+
+    const rows = await importMapped(file, { 'Everyday Expenses: Groceries': groceries.categoryKey });
+
+    expect(rows).toEqual([{ category: 'Groceries', date: '2026-01-15', reviewed: true }]);
+    expect(await learnedFor('Mega Store')).toEqual([]);
+    expect(await votesFor('Mega Store')).toEqual({});
   });
 
   it('imports a category it only matched by name as a suggestion to approve: not reviewed, and nothing learned', async () => {
