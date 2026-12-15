@@ -220,6 +220,71 @@ test("skips an included row again", async () => {
   await waitFor(() => assert.deepEqual(state.updateInclusion.mock.calls[0][0].rows, [{ include: false, rowId: 31 }]));
 });
 
+test("includes every held-back row at once, those the preview does not list too", async () => {
+  state.updateInclusion.mockResolvedValue({});
+  const refetch = vi.fn().mockResolvedValue(undefined);
+  const user = userEvent.setup();
+  renderWith(
+    <PortfolioImportConfirmStep
+      importSessionId={41}
+      onChooseAnotherFile={() => {}}
+      onConfirmed={() => {}}
+      onPreviewRefetch={refetch}
+      preview={positionsPreview(
+        [heldBackRow(), heldBackRow({ id: 32, normalized: { existingTrades: true, quantity: 3, ticker: "MSFT" }, rowNumber: 3 })],
+        { existingTradeRows: 30, existingTradeSkippedRows: 30 },
+      )}
+    />,
+  );
+
+  screen.getByText("30 rows are for assets that already have trades");
+  screen.getByText(/28 more rows are not listed here/);
+  assert.equal(screen.getByRole("button", { name: m["portfolio-import-existing-trades-skip-all"] }).hasAttribute("disabled"), true);
+
+  await user.click(screen.getByRole("button", { name: m["portfolio-import-existing-trades-include-all"] }));
+
+  await waitFor(() => assert.equal(refetch.mock.calls.length, 1));
+  assert.deepEqual(state.updateInclusion.mock.calls[0][0], { allExistingTrades: true, importSessionId: 41 });
+});
+
+test("skips every included row again at once", async () => {
+  state.updateInclusion.mockResolvedValue({});
+  const user = userEvent.setup();
+  const included = { skipReason: undefined, status: "ready" as const };
+  renderWith(
+    <PortfolioImportConfirmStep
+      importSessionId={41}
+      onChooseAnotherFile={() => {}}
+      onConfirmed={() => {}}
+      onPreviewRefetch={() => Promise.resolve()}
+      preview={positionsPreview(
+        [heldBackRow(included), heldBackRow({ ...included, id: 32, rowNumber: 3 })],
+        { existingTradeSkippedRows: 0, readyRows: 2, skippedRows: 0 },
+      )}
+    />,
+  );
+
+  assert.equal(screen.queryByText(/not listed here/), null);
+  assert.equal(screen.getByRole("button", { name: m["portfolio-import-existing-trades-include-all"] }).hasAttribute("disabled"), true);
+
+  await user.click(screen.getByRole("button", { name: m["portfolio-import-existing-trades-skip-all"] }));
+
+  await waitFor(() => assert.deepEqual(state.updateInclusion.mock.calls[0][0], { allExistingTrades: false, importSessionId: 41 }));
+});
+
+test("offers no all-at-once action for a single held-back row", () => {
+  renderWith(
+    <PortfolioImportConfirmStep
+      importSessionId={41}
+      onChooseAnotherFile={() => {}}
+      onConfirmed={() => {}}
+      preview={positionsPreview([heldBackRow()])}
+    />,
+  );
+
+  assert.equal(screen.queryByRole("button", { name: m["portfolio-import-existing-trades-include-all"] }), null);
+});
+
 test("blocks the import while every row is held back, and says how to go on", () => {
   renderWith(
     <PortfolioImportConfirmStep

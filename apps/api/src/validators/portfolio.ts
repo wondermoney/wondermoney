@@ -156,11 +156,19 @@ export const confirmPortfolioImportSessionRequestSchema = z.object({
   params: z.object({ importSessionId: positiveIntId }),
 });
 
-/** Positions files: include or skip rows whose asset already has trades in the portfolio. */
+/**
+ * Positions files: include or skip rows whose asset already has trades in the portfolio, the
+ * listed ones or (`allExistingTrades`) every one of them in the session.
+ */
 export const updatePortfolioImportRowInclusionRequestSchema = z.object({
-  body: z.object({
-    rows: z.array(z.object({ include: z.boolean(), rowId: positiveIntId }).strict()).min(1).max(500),
-  }).strict(),
+  body: z.union([
+    z.object({
+      rows: z.array(z.object({ include: z.boolean(), rowId: positiveIntId }).strict()).min(1).max(500),
+    }).strict(),
+    z.object({
+      allExistingTrades: z.boolean(),
+    }).strict(),
+  ]),
   params: z.object({ importSessionId: positiveIntId }),
 });
 

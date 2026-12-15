@@ -156,12 +156,18 @@ export function countExistingTradeRows(rows: PortfolioImportRow[]): { existingTr
  * session whose every importable row is held back for existing trades stays open (PARTIAL), so
  * the person can still include them.
  */
-export interface UpdatePositionRowInclusionInput {
+/**
+ * Which held-back rows to change: the listed ones, or every row of the session whose asset already
+ * has trades (`allExistingTrades`: true includes them all, false skips them all again), for a file
+ * with more of them than the preview lists.
+ */
+export type PositionRowInclusionDecision = { allExistingTrades: boolean } | { rows: { include: boolean; rowId: number }[] };
+
+export type UpdatePositionRowInclusionInput = PositionRowInclusionDecision & {
   appuser: Appuser;
   importSessionId: number;
-  rows: { include: boolean; rowId: number }[];
   tenant: { tenantKey: number };
-}
+};
 
 export interface UpdatePositionRowInclusionResult {
   importSessionId: number;
@@ -193,15 +199,20 @@ export async function updatePositionRowInclusion(input: UpdatePositionRowInclusi
     ) {
       throw new ConflictError('Import session rows cannot be changed');
     }
-    const rowIds = input.rows.map((row) => row.rowId);
+    const isHeldBackCandidate = (row: PortfolioImportRow) => row.normalizedJson?.['existingTrades'] === true && RULE_STATUSES.includes(row.status);
+    const decisions = 'rows' in input ? input.rows : [];
+    const rowIds = decisions.map((row) => row.rowId);
     if (new Set(rowIds).size !== rowIds.length) throw new BadRequestError('Duplicate row decision');
 
     const rows = await em.find(PortfolioImportRow, { deletedAt: undefined, portfolioImportSessionKey: session }, { populate: ['financialAssetKey'] });
+    if ('allExistingTrades' in input) {
+      for (const row of rows.filter(isHeldBackCandidate)) row.normalizedJson = { ...row.normalizedJson, includeWithExistingTrades: input.allExistingTrades };
+    }
     const rowsById = new Map(rows.map((row) => [row.portfolioImportRowKey, row]));
-    for (const decision of input.rows) {
+    for (const decision of decisions) {
       const row = rowsById.get(decision.rowId);
       if (!row) throw new BadRequestError('Import row not found');
-      if (row.normalizedJson?.['existingTrades'] !== true || !RULE_STATUSES.includes(row.status)) throw new BadRequestError('Only a row whose asset already has trades can be included');
+      if (!isHeldBackCandidate(row)) throw new BadRequestError('Only a row whose asset already has trades can be included');
       row.normalizedJson = { ...row.normalizedJson, includeWithExistingTrades: decision.include };
     }
     await applyExistingTradesRule(em, session, rows);
