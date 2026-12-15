@@ -7,6 +7,7 @@ import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import type { Category } from '@entity/Category';
 import type { Transaction } from '@entity/Transaction';
+import { Source as StatsSource } from '@entity/TransactionCategoryStats';
 import type { TransactionMerchant } from '@entity/TransactionMerchant';
 import accountCsvCategorizationService from '@service/account/account-csv-categorization.service';
 
@@ -138,6 +139,33 @@ describe.each(learnedPaths)('learned categorization on $path', ({ categorize }) 
     const row = await newRow(em, world);
 
     await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: true });
+
+    expect(await categoryOf(row)).toBe('Groceries');
+  });
+
+  it('counts only the person\'s own votes, not ones from another source', async () => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    const dining = await addCategory(em, world.household, 'Dining', undefined, world.household.appuser);
+    await incrementMerchantCategoryStat(em, world.merchant, dining, world.household.appuser, StatsSource.OPENAI, 9);
+    await incrementMerchantCategoryStat(em, world.merchant, world.partners, world.household.appuser);
+    const row = await newRow(em, world);
+
+    await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: true, reason: 'stats_top_count' });
+
+    expect(await categoryOf(row)).toBe('Groceries');
+  });
+
+  it('applies the vote marked default over a larger pile of votes', async () => {
+    const em = db.em();
+    const world = await seedWorld(em);
+    const dining = await addCategory(em, world.household, 'Dining', undefined, world.household.appuser);
+    await incrementMerchantCategoryStat(em, world.merchant, dining, world.household.appuser, undefined, 9);
+    await incrementMerchantCategoryStat(em, world.merchant, world.partners, world.household.appuser);
+    await em.execute('update "transaction_category_stats" set "default" = true where "category_key" = ?', [world.partners.categoryKey]);
+    const row = await newRow(em, world);
+
+    await expect(categorize(db.em(), world, row)).resolves.toMatchObject({ assigned: true, reason: 'stats_default' });
 
     expect(await categoryOf(row)).toBe('Groceries');
   });

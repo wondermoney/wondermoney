@@ -109,15 +109,18 @@ export async function learnAppuserMerchantCategory(
 }
 
 /**
- * Retire every member's merchant mapping to a category being deleted, so none lingers pointing at
- * it. Learned categorization skips such a mapping anyway and falls back to the merchant's votes;
- * this keeps the table saying what the categorizer does. Votes stay: their history is the person's.
+ * Retire every member's merchant mapping to a household category being deleted, so none lingers
+ * pointing at it. Learned categorization skips such a mapping anyway and falls back to the
+ * merchant's votes; this keeps the table saying what the categorizer does. Votes stay: their
+ * history is the person's. Only a category of `tenantKey`'s own household qualifies: a system
+ * category is shared by every household, and its mappings are never touched here.
  */
-export async function retireCategoryMerchantMappings(em: EntityManager, category: Category): Promise<void> {
+export async function retireCategoryMerchantMappings(em: EntityManager, tenantKey: number, category: Category): Promise<void> {
   await em.execute(
     `update "appuser_merchant_category"
         set "deleted_at" = now(), "updated_at" = now()
-      where "category_key" = ? and "deleted_at" is null`,
-    [category.categoryKey],
+      where "category_key" = ? and "deleted_at" is null
+        and "category_key" in (select "category_key" from "category" where "tenant_key" = ? and not "is_system_category")`,
+    [category.categoryKey, tenantKey],
   );
 }

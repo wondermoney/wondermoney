@@ -14,6 +14,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { visibleAccountSql } from '@service/account/account-visibility-sql';
+import { assignableSignals, latestMappedCategory } from '@service/transaction/learned-category-signals';
 import { MANUAL_CATEGORIZATION_SOURCE } from '@service/transaction/transaction-audit.service';
 import { learnedMappingRecognises } from '@service/transaction/transaction-deterministic-categorization.service';
 import { getRef } from '@utils/em-helpers';
@@ -241,8 +242,8 @@ function fingerprintOf(kind: RuleSuggestionKind, key: string, categoryKey: numbe
  * the member's learned merchant mapping.
  */
 async function coveredAlready(em: EntityManager, input: { appuserKey: number; category: Category; rows: HistoryRow[]; tenantKey: number }): Promise<boolean> {
-  const { appuserKey, category, rows, tenantKey } = input;
-  if (await mappingCovers(em, appuserKey, category, rows)) return true;
+  const { category, rows, tenantKey } = input;
+  if (await mappingCovers(em, input)) return true;
   const rules = await loadRuleSet(em, tenantKey);
   if (rules.length === 0) return false;
   const transactions = await em.find(
@@ -257,16 +258,19 @@ async function coveredAlready(em: EntityManager, input: { appuserKey: number; ca
   });
 }
 
-async function mappingCovers(em: EntityManager, appuserKey: number, category: Category, rows: HistoryRow[]): Promise<boolean> {
+async function mappingCovers(em: EntityManager, input: { appuserKey: number; category: Category; rows: HistoryRow[]; tenantKey: number }): Promise<boolean> {
+  const { appuserKey, category, rows, tenantKey } = input;
   const merchantKeys: number[] = [];
   for (const row of rows) {
     if (row.merchantKey === null || !row.merchantName || !learnedMappingRecognises(row.description, row.merchantName)) return false;
     if (!merchantKeys.includes(row.merchantKey)) merchantKeys.push(row.merchantKey);
   }
   const mappings = await em.find(AppuserMerchantCategory, { appuserKey: getRef(em, Appuser, appuserKey), deletedAt: null, transactionMerchantKey: { $in: merchantKeys.map((key) => getRef(em, TransactionMerchant, key)) } }, { filters: false });
+  const usable = await assignableSignals(em, tenantKey, mappings);
   return merchantKeys.every((merchantKey) => {
-    const active = mappings.filter((mapping) => mapping.transactionMerchantKey.transactionMerchantKey === merchantKey);
-    // Learned categorization uses a mapping only when it is the merchant's one active mapping.
-    return active.length === 1 && active[0]?.categoryKey.categoryKey === category.categoryKey;
+    // The mapping learned categorization applies: the merchant's most recently updated one whose
+    // category the household may use.
+    const applied = latestMappedCategory(usable.filter((mapping) => mapping.signal.transactionMerchantKey.transactionMerchantKey === merchantKey));
+    return applied?.categoryKey === category.categoryKey;
   });
 }

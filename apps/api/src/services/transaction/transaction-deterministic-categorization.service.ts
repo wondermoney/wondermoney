@@ -8,8 +8,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionCategoryStats, Source as TransactionCategoryStatsSource } from '@entity/TransactionCategoryStats';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 
-import { pickRecencyWeightedTopStat } from './category-stats-recency';
-import { assignableSignals, latestMappedCategory } from './learned-category-signals';
+import { assignableSignals, latestMappedCategory, resolveVotes } from './learned-category-signals';
 
 export type DeterministicCategorizationReason =
   | 'already_categorized'
@@ -71,17 +70,9 @@ class TransactionDeterministicCategorizationService {
     const stats = await em.find(TransactionCategoryStats, { appuserKey: appuser, deletedAt: undefined, source: TransactionCategoryStatsSource.USER, transactionMerchantKey: merchant });
     // Learned signals exist but name no category the household can use: `category_invalid`.
     if (stats.length === 0) return { assigned: false, reason: mappings.length > 0 ? 'category_invalid' : 'merchant_no_mapping' };
-    const votes = await assignableSignals(em, transaction.tenantKey, stats);
-    if (votes.length === 0) return { assigned: false, reason: 'category_invalid' };
-    const defaults = votes.filter((vote) => vote.signal.default);
-    if (defaults.length > 1) return { assigned: false, reason: 'stats_tie' };
-    if (defaults[0]) return this.persistAssignment(em, appuser, transaction, defaults[0].category, 'stats_default');
-    // Recency-weighted winner: a recent correction outweighs a stale pile of votes; a
-    // shared top score is still a tie the user should resolve.
-    const topStat = pickRecencyWeightedTopStat(votes.map((vote) => vote.signal));
-    const top = votes.find((vote) => vote.signal === topStat);
-    if (!top) return { assigned: false, reason: 'stats_tie' };
-    return this.persistAssignment(em, appuser, transaction, top.category, 'stats_top_count');
+    const outcome = await resolveVotes(em, transaction.tenantKey, stats);
+    if (!outcome.category) return { assigned: false, reason: outcome.reason };
+    return this.persistAssignment(em, appuser, transaction, outcome.category, outcome.reason);
   }
 
   private async persistAssignment(em: EntityManagerLike, appuser: Appuser, transaction: Transaction, category: Category, source: DeterministicCategorizationResult['source']): Promise<DeterministicCategorizationResult> {

@@ -3,10 +3,9 @@ import { AppuserMerchantCategory } from '@entity/AppuserMerchantCategory';
 import { AppuserTransactionCategory, Source as AppuserTransactionCategorySource } from '@entity/AppuserTransactionCategory';
 import type { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
-import { TransactionCategoryStats } from '@entity/TransactionCategoryStats';
+import { TransactionCategoryStats, Source as TransactionCategoryStatsSource } from '@entity/TransactionCategoryStats';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
-import { pickRecencyWeightedTopStat } from '@service/transaction/category-stats-recency';
-import { assignableSignals, latestMappedCategory } from '@service/transaction/learned-category-signals';
+import { assignableSignals, latestMappedCategory, resolveVotes } from '@service/transaction/learned-category-signals';
 import type { DeterministicCategorizationReason } from '@service/transaction/transaction-deterministic-categorization.service';
 
 interface CategorizationEntityManager {
@@ -43,18 +42,14 @@ class AccountCsvCategorizationService {
     // Stats scoped to THIS user — a household co-member's votes must not leak in. Fail closed if
     // the user is absent (`appuser` is untyped here).
     if (!isPresentAppuserKey(appuser)) return { assigned: false, reason: 'merchant_no_mapping' };
-    const stats = await em.find(TransactionCategoryStats, { appuserKey: appuser, deletedAt: undefined, transactionMerchantKey: merchant });
+    // The person's own votes (`source: USER`), resolved as sync resolves them (`resolveVotes`).
+    const stats = await em.find(TransactionCategoryStats, { appuserKey: appuser, deletedAt: undefined, source: TransactionCategoryStatsSource.USER, transactionMerchantKey: merchant });
     // Learned signals exist but name no category the household can use: `category_invalid`, as the
     // deterministic categorizer says it.
     if (stats.length === 0) return { assigned: false, reason: mappings.length > 0 ? 'category_invalid' : 'merchant_no_mapping' };
-    const votes = await assignableSignals(em, transaction.tenantKey, stats);
-    if (votes.length === 0) return { assigned: false, reason: 'category_invalid' };
-    // Recency-weighted winner — matches the deterministic categorizer so synced and
-    // imported transactions resolve identically.
-    const topStat = pickRecencyWeightedTopStat(votes.map((vote) => vote.signal));
-    const top = votes.find((vote) => vote.signal === topStat);
-    if (!top) return { assigned: false, reason: 'stats_tie' };
-    return this.persist(em, appuser, transaction, top.category, 'stats_top_count');
+    const outcome = await resolveVotes(em, transaction.tenantKey, stats);
+    if (!outcome.category) return { assigned: false, reason: outcome.reason };
+    return this.persist(em, appuser, transaction, outcome.category, outcome.reason);
   }
 
   private async persist(em: Pick<CategorizationEntityManager, 'persist'>, appuser: unknown, transaction: Transaction, category: Category, reason: DeterministicCategorizationReason): Promise<CategorizationOutcome> {

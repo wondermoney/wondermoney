@@ -3,6 +3,7 @@ import type { Rel } from '@mikro-orm/core';
 import { Category } from '@entity/Category';
 import type { Tenant } from '@entity/Tenant';
 
+import { pickRecencyWeightedTopStat } from './category-stats-recency';
 import { assignableCategoryWhere } from './household-category';
 
 /** The entity manager shape the learned categorizers (import and sync) read through. */
@@ -21,8 +22,17 @@ interface CategorySignal {
   categoryKey: unknown;
 }
 
+/** The outcome of a person's votes for a merchant: the category they settle on, or why there is none. */
+export type VoteOutcome = { category: Category; reason: 'stats_default' | 'stats_top_count' } | { category?: undefined; reason: 'category_invalid' | 'stats_tie' };
+
 interface MappingSignal extends CategorySignal {
   appuserMerchantCategoryKey?: number;
+  updatedAt?: Date | null;
+}
+
+interface VoteSignal extends CategorySignal {
+  count: number;
+  default?: boolean;
   updatedAt?: Date | null;
 }
 
@@ -62,6 +72,24 @@ function isLater(mapping: MappingSignal, than: MappingSignal): boolean {
   const at = mapping.updatedAt?.getTime() ?? Number.NEGATIVE_INFINITY;
   const thanAt = than.updatedAt?.getTime() ?? Number.NEGATIVE_INFINITY;
   return at === thanAt ? (mapping.appuserMerchantCategoryKey ?? 0) > (than.appuserMerchantCategoryKey ?? 0) : at > thanAt;
+}
+
+/**
+ * The category a person's votes for a merchant settle on, the same on import and on sync: of the
+ * votes for categories the household may use, the one marked default, else the recency-weighted
+ * top one (`pickRecencyWeightedTopStat`). Two defaults, or a shared top score, are a tie the
+ * person resolves; votes that name no usable category at all are `category_invalid`.
+ */
+export async function resolveVotes(em: CategoryReader, tenant: null | number | Rel<Tenant> | undefined, stats: readonly VoteSignal[]): Promise<VoteOutcome> {
+  const votes = await assignableSignals(em, tenant, stats);
+  if (votes.length === 0) return { reason: 'category_invalid' };
+  const defaults = votes.filter((vote) => vote.signal.default);
+  if (defaults.length > 1) return { reason: 'stats_tie' };
+  if (defaults[0]) return { category: defaults[0].category, reason: 'stats_default' };
+  // Recency-weighted winner: a recent correction outweighs a stale pile of votes.
+  const topStat = pickRecencyWeightedTopStat(votes.map((vote) => vote.signal));
+  const top = votes.find((vote) => vote.signal === topStat);
+  return top ? { category: top.category, reason: 'stats_top_count' } : { reason: 'stats_tie' };
 }
 
 /** A signal's category reference (an unloaded reference carries its key) as a key. */

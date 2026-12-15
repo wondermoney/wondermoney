@@ -9,7 +9,7 @@ import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tena
 import { AppuserMerchantCategory } from '@entity/AppuserMerchantCategory';
 import { Category } from '@entity/Category';
 import categoryRoutes from '@route/category';
-import { learnAppuserMerchantCategory } from '@service/transaction/merchant-category-stats.service';
+import { learnAppuserMerchantCategory, retireCategoryMerchantMappings } from '@service/transaction/merchant-category-stats.service';
 
 /*
  * Deleting a category retires every learned merchant mapping to it, whichever member of the
@@ -60,5 +60,19 @@ describe('deleting a category', () => {
 
     expect(response.status).toBe(404);
     expect(await activeMappings()).toEqual([{ category: 'Their groceries', person: other.appuser.appuserKey }]);
+  });
+
+  it('never retires the mappings to a system category, which every household shares', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const other = await seedHousehold(em);
+    const system = em.create(Category, { bgColor: '#000', isSystemCategory: true, name: 'Supermarket', textColor: '#fff' }, { partial: true });
+    await em.flush();
+    await learnAppuserMerchantCategory(em, household.appuser, await addMerchant(em, household, 'Corner Grocer'), system);
+    await learnAppuserMerchantCategory(em, other.appuser, await addMerchant(em, other, 'Corner Grocer'), system);
+
+    await retireCategoryMerchantMappings(db.em(), household.tenant.tenantKey, system);
+
+    expect(await activeMappings()).toEqual([{ category: 'Supermarket', person: household.appuser.appuserKey }, { category: 'Supermarket', person: other.appuser.appuserKey }]);
   });
 });
