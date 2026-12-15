@@ -93,6 +93,14 @@ describe('Stooq daily history', () => {
 });
 
 describe('Stooq quote', () => {
+  it('uses actual trading days when a returned row has an impossible date', async () => {
+    respond('Date,Close\n2026-02-26,100\n2026-02-27,101\n2026-02-30,999');
+    const stooq = createStooqProvider({ now: () => new Date('2026-03-03T10:00:00Z') });
+    await expect(stooq.quote?.('AAPL')).resolves.toMatchObject({
+      close: 101, previousClose: 100, timestamp: Date.parse('2026-02-27T00:00:00Z') / 1000,
+    });
+  });
+
   it('is the latest close, with its change from the close before', async () => {
     respond(STOOQ_DAILY_CSV);
     const quote = await createStooqProvider({ now: () => new Date('2026-03-05T10:00:00Z') }).quote?.('AAPL');

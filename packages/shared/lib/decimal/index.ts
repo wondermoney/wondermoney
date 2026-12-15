@@ -197,3 +197,16 @@ export function detectDecimalSeparator(values: Iterable<string>): DecimalSeparat
   }
   return found;
 }
+/** Write a stored number as an ungrouped decimal without rounding its significant digits. */
+export function numberToPlainDecimal(value: number): string {
+  const text = String(value);
+  const [mantissa, exponent] = text.split('e');
+  if (mantissa === undefined || exponent === undefined) return text;
+  const sign = mantissa.startsWith('-') ? '-' : '';
+  const [whole = '', fraction = ''] = mantissa.slice(sign.length).split('.');
+  const digits = whole + fraction;
+  const point = whole.length + Number(exponent);
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`;
+  if (point >= digits.length) return sign + digits.padEnd(point, '0');
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
+}

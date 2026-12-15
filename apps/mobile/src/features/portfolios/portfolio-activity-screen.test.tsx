@@ -237,6 +237,17 @@ describe('portfolio activity and analytics presentation', () => {
       await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: '1000', unitPrice: '1234.5', transactionDate: undefined, notes: undefined }))
     })
 
+    it('can edit notes on a transaction with a small price without resending the price', async () => {
+      const withSmallPrice = { ...transaction, unitPrice: 1e-8 }
+      const onEditTransaction = jest.fn().mockResolvedValue(undefined)
+      const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [withSmallPrice] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)
+      await openRowMenu(view, 'Edit')
+      expect(view.getByLabelText('Unit price').props.value).toBe('0.00000001')
+      await fireEvent.changeText(view.getByLabelText('Notes'), 'Small trade')
+      await fireEvent.press(view.getByRole('button', { name: 'Save changes' }))
+      await waitFor(() => expect(onEditTransaction).toHaveBeenCalledWith(41, { quantity: undefined, unitPrice: undefined, transactionDate: undefined, notes: 'Small trade' }))
+    })
+
     it('shows an error and does not save a number it cannot read', async () => {
       const onEditTransaction = jest.fn().mockResolvedValue(undefined)
       const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate={false} filters={{}} {...callbacks} onEditTransaction={onEditTransaction} />)

@@ -1,4 +1,3 @@
-import type { RequiredEntityData } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
@@ -13,23 +12,13 @@ import { zParse } from '@validators/parser';
 
 export async function addToWatchlist(req: Request, res: Response) {
   const { params: { symbol } } = await zParse(watchlistSymbolParamSchema, req);
-  const normalizedSymbol = symbol.toUpperCase();
   const { appuser, tenant } = await getWatchlistContext(req);
-  // Idempotent: adding a symbol already on the list is a no-op (the unique
-  // constraint on (appuser, symbol) also guards against duplicates).
-  const existing = await DI.em.findOne(Watchlist, {
-    appuserKey: appuser,
-    symbol: normalizedSymbol,
-    tenantKey: tenant,
-  });
-  if (!existing) {
-    const item = DI.em.create(Watchlist, {
-      appuserKey: appuser,
-      symbol: normalizedSymbol,
-      tenantKey: tenant,
-    } as RequiredEntityData<Watchlist>);
-    await DI.em.persist(item).flush();
-  }
+  const now = new Date();
+  await DI.em.createQueryBuilder(Watchlist)
+    .insert({ appuserKey: appuser, createdAt: now, symbol: symbol.toUpperCase(), tenantKey: tenant, updatedAt: now })
+    .onConflict(['appuserKey', 'symbol'])
+    .ignore()
+    .execute();
   return res.sendStatus(204);
 }
 

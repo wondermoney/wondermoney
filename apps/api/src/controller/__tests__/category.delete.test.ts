@@ -77,6 +77,22 @@ describe('deleting a category', () => {
     expect(await em.count(Category, { name: 'Supermarket', tenantKey: household.tenant })).toBe(0);
   });
 
+  it('removes a deleted subcategory from the category picker while keeping its siblings', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const root = await addCategory(em, household, 'Food');
+    const child = await addCategory(em, household, 'Groceries', root);
+    const sibling = await addCategory(em, household, 'Dining', root);
+    const api = http.as(household.appuser);
+
+    await api.delete(`/v1/category/${child.categoryKey}`).expect(200);
+    const response = await api.get('/v1/category').expect(200);
+    expect(response.body.categories).toContainEqual(expect.objectContaining({
+      categoryKey: root.categoryKey,
+      childCategory: [expect.objectContaining({ categoryKey: sibling.categoryKey })],
+    }));
+  });
+
   it('rejects blank category names on create and rename', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

@@ -1,4 +1,4 @@
-import type { EntityManager as CoreEntityManager, FilterQuery } from '@mikro-orm/core';
+import { type EntityManager as CoreEntityManager, type FilterQuery, LockMode } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
@@ -13,6 +13,7 @@ import { Tenant } from '@entity/Tenant';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
+import { TransactionTag } from '@entity/TransactionTag';
 import { writableAccountWhere } from '@service/account/account-access';
 import { linkTags } from '@service/tag/tag.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
@@ -20,6 +21,7 @@ import { normalizeMerchantName } from '@service/transaction/merchant-normalizati
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
+import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 import { type EvaluableRule, evaluateRules, hasChanges, type PlannedChanges, type RuleEvaluation, type TransactionFacts } from './rule-engine';
 import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from './rule-schema';
@@ -136,7 +138,7 @@ export async function applyRulesToTransactions(em: EntityManager, tenantKey: num
       Transaction,
       { deletedAt: null, tenantKey: getRef(txEm, Tenant, tenantKey), transactionKey: { $in: [...new Set(transactionKeys)] } },
       // A hidden transaction is still the household's; rules may change it.
-      { filters: { [HIDDEN_FILTER]: false }, populate: [...TRANSACTION_FACTS_POPULATE] },
+      { filters: { [HIDDEN_FILTER]: false }, orderBy: { transactionKey: 'asc' }, populate: [...TRANSACTION_FACTS_POPULATE] },
     );
 
     const applied = await evaluateAndWrite(new ChangeWriter(txEm, tenantKey, rules), rules, transactions, tenantKey);
@@ -290,6 +292,7 @@ class ChangeWriter {
     const written: PlannedChanges = {};
     const audit: AuditChanges = {};
 
+    if (changes.addTags && !this.dryRun) await this.em.lock(transaction, LockMode.PESSIMISTIC_WRITE);
     if (changes.category && (await this.writeCategory(transaction, changes.category, audit))) written.category = changes.category;
     if (changes.merchant && (await this.writeMerchant(transaction, changes.merchant, audit))) written.merchant = changes.merchant;
     if (changes.description) {
@@ -395,13 +398,21 @@ class ChangeWriter {
   }
 
   private async writeTags(transaction: Transaction, additions: NonNullable<PlannedChanges['addTags']>, audit: AuditChanges): Promise<NonNullable<PlannedChanges['addTags']>> {
-    const tags = await this.em.find(Tag, { deletedAt: null, tagKey: { $in: additions.map((added) => added.tagKey) }, tenantKey: getRef(this.em, Tenant, this.tenantKey) });
-    const live = new Set(tags.map((tag) => tag.tagKey));
-    if (tags.length === 0) return [];
-    if (this.dryRun) return additions.filter((added) => live.has(added.tagKey));
-    linkTags(this.em, transaction, tags);
-    const before = transaction.transactionTags.getItems().map((link) => link.tagKey.tagKey).filter((key) => !live.has(key)).sort((a, b) => a - b);
-    audit['tagKeys'] = { from: before, to: [...before, ...live].sort((a, b) => a - b) };
-    return additions.filter((added) => live.has(added.tagKey));
+    const tenantKey = getRef(this.em, Tenant, this.tenantKey);
+    // Re-read after locking so a concurrent rule or manual tag edit cannot use the same free slot.
+    const current = this.dryRun ? transaction.transactionTags.getItems() : await this.em.find(TransactionTag, { tenantKey, transactionKey: transaction });
+    const before = current.map((link) => link.tagKey.tagKey).sort((a, b) => a - b);
+    const remaining = MAX_TAGS_PER_TRANSACTION - before.length;
+    if (remaining <= 0) return [];
+
+    const missing = additions.filter(({ tagKey }) => !before.includes(tagKey));
+    const tags = await this.em.find(Tag, { deletedAt: null, tagKey: { $in: missing.map(({ tagKey }) => tagKey) }, tenantKey });
+    const live = new Map(tags.map((tag) => [tag.tagKey, tag]));
+    const added = missing.filter(({ tagKey }) => live.has(tagKey)).slice(0, remaining);
+    if (this.dryRun || added.length === 0) return added;
+
+    linkTags(this.em, transaction, added.map(({ tagKey }) => live.get(tagKey)!));
+    audit['tagKeys'] = { from: before, to: [...before, ...added.map(({ tagKey }) => tagKey)].sort((a, b) => a - b) };
+    return added;
   }
 }

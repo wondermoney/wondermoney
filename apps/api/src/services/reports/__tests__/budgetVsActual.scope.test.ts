@@ -64,6 +64,25 @@ describe('budget vs actual transaction scope', () => {
     expect(result.data).toMatchObject([{ actual: 125, budgeted: 100, percentUsed: 125, variance: -25 }]);
   });
 
+  it('keeps the allocation covering a selected subcategory and omits unrelated allocations', async () => {
+    const { category, em, household, range, template } = await setUp();
+    const selected = await addCategory(em, household, 'Produce', category);
+    const unrelated = await addCategory(em, household, 'Travel');
+    em.create(BudgetTemplateCategory, {
+      amountBudgeted: 90, budgetKey: template.budgetKey, categoryKey: unrelated, month: template.month, year: template.year,
+    }, { partial: true });
+    await em.flush();
+
+    const report = () => getBudgetVsActualReport({
+      filters: { ...filters, categoryKeys: [String(selected.categoryKey)] }, tenant: household.tenant, user: household.appuser,
+    });
+    expect((await report()).data).toMatchObject([{ actual: 0, budgeted: 200, categoryKey: String(category.categoryKey) }]);
+
+    await addTransaction(em, household, { amount: -19, category: selected, date: range.start, status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -31, category, date: range.start, status: 'BOOKED' });
+    expect((await report()).data).toMatchObject([{ actual: 19, budgeted: 200, categoryKey: String(category.categoryKey) }]);
+  });
+
   it('intersects selected report accounts with the accounts tracked by the budget', async () => {
     const { category, em, household, range, template } = await setUp();
     const second = await addAccount(em, household, { name: 'Second tracked account' });

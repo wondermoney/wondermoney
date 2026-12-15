@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Writable } from 'node:stream';
 
-import type { EntityManager } from '@mikro-orm/postgresql';
+import { type EntityManager, raw } from '@mikro-orm/postgresql';
 import * as Sentry from '@sentry/node';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
@@ -200,11 +200,25 @@ export class DataExportService {
     return this.view(await this.find(appuserKey, id));
   }
 
-  /** The person's exports of the last 24 hours, newest first: what Settings shows on load. */
+  /** Recent requests and any archives still available to download, newest first. */
   async list(appuserKey: number): Promise<DataExportView[]> {
+    const now = this.now;
     const operations = await this.em.find(
       BackgroundOperation,
-      { appuserKey: { appuserKey }, createdAt: { $gt: new Date(this.now.getTime() - DAY_MS) }, deletedAt: null, operationType: DATA_EXPORT_OPERATION },
+      {
+        $or: [
+          { createdAt: { $gt: new Date(now.getTime() - DAY_MS) } },
+          {
+            [raw("(progress->>'deletedAt')")]: null,
+            [raw("(progress->>'delivery')")]: 'storage',
+            [raw("(progress->>'expiresAt')")]: { $gt: now.toISOString() },
+            status: BackgroundOperationStatus.SUCCEEDED,
+          },
+        ],
+        appuserKey: { appuserKey },
+        deletedAt: null,
+        operationType: DATA_EXPORT_OPERATION,
+      },
       { orderBy: { backgroundOperationKey: 'desc' }, refresh: true },
     );
     return Promise.all(operations.map((operation) => this.view(operation)));

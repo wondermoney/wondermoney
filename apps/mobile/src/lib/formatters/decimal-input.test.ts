@@ -32,6 +32,7 @@ describe('formatNumberInput', () => {
     [1.234, 'en', '1.234'],
     [1234.5, 'es', '1234,5'],
     [-12, 'en', '-12'],
+    [1e-8, 'pt-PT', '0,00000001'],
   ])('writes %s for a %s input as %s', (value, locale, text) => {
     expect(formatNumberInput(value, locale)).toBe(text)
     expect(parseNumberInput(formatNumberInput(value, locale), locale)).toBe(value)

@@ -120,6 +120,7 @@ export async function getCategories(req: Request, res: Response) {
         name: QueryOrder.ASC,
       },
       populate: ['childCategory'],
+      populateWhere: { childCategory: { deletedAt: null } },
     },
   );
   const transformedData = categories.map((category) => ({
