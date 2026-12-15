@@ -665,9 +665,10 @@ describe('repairing Enable Banking duplicates', () => {
       const rows = await rowsOf(reconnected.household);
       expect(rows.map((row) => [row.key, row.id, row.deleted])).toEqual([[old.transactionKey, NEW, false], [copy.transactionKey, OLD, true]]);
       const audits = await db.em().fork().find(TransactionAuditLog, { source: AUDIT_SOURCE }, { orderBy: { transactionAuditLogKey: 'ASC' } });
-      expect(audits.map((audit) => [audit.transactionKey.transactionKey, audit.eventType, audit.changes?.['matchedOn']?.to])).toEqual([
-        [old.transactionKey, TransactionAuditEventType.SYSTEM_EDIT, 'reconnect_copy'],
-        [copy.transactionKey, TransactionAuditEventType.SOFT_DELETED, 'reconnect_copy'],
+      const reconnectAt = reconnected.reconnectAt.toISOString();
+      expect(audits.map((audit) => [audit.transactionKey.transactionKey, audit.eventType, audit.changes?.['matchedOn']?.to, audit.changes?.['reconnectAt']?.to])).toEqual([
+        [old.transactionKey, TransactionAuditEventType.SYSTEM_EDIT, 'reconnect_copy', reconnectAt],
+        [copy.transactionKey, TransactionAuditEventType.SOFT_DELETED, 'reconnect_copy', reconnectAt],
       ]);
 
       const [again] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
