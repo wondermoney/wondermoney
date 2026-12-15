@@ -370,7 +370,10 @@ const Portfolio = () => {
             <Spinner />
           </div>
         ) : holdingsData?.holdings && holdingsData.holdings.length > 0 ? (
-          <PortfolioHoldingsTable transactions={holdingsData.holdings} />
+          <PortfolioHoldingsTable
+            transactions={holdingsData.holdings}
+            memberKeys={memberKeys}
+          />
         ) : (
           <div className="flex h-25 items-center justify-center">
             <p className="text-muted-foreground text-sm">{t("no-holdings")}</p>

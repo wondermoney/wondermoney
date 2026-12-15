@@ -1,16 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
-
-import {
-  EVERY_ROW_PAGE_SIZE,
-  fetchEveryPortfolioTransactionPage,
-} from "./portfolioTransactionPages";
+import { usePortfolioTransactionPages } from "./portfolioTransactionPages";
 import { getPortfoliosTransactions } from "./usePortfoliosTransactions";
 import { getPortfolioTransactions } from "./usePortfolioTransactions";
 
 /**
- * Every transaction of one asset, in one portfolio or across all of them, for the holding's
- * totals. The API filters by the ticker and the pages are read to the end (bounded:
- * `fetchEveryPortfolioTransactionPage`), so a holding last traded long ago still adds up.
+ * One asset's transactions, in one portfolio or across all of them, a page at a
+ * time for the holding's list. The API filters by the ticker. The holding's
+ * totals come from the API (`useHoldingTotals`), never from these rows.
  */
 export default function useHoldingTransactions(params: {
   ticker?: string;
@@ -18,21 +13,16 @@ export default function useHoldingTransactions(params: {
   enabled?: boolean;
 }) {
   const { enabled = true, portfolioId, ticker } = params;
-  const request = {
-    limit: EVERY_ROW_PAGE_SIZE,
-    tickers: ticker ? [ticker] : [],
-  };
-  return useQuery({
-    // Under the lists' own keys, so a transaction change refreshes the totals too.
-    queryKey: portfolioId
-      ? ["portfolio-transactions", { portfolioId, ...request, every: true }]
-      : ["portfolios-transactions", { ...request, every: true }],
-    queryFn: () =>
-      fetchEveryPortfolioTransactionPage((cursor) =>
-        portfolioId
-          ? getPortfolioTransactions({ ...request, cursor, portfolioId })
-          : getPortfoliosTransactions({ ...request, cursor }),
-      ),
-    enabled: enabled && Boolean(ticker),
-  });
+  const request = { tickers: ticker ? [ticker] : [] };
+  return usePortfolioTransactionPages(
+    // Under the lists' own keys, so a transaction change refreshes this list too.
+    portfolioId
+      ? ["portfolio-transactions", { portfolioId, ...request }]
+      : ["portfolios-transactions", request],
+    (cursor) =>
+      portfolioId
+        ? getPortfolioTransactions({ ...request, cursor, portfolioId })
+        : getPortfoliosTransactions({ ...request, cursor }),
+    { enabled: enabled && Boolean(ticker) },
+  );
 }

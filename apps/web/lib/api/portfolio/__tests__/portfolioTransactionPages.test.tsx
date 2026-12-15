@@ -6,13 +6,9 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, test, vi } from "vitest";
 
-import { buildHoldingActivitySummary } from "@/lib/portfolio/holding-detail-summary";
-
-import {
-  EVERY_ROW_MAX_PAGES,
-  type PortfolioTransactionsPage,
-} from "../portfolioTransactionPages";
+import type { PortfolioTransactionsPage } from "../portfolioTransactionPages";
 import type { PortfolioTransaction } from "../portfolioTransactionTypes";
+import useHoldingTotals from "../useHoldingTotals";
 import useHoldingTransactions from "../useHoldingTransactions";
 import usePortfoliosTransactions from "../usePortfoliosTransactions";
 import usePortfolioTransactions from "../usePortfolioTransactions";
@@ -133,18 +129,9 @@ test("stops after one page when the API sends no cursor, as one older than pagin
   assert.equal(result.current.data?.total, undefined);
 });
 
-test("adds up a holding's totals from every page of its trades", async () => {
+test("lists a holding's trades a page at a time, filtered by the API to its ticker", async () => {
   const requests = servePages([
-    {
-      transactions: [trade(6, "DIVIDEND", 5), trade(5, "SELL", -40)],
-      nextCursor: "c1",
-      total: 6,
-    },
-    {
-      transactions: [trade(4, "BUY", 100), trade(3, "DIVIDEND", 5)],
-      nextCursor: "c2",
-      total: null,
-    },
+    { transactions: [trade(3, "BUY", 100)], nextCursor: "c1", total: 3 },
     {
       transactions: [trade(2, "BUY", 100), trade(1, "BUY", 100)],
       nextCursor: null,
@@ -157,73 +144,56 @@ test("adds up a holding's totals from every page of its trades", async () => {
   );
 
   await waitFor(() => assert.ok(result.current.data));
-  assert.equal(result.current.data?.complete, true);
-  const summary = buildHoldingActivitySummary(
-    result.current.data!.transactions,
-  );
-  assert.equal(summary.transactionCount, 6);
-  assert.equal(summary.totalBought, 300);
-  assert.equal(summary.totalSold, 40);
-  assert.equal(summary.dividendsReceived, 10);
-  assert.equal(summary.netInvested, 260);
-  // Filtered by the API, in its largest pages.
-  assert.ok(
-    requests.every((request) => request.url === "/v1/portfolio/7/transactions"),
-  );
-  assert.ok(
-    requests.every(
-      (request) =>
-        request.params.ticker === "AAPL" && request.params.limit === 1000,
-    ),
-  );
-});
-
-test("keeps what loaded, marked incomplete, when a later page fails, and asks no more", async () => {
-  const requests = servePages([
-    { transactions: [trade(3, "BUY", 100)], nextCursor: "c1", total: 3 },
-    // No second page: its request fails.
-  ]);
-  const { result } = renderHook(
-    () => useHoldingTransactions({ ticker: "AAPL" }),
-    { wrapper: wrapper() },
-  );
-
-  await waitFor(() => assert.ok(result.current.data));
-  assert.equal(result.current.data?.complete, false);
-  assert.equal(result.current.data?.transactions.length, 1);
+  // One page until more is asked for: the totals do not need the rows.
+  assert.equal(requests.length, 1);
+  assert.equal(result.current.data?.hasMore, true);
   assert.equal(result.current.data?.total, 3);
-  assert.equal(requests.length, 2);
+
+  await act(() => result.current.fetchNextPage());
+
+  await waitFor(() => assert.equal(result.current.data?.hasMore, false));
+  assert.equal(result.current.data?.transactions.length, 3);
+  assert.deepEqual(
+    requests.map((request) => [request.url, request.params.ticker]),
+    [
+      ["/v1/portfolio/7/transactions", "AAPL"],
+      ["/v1/portfolio/7/transactions", "AAPL"],
+    ],
+  );
 });
 
-test("stops at the page cap", async () => {
-  let served = 0;
-  apiMock.get.mockImplementation(async () => {
-    served += 1;
-    return {
-      data: {
-        transactions: [trade(served, "BUY", 1)],
-        nextCursor: `c${served}`,
-        total: 100_000,
-      },
-    };
+test("reads nothing until the holding names its ticker", async () => {
+  servePages([]);
+  const { result } = renderHook(() => useHoldingTransactions({}), {
+    wrapper: wrapper(),
   });
-  const { result } = renderHook(
-    () => useHoldingTransactions({ ticker: "AAPL" }),
-    { wrapper: wrapper() },
-  );
 
-  await waitFor(() => assert.ok(result.current.data));
-  assert.equal(served, EVERY_ROW_MAX_PAGES);
-  assert.equal(result.current.data?.complete, false);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(apiMock.get.mock.calls.length, 0);
+  assert.equal(result.current.data, undefined);
 });
 
-test("fails as a whole only when the first page fails", async () => {
-  apiMock.get.mockRejectedValue(new Error("down"));
-  const { result } = renderHook(
-    () => useHoldingTransactions({ ticker: "AAPL" }),
+test("asks the API for a holding's totals in one portfolio, or across the member filter's", async () => {
+  apiMock.get.mockResolvedValue({ data: { transactionCount: 0 } });
+  const one = renderHook(
+    () =>
+      useHoldingTotals({
+        financialAssetKey: 8,
+        portfolioId: "7",
+        memberKeys: ["3"],
+      }),
     { wrapper: wrapper() },
   );
+  await waitFor(() => assert.ok(one.result.current.data));
+  const all = renderHook(
+    () => useHoldingTotals({ financialAssetKey: 8, memberKeys: ["3"] }),
+    { wrapper: wrapper() },
+  );
+  await waitFor(() => assert.ok(all.result.current.data));
 
-  await waitFor(() => assert.equal(result.current.isError, true));
-  assert.equal(apiMock.get.mock.calls.length, 1);
+  assert.deepEqual(apiMock.get.mock.calls, [
+    // A single portfolio has one owner, so it takes no member filter.
+    ["/v1/portfolio/holding/8/totals", { params: { portfolioId: 7 } }],
+    ["/v1/portfolio/holding/8/totals", { params: { memberKeys: "3" } }],
+  ]);
 });

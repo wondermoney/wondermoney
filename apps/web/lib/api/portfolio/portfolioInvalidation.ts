@@ -18,7 +18,7 @@ export const getPortfolioMutationsNetWorthInvalidationKeys = () => [
 /**
  * Everything a manual transaction (or a holding's price) moves: the portfolio's
  * own views, the aggregate dashboard and the portfolios list, dividends and
- * the calendar, the tax lots, realized gains, the portfolio report and net
+ * the calendar, the tax lots, a holding's totals, realized gains, the portfolio report and net
  * worth. Each key is a prefix, so it covers every portfolio's query; naming a
  * portfolio's own key as well would fetch it twice.
  */
@@ -32,6 +32,7 @@ export const getPortfolioTransactionMutationInvalidationKeys = () => [
   ["portfolio-holdings"],
   ["portfolios-holdings"],
   ["portfolio-holding-lots"],
+  ["holding-totals"],
   ["portfolio-metrics"],
   ["portfolio-transactions"],
   ["portfolios-transactions"],

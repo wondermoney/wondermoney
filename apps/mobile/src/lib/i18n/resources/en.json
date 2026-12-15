@@ -4990,6 +4990,10 @@
     "activity": "Activity",
     "emptyActivity": "No transactions for this holding yet",
     "stockSplit": "Stock split",
+    "totalBought": "Total bought",
+    "totalSold": "Total sold",
+    "netInvested": "Net invested",
+    "dividendsReceived": "Dividends received",
     "error": {
       "title": "Could not load this holding",
       "message": "Check your connection and try again"

@@ -4990,6 +4990,10 @@
     "activity": "Attività",
     "emptyActivity": "Ancora nessuna transazione per questa posizione",
     "stockSplit": "Frazionamento azionario",
+    "totalBought": "Totale acquistato",
+    "totalSold": "Totale venduto",
+    "netInvested": "Investito netto",
+    "dividendsReceived": "Dividendi ricevuti",
     "error": {
       "title": "Impossibile caricare questa posizione",
       "message": "Controlla la connessione e riprova"

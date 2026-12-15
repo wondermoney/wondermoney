@@ -7,6 +7,7 @@ import { mapPortfolioActivity } from './portfolio-activity-view-model'
 import { parsePortfolioId } from './portfolios-contract'
 import { mapPortfolioDetail } from './portfolios-view-model'
 import { usePortfolioActivity } from './use-portfolio-activity'
+import { useHoldingTotals } from './use-holding-totals'
 import { usePortfolioDetail } from './use-portfolio-detail'
 
 export function HoldingDetailRoute() {
@@ -18,6 +19,8 @@ export function HoldingDetailRoute() {
   const holding = assetId === null ? undefined : view?.holdings.find((candidate) => candidate.id === assetId)
   // The asset's own activity, filtered by the API, once the holding names its symbol.
   const activity = usePortfolioActivity(portfolioId, {}, { ticker: holding?.symbol, enabled: holding !== undefined })
+  // The holding's totals, summed by the API over every trade; never added up from the loaded rows.
+  const totals = useHoldingTotals(portfolioId, assetId, { enabled: holding !== undefined })
   const router = useRouter()
   const { signOut } = useProductRuntime()
 
@@ -34,7 +37,7 @@ export function HoldingDetailRoute() {
     if (!holding) state = { status: 'not-found' }
     else {
       const rows = activity.data ? mapPortfolioActivity(activity.data.transactions) : []
-      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing, activityHasMore: activity.hasMore, activityLoadingMore: activity.isLoadingMore, activityLoadMoreError: activity.isLoadMoreError }
+      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing, activityHasMore: activity.hasMore, activityLoadingMore: activity.isLoadingMore, activityLoadMoreError: activity.isLoadMoreError, totals: totals.data ?? null }
     }
   } else if (detail.isNotFound) state = { status: 'not-found' }
   else state = { status: 'error' }
@@ -43,7 +46,7 @@ export function HoldingDetailRoute() {
     <HoldingDetailScreen
       state={state}
       onBack={back}
-      onRefresh={async () => { await Promise.all([detail.refetch(), activity.refetch()]) }}
+      onRefresh={async () => { await Promise.all([detail.refetch(), activity.refetch(), totals.refetch()]) }}
       onLoadMoreActivity={activity.loadMore}
       onLogout={signOut}
     />

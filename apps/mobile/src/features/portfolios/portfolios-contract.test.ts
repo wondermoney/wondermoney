@@ -6,6 +6,7 @@ import {
   createCreatePortfolioTransactionEndpoint,
   createDeletePortfolioTransactionEndpoint,
   createEditPortfolioTransactionEndpoint,
+  createHoldingTotalsEndpoint,
   createPortfolioDashboardEndpoint,
   createPortfolioDividendIncomeEndpoint,
   createPortfolioEndpoint,
@@ -73,6 +74,9 @@ describe('portfolio endpoint contracts', () => {
     expect(createPortfolioHoldingsEndpoint(7).path).toBe('/v1/portfolio/7/holdings')
     expect(createPortfolioDividendIncomeEndpoint(7).path).toBe('/v1/portfolio/7/dividend-income')
     expect(() => createPortfolioDividendIncomeEndpoint(0)).toThrow()
+    expect(createHoldingTotalsEndpoint(7, 8).path).toBe('/v1/portfolio/holding/8/totals?portfolioId=7')
+    expect(() => createHoldingTotalsEndpoint(7, 0)).toThrow()
+    expect(() => createHoldingTotalsEndpoint(0, 8)).toThrow()
     expect(parsePortfolioId('7')).toBe(7)
     expect(parsePortfolioId('0')).toBeNull()
     expect(parsePortfolioId(['7'])).toBeNull()

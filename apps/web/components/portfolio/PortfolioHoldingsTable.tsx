@@ -40,10 +40,12 @@ const getFinancialColor = getDeltaClassName;
 interface PortfolioHoldingsTableProps {
   transactions: PortfolioHolding[];
   portfolioId?: string;
+  /** The overview's member filter, for the combined view's holding totals. */
+  memberKeys?: readonly string[];
 }
 
 const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
-  React.memo(({ transactions, portfolioId }) => {
+  React.memo(({ transactions, portfolioId, memberKeys }) => {
     const t = useTranslations();
     const formatPercentage = useFormatPercentage();
     const formatCurrency = useFormatCurrency();
@@ -342,6 +344,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
           closeModal={onClosePortfolioTransactionDetailsModal}
           holding={selectedHolding}
           portfolioId={portfolioId}
+          memberKeys={memberKeys}
         />
       </div>
     );
