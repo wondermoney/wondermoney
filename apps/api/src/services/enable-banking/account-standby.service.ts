@@ -6,6 +6,7 @@ import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
+import { ReconnectCardQuestion } from '@entity/ReconnectCardQuestion';
 import { enableBankingConsentOf } from '@service/enable-banking/enable-banking-consent';
 import logger from '@utils/logger';
 
@@ -242,7 +243,7 @@ async function moveOff(em: EntityManagerLike, account: Account, leaving: readonl
 
 /**
  * Forgets what removed connections held back or served: their undecided offers (which carry the
- * bank's IBAN) and their standby rows. An account that sits on one of them, and that another live
+ * bank's IBAN), their unanswered card questions, and their standby rows. An account that sits on one of them, and that another live
  * connection serves, moves there; one only its owner's ended connection serves moves back onto it.
  * Called wherever an Enable Banking connection is soft-deleted.
  */
@@ -254,5 +255,6 @@ export async function forgetConnectionLinks(em: EntityManagerLike, connectionKey
     if (!account.deletedAt && keys.includes(connectionKeyOf(account) ?? -1)) await moveOff(em, account, keys, now);
   }
   await em.nativeDelete(ExistingAccountOffer, { enableBankingConnectionKey: { $in: keys } }, { filters: false });
+  await em.nativeDelete(ReconnectCardQuestion, { enableBankingConnectionKey: { $in: keys } }, { filters: false });
   await em.nativeDelete(AccountStandbyConnection, { enableBankingConnectionKey: { $in: keys } }, { filters: false });
 }

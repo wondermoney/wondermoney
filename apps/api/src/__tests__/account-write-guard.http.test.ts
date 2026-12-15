@@ -152,6 +152,7 @@ const NOT_ACCOUNT_DATA = new Set([
   'POST /v1/assistant/proposals/:proposalId/reject',
   'POST /v1/banking/bank/:bankId/start', // a new connection makes the member's own accounts
   'POST /v1/banking/existing-account-offers/:offerId', // the member's own offer: their own account, or view access to one
+  'POST /v1/banking/reconnect-card-questions/:questionId', // the member's own question: their own account re-keyed, or a new one
   'POST /v1/banking/simplefin/connections', // a new connection makes the member's own accounts
   'POST /v1/expense-groups',
   'POST /v1/expense-groups/:groupId/members',
