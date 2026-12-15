@@ -40,12 +40,14 @@ import { addAccount, addCategory, addTransaction, type Household, seedHousehold 
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { setTenantContext } from '@app/database/filters/tenant-filter';
 import { AssistantProposalKind, AssistantProposalSource } from '@entity/AssistantProposal';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import { applyProposal, createProposal } from '@service/assistant-proposal/assistant-proposal.service';
 
-import { reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
+import { retryPendingTransferMatches } from '../transfer-matching-retry.service';
+import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
 
 /*
  * Two matching runs for one household (two quick category edits in the review inbox, an edit
@@ -85,6 +87,49 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
     expect(results.map((result) => result?.pairsMatched).sort()).toEqual([0, 1]);
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
     expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
+  });
+
+  it('keeps a timed-out re-match durable through a failed retry and concurrent sweep deliveries, and audits the eventual match once', async () => {
+    const { date, into, out, tenantKey } = await transferHalves();
+    const blocker = db.em();
+    await blocker.begin();
+    await lockTransferMatching(blocker, tenantKey);
+    try {
+      expect(await rematchTransfersAfterEdit(db.em(), { dates: [date], tenantKey })).toBeNull();
+      expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 0, failed: 1 });
+      expect(await db.em().findOneOrFail(BackgroundOperation, { operationType: 'transfer.match' })).toMatchObject({ status: BackgroundOperationStatus.QUEUED });
+    } finally { await blocker.rollback(); }
+
+    const results = await Promise.all([retryPendingTransferMatches(db.em()), retryPendingTransferMatches(db.em())]);
+
+    expect(results.reduce((sum, result) => sum + result.completed, 0)).toBe(1);
+    expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+    expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
+    expect(await db.em().findOneOrFail(BackgroundOperation, { operationType: 'transfer.match' })).toMatchObject({ status: BackgroundOperationStatus.SUCCEEDED });
+  });
+
+  it('applies an assistant category proposal without waiting for a long matcher and defers matching until its edit commits', async () => {
+    const { household, into, out, tenantKey } = await transferHalves();
+    const groceries = await addCategory(db.em(), household, 'Groceries');
+    const viewer = { appuser: household.appuser, tenant: household.tenant };
+    const proposal = await createProposal(requestEm(household), viewer, { source: AssistantProposalSource.ASSISTANT }, {
+      kind: AssistantProposalKind.CATEGORIZE_TRANSACTIONS,
+      payload: { categoryId: groceries.categoryKey, transactionIds: [into.transactionKey] },
+    });
+    if (proposal.status !== 'proposed') throw new Error('refused');
+    const blocker = db.em();
+    await blocker.begin();
+    await lockTransferMatching(blocker, tenantKey);
+    const applying = applyProposal(requestEm(household), viewer, proposal.proposal.id);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const applied = await Promise.race([applying, new Promise<null>((resolve) => { timer = setTimeout(() => { resolve(null); }, 1200); })]);
+      expect(applied?.status).toBe('applied');
+      expect(await pairOf(out, into)).toEqual([['PAYMENT', undefined], ['DEPOSIT', undefined]]);
+    } finally { clearTimeout(timer); await blocker.rollback(); await applying; }
+
+    expect((await retryPendingTransferMatches(db.em())).completed).toBe(1);
+    expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
   });
 
   it('lets a categorization that matches inside its own transaction wait for a run in progress before it writes, never deadlocking with it', async () => {

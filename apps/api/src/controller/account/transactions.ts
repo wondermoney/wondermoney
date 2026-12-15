@@ -46,7 +46,7 @@ import { dashboardScope, transactionScopeWhere } from '@service/transaction/tran
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatchingForEdit, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -454,7 +454,7 @@ async function applyTransactionUpdate(
   const em = amountEditEm ?? DI.em;
   // A new type, destination or category runs transfer matching inside the amount edit's transaction: wait for a
   // run in progress before locking and writing the row it may be about to write.
-  if (amountEditEm && (transactionType !== undefined || transferDestination !== undefined || categoryKey)) await lockTransferMatching(em, tenantKey);
+  if (amountEditEm && (transactionType !== undefined || transferDestination !== undefined || categoryKey)) await lockTransferMatchingForEdit(em, tenantKey);
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
   if (updatedAmount !== undefined) {
@@ -490,13 +490,7 @@ async function applyTransactionUpdate(
     // Let transfer matching look at the row again now: a row marked as a transfer may pair with its
     // other half, and one marked as not a transfer leaves its pair (its partner gets its type back).
     if (typeChanged) {
-      await em.transactional((tx) => reconcileTransfers(tx, {
-        actorType: TransactionAuditActorType.SYSTEM,
-        apply: true,
-        from: transaction.transactionDate ?? undefined,
-        source: 'transfer-matching',
-        tenantKey: tenant.tenantKey,
-      }));
+      await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
     } else if (destinationChanged) {
       // A portfolio or a goal named as where the money went can end a pair with a guessed salary:
       // match again over the row's day. Best-effort, like matching after any other edit.

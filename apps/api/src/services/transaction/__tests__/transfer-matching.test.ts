@@ -819,6 +819,45 @@ describe('transfer matching', () => {
       ]);
     });
 
+    it('remembers a person moving a pair apart when matching did not run after the edit', async () => {
+      const ctx = await household();
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      await reconcile(ctx.household.tenant.tenantKey);
+      const em = db.em();
+      const moved = await em.findOneOrFail(Transaction, { transactionKey: out.transactionKey }, { filters: false });
+      moved.transactionDate = day('2026-07-25');
+      em.create(TransactionAuditLog, {
+        actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser,
+        changes: { transactionDate: { from: day('2026-07-03').toISOString(), to: day('2026-07-25').toISOString() } },
+        eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: moved,
+      }, { partial: true });
+      await em.flush();
+
+      const result = await reconcile(ctx.household.tenant.tenantKey);
+
+      expect(result.pairsDissolved).toBe(1);
+      expect(await stored(out, into)).toEqual([{ counterpart: null, type: 'TRANSFER_OUT' }, { counterpart: null, type: 'DEPOSIT' }]);
+    });
+
+    it('does not apply an old date edit to a pair linked after that edit', async () => {
+      const ctx = await household();
+      const out = await row(ctx, { account: ctx.current, amount: -80, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const into = await row(ctx, { account: ctx.savings, amount: 80, date: '2026-07-03' });
+      ctx.em.create(TransactionAuditLog, {
+        actorType: TransactionAuditActorType.USER, appuserKey: ctx.household.appuser,
+        changes: { transactionDate: { from: day('2026-06-01').toISOString(), to: day('2026-07-03').toISOString() } },
+        eventType: TransactionAuditEventType.USER_EDIT, tenantKey: ctx.household.tenant, transactionKey: out,
+      }, { partial: true });
+      await ctx.em.flush();
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      const result = await moveDate(ctx, into, '2026-07-03', '2026-07-25');
+
+      expect(result?.pairsDissolved).toBe(0);
+      expect((await stored(out, into)).map((row) => row.counterpart)).toEqual([into.transactionKey, out.transactionKey]);
+    });
+
     it('judges the dates of a pair it made, or of one a person just moved a row of, in planning', () => {
       const base = { booked: true, currencyKey: 1, deleted: false, hidden: false, incomeCategory: null, privateTo: null, synced: true, transferRate: null, userTyped: false };
       const pairAt = (gap: number, outgoing: Partial<TransferRow> = {}) => planTransfers([

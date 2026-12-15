@@ -23,7 +23,9 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { addAccount, addCategory, addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { pgBossJobWithMetadata } from '@app/__tests__/__helpers__/pgboss-job';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { handleRuleApplyJob } from '@app/jobs/rule-apply.worker';
 import type { Account } from '@entity/Account';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
@@ -36,6 +38,7 @@ import accountRoutes from '@route/account';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import { type JobLease, JobLeaseError } from '@service/operations/job-lease';
 import { runRuleRun, startRuleRun } from '@service/rules/rule-run.service';
+import { retryPendingTransferMatches } from '@service/transaction/transfer-matching-retry.service';
 import { reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 
 /*
@@ -201,6 +204,34 @@ describe('transfer matching after a category change', () => {
     expect(await types_(salary, rent)).toEqual(['DEPOSIT', 'PAYMENT']);
   });
 
+  it.each(['cancelled', 'rule deleted', 'last worker attempt'])('matches committed category batches after a run ends with $0', async (failure) => {
+    const { owner, rent, salary, salaryCategory } = await pairedSalary();
+    const rule = await payrollRule(owner, salaryCategory);
+    const operationId = await startRules(owner, failure === 'rule deleted' ? rule.ruleKey : null);
+    const crash = new Error('worker stopped after committed batch');
+    const delivery = failure === 'last worker attempt'
+      ? handleRuleApplyJob(pgBossJobWithMetadata({ correlationId: operationId }, { id: 'job-1', retryCount: 0, retryLimit: 0 }), {
+          run: (em, lease) => runRuleRun(em, lease, { afterBatch: () => Promise.reject(crash), batchSize: 1 }),
+        })
+      : deliver(operationId, 1, { afterBatch: () => Promise.reject(crash), batchSize: 1 });
+    await expect(delivery).rejects.toBe(crash);
+    if (failure === 'rule deleted') {
+      await db.em().nativeUpdate(Rule, { ruleKey: rule.ruleKey }, { deletedAt: new Date() });
+      await deliver(operationId, 2, {});
+    } else if (failure === 'cancelled') {
+      await backgroundOperationService.markFailed(operationId, 'cancelled');
+    }
+    expect(await types_(salary, rent)).toEqual(['TRANSFER_IN', 'TRANSFER_OUT']);
+    expect((await db.em().findOneOrFail(BackgroundOperation, { correlationId: operationId })).status).toBe(BackgroundOperationStatus.FAILED);
+
+    expect((await retryPendingTransferMatches(db.em())).completed).toBe(1);
+
+    expect(await types_(salary, rent)).toEqual(['DEPOSIT', 'PAYMENT']);
+    const operation = await db.em().findOneOrFail(BackgroundOperation, { correlationId: operationId });
+    expect(operation.status).toBe(BackgroundOperationStatus.FAILED);
+    expect((await retryPendingTransferMatches(db.em())).completed).toBe(0);
+  });
+
   it('leaves the final matching to the delivery that took the run over, and the one that did matches the whole run', async () => {
     const { owner, rent, salary, salaryCategory } = await pairedSalary();
     await payrollRule(owner, salaryCategory);
@@ -224,9 +255,9 @@ describe('transfer matching after a category change', () => {
     expect(await types_(salary, rent)).toEqual(['DEPOSIT', 'PAYMENT']);
   });
 
-  async function startRules(owner: Household): Promise<string> {
+  async function startRules(owner: Household, ruleKey: null | number = null): Promise<string> {
     const enqueue = { send: vi.fn().mockResolvedValue('job-1'), sendAfter: vi.fn() };
-    const { operationId } = await startRuleRun(db.em(), { appuserKey: owner.appuser.appuserKey, ruleKey: null, tenantKey: owner.tenant.tenantKey }, { enqueue });
+    const { operationId } = await startRuleRun(db.em(), { appuserKey: owner.appuser.appuserKey, ruleKey, tenantKey: owner.tenant.tenantKey }, { enqueue });
     return operationId;
   }
 
@@ -244,7 +275,7 @@ describe('transfer matching after a category change', () => {
 
   async function payrollRule(owner: Household, salaryCategory: Category) {
     const em = db.em();
-    em.create(Rule, {
+    const rule = em.create(Rule, {
       actions: [{ categoryId: salaryCategory.categoryKey, type: 'set_category' }],
       active: true,
       conditions: [{ field: 'description', operator: 'contains', source: 'cleaned', value: 'payroll' }],
@@ -257,5 +288,6 @@ describe('transfer matching after a category change', () => {
       version: 1,
     }, { partial: true });
     await em.flush();
+    return rule;
   }
 });

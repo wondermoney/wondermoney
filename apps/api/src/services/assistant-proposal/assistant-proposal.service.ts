@@ -14,7 +14,7 @@ import { findAssignableCategory } from '@service/transaction/household-category'
 import { applyBulkTransactionChange, BULK_CHANGE_POPULATE } from '@service/transaction/transaction-bulk-update.service';
 import { updateTransactionNote } from '@service/transaction/transaction-note.service';
 import { loadTransactionsById } from '@service/transaction/transaction-selection.service';
-import { lockTransferMatching } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatchingForEdit } from '@service/transaction/transfer-matching.service';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -152,7 +152,7 @@ export async function applyProposal(em: EntityManager, viewer: ProposalViewer, p
 
     // A new category runs transfer matching in this transaction: wait for a run in progress before
     // writing the rows it may be about to write.
-    if (parsed.kind === AssistantProposalKind.CATEGORIZE_TRANSACTIONS) await lockTransferMatching(tx, viewer.tenant.tenantKey);
+    if (parsed.kind === AssistantProposalKind.CATEGORIZE_TRANSACTIONS) await lockTransferMatchingForEdit(tx, viewer.tenant.tenantKey);
     await applyChange(tx, viewer, parsed, check);
     decide(proposal, AssistantProposalStatus.APPLIED, now);
     return { proposal, result: 'applied' as const };

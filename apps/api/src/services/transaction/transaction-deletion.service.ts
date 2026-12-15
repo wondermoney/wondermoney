@@ -11,7 +11,7 @@ import { ConflictError, ERROR_CODE } from '@utils/errors';
 import { isBankLinkedAccount, recalculateChainFromAccountBalance, removeFromChain } from './balance-chain.service';
 import { TransactionAuditService } from './transaction-audit.service';
 import { removeReimbursementLinksOf } from './transaction-reimbursement.service';
-import { reconcileTransfers } from './transfer-matching.service';
+import { rematchTransfersAfterEdit } from './transfer-matching.service';
 
 /**
  * Deleting transactions.
@@ -45,7 +45,7 @@ import { reconcileTransfers } from './transfer-matching.service';
  * - a reimbursement link on either side is removed, so the other side counts in full again
  *   (`transaction-reimbursement.service.ts`).
  *
- * Afterwards transfer matching runs from the earliest deleted date: a pair one of whose rows was
+ * Afterwards transfer matching runs over the deleted rows and their partners' dates: a pair one of whose rows was
  * deleted is dissolved and the other row gets its own type back.
  */
 
@@ -104,7 +104,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
   }
 
   const deleted: number[] = [];
-  let earliest: Date | undefined;
+  const matchingDates: Date[] = [];
   await em.transactional(async (tx) => {
     const now = new Date();
     // Accounts in key order, so two requests over the same accounts lock them in the same order.
@@ -119,6 +119,14 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
         { filters: { [HIDDEN_FILTER]: false }, lockMode: LockMode.PESSIMISTIC_WRITE },
       );
       if (rows.length === 0) continue;
+      // A person-typed pair may span distant dates. Its live half must be in the matching window
+      // even though the deleted row is no longer among the matcher's initial live rows.
+      const partnerKeys = rows.flatMap((row) => row.transferCounterpartKey ? [row.transferCounterpartKey.transactionKey] : []);
+      const partners = await tx.find(Transaction, {
+        $or: [{ transactionKey: { $in: partnerKeys } }, { transferCounterpartKey: { transactionKey: { $in: rows.map((row) => row.transactionKey) } } }],
+        tenantKey: { tenantKey: actor.tenantKey },
+      }, { filters: false });
+      matchingDates.push(...partners.flatMap((row) => row.transactionDate ? [row.transactionDate] : []));
       const removed = new Set(rows.map((row) => row.transactionKey));
       const before = new Map(rows.map((row) => [row.transactionKey, { balance: amount(row.balance), settlementAmount: amount(row.settlementAmount) }]));
 
@@ -128,7 +136,7 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
 
       for (const row of rows) {
         row.deletedAt = now;
-        if (row.transactionDate && (!earliest || row.transactionDate < earliest)) earliest = row.transactionDate;
+        if (row.transactionDate) matchingDates.push(row.transactionDate);
         const was = before.get(row.transactionKey);
         await TransactionAuditService.log(
           tx,
@@ -165,9 +173,8 @@ export async function deleteTransactions(em: EntityManager, actor: Actor, transa
     }
   });
 
-  if (earliest) {
-    const from = earliest;
-    await em.transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, from, source: 'transfer-matching', tenantKey: actor.tenantKey }));
+  if (matchingDates.length > 0) {
+    await rematchTransfersAfterEdit(em, { dates: matchingDates, tenantKey: actor.tenantKey });
   }
 
   return { deletedTransactionIds: deleted.sort(ascending), skipped };
