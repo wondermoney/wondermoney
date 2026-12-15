@@ -1,7 +1,10 @@
+import { randomUUID } from 'node:crypto';
+
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
@@ -104,8 +107,8 @@ import { TransactionAuditService } from './transaction-audit.service';
  *   are more than {@link TRANSFER_MATCH_WINDOW_DAYS} apart when matching made it on its own (both
  *   sides synced rows whose type no person set; the bank moved a date), or when a person has just
  *   edited the date of one of its rows (only a manual row's date can be edited:
- *   {@link TransferRow.dateEdited}); both rows may then pair again. A pair with a side a person
- *   typed is kept when its dates drift apart any other way (a bank date change, a later run). A
+ *   {@link TransferRow.dateEdited}, also derived from date audits newer than the link); both rows may
+ *   then pair again. A pair with a side a person typed is kept when its dates drift apart any other way (a bank date change, a later run). A
  *   synced side gets its
  *   direction's type back, unless a user set it; a manual side keeps its type. A private side is
  *   only ever changed on its own account, which no other member can see.
@@ -183,6 +186,7 @@ const KEY_LOOKUP_CHUNK = 5000;
 /** Categorization reasons a person stands behind: their own edit, their merchant mapping, a household rule. */
 const CHOSEN_CATEGORIZATION_REASONS = new Set(['user_edit', 'user_mapping']);
 const RULE_CATEGORIZATION_PREFIX = 'rule:';
+const deferredMatchingTransactions = new WeakSet<object>();
 
 /** What the planner needs to judge pairs across currencies. Plain data and a lookup: no queries. */
 export interface TransferPlanOptions {
@@ -303,6 +307,19 @@ export async function lockTransferMatching(em: EntityManager, tenantKey: number)
   await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.TRANSFER_MATCHING, tenantKey], 'all', em.getTransactionContext());
 }
 
+/** HTTP edits give an existing matcher 250 ms, then save their changes and defer matching. */
+export async function lockTransferMatchingForEdit(em: EntityManager, tenantKey: number): Promise<void> {
+  try {
+    await em.fork({ clear: true, keepTransactionContext: true }).transactional(async (tx) => {
+      await withEditLockTimeout(tx, () => lockTransferMatching(tx, tenantKey));
+    });
+  } catch (error) {
+    if (!isLockTimeout(error)) throw error;
+    const context = em.getTransactionContext();
+    if (context) deferredMatchingTransactions.add(context);
+  }
+}
+
 export async function reconcileTransfers(em: EntityManager, input: TransferReconciliationInput): Promise<TransferReconciliationResult> {
   if (input.apply) {
     // The lock is held until the transaction ends: one around the planning and the writes.
@@ -324,6 +341,21 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   if (!input.apply || plan.changes.length === 0) return result;
 
   const byKey = new Map(entities.map((entity) => [entity.transactionKey, entity]));
+  // An edit may commit while a slow matching run is reading rates. Lock only the rows about to
+  // change, then reject a plan based on their former dates before creating a newer link audit.
+  // Otherwise the later link would hide that edit from the durable date-history check.
+  const changedKeys = plan.changes.map((change) => change.transactionKey).sort((a, b) => a - b);
+  for (let start = 0; start < changedKeys.length; start += KEY_LOOKUP_CHUNK) {
+    const current = await em.getConnection().execute<{ transaction_date: Date | null; transaction_key: number }[]>(
+      `select transaction_key, transaction_date from "transaction"
+        where tenant_key = ? and transaction_key in (?) order by transaction_key for update`,
+      [input.tenantKey, changedKeys.slice(start, start + KEY_LOOKUP_CHUNK)], 'all', em.getTransactionContext(),
+    );
+    for (const row of current) {
+      const plannedDate = byKey.get(row.transaction_key)?.transactionDate?.getTime() ?? null;
+      if ((row.transaction_date ? new Date(row.transaction_date).getTime() : null) !== plannedDate) throw new Error('Transaction date changed during transfer matching');
+    }
+  }
   const types = await loadTypes(em);
   for (const change of plan.changes) {
     if (change.typeName.to !== null && change.typeName.to !== change.typeName.from && !types.has(change.typeName.to)) throw new Error(`Transaction type ${change.typeName.to} not found`);
@@ -369,6 +401,21 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   return result;
 }
 
+function isLockTimeout(error: unknown): boolean {
+  const value = error as null | { cause?: unknown; code?: string };
+  return value?.code === '55P03' || (value?.cause != null && isLockTimeout(value.cause));
+}
+
+async function withEditLockTimeout<T>(em: EntityManager, run: () => Promise<T>): Promise<T> {
+  const connection = em.getConnection();
+  const context = em.getTransactionContext();
+  const [previous] = await connection.execute<{ timeout: string }[]>("select current_setting('lock_timeout') as timeout", [], 'all', context);
+  await connection.execute("select set_config('lock_timeout', '250ms', true)", [], 'all', context);
+  const result = await run();
+  await connection.execute("select set_config('lock_timeout', ?, true)", [previous?.timeout ?? '0'], 'all', context);
+  return result;
+}
+
 /** Read the rows a run takes part with, bounded to `ranges` when given, and plan. */
 async function planFromStored(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null): Promise<{ entities: Transaction[]; plan: TransferPlan }> {
   // A row with no owner cannot be audited, so it is never changed (and never pairs).
@@ -378,7 +425,8 @@ async function planFromStored(em: EntityManager, input: TransferReconciliationIn
   // Only a row pairing would re-type can be held as income.
   const inIncome = await loadIncomeCategorized(em, input.tenantKey, entities.filter((entity) => isSyncedEntity(entity) && !userTyped.has(entity.transactionKey)).map((entity) => entity.transactionKey));
   const linkedAccounts = await loadDestinationLinks(em, input.tenantKey, entities);
-  const dateEdited = new Set(input.dateEditedKeys ?? []);
+  const dateEdited = await loadDateEditedKeys(em, input.tenantKey, entities.filter((entity) => entity.transferCounterpartKey != null).map((entity) => entity.transactionKey));
+  for (const key of input.dateEditedKeys ?? []) dateEdited.add(key);
   const rows = entities.map((entity) => ({ ...toTransferRow(entity, { audiences, inIncome, linkedAccounts, userTyped }), dateEdited: dateEdited.has(entity.transactionKey) }));
   if (ranges) freezeOutside(rows, ranges);
   const plan = planTransfers(rows, { fxTolerance: transferMatchFxTolerance(), rateOn: await loadRates(em, rows, input.tenantKey) });
@@ -394,7 +442,9 @@ async function planFromStored(em: EntityManager, input: TransferReconciliationIn
  *
  * Best-effort, like matching after a sync or a statement import: the edit has already been saved,
  * so a failure is logged and returns null, and the next run (a sync, an import, another edit)
- * matches again. It runs on its own fork, with a fresh identity map, in its own database
+ * matches again. Failed runs are saved in the durable outbox for the scheduled worker to retry.
+ * Advisory and row lock waits in this matching transaction are capped at 250 ms.
+ * It runs on its own fork, with a fresh identity map, in its own database
  * transaction, or a savepoint of the caller's: a failure rolls back only the matching and leaves
  * nothing half-applied on the caller's entities. So the caller's copies of the rows do not see
  * what matching changed; a caller that answers with a row's type reads it again.
@@ -403,12 +453,39 @@ export async function rematchTransfersAfterEdit(em: EntityManager, input: { date
   const dates = input.dates.flatMap((date) => (date && Number.isFinite(new Date(date).getTime()) ? [new Date(date)] : []));
   if (dates.length === 0) return null;
   const ranges = dates.map((date) => ({ from: date, to: date }));
+  const context = em.getTransactionContext();
+  if (context && deferredMatchingTransactions.has(context)) {
+    await queueTransferRematch(em, input.tenantKey, dates);
+    return null;
+  }
   try {
-    return await em.fork({ clear: true, keepTransactionContext: true }).transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, dateEditedKeys: input.dateEditedKeys, ranges, source: 'transfer-matching', tenantKey: input.tenantKey }));
+    return await em.fork({ clear: true, keepTransactionContext: true }).transactional((tx) => withEditLockTimeout(tx, () => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, dateEditedKeys: input.dateEditedKeys, ranges, source: 'transfer-matching', tenantKey: input.tenantKey })));
   } catch (error) {
+    await queueTransferRematch(em, input.tenantKey, dates);
     const days = dayRanges(ranges);
     logger.warn({ error: error instanceof Error ? error.message : String(error), firstDay: days[0]?.first, lastDay: days.at(-1)?.last, tenantKey: input.tenantKey }, 'Transfer matching after an edit failed');
     return null;
+  }
+}
+
+/**
+ * A transactional outbox: the scheduled transfer.match worker drains these operations, even when
+ * pg-boss is unavailable during the edit. A savepoint failure leaves the caller's edit intact;
+ * the queued days commit with it. Delayed runs derive date intent from audit history, not stale keys.
+ */
+async function queueTransferRematch(em: EntityManager, tenantKey: number, dates: readonly Date[]): Promise<void> {
+  try {
+    await em.fork({ clear: true, keepTransactionContext: true }).transactional((pending) => withEditLockTimeout(pending, async () => {
+      pending.create(BackgroundOperation, {
+        attemptCount: 0, correlationId: `transfer.match:${randomUUID()}`, operationType: 'transfer.match',
+        progress: { days: [...new Set(dates.map((date) => Math.floor(date.getTime() / MS_PER_DAY)))] },
+        queuedAt: new Date(), queueProvider: 'transfer-match-outbox', resourceId: `tenant:${tenantKey}`,
+        retryable: true, status: BackgroundOperationStatus.QUEUED, tenantKey: getRef(pending, Tenant, tenantKey),
+      }, { partial: true });
+      await pending.flush();
+    }));
+  } catch (error) {
+    logger.error({ error, tenantKey }, 'Could not record deferred transfer matching');
   }
 }
 
@@ -892,6 +969,24 @@ async function loadUserTypedKeys(em: EntityManager, tenantKey: number, transacti
       'all',
       em.getTransactionContext(),
     )) as { transaction_key: number }[];
+    for (const row of rows) found.add(row.transaction_key);
+  }
+  return found;
+}
+
+/** Date changes after the current link survive a failed immediate re-match. Audit keys break timestamp ties. */
+async function loadDateEditedKeys(em: EntityManager, tenantKey: number, transactionKeys: readonly number[]): Promise<Set<number>> {
+  const found = new Set<number>();
+  for (let start = 0; start < transactionKeys.length; start += KEY_LOOKUP_CHUNK) {
+    const rows = await em.getConnection().execute<{ transaction_key: number }[]>(
+      `select transaction_key from transaction_audit_log
+        where tenant_key = ? and transaction_key in (?) and deleted_at is null
+        group by transaction_key
+       having max(transaction_audit_log_key) filter (where actor_type = ? and event_type = ? and changes -> 'transactionDate' is not null)
+            > coalesce(max(transaction_audit_log_key) filter (where changes -> 'transferCounterpartKey' is not null), 0)`,
+      [tenantKey, transactionKeys.slice(start, start + KEY_LOOKUP_CHUNK), TransactionAuditActorType.USER, TransactionAuditEventType.USER_EDIT],
+      'all', em.getTransactionContext(),
+    );
     for (const row of rows) found.add(row.transaction_key);
   }
   return found;
