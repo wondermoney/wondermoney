@@ -40,9 +40,8 @@ import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enri
 import { balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
-import { normalizeMerchantForMatch } from '@service/transaction/merchant-normalization';
 import { DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, planPendingExpirations } from '@service/transaction/pending-expiry.service';
-import { counterpartyFromText, namedInText } from '@service/transaction/pending-posted-match.service';
+import { counterpartyFromText, namedInText, namesAgree } from '@service/transaction/pending-posted-match.service';
 import { type BookedMatchable, getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findExistingTransaction, findExistingTransactionWithProvenance } from '@service/transaction/transaction-dedup.service';
@@ -1458,18 +1457,6 @@ function lookupWindow(context: FetchContext, row: BankSyncTransaction, card: boo
 function closestOf(candidates: Transaction[], dates: number[]): null | Transaction {
   const distance = (stored: Transaction) => Math.min(...dates.map((date) => Math.abs(new Date(stored.transactionDate ?? 0).getTime() - date)));
   return [...candidates].sort((a, b) => distance(a) - distance(b) || a.transactionKey - b.transactionKey)[0] ?? null;
-}
-
-/**
- * Whether two rows name the same counterparty: some name of one (its merchant, its description)
- * matches some name of the other once normalised. Two rows with no name at all agree; a row with a
- * name and one without do not.
- */
-function namesAgree(left: (null | string | undefined)[], right: (null | string | undefined)[]): boolean {
-  const normalised = (names: (null | string | undefined)[]) => names.flatMap((name) => (name?.trim() ? [normalizeMerchantForMatch(name)] : [])).filter(Boolean);
-  const a = normalised(left); const b = normalised(right);
-  if (a.length === 0 || b.length === 0) return a.length === b.length;
-  return a.some((name) => b.includes(name));
 }
 
 /** The other party of a row: the creditor of a debit, the debtor of a credit, else whichever the row names. */

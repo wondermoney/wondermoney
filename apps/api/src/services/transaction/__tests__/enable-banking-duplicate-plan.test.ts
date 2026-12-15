@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+
+import { type DuplicateCandidate, planDuplicateRepair } from '../enable-banking-duplicate-plan';
+
+/*
+ * Which stored Enable Banking rows of one account the duplicate repair merges, and which it leaves
+ * alone: the shapes the sync stored before it stopped keying rows on `transaction_id`, and the
+ * purchases that only look alike.
+ */
+
+const HOUR = 60 * 60 * 1000;
+let nextKey = 1;
+let nextSync = Date.parse('2026-11-01T08:00:00Z');
+
+/** A −30 € purchase at Pingo Doce, written by its own sync run unless `syncedAt` says otherwise. */
+function row(overrides: Partial<DuplicateCandidate> & Pick<DuplicateCandidate, 'enableBankingTransactionId'>): DuplicateCandidate {
+  nextSync += 6 * HOUR;
+  return { amount: -30, currencyCode: 'EUR', day: '2026-11-02', description: 'COMPRA 4321 PINGO DOCE LISBOA', hidden: false, merchant: 'Pingo Doce', status: 'BOOKED', syncedAt: [nextSync], touches: [], transactionKey: nextKey++, updatedAt: nextSync, ...overrides };
+}
+
+/** A pending stored under the `transaction_id` the bank gave it on one fetch. */
+const pendingUnder = (transactionId: string, overrides: Partial<DuplicateCandidate> = {}) => row({ day: '2026-11-01', enableBankingTransactionId: transactionId, externalTransactionId: transactionId, status: 'PENDING', ...overrides });
+/** A booked row stored under a legacy `transaction_id`. */
+const bookedUnder = (transactionId: string, overrides: Partial<DuplicateCandidate> = {}) => row({ enableBankingTransactionId: transactionId, externalTransactionId: transactionId, ...overrides });
+/** A booked row keyed on its `entry_reference`. */
+const bookedWithEntryReference = (entryReference: string, overrides: Partial<DuplicateCandidate> = {}) => row({ enableBankingTransactionId: entryReference, externalTransactionId: `tx-${entryReference}`, ...overrides });
+
+describe('planning the Enable Banking duplicate repair', () => {
+  it('merges the pendings stored once per transaction_id into their booked version', () => {
+    const booked = bookedWithEntryReference('ER-1');
+    const first = pendingUnder('p-0');
+    const second = pendingUnder('p-1');
+
+    expect(planDuplicateRepair([first, booked, second])).toEqual({
+      merges: [{ identityFrom: booked.transactionKey, keep: booked.transactionKey, remove: [first.transactionKey, second.transactionKey], shape: 'pending_per_transaction_id' }],
+      review: [],
+    });
+  });
+
+  it('merges a booked row stored twice under two transaction_ids, keeping the one the sync refreshed last', () => {
+    const older = bookedUnder('tx-v1', { updatedAt: Date.parse('2026-11-03T00:00:00Z') });
+    const newer = bookedUnder('tx-v2', { updatedAt: Date.parse('2026-11-05T00:00:00Z') });
+
+    expect(planDuplicateRepair([older, newer]).merges).toEqual([{ identityFrom: newer.transactionKey, keep: newer.transactionKey, remove: [older.transactionKey], shape: 'booked_twice' }]);
+  });
+
+  it('keeps the booked copy keyed on its entry_reference over one keyed on a transaction_id or a content hash', () => {
+    const legacy = bookedUnder('tx-v1', { updatedAt: Date.parse('2026-12-01T00:00:00Z') });
+    const hashed = row({ enableBankingTransactionId: 'enable_banking:abc', updatedAt: Date.parse('2026-12-01T00:00:00Z') });
+    const stable = bookedWithEntryReference('ER-1', { updatedAt: Date.parse('2026-11-03T00:00:00Z') });
+
+    expect(planDuplicateRepair([legacy, stable]).merges[0]).toMatchObject({ keep: stable.transactionKey, remove: [legacy.transactionKey] });
+    expect(planDuplicateRepair([legacy, hashed]).merges[0]).toMatchObject({ keep: hashed.transactionKey, remove: [legacy.transactionKey] });
+  });
+
+  it('merges a never-promoted pending the bank sent without a creditor into its booked version', () => {
+    const pending = pendingUnder('p-0', { description: 'COMPRA 4321 PINGO DOCE LISBOA', merchant: 'COMPRA 4321 PINGO DOCE LISBOA' });
+    const booked = bookedWithEntryReference('ER-1', { description: 'Pingo Doce', merchant: 'Pingo Doce' });
+
+    expect(planDuplicateRepair([pending, booked]).merges).toEqual([{ identityFrom: booked.transactionKey, keep: booked.transactionKey, remove: [pending.transactionKey], shape: 'booked_beside_pending' }]);
+  });
+
+  it('keeps the row a person touched and gives it the booked row\'s identity', () => {
+    const categorized = pendingUnder('p-0', { touches: ['category', 'notes'] });
+    const copy = pendingUnder('p-1');
+    const booked = bookedWithEntryReference('ER-1');
+
+    expect(planDuplicateRepair([categorized, copy, booked]).merges).toEqual([{ identityFrom: booked.transactionKey, keep: categorized.transactionKey, remove: [copy.transactionKey, booked.transactionKey].sort((a, b) => a - b), shape: 'pending_per_transaction_id' }]);
+  });
+
+  it('leaves a group with two touched rows for a person to look at', () => {
+    const pending = pendingUnder('p-0', { touches: ['notes'] });
+    const booked = bookedWithEntryReference('ER-1', { touches: ['category'] });
+
+    expect(planDuplicateRepair([pending, booked])).toEqual({ merges: [], review: [{ reason: 'several_rows_touched', transactionKeys: [pending.transactionKey, booked.transactionKey] }] });
+  });
+
+  it('leaves a group alone when the row it would keep is hidden beside a visible copy', () => {
+    const hidden = pendingUnder('p-0', { hidden: true, touches: ['hidden', 'notes'] });
+    const booked = bookedWithEntryReference('ER-1');
+
+    expect(planDuplicateRepair([hidden, booked])).toMatchObject({ merges: [], review: [{ reason: 'kept_row_hidden' }] });
+  });
+
+  it('does not keep a copy a person only hid or marked reviewed', () => {
+    const hidden = pendingUnder('p-0', { hidden: true, touches: ['hidden'] });
+    const reviewed = pendingUnder('p-1', { touches: ['reviewed'] });
+    const booked = bookedWithEntryReference('ER-1', { touches: ['reviewed'] });
+
+    expect(planDuplicateRepair([hidden, reviewed, booked]).merges).toEqual([{ identityFrom: booked.transactionKey, keep: booked.transactionKey, remove: [hidden.transactionKey, reviewed.transactionKey], shape: 'pending_per_transaction_id' }]);
+  });
+
+  describe('never merges two purchases that only look alike', () => {
+    it.each([
+      ['booked on different days', () => [bookedUnder('tx-a', { day: '2026-11-02' }), bookedUnder('tx-b', { day: '2026-11-03' })]],
+      ['pending on different days', () => [pendingUnder('p-a', { day: '2026-11-01' }), pendingUnder('p-b', { day: '2026-10-31' })]],
+      ['booked, each with its own entry_reference', () => [bookedWithEntryReference('ER-1'), bookedWithEntryReference('ER-2')]],
+      ['identical rows the sync numbered in one fetch', () => [row({ enableBankingTransactionId: 'enable_banking:abc' }), row({ enableBankingTransactionId: 'enable_banking:abc:1' })]],
+      ['booked rows one sync run wrote together', () => { const at = Date.parse('2026-11-02T10:00:00Z'); return [bookedUnder('tx-a', { syncedAt: [at] }), bookedUnder('tx-b', { syncedAt: [at + 1000] })]; }],
+      ['another amount', () => [bookedUnder('tx-a'), bookedUnder('tx-b', { amount: -31 })]],
+      ['the same amount the other way', () => [bookedUnder('tx-a'), bookedUnder('tx-b', { amount: 30 })]],
+      ['another currency', () => [bookedUnder('tx-a'), bookedUnder('tx-b', { currencyCode: 'USD' })]],
+      ['another merchant', () => [bookedUnder('tx-a'), bookedUnder('tx-b', { description: 'Continente', merchant: 'Continente' })]],
+      ['a pending dated after the booked row', () => [bookedWithEntryReference('ER-1', { day: '2026-11-02' }), pendingUnder('p-0', { day: '2026-11-03' })]],
+      ['a pending more than the window before the booked row', () => [bookedWithEntryReference('ER-1', { day: '2026-11-08' }), pendingUnder('p-0', { day: '2026-11-02' })]],
+    ])('%s', (_name, rows) => {
+      expect(planDuplicateRepair(rows()).merges).toEqual([]);
+    });
+  });
+
+  it('leaves two booked rows under two content hashes on one day for a look', () => {
+    const one = row({ enableBankingTransactionId: 'enable_banking:abc' });
+    const other = row({ enableBankingTransactionId: 'enable_banking:def' });
+
+    expect(planDuplicateRepair([one, other])).toEqual({ merges: [], review: [{ reason: 'rows_unclear', transactionKeys: [one.transactionKey, other.transactionKey] }] });
+  });
+
+  it('leaves a pending that could be the pending of two booked purchases for a look', () => {
+    const pending = pendingUnder('p-0', { day: '2026-11-01' });
+    const monday = bookedWithEntryReference('ER-1', { day: '2026-11-02' });
+    const tuesday = bookedWithEntryReference('ER-2', { day: '2026-11-03' });
+
+    expect(planDuplicateRepair([pending, monday, tuesday])).toEqual({ merges: [], review: [{ reason: 'pending_matches_several', transactionKeys: [pending.transactionKey, monday.transactionKey, tuesday.transactionKey] }] });
+  });
+
+  it('merges each booked purchase with its own pendings when two look alike on different days', () => {
+    const mondayPending = pendingUnder('p-0', { day: '2026-11-01' });
+    const monday = bookedWithEntryReference('ER-1', { day: '2026-11-01' });
+    const fridayPending = pendingUnder('p-1', { day: '2026-11-06' });
+    const friday = bookedWithEntryReference('ER-2', { day: '2026-11-07' });
+
+    expect(planDuplicateRepair([mondayPending, monday, fridayPending, friday]).merges.map((merge) => [merge.keep, merge.remove])).toEqual([[monday.transactionKey, [mondayPending.transactionKey]], [friday.transactionKey, [fridayPending.transactionKey]]]);
+  });
+});

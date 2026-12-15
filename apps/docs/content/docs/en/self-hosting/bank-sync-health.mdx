@@ -70,3 +70,30 @@ curl -H "x-api-key: $ADMIN_API_KEY" https://money.example.com/v1/admin/bank-sync
 ```
 
 A personal API token cannot read them, even an admin's: the API answers 404. These endpoints are not part of the [public API reference](/en/docs/api/reference).
+
+## Remove duplicate transactions
+
+Before WonderMoney 1.30, Enable Banking sync could store a transaction more than once when the bank changed its ID between fetches: a pending payment once per ID next to its booked version, a booked payment twice, or a booked payment next to a pending one that was never matched to it. Syncs no longer do this, but copies stored before stay in lists, totals and budgets until you remove them with the `repair-enable-banking-duplicates` command in the api container.
+
+Take a [backup](/en/docs/self-hosting/upgrade-and-backup) first, then run it without options. That is a dry run: it changes nothing and lists, per household, each group of copies with the row it keeps, the rows it would remove (with their amounts and dates) and why they are copies.
+
+```bash
+docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js
+```
+
+Read the list, then run it again with `--apply` to remove the copies:
+
+```bash
+docker compose exec api node dist/database/scripts/repair-enable-banking-duplicates.js --apply
+```
+
+On Kubernetes, run the same command with `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-enable-banking-duplicates.js`. Add `--tenant=` followed by a household number from the list to work on one household only.
+
+What it does:
+
+- Copies are rows on the same account with the same amount, currency and merchant or description, dated within a few days of each other: a pending and the booked payment it became, or two booked rows of the same day.
+- It keeps the row someone edited: a category chosen by hand, a note, a split, tags, an attachment, a link to a reimbursement, shared expense, loan, recurring payment or goal. Hiding a row or marking it reviewed doesn't count. If nobody edited any, it keeps the booked row. The kept row becomes the booked payment, with everything people added to it, and takes a copy's category if it has none.
+- The other rows are deleted, each with an entry in the transaction history. Running balances and transfer matching are worked out again; the account balances the bank reported stay as they are.
+- It never merges two purchases that only look alike: rows of different days, booked rows that each carry their own bank reference, and rows one sync stored together stay apart. A group it can't be sure of (two edited rows, a pending that could belong to two payments, a kept row that is hidden) is listed as "needs a look" and left alone; fix those by hand, by hiding the copy.
+
+Running it again finds nothing more to do.

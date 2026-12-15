@@ -1,0 +1,256 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
+vi.mock('@service/transaction/transaction-deterministic-categorization.service', () => ({ default: { categorizeTransactionDeterministically: vi.fn().mockResolvedValue({ assigned: false, reason: 'none' }) } }));
+vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service', () => ({ enqueueTransactionEnrichmentForTenant: vi.fn().mockResolvedValue(undefined) }));
+
+import type { EntityManager } from '@mikro-orm/postgresql';
+
+import { addCategory, addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
+import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { Tag } from '@entity/Tag';
+import { Transaction } from '@entity/Transaction';
+import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionSplit } from '@entity/TransactionSplit';
+import { TransactionTag } from '@entity/TransactionTag';
+import { TransactionType } from '@entity/TransactionType';
+import accountInitialSyncTransactionService from '@service/account/account-initial-sync-transaction.service';
+import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
+import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
+import { AUDIT_SOURCE, repairEnableBankingDuplicates } from '@service/transaction/enable-banking-duplicate-repair.service';
+import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+
+/*
+ * The Enable Banking duplicate repair on a real database: what a dry run reports and leaves alone,
+ * what applying it keeps, that a second run finds nothing, that one household's run never reaches
+ * another's, and that the next sync neither stores the removed copies again nor loses the kept row.
+ */
+
+const ACCOUNT_UID = 'eb-account-dupes';
+const HOUR = 60 * 60 * 1000;
+
+function daysAgo(n: number): Date {
+  const day = new Date();
+  day.setUTCHours(0, 0, 0, 0);
+  day.setUTCDate(day.getUTCDate() - n);
+  return day;
+}
+
+describe('repairing Enable Banking duplicates', () => {
+  const db = useTestDatabase();
+
+  /** A household whose account is linked to Enable Banking, as the sync stores it. */
+  async function linkedHousehold(em: EntityManager) {
+    const household = await seedHousehold(em);
+    for (const name of ['CARD_PAYMENT', 'DEPOSIT', 'PAYMENT']) {
+      if (!(await em.findOne(TransactionType, { name }))) em.create(TransactionType, { displayName: name, name }, { partial: true });
+    }
+    const connection = em.create(BankConnection, { accessValidUntil: new Date(Date.now() + 90 * 24 * HOUR), appuserKey: household.appuser, externalId: `session-${household.tenant.tenantKey}`, provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    const enableBanking = em.create(EnableBankingConnection, { accessValidUntil: connection.accessValidUntil, appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Test Bank', bankConnectionKey: connection, sessionId: `session-${household.tenant.tenantKey}`, state: `state-${household.tenant.tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
+    Object.assign(household.account, { accountId: ACCOUNT_UID, bankConnectionKey: connection, enableBankingConnectionKey: enableBanking });
+    await em.flush();
+    return { connection, household };
+  }
+
+  /**
+   * What the sync stored before it stopped keying rows on `transaction_id`: the −30 € Pingo Doce
+   * purchase pending under `p-0` and `p-1` (one sync each) and booked a day later under its
+   * `entry_reference`, each written by its own sync run.
+   */
+  async function storedBeforeTheFix(em: EntityManager, household: Household) {
+    const merchant = await addMerchant(em, household, 'Pingo Doce');
+    const legacy = async (id: string, transactionId: string, status: 'BOOKED' | 'PENDING', day: Date, hoursAgo: number) => {
+      const row = await addTransaction(em, household, { amount: -30, date: day, enableBankingTransactionId: id, merchant, status });
+      Object.assign(row, { createdAt: new Date(Date.now() - hoursAgo * HOUR), descriptionDirty: 'COMPRA 4321 PINGO DOCE LISBOA', externalTransactionId: transactionId });
+      await em.flush();
+      return row;
+    };
+    const first = await legacy('p-0', 'p-0', 'PENDING', daysAgo(2), 30);
+    const second = await legacy('p-1', 'p-1', 'PENDING', daysAgo(2), 24);
+    const booked = await legacy('ER-1', 'b-0', 'BOOKED', daysAgo(1), 18);
+    return { booked, first, second };
+  }
+
+  /** Every row of the household, deleted ones included. */
+  async function rowsOf(household: Household) {
+    const rows = await db.em().fork().find(Transaction, { tenantKey: household.tenant }, { filters: false, orderBy: { transactionKey: 'ASC' }, populate: ['transactionStatusKey'] });
+    return rows.map((row) => ({ balance: row.balance ?? null, date: row.transactionDate?.toISOString().slice(0, 10), deleted: Boolean(row.deletedAt), id: row.enableBankingTransactionId ?? null, key: row.transactionKey, status: row.transactionStatusKey?.name }));
+  }
+
+  it('lists every group in a dry run, with the row it would keep, and changes nothing', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const { booked, first, second } = await storedBeforeTheFix(em, household);
+    const before = await rowsOf(household);
+    const auditsBefore = await db.em().fork().count(TransactionAuditLog, {});
+
+    const reports = await repairEnableBankingDuplicates(db.em().fork(), { apply: false, tenantKey: household.tenant.tenantKey });
+
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({ rowsRemoved: 2, tenantKey: household.tenant.tenantKey });
+    expect(reports[0]?.groups).toEqual([expect.objectContaining({
+      keep: expect.objectContaining({ amount: '-30.00', currency: 'EUR', id: 'entry_reference', status: 'BOOKED', transactionKey: booked.transactionKey }),
+      remove: [expect.objectContaining({ status: 'PENDING', transactionKey: first.transactionKey }), expect.objectContaining({ status: 'PENDING', transactionKey: second.transactionKey })],
+      shape: 'pending_per_transaction_id',
+      why: expect.any(String),
+    })]);
+    expect(await rowsOf(household)).toEqual(before);
+    expect(await db.em().fork().count(TransactionAuditLog, {})).toBe(auditsBefore);
+  });
+
+  it('keeps the pending a person categorized, with its note, tag and split, as the booked transaction', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const { booked, first, second } = await storedBeforeTheFix(em, household);
+    const groceries = await addCategory(em, household, 'Groceries');
+    const food = await addCategory(em, household, 'Food');
+    em.create(AppuserTransactionCategory, { appuserKey: household.appuser, categoryKey: groceries, source: Source.USER, transactionKey: second }, { partial: true });
+    const tag = em.create(Tag, { color: '#336699', name: 'Holiday', tenantKey: household.tenant }, { partial: true });
+    em.create(TransactionTag, { tagKey: tag, tenantKey: household.tenant, transactionKey: second }, { partial: true });
+    em.create(TransactionSplit, { amount: -20, categoryKey: groceries, position: 0, tenantKey: household.tenant, transactionKey: second }, { partial: true });
+    em.create(TransactionSplit, { amount: -10, categoryKey: food, position: 1, tenantKey: household.tenant, transactionKey: second }, { partial: true });
+    second.notes = 'Dinner with friends';
+    await em.flush();
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report?.groups.map((group) => [group.keep.transactionKey, group.remove.map((row) => row.transactionKey)])).toEqual([[second.transactionKey, [first.transactionKey, booked.transactionKey]]]);
+    const fresh = db.em().fork();
+    const kept = await fresh.findOneOrFail(Transaction, { transactionKey: second.transactionKey }, { filters: false, populate: ['transactionStatusKey'] });
+    expect(kept).toMatchObject({ enableBankingTransactionId: 'ER-1', externalTransactionId: 'b-0', notes: 'Dinner with friends' });
+    expect(kept.deletedAt ?? null).toBeNull();
+    expect(kept.transactionStatusKey?.name).toBe('BOOKED');
+    expect(kept.transactionDate?.toISOString()).toBe(booked.transactionDate?.toISOString());
+    // The account's balance stays the bank's, and the one booked row carries it.
+    expect(Number(kept.balance)).toBe(1000);
+    expect(await fresh.count(AppuserTransactionCategory, { deletedAt: null, transactionKey: second })).toBe(1);
+    expect(await fresh.count(TransactionTag, { transactionKey: second }, { filters: false })).toBe(1);
+    expect(await fresh.count(TransactionSplit, { deletedAt: null, transactionKey: second }, { filters: false })).toBe(2);
+    const removed = await fresh.find(Transaction, { transactionKey: { $in: [first.transactionKey, booked.transactionKey] } }, { filters: false });
+    expect(removed.every((row) => row.deletedAt != null)).toBe(true);
+    // The removed booked copy holds the kept row's former id, so no id the bank sends names nothing.
+    expect(removed.find((row) => row.transactionKey === booked.transactionKey)?.enableBankingTransactionId).toBe('p-1');
+
+    const audits = await fresh.find(TransactionAuditLog, { source: AUDIT_SOURCE }, { orderBy: { transactionAuditLogKey: 'ASC' } });
+    expect(audits.map((audit) => [audit.transactionKey.transactionKey, audit.eventType])).toEqual([
+      [second.transactionKey, TransactionAuditEventType.SYSTEM_EDIT],
+      [first.transactionKey, TransactionAuditEventType.SOFT_DELETED],
+      [booked.transactionKey, TransactionAuditEventType.SOFT_DELETED],
+    ]);
+    expect(audits[0]?.changes).toMatchObject({ incomingEnableBankingTransactionId: { from: 'p-1', to: 'ER-1' }, transactionStatusKey: { from: 'PENDING', to: 'BOOKED' } });
+  });
+
+  it('gives the kept row a removed copy\'s category, and the review a person gave a copy', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const { booked, first } = await storedBeforeTheFix(em, household);
+    const groceries = await addCategory(em, household, 'Groceries');
+    em.create(AppuserTransactionCategory, { appuserKey: household.appuser, categoryKey: groceries, source: Source.OPENAI, transactionKey: first }, { partial: true });
+    first.reviewed = true;
+    await em.flush();
+    await TransactionAuditService.log(em, { actorAppuserKey: household.appuser.appuserKey, actorType: TransactionAuditActorType.USER, appuserKey: household.appuser.appuserKey, changes: { reviewed: { from: false, to: true } }, eventType: TransactionAuditEventType.USER_EDIT, source: 'bulk-update', tenantKey: household.tenant.tenantKey, transactionKey: first.transactionKey });
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report?.groups[0]?.keep.transactionKey).toBe(booked.transactionKey);
+    const fresh = db.em().fork();
+    const categories = await fresh.find(AppuserTransactionCategory, { deletedAt: null }, { filters: false });
+    expect(categories.map((category) => category.transactionKey.transactionKey)).toEqual([booked.transactionKey]);
+    expect((await fresh.findOneOrFail(Transaction, { transactionKey: booked.transactionKey }, { filters: false })).reviewed).toBe(true);
+  });
+
+  it('finds nothing on a second run', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    await storedBeforeTheFix(em, household);
+
+    await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+    const after = await rowsOf(household);
+    const [again] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(again).toMatchObject({ groups: [], review: [], rowsRemoved: 0 });
+    expect(await rowsOf(household)).toEqual(after);
+  });
+
+  it('never reads or changes another household\'s rows', async () => {
+    const em = db.em();
+    const mine = await linkedHousehold(em);
+    const theirs = await linkedHousehold(em);
+    await storedBeforeTheFix(em, mine.household);
+    await storedBeforeTheFix(em, theirs.household);
+    const theirsBefore = await rowsOf(theirs.household);
+
+    const reports = await repairEnableBankingDuplicates(db.em().fork(), { apply: true, tenantKey: mine.household.tenant.tenantKey });
+
+    expect(reports.map((report) => report.tenantKey)).toEqual([mine.household.tenant.tenantKey]);
+    expect((await rowsOf(mine.household)).filter((row) => !row.deleted)).toHaveLength(1);
+    expect(await rowsOf(theirs.household)).toEqual(theirsBefore);
+    expect(await db.em().fork().count(TransactionAuditLog, { source: AUDIT_SOURCE, tenantKey: theirs.household.tenant })).toBe(0);
+  });
+
+  it('leaves two identical purchases on different days apart', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const merchant = await addMerchant(em, household, 'Cafe Central');
+    for (const [id, day] of [['tx-a', 3], ['tx-b', 2]] as const) {
+      const row = await addTransaction(em, household, { amount: -2.5, date: daysAgo(day), enableBankingTransactionId: id, merchant, status: 'BOOKED' });
+      row.externalTransactionId = id;
+    }
+    await em.flush();
+    const before = await rowsOf(household);
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report).toMatchObject({ groups: [], review: [], rowsRemoved: 0 });
+    expect(await rowsOf(household)).toEqual(before);
+  });
+
+  it('reports, and leaves alone, a group with a row nobody owns, which could not be audited', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const { first } = await storedBeforeTheFix(em, household);
+    first.appuserKey = undefined;
+    await em.flush();
+    const before = await rowsOf(household);
+
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+    expect(report).toMatchObject({ groups: [], review: [{ reason: 'no_owner' }], rowsRemoved: 0 });
+    expect(await rowsOf(household)).toEqual(before);
+  });
+
+  describe('then the next sync', () => {
+    let feed: Record<string, unknown>[] = [];
+    const client = {
+      getAccountBalances: () => Promise.resolve({ balances: [] }),
+      getAccountTransactions: () => Promise.resolve({ transactions: feed }),
+    } as unknown as EnableBankingClient;
+    const provider = new EnableBankingProvider({ clientFor: () => client });
+
+    it.each([['the booked row', false], ['a pending a person noted', true]])('stores no copy again and keeps %s booked, while the bank still lists the pending', async (_kept, noted) => {
+      const em = db.em();
+      const { connection, household } = await linkedHousehold(em);
+      const { booked, second } = await storedBeforeTheFix(em, household);
+      if (noted) second.notes = 'Split with Ana';
+      await em.flush();
+      const kept = noted ? second : booked;
+      const iso = (date: Date) => date.toISOString().slice(0, 10);
+      const pending = { credit_debit_indicator: 'DBIT', creditor: { name: 'Pingo Doce' }, remittance_information: ['COMPRA 4321 PINGO DOCE LISBOA'], status: 'PDNG', transaction_amount: { amount: '30.00', currency: 'EUR' }, transaction_id: 'p-2', value_date: iso(daysAgo(2)) };
+      const bookedRow = { ...pending, booking_date: iso(daysAgo(1)), entry_reference: 'ER-1', status: 'BOOK', transaction_id: 'b-1' };
+
+      await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+      feed = [pending, bookedRow];
+      await accountInitialSyncTransactionService.syncTransactionsForRequisition({
+        connection: { appuserId: household.appuser.appuserKey, bankConnectionKey: connection.bankConnectionKey, externalId: connection.externalId ?? '', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantId: household.tenant.tenantKey },
+        fetchWindowDays: 30,
+      }, { em: db.em().fork(), provider });
+
+      const live = (await rowsOf(household)).filter((row) => !row.deleted);
+      expect(live).toEqual([expect.objectContaining({ date: bookedRow.booking_date, id: 'ER-1', key: kept.transactionKey, status: 'BOOKED' })]);
+    });
+  });
+});

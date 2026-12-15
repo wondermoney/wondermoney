@@ -42,6 +42,8 @@
     "migrate:prd:pending": "NODE_ENV=production NODE_OPTIONS='--import=tsx' npx mikro-orm migration:pending",
     "operations:recover": "NODE_ENV=production node dist/jobs/recover-background-operations.js",
     "operations:recover:dev": "NODE_ENV=development tsx src/jobs/recover-background-operations.ts",
+    "repair:enable-banking-duplicates": "NODE_ENV=production node dist/database/scripts/repair-enable-banking-duplicates.js",
+    "repair:enable-banking-duplicates:dev": "node scripts/assert-local-db.mjs repair:enable-banking-duplicates:dev --opt-in && NODE_ENV=development tsx src/database/scripts/repair-enable-banking-duplicates.ts",
     "review:seed": "NODE_ENV=production node dist/database/scripts/seed-review-account.js",
     "review:seed:dev": "node scripts/assert-local-db.mjs review:seed:dev --opt-in && NODE_ENV=development tsx src/database/scripts/seed-review-account.ts",
     "screenshots:seed:dev": "node scripts/assert-local-db.mjs screenshots:seed:dev --opt-in && NODE_ENV=development tsx src/database/scripts/seed-store-screenshots.ts",
