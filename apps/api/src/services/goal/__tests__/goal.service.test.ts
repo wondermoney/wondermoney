@@ -159,8 +159,8 @@ describe('GoalService', () => {
     em.find.mockImplementation((Entity) => {
       if (Entity === Goal) {
         return [
-          { annualInterestRateBps: 2500, currentBalance: 1000, extraPayment: 100, goalKey: 1, minimumPayment: 50, name: 'Visa' },
-          { annualInterestRateBps: 800, currentBalance: 500, extraPayment: 0, goalKey: 2, minimumPayment: 50, name: 'Car' },
+          { annualInterestRateBps: 2500, currencyKey: { code: 'EUR' }, currentBalance: 1000, extraPayment: 100, goalKey: 1, minimumPayment: 50, name: 'Visa' },
+          { annualInterestRateBps: 800, currencyKey: { code: 'EUR' }, currentBalance: 500, extraPayment: 0, goalKey: 2, minimumPayment: 50, name: 'Car' },
         ];
       }
       return [];
@@ -183,7 +183,7 @@ describe('GoalService', () => {
 
     const result = await service.getDebtStrategy({ appuserKey: 11, tenantKey: 22 });
 
-    expect(result).toEqual({ avalanche: null, debts: [], extraBudget: 0, snowball: null });
+    expect(result).toEqual({ avalanche: null, currencyCode: 'EUR', debts: [], extraBudget: 0, snowball: null, unconvertedCurrencies: [] });
   });
 
   it('lists non-deleted, non-archived goals by default', async () => {

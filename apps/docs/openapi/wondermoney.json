@@ -2562,6 +2562,10 @@
           "avalanche": {
             "$ref": "#/components/schemas/DebtStrategyResult"
           },
+          "currencyCode": {
+            "type": "string",
+            "description": "The viewer currency used for balances, payments and interest."
+          },
           "debts": {
             "type": "array",
             "items": {
@@ -2600,13 +2604,22 @@
           },
           "snowball": {
             "$ref": "#/components/schemas/DebtStrategyResult"
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Currencies without rates. Both strategies are null when any required rate is missing."
           }
         },
         "required": [
           "avalanche",
+          "currencyCode",
           "debts",
           "extraBudget",
-          "snowball"
+          "snowball",
+          "unconvertedCurrencies"
         ],
         "additionalProperties": {}
       },

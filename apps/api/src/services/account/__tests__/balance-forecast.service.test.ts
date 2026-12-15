@@ -172,6 +172,21 @@ describe('forecastBalances', () => {
     expect(forecast.total).toBeNull();
   });
 
+  it('limits the missing amount of an unassigned bill to the bill\'s currency', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    await addAccount(em, household, { balance: 500, currency: usd, name: 'Dollar account' });
+    await addSeries(em, { currencyKey: usd, displayName: 'Unestimated bill', nextExpectedAt: day('2026-03-06'), tenantKey: household.tenant });
+
+    const forecast = await forecastBalances(em, { days: 30, from, tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+
+    expect(forecast.totals.map(({ complete, currency }) => ({ complete, currency }))).toEqual([
+      { complete: true, currency: 'EUR' },
+      { complete: false, currency: 'USD' },
+    ]);
+  });
+
   it('counts a series with no account toward the total only', async () => {
     const em = db.em();
     const household = await seedHousehold(em);

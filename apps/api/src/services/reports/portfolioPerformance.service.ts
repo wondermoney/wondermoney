@@ -1,3 +1,5 @@
+import { subMonths } from 'date-fns';
+
 import { DI } from '@app/database/di';
 import { Portfolio } from '@entity/Portfolio';
 import { parseMemberFilter, portfoliosOfMembers } from '@service/household/member-attribution';
@@ -169,7 +171,5 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
 function resolvePeriod(input: ReportServiceInput, now: Date): { fromDate: Date; toDate: Date } {
   const toDate = input.filters.toDate ? new Date(input.filters.toDate) : now;
   if (input.filters.fromDate) return { fromDate: new Date(input.filters.fromDate), toDate };
-  const fromDate = new Date(toDate);
-  fromDate.setMonth(fromDate.getMonth() - REPORT_DEFAULT_WINDOW_MONTHS);
-  return { fromDate, toDate };
+  return { fromDate: subMonths(toDate, REPORT_DEFAULT_WINDOW_MONTHS), toDate };
 }

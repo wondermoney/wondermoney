@@ -159,23 +159,34 @@ export class NetWorthService {
     ]);
     const selection = await memberSelection(resolveTenantKeyNumber(appuserTenant.tenantKey), appuser.appuserKey, options.members, allAccounts);
     const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
-    const loans = selection.loans ? allLoans : [];
+    const asOf = new Date();
+    const loans = selection.loans ? allLoans.filter((loan) => loan.openingBalanceDate <= asOf) : [];
     const portfolioRows = await this.getPortfolioRows(appuser, appuserTenant.tenantKey, selection.owner);
 
-    const asOf = new Date();
-    const loanBalances = await loadLoanBalances(DI.em, loans.filter((loan) => loan.currencyKey.code === currencyCode), asOf);
-    const loanRows = loans.map((loan) => loan.currencyKey.code === currencyCode
-      ? { balance: loanBalances.outstandingPrincipal(loan, asOf), id: loan.loanKey, name: loan.name, supportedCurrency: true }
-      : { balance: 0, id: loan.loanKey, name: loan.name, supportedCurrency: false });
+    const scope = rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey));
+    const [loanBalances, loanRates] = await Promise.all([
+      loadLoanBalances(DI.em, loans, asOf),
+      loadRateTable(DI.em, loanRatePairs(loans, currencyCode), { from: asOf, to: asOf }, scope),
+    ]);
+    const unconvertedCurrencies = new Set<string>();
+    let unconvertedLoans = 0;
+    const loanRows = loans.flatMap((loan) => {
+      const balance = loanBalanceIn(loan, currencyCode, asOf, loanBalances, loanRates);
+      if (balance == null) {
+        unconvertedLoans += 1;
+        unconvertedCurrencies.add(loan.currencyKey.code);
+        return [];
+      }
+      return [{ balance, id: loan.loanKey, name: loan.name }];
+    });
 
     // Each member keeps their own currency, and an account's stored user-currency balance is in its
     // owner's. Convert every account into the viewer's currency; one that cannot be converted is
     // left out and counted, never added in a foreign currency. A member's figure takes their part of
     // each account they hold a share of, split from the converted value so the parts add up exactly.
-    const rates = await loadAccountRates(DI.em, allAccounts, currencyCode, asOf, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
+    const rates = await loadAccountRates(DI.em, allAccounts, currencyCode, asOf, scope);
     const accountRows: NetWorthInputRow[] = [];
     let unconvertedAccounts = 0;
-    const unconvertedCurrencies = new Set<string>();
     // The household's counted accounts, whoever's figure this is: a portfolio inside one adds nothing
     // to anyone, since the account's holders already carry it in their parts.
     const countedAccountKeys = new Set<number>();
@@ -201,7 +212,7 @@ export class NetWorthService {
 
     // A manual asset counts at its value today, converted from its own currency at the latest
     // rate. One with no rate is left out and its currency reported, never added at face value.
-    const assetRates = await loadAssetRates(DI.em, manualAssets, currencyCode, { from: asOf, to: asOf }, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
+    const assetRates = await loadAssetRates(DI.em, manualAssets, currencyCode, { from: asOf, to: asOf }, scope);
     const manualAssetRows: NetWorthInputRow[] = [];
     const unconvertedAssetCurrencies: string[] = [];
     for (const loaded of manualAssets) {
@@ -216,12 +227,10 @@ export class NetWorthService {
 
     const unsupportedCurrencies = {
       accounts: unconvertedAccounts,
-      loans: loanRows.filter((loan) => !loan.supportedCurrency).length,
+      loans: unconvertedLoans,
       manualAssets: unconvertedAssetCurrencies.length,
       portfolios: portfolios.filter((portfolio) => !portfolio.supportedCurrency && portfolio.countedInAccountId == null).length,
     };
-
-    for (const loan of loans) if (loan.currencyKey.code && loan.currencyKey.code !== currencyCode) unconvertedCurrencies.add(loan.currencyKey.code);
 
     return {
       ...buildNetWorthSummary({ accounts: accountRows, currencyCode, loans: loanRows, manualAssets: manualAssetRows, portfolios, unconvertedCurrencies: [...unconvertedCurrencies, ...unconvertedAssetCurrencies], unsupportedCurrencies }),
@@ -255,7 +264,7 @@ export class NetWorthService {
 
     const historicalPoints = pointDates.filter((pointDate) => !isCurrentHistoryPoint(pointDate, today));
     const throughDate = endOfHistoryDay(historicalPoints.at(-1) ?? toDate);
-    const historicalLoans = loans.filter((loan) => loan.currencyKey.code === currencyCode && loan.openingBalanceDate <= throughDate);
+    const historicalLoans = loans.filter((loan) => loan.openingBalanceDate <= throughDate);
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
       prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates),
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
@@ -266,7 +275,8 @@ export class NetWorthService {
     // snapshot is in its owner's currency, converted at the rate at the end of its own day.
     const snapshots = [...snapshotsByPoint.values()].flatMap((byPortfolio) => [...byPortfolio.values()]);
     const ratesFrom = minDate([pointDates[0] ?? toDate, ...snapshots.map((snapshot) => new Date(`${snapshot.date}T00:00:00.000Z`))]);
-    const rates = await loadRateTable(DI.em, [...historyRatePairs(accounts, currencyCode), ...snapshotRatePairs(snapshots, currencyCode), ...manualAssetRatePairs(manualAssets, currencyCode)], { from: ratesFrom, to: nextUtcDay(toDate) }, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
+    const pairs = [...historyRatePairs(accounts, currencyCode), ...snapshotRatePairs(snapshots, currencyCode), ...manualAssetRatePairs(manualAssets, currencyCode), ...loanRatePairs(historicalLoans, currencyCode)];
+    const rates = await loadRateTable(DI.em, pairs, { from: ratesFrom, to: nextUtcDay(toDate) }, rateScope(resolveTenantKeyNumber(appuserTenant.tenantKey)));
     const toViewer = historyBalanceConverter(currencyCode, rates);
 
     // Today's point is the figure Home shows: `getNetWorth` values portfolios live, while
@@ -284,7 +294,7 @@ export class NetWorthService {
       // Counted against the household's accounts, as `getNetWorth` does: a portfolio inside one is in its holders' parts.
       const [portfoliosTotal, portfoliosComplete] = calculatePortfoliosHistoryTotal(portfolios, toViewer, pointDate, snapshotsByPoint.get(pointDate.getTime()) ?? new Map(), accountsCountedAt(allAccounts, pointDate));
       const [manualAssetsTotal, manualAssetsComplete] = calculateManualAssetsHistoryTotal(manualAssets, currencyCode, rates, pointDate);
-      const [loansTotal, loansComplete] = calculateLoansHistoryTotal(loans, currencyCode, pointDate, loanBalances);
+      const [loansTotal, loansComplete] = calculateLoansHistoryTotal(historicalLoans, currencyCode, pointDate, loanBalances, rates);
       const complete = accountsComplete && portfoliosComplete && manualAssetsComplete && loansComplete;
       const totalNetWorth = accountsTotal != null && portfoliosTotal != null && manualAssetsTotal != null && loansTotal != null
         ? subtractMoney(sumMoney([accountsTotal, portfoliosTotal, manualAssetsTotal]), loansTotal)
@@ -462,8 +472,8 @@ export function resolveLoanHistoryTotal(loans: { adjustments?: NetWorthHistoryLo
   let total = 0;
   const asOfDate = endOfHistoryDay(pointDate);
   for (const loan of loans) {
+    if (loan.openingBalanceDate > asOfDate) continue;
     if (loan.currencyCode !== currencyCode) return { complete: false, total: null };
-    if (loan.openingBalanceDate.getTime() > pointDate.getTime()) continue;
     total = addMoney(total, calculateOutstandingPrincipalWithAdjustments({
       adjustments: (loan.adjustments ?? []).filter((item) => item.effectiveDate == null || item.effectiveDate.getTime() <= asOfDate.getTime()).map((item) => ({ amount: item.amount, effectiveDate: item.effectiveDate, type: 'PRINCIPAL_INCREASE' })),
       asOfDate,
@@ -599,15 +609,28 @@ interface HistoryBalanceConverter {
   runningBalance(account: Account, balance: null | number | undefined, pointDate: Date): null | number;
 }
 
-function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances): [null | number, boolean] {
+function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances, rates: RateTable): [null | number, boolean] {
   let total = 0;
   const asOfDate = endOfHistoryDay(pointDate);
   for (const loan of loans) {
-    if (loan.currencyKey.code !== currencyCode) return [null, false];
-    if (loan.openingBalanceDate > pointDate) continue;
-    total = addMoney(total, loanBalances.outstandingPrincipal(loan, asOfDate));
+    if (loan.openingBalanceDate > asOfDate) continue;
+    const balance = loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates);
+    if (balance == null) return [null, false];
+    total = addMoney(total, balance);
   }
   return [total, true];
+}
+
+function loanBalanceIn(loan: Loan, currencyCode: string, asOfDate: Date, loanBalances: LoanBalances, rates: RateTable): null | number {
+  const principal = loanBalances.outstandingPrincipal(loan, asOfDate);
+  if (principal === 0) return 0;
+  const from = loan.currencyKey.code;
+  const rate = rates.rateOn(from, currencyCode, asOfDate);
+  return rate == null ? null : Money.toNumber(Money.convert(Money.of(principal, from), { rate, to: currencyCode }));
+}
+
+function loanRatePairs(loans: Loan[], currencyCode: string): CurrencyPair[] {
+  return loans.map((loan) => ({ from: loan.currencyKey.code, to: currencyCode }));
 }
 
 /**

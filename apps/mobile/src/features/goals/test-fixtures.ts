@@ -27,6 +27,7 @@ export const goalFixture: GoalListItemDto = {
 }
 
 export const debtStrategyFixture: DebtStrategyResponseDto = {
+  currencyCode: 'USD',
   debts: [
     { id: 1, name: 'Visa card', balance: 4000, minimumPayment: 120, annualInterestRateBps: 2200 },
     { id: 2, name: 'Car loan', balance: 12000, minimumPayment: 300, annualInterestRateBps: 900 },

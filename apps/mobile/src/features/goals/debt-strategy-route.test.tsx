@@ -4,12 +4,10 @@ import { DebtStrategyRoute } from './debt-strategy-route'
 import { debtStrategyFixture } from './test-fixtures'
 
 const mockDebtStrategy = jest.fn()
-const mockAccounts = jest.fn()
 const mockReplace = jest.fn()
 let mockScreenProps: Record<string, unknown>
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-debt-strategy', () => ({ useDebtStrategy: () => mockDebtStrategy() }))
-jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => mockAccounts() }))
 jest.mock('./debt-strategy-screen', () => ({
   DebtStrategyScreen: (props: Record<string, unknown>) => {
     mockScreenProps = props
@@ -19,9 +17,8 @@ jest.mock('./debt-strategy-screen', () => ({
   },
 }))
 
-const accountsBase = { data: { accounts: [{ accountKey: 2, accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } } }] }, refetch: jest.fn() }
 describe('DebtStrategyRoute', () => {
-  beforeEach(() => { mockDebtStrategy.mockReset(); mockAccounts.mockReset(); mockReplace.mockClear(); mockAccounts.mockReturnValue(accountsBase) })
+  beforeEach(() => { mockDebtStrategy.mockReset(); mockReplace.mockClear() })
 
   it('maps loading, access-transition, and invalid-response states', async () => {
     mockDebtStrategy.mockReturnValue({ isAccessTransition: true, isLoading: false, isInvalidResponse: false, data: undefined, refetch: jest.fn() })
@@ -40,14 +37,14 @@ describe('DebtStrategyRoute', () => {
     const view = await render(<DebtStrategyRoute />)
     expect(view.getByText('loaded')).toBeOnTheScreen()
     expect(mockScreenProps.state).toMatchObject({ status: 'loaded', data: { eligible: true } })
-    expect(mockScreenProps.currencyCode).toBe('EUR')
+    expect(mockScreenProps.currencyCode).toBe('USD')
   })
 
-  it('falls back to a null currency code when accounts are unavailable', async () => {
-    mockAccounts.mockReturnValue({ data: undefined, refetch: jest.fn() })
-    mockDebtStrategy.mockReturnValue({ isAccessTransition: false, isLoading: false, isInvalidResponse: false, data: debtStrategyFixture, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
+  it('shows why a comparison with an unpriced currency is unavailable', async () => {
+    const data = { ...debtStrategyFixture, avalanche: null, snowball: null, unconvertedCurrencies: ['EUR'] }
+    mockDebtStrategy.mockReturnValue({ isAccessTransition: false, isLoading: false, isInvalidResponse: false, data, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
     await render(<DebtStrategyRoute />)
-    expect(mockScreenProps.currencyCode).toBeNull()
+    expect(mockScreenProps.state).toMatchObject({ status: 'loaded', data: { eligible: false, unconvertedCurrencies: ['EUR'] } })
   })
 
   it('reports an ordinary error when there is no data and no recognized transition', async () => {
@@ -63,14 +60,11 @@ describe('DebtStrategyRoute', () => {
     expect(mockReplace).toHaveBeenCalledWith('/goals')
   })
 
-  it('refreshes both the strategy and accounts queries', async () => {
+  it('refreshes the strategy query', async () => {
     const refetchStrategy = jest.fn()
-    const refetchAccounts = jest.fn()
     mockDebtStrategy.mockReturnValue({ isAccessTransition: false, isLoading: false, isInvalidResponse: false, data: debtStrategyFixture, isRefreshFailure: false, isRefreshing: false, refetch: refetchStrategy })
-    mockAccounts.mockReturnValue({ ...accountsBase, refetch: refetchAccounts })
     await render(<DebtStrategyRoute />)
     await act(async () => { await (mockScreenProps.onRefresh as () => Promise<void>)() })
     await waitFor(() => expect(refetchStrategy).toHaveBeenCalledTimes(1))
-    expect(refetchAccounts).toHaveBeenCalledTimes(1)
   })
 })

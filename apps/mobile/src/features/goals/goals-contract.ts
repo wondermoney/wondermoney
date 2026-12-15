@@ -374,10 +374,12 @@ export const debtStrategyResultSchema = z.object({
 })
 
 export const debtStrategyResponseSchema = z.object({
+  currencyCode: z.string().regex(/^[A-Z]{3}$/u).optional(),
   debts: z.array(debtStrategyDebtSchema),
   extraBudget: z.number().finite(),
   avalanche: debtStrategyResultSchema.nullable(),
   snowball: debtStrategyResultSchema.nullable(),
+  unconvertedCurrencies: z.array(z.string()).optional(),
 })
 
 export type DebtStrategyResultDto = z.infer<typeof debtStrategyResultSchema>
