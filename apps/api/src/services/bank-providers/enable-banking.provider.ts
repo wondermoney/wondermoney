@@ -123,6 +123,7 @@ export class EnableBankingProvider implements BankProvider {
     return {
       accountsCreated: accountResult.accountsCreated,
       bankConnectionKey: bankConnectionKeyOf(connection),
+      offersHeld: accountResult.offersHeld,
       returnTo: connection.returnTo ?? null,
     };
   }

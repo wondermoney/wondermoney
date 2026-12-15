@@ -57,6 +57,11 @@ export interface BankCompleteConnectionResult {
    * application strips accounts not linked to it). Nothing was linked and the connection is removed.
    */
   noAccountsShared?: boolean;
+  /**
+   * Accounts the link held back because the household already holds them as another member's: each
+   * waits for the person to use the existing account or add their own (`ExistingAccountOffer`).
+   */
+  offersHeld?: number;
   /** Set when the consent linked but persisting accounts failed; the link itself succeeded. */
   postLinkError?: unknown;
   /** Where the callback should send the browser afterwards. */

@@ -62,3 +62,16 @@ export const simplefinConnectionRequestSchema = z.object({
     connectionId: positiveIntId,
   }),
 });
+
+/**
+ * The person's choice for an account their bank link found already in the household: use the
+ * existing account, or add their own copy of it.
+ */
+export const decideExistingAccountOfferRequestSchema = z.object({
+  body: z.object({
+    choice: z.enum(['use_existing', 'add_separate']),
+  }),
+  params: z.object({
+    offerId: positiveIntId,
+  }),
+});

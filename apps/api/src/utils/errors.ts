@@ -60,6 +60,11 @@ export const ERROR_CODE = {
   /** Changing who owns what share of an account, by someone other than its owner or the household owner (403). */
   ACCOUNT_OWNERSHIP_MANAGER_REQUIRED: 'account_ownership_manager_required',
   /**
+   * The account a bank link offered to use instead of a second copy was removed or closed since, or
+   * its owner left the household (409). The member can still add their own account.
+   */
+  EXISTING_ACCOUNT_UNAVAILABLE: 'existing_account_unavailable',
+  /**
    * Ownership shares that do not add up to 100%, carry more than two decimals, or name someone who is
    * not an active member of the household able to see the account (400).
    */
