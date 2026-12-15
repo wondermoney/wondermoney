@@ -9,6 +9,7 @@ import { TransactionCategoryStats, Source as TransactionCategoryStatsSource } fr
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 
 import { pickRecencyWeightedTopStat } from './category-stats-recency';
+import { assignableCategoryWhere } from './household-category';
 
 export type DeterministicCategorizationReason =
   | 'already_categorized'
@@ -59,7 +60,7 @@ class TransactionDeterministicCategorizationService {
     if (!merchant) return { assigned: false, reason: 'merchant_no_mapping' };
 
     const mappings = await em.find(AppuserMerchantCategory, { appuserKey: appuser, deletedAt: undefined, transactionMerchantKey: merchant });
-    const category = await this.pickUniqueValidCategory(em, mappings.map((mapping) => mapping.categoryKey), appuser);
+    const category = await this.pickUniqueValidCategory(em, mappings.map((mapping) => mapping.categoryKey), transaction);
     if (category) return this.persistAssignment(em, appuser, transaction, category, 'user_mapping');
     if (mappings.length > 0) return { assigned: false, reason: 'category_invalid' };
 
@@ -72,7 +73,7 @@ class TransactionDeterministicCategorizationService {
     if (defaultStats.length === 1) {
       const stat = defaultStats[0];
       if (!stat) return { assigned: false, reason: 'stats_tie' };
-      const matchedCategory = await this.pickUniqueValidCategory(em, [stat.categoryKey], appuser);
+      const matchedCategory = await this.pickUniqueValidCategory(em, [stat.categoryKey], transaction);
       return matchedCategory ? this.persistAssignment(em, appuser, transaction, matchedCategory, 'stats_default') : { assigned: false, reason: 'category_invalid' };
     }
     if (defaultStats.length > 1) return { assigned: false, reason: 'stats_tie' };
@@ -81,7 +82,7 @@ class TransactionDeterministicCategorizationService {
     // shared top score is still a tie the user should resolve.
     const topStat = pickRecencyWeightedTopStat(stats);
     if (!topStat) return { assigned: false, reason: 'stats_tie' };
-    const matchedCategory = await this.pickUniqueValidCategory(em, [topStat.categoryKey], appuser);
+    const matchedCategory = await this.pickUniqueValidCategory(em, [topStat.categoryKey], transaction);
     return matchedCategory ? this.persistAssignment(em, appuser, transaction, matchedCategory, 'stats_top_count') : { assigned: false, reason: 'category_invalid' };
   }
 
@@ -100,12 +101,17 @@ class TransactionDeterministicCategorizationService {
     }
   }
 
-  private async pickUniqueValidCategory(em: EntityManagerLike, categories: Category[], appuser: Appuser): Promise<Category | null> {
+  /**
+   * The one category the learned signals resolve to, or null when none or several do: any live
+   * category of the row's household, whoever in it created it, or a system one. Another
+   * household's or a deleted category is skipped.
+   */
+  private async pickUniqueValidCategory(em: EntityManagerLike, categories: Category[], transaction: Transaction): Promise<Category | null> {
     const valid: Category[] = [];
     for (const candidate of categories) {
       const categoryKey = candidate.categoryKey;
       if (typeof categoryKey !== 'number') continue;
-      const category = await em.findOne(Category, { $or: [{ appuserKey: appuser }, { isSystemCategory: true }], categoryKey, deletedAt: undefined });
+      const category = await em.findOne(Category, { ...assignableCategoryWhere(transaction.tenantKey), categoryKey });
       if (category) valid.push(category);
     }
     if (valid.length !== 1) return null;

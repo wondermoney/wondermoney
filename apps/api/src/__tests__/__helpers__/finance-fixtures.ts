@@ -59,9 +59,8 @@ export interface TransactionInput {
 }
 
 /**
- * A household category. `owner` is the member who created it, as the app records it: learned
- * categorization (`account-csv-categorization.service.ts`) only assigns a category its member
- * created, or a system one.
+ * A household category. `owner` is the member who created it, as the app records it; every member
+ * of the household may use it, whoever created it.
  */
 export async function addCategory(em: EntityManager, household: Household, name: string, parent?: Category, owner?: Appuser): Promise<Category> {
   const category = em.create(Category, { appuserKey: owner, bgColor: '#000', isSystemCategory: false, name, parentCategory: parent, tenantKey: household.tenant, textColor: '#fff' }, { partial: true });

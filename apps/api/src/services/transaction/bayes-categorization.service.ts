@@ -18,6 +18,7 @@ import { Category } from '@entity/Category';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import { isUncategorisableByDescription } from '@service/transaction-enrichment/enrichment-eligibility';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { assignableCategoryWhere } from '@service/transaction/household-category';
 import { transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { getRef } from '@utils/em-helpers';
 import logger from '@utils/logger';
@@ -92,7 +93,7 @@ export async function applyBayesCategorization(
   const viewer = getRef(em, Appuser, batch.viewerAppuserKey);
   const existing = await em.find(AppuserTransactionCategory, { appuserKey: viewer, deletedAt: undefined, transactionKey: { $in: [...transactions] } });
   const categorized = new Set(existing.map((assignment) => assignment.transactionKey.transactionKey));
-  const categories = new Map<number, Category | null>();
+  const categories = new Map<string, Category | null>();
   let assigned = 0;
 
   for (const transaction of transactions) {
@@ -104,7 +105,7 @@ export async function applyBayesCategorization(
     if (!prediction) continue;
 
     try {
-      const category = await resolveCategory(em, categories, prediction.categoryKey, viewer);
+      const category = await resolveCategory(em, categories, prediction.categoryKey, transaction);
       if (!category) continue;
       const assignment = new AppuserTransactionCategory();
       assignment.appuserKey = viewer;
@@ -193,20 +194,21 @@ function featuresOfTransaction(transaction: Transaction) {
   };
 }
 
-/** A category the viewer may use: their own or a system one. Cached for the batch. */
+/**
+ * A category the row's household may use: any live one of the household, whoever in it created
+ * it, or a system one. Cached for the batch, by household and category.
+ */
 async function resolveCategory(
   em: EntityManager,
-  cache: Map<number, Category | null>,
+  cache: Map<string, Category | null>,
   categoryKey: number,
-  viewer: Appuser,
+  transaction: Transaction,
 ): Promise<Category | null> {
-  const cached = cache.get(categoryKey);
+  const tenantKey = transaction.tenantKey?.tenantKey;
+  const cacheKey = `${tenantKey ?? 'none'}:${categoryKey}`;
+  const cached = cache.get(cacheKey);
   if (cached !== undefined) return cached;
-  const category = await em.findOne(Category, {
-    $or: [{ appuserKey: viewer }, { isSystemCategory: true }],
-    categoryKey,
-    deletedAt: undefined,
-  });
-  cache.set(categoryKey, category);
+  const category = await em.findOne(Category, { ...assignableCategoryWhere(tenantKey), categoryKey });
+  cache.set(cacheKey, category);
   return category;
 }

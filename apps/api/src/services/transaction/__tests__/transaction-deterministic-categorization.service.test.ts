@@ -108,7 +108,7 @@ describe('transaction deterministic categorization service', () => {
     expect(res.category).toMatchObject({ categoryKey: 10 });
   });
 
-  it('rejects stats category owned by another user', async () => {
+  it('rejects a stats category the household cannot use', async () => {
     process.env['TRANSACTION_DETERMINISTIC_CATEGORIZATION_ENABLED'] = 'true';
     const res = await service.categorizeTransactionDeterministically({ appuser, transaction }, { em: em({ categories: [], merchants: [{ name: 'Acme Store' }], stats: [{ categoryKey: { appuserKey: { appuserKey: 2 }, categoryKey: 77, isSystemCategory: false }, count: 2, default: true, source: 'user' }] }) });
     expect(res).toMatchObject({ reason: 'category_invalid' });

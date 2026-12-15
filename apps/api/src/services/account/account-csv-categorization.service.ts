@@ -6,6 +6,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionCategoryStats } from '@entity/TransactionCategoryStats';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { pickRecencyWeightedTopStat } from '@service/transaction/category-stats-recency';
+import { assignableCategoryWhere } from '@service/transaction/household-category';
 import type { DeterministicCategorizationReason } from '@service/transaction/transaction-deterministic-categorization.service';
 
 interface CategorizationEntityManager {
@@ -31,7 +32,7 @@ class AccountCsvCategorizationService {
     if (!merchant) return { assigned: false, reason: 'merchant_no_mapping' };
 
     const mappings = await em.find(AppuserMerchantCategory, { appuserKey: appuser, deletedAt: undefined, transactionMerchantKey: merchant });
-    const mapped = await this.pickUniqueCategory(em, mappings.map((item: AppuserMerchantCategory) => item.categoryKey), appuser);
+    const mapped = await this.pickUniqueCategory(em, mappings.map((item: AppuserMerchantCategory) => item.categoryKey), transaction);
     if (mapped) return this.persist(em, appuser, transaction, mapped, 'user_mapping');
     // Mappings exist but none resolved to a unique valid category — that's `category_invalid`, not an
     // ambiguous *merchant-name* match (`merchant_ambiguous`). Matches the deterministic categorizer's vocab.
@@ -47,7 +48,7 @@ class AccountCsvCategorizationService {
     // imported transactions resolve identically.
     const top = pickRecencyWeightedTopStat(stats) ?? undefined;
     if (!top) return { assigned: false, reason: 'stats_tie' };
-    const category = await this.pickUniqueCategory(em, [top.categoryKey], appuser);
+    const category = await this.pickUniqueCategory(em, [top.categoryKey], transaction);
     // A unique top stat was found but its category didn't resolve to a valid one — that's
     // `category_invalid`, not a tie (a genuine tie is the `!top` case above). Matches the deterministic vocab.
     if (!category) return { assigned: false, reason: 'category_invalid' };
@@ -64,12 +65,18 @@ class AccountCsvCategorizationService {
     return { assigned: true, reason };
   }
 
-  private async pickUniqueCategory(em: Pick<CategorizationEntityManager, 'findOne'>, categories: unknown[], appuser: unknown): Promise<Category | null> {
+  /**
+   * The one category the learned signals resolve to, or null when none or several do. A category
+   * counts when the row's household may use it: any live category of that household, whoever in
+   * it created it, or a system one (`assignableCategoryWhere`). Another household's or a deleted
+   * category is skipped.
+   */
+  private async pickUniqueCategory(em: Pick<CategorizationEntityManager, 'findOne'>, categories: unknown[], transaction: Transaction): Promise<Category | null> {
     const valid: Category[] = [];
     for (const candidate of categories) {
       if (typeof candidate !== 'object' || candidate === null || !('categoryKey' in candidate)) continue;
       const category = candidate as { categoryKey: number };
-      const found = await em.findOne(Category, { $or: [{ appuserKey: appuser }, { isSystemCategory: true }], categoryKey: category.categoryKey, deletedAt: undefined });
+      const found = await em.findOne(Category, { ...assignableCategoryWhere(transaction.tenantKey), categoryKey: category.categoryKey });
       if (found) valid.push(found);
     }
     return valid.length === 1 ? valid[0] ?? null : null;
