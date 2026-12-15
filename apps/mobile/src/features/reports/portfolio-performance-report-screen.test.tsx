@@ -108,7 +108,7 @@ describe('PortfolioPerformanceReportScreen', () => {
   })
 
   it('shows an honest empty state with no portfolios', async () => {
-    const empty = await renderWithI18n({ ...baseProps, state: { status: 'loaded', report: { rows: [], generatedAt: '2026-08-11T00:00:00.000Z', aggregateChange: 0, totals: { startValue: 0, netContributions: 0, change: 0, changePercent: null, dividends: 0, endValue: 0 }, hasPeriodReturns: false } } })
+    const empty = await renderWithI18n({ ...baseProps, state: { status: 'loaded', report: { rows: [], generatedAt: '2026-08-11T00:00:00.000Z', aggregateChange: 0, totals: { startValue: 0, netContributions: 0, change: 0, changePercent: null, dividends: 0, endValue: 0, isComplete: true }, hasPeriodReturns: false } } })
     expect(empty.getByText('No portfolios to show')).toBeOnTheScreen()
   })
 
