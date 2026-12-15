@@ -35,7 +35,7 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * Words a bank adds to a card or transfer line that say nothing about the merchant
  * (`COMPRA 4412 CONTINENTE`, `CARD PAYMENT TO NETFLIX`), in the languages the banks write in.
  */
-const GENERIC_WORDS = new Set([
+export const GENERIC_WORDS = new Set([
   'card', 'compra', 'compras', 'credit', 'credito', 'deb', 'debit', 'debito', 'direct', 'mb', 'pagamento', 'pago', 'payment', 'pos', 'purchase', 'tpa', 'transf', 'transfer', 'transferencia', 'trf', 'visa', 'way',
 ]);
 
@@ -70,17 +70,6 @@ export interface LikelyDuplicateRow {
 export function merchantWords(name: null | string | undefined): Set<string> {
   if (!name) return new Set();
   return new Set(normalizeMerchantForMatch(name).split(' ').filter((word) => word.length >= 2 && !/^\d+$/.test(word) && !GENERIC_WORDS.has(word)));
-}
-
-/**
- * Whether a name carries bank filler (`COMPRA 4321 PINGO DOCE`, `MB WAY 912345678`, `TRF ...`): the
- * mark of a line the bank wrote, which a party's name ("7-Eleven", "24 Horas", "C&A") lacks. `way`
- * counts only after `mb`, so "Milky Way" carries none.
- */
-export function hasBankFiller(name: null | string | undefined): boolean {
-  if (!name) return false;
-  const words = normalizeMerchantForMatch(name).split(' ');
-  return words.some((word, index) => GENERIC_WORDS.has(word) && (word !== 'way' || words[index - 1] === 'mb'));
 }
 
 /**

@@ -1,4 +1,4 @@
-import { hasBankFiller, merchantWords } from '@service/transaction-import/likely-duplicate-match';
+import { GENERIC_WORDS, merchantWords } from '@service/transaction-import/likely-duplicate-match';
 import { roundMoney } from '@utils/money';
 
 import { normalizeMerchantForMatch } from './merchant-normalization';
@@ -178,6 +178,25 @@ export function namedInText(party: null | string | undefined, texts: (null | str
     const textWords = merchantWords(text);
     return [...words].every((word) => textWords.has(word));
   });
+}
+
+/**
+ * The words that mark a line the bank wrote: the import's bank filler (`GENERIC_WORDS`: `COMPRA`,
+ * `MB WAY`, `TRF`, ...) and the labels the sync's description cleaning knows
+ * (`transaction-metadata-enrichment.service.ts`: `PAG`, `DD`, `SEPA`, `PYMT`), with the Portuguese
+ * and Spanish phone transfers written as one word (`MBWAY`, `BIZUM`).
+ */
+const BANK_TEXT_WORDS = new Set([...GENERIC_WORDS, 'bizum', 'dd', 'mbway', 'pag', 'pymt', 'sepa']);
+
+/**
+ * Whether a name carries bank filler (`COMPRA 4321 PINGO DOCE`, `MBWAY 912345678 JOAO`, `PAG SERV
+ * 21312 EDP`): the mark of a line the bank wrote, which a party's name ("7-Eleven", "24 Horas",
+ * "C&A") lacks. `way` counts only after `mb`, so "Milky Way" carries none.
+ */
+export function hasBankFiller(name: null | string | undefined): boolean {
+  if (!name) return false;
+  const words = normalizeMerchantForMatch(name).split(' ');
+  return words.some((word, index) => BANK_TEXT_WORDS.has(word) && (word !== 'way' || words[index - 1] === 'mb'));
 }
 
 /** Exact-pass counterparty agreement for two present counterparties; see the module docblock. */

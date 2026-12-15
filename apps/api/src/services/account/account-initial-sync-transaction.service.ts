@@ -587,6 +587,10 @@ class AccountInitialSyncTransactionService {
     // stored copy, which is now the booked row: it is not stored again.
     const promotedKey = pending && fetchContext ? [...contentIdsOf(identity, row, card), legacyEnableBankingTransactionIdFor(accountId, row, { card })].map((id) => fetchContext.promotedFrom.get(id)).find((key) => key !== undefined) : undefined;
     if (promotedKey !== undefined && fetchContext && absorbPromoted(fetchContext, promotedKey)) return { created: 0, failed: 0, skipped: 1 };
+    // So is a pending an earlier sync promoted, which the bank still lists beside its booked version
+    // (`FetchContext.promotedEarlier`).
+    const earlierKey = pending && fetchContext ? contentIdsOf(identity, row, card).map((id) => fetchContext.promotedEarlier.get(id)).find((key) => key !== undefined) : undefined;
+    if (earlierKey !== undefined && fetchContext && absorbPromoted(fetchContext, earlierKey)) return { created: 0, failed: 0, skipped: 1 };
     let existingMatch: null | { existing: Transaction; matchedOn: string } = enableBanking
       ? await findEnableBankingTransaction(identity, row, currency, card, (id) => findExistingTransaction(em, { accountKey: account, enableBankingTransactionId: id, internalTransactionId: generatedInternalTransactionId }, INCLUDE_HIDDEN), (id) => findDeletedOrLiveByOtherHash(em, account, { enableBankingTransactionId: id }), fetchContext && fallbacksFor(em, fetchContext, { account, byTransactionId: true, card, currency, pending, row, status, tenantKey: tenant.tenantKey.tenantKey }))
       : await findExistingTransactionWithProvenance(em, { accountKey: account, externalTransactionId, internalTransactionId: generatedInternalTransactionId, nordigenInternalTransactionId }, INCLUDE_HIDDEN)
@@ -598,12 +602,6 @@ class AccountInitialSyncTransactionService {
       existingMatch = null;
     }
     const existing = existingMatch?.existing ?? null;
-    if (pending && !existing && fetchContext) {
-      // A pending an earlier sync promoted, which the bank still lists beside its booked version: that
-      // booked row is it (`FetchContext.promotedEarlier`), and it is not stored again.
-      const earlierKey = contentIdsOf(identity, row, card).map((id) => fetchContext.promotedEarlier.get(id)).find((key) => key !== undefined);
-      if (earlierKey !== undefined && absorbPromoted(fetchContext, earlierKey)) return { created: 0, failed: 0, skipped: 1 };
-    }
     if (existing?.deletedAt && (existingMatch?.matchedOn === OTHER_HASH_MATCH || existingMatch?.matchedOn === PREVIOUS_IDENTITY_MATCH || existingMatch?.matchedOn === CONTENT_MATCH || existingMatch?.matchedOn === TRANSACTION_ID_MATCH)) {
       // The user deleted it. A deleted row found under its own id stays deleted because the unique id
       // it holds refuses the insert; this one takes the id this sync gives it, still deleted, so that
@@ -1179,7 +1177,7 @@ function isDatedAs(stored: Transaction, row: BankSyncTransaction, card: boolean)
  *   before), so the pending row the bank still lists beside its booked version is not stored again.
  *   Each promoted row stands for one listed pending only (`absorbed`): a second is a transaction of its own.
  * - `promotedEarlier`: the same for pendings an earlier sync promoted (`earlierPromotionsOf`), by the
- *   id each held before, to the row it became. Consulted only for a pending no id finds.
+ *   id each held before, to the row it became.
  * - `windowStart`: the first day fetched. A stored row dated before it is one the bank no longer
  *   lists, so a new transaction like it is not it.
  * - `storedUnderPrevious`: the stored rows (hidden and deleted ones included) under an id of the
@@ -1240,38 +1238,48 @@ function contentIdsOf(identity: StableIdentity, row: BankSyncTransaction, card: 
 /**
  * The pendings of this fetch an earlier sync promoted, by the id each was stored under before (its
  * `PENDING_PROMOTED` audit entry records it as `incomingEnableBankingTransactionId.from`), to the row it
- * became. Only a row whose booked version this fetch lists, in this household: a pending listed beside
- * it is the bank still listing the promoted row's pending, which the sync does not store again. A
- * pending whose content the bank has changed since (re-dated) hashes otherwise and is not found here.
- * Promotions made before the former id was recorded are not found either.
+ * became: a pending listed beside its promoted row's booked version is the bank still listing that
+ * pending, which the sync does not store again. Read from the rows stored under this fetch's booked ids
+ * (in this household), then their promotions, so only a promoted row whose booked version the fetch
+ * lists counts, and only a promotion within the pending grace (`DEFAULT_PENDING_GRACE_DAYS`): a bank
+ * stops listing a booked row's pending within days. A former id another stored row holds again is that
+ * row's, and is left out.
+ *
+ * Limits: a pending whose content the bank has changed since (re-dated) hashes otherwise and is not
+ * found; promotions made before the former id was recorded are not found; and a second, identical
+ * purchase on the same day, pending while the first one's booked version is listed, hashes as the
+ * first one's pending did and waits until it books.
  */
 async function earlierPromotionsOf(em: EntityManager, scope: { account: Account; identity: StableIdentity; tenantKey: number }, lists: { booked: BankSyncTransaction[]; pending: BankSyncTransaction[] }, card: boolean): Promise<Map<string, number>> {
   const earlier = new Map<string, number>();
-  const pendingIds = [...new Set(lists.pending.flatMap((row) => contentIdsOf(scope.identity, row, card)))];
-  if (pendingIds.length === 0 || lists.booked.length === 0) return earlier;
-  const promotedFrom = new Map<number, string[]>();
-  for (let start = 0; start < pendingIds.length; start += ID_LOOKUP_CHUNK) {
+  const pendingIds = new Set(lists.pending.flatMap((row) => contentIdsOf(scope.identity, row, card)));
+  const bookedIds = [...new Set(lists.booked.flatMap((row) => contentIdsOf(scope.identity, row, card)))];
+  if (pendingIds.size === 0 || bookedIds.length === 0) return earlier;
+  const bookedRows: Transaction[] = [];
+  for (let start = 0; start < bookedIds.length; start += ID_LOOKUP_CHUNK) {
+    // Hidden and deleted rows too: a promoted row the user deleted is still the transaction its pending was.
+    const stored = await em.find(Transaction, { accountKey: scope.account, enableBankingTransactionId: { $in: bookedIds.slice(start, start + ID_LOOKUP_CHUNK) }, tenantKey: scope.tenantKey } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false } });
+    bookedRows.push(...stored);
+  }
+  const since = new Date(Date.now() - DEFAULT_PENDING_GRACE_DAYS * MS_PER_DAY);
+  for (let start = 0; start < bookedRows.length; start += ID_LOOKUP_CHUNK) {
     const entries = await em.find(TransactionAuditLog, {
       accountKey: scope.account,
-      changes: { incomingEnableBankingTransactionId: { from: { $in: pendingIds.slice(start, start + ID_LOOKUP_CHUNK) } } },
+      createdAt: { $gte: since },
       eventType: TransactionAuditEventType.PENDING_PROMOTED,
       source: PROMOTION_SOURCE,
-      tenantKey: scope.tenantKey,
-    } as FilterQuery<TransactionAuditLog>, { fields: ['changes', 'transactionKey'] });
+      tenantKey: { tenantKey: scope.tenantKey },
+      transactionKey: { $in: bookedRows.slice(start, start + ID_LOOKUP_CHUNK) },
+    }, { fields: ['changes', 'transactionKey'] });
     for (const entry of entries) {
       const from = entry.changes?.['incomingEnableBankingTransactionId']?.from;
       const key = primaryKeyOf(entry.transactionKey, 'transactionKey');
-      if (typeof from === 'string' && key !== undefined) promotedFrom.set(key, [...(promotedFrom.get(key) ?? []), from]);
+      if (typeof from === 'string' && pendingIds.has(from) && key !== undefined) earlier.set(from, key);
     }
   }
-  if (promotedFrom.size === 0) return earlier;
-  const bookedIds = new Set(lists.booked.flatMap((row) => contentIdsOf(scope.identity, row, card)));
-  // Hidden and deleted rows too: a promoted row the user deleted is still the transaction its pending was.
-  const promoted = await em.find(Transaction, { accountKey: scope.account, tenantKey: scope.tenantKey, transactionKey: { $in: [...promotedFrom.keys()] } } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false } });
-  for (const row of promoted) {
-    if (!bookedIds.has(row.enableBankingTransactionId ?? '')) continue;
-    for (const from of promotedFrom.get(row.transactionKey) ?? []) earlier.set(from, row.transactionKey);
-  }
+  if (earlier.size === 0) return earlier;
+  const heldAgain = await em.find(Transaction, { accountKey: scope.account, enableBankingTransactionId: { $in: [...earlier.keys()] } }, { filters: { [HIDDEN_FILTER]: false } });
+  for (const row of heldAgain) if (row.enableBankingTransactionId) earlier.delete(row.enableBankingTransactionId);
   return earlier;
 }
 
@@ -1391,8 +1399,9 @@ async function findByContent(em: EntityManager, context: FetchContext, lookup: C
  * the bank kept. The names are, because a bank whose `transaction_id` moves may hand a cancelled
  * pending's id to another transaction. A pending the bank sent without a creditor is stored under its
  * remittance text (`counterpartyFromText`), and its booked version may name the creditor and word the
- * text otherwise: such a pending agrees with a row whose creditor or debtor is named in that text
- * (`namedInText`), as the promotion planner compares them.
+ * text otherwise: such a pending agrees with a row that settles at most at the pending's amount and
+ * whose other party (`partyOf`) is named in that text (`namedInText`), as the promotion planner
+ * compares them.
  */
 async function findByTransactionId(em: EntityManager, context: FetchContext, lookup: ContentLookup): Promise<null | Transaction> {
   const { account, card, currency, pending, row, tenantKey } = lookup;
@@ -1409,10 +1418,15 @@ async function findByTransactionId(em: EntityManager, context: FetchContext, loo
     transactionStatusKey: { $in: context.unsettled },
   } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
   const names = context.namesOf(row);
-  const party = row.creditorName ?? row.debtorName;
+  const party = partyOf(row);
+  const target = Math.abs(roundMoney(amount, 2));
   const agrees = (stored: Transaction) => {
     const storedNames = [stored.transactionMerchantKey?.name, stored.descriptionDirty];
-    return namesAgree(storedNames, names) || (counterpartyFromText(stored.transactionMerchantKey?.name, stored.descriptionDirty) && namedInText(party, storedNames));
+    if (namesAgree(storedNames, names)) return true;
+    // A pending named by its text settles at most at its authorised amount (a fuel pre-authorisation).
+    const authorised = stored.uneditedSettlementAmount ?? stored.settlementAmount;
+    return authorised != null && target <= Math.abs(roundMoney(toNumber(authorised), 2))
+      && counterpartyFromText(stored.transactionMerchantKey?.name, stored.descriptionDirty) && namedInText(party, storedNames);
   };
   return closestOf(candidates.filter((stored) => isFree(context, stored, pending)
     && Math.sign(toNumber(stored.originalAmount ?? stored.settlementAmount ?? 0)) === Math.sign(amount)
@@ -1445,6 +1459,14 @@ function namesAgree(left: (null | string | undefined)[], right: (null | string |
   const a = normalised(left); const b = normalised(right);
   if (a.length === 0 || b.length === 0) return a.length === b.length;
   return a.some((name) => b.includes(name));
+}
+
+/** The other party of a row: the creditor of a debit, the debtor of a credit, else whichever the row names. */
+function partyOf(row: BankSyncTransaction): string | undefined {
+  const direction = row.creditDebitIndicator?.toLowerCase();
+  if (direction === 'debit') return row.creditorName;
+  if (direction === 'credit') return row.debtorName;
+  return row.creditorName ?? row.debtorName;
 }
 
 /** The merchant name a synced row is stored under (`resolveMerchant`). */
