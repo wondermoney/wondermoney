@@ -2,6 +2,7 @@ import { groupTakenOffOfSql, groupTakenOffRowsSql } from '@service/expense-group
 
 import { accountAudienceSql } from '../account/account-visibility-sql';
 
+import { fundedSettlementAmountSql } from './funded-settlement';
 import { proportionalAllowanceSql } from './proportional-allowance-sql';
 import { notExpiredTransactionSql } from './transaction-status';
 import { notTransferSql } from './transaction-type-sql';
@@ -39,8 +40,8 @@ import { notTransferSql } from './transaction-type-sql';
 
 /** The filter is SQL supplied by a caller, with the reimbursement table aliased as `link`. */
 function countingLinksSql(filter: string): string {
-  const expense = '-coalesce(link_expense.edited_settlement_amount, link_expense.settlement_amount, 0)';
-  const refund = 'coalesce(link_refund.edited_settlement_amount, link_refund.settlement_amount, 0)';
+  const expense = `-${fundedSettlementAmountSql('link_expense')}`;
+  const refund = fundedSettlementAmountSql('link_refund');
   return `select link.transaction_reimbursement_key, link.expense_transaction_key, link.reimbursement_transaction_key, link.amount,
     ${expense} as expense_capacity, ${refund} as refund_capacity
     from "transaction_reimbursement" link

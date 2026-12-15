@@ -320,7 +320,7 @@ export const transactionReimbursementsSchema = open('TransactionReimbursements',
   linkedAmount: money.openapi({ description: 'The saved link amounts that reserve capacity on this transaction.' }),
   links: z.array(reimbursementLinkSchema),
   netAmount: money.openapi({ description: 'The absolute settlement amount after the applied reimbursement offsets.' }),
-  remainingAmount: money.openapi({ description: 'What can still be linked: the absolute amount less `linkedAmount`.' }),
+  remainingAmount: money.openapi({ description: 'The available amount after edits and bank corrections, less the saved `linkedAmount`, floored at zero.' }),
   role: z.enum(['expense', 'reimbursement']).nullable().openapi({ description: 'Money out is an expense, money in a reimbursement. Transfers and zero amounts have no role.' }),
 });
 

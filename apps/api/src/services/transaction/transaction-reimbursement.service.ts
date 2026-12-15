@@ -15,6 +15,7 @@ import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { big, sumMoney, toNumber } from '@utils/money';
 
+import { fundedSettlementAmount, fundedSettlementAmountSql } from './funded-settlement';
 import { appliedReimbursementLinksForSql } from './reimbursement-sql';
 import { TransactionAuditService } from './transaction-audit.service';
 import { excludeExpired, isExpiredStatusName } from './transaction-status';
@@ -29,7 +30,7 @@ import { notTransferSql, TRANSFER_TYPE_NAMES } from './transaction-type-sql';
  * never touched. This module keeps the links valid:
  *
  * - **Directions.** The reimbursement is money in and the expense money out, by the sign of their
- *   effective settlement amounts (the user's edit wins). Neither is a transfer between own
+ *   settlement amounts available after edits and bank corrections. Neither is a transfer between own
  *   accounts; the expense is not a loan repayment (which already splits out what is spending).
  * - **Currency.** Both are settled in the same currency (v1). `amount` is in the expense's
  *   settlement currency, so the model is ready for links across currencies later.
@@ -210,8 +211,7 @@ async function linkedTotals(em: EntityManager, transactions: Transaction[], role
   return totals;
 }
 
-function remainingOf(transaction: Transaction, linked: number): number {
-  const amount = settlementOf(transaction);
+function remainingOf(amount: null | number, linked: number): number {
   if (amount === null) return 0;
   const remaining = big(amount).abs().minus(big(linked));
   return remaining.lt(0) ? 0 : toNumber(remaining, AMOUNT_SCALE);
@@ -282,8 +282,8 @@ export async function linkReimbursement(em: PostgreSqlEntityManager, actor: Acto
       throw new ConflictError('These transactions are already linked', ERROR_CODE.REIMBURSEMENT_LINK_EXISTS);
     }
 
-    const expenseRemaining = remainingOf(expense, (await linkedTotals(tx, [expense], 'expense')).get(expense.transactionKey) ?? 0);
-    const reimbursementRemaining = remainingOf(reimbursement, (await linkedTotals(tx, [reimbursement], 'reimbursement')).get(reimbursement.transactionKey) ?? 0);
+    const expenseRemaining = remainingOf(fundedSettlementAmount(expense), (await linkedTotals(tx, [expense], 'expense')).get(expense.transactionKey) ?? 0);
+    const reimbursementRemaining = remainingOf(fundedSettlementAmount(reimbursement), (await linkedTotals(tx, [reimbursement], 'reimbursement')).get(reimbursement.transactionKey) ?? 0);
     if (amount.gt(big(expenseRemaining)) || amount.gt(big(reimbursementRemaining))) {
       throw new BadRequestError(`At most ${Math.min(expenseRemaining, reimbursementRemaining)} can still be linked`, ERROR_CODE.REIMBURSEMENT_AMOUNT_EXCEEDED);
     }
@@ -340,8 +340,8 @@ export async function getTransactionReimbursements(em: PostgreSqlEntityManager, 
     currencyCode: transaction.settlementCurrencyKey?.code ?? null,
     linkedAmount: linked,
     links,
-    netAmount: remainingOf(transaction, sumMoney(links.map((link) => link.appliedAmount), AMOUNT_SCALE)),
-    remainingAmount: role === null ? 0 : remainingOf(transaction, linked),
+    netAmount: remainingOf(settlementOf(transaction), sumMoney(links.map((link) => link.appliedAmount), AMOUNT_SCALE)),
+    remainingAmount: role === null ? 0 : remainingOf(fundedSettlementAmount(transaction), linked),
     role,
   };
 }
@@ -388,15 +388,15 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
   if (role === null || isTransfer(anchor) || !anchor.settlementCurrencyKey || !anchor.accountKey) return [];
   if (role === 'expense' && await isLinkedLoanRepayment(em, anchor)) return [];
   if ((await transactionsInExpenseGroups(em, [anchor.transactionKey])).size > 0) return [];
-  const anchorAmount = big(settlementOf(anchor) ?? 0).abs();
-  const anchorRemaining = remainingOf(anchor, (await linkedTotals(em, [anchor], role)).get(anchor.transactionKey) ?? 0);
+  const settlement = fundedSettlementAmount(anchor);
+  const anchorAmount = big(settlement).abs();
+  const anchorRemaining = remainingOf(settlement, (await linkedTotals(em, [anchor], role)).get(anchor.transactionKey) ?? 0);
   if (anchorRemaining <= 0) return [];
   const wantedRole: ReimbursementRole = role === 'expense' ? 'reimbursement' : 'expense';
   const search = options.search?.trim();
 
-  const settlement = (alias: string) => `coalesce("${alias}"."edited_settlement_amount", "${alias}"."settlement_amount")`;
   const conditions: Record<string, unknown>[] = [
-    { [raw((alias: string) => `(${settlement(alias)} ${wantedRole === 'expense' ? '<' : '>'} 0)`)]: true },
+    { [raw((alias: string) => `(${fundedSettlementAmountSql(alias)} ${wantedRole === 'expense' ? '<' : '>'} 0)`)]: true },
     { [raw((alias: string) => `(${notTransferSql(alias)})`)]: true },
     { [raw((alias: string) => `("${alias}"."transfer_counterpart_key" is null)`)]: true },
     { [raw((alias: string) => `not ${hasExpenseGroupRoleSql(`"${alias}"."transaction_key"`)}`)]: true },
@@ -414,7 +414,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
     const window = SUGGESTION_WINDOW_DAYS * DAY_MS;
     const date = anchor.transactionDate.getTime();
     conditions.push({ transactionDate: wantedRole === 'expense' ? { $gte: new Date(date - window), $lte: anchor.transactionDate } : { $gte: anchor.transactionDate, $lte: new Date(date + window) } });
-    const amountRule = { [raw((alias: string) => `(abs(${settlement(alias)}) ${wantedRole === 'expense' ? '>=' : '<='} ${anchorAmount.toFixed(AMOUNT_SCALE)})`)]: true };
+    const amountRule = { [raw((alias: string) => `(abs(${fundedSettlementAmountSql(alias)}) ${wantedRole === 'expense' ? '>=' : '<='} ${anchorAmount.toFixed(AMOUNT_SCALE)})`)]: true };
     conditions.push(anchor.transactionMerchantKey ? { $or: [{ transactionMerchantKey: anchor.transactionMerchantKey }, amountRule] } : amountRule);
   } else {
     return [];
@@ -454,7 +454,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
     .map((candidate) => {
       const sameMerchant = anchorMerchant !== undefined && candidate.transactionMerchantKey?.transactionMerchantKey === anchorMerchant;
       const reason: ReimbursementSuggestionDto['reason'] = search ? 'search' : sameMerchant ? 'merchant' : 'amount';
-      return { ...toLinkedTransactionDto(candidate), reason, remainingAmount: remainingOf(candidate, linkedOnCandidates.get(candidate.transactionKey) ?? 0) };
+      return { ...toLinkedTransactionDto(candidate), reason, remainingAmount: remainingOf(fundedSettlementAmount(candidate), linkedOnCandidates.get(candidate.transactionKey) ?? 0) };
     })
     .filter((suggestion) => suggestion.remainingAmount > 0)
     .sort((a, b) => Number(b.reason === 'merchant') - Number(a.reason === 'merchant')

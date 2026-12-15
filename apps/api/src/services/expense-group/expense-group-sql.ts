@@ -1,3 +1,4 @@
+import { fundedSettlementAmountSql } from '../transaction/funded-settlement';
 import { proportionalAllowanceSql } from '../transaction/proportional-allowance-sql';
 import { notExpiredTransactionSql } from '../transaction/transaction-status';
 import { notTransferSql } from '../transaction/transaction-type-sql';
@@ -37,7 +38,7 @@ export function outsideShareLineSql(line: string): string {
 
 /** Applied offsets for all links on the transactions included by the caller's SQL filter. */
 export function appliedGroupSettlementsSql(filter: string): string {
-  const amount = 'coalesce(settled.edited_settlement_amount, settled.settlement_amount, 0)';
+  const amount = fundedSettlementAmountSql('settled');
   const allowance = proportionalAllowanceSql('saved.amount', 'saved.capacity', 'saved.total', 'saved.through');
   return `select saved.expense_group_settlement_key, saved.transaction_key, ${allowance} as amount
     from (select link.expense_group_settlement_key, link.transaction_key, link.amount, abs(${amount}) as capacity,

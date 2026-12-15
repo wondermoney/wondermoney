@@ -76,6 +76,37 @@ describe('reimbursement links', () => {
 
   describe('the effect on totals', () => {
     it.each([
+      { applied: 30, bank: 30, side: 'refund' },
+      { applied: 0, bank: -30, side: 'refund' },
+      { applied: 30, bank: -30, side: 'expense' },
+      { applied: 0, bank: 30, side: 'expense' },
+    ] as const)('uses the bank capacity when an edited $side settles for $bank', async ({ applied, bank, side }) => {
+      const { groceries, household } = await setup();
+      const actor = actorOf(household);
+      const expense = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
+      const refund = await addTransaction(db.em(), household, { amount: 50, date: JULY_15, status: 'BOOKED' });
+      const { transactionReimbursementKey } = await linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 50, expenseTransactionKey: expense.transactionKey });
+      const changed = side === 'expense' ? expense : refund;
+      const anchor = side === 'expense' ? refund : expense;
+      // Sync preserves the edit used by the ledger and records the bank's new amount separately.
+      await db.em().nativeUpdate(Transaction, { transactionKey: changed.transactionKey }, {
+        editedSettlementAmount: side === 'expense' ? -50 : 50, originalAmount: bank, uneditedSettlementAmount: bank,
+      });
+
+      expect(await totals(household, [groceries])).toMatchObject({ budget: { Groceries: 50 - applied }, expenses: 50 - applied, income: 550 - applied });
+      for (const transaction of [expense, refund]) {
+        expect(await getTransactionReimbursements(db.em(), actor, transaction.transactionKey)).toMatchObject({
+          links: [expect.objectContaining({ amount: 50, appliedAmount: applied })], netAmount: 50 - applied,
+        });
+      }
+
+      await unlinkReimbursement(db.em(), actor, refund.transactionKey, transactionReimbursementKey);
+      const suggestions = await suggestReimbursementCounterparts(db.em(), actor, anchor.transactionKey, { limit: 10, search: changed.description ?? '' });
+      expect(suggestions.map(({ remainingAmount, transactionKey }) => [transactionKey, remainingAmount])).toEqual(applied ? [[changed.transactionKey, applied]] : []);
+      await expect(linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 40, expenseTransactionKey: expense.transactionKey })).rejects.toMatchObject({ status: 400 });
+    });
+
+    it.each([
       { amount: 30, applied: 30, changed: 'refund', expenses: 20, income: 500 },
       { amount: -30, applied: 30, changed: 'expense', expenses: 0, income: 520 },
       { amount: -30, applied: 0, changed: 'refund', expenses: 80, income: 500 },
