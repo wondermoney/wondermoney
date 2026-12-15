@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import type { AmountsCompleteness } from "@/lib/api/completeness";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
@@ -10,7 +11,7 @@ import {
 } from "./portfolioMembers";
 
 // The API adds opt-in summary fields only when asked, so strict older clients keep parsing.
-const DASHBOARD_INCLUDE = "feeConversion,periodReturns";
+const DASHBOARD_INCLUDE = "feeConversion,periodReturns,completeness";
 
 export type Period = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
 
@@ -49,6 +50,17 @@ export interface DashboardSummary {
   feeConversionIncompleteAssetKeys?: number[];
   /** Sent only when requested with `include=periodReturns`. */
   periodReturns?: PeriodReturns;
+  /**
+   * False when a holding has no current price: the period return is null and
+   * the gains leave that holding out, so they read as unknown. Sent only when
+   * requested with `include=completeness`.
+   */
+  isComplete?: boolean;
+  /**
+   * The trades no exchange rate converts into `currency`: when not whole, the
+   * gains leave their holdings out. Sent only with `include=completeness`.
+   */
+  completeness?: AmountsCompleteness;
 }
 
 export interface PortfolioBreakdownItem {
@@ -63,6 +75,11 @@ export interface PortfolioBreakdownItem {
    * opened, but outside the totals, so its weight is 0. Absent on older APIs.
    */
   excluded?: boolean;
+  /**
+   * False when a holding has no current price or its cost misses an exchange
+   * rate: `gainPercent` then reads as unknown. Absent on older APIs.
+   */
+  isComplete?: boolean;
 }
 
 export interface QuickStats {

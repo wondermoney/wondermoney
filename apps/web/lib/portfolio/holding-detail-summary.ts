@@ -1,3 +1,4 @@
+import type { AmountsCompleteness } from "@/lib/api/completeness";
 import type { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 
 export interface HoldingPositionSummary {
@@ -7,8 +8,11 @@ export interface HoldingPositionSummary {
   logoUrl?: string;
   currency: string;
   quantity: number;
-  averageCost: number;
-  investedAmount: number;
+  /** Null when a trade has no exchange rate into `currency` (see `costCompleteness`). */
+  averageCost: number | null;
+  investedAmount: number | null;
+  /** The trades no exchange rate converts into `currency`; absent from older APIs. */
+  costCompleteness?: AmountsCompleteness;
   currentPrice: number | null;
   currentValue: number | null;
   unrealizedGains: number | null;
@@ -32,6 +36,8 @@ export function buildHoldingPositionSummary(
     financialAssetType?: string;
     financialAssetLogoUrl?: string;
   };
+  // A trade no exchange rate converts leaves the cost unknown, not partial.
+  const costKnown = holding.completeness?.isComplete !== false;
   return {
     symbol: holdingWithDetails.financialAssetSymbol,
     name: holdingWithDetails.financialAssetName,
@@ -39,8 +45,11 @@ export function buildHoldingPositionSummary(
     logoUrl: holdingWithDetails.financialAssetLogoUrl,
     currency: holding.currency,
     quantity: holding.quantity,
-    averageCost: holding.averageBuyPrice,
-    investedAmount: holding.quantity * holding.averageBuyPrice,
+    averageCost: costKnown ? holding.averageBuyPrice : null,
+    investedAmount: costKnown
+      ? holding.quantity * holding.averageBuyPrice
+      : null,
+    costCompleteness: holding.completeness,
     currentPrice: holding.currentPrice,
     currentValue: holding.currentValue,
     unrealizedGains: holding.unrealizedGains,

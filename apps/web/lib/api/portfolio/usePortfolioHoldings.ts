@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import type { AmountsCompleteness } from "@/lib/api/completeness";
+
 import api from "../api";
 
 export interface PortfolioHolding {
@@ -11,11 +13,18 @@ export interface PortfolioHolding {
   financialAssetSymbol: string;
   financialAssetType: string;
   quantity: number;
+  /** Reads as unknown when `completeness.isComplete` is false. */
   averageBuyPrice: number;
   allocation: number | null;
   currency: string;
   unrealizedGains: number | null;
   unrealizedGainsPercentage: number | null;
+  /**
+   * The asset's trades no exchange rate converts into `currency`. When not
+   * whole, the gains are null and the average buy price is unknown. Absent
+   * from older API versions.
+   */
+  completeness?: AmountsCompleteness;
   financialAssetEsgScore?: number;
   /** Present (true) only when `currentPrice` is the last stored market price, because the market-data provider no longer knows the symbol. */
   priceStale?: boolean;

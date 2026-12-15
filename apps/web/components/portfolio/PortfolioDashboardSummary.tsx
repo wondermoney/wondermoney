@@ -6,6 +6,7 @@ import React from "react";
 
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import Stats, { type StatsItem } from "@/components/ui/Stats";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import type { DashboardSummary } from "@/lib/api/portfolio/usePortfolioDashboard";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -46,27 +47,36 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
   const t = useTranslations();
   const formatPercentage = useFormatPercentage();
 
-  const gainLossChangeType =
-    summary.totalGainLoss === 0
-      ? null
-      : summary.totalGainLoss > 0
-        ? "increase"
-        : "decrease";
+  // A holding with no current price leaves today's value short, so a gain or
+  // a return measured from it would be made up: they read as unknown, saying
+  // why. A trade no rate converts leaves the gains short in the same way.
+  const missingPrice = summary.isComplete === false;
+  const missingRate = summary.completeness?.isComplete === false;
+  const gainsUnknown = missingPrice || missingRate;
+  const noCurrentPrice = t("portfolio-no-current-price");
+  const unknownGain = missingPrice ? noCurrentPrice : undefined;
+
+  const gainLossChangeType = gainsUnknown
+    ? null
+    : changeTypeOf(summary.totalGainLoss);
 
   const isPeriodReturnUnavailable = summary.periodReturn == null;
   const hasHoldings = summary.assetCount > 0;
 
   const periodReturnUnavailableValueLabel = isPeriodReturnUnavailable
-    ? hasHoldings
-      ? t("portfolio-metric-unavailable")
-      : t("no-holdings")
+    ? missingPrice
+      ? noCurrentPrice
+      : hasHoldings
+        ? t("portfolio-metric-unavailable")
+        : t("no-holdings")
     : undefined;
 
-  const periodReturnHelperText = isPeriodReturnUnavailable
-    ? hasHoldings
-      ? t("period-return-unavailable")
-      : t("portfolio-empty-state-description")
-    : undefined;
+  const periodReturnHelperText =
+    isPeriodReturnUnavailable && !missingPrice
+      ? hasHoldings
+        ? t("period-return-unavailable")
+        : t("portfolio-empty-state-description")
+      : undefined;
 
   const periodReturnChangeType = isPeriodReturnUnavailable
     ? null
@@ -96,9 +106,11 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     value: value == null ? null : value / 100,
     unavailableValueLabel:
       value == null
-        ? hasHoldings
-          ? t("portfolio-metric-unavailable")
-          : t("no-holdings")
+        ? missingPrice
+          ? noCurrentPrice
+          : hasHoldings
+            ? t("portfolio-metric-unavailable")
+            : t("no-holdings")
         : undefined,
     formatOptions: percentFormat,
     changeType: changeTypeOf(value),
@@ -106,19 +118,13 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     helperText: description,
   });
 
-  const unrealizedGainsChangeType =
-    summary.unrealizedGains === 0
-      ? null
-      : summary.unrealizedGains > 0
-        ? "increase"
-        : "decrease";
+  const unrealizedGainsChangeType = gainsUnknown
+    ? null
+    : changeTypeOf(summary.unrealizedGains);
 
-  const realizedGainsChangeType =
-    summary.realizedGains === 0
-      ? null
-      : summary.realizedGains > 0
-        ? "increase"
-        : "decrease";
+  const realizedGainsChangeType = missingRate
+    ? null
+    : changeTypeOf(summary.realizedGains);
 
   const stats: StatsItem[] = [
     {
@@ -135,7 +141,8 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     },
     {
       name: t("total-gain-loss"),
-      value: summary.totalGainLoss,
+      value: gainsUnknown ? null : summary.totalGainLoss,
+      unavailableValueLabel: unknownGain,
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
@@ -143,12 +150,15 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
         signDisplay: "always",
       },
       changeType: gainLossChangeType,
-      changeValue: formatPercentage(summary.totalGainLossPercent / 100),
+      changeValue: gainsUnknown
+        ? undefined
+        : formatPercentage(summary.totalGainLossPercent / 100),
       changePositiveDirection: "up",
     },
     {
       name: t("unrealized-gains"),
-      value: summary.unrealizedGains,
+      value: gainsUnknown ? null : summary.unrealizedGains,
+      unavailableValueLabel: unknownGain,
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
@@ -160,7 +170,7 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     },
     {
       name: t("realized-gains"),
-      value: summary.realizedGains,
+      value: missingRate ? null : summary.realizedGains,
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",
@@ -207,6 +217,10 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
   return (
     <div className="flex flex-col gap-2">
       <Stats stats={stats} columns={4} mobilePrimaryCount={2} />
+      <UnconvertedAmountsNotice
+        completeness={summary.completeness}
+        className="text-xs leading-5"
+      />
       {missingSnapshotCount > 0 ? (
         <MissingSnapshotsNote count={missingSnapshotCount} />
       ) : null}

@@ -14,7 +14,9 @@ import esMessages from "../../messages/es/common.json";
 import ptMessages from "../../messages/pt/common.json";
 import { PortfolioHoldingLots } from "./PortfolioHoldingLots";
 
-vi.mock("@/lib/api/portfolio/usePortfolioHoldingLots", () => ({ default: vi.fn() }));
+vi.mock("@/lib/api/portfolio/usePortfolioHoldingLots", () => ({
+  default: vi.fn(),
+}));
 
 afterEach(cleanup);
 
@@ -119,4 +121,26 @@ test("translates the lots section in every shipped locale", () => {
     );
     unmount();
   }
+});
+
+test("leaves a lot with no exchange rate unpriced and says why, never a partial cost", () => {
+  renderLots({
+    ...fifo,
+    averageUnitCost: null,
+    completeness: {
+      currencyCode: "USD",
+      isComplete: false,
+      unconvertedCurrencies: ["GBP"],
+      unconvertedTransactions: 1,
+    },
+    currencyCode: "USD",
+    lots: [fifo.lots[0]!, { ...fifo.lots[1]!, fees: null, unitCost: null }],
+    openCostBasis: null,
+    realizedCostBasis: null,
+  });
+
+  assert.equal(screen.queryByText("2,005.00"), null);
+  assert.match(screen.getByRole("note").textContent ?? "", /GBP/);
+  // The priced lot keeps its cost, in the currency the API states.
+  assert.ok(screen.getByText("100.00"));
 });

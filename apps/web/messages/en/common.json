@@ -1865,6 +1865,7 @@
   "data-unavailable": "Data unavailable",
   "na": "N/A",
   "portfolio-metric-unavailable": "Needs more history",
+  "portfolio-no-current-price": "A holding has no current price",
   "metric-unavailable-help": "Why unavailable",
   "portfolio-metric-unavailable-tooltip": "This metric needs more portfolio history before it can be calculated.",
   "portfolio-metric-annual-yield-unavailable": "Needs a year of history",

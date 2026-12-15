@@ -61,3 +61,31 @@ test("buildHoldingPositionSummary keeps pending values null", () => {
   assert.equal(summary.unrealizedGains, null);
   assert.equal(summary.unrealizedGainsPercentage, null);
 });
+
+test("buildHoldingPositionSummary leaves the cost unknown when a trade has no exchange rate", () => {
+  const completeness = {
+    currencyCode: "USD",
+    isComplete: false,
+    unconvertedCurrencies: ["GBP"],
+    unconvertedTransactions: 1,
+  };
+  const summary = buildHoldingPositionSummary({
+    currentPrice: 12.5,
+    currentValue: 250,
+    financialAssetKey: 1,
+    financialAssetName: "Example Corp",
+    financialAssetSymbol: "EXM",
+    financialAssetType: "STOCK",
+    quantity: 20,
+    averageBuyPrice: 10,
+    allocation: 0.25,
+    currency: "USD",
+    completeness,
+    unrealizedGains: null,
+    unrealizedGainsPercentage: null,
+  } as any);
+
+  assert.equal(summary.averageCost, null);
+  assert.equal(summary.investedAmount, null);
+  assert.deepEqual(summary.costCompleteness, completeness);
+});

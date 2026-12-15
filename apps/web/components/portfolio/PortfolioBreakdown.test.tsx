@@ -69,3 +69,32 @@ test("lists an excluded portfolio as outside the totals instead of giving it a w
       .textContent?.includes("Excluded from totals"),
   );
 });
+
+test("reads a portfolio's gain as unknown when a holding has no current price, never as a loss", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <PortfolioBreakdown
+        portfolios={[
+          {
+            currency: "EUR",
+            excluded: false,
+            gainPercent: 25,
+            isComplete: false,
+            name: "Shares",
+            portfolioKey: 1,
+            value: 1000,
+            weight: 100,
+          },
+        ]}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  for (const shown of [
+    screen.getByRole("row", { name: /Shares/ }),
+    screen.getByRole("link", { name: /Shares/ }),
+  ]) {
+    assert.ok(shown.textContent?.includes("—"));
+    assert.ok(!shown.textContent?.includes("25"));
+  }
+});

@@ -1865,6 +1865,7 @@
   "data-unavailable": "Dati non disponibili",
   "na": "N/D",
   "portfolio-metric-unavailable": "Serve più storico",
+  "portfolio-no-current-price": "Una posizione non ha un prezzo attuale",
   "metric-unavailable-help": "Perché non è disponibile",
   "portfolio-metric-unavailable-tooltip": "Questa metrica richiede più storico del portafoglio prima di poter essere calcolata.",
   "portfolio-metric-annual-yield-unavailable": "Serve un anno di storico",

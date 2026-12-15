@@ -186,3 +186,81 @@ test("without period returns from the API, neither figure is shown", () => {
     false,
   );
 });
+
+for (const { locale, messages } of locales) {
+  test(`a holding with no current price makes the gains and returns unknown, saying why, in ${locale}`, () => {
+    renderSummary(
+      {
+        ...summary,
+        isComplete: false,
+        periodReturn: null,
+        periodReturns: periodReturns({
+          timeWeighted: null,
+          moneyWeighted: null,
+        }),
+      },
+      locale,
+      messages,
+    );
+
+    for (const name of [
+      messages["total-gain-loss"],
+      messages["unrealized-gains"],
+      `1Y ${messages["return"]}`,
+      messages["time-weighted-return"],
+    ]) {
+      assert.ok(
+        figure(name).textContent?.startsWith(
+          messages["portfolio-no-current-price"],
+        ),
+        name,
+      );
+    }
+    // Realized gains need no current price: still shown.
+    assert.ok(
+      !figure(messages["realized-gains"]).textContent?.startsWith(
+        messages["portfolio-no-current-price"],
+      ),
+    );
+  });
+}
+
+test("a trade with no exchange rate makes the gains unknown and says which currency", () => {
+  renderSummary({
+    ...summary,
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: false,
+      unconvertedCurrencies: ["GBP"],
+      unconvertedTransactions: 1,
+    },
+    isComplete: true,
+  });
+
+  for (const name of [
+    enMessages["total-gain-loss"],
+    enMessages["unrealized-gains"],
+    enMessages["realized-gains"],
+  ]) {
+    assert.ok(figure(name).textContent?.startsWith("—"), name);
+  }
+  assert.match(screen.getByRole("note").textContent ?? "", /GBP/);
+});
+
+test("whole figures carry no note", () => {
+  renderSummary({
+    ...summary,
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: true,
+      unconvertedCurrencies: [],
+      unconvertedTransactions: 0,
+    },
+    isComplete: true,
+  });
+
+  assert.equal(screen.queryByRole("note"), null);
+  assert.ok(
+    !figure(enMessages["total-gain-loss"]).textContent?.startsWith("—"),
+  );
+});

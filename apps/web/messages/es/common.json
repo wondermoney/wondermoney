@@ -1884,6 +1884,7 @@
   "data-unavailable": "Datos no disponibles",
   "na": "N/A",
   "portfolio-metric-unavailable": "Necesita más historial",
+  "portfolio-no-current-price": "Una posición no tiene precio actual",
   "metric-unavailable-help": "Por qué no está disponible",
   "portfolio-metric-unavailable-tooltip": "Esta métrica necesita más historial de la cartera antes de poder calcularse.",
   "portfolio-metric-annual-yield-unavailable": "Necesita un año de historial",

@@ -26,6 +26,14 @@ interface PortfolioBreakdownProps {
 // gainPercent is a delta — colour earns its place here. Shared helper.
 const getFinancialColor = getDeltaClassName;
 
+/**
+ * A gain measured without a holding that has no current price (or a cost no
+ * exchange rate converts) would be made up: it reads as unknown, and the
+ * summary above says why.
+ */
+const gainIsKnown = (portfolio: PortfolioBreakdownItem) =>
+  portfolio.isComplete !== false;
+
 const PortfolioBreakdown: React.FC<PortfolioBreakdownProps> = ({
   portfolios,
 }) => {
@@ -84,6 +92,12 @@ const PortfolioBreakdown: React.FC<PortfolioBreakdownProps> = ({
         header: () => <div className="text-right">{t("gain")}</div>,
         cell: (info) => {
           const value = info.getValue();
+          if (!gainIsKnown(info.row.original))
+            return (
+              <CellNumeric className="text-muted-foreground text-right">
+                —
+              </CellNumeric>
+            );
           return (
             <CellNumeric
               className={cn("text-right font-medium", getFinancialColor(value))}
@@ -146,18 +160,22 @@ const PortfolioBreakdown: React.FC<PortfolioBreakdownProps> = ({
                 </span>
                 <span>
                   {t("gain")}{" "}
-                  <span
-                    className={cn(
-                      "font-mono",
-                      getFinancialColor(portfolio.gainPercent),
-                    )}
-                  >
-                    {formatPercentage(portfolio.gainPercent / 100, {
-                      minimumFractionDigits: 1,
-                      maximumFractionDigits: 1,
-                      signDisplay: "exceptZero",
-                    })}
-                  </span>
+                  {gainIsKnown(portfolio) ? (
+                    <span
+                      className={cn(
+                        "font-mono",
+                        getFinancialColor(portfolio.gainPercent),
+                      )}
+                    >
+                      {formatPercentage(portfolio.gainPercent / 100, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                        signDisplay: "exceptZero",
+                      })}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground font-mono">—</span>
+                  )}
                 </span>
               </div>
             </Link>
