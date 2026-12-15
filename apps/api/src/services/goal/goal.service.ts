@@ -255,7 +255,9 @@ export class GoalService {
     const [activities, total] = await this.em.findAndCount(
       GoalActivity,
       { deletedAt: undefined, goalKey: goal, tenantKey: getRef(this.em, Tenant, input.tenantKey) },
-      { limit: input.limit, offset: input.offset, orderBy: { occurredAt: 'desc' }, populate: ['currencyKey'] },
+      // The key breaks ties between entries recorded at the same instant, so offset pages never
+      // repeat one entry and skip another.
+      { limit: input.limit, offset: input.offset, orderBy: [{ occurredAt: 'desc' }, { goalActivityKey: 'desc' }], populate: ['currencyKey'] },
     );
     const expiredFundedTransactionKeys = await this.getExpiredFundedTransactionKeys(goal, activities, input);
     const entries = activities.map((activity) =>

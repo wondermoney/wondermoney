@@ -152,11 +152,6 @@ export function countExistingTradeRows(rows: PortfolioImportRow[]): { existingTr
 }
 
 /**
- * The session status after a positions review: as `recomputeImportSessionStatus`, except that a
- * session whose every importable row is held back for existing trades stays open (PARTIAL), so
- * the person can still include them.
- */
-/**
  * Which held-back rows to change: the listed ones, or every row of the session whose asset already
  * has trades (`allExistingTrades`: true includes them all, false skips them all again), for a file
  * with more of them than the preview lists.
@@ -175,6 +170,11 @@ export interface UpdatePositionRowInclusionResult {
   summary: ImportSessionSummary & { canConfirm: boolean; existingTradeRows: number; existingTradeSkippedRows: number };
 }
 
+/**
+ * The session status after a positions review: as `recomputeImportSessionStatus`, except that a
+ * session whose every importable row is held back for existing trades stays open (PARTIAL), so
+ * the person can still include them.
+ */
 export function positionsSessionStatus(rows: PortfolioImportRow[], groups: PortfolioImportAssetGroup[]): PortfolioImportSessionStatus {
   const status = recomputeImportSessionStatus(rows, groups);
   if (status === PortfolioImportSessionStatus.FAILED && countExistingTradeRows(rows).existingTradeSkippedRows > 0) return PortfolioImportSessionStatus.PARTIAL;
