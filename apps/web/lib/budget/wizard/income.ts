@@ -8,17 +8,15 @@ import type {
   WizardIncome,
 } from "./types";
 
-export function calculateAnnualIncome(incomes: WizardIncome[]) {
-  return incomes.reduce((acc, income) => {
-    const months = income.recurrency
-      ? convertRecurrencyIntoMonthsInYear(income.recurrency)
-      : 1;
-    const incomeAnnualTotal = income.isRecurrent
-      ? income.amount * months
-      : income.amount;
+const DEFAULT_RECURRING_INCOME_FREQUENCY = "MONTHLY";
 
-    return acc + incomeAnnualTotal;
-  }, 0);
+export function incomePaymentsPerYear(income: WizardIncome): number {
+  if (!income.isRecurrent) return 1;
+  return convertRecurrencyIntoMonthsInYear(income.recurrency ?? DEFAULT_RECURRING_INCOME_FREQUENCY);
+}
+
+export function calculateAnnualIncome(incomes: WizardIncome[]) {
+  return incomes.reduce((total, income) => total + income.amount * incomePaymentsPerYear(income), 0);
 }
 
 export function calculateAverageMonthlyIncome(incomes: WizardIncome[]) {
@@ -36,14 +34,8 @@ export function calculateStoredMonthlyEquivalentAnnualIncome(
 export function toBudgetCreateIncomes(incomes: WizardIncome[]) {
   return incomes.map((income) => ({
     ...income,
-    amount: income.isRecurrent
-      ? convertMonthlyAmountToAnuallizedMonthlyAmount(
-          income.amount,
-          income.recurrency
-            ? convertRecurrencyIntoMonthsInYear(income.recurrency)
-            : 12,
-        )
-      : convertMonthlyAmountToAnuallizedMonthlyAmount(income.amount, 1),
+    ...(income.isRecurrent && { recurrency: income.recurrency ?? DEFAULT_RECURRING_INCOME_FREQUENCY }),
+    amount: convertMonthlyAmountToAnuallizedMonthlyAmount(income.amount, incomePaymentsPerYear(income)),
   }));
 }
 

@@ -124,6 +124,18 @@ describe('transaction attachments', () => {
     expect(listed.body.attachments).toHaveLength(1);
   });
 
+  it('confirms an uploaded receipt whose file name has consecutive dots', async () => {
+    const household = await seedHousehold(db.em());
+    const transaction = await addTransaction(db.em(), household, { amount: -12, date: new Date('2026-07-20T10:00:00.000Z'), status: 'BOOKED' });
+    const fileName = 'receipt...final.png';
+    const key = await issueUpload(household.appuser, transaction.transactionKey, { fileName });
+
+    const response = await http.as(household.appuser).post(`/v1/account/transaction/${transaction.transactionKey}/attachments`).send({ fileName, key });
+
+    expect(response.status).toBe(201);
+    expect(response.body.fileName).toBe(fileName);
+  });
+
   it('returns a presigned PUT scoped to the household for a declared type and size', async () => {
     const household = await seedHousehold(db.em());
     const transaction = await addTransaction(db.em(), household, { amount: -12, date: new Date('2026-07-20T10:00:00.000Z'), status: 'BOOKED' });

@@ -148,7 +148,9 @@ function mapBudgetCategories(rows: readonly BudgetCategoryRowDto[], t: TFunction
   const childRows = rows.filter((row) => row.child_category_name !== null)
   const categories = parentRows.map((parent): BudgetCategoryGroupViewModel => {
     const children = childRows
-      .filter((child) => child.parent_category_name === parent.parent_category_name)
+      .filter((child) => child.parent_category_key == null
+        ? child.parent_category_name === parent.parent_category_name
+        : child.parent_category_key === parent.category_key)
       .map((child) => mapChildRow(child, translateCategoryName(child.child_category_name!, t)))
     const planned = children.reduce((sum, child) => sum + child.planned, 0)
     return {

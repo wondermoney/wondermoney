@@ -54,3 +54,17 @@ describe("recurring calendar", () => {
     ])).toEqual({ amount: null, count: 2, currency: null });
   });
 });
+
+test("shows the payment count when a bill has no known amount", () => {
+  expect(dayTotal([
+    { currency: "EUR", expectedAmount: 10 },
+    { currency: "EUR", expectedAmount: null },
+  ])).toEqual({ amount: null, count: 2, currency: null });
+});
+
+test("shows the payment count when a priced bill has no currency", () => {
+  expect(dayTotal([
+    { currency: "EUR", expectedAmount: 10 },
+    { currency: null, expectedAmount: 12 },
+  ])).toEqual({ amount: null, count: 2, currency: null });
+});

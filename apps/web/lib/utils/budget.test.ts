@@ -257,6 +257,16 @@ const apiCategory = (
   ...overrides,
 });
 
+test("same-named budget groups keep their own children's planned amounts", () => {
+  const parent = apiCategory({ category_key: 10, parent_category_name: "Home" });
+  const alternate = apiCategory({ category_key: 20, parent_category_name: "Home" });
+  const child = { ...apiCategory({ child_category_name: "Repairs", category_key: 21, parent_category_name: "Home", category_budgeted_amount: 60, category_recurrency: "MONTHLY" }), parent_category_key: 20 };
+  const rows = convertBudgetTemplatesIntoRows([parent, alternate, child]);
+
+  assert.deepEqual(rows.map(({ key, subRows }) => [key, subRows.map((row) => row.key)]), [[10, []], [20, [21]]]);
+  assert.equal(getBudgetRowMonthlyBudgetedTotal(rows), 60);
+});
+
 test("a row with a carry has the plan plus the carry to spend, and remaining and progress measure against that", () => {
   const surplus = { budgeted: 100, spent: 120, recurrency: 12, rolledOver: 40 };
   assert.equal(getMonthlyAvailableValue(surplus), 140);

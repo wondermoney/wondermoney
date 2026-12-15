@@ -7,7 +7,7 @@ const MONTH_PATTERN = /^(\d{4})-(\d{2})$/;
 const pad = (value: number) => String(value).padStart(2, "0");
 
 export interface CalendarDayTotal {
-  /** Null when the day's bills are in more than one currency and none is preferred. */
+  /** Null when any bill is missing an amount or the bills do not share a known currency. */
   amount: number | null;
   count: number;
   currency: string | null;
@@ -73,27 +73,23 @@ export function groupOccurrencesByDay<T extends { date: Date | string }>(items: 
   return grouped;
 }
 
-/**
- * A day's total, in one currency. When the day mixes currencies the total is not honest, so it
- * is null and the caller shows the item count instead.
- */
+/** A day's total when every bill has an amount in the same currency. */
 export function dayTotal(
   items: readonly { currency?: string | null; expectedAmount?: number | null }[],
 ): CalendarDayTotal {
-  const currencies = new Set<string>();
+  const count = items.length;
+  const currency = items[0]?.currency;
+  if (!currency) return { amount: null, count, currency: null };
+  let amount = 0;
   for (const item of items) {
-    if (typeof item.currency === "string" && item.currency) currencies.add(item.currency);
+    if (
+      item.currency !== currency ||
+      typeof item.expectedAmount !== "number" ||
+      !Number.isFinite(item.expectedAmount)
+    ) return { amount: null, count, currency: null };
+    amount += item.expectedAmount;
   }
-  const currency = currencies.size === 1 ? [...currencies][0]! : null;
-  if (!currency) return { amount: null, count: items.length, currency: null };
-  const amount = items.reduce(
-    (total, item) =>
-      item.currency === currency && typeof item.expectedAmount === "number" && Number.isFinite(item.expectedAmount)
-        ? total + item.expectedAmount
-        : total,
-    0,
-  );
-  return { amount, count: items.length, currency };
+  return { amount, count, currency };
 }
 
 function monthParts(month: string): [number, number] {

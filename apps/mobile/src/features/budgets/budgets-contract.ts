@@ -160,6 +160,7 @@ const budgetCategoryRowFields = {
   category_key: positiveSafeIdSchema,
   category_text_color: z.string().nullable(),
   parent_category_name: z.string(),
+  parent_category_key: positiveSafeIdSchema.nullable().optional(),
 }
 
 // Rollover fields (budget rollover). Optional so a server without rollover still parses: nothing

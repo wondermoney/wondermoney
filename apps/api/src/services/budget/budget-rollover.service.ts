@@ -206,7 +206,7 @@ export function withRollover(
   return categories.map((row, index) => {
     const child = withOwn[index];
     if (child) return child;
-    const subcategories = children.filter((candidate) => candidate.parent_category_name === row.parent_category_name);
+    const subcategories = children.filter((candidate) => candidate.parent_category_key === row.category_key);
     return {
       ...row,
       category_available: sumMoney(subcategories.map((candidate) => candidate.category_available)),
