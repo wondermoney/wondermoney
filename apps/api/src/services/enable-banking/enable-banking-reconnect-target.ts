@@ -29,9 +29,11 @@ export interface ReconnectTargetInput {
  * before any call to Enable Banking.
  *
  * Mobile builds released before the choice existed say nothing, Reconnect or not. For them a link
- * renews the one connection of theirs to the bank that waits for a Reconnect (consent failed, ended or
- * ending), when exactly one does and still holds an account; otherwise it is a new connection. Remove
- * this once the oldest supported mobile build sends the choice.
+ * renews the one connection of theirs to the bank whose consent has ended (expired, or ended by the
+ * bank), when exactly one has and it still holds an account; otherwise it is a new connection. A
+ * consent that is ending soon or failed can still sync, and may be another login at the same bank
+ * that this link is adding, so it is never taken. Remove this once the oldest supported mobile build
+ * sends the choice.
  */
 export async function resolveReconnectTarget(em: EntityManager, input: ReconnectTargetInput): Promise<EnableBankingConnection | null> {
   const tenant = getRef(em, Tenant, input.tenantId);
@@ -49,14 +51,14 @@ export async function resolveReconnectTarget(em: EntityManager, input: Reconnect
   }
   if (input.reconnectConnectionId === null || input.returnTo !== EnableBankingReturnTo.MOBILE) return null;
 
-  const waiting = (await em.find(EnableBankingConnection, theirsAtThisBank, { orderBy: { enableBankingConnectionKey: 'asc' } }))
-    .filter((connection) => RECONNECTABLE_STATES.has(enableBankingConsentOf(connection).state));
+  const ended = (await em.find(EnableBankingConnection, theirsAtThisBank, { orderBy: { enableBankingConnectionKey: 'asc' } }))
+    .filter((connection) => ENDED_STATES.has(enableBankingConsentOf(connection).state));
   const withAccounts: EnableBankingConnection[] = [];
-  for (const connection of waiting) {
+  for (const connection of ended) {
     if (await em.count(Account, { deletedAt: null, enableBankingConnectionKey: connection, tenantKey: tenant }) > 0) withAccounts.push(connection);
   }
   return withAccounts.length === 1 ? withAccounts[0] ?? null : null;
 }
 
-/** The consent states for which the connections list offers Reconnect (`enableBankingConsentOf`). */
-const RECONNECTABLE_STATES = new Set<EnableBankingConsentState>(['error', 'expired', 'expiring', 'revoked']);
+/** Consents that no longer sync (`enableBankingConsentOf`): reached their end date, or ended by the bank. */
+const ENDED_STATES = new Set<EnableBankingConsentState>(['expired', 'revoked']);

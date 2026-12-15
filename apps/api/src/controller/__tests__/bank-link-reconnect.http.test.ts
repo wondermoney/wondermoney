@@ -14,7 +14,7 @@ vi.mock('@service/enable-banking/enable-banking-client.service', () => ({
   createEnableBankingClient: () => {
     const record = <T>(method: string, value: T) => { provider.calls.push(method); return Promise.resolve(value); };
     return {
-      exchangeSession: () => record('exchangeSession', { access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: provider.sessionAccounts, sessionId: 'session-new' }),
+      exchangeSession: () => record('exchangeSession', { access: { validUntil: '2027-06-01T00:00:00.000Z' }, accounts: provider.sessionAccounts, sessionId: `session-new-${provider.calls.length}` }),
       listInstitutions: () => record('listInstitutions', [
         { country: 'PT', logo: '', maximum_consent_validity: 7_776_000, name: 'Banco Exemplo' },
         { country: 'PT', logo: '', maximum_consent_validity: 7_776_000, name: 'Outro Banco' },
@@ -49,11 +49,13 @@ import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountType } from '@entity/AccountType';
 import type { Appuser } from '@entity/Appuser';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { errorHandler } from '@middleware/error-handler';
 import bankingRoutes from '@route/banking';
 import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
+import logger from '@utils/logger';
 
 /*
  * Reconnecting a bank is a new consent, and the bank may give every account a new id. An account the
@@ -137,9 +139,16 @@ describe('reconnecting the bank connection the person chose', () => {
   const reloadConnection = (connection: EnableBankingConnection) => db.em().fork().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey }, { filters: false });
   const connectionsIn = (household: Household) => db.em().fork().find(EnableBankingConnection, { tenantKey: household.tenant }, { filters: false });
   const cardsIn = (household: Household) => db.em().fork().find(Account, { accountName: 'Visa Classic', deletedAt: null, tenantKey: household.tenant }, { filters: false, orderBy: { accountKey: 'asc' } });
-  /** The link the person started last, as the bank hands its state back to the callback. */
-  const startedState = async (household: Household) =>
-    (await db.em().fork().findOneOrFail(EnableBankingConnection, { status: EnableBankingConnectionStatus.CREATED, tenantKey: household.tenant }, { filters: false })).state;
+  /** The links started and not completed yet, oldest first, as the bank hands their states back to the callback. */
+  const startedStates = async (household: Household) =>
+    (await db.em().fork().find(EnableBankingConnection, { status: EnableBankingConnectionStatus.CREATED, tenantKey: household.tenant }, { filters: false, orderBy: { enableBankingConnectionKey: 'asc' } })).map((connection) => connection.state);
+  const startedState = async (household: Household) => {
+    const [state, ...others] = await startedStates(household);
+    expect(others).toEqual([]);
+    return state ?? '';
+  };
+  const warnings = (warn: { mock: { calls: unknown[][] } }, pattern: RegExp) =>
+    warn.mock.calls.filter(([, message]) => typeof message === 'string' && pattern.test(message));
 
   /** Starts a link with `body`, then completes it with the session sharing `sessionAccounts`. */
   async function link(household: Household, who: Appuser, body: Record<string, unknown> | undefined, sessionAccounts: unknown[], query: Record<string, string> = {}) {
@@ -183,6 +192,32 @@ describe('reconnecting the bank connection the person chose', () => {
       expect((await reloadConnection(first)).deletedAt).toBeFalsy();
     });
 
+    // Two links started for one connection (two tabs, a retry): the first to complete takes the card
+    // and retires the connection. The second then takes no card by name, and says why.
+    it('takes no card by name for a second link once the first has retired the chosen connection', async () => {
+      const household = await seedHousehold(db.em());
+      const chosen = await endedConnection(household);
+      const card = await cardOn(household, chosen, 'Visa Classic', 'card-old');
+      for (let started = 0; started < 2; started += 1) {
+        expect((await startLink(household.appuser, { reconnectConnectionId: chosen.enableBankingConnectionKey })).status).toBe(200);
+      }
+      const [firstState, secondState] = await startedStates(household);
+      provider.sessionAccounts = [visa('card-first-link')];
+      await callback(firstState ?? '');
+      const movedTo = (await reload(card)).enableBankingConnectionKey?.enableBankingConnectionKey;
+      const warn = vi.spyOn(logger, 'warn');
+
+      provider.sessionAccounts = [visa('card-second-link')];
+      const completed = await callback(secondState ?? '');
+
+      expect(completed.headers['location']).toContain('enableBankingConnection=success');
+      const kept = await reload(card);
+      expect(kept.accountId).toBe('card-first-link');
+      expect(kept.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(movedTo);
+      expect(warnings(warn, /removed or retired since the link started/)).toHaveLength(1);
+      warn.mockRestore();
+    });
+
     it('does not take a same-named card from a connection the person did not choose', async () => {
       const household = await seedHousehold(db.em());
       const other = await endedConnection(household);
@@ -205,11 +240,16 @@ describe('reconnecting the bank connection the person chose', () => {
       const ended = await endedConnection(household);
       const card = await cardOn(household, ended, 'Visa Classic', 'card-old');
 
+      const warn = vi.spyOn(logger, 'warn');
+
       await link(household, household.appuser, { reconnectConnectionId: null }, [visa('card-new')]);
 
       expect(await cardsIn(household)).toHaveLength(2);
       expect((await reload(card)).accountId).toBe('card-old');
       expect((await reloadConnection(ended)).deletedAt).toBeFalsy();
+      // Both cards are kept, and the log names the look-alike for whoever sorts it out.
+      expect(warnings(warn, /possible duplicate/)).toHaveLength(1);
+      warn.mockRestore();
     });
 
     it('never takes one by name when the web app sends no choice at all', async () => {
@@ -240,6 +280,17 @@ describe('reconnecting the bank connection the person chose', () => {
         const household = await seedHousehold(db.em());
         const elsewhere = await endedConnection(household, { bank: { country: 'PT', name: 'Outro Banco' } });
         return { household, reconnectConnectionId: elsewhere.enableBankingConnectionKey, who: household.appuser };
+      }],
+      // The same person, now acting in another household, cannot renew their connection in the first.
+      ['is the person\'s own connection in a household they no longer act in', async () => {
+        const first = await seedHousehold(db.em());
+        const theirs = await endedConnection(first);
+        const household = await seedHousehold(db.em());
+        const em = db.em().fork();
+        await em.nativeUpdate(AppuserTenant, { appuserKey: first.appuser, tenantKey: first.tenant }, { recordActive: false });
+        em.create(AppuserTenant, { appuserKey: first.appuser, recordActive: true, role: HouseholdRole.MEMBER, tenantKey: household.tenant }, { partial: true });
+        await em.flush();
+        return { household, reconnectConnectionId: theirs.enableBankingConnectionKey, who: first.appuser };
       }],
       ['has been removed', async () => {
         const household = await seedHousehold(db.em());
@@ -288,10 +339,11 @@ describe('reconnecting the bank connection the person chose', () => {
       expect((await reload(second)).accountId).toBe('card-second');
     });
 
-    it('takes no card by name from a connection that still syncs', async () => {
+    // A consent that ends soon still syncs: it may be another login at the bank that this link adds.
+    it.each([['syncs', 90], ['syncs and ends soon', 3]])('takes no card by name from a connection that still %s', async (_case, daysLeft) => {
       const household = await seedHousehold(db.em());
       const live = await endedConnection(household);
-      await db.em().fork().nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: live.enableBankingConnectionKey }, { accessValidUntil: new Date(Date.now() + 90 * DAY), status: EnableBankingConnectionStatus.LINKED });
+      await db.em().fork().nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: live.enableBankingConnectionKey }, { accessValidUntil: new Date(Date.now() + daysLeft * DAY), status: EnableBankingConnectionStatus.LINKED });
       const card = await cardOn(household, live, 'Visa Classic', 'card-old');
 
       await link(household, household.appuser, undefined, [visa('card-new')], MOBILE);

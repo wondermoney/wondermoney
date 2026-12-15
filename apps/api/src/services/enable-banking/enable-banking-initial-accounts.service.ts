@@ -90,8 +90,8 @@ const DUPLICATE_ERROR_CODES = new Set(['23505']);
  * with it. An earlier connection whose every account moved over is then soft-deleted, so the
  * connections list does not keep showing the old consent with a "Reconnect" action. A session account
  * without an IBAN that matches nothing confidently is created as a new account, and when the
- * connection it renews holds look-alike accounts both are kept and the link says so in the log:
- * merging two cards would mix their histories.
+ * connection it renews (or, for a new connection, another one) holds look-alike accounts both are kept
+ * and the link says so in the log: merging two cards would mix their histories.
  */
 export async function createInitialEnableBankingAccounts(
   em: EntityManagerLike,
@@ -138,8 +138,7 @@ export async function createInitialEnableBankingAccounts(
     if (key) lookAlikes.set(key, (lookAlikes.get(key) ?? 0) + 1);
   }
   let accountsAdded = 0;
-  // The connection the person chose to Reconnect, checked when the link started; none for a new connection.
-  const reconnects = (connection.reconnectsEnableBankingConnectionKey as null | undefined | { enableBankingConnectionKey?: number })?.enableBankingConnectionKey;
+  const reconnects = await renewedConnectionKey(em, connection);
 
   for (const raw of sessionAccounts) {
     const sessionAccount = raw as EnableBankingSessionAccount;
@@ -285,18 +284,40 @@ function sameBankAccounts(input: ReconnectInput) {
 }
 
 /**
- * The accounts a session account without an IBAN could stand for: the owner's open accounts at this
- * bank, in this currency, of the same kind (card or not), with no account number, on the connection
- * the person chose to Reconnect, and not claimed by another session account of this link. None for a
- * new connection.
+ * The connection this link renews: the one the person chose to Reconnect, checked when the link
+ * started. Undefined for a new connection, and when that connection was removed or retired since the
+ * link started (two links started for it, and the other one completed first): its accounts have moved
+ * on, so none is taken by name.
  */
+async function renewedConnectionKey(em: EntityManagerLike, connection: EnableBankingConnection): Promise<number | undefined> {
+  const key = (connection.reconnectsEnableBankingConnectionKey as null | undefined | { enableBankingConnectionKey?: number })?.enableBankingConnectionKey;
+  if (key === undefined) return undefined;
+  const renewed = await em.findOne(EnableBankingConnection, { enableBankingConnectionKey: key }, { filters: false, refresh: true });
+  if (renewed && !renewed.deletedAt) return key;
+  logger.warn(
+    { enableBankingConnectionKey: connection.enableBankingConnectionKey, reconnectsEnableBankingConnectionKey: key },
+    'Enable Banking reconnect: the connection it renews was removed or retired since the link started; matching no account by name',
+  );
+  return undefined;
+}
+
+/**
+ * The accounts a session account without an IBAN could stand for: the owner's open accounts at this
+ * bank, in this currency, of the same kind (card or not), with no account number, and not claimed by
+ * another session account of this link, on the connection the person chose to Reconnect. For a new
+ * connection, those on any other connection: never matched, only reported as possible duplicates.
+ */
+function connectionKeyOf(account: Account): number | undefined {
+  return (account.enableBankingConnectionKey as undefined | { enableBankingConnectionKey?: number })?.enableBankingConnectionKey;
+}
+
 async function lookAlikeAccounts(em: EntityManagerLike, input: ReconnectInput): Promise<Account[]> {
-  if (input.reconnects === undefined) return [];
-  const candidates = await em.find(Account, { ...sameBankAccounts(input), enableBankingConnectionKey: input.reconnects }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey'] });
+  const candidates = await em.find(Account, { ...sameBankAccounts(input), enableBankingConnectionKey: input.reconnects ?? { $ne: null } }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey'] });
   return candidates.filter((candidate) => !input.claimedAccountKeys.has(candidate.accountKey)
     && !candidate.closed
     && !candidate.accountNumber?.trim()
-    && isCardAccount(candidate) === input.card);
+    && isCardAccount(candidate) === input.card
+    && connectionKeyOf(candidate) !== input.connection.enableBankingConnectionKey);
 }
 
 /**
