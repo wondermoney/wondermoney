@@ -1,5 +1,7 @@
 import { type QueryClient, useMutation } from "@tanstack/react-query";
 
+import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
+
 import api from "../api";
 import type { Category } from "../category/useCategories";
 
@@ -100,22 +102,15 @@ export function useRemoveTransactionSplits() {
 }
 
 /**
- * A split moves spending between categories, so after one changes the transaction lists, the
- * transaction's history, category spending, budgets and reports are all stale.
+ * A split moves spending between categories (and, shared by person, between members), so after
+ * one changes the transaction's history and every spending total are stale.
  */
 export const invalidateTransactionSplits = async (
   qc: QueryClient,
   transactionKey: number,
 ) => {
   await Promise.all([
-    qc.invalidateQueries({ queryKey: ["accounts-transactions"] }),
-    qc.invalidateQueries({ queryKey: ["accounts-transactions-infinite"] }),
-    qc.invalidateQueries({ queryKey: ["account-transactions"] }),
     qc.invalidateQueries({ queryKey: ["transaction-history", transactionKey] }),
-    qc.invalidateQueries({ queryKey: ["transactions-category-spending"] }),
-    qc.invalidateQueries({ queryKey: ["reports"] }),
-    qc.invalidateQueries({ queryKey: ["budgets"] }),
-    qc.invalidateQueries({ queryKey: ["budget"] }),
-    qc.invalidateQueries({ queryKey: ["budgets-full"] }),
+    invalidateSpendingTotals(qc),
   ]);
 };

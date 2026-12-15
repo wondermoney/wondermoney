@@ -70,7 +70,7 @@ export const invalidateExchangeRateOverrides = async (qc: QueryClient) => {
     qc.invalidateQueries({ queryKey: ["accounts-transactions-infinite"] }),
     qc.invalidateQueries({ queryKey: ["account-transactions"] }),
     qc.invalidateQueries({ queryKey: ["net-worth"] }),
-    qc.invalidateQueries({ queryKey: ["net-worth-history"] }),
+    // Every report, the net-worth history among them.
     qc.invalidateQueries({ queryKey: ["reports"] }),
   ]);
 };

@@ -2,7 +2,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tansta
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
-import { getPortfolioTransactionMutationInvalidationKeys } from "./portfolioInvalidation";
+import { invalidateAfterPortfolioTransaction } from "./portfolioInvalidation";
 
 export type HoldingPriceSource = "manual" | "market";
 
@@ -79,7 +79,7 @@ async function invalidateAfterPriceChange(queryClient: QueryClient, financialAss
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: historyKey(financialAssetKey) }),
     queryClient.invalidateQueries({ queryKey: dayKey(financialAssetKey) }),
-    ...getPortfolioTransactionMutationInvalidationKeys().map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    invalidateAfterPortfolioTransaction(queryClient),
   ]);
 }
 

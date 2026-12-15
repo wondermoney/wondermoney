@@ -42,10 +42,7 @@ import {
 import useStatementImportProvider from "@/lib/api/user/useStatementImportProvider";
 import useAiHidden from "@/lib/api/user-preferences/useAiHidden";
 import { useRateLimitToast } from "@/lib/api/useRateLimitToast";
-import {
-  invalidateAccounts,
-  invalidateTransactions,
-} from "@/lib/utils/queryInvalidation";
+import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import { Button } from "../ui/button";
 import {
@@ -189,8 +186,8 @@ const AccountTransactionImportModal: React.FC<
         duration: 5000,
       });
       if (!imported) return;
+      // The accounts and every list, total, report and budget built from them.
       void invalidateAccounts(queryClient);
-      invalidateTransactions(queryClient);
       onImportSuccess?.();
     },
     [onImportSuccess, queryClient, t],

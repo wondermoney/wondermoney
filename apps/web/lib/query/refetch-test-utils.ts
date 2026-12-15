@@ -1,0 +1,159 @@
+import {
+  QueryClient,
+  type QueryKey,
+  QueryObserver,
+} from "@tanstack/react-query";
+
+import { reportsKeys } from "@/lib/api/reports/keys";
+
+/**
+ * Test support for cache invalidation: mounts one observed query per key (as a
+ * screen showing it would), runs `action`, and counts how many times each
+ * query was fetched again. 0 means the screen stays stale; 2 or more means a
+ * second invalidation cancelled the first refetch and started another.
+ */
+export async function refetchesAfter(
+  keys: readonly QueryKey[],
+  action: (client: QueryClient) => unknown,
+  client: QueryClient = new QueryClient({
+    defaultOptions: {
+      queries: { gcTime: Infinity, retry: false, staleTime: Infinity },
+    },
+  }),
+): Promise<Map<string, number>> {
+  const fetches = new Map<string, number>(
+    keys.map((key) => [JSON.stringify(key), 0]),
+  );
+  const unsubscribes = keys.map((key) => {
+    const name = JSON.stringify(key);
+    client.setQueryData(key, 0);
+    const observer = new QueryObserver(client, {
+      queryKey: key,
+      queryFn: async () => {
+        fetches.set(name, (fetches.get(name) ?? 0) + 1);
+        return 1;
+      },
+    });
+    return observer.subscribe(() => undefined);
+  });
+  await action(client);
+  // Helpers that do not return their promises still start every refetch
+  // synchronously; let those settle before counting.
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  for (const unsubscribe of unsubscribes) unsubscribe();
+  return fetches;
+}
+
+/** The keys `fetches` saw refetched more than once. */
+export const refetchedTwice = (fetches: Map<string, number>) =>
+  [...fetches].filter(([, count]) => count > 1).map(([key]) => key);
+
+/** The keys `fetches` never saw refetched. */
+export const notRefetched = (fetches: Map<string, number>) =>
+  [...fetches].filter(([, count]) => count === 0).map(([key]) => key);
+
+/** One query per screen that shows money, keyed the way its hook keys it. */
+export const SCREENS = {
+  account: ["account", "7"],
+  accounts: ["accounts"],
+  transactions: ["transactions"],
+  ledger: ["accounts-transactions", { page: 1 }],
+  pagedLedger: ["accounts-transactions-infinite", { accountKeys: "7" }],
+  accountLedger: ["account-transactions", "7"],
+  reviewSummary: ["account-transaction-review-summary"],
+  accountsMetrics: ["accounts-metrics"],
+  accountMetrics: ["account-metrics", "7"],
+  cashflow: ["accounts-cashflow", "2026-12"],
+  categorySpending: ["transactions-category-spending", "2026-12"],
+  netWorth: ["net-worth"],
+  netWorthHistory: reportsKeys.netWorthHistory({}),
+  spendingReport: reportsKeys.spendingByCategory({}),
+  categories: ["categories"],
+  configs: ["configs"],
+  budgetsFull: ["budgets-full"],
+  budget: ["budget", 3],
+  budgetForecast: ["budget", 3, "forecast", 6],
+  budgetMonth: ["budget-template-year-month", 3, 2026, 12],
+  recurringItems: ["recurring-items"],
+  recurringSummary: ["recurring-summary"],
+  billsCalendar: ["recurring-occurrences", "2026-12-01", "2026-12-31"],
+  accountForecast: ["account-forecast", "all", 30],
+  loans: ["loans"],
+  loan: ["loan", 5],
+  portfolios: ["portfolios"],
+  tags: ["tags"],
+  transactionHistory: ["transaction-history", 31],
+  cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
+} as const satisfies Record<string, QueryKey>;
+
+export type Screen = keyof typeof SCREENS;
+
+/** What `invalidateTransactions` refreshes: the lists and the account figures. */
+export const TRANSACTION_SCREENS: Screen[] = [
+  "transactions",
+  "ledger",
+  "pagedLedger",
+  "accountLedger",
+  "reviewSummary",
+  "accountsMetrics",
+  "accountMetrics",
+  "cashflow",
+  "categorySpending",
+  "netWorth",
+];
+
+/** What `invalidateSpendingTotals` refreshes: those, the reports and the budgets. */
+export const SPENDING_SCREENS: Screen[] = [
+  ...TRANSACTION_SCREENS,
+  "netWorthHistory",
+  "spendingReport",
+  "budgetsFull",
+  "budget",
+  "budgetForecast",
+  "budgetMonth",
+];
+
+/** The recurring series and their projections, but the budget forecast. */
+export const RECURRING_SCREENS: Screen[] = [
+  "recurringItems",
+  "recurringSummary",
+  "billsCalendar",
+  "accountForecast",
+];
+
+/** What `invalidateAccounts` refreshes. */
+export const ACCOUNT_SCREENS: Screen[] = [
+  "account",
+  "accounts",
+  "categories",
+  ...RECURRING_SCREENS,
+  ...SPENDING_SCREENS,
+];
+
+/**
+ * Runs `action` with every screen in `SCREENS` on view and answers which of
+ * them it refetched (in `SCREENS` order) and which it fetched more than once.
+ */
+export async function screensRefetchedBy(
+  action: (client: QueryClient) => unknown,
+): Promise<{ refetched: Screen[]; twice: Screen[] }> {
+  const screens = Object.keys(SCREENS) as Screen[];
+  const fetches = await refetchesAfter(
+    screens.map((screen) => SCREENS[screen]),
+    action,
+  );
+  const count = (screen: Screen) =>
+    fetches.get(JSON.stringify(SCREENS[screen])) ?? 0;
+  return {
+    refetched: screens.filter((screen) => count(screen) > 0),
+    twice: screens.filter((screen) => count(screen) > 1),
+  };
+}
+
+/** `screens` in `SCREENS` order, to compare with `screensRefetchedBy`. */
+export const inScreenOrder = (screens: Screen[]) => {
+  const wanted = new Set(screens);
+  return (Object.keys(SCREENS) as Screen[]).filter((screen) =>
+    wanted.has(screen),
+  );
+};

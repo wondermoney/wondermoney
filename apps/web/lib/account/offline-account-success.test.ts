@@ -8,13 +8,10 @@ import {
   findCreatedAccount,
 } from "./offline-account-success";
 
-test("manual account success refetches, closes, resets, notifies and opens CSV import in order", async () => {
+test("manual account success closes, resets, notifies and opens CSV import in order", async () => {
   const calls: string[] = [];
 
   await completeOfflineAccountCreation({
-    invalidateAccounts: async () => {
-      calls.push("refetch");
-    },
     closeModal: () => calls.push("close"),
     resetForm: () => calls.push("reset"),
     notifySuccess: () => calls.push("toast"),
@@ -24,7 +21,6 @@ test("manual account success refetches, closes, resets, notifies and opens CSV i
   });
 
   assert.deepEqual(calls, [
-    "refetch",
     "close",
     "reset",
     "toast",

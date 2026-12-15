@@ -7,7 +7,6 @@ import {
 import type { AxiosInstance } from "axios";
 
 import type { HouseholdRole } from "@/lib/api/household/types";
-import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 
@@ -89,7 +88,8 @@ export default function useAccountShares<R = AccountSharesResponse>(
 
 /**
  * Saves who sees and edits the account. The private flag and access move what every list,
- * total and detail shows, so the account queries refetch as after any other account change.
+ * total and detail shows; the caller refreshes those, once with everything else it saved
+ * (`refreshAfterAccountEdit`).
  */
 export function useUpdateAccountShares(accountKey: number | string) {
   const queryClient = useQueryClient();
@@ -98,7 +98,6 @@ export function useUpdateAccountShares(accountKey: number | string) {
       updateAccountShares(accountKey, body),
     onSuccess: async (data) => {
       queryClient.setQueryData(accountSharesQueryKey(accountKey), data);
-      await invalidateAccounts(queryClient);
     },
   });
 }

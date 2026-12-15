@@ -156,9 +156,6 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
           parentCategoryKey: data.parentCategoryKey || undefined,
         });
 
-        const currentYear = new Date().getFullYear();
-        const currentMonth = new Date().getMonth() + 1;
-
         // Add child categories with a positive budget to the current budget.
         // Parent categories are created for organization only and the API rejects
         // zero-budget template rows.
@@ -175,18 +172,8 @@ const WizardAddCategoryForm: React.FC<WizardAddCategoryFormProps> = ({
 
         toast.success(t("toast-create-category-success"));
 
-        // Invalidate queries to refresh the budget table
-        await Promise.all([
-          invalidateCategories(queryClient),
-          queryClient.invalidateQueries({
-            queryKey: [
-              "budget-template-year-month",
-              Number(budgetId),
-              currentMonth,
-              currentYear,
-            ],
-          }),
-        ]);
+        // The category lists and every budget, the budget table's month among them.
+        await invalidateCategories(queryClient);
 
         // Reset form
         reset({

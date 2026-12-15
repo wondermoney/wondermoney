@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
+
 import api from "../api";
 import type { AssistantProposal } from "./types";
 import { ASSISTANT_PROPOSALS_KEY } from "./useAssistantProposals";
@@ -26,14 +28,6 @@ export async function decideAssistantProposal(
   return data.proposal;
 }
 
-/** The transaction lists an applied proposal changes. */
-const TRANSACTION_KEYS = [
-  ["accounts-transactions"],
-  ["accounts-transactions-infinite"],
-  ["account-transactions"],
-  ["account-transaction-review-summary"],
-] as const;
-
 function useDecideAssistantProposal(decision: AssistantProposalDecision) {
   const queryClient = useQueryClient();
 
@@ -44,10 +38,10 @@ function useDecideAssistantProposal(decision: AssistantProposalDecision) {
     // (expired, failed) and the lists should show that.
     onSettled: (_data, error) => {
       void queryClient.invalidateQueries({ queryKey: ASSISTANT_PROPOSALS_KEY });
+      // An applied categorization moves the category totals, the reports
+      // and the budgets as well as the lists.
       if (decision === "apply" && !error) {
-        for (const queryKey of TRANSACTION_KEYS) {
-          void queryClient.invalidateQueries({ queryKey });
-        }
+        void invalidateSpendingTotals(queryClient);
       }
     },
   });

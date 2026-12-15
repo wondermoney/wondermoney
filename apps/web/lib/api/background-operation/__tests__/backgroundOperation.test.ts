@@ -62,7 +62,7 @@ test("invalidates portfolio aggregate queries", async () => {
   ]);
 });
 
-test("invalidates account detail and transaction queries", async () => {
+test("a finished import refreshes the accounts, their lists and every total built from them", async () => {
   const keys: unknown[] = [];
   const qc = {
     invalidateQueries: ({ queryKey }: { queryKey: unknown[] }) => {
@@ -73,7 +73,7 @@ test("invalidates account detail and transaction queries", async () => {
 
   await invalidateAccounts(qc);
 
-  assert.deepEqual(keys, [
+  for (const key of [
     ["account"],
     ["accounts"],
     ["accounts-transactions"],
@@ -86,5 +86,12 @@ test("invalidates account detail and transaction queries", async () => {
     ["categories"],
     ["transactions-category-spending"],
     ["net-worth"],
-  ]);
+    ["reports"],
+    ["budgets-full"],
+  ]) {
+    assert.ok(
+      keys.some((seen) => JSON.stringify(seen) === JSON.stringify(key)),
+      `${JSON.stringify(key)} should be invalidated`,
+    );
+  }
 });

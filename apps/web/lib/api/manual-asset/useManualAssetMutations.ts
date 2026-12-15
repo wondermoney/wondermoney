@@ -4,8 +4,9 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
+
 import api from "../api";
-import { reportsKeys } from "../reports/keys";
 import type {
   CreateManualAssetRequest,
   EditableManualAssetKind,
@@ -31,11 +32,7 @@ export function invalidateManualAssets(
       queryKey: ["manual-asset", String(manualAssetId)],
     });
   }
-  queryClient.invalidateQueries({ queryKey: ["net-worth"] });
-  queryClient.invalidateQueries({ queryKey: ["net-worth-history"] });
-  queryClient.invalidateQueries({
-    queryKey: [...reportsKeys.all, "net-worth-history"],
-  });
+  void invalidateNetWorth(queryClient);
   queryClient.invalidateQueries({ queryKey: ["loans"] });
   queryClient.invalidateQueries({ queryKey: ["loan"] });
 }

@@ -1,5 +1,4 @@
 "use client";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Filter,
   Info,
@@ -37,7 +36,7 @@ import {
   isTransferType,
   transferDestinationName,
 } from "@/lib/account/transaction-transfer";
-import useEditTransaction from "@/lib/api/account/useEditTransaction";
+import { useEditTransactionCategory } from "@/lib/api/account/useEditTransaction";
 import {
   type Transaction,
   type TransactionListFilter,
@@ -479,25 +478,20 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         setResetPagination(true);
       }, []);
 
-      const queryClient = useQueryClient();
       const {
         mutate: editTransactionMutation,
         isPending: isPendingEditTransaction,
         variables: editTransactionVariables,
-      } = useEditTransaction();
+      } = useEditTransactionCategory();
       const offerRuleSuggestion = useRuleSuggestionPrompt();
       const onChangeCategory = useCallback(
         (transactionKey: number, categoryKey: string) => {
           editTransactionMutation(
             { transactionKey, categoryKey },
             {
-              onSuccess: async (response) => {
-                offerRuleSuggestion(response.data);
-                // we need this because of the category filter
-                await queryClient.invalidateQueries({
-                  queryKey: ["accounts-transactions"],
-                });
-              },
+              // The hook refetches the lists (the row may leave a category
+              // filter) and every total the category moves.
+              onSuccess: (response) => offerRuleSuggestion(response.data),
               onError: (error) => {
                 if (notifyIfRateLimited(error)) return;
                 if (isDemoReadOnlyError(error)) {
@@ -514,13 +508,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             },
           );
         },
-        [
-          editTransactionMutation,
-          notifyIfRateLimited,
-          offerRuleSuggestion,
-          queryClient,
-          t,
-        ],
+        [editTransactionMutation, notifyIfRateLimited, offerRuleSuggestion, t],
       );
 
       const TransactionActionsMenu = useCallback(

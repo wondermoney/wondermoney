@@ -25,6 +25,7 @@ import type {
   PortfolioImportColumnMappingFixedValues,
   PortfolioImportSessionStatus,
 } from "@/lib/api/portfolio/importSessionTypes";
+import { invalidateAfterPortfolioTransaction } from "@/lib/api/portfolio/portfolioInvalidation";
 import useConfirmPortfolioImportColumnMapping from "@/lib/api/portfolio/useConfirmPortfolioImportColumnMapping";
 import useCreatePortfolioImportSession from "@/lib/api/portfolio/useCreatePortfolioImportSession";
 import useFinancialBrokers from "@/lib/api/portfolio/useFInancialBrokers";
@@ -48,10 +49,6 @@ import {
   isPostImportPartialResult,
   resolvePortfolioImportVisibleStep,
 } from "@/lib/portfolio/import-session-flow";
-import {
-  invalidatePortfolioDetail,
-  invalidatePortfolios,
-} from "@/lib/utils/queryInvalidation";
 
 import { PortfolioImportAnalyzingStep } from "./import-session/PortfolioImportAnalyzingStep";
 import { PortfolioImportAssetReviewStep } from "./import-session/PortfolioImportAssetReviewStep";
@@ -755,19 +752,13 @@ const PortfolioTransactionImportModal: React.FC<
     setInvalidatedFinalizationSessionId(activeImportSessionId);
     setObservedImportingFinalizationSessionId(undefined);
     setPendingFinalizationSessionId(undefined);
-    void Promise.all([
-      Promise.resolve(
-        invalidatePortfolioDetail(queryClient, preview.portfolioId),
-      ),
-      Promise.resolve(invalidatePortfolios(queryClient)),
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] }),
-    ]);
+    // The imported rows move the same views as a manual transaction.
+    void invalidateAfterPortfolioTransaction(queryClient);
   }, [
     activeImportSessionId,
     invalidatedFinalizationSessionId,
     observedImportingFinalizationSessionId,
     pendingFinalizationSessionId,
-    preview?.portfolioId,
     preview?.status,
     preview?.summary,
     queryClient,

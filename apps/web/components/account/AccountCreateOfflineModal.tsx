@@ -36,7 +36,6 @@ import {
   buildCurrencyOptions,
   CURRENCY_TRIGGER_CLASS,
 } from "@/lib/utils/currency-field";
-import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
 import { Button } from "../ui/button";
 import { ComboBoxForm } from "../ui/combobox";
@@ -117,9 +116,9 @@ const AccountAddOfflineModal = ({
     };
     try {
       await createOfflineAccountMutation.mutateAsync(accountData, {
+        // The hook has refetched the accounts by now; the new one is in the list.
         onSuccess: async () => {
           await completeOfflineAccountCreation({
-            invalidateAccounts: () => invalidateAccounts(queryClient),
             closeModal,
             resetForm: reset,
             notifySuccess: () =>

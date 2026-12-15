@@ -9,7 +9,10 @@ import { useRuleSuggestionPrompt } from "@/components/rules/useRuleSuggestionPro
 import useEditTransactions from "@/lib/api/account/useEditTransactions";
 import type { Transaction } from "@/lib/api/account/useTransactions";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
-import { invalidateTransactions as invalidateTransactionQueries } from "@/lib/utils/queryInvalidation";
+import {
+  invalidateSpendingTotals,
+  invalidateTransactions as invalidateTransactionQueries,
+} from "@/lib/utils/queryInvalidation";
 
 function toTransactionIds(transactions: Transaction[]) {
   return transactions.map((transaction) => transaction.transactionKey);
@@ -54,7 +57,7 @@ export function useTransactionReviewActions() {
         transactionIds,
         reviewed: true,
       });
-      invalidateTransactionQueries(queryClient);
+      void invalidateTransactionQueries(queryClient);
       toast.success(
         t("transaction-review-success", { count: transactions.length }),
       );
@@ -87,7 +90,8 @@ export function useTransactionReviewActions() {
         categoryId,
         reviewed: true,
       });
-      invalidateTransactionQueries(queryClient);
+      // A new category moves the category totals, reports and budgets too.
+      void invalidateSpendingTotals(queryClient);
       toast.success(
         t("transaction-category-review-success", {
           count: transactions.length,

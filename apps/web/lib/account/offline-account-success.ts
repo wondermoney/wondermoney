@@ -1,19 +1,20 @@
 interface CompleteOfflineAccountCreationOptions {
-  invalidateAccounts: () => Promise<void>;
   closeModal: () => void;
   resetForm: () => void;
   notifySuccess: () => void;
   onSuccess?: () => void | Promise<void>;
 }
 
+/**
+ * After `useCreateOfflineAccount` succeeded. The hook has already refetched the accounts (React
+ * Query awaits its `onSuccess` before the caller's), so this does not refetch them again.
+ */
 export async function completeOfflineAccountCreation({
-  invalidateAccounts,
   closeModal,
   resetForm,
   notifySuccess,
   onSuccess,
 }: CompleteOfflineAccountCreationOptions): Promise<void> {
-  await invalidateAccounts();
   closeModal();
   resetForm();
   notifySuccess();
