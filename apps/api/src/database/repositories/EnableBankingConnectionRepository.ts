@@ -78,7 +78,8 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
    * (`req.tenant`), never from a membership lookup, so household
    * account-sharing keeps working even though the *credential* itself is
    * personal (BYOK, one Enable Banking application per user). `credential` is null for a link
-   * made with the instance-wide credential.
+   * made with the instance-wide credential. `reconnects` is the connection this link renews, already
+   * checked by the caller (`resolveReconnectTarget`), or null for a new connection.
    */
   public createConnection = async (
     appuser: Appuser,
@@ -89,6 +90,7 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
     aspspCountry: EnableBankingConnection['aspspCountry'],
     maxConsentValiditySeconds?: EnableBankingConnection['maxConsentValiditySeconds'],
     returnTo: EnableBankingConnection['returnTo'] = null,
+    reconnects: EnableBankingConnection | null = null,
   ) => {
     if (!Number.isInteger(tenant.tenantKey) || tenant.tenantKey <= 0) {
       throw new Error('Connection tenant is required and must be a persisted Tenant');
@@ -102,6 +104,7 @@ export class EnableBankingConnectionRepository extends ExtendedEntityRepository<
     connection.aspspCountry = aspspCountry;
     connection.maxConsentValiditySeconds = maxConsentValiditySeconds;
     connection.returnTo = returnTo;
+    connection.reconnectsEnableBankingConnectionKey = reconnects;
     connection.status = EnableBankingConnectionStatus.CREATED;
 
     // The provider-agnostic row the sync path reads. Created alongside the Enable Banking row

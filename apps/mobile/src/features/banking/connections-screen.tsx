@@ -26,7 +26,10 @@ export type ConnectionsScreenState =
 
 export type ConnectionDisconnectFailureState = Readonly<{ connectionId: number; provider: BankConnectionTarget['provider']; failure: BankConnectionDisconnectFailure }>
 
-export type ConnectionReconnectFailureState = Readonly<{ bankId: string; failure: StartBankConnectionFailure }>
+export type ConnectionReconnectFailureState = Readonly<{ connectionId: number; failure: StartBankConnectionFailure }>
+
+/** The connection a Reconnect renews, and its bank. */
+export type ConnectionReconnectTarget = Readonly<{ bankId: string; connectionId: number }>
 
 /** Rows whose consent has ended, or ends soon, offer "Reconnect". */
 const RECONNECTABLE_STATUSES: ReadonlySet<BankConnectionRow['status']> = new Set(['expiring', 'expired', 'revoked'])
@@ -38,9 +41,13 @@ const CONNECTION_RESULT_COPY = {
   success: 'success',
 } as const satisfies Record<BankConnectionResult, string>
 
-/** SimpleFIN has no consent to renew: an ended connection is connected again with a new setup token. */
-function canReconnectRow(row: BankConnectionRow): boolean {
-  return row.provider !== 'SimpleFIN' && row.bankId !== null && RECONNECTABLE_STATUSES.has(row.status)
+/**
+ * The Reconnect a row offers, or null. SimpleFIN has no consent to renew: an ended connection is
+ * connected again with a new setup token.
+ */
+function reconnectTargetOf(row: BankConnectionRow): ConnectionReconnectTarget | null {
+  if (row.provider === 'SimpleFIN' || row.bankId === null || row.connectionId === null || !RECONNECTABLE_STATUSES.has(row.status)) return null
+  return { bankId: row.bankId, connectionId: row.connectionId }
 }
 
 /** Providers whose connections have a sync history the API exposes. */
@@ -68,9 +75,9 @@ export type ConnectionsScreenProps = {
   onImportStatement?: () => void
   /** Opens the last 20 sync runs for a connection. */
   onViewHistory?: (target: BankConnectionTarget, institutionName: null | string) => void
-  /** Starts a new connection to the row's bank; the API keeps the existing accounts. */
-  onReconnect?: (bankId: string) => void
-  reconnectingBankId?: null | string
+  /** Starts a new connection to the row's bank that renews the row's; the API keeps its accounts. */
+  onReconnect?: (target: ConnectionReconnectTarget) => void
+  reconnectingConnectionId?: null | number
   reconnectFailure?: ConnectionReconnectFailureState | null
 }
 
@@ -80,7 +87,7 @@ export type ConnectionsScreenProps = {
  * status badge, expiry, freshness, its actions), flat on the canvas with hairlines.
  * Mobile keeps its read-only note, the connect button and the callback notices.
  */
-export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingBankId, reconnectFailure }: ConnectionsScreenProps) {
+export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure }: ConnectionsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -163,9 +170,9 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
                   onImportStatement={onImportStatement}
                   onReconnect={onReconnect}
                   onViewHistory={onViewHistory}
-                  reconnecting={row.bankId !== null && row.bankId === reconnectingBankId}
-                  reconnectBlocked={Boolean(reconnectingBankId)}
-                  reconnectFailure={row.bankId !== null && reconnectFailure?.bankId === row.bankId ? reconnectFailure.failure : null}
+                  reconnecting={row.connectionId !== null && row.connectionId === reconnectingConnectionId}
+                  reconnectBlocked={reconnectingConnectionId !== null && reconnectingConnectionId !== undefined}
+                  reconnectFailure={row.connectionId !== null && reconnectFailure?.connectionId === row.connectionId ? reconnectFailure.failure : null}
                 />
               ))}
             </View>
@@ -194,7 +201,7 @@ function ConnectionRow({ row, palette, separated, onDisconnect, disconnecting, f
   disconnecting: boolean
   failure: BankConnectionDisconnectFailure | null
   onImportStatement?: () => void
-  onReconnect?: (bankId: string) => void
+  onReconnect?: (target: ConnectionReconnectTarget) => void
   onViewHistory?: (target: BankConnectionTarget, institutionName: null | string) => void
   reconnecting: boolean
   reconnectBlocked: boolean
@@ -219,8 +226,7 @@ function ConnectionRow({ row, palette, separated, onDisconnect, disconnecting, f
     : t('banking.connections.freshnessUnknown')
   const target = targetOf(row)
   const canDisconnect = onDisconnect !== undefined && target !== null
-  const bankId = row.bankId
-  const canReconnect = onReconnect !== undefined && canReconnectRow(row)
+  const reconnectTarget = onReconnect === undefined ? null : reconnectTargetOf(row)
   const canViewHistory = onViewHistory !== undefined && target !== null && HISTORY_PROVIDERS.has(row.provider)
   const consentNotice = isSimplefin
     ? (row.status === 'revoked' || row.status === 'expired' ? t('banking.connections.simplefin.accessEnded') : null)
@@ -293,7 +299,7 @@ function ConnectionRow({ row, palette, separated, onDisconnect, disconnecting, f
         </Text>
       ) : null}
 
-      {(row.status === 'error' && onImportStatement) || canDisconnect || canReconnect || canViewHistory ? (
+      {(row.status === 'error' && onImportStatement) || canDisconnect || reconnectTarget !== null || canViewHistory ? (
         <View style={styles.actions}>
           {canViewHistory && target !== null ? (
             <Button
@@ -304,14 +310,14 @@ function ConnectionRow({ row, palette, separated, onDisconnect, disconnecting, f
               variant="ghost"
             />
           ) : null}
-          {canReconnect && bankId !== null ? (
+          {reconnectTarget !== null && onReconnect ? (
             <Button
               accessibilityLabel={t('banking.connections.reconnect.actionLabel', { institution })}
               disabled={reconnectBlocked}
               icon="refresh-cw"
               label={reconnecting ? t('banking.connections.reconnect.starting') : t('banking.connections.reconnect.action')}
               loading={reconnecting}
-              onPress={() => onReconnect(bankId)}
+              onPress={() => onReconnect(reconnectTarget)}
               size="sm"
               variant={row.status === 'expiring' ? 'outline' : 'primary'}
             />

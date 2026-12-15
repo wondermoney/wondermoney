@@ -25,10 +25,21 @@ describe('useStartBankConnection', () => {
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useStartBankConnection(), { wrapper })
     let result: unknown
-    await act(async () => { result = await hook.result.current.mutateAsync('REVOLUT_REVOGB21') })
+    await act(async () => { result = await hook.result.current.mutateAsync({ bankId: 'REVOLUT_REVOGB21', reconnectConnectionId: null }) })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/banking/bank/REVOLUT_REVOGB21/start?returnTo=mobile' })
+    // A new connection says so, which the API reads as taking no existing account by its name.
+    expect(mockWrite.mock.calls[0][1]).toMatchObject({ body: { reconnectConnectionId: null } })
     expect(result).toEqual({ redirectUrl: 'https://ob.gocardless.com/session/abc' })
+    await hook.unmount(); client.clear()
+  })
+
+  it('names the connection a Reconnect renews', async () => {
+    mockWrite.mockResolvedValue({ redirectUrl: 'https://ob.gocardless.com/session/abc' })
+    const { client, wrapper } = setup()
+    const hook = await renderHook(() => useStartBankConnection(), { wrapper })
+    await act(async () => { await hook.result.current.mutateAsync({ bankId: 'REVOLUT_REVOGB21', reconnectConnectionId: 42 }) })
+    expect(mockWrite.mock.calls[0][1]).toMatchObject({ body: { reconnectConnectionId: 42 } })
     await hook.unmount(); client.clear()
   })
 
@@ -38,10 +49,10 @@ describe('useStartBankConnection', () => {
     mockWrite.mockReturnValue(new Promise((done) => { resolve = done }))
     const hook = await renderHook(() => useStartBankConnection(), { wrapper })
     let first!: Promise<unknown>
-    await act(() => { first = hook.result.current.mutateAsync('bank-1') })
+    await act(() => { first = hook.result.current.mutateAsync({ bankId: 'bank-1', reconnectConnectionId: null }) })
     await waitFor(() => expect(hook.result.current.isPending).toBe(true))
     await act(async () => {
-      await expect(hook.result.current.mutateAsync('bank-2')).rejects.toThrow(/already starting/i)
+      await expect(hook.result.current.mutateAsync({ bankId: 'bank-2', reconnectConnectionId: null })).rejects.toThrow(/already starting/i)
     })
     expect(mockWrite).toHaveBeenCalledTimes(1)
     await act(async () => { resolve({ redirectUrl: 'https://ob.gocardless.com/session/abc' }); await first })
@@ -52,7 +63,7 @@ describe('useStartBankConnection', () => {
     mockWrite.mockRejectedValueOnce(new ApiError('mfa-required', 403))
     const { client, wrapper } = setup()
     const hook = await renderHook(() => useStartBankConnection(), { wrapper })
-    await act(async () => { await expect(hook.result.current.mutateAsync('bank-1')).rejects.toBeInstanceOf(ApiError) })
+    await act(async () => { await expect(hook.result.current.mutateAsync({ bankId: 'bank-1', reconnectConnectionId: null })).rejects.toBeInstanceOf(ApiError) })
     expect(mockBlockAccess).toHaveBeenCalledWith('mfa-required')
     await hook.unmount(); client.clear()
   })

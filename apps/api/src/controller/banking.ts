@@ -52,6 +52,7 @@ export async function getBankSyncStatus(req: Request, res: Response) {
 export async function startBankConnection(req: Request, res: Response) {
   const user = authedUser(req);
   const {
+    body,
     params: { bankId },
     query: { returnTo },
   } = await zParse(startBankConnectionRequestSchema, req);
@@ -72,6 +73,7 @@ export async function startBankConnection(req: Request, res: Response) {
     ({ redirectUrl } = await requireBankProvider(ENABLE_BANKING_PROVIDER_ID).startConnection({
       appuserId: user.appuserKey,
       institutionId: bankId,
+      reconnectConnectionId: body?.reconnectConnectionId,
       redirectUrl: ENABLE_BANKING_CALLBACK_URL,
       returnTo: returnTo ?? null,
       tenantId: req.tenant.tenantKey,

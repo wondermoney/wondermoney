@@ -102,6 +102,15 @@ export class EnableBankingConnection extends Base {
   nextEligibleSyncAt?: Date;
 
   /**
+   * The connection this one renews: the one the person pressed Reconnect on, checked when the link
+   * started (same owner, household and bank). Set once, when the connection is started; null for a
+   * new connection. The link takes an account the bank sends without an IBAN by its name only from
+   * this connection (`createInitialEnableBankingAccounts`).
+   */
+  @ManyToOne({ cascade: [], deleteRule: 'set null', entity: () => EnableBankingConnection, fieldName: 'reconnects_enable_banking_connection_key', nullable: true })
+  reconnectsEnableBankingConnectionKey?: null | Rel<EnableBankingConnection>;
+
+  /**
    * Where the callback sends the browser afterwards. Set once, when the connection is started;
    * null means the web app.
    */

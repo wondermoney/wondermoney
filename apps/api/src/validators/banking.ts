@@ -4,6 +4,14 @@ import { EnableBankingReturnTo } from '@app/types/enable-banking-return-to';
 import { canonicalUuidV4, positiveIntId } from '@validators/shared';
 
 export const startBankConnectionRequestSchema = z.object({
+  /**
+   * Absent from mobile builds released before the field existed, and from the deprecated GET. Sent
+   * by every current client: the connection the person pressed Reconnect on, or null for a new
+   * connection.
+   */
+  body: z.object({
+    reconnectConnectionId: positiveIntId.nullable().optional(),
+  }).optional(),
   params: z.object({
     bankId: z.string(),
   }),

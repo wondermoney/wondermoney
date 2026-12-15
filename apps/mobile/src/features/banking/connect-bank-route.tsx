@@ -118,13 +118,13 @@ export function ConnectBankRoute() {
         setOpenFailed(false)
         void openControlPanel(ENABLE_BANKING_APPLICATIONS_URL).then((opened) => setOpenFailed(!opened))
       }}
-      pendingBankId={start.isPending ? (start.variables ?? null) : null}
+      pendingBankId={start.isPending ? (start.variables?.bankId ?? null) : null}
       startFailure={startFailure}
       onBack={leave}
       onRetry={() => { void institutions.refetch() }}
       onSelectBank={(row) => {
         setStartFailure(null)
-        start.mutate(row.id, {
+        start.mutate({ bankId: row.id, reconnectConnectionId: null }, {
           onSuccess: ({ redirectUrl }) => {
             // An authorization exists and consent is about to open.
             // The provider only: no institution name, and no redirect URL, which

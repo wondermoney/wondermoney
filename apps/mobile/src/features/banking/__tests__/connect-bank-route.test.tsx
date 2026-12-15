@@ -24,7 +24,7 @@ let mockCredential: { status: string; sharedUnavailable?: boolean; source?: stri
 const mockOpenControlPanel = jest.fn().mockResolvedValue(true)
 const mockInstitutionsOptions: unknown[] = []
 let mockStartPending = false
-let mockStartVariables: string | undefined
+let mockStartVariables: { bankId: string; reconnectConnectionId: null | number } | undefined
 let mockSearchParams: { onboarding?: string; entry?: string } = {}
 const mockCompleteOnboarding = jest.fn()
 
@@ -286,8 +286,9 @@ describe('ConnectBankRoute', () => {
   })
 
   it('opens the consent URL in an auth session that closes on the app return link', async () => {
-    mockMutate.mockImplementation((bankId, { onSuccess }: { onSuccess: (value: { redirectUrl: string }) => void }) => {
-      expect(bankId).toBe('1')
+    mockMutate.mockImplementation((input, { onSuccess }: { onSuccess: (value: { redirectUrl: string }) => void }) => {
+      // A new connection, not a Reconnect: the API takes no existing account by its name.
+      expect(input).toEqual({ bankId: '1', reconnectConnectionId: null })
       onSuccess({ redirectUrl: 'https://ob.enablebanking.com/session/abc' })
     })
     const view = await render(<ConnectBankRoute />)
