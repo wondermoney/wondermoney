@@ -1,0 +1,53 @@
+---
+title: WonderMoney 1.30.0
+description: Los gráficos de saldo terminan en el saldo que muestran tus cuentas, Volver a conectar renueva exactamente la conexión que elegiste, y la Bandeja de revisión, las listas y los informes llegan a todas las filas.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.30.0)
+
+## Actualizar
+
+No tienes que hacer nada. Dos migraciones de la base de datos, ambas aditivas, se aplican cuando arranca la API: solo añaden columnas, así que no hace falta una copia de seguridad para ellas, y la 1.29.0 sigue funcionando en una base de datos que las tenga. No hay ajustes nuevos ni cambiados. La app para iOS y Android se queda en la 1.0.18 y recibe esta versión en una actualización over-the-air.
+
+## Nuevo
+
+- **Los gráficos de saldo** de la vista general de Cuentas y de cada cuenta, en la web y en la app, se dibujan a partir de una única serie diaria que WonderMoney calcula para todo el periodo. La línea termina en el saldo que muestra la lista de cuentas, y el gráfico indica las cuentas que no pudo convertir a tu moneda.
+- **Volver a conectar** renueva exactamente la conexión bancaria en la que lo pulsaste. Una tarjeta sin IBAN solo se reutiliza de esa conexión, y añadir un banco como una conexión nueva nunca reutiliza una tarjeta que ya tienes. Consulta [Gestionar conexiones bancarias](/es/docs/accounts-transactions/manage-bank-connections).
+
+## Mejorado
+
+- Las alertas de presupuesto, el estado semanal y mensual de los presupuestos, el ritmo del presupuesto y las previsiones cuentan el mismo gasto que la página del presupuesto, incluido lo que se traspasa al mes siguiente, la moneda del presupuesto y las fechas del extracto.
+- La categorización aprendida también aprende de las categorías que creó otra persona del hogar.
+- Las pantallas se actualizan después de cada cambio que las afecte, en la web y en la app, y cada lista abierta se descarga una sola vez. La página del préstamo se actualiza después de editarlo, y crear tu primera cartera completa ese paso de la configuración inicial.
+
+## Correcciones
+
+- **Bandeja de revisión:** el recuento ya no se detiene en 100 y puedes cargar todas las filas. Categorizar una sola transacción la marca como revisada. La bandeja muestra solo las transacciones que puedes cambiar, y las filas importadas con una categoría que asignaste, así como las transacciones divididas, ya no se quedan en ella. Consulta [Categorizar transacciones](/es/docs/accounts-transactions/categorize-transactions).
+- **Ingresos:** los ingresos siempre cuentan en el flujo de caja, así que el saldo mensual de Inicio ya no muestra solo el gasto cuando el interruptor **Cuenta como gasto** de Ingresos estaba desactivado. La detección de transferencias nunca convierte un ingreso categorizado en una transferencia.
+- **Listas que se detenían antes de tiempo:** la página de la cuenta, los filtros de las listas de la app (que ahora buscan en todas las transacciones), las transacciones de la cartera, la actividad de los objetivos, las operaciones, las partes por categoría y la cabecera de las transacciones llegan ahora a todas las filas. Un filtro sin resultados mantiene la lista de transacciones en pantalla.
+- **Informes:** **Todo el periodo** vuelve a funcionar. Los totales de los informes y los emails financieros dejan fuera las transacciones ocultas y muestran los costes de los préstamos en tu moneda.
+- **Duplicados de la sincronización bancaria:** una transacción se guarda una sola vez cuando el banco le cambia el ID. Un pago pendiente se empareja con su versión contabilizada de forma más fiable, incluidas las líneas de MB WAY, Bizum y domiciliaciones, y no se vuelve a guardar una vez emparejado. **Volver a conectar** conserva tus transacciones y tarjetas.
+- **Transferencias:** se detectan justo después de añadir una transacción a mano o de cambiar un importe.
+- **Cartera:** los totales de las posiciones, el precio medio de compra, las ganancias y los lotes están en tu moneda. Una posición sin precio ya no muestra una ganancia o pérdida inventada en el panel ni en el total del informe de rentabilidad.
+- **Presupuestos:** eliminar una categoría conserva sus meses anteriores.
+- **Préstamos:** los pagos se concilian en la moneda del préstamo. Una corrección o anulación del banco suspende el pago en lugar de reducir el préstamo de más, y las sugerencias de pago dan motivos legibles.
+- **Pagos vinculados:** los reembolsos y las liquidaciones de los grupos de gastos cuentan solo lo que el banco liquidó de verdad. Los pagos recurrentes siguen el cargo contabilizado, y un cargo contabilizado puede sustituir un pago a plazos caducado.
+- **Hogares:** los miembros pueden añadir transacciones a una cuenta en la que pueden escribir y ver sus transacciones recientes. El enriquecimiento con IA ya no sustituye una categoría que eligió un miembro, los antiguos miembros ya no impiden emparejar transferencias, y las transacciones sin fecha o con fecha anterior a 1970 ya no rompen la paginación.
+
+## Seguridad y privacidad
+
+- Quitar el acceso compartido a una cuenta retira todo el acceso que daba, incluidas las sesiones de importación.
+- Los registros vinculados a una cuenta comprueban el acceso sobre el registro guardado.
+- El historial de una transacción ya no revela cuentas que no puedes ver.
+
+## Aplicación móvil
+
+- La app para iOS y Android (1.0.18) recibe los cambios de arriba en los filtros de las listas, los gráficos de saldo, la Bandeja de revisión, la moneda de la cartera y Volver a conectar en una actualización over-the-air la próxima vez que se abra después de cerrarla. No hay una nueva versión de la app que instalar.
+
+## Alojamiento propio
+
+- Cuando ejecutas WonderMoney desde el código fuente, el desarrollo local carga primero el `.env` y puede crear los certificados de Enable Banking por ti.
+
+## Agradecimientos
+
+- @nip10

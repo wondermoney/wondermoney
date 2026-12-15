@@ -1,0 +1,53 @@
+---
+title: WonderMoney 1.30.0
+description: Os gráficos de saldo terminam no saldo que as tuas contas mostram, Voltar a ligar renova exatamente a ligação que escolheste, e a Bandeja de revisão, as listas e os relatórios chegam a todas as linhas.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.30.0)
+
+## Atualizar
+
+Não tens nada a fazer. Duas migrações da base de dados, ambas aditivas, são aplicadas quando a API arranca: só acrescentam colunas, por isso não precisas de cópia de segurança para elas, e a 1.29.0 continua a funcionar numa base de dados que as tenha. Não há definições novas nem alteradas. A app para iOS e Android mantém-se na 1.0.18 e recebe esta versão numa atualização over-the-air.
+
+## Novo
+
+- **Os gráficos de saldo** na vista geral de Contas e em cada conta, na web e na app, são desenhados a partir de uma única série diária que o WonderMoney calcula para todo o período. A linha termina no saldo que a lista de contas mostra, e o gráfico indica as contas que não conseguiu converter para a tua moeda.
+- **Voltar a ligar** renova exatamente a ligação bancária em que o carregaste. Um cartão sem IBAN só é aproveitado dessa ligação, e adicionar um banco como uma nova ligação nunca aproveita um cartão que já tens. Vê [Gerir ligações bancárias](/pt/docs/accounts-transactions/manage-bank-connections).
+
+## Melhorado
+
+- Os alertas de orçamento, o estado semanal e mensal dos orçamentos, o ritmo do orçamento e as previsões contam as mesmas despesas que a página do orçamento, incluindo o que transita de um mês para o seguinte, a moeda do orçamento e as datas do extrato.
+- A categorização aprendida também aprende com as categorias criadas por outra pessoa do agregado familiar.
+- Os ecrãs atualizam-se depois de cada alteração que os afete, na web e na app, e cada lista aberta é obtida uma só vez. A página do empréstimo atualiza-se depois de o editares, e criar o teu primeiro portefólio conclui esse passo da configuração inicial.
+
+## Correções
+
+- **Bandeja de revisão:** a contagem já não para nos 100 e podes carregar todas as linhas. Categorizar uma única transação marca-a como revista. A bandeja mostra só as transações que podes alterar, e as linhas importadas com uma categoria que mapeaste, bem como as transações divididas, já não ficam lá. Vê [Categorizar transações](/pt/docs/accounts-transactions/categorize-transactions).
+- **Rendimento:** os rendimentos contam sempre no fluxo de caixa, por isso o saldo mensal no Início já não mostra só as despesas quando o interruptor **Conta como despesa** de Rendimento tinha sido desligado. A deteção de transferências nunca transforma um rendimento categorizado numa transferência.
+- **Listas que paravam a meio:** a página da conta, os filtros das listas da app (que agora pesquisam todas as transações), as transações do portefólio, a atividade dos objetivos, as operações, as partes por categoria e o cabeçalho das transações chegam agora a todas as linhas. Um filtro sem resultados mantém a lista de transações no ecrã.
+- **Relatórios:** **Todo o período** volta a funcionar. Os totais dos relatórios e os emails financeiros deixam de fora as transações ocultas e mostram os custos dos empréstimos na tua moeda.
+- **Duplicados da sincronização bancária:** uma transação é guardada uma só vez quando o banco lhe muda o ID. Um pagamento pendente é associado à sua versão lançada com mais fiabilidade, incluindo linhas de MB WAY, Bizum e débito direto, e não volta a ser guardado depois de associado. **Voltar a ligar** mantém as tuas transações e cartões.
+- **Transferências:** são detetadas logo depois de adicionares uma transação à mão ou de alterares um montante.
+- **Portefólio:** os totais das posições, o preço médio de compra, os ganhos e os lotes estão na tua moeda. Uma posição sem preço deixa de mostrar um ganho ou uma perda inventados no painel ou no total do relatório de desempenho.
+- **Orçamentos:** remover uma categoria mantém os meses anteriores.
+- **Empréstimos:** os pagamentos são reconciliados na moeda do empréstimo. Uma correção ou anulação do banco suspende o pagamento em vez de reduzir o empréstimo em excesso, e as sugestões de pagamento dão motivos legíveis.
+- **Pagamentos associados:** os reembolsos e os acertos dos grupos de despesas contam só o que o banco liquidou de facto. Os pagamentos recorrentes acompanham o débito lançado, e um débito lançado pode substituir um pagamento de prestação expirado.
+- **Agregados familiares:** os membros podem adicionar transações a uma conta onde podem escrever e ver as transações recentes dela. O enriquecimento por IA já não se sobrepõe a uma categoria escolhida por um membro, os antigos membros já não impedem o emparelhamento de transferências, e as transações sem data ou com data anterior a 1970 já não avariam a paginação.
+
+## Segurança e privacidade
+
+- Remover a partilha de uma conta retira todo o acesso que ela dava, incluindo nas sessões de importação.
+- Os registos associados a uma conta têm o acesso verificado no registo guardado.
+- O histórico de uma transação já não revela contas que não podes ver.
+
+## Aplicação móvel
+
+- A app para iOS e Android (1.0.18) recebe as alterações acima aos filtros das listas, aos gráficos de saldo, à Bandeja de revisão, à moeda do portefólio e a Voltar a ligar numa atualização over-the-air, da próxima vez que for aberta depois de fechada. Não há uma nova versão da app para instalar.
+
+## Alojamento próprio
+
+- Quando corres o WonderMoney a partir do código-fonte, o desenvolvimento local carrega primeiro o `.env` e pode criar os certificados da Enable Banking por ti.
+
+## Agradecimentos
+
+- @nip10
