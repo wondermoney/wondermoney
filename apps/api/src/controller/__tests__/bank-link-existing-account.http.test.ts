@@ -230,9 +230,12 @@ describe('linking a bank account another member already linked', () => {
     expect(chosen.body).toEqual({ accountKey: existing.accountKey, choice: 'use_existing' });
     expect((await accountsWithIban(household)).map((account) => account.accountKey)).toEqual([existing.accountKey]);
     expect(await accessOf(household, partner, existing)).toBe('read');
-    // The owner is told, once, about this share and no other.
     const [share] = await db.em().fork().find(AccountShare, { accountKey: existing }, { filters: false });
-    expect(sent).toEqual([{ payload: { accountShareKey: share?.accountShareKey }, queue: 'account-share.notice' }]);
+    // Someone new sees it: the household's transfer pairs are matched again, and its owner is told,
+    // once, about this share and no other.
+    expect(sent.map((job) => job.queue).sort()).toEqual(['account-share.notice', 'transfer.audience-change']);
+    expect(sent.find((job) => job.queue === 'account-share.notice')?.payload).toEqual({ accountShareKey: share?.accountShareKey });
+    expect(sent.find((job) => job.queue === 'transfer.audience-change')?.payload).toMatchObject({ tenantKey: household.tenant.tenantKey });
     expect(await offersOf(partner)).toEqual([]);
     // The owner's connection is live, so the account keeps syncing through it; the partner's
     // connection is kept and stands by for it.
@@ -398,8 +401,8 @@ describe('linking a bank account another member already linked', () => {
     expect(await accountsWithIban(household)).toHaveLength(1);
     expect(await db.em().fork().count(AccountShare, { accountKey: existing }, { filters: false })).toBe(0);
     expect(await accessOf(household, partner, existing)).toBe('write');
-    // Nobody gained access, so nobody is told.
-    expect(sent.filter((job) => job.queue === 'account-share.notice')).toEqual([]);
+    // Nobody gained access: nobody is told, and nothing is matched again.
+    expect(sent.filter((job) => job.queue === 'account-share.notice' || job.queue === 'transfer.audience-change')).toEqual([]);
   });
 
   it('never lowers a share the member already has', async () => {
