@@ -854,7 +854,14 @@ describe('Enable Banking amounts through the real adapter', () => {
       em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
         if ((entity as { name?: string }).name !== 'Transaction') return baseFindOne?.(entity, where);
         const terms = [where, ...((where['$or'] ?? []) as Record<string, unknown>[])];
-        return terms.some((term) => term['enableBankingTransactionId'] === stored['enableBankingTransactionId']) ? stored : null;
+        // Its own id, or "any synced row on the account" (`{ $ne: null }`).
+        return terms.some((term) => term['enableBankingTransactionId'] === stored['enableBankingTransactionId'] || (term['enableBankingTransactionId'] as undefined | { $ne?: unknown })?.$ne === null) ? stored : null;
+      });
+      const baseFind = em.find.getMockImplementation();
+      em.find.mockImplementation((entity: unknown, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
+        const ids = (where?.['enableBankingTransactionId'] as undefined | { $in?: unknown[] })?.$in;
+        if ((entity as { name?: string }).name === 'Transaction' && ids) return ids.includes(stored['enableBankingTransactionId']) ? [stored] : [];
+        return baseFind ? baseFind(entity, where, options) : [];
       });
       return em;
     }

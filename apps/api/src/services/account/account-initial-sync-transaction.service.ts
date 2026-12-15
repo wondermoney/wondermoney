@@ -1097,8 +1097,9 @@ async function findEnableBankingTransaction(identity: StableIdentity, row: BankS
   const rehashed = otherHashId ? await lookupOtherHash(otherHashId) : null;
   if (rehashed) return { existing: rehashed, matchedOn: OTHER_HASH_MATCH };
   // So does the hash of the same content under the account's previous identity.
+  // Within a sync, the stored rows under those ids were read for the whole fetch at once (`FetchContext`).
   for (const previousId of previousStableIds(identity, row, card)) {
-    const previous = await lookupOtherHash(previousId);
+    const previous = fallbacks ? fallbacks.byPreviousId(previousId) : await lookupOtherHash(previousId);
     if (previous) return { existing: previous, matchedOn: PREVIOUS_IDENTITY_MATCH };
   }
   const legacyId = legacyEnableBankingTransactionIdFor(accountId, row, { card });
@@ -1154,15 +1155,27 @@ function isSameEnableBankingTransaction(stored: Transaction, row: BankSyncTransa
  *   Each promoted row stands for one listed pending only (`absorbed`): a second is a transaction of its own.
  * - `windowStart`: the first day fetched. A stored row dated before it is one the bank no longer
  *   lists, so a new transaction like it is not it.
+ * - `storedUnderPrevious`: the stored rows (hidden and deleted ones included) under an id of the
+ *   account's previous identity that one of this fetch's rows carries (`previousStableIds`), read in one
+ *   query, so a new row costs no extra lookup once every stored row is re-keyed.
  * - `storedRows`: whether the account held any synced row when the sync began. Without one there is
  *   nothing to find by content (every row this sync stores is claimed), so those queries are skipped.
  * - `unsettled`: the statuses a booked row's pending may be stored with (PENDING, or EXPIRED once it
  *   outlived its grace).
  */
-interface FetchContext { absorbed: Set<number>; claimed: Set<number>; fetchedIds: Set<string>; namesOf: (row: BankSyncTransaction) => (string | undefined)[]; promoted: Set<number>; promotedFrom: Map<string, number>; storedRows: boolean; unsettled: TransactionStatus[]; windowStart: Date }
+interface FetchContext { absorbed: Set<number>; claimed: Set<number>; fetchedIds: Set<string>; namesOf: (row: BankSyncTransaction) => (string | undefined)[]; promoted: Set<number>; promotedFrom: Map<string, number>; storedRows: boolean; storedUnderPrevious: Map<string, Transaction>; unsettled: TransactionStatus[]; windowStart: Date }
+
+/** How many ids one `$in` lookup carries. */
+const ID_LOOKUP_CHUNK = 1000;
 
 async function newFetchContext(em: EntityManager, account: Account, identity: StableIdentity, rows: BankSyncTransaction[], input: { card: boolean; metadataEnrichmentEnabled: boolean; unsettled: TransactionStatus[]; windowStart: Date }): Promise<FetchContext> {
   const anyStored = await em.findOne(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null } }, { filters: { [HIDDEN_FILTER]: false } });
+  const previousIds = anyStored ? [...new Set(rows.flatMap((row) => previousStableIds(identity, row, input.card)))] : [];
+  const storedUnderPrevious = new Map<string, Transaction>();
+  for (let start = 0; start < previousIds.length; start += ID_LOOKUP_CHUNK) {
+    const found = await em.find(Transaction, { accountKey: account, enableBankingTransactionId: { $in: previousIds.slice(start, start + ID_LOOKUP_CHUNK) } }, { filters: { [HIDDEN_FILTER]: false } });
+    for (const stored of found) if (stored.enableBankingTransactionId) storedUnderPrevious.set(stored.enableBankingTransactionId, stored);
+  }
   return {
     absorbed: new Set(),
     claimed: new Set(),
@@ -1171,6 +1184,7 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
     promoted: new Set(),
     promotedFrom: new Map(),
     storedRows: anyStored !== null,
+    storedUnderPrevious,
     unsettled: input.unsettled,
     windowStart: input.windowStart,
   };
@@ -1219,11 +1233,16 @@ function withoutReusedEntryReferences<T extends BankSyncTransaction>(accountId: 
 /** `byTransactionId`: whether the lookup may end with `findByTransactionId` (not for the promotion's already-stored check). */
 interface ContentLookup { account: Account; byTransactionId: boolean; card: boolean; currency: Currency; pending: boolean; row: BankSyncTransaction; status: null | TransactionStatus; tenantKey: number }
 
-interface Fallbacks { byContent: () => Promise<null | Transaction>; byTransactionId: () => Promise<null | Transaction>; mayTake: (stored: Transaction) => boolean }
+interface Fallbacks { byContent: () => Promise<null | Transaction>; byPreviousId: (id: string) => null | Transaction; byTransactionId: () => Promise<null | Transaction>; mayTake: (stored: Transaction) => boolean }
 
 function fallbacksFor(em: EntityManager, context: FetchContext, lookup: ContentLookup): Fallbacks {
   return {
     byContent: () => findByContent(em, context, lookup),
+    // Still under that id: a row this sync re-keyed since (a promoted pending) no longer is.
+    byPreviousId: (id) => {
+      const stored = context.storedUnderPrevious.get(id);
+      return stored?.enableBankingTransactionId === id ? stored : null;
+    },
     byTransactionId: () => (lookup.byTransactionId ? findByTransactionId(em, context, lookup) : Promise.resolve(null)),
     mayTake: (stored) => isFree(context, stored, lookup.pending) && !before(stored, context.windowStart),
   };

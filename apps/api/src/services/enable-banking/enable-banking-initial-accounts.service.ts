@@ -7,6 +7,7 @@ import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
+import { enableBankingConsentOf, type EnableBankingConsentState } from '@service/enable-banking/enable-banking-consent';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 import { ConflictError, InternalServerError } from '@utils/errors';
@@ -83,7 +84,8 @@ const DUPLICATE_ERROR_CODES = new Set(['23505']);
  * **Reconnecting.** Renewing a consent means a brand-new connection and session, and the bank may
  * give every account a new `uid`. Before creating an account, a session account is matched to an
  * existing *active* account of the same owner, household, bank and currency (by Enable Banking's
- * identification hash, its IBAN, or, for a card the bank sends without one, its name and type), so
+ * identification hash, its IBAN, or, for a card the bank sends without one, its name and type while
+ * its connection has ended or is about to), so
  * the user keeps the account row and its history (see {@link findReconnectedAccount}). The `uid` the
  * account had is kept (`legacyStableIdAccountId`) for the sync, which finds the id-less rows hashed
  * with it. An earlier connection whose every account moved over is then soft-deleted, so the
@@ -245,10 +247,12 @@ interface ReconnectInput {
  *
  * 1. Enable Banking's `identification_hash`, which it documents as matching accounts between sessions;
  * 2. the IBAN;
- * 3. for an account the bank sends without an IBAN (cards), its name and whether it is a card, when
- *    exactly one bank-linked account without an account number has them and no other session account
- *    of this link looks the same. An account whose stored identification hash differs is another
- *    account, whatever its name.
+ * 3. for an account the bank sends without an IBAN (cards, and the odd account that has none), its
+ *    name and whether it is a card, when exactly one open bank-linked account without an account
+ *    number has them on a connection the user would reconnect (`isReconnectable`), and no other session
+ *    account of this link looks the same. An account whose stored identification hash differs is
+ *    another account, whatever its name. An account on a connection that still syncs is never taken
+ *    by name: a person with two logins at one bank can hold a card of the same name on each.
  *
  * An account the user removed is not brought back by a reconnect.
  */
@@ -278,16 +282,33 @@ function sameBankAccounts(input: ReconnectInput) {
 }
 
 /**
- * The bank-linked accounts a session account without an IBAN could stand for: the owner's at this
- * bank, in this currency, of the same kind (card or not), with no account number, on an earlier
- * connection and not claimed by another session account of this link.
+ * The bank-linked accounts a session account without an IBAN could stand for: the owner's open
+ * accounts at this bank, in this currency, of the same kind (card or not), with no account number, on
+ * an earlier connection the user would reconnect (`isReconnectable`), and not claimed by another
+ * session account of this link.
  */
 async function lookAlikeAccounts(em: EntityManagerLike, input: ReconnectInput): Promise<Account[]> {
-  const candidates = await em.find(Account, { ...sameBankAccounts(input), enableBankingConnectionKey: { $ne: null } }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey'] });
+  const candidates = await em.find(Account, { ...sameBankAccounts(input), enableBankingConnectionKey: { $ne: null } }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey', 'enableBankingConnectionKey'] });
   return candidates.filter((candidate) => !input.claimedAccountKeys.has(candidate.accountKey)
+    && !candidate.closed
     && !candidate.accountNumber?.trim()
     && isCardAccount(candidate) === input.card
-    && connectionKeyOf(candidate) !== input.connection.enableBankingConnectionKey);
+    && connectionKeyOf(candidate) !== input.connection.enableBankingConnectionKey
+    && isReconnectable(candidate.enableBankingConnectionKey));
+}
+
+/** The consent states for which the connections list offers Reconnect (`enableBankingConsentOf`). */
+const RECONNECTABLE_STATES = new Set<EnableBankingConsentState>(['error', 'expired', 'expiring', 'revoked']);
+
+/**
+ * Whether an account's connection is one the user would reconnect: removed, or with a consent that
+ * failed, ended or ends within the window in which the connections list offers Reconnect. A
+ * connection that still syncs for weeks is another login's, not the one this link renews.
+ */
+function isReconnectable(connection: Account['enableBankingConnectionKey']): boolean {
+  if (!connection || typeof connection !== 'object') return false;
+  if (connection.deletedAt) return true;
+  return RECONNECTABLE_STATES.has(enableBankingConsentOf(connection).state);
 }
 
 /**

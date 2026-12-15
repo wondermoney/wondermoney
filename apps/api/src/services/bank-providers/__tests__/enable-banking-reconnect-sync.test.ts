@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
@@ -203,5 +205,23 @@ describe('syncing an Enable Banking bank after a reconnect gave its accounts new
 
     expect(result.transactionsCreated).toBe(1);
     expect((await snapshot(household))[0]?.transactions).toHaveLength(6);
+  });
+  it('finds by their content rows stored under ids it does not compute, as a worker still on the previous version finds rows this one re-keyed', async () => {
+    const household = await seed();
+    feeds = { 'card-a': cardFeed(), 'checking-a': checkingFeed() };
+    const bank = await link(household, [checking('checking-a'), card('card-a')]);
+    await sync(bank);
+    // Every id-less row now carries an id no hash of this version gives it.
+    const em = db.em().fork();
+    for (const row of await em.find(Transaction, { enableBankingTransactionId: { $like: 'enable_banking:%' }, tenantKey: household.tenant }, { filters: false })) {
+      row.enableBankingTransactionId = `enable_banking:${createHash('sha256').update(`another version ${row.transactionKey}`).digest('hex')}`;
+    }
+    await em.flush();
+    const before = await snapshot(household);
+
+    const result = await sync(bank);
+
+    expect(result.transactionsCreated).toBe(0);
+    expect(await snapshot(household)).toEqual(before);
   });
 });
