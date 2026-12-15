@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { addAccount, addCategory, addMerchant, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addMerchant, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -404,6 +404,24 @@ describe('reimbursement links', () => {
   });
 
   describe('suggestions', () => {
+    it('offers only accounts on which the member can save the reimbursement link', async () => {
+      const { household } = await setup();
+      const em = db.em();
+      const partner = await addPartner(em, household);
+      const writable = await addAccount(em, household, { isPrivate: true });
+      const readOnly = await addAccount(em, household, { isPrivate: true });
+      await addShare(em, household, writable, partner, 'write');
+      await addShare(em, household, readOnly, partner, 'read');
+      const expense = await addTransaction(em, household, { account: writable, amount: -50, date: JULY_10, status: 'BOOKED' });
+      const usable = await addTransaction(em, household, { account: writable, amount: 25, date: JULY_15, status: 'BOOKED' });
+      const unusable = await addTransaction(em, household, { account: readOnly, amount: 25, date: JULY_15, status: 'BOOKED' });
+      const actor = { appuserKey: partner.appuserKey, tenantKey: household.tenant.tenantKey };
+
+      const proposals = (transaction: Transaction) => suggestReimbursementCounterparts(db.em(), actor, transaction.transactionKey, { limit: 10 });
+      expect((await proposals(expense)).map(({ transactionKey }) => transactionKey)).toEqual([usable.transactionKey]);
+      expect(await proposals(unusable)).toEqual([]);
+    });
+
     it('offers the expenses of the 60 days before a refund, from its merchant or for at least its amount, in its currency', async () => {
       const { household } = await setup();
       const shop = await addMerchant(db.em(), household, 'Corner shop');

@@ -118,6 +118,7 @@ export function ReportsHubRoute() {
 
   const refreshing = [sankeyQuery, cashflowQuery, spendingQuery, comparisonQuery, netWorthQuery, budgetQuery, portfolioQuery].some((query) => query.isFetching)
   const refreshAll = async () => {
+    if (filterState.refreshDate?.()) return
     await Promise.all([
       sankeyQuery.refetch(), cashflowQuery.refetch(), spendingQuery.refetch(), comparisonQuery.refetch(),
       netWorthQuery.refetch(), budgetQuery.refetch(), portfolioQuery.refetch(),

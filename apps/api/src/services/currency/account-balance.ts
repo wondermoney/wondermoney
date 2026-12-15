@@ -49,6 +49,7 @@ export function accountBalanceIn(account: ConvertibleAccount, viewerCurrency: st
   // A balance stored as `missing` (no rate when it was written) is converted again here from the
   // account's own currency; with no balance or no rate it is left out, never counted as zero.
   if (account.balance == null || !accountCurrency) return null;
+  if (account.balance === 0) return Money.of(0, viewerCurrency);
   const rate = rates.rateOn(accountCurrency, viewerCurrency, date);
   if (rate == null) return null;
   return Money.convert(Money.of(account.balance, accountCurrency), { rate, to: viewerCurrency });
@@ -59,7 +60,7 @@ export async function loadAccountRates(em: EntityManager, accounts: ConvertibleA
   const pairs: CurrencyPair[] = [];
   for (const account of accounts) {
     const accountCurrency = account.currencyKey?.code;
-    if (!accountCurrency) continue;
+    if (!accountCurrency || account.balance === 0) continue;
     if (ownerCurrencyOf(account) === viewerCurrency && account.appuserCurrencyBalance != null) continue;
     pairs.push({ from: accountCurrency, to: viewerCurrency });
   }

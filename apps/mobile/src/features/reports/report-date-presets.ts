@@ -26,7 +26,12 @@ const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(),
 const endOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
 const startOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1, 0, 0, 0, 0)
 const endOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999)
-const subMonths = (date: Date, months: number) => new Date(date.getFullYear(), date.getMonth() - months, date.getDate())
+function subMonths(date: Date, months: number): Date {
+  const first = new Date(date.getFullYear(), date.getMonth() - months, 1)
+  const lastDay = endOfMonth(first).getDate()
+  first.setDate(Math.min(date.getDate(), lastDay))
+  return first
+}
 
 export function isCustomReportDatePreset(preset: ReportDatePreset): preset is ReportCustomDateRange {
   return typeof preset !== 'string'

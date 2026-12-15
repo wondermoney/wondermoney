@@ -8,7 +8,7 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
-import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadAccountAudiences, loadSharedAccountKeys, visibleAccountWhere } from '@service/account/account-access';
+import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadAccountAudiences, loadSharedAccountKeys, writableAccountKeys, writableAccountWhere } from '@service/account/account-access';
 import { hasExpenseGroupRoleSql, transactionsInExpenseGroups } from '@service/expense-group/expense-group-roles';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
@@ -386,6 +386,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
   const anchor = await findVisible(em, actor, transactionKey);
   const role = reimbursementRoleOf(anchor);
   if (role === null || isTransfer(anchor) || !anchor.settlementCurrencyKey || !anchor.accountKey) return [];
+  if ((await writableAccountKeys(em, [anchor.accountKey.accountKey], actor)).size === 0) return [];
   if (role === 'expense' && await isLinkedLoanRepayment(em, anchor)) return [];
   if ((await transactionsInExpenseGroups(em, [anchor.transactionKey])).size > 0) return [];
   const settlement = fundedSettlementAmount(anchor);
@@ -425,7 +426,7 @@ export async function suggestReimbursementCounterparts(em: EntityManager, actor:
     Transaction,
     excludeExpired({
       $and: conditions,
-      accountKey: { $and: [visibleAccountWhere(actor.appuserKey), { deletedAt: null, isPrivate: account.isPrivate, tenantKey: getRef(em, Tenant, actor.tenantKey) }] },
+      accountKey: { $and: [writableAccountWhere(actor.appuserKey), { deletedAt: null, isPrivate: account.isPrivate, tenantKey: getRef(em, Tenant, actor.tenantKey) }] },
       deletedAt: null,
       settlementCurrencyKey: anchor.settlementCurrencyKey,
       tenantKey: getRef(em, Tenant, actor.tenantKey),

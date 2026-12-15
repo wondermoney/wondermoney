@@ -1,5 +1,6 @@
 import { parse } from 'csv-parse/sync';
 
+import { parseOrderedDate } from './date-order';
 import { signTransactionAmount } from './direction';
 import type { ImportAdapter, ImportParseResult, NormalizedImportRow, ParsedImportRow } from './types';
 
@@ -132,8 +133,10 @@ function text(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-/** The same date reading as the one-step import: what `new Date(value)` makes of the cell. */
+/** Keep the template's date formats while rejecting invalid calendar days in year-first dates. */
 function parseDate(value: string): Date | undefined {
+  const calendar = /^(\d{4}(?:-\d{1,2}-\d{1,2}|\/\d{1,2}\/\d{1,2}))(?=$|[Tt\s])/.exec(value)?.[1];
+  if (calendar && !parseOrderedDate(calendar, 'day-first')) return undefined;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date;
 }

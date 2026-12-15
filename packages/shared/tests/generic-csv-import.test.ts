@@ -73,6 +73,23 @@ describe('the generic CSV template', () => {
     expect(result.rows.filter((row) => row.error !== undefined).every((row) => row.normalized === undefined)).toBe(true);
   });
 
+  it('marks impossible calendar dates unreadable and keeps the valid rows', async () => {
+    const csv = [
+      'date,amount,merchant,internalTransactionId,transactionTypeKey',
+      '2026-02-29,23.4,Grocery store,wrong-day,3',
+      '2026-02-30T12:30:00+01:00,23.4,Grocery store,wrong-timestamp,3',
+      '2024-02-29T12:30:00+01:00,23.4,Grocery store,leap-day,3',
+    ].join('\n');
+
+    const { rows } = await genericCsvImportAdapter.parse(new TextEncoder().encode(csv), options);
+
+    expect(rows.map((row) => [row.error, row.normalized?.date])).toEqual([
+      ['Unreadable date', undefined],
+      ['Unreadable date', undefined],
+      [undefined, '2024-02-29T11:30:00.000Z'],
+    ]);
+  });
+
   it('keeps the file sign for a type with no direction', async () => {
     const csv = ['date,amount,merchant,internalTransactionId,transactionTypeKey', '2026-09-01,-50,Mix,ex-1,6', '2026-09-02,75,Mix,ex-2,6', '2026-09-03,-12.30,Back,rev-1,10'].join('\n');
 

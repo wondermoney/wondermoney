@@ -8,6 +8,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { writableAccountWhere } from '@service/account/account-access';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
+import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 import { toTransactionFacts, TRANSACTION_FACTS_POPULATE } from './rule-application.service';
 import { type EvaluableRule, evaluateRules, type PlannedChanges } from './rule-engine';
@@ -101,10 +102,11 @@ export async function previewRule(em: EntityManager, actor: Actor, draft: RuleDr
       populate: [...TRANSACTION_FACTS_POPULATE],
     });
     for (const transaction of batch) {
-      const evaluation = evaluateRules([rule], toTransactionFacts(transaction, actor.tenantKey));
+      const facts = toTransactionFacts(transaction, actor.tenantKey);
+      const evaluation = evaluateRules([rule], facts);
       if (evaluation.matchedRuleKeys.length === 0) continue;
       matchCount++;
-      const changes = toPreviewChanges(evaluation.changes, merchantName);
+      const changes = toPreviewChanges(evaluation.changes, merchantName, Math.max(MAX_TAGS_PER_TRANSACTION - facts.tagKeys.length, 0));
       if (Object.keys(changes).length > 0) changeCount++;
       sample.push(toRow(transaction, changes));
     }
@@ -127,7 +129,7 @@ async function targetMerchantName(em: EntityManager, tenantKey: number, actions:
   return merchant?.name ?? null;
 }
 
-function toPreviewChanges(changes: PlannedChanges, merchantName: null | string): RulePreviewChanges {
+function toPreviewChanges(changes: PlannedChanges, merchantName: null | string, tagSlots: number): RulePreviewChanges {
   const preview: RulePreviewChanges = {};
   if (changes.category) preview.categoryKey = changes.category.categoryKey;
   if (changes.merchant) preview.merchant = { merchantKey: 'merchantKey' in changes.merchant ? changes.merchant.merchantKey : null, name: merchantName ?? '' };
@@ -135,7 +137,7 @@ function toPreviewChanges(changes: PlannedChanges, merchantName: null | string):
   if (changes.notes) preview.notes = changes.notes.value;
   if (changes.hidden) preview.hidden = true;
   if (changes.reviewed) preview.reviewed = true;
-  if (changes.addTags) preview.addTagKeys = changes.addTags.map((added) => added.tagKey);
+  if (changes.addTags && tagSlots > 0) preview.addTagKeys = changes.addTags.slice(0, tagSlots).map((added) => added.tagKey);
   return preview;
 }
 

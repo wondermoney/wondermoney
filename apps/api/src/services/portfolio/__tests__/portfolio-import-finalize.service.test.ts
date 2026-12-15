@@ -315,6 +315,21 @@ describe('portfolio import finalize service', () => {
     expect(result).toMatchObject({ duplicateRows: 1, failedRows: 0, importedRows: 0, status: PortfolioImportSessionStatus.FAILED });
   });
 
+  it('does not report a deleted trade as recovered and imported', async () => {
+    mockFindOneForImport({ precheckTransactions: { 'row-1': {
+      deletedAt: new Date('2026-02-01'), financialAssetKey: { financialAssetKey: 99 }, financialTransactionTypeKey: { financialTransactionTypeKey: 1, name: 'BUY' },
+      internalTransactionId: 'row-1', portfolioKey: { portfolioKey: 12 }, quantity: 2, settlementCurrencyKey: { code: 'EUR', currencyKey: 151 },
+      settlementUnitAmount: 10, transactionDate: new Date('2026-01-01T00:00:00.000Z'), transactionKey: 123,
+    } } });
+    em.find.mockResolvedValueOnce([
+      { financialAssetKey: { financialAssetKey: 99, symbol: 'ABC' }, internalTransactionId: 'row-1', normalizedJson: { date: '2026-01-01', quantity: 2, settlementCurrencyCode: 'EUR', transactionType: 'BUY', unitPrice: 10 }, portfolioImportRowKey: 1, status: PortfolioImportRowStatus.READY },
+    ]);
+
+    const result = await service.finalizeImportSession({ importSessionId: 456 });
+
+    expect(result).toMatchObject({ duplicateRows: 1, importedRows: 0, terminalKind: 'duplicate_only' });
+  });
+
   it('marks existing transactions with mismatched settlement currency as duplicates', async () => {
     mockFindOneForImport({ precheckTransactions: { 'row-1': { financialAssetKey: { financialAssetKey: 99 }, financialTransactionTypeKey: { name: 'BUY' }, internalTransactionId: 'row-1', portfolioKey: { portfolioKey: 12 }, quantity: 2, settlementCurrencyKey: { code: 'USD', currencyKey: 152 }, settlementUnitAmount: 10, transactionDate: new Date('2026-01-01T00:00:00.000Z'), transactionKey: 123 } } });
     em.find.mockResolvedValueOnce([

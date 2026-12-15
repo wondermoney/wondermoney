@@ -57,6 +57,19 @@ describe('the daily balance series', () => {
   const on = (result: BalanceSeries, date: string) => result.points.find((point) => point.date === date);
 
   describe('as the charts drew it', () => {
+    it('shows a known zero foreign balance throughout the period without an exchange rate', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      const partner = await addPartner(em, owner, { currency: usd });
+      await account(em, owner, 0, { currency: usd, owner: partner });
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(balances(result)).toEqual([0, 0, 0]);
+      expect(result.completeness).toMatchObject({ isComplete: true, unconvertedAccounts: 0 });
+    });
+
     it('counts each account at the latest row on or before each day', async () => {
       const em = db.em();
       const owner = await household(em);

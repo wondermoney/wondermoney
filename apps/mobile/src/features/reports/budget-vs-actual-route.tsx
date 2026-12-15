@@ -39,7 +39,7 @@ export function BudgetVsActualRoute() {
       exportState={exportState}
       onSelectPreset={filterState.selectPreset}
       onExport={exportCsv}
-      onRefresh={async () => { await query.refetch() }}
+      onRefresh={async () => { if (!filterState.refreshDate?.()) await query.refetch() }}
       onBack={() => router.replace('/reports' as unknown as Href)}
     />
   )
