@@ -119,6 +119,7 @@ export function HoldingDetailScreen({ state, onBack, onRefresh, onLogout, onLoad
               ))}
             </StatList>
             {holding.feeConversionIncomplete ? <FeeConversionNotice scope="holding" palette={palette} /> : null}
+            <UnconvertedAmountsNote completeness={holding.costCompleteness} testID="holding-cost-unconverted" />
           </View>
 
           <Section title={t('holdingDetail.activity')} variant="open">

@@ -1,3 +1,5 @@
+import type { AmountsCompleteness } from '@/lib/api/completeness'
+
 import type {
   AggregateDashboardResponseDto,
   IndividualDashboardResponseDto,
@@ -13,7 +15,8 @@ export type PortfolioRowViewModel = Readonly<{
   description: string | null
   /** Switched to "Exclude from aggregate dashboard": listed so it can be opened, outside the totals. */
   excluded?: boolean
-  gainPercent: number
+  /** Null when a holding has no current price or its cost misses an exchange rate. */
+  gainPercent: number | null
   id: number
   name: string
   nativeCurrency: string
@@ -37,6 +40,14 @@ export type PeriodReturnsViewModel = Readonly<{
 
 type DashboardSummaryDto = AggregateDashboardResponseDto['summary'] | IndividualDashboardResponseDto['summary']
 
+/** Whether the figures are whole, as far as the API says (older servers say nothing). */
+function completenessFigures(summary: DashboardSummaryDto): Pick<SummaryFigures, 'costCompleteness' | 'missingPrice'> {
+  return {
+    ...(summary.completeness ? { costCompleteness: summary.completeness } : {}),
+    ...(summary.isComplete === false ? { missingPrice: true } : {}),
+  }
+}
+
 /** The period returns, or undefined when the API did not send them (older servers). */
 export function mapPeriodReturns(summary: DashboardSummaryDto): PeriodReturnsViewModel | undefined {
   const returns = summary.periodReturns
@@ -51,6 +62,10 @@ export function mapPeriodReturns(summary: DashboardSummaryDto): PeriodReturnsVie
 
 /** The five figures web's PortfolioDashboardSummary leads with. */
 type SummaryFigures = {
+  /** The trades no exchange rate converts into `currency`; not whole, the gains are unknown. */
+  costCompleteness?: AmountsCompleteness
+  /** A holding has no current price: the gains and returns are unknown. */
+  missingPrice?: boolean
   /** 'YTD', '1M' … — names the period return ("YTD Return"). */
   periodLabel?: string
   /** Absent when the API does not send them; the summary then leaves them out. */
@@ -98,6 +113,7 @@ export function mapPortfolioOverview(
   const excluded = dashboard.portfolios.filter((portfolio) => portfolio.excluded).length
   return {
     assetCount: dashboard.summary.assetCount,
+    ...completenessFigures(dashboard.summary),
     currency: dashboard.summary.currency,
     feesLeftOut: Boolean(dashboard.summary.feeConversionIncompleteAssetKeys?.length),
     periodReturn: dashboard.summary.periodReturn,
@@ -115,7 +131,8 @@ export function mapPortfolioOverview(
       currency: portfolio.currency,
       description: metadata.get(portfolio.portfolioKey)?.description ?? null,
       ...(portfolio.excluded ? { excluded: true } : {}),
-      gainPercent: portfolio.gainPercent,
+      // A gain measured without a holding's value or cost would be made up: unknown instead.
+      gainPercent: portfolio.isComplete === false ? null : portfolio.gainPercent,
       id: portfolio.portfolioKey,
       name: portfolio.name,
       nativeCurrency: metadata.get(portfolio.portfolioKey)?.currencyKey.code ?? portfolio.currency,
@@ -138,6 +155,8 @@ export type HoldingViewModel = Readonly<{
   currency: string
   currentPrice: number | null
   currentValue: number | null
+  /** The asset's trades no exchange rate converts into `currency`: not whole, its cost and gains are unknown. */
+  costCompleteness?: AmountsCompleteness
   /** A fee on this asset could not be converted and was left out of its cost and gain. */
   feeConversionIncomplete?: boolean
   gain: number | null
@@ -186,6 +205,7 @@ export function mapPortfolioDetail(
 ): PortfolioDetailViewModel {
   return {
     assetCount: dashboard.summary.assetCount,
+    ...completenessFigures(dashboard.summary),
     bestPerformer: dashboard.quickStats.bestPerformer,
     biggestPosition: dashboard.quickStats.biggestPosition,
     currency: dashboard.summary.currency,
@@ -208,26 +228,31 @@ export function mapPortfolioDetail(
   }
 }
 
-/** Holdings as rows. An invalid holding keeps its identity but none of its valuations. */
+/**
+ * Holdings as rows. An invalid holding keeps its identity but none of its valuations; one whose
+ * trades miss an exchange rate keeps its value but not its cost, so neither its gains.
+ */
 export function mapHoldings(holdings: PortfolioHoldingsResponseDto): HoldingViewModel[] {
   return holdings.holdings.map((holding) => {
     const invalid = holding.isInvalid === true
+    const costUnknown = invalid || holding.completeness?.isComplete === false
     return {
       allocation: invalid ? null : holding.allocation,
-      averageBuyPrice: invalid ? null : holding.averageBuyPrice,
+      averageBuyPrice: costUnknown ? null : holding.averageBuyPrice,
+      ...(holding.completeness ? { costCompleteness: holding.completeness } : {}),
       currency: holding.currency,
       currentPrice: invalid ? null : holding.currentPrice,
       currentValue: invalid ? null : holding.currentValue,
       feeConversionIncomplete: holding.feeConversionIncomplete === true,
-      gain: invalid ? null : holding.unrealizedGains,
-      gainPercent: invalid ? null : holding.unrealizedGainsPercentage,
+      gain: costUnknown ? null : holding.unrealizedGains,
+      gainPercent: costUnknown ? null : holding.unrealizedGainsPercentage,
       id: holding.financialAssetKey,
       isInvalid: invalid,
       name: holding.financialAssetName,
       portfolioId: holding.portfolioKey ?? null,
       priceStale: !invalid && holding.priceStale === true,
       quantity: holding.quantity,
-      realizedGain: invalid ? null : holding.realizedGains ?? null,
+      realizedGain: costUnknown ? null : holding.realizedGains ?? null,
       symbol: holding.financialAssetSymbol,
       symbolUnrecognised: !invalid && holding.currentPrice === null && holding.symbolUnrecognised === true,
       type: holding.financialAssetType,

@@ -68,6 +68,10 @@ export type SummaryFigures = Readonly<{
   unrealizedGains?: number
   realizedGains?: number
   feesLeftOut?: boolean
+  /** A holding has no current price: the gains and returns are unknown, and say so. */
+  missingPrice?: boolean
+  /** The trades no exchange rate converts into `currency`; not whole, the gains are unknown. */
+  costCompleteness?: AmountsCompleteness
 }>
 
 /**
@@ -83,11 +87,16 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
   const { t } = useTranslation()
   const palette = usePalette()
   const periodUnavailable = figures.periodReturn === null
-  const gainShare = figures.totalGainLoss === 0 ? null : Math.sign(figures.totalGainLoss) * Math.abs(figures.totalGainLossPercent)
+  // A holding with no current price leaves today's value short, and a trade no rate converts
+  // leaves the cost short: a gain measured from either would be made up, so it reads as unknown.
+  const missingRate = figures.costCompleteness?.isComplete === false
+  const gainsUnknown = figures.missingPrice === true || missingRate
+  const gainShare = gainsUnknown || figures.totalGainLoss === 0 ? null : Math.sign(figures.totalGainLoss) * Math.abs(figures.totalGainLossPercent)
   const realizedShown = showRealized && figures.realizedGains !== undefined
   const returns = figures.periodReturns
   // A figure the API could not measure says why, as the period return does.
-  const unavailable = <Text numberOfLines={1} tone="muted" variant="meta">{figures.assetCount > 0 ? t('portfolioSections.needsHistory') : t('portfolioSections.noHoldings')}</Text>
+  const unavailable = <Text numberOfLines={1} tone="muted" variant="meta">{figures.missingPrice ? t('portfolioSections.noCurrentPrice') : figures.assetCount > 0 ? t('portfolioSections.needsHistory') : t('portfolioSections.noHoldings')}</Text>
+  const unknownGain = figures.missingPrice ? unavailable : <Text tone="muted" variant="amountBase">{MISSING}</Text>
   const returnFigure = (value: number | null, perYear = false) => value === null ? unavailable : (
     <View style={styles.inlineValue}>
       <Text variant="amountBase">{signedPoints(value, locale, 2)}</Text>
@@ -105,8 +114,8 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
         value={figures.totalValue}
       />
       <View style={styles.summaryGrid}>
-        <SummaryCell delta={gainShare === null ? null : signedPoints(gainShare, locale, 0).replace(/^[+-]/, '')} label={t('portfolioSections.totalGainLoss')} trend={trendOf(gainShare)}>
-          <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.totalGainLoss} />
+        <SummaryCell delta={gainShare === null ? null : signedPoints(gainShare, locale, 0).replace(/^[+-]/, '')} label={t('portfolioSections.totalGainLoss')} testID="portfolio-total-gain" trend={trendOf(gainShare)}>
+          {gainsUnknown ? unknownGain : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.totalGainLoss} />}
         </SummaryCell>
         <SummaryCell label={t('portfolioSections.periodReturn', { period: figures.periodLabel ?? 'YTD' })} trend={trendOf(figures.periodReturn)}>
           {periodUnavailable ? unavailable : <Text variant="amountBase">{signedPoints(figures.periodReturn as number, locale, 2)}</Text>}
@@ -122,13 +131,13 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
           </>
         ) : null}
         {figures.unrealizedGains !== undefined ? (
-          <SummaryCell label={t('portfolioSections.unrealizedGains')} trend={trendOf(figures.unrealizedGains)}>
-            <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.unrealizedGains} />
+          <SummaryCell label={t('portfolioSections.unrealizedGains')} testID="portfolio-unrealized-gains" trend={gainsUnknown ? null : trendOf(figures.unrealizedGains)}>
+            {gainsUnknown ? unknownGain : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.unrealizedGains} />}
           </SummaryCell>
         ) : null}
         {realizedShown ? (
-          <SummaryCell label={t('portfolioSections.realizedGains')} trend={trendOf(figures.realizedGains)}>
-            <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.realizedGains as number} />
+          <SummaryCell label={t('portfolioSections.realizedGains')} testID="portfolio-realized-gains" trend={missingRate ? null : trendOf(figures.realizedGains)}>
+            {missingRate ? <Text tone="muted" variant="amountBase">{MISSING}</Text> : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.realizedGains as number} />}
           </SummaryCell>
         ) : null}
       </View>
@@ -136,6 +145,7 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
         <Text testID="portfolio-missing-snapshots" tone="muted" variant="label">{t('portfolioSections.missingSnapshots', { count: returns.missingSnapshotDays })}</Text>
       ) : null}
       {figures.feesLeftOut ? <FeeConversionNotice scope="gains" palette={palette} /> : null}
+      <UnconvertedAmountsNote completeness={figures.costCompleteness} testID="portfolio-cost-unconverted" />
     </View>
   )
 }
@@ -304,7 +314,8 @@ export function PortfolioBreakdownSection({ portfolios, locale, onSelect }: { po
       <List divided>
         {portfolios.map((portfolio) => {
           const value = formatMoney(portfolio.value, { locale, currency: portfolio.currency })
-          const gain = signedPoints(portfolio.gainPercent, locale)
+          // Null when a holding has no current price or its cost misses a rate: unknown, not a loss.
+          const gain = portfolio.gainPercent === null ? MISSING : signedPoints(portfolio.gainPercent, locale)
           return (
             <ListRow
               key={portfolio.id}
@@ -315,7 +326,7 @@ export function PortfolioBreakdownSection({ portfolios, locale, onSelect }: { po
               title={portfolio.name}
               meta={[portfolio.description]}
               figure={<Amount align="right" currency={portfolio.currency} locale={locale} value={portfolio.value} />}
-              figureMeta={<Text align="right" tone={portfolio.gainPercent > 0 ? 'success' : portfolio.gainPercent < 0 ? 'destructive' : 'muted'} variant="amountSmall">{gain}</Text>}
+              figureMeta={<Text align="right" tone={portfolio.gainPercent === null || portfolio.gainPercent === 0 ? 'muted' : portfolio.gainPercent > 0 ? 'success' : 'destructive'} variant="amountSmall">{gain}</Text>}
             >
               {portfolio.excluded
                 ? <Text tone="muted" variant="meta">{t('portfolioSections.excludedFromTotals')}</Text>

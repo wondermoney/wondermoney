@@ -5347,6 +5347,7 @@
     "unrealizedGains": "Plusvalenze non realizzate",
     "realizedGains": "Plusvalenze realizzate",
     "needsHistory": "Serve più storico",
+    "noCurrentPrice": "Una posizione non ha un prezzo attuale",
     "periodReturnUnavailable": "Serve un valore di partenza per il periodo prima di poterlo mostrare.",
     "timeWeighted": "Ponderato per il tempo",
     "timeWeightedHelp": "Come sono andati gli investimenti, indipendentemente da quanto hai versato o prelevato.",

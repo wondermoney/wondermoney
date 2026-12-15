@@ -68,6 +68,12 @@ const dashboardSummarySchema = z.object({
   periodReturn: finiteNullable,
   // Optional (older APIs do not send it); a malformed block hides the figures, not the dashboard.
   periodReturns: periodReturnsSchema.optional().catch(undefined),
+  // Sent only when asked with include=completeness. False: a holding has no current price, so the
+  // period return is null and the gains leave it out; they read as unknown.
+  isComplete: z.boolean().optional().catch(undefined),
+  // Sent only when asked with include=completeness: the trades no exchange rate converts into
+  // `currency`. Not whole: the gains leave their holdings out and read as unknown.
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
   portfolioCount: z.number().int().nonnegative().optional(),
   realizedGains: finite,
   totalGainLoss: finite,
@@ -81,6 +87,9 @@ const portfolioBreakdownSchema = z.object({
   // Switched to "Exclude from aggregate dashboard": listed, outside the totals, weight 0. Absent on older APIs.
   excluded: z.boolean().optional(),
   gainPercent: finite,
+  // False when a holding has no current price or its cost misses an exchange rate: `gainPercent`
+  // is then unknown. Absent on older APIs.
+  isComplete: z.boolean().optional().catch(undefined),
   name: z.string(),
   portfolioKey: z.number().int().positive(),
   value: finite,
@@ -120,7 +129,11 @@ export const individualDashboardResponseSchema = z.object({
 
 const holdingBase = z.object({
   allocation: finiteNullable,
+  // Reads as unknown when `completeness.isComplete` is false.
   averageBuyPrice: finite,
+  // The asset's trades no exchange rate converts into `currency`: not whole, the gains are null and
+  // the average buy price unknown. Optional so older APIs still parse.
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
   currency: currencyCodeSchema,
   currentPrice: finiteNullable,
   currentValue: finiteNullable,
@@ -416,7 +429,7 @@ export const createPortfolioWriteEndpoint = writeEndpoint({
 })
 // The API sends opt-in dashboard fields only when asked. Older builds shipped strict schemas
 // that rejected unknown fields, so this keeps them parsing the summary.
-const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
+const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns,completeness'
 /**
  * A household read's path with the Portfolios tab's member filter: `member` (a member's key or
  * `shared`) keeps the portfolios that member owns, a former member's under Shared. Without one the
