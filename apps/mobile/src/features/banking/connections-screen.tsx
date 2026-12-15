@@ -86,6 +86,8 @@ export type ConnectionsScreenProps = {
   onDecideExistingAccountOffer?: (offerId: number, choice: ExistingAccountChoice) => void
   decidingExistingAccountOffer?: ExistingAccountOfferDeciding | null
   existingAccountOfferFailure?: ExistingAccountOfferFailureState | null
+  /** A household viewer: the offers show without a choice. */
+  readOnly?: boolean
 }
 
 /**
@@ -94,7 +96,7 @@ export type ConnectionsScreenProps = {
  * status badge, expiry, freshness, its actions), flat on the canvas with hairlines.
  * Mobile keeps its read-only note, the connect button and the callback notices.
  */
-export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure }: ConnectionsScreenProps) {
+export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure, readOnly }: ConnectionsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -147,6 +149,7 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
             failure={existingAccountOfferFailure}
             offers={existingAccountOffers}
             onDecide={onDecideExistingAccountOffer}
+            readOnly={readOnly}
           />
         ) : null}
 

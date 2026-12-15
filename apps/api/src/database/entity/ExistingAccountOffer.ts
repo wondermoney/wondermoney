@@ -1,5 +1,5 @@
 import type { Rel } from '@mikro-orm/core';
-import { Entity, Filter, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy';
+import { Entity, Filter, Index, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy';
 
 import { ownerScopedCond, TENANT_FILTER } from '../filters/tenant-filter';
 
@@ -25,8 +25,8 @@ export interface HeldSessionAccount {
 /**
  * A bank account a member's link found already in the household: the same IBAN, bank and currency
  * as another member's account (two people linking their joint account). The link adds no account for
- * it and waits for the member to choose, in Settings › Connections: use the existing account (they
- * get access to it, and their connection does not sync it), or add a separate copy on purpose.
+ * it and waits for the member to choose: use the existing account (they get access to it, and their
+ * connection serves it too, `AccountStandbyConnection`), or add a separate copy on purpose.
  *
  * Written by the consent callback (`createInitialEnableBankingAccounts`) and decided by the member
  * who made the link (`existing-account-offer.service.ts`); deleted outright once decided, and with
@@ -42,10 +42,12 @@ export class ExistingAccountOffer extends Base {
   accountId!: string;
 
   /** The household's account with the same IBAN, bank and currency. */
+  @Index({ name: 'existing_account_offer_account_key_idx' })
   @ManyToOne({ cascade: [], deleteRule: 'cascade', entity: () => Account, fieldName: 'account_key' })
   accountKey!: Rel<Account>;
 
   /** The member who made the link, the only one who sees and decides the offer. */
+  @Index({ name: 'existing_account_offer_appuser_key_idx' })
   @ManyToOne({ cascade: [], deleteRule: 'cascade', entity: () => Appuser, fieldName: 'appuser_key' })
   appuserKey!: Rel<Appuser>;
 

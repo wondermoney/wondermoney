@@ -17,7 +17,7 @@ router.get('/connections/:connectionId/syncs', getBankConnectionSyncs);
 router.get('/sync/:incidentId/status', getBankSyncStatus);
 // Accounts a link found already in the household as another member's, and the person's choice for each.
 router.get('/existing-account-offers', getExistingAccountOffers);
-router.post('/existing-account-offers/:offerId', decideExistingAccountOfferHandler);
+router.post('/existing-account-offers/:offerId', blockDemoStateChange, decideExistingAccountOfferHandler);
 router.post('/simplefin/connections', blockDemoStateChange, bankConnectRateLimit(), connectSimplefinBank);
 router.get('/simplefin/connections/:connectionId/syncs', getSimplefinConnectionSyncs);
 router.delete('/simplefin/connections/:connectionId', disconnectSimplefinBank);

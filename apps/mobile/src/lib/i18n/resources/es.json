@@ -4666,11 +4666,12 @@
       "offerWithIban": "{{account}} (…{{ending}}) en {{bank}} ya está aquí como «{{existing}}», vinculada por {{member}}.",
       "useExisting": "Usar la cuenta existente",
       "addSeparate": "Añadir copia aparte",
-      "choiceHint": "Si la usas, podrás verla y nada se guarda dos veces. Una copia aparte vuelve a guardar todas las transacciones, y los totales del hogar las cuentan dos veces.",
+      "choiceHint": "Si la usas, podrás verla y nada se guarda dos veces. Tu conexión bancaria se mantiene: si la conexión que sincroniza esta cuenta deja de funcionar, se sincroniza por la tuya. Una copia aparte vuelve a guardar todas las transacciones, y los totales del hogar las cuentan dos veces.",
       "anotherMember": "otro miembro",
       "unnamedAccount": "una cuenta sin nombre",
       "unavailable": "Esa cuenta ya no está en tu hogar. Puedes añadir tu propia copia.",
-      "failed": "No se pudo completar. Inténtalo de nuevo."
+      "failed": "No se pudo completar. Inténtalo de nuevo.",
+      "connectionEnded": "Esta conexión bancaria ha terminado. Vuelve a conectar el banco para añadir tu copia."
     }
   },
   "marketsSearch": {

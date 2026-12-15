@@ -42,6 +42,9 @@ export const existingAccountOffersEndpoint = readEndpoint({
 /** The API's code when the household's account is gone since the offer (409): the person can still add their own. */
 export const EXISTING_ACCOUNT_UNAVAILABLE = 'existing_account_unavailable'
 
+/** The API's code when the person's own connection has ended before they add their copy (409). */
+export const EXISTING_ACCOUNT_OFFER_CONNECTION_ENDED = 'existing_account_offer_connection_ended'
+
 export const decideExistingAccountOfferRequestSchema = z.object({
   choice: z.enum(['use_existing', 'add_separate']),
 }).strict()

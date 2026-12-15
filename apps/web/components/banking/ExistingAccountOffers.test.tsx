@@ -24,6 +24,11 @@ import ExistingAccountOffers from "./ExistingAccountOffers";
  * names the account and who linked it, and sends the choice for that offer.
  */
 
+const household = vi.hoisted(() => ({ viewer: false }));
+vi.mock("@/lib/household/useIsHouseholdViewer", () => ({
+  useIsHouseholdViewer: () => household.viewer,
+}));
+
 vi.mock("@/lib/api/api", () => ({
   default: { get: vi.fn(), post: vi.fn() },
 }));
@@ -48,6 +53,7 @@ beforeEach(() => {
     return Promise.resolve({ data: { offers } });
   });
   vi.mocked(api.post).mockReset();
+  household.viewer = false;
 });
 
 afterEach(cleanup);
@@ -130,4 +136,26 @@ test("shows nothing with nothing to decide", async () => {
     assert.equal(vi.mocked(api.get).mock.calls.length > 0, true),
   );
   assert.equal(container.textContent, "");
+});
+
+test("offers a household viewer no choice", async () => {
+  household.viewer = true;
+  renderOffers();
+
+  await screen.findByRole("status");
+  assert.equal(screen.queryByRole("button"), null);
+});
+
+test("says when the bank connection has ended before a copy can be added", async () => {
+  vi.mocked(api.post).mockRejectedValue({
+    response: { data: { code: "existing_account_offer_connection_ended" } },
+  });
+  renderOffers();
+
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Add separate copy" }),
+  );
+
+  const alert = await screen.findByRole("alert");
+  assert.match(alert.textContent ?? "", /Connect the bank again/);
 });

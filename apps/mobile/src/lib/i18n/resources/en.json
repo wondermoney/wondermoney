@@ -4666,11 +4666,12 @@
       "offerWithIban": "{{account}} (…{{ending}}) at {{bank}} is already here as “{{existing}}”, linked by {{member}}.",
       "useExisting": "Use existing account",
       "addSeparate": "Add separate copy",
-      "choiceHint": "Using it lets you see it, and nothing is stored twice. A separate copy stores every transaction again, so household totals count them twice.",
+      "choiceHint": "Using it lets you see it, and nothing is stored twice. Your bank connection is kept: if the connection that syncs this account stops working, it syncs through yours. A separate copy stores every transaction again, so household totals count them twice.",
       "anotherMember": "another member",
       "unnamedAccount": "an unnamed account",
       "unavailable": "That account is no longer in your household. You can add your own copy instead.",
-      "failed": "That didn’t go through. Try again."
+      "failed": "That didn’t go through. Try again.",
+      "connectionEnded": "This bank connection has ended. Connect the bank again to add your copy."
     }
   },
   "marketsSearch": {

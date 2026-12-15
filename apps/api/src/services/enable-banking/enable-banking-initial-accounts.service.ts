@@ -12,6 +12,7 @@ import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-ins
 import { ConflictError, InternalServerError } from '@utils/errors';
 import logger from '@utils/logger';
 
+import { endedStandbysOf, forgetConnectionLinks, memberChoseAccount, serveAccountFrom } from './account-standby.service';
 import { findHouseholdAccountWithIban, holdSessionAccount } from './existing-household-account';
 
 /**
@@ -69,6 +70,7 @@ interface EntityManagerLike {
   findOne<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<null | T>;
   findOneOrFail<T>(entityClass: new (...args: never[]) => T, where: Record<string, unknown>): Promise<T>;
   flush(): Promise<void>;
+  nativeDelete(entityClass: new (...args: never[]) => unknown, where: Record<string, unknown>, options?: Record<string, unknown>): Promise<number>;
   persist(entity: unknown): { flush(): Promise<void> };
 }
 
@@ -198,6 +200,16 @@ export async function createInitialEnableBankingAccounts(
     if (!existingActive && !options.separateCopy) {
       const member = { appuserKey: primaryKeyOfAppuser(connection.appuserKey), tenantKey: primaryKeyOf(tenantKey) };
       const householdAccount = await findHouseholdAccountWithIban(em, { currency, iban: sessionAccount.account_id?.iban, institution, member });
+      // The member chose this account before (an earlier connection of theirs serves it, as after a
+      // Reconnect): this connection serves it too, without asking again.
+      if (householdAccount && await memberChoseAccount(em, householdAccount, member.appuserKey)) {
+        for (const ended of await endedStandbysOf(em, householdAccount, member.appuserKey, connection.enableBankingConnectionKey)) previousConnectionKeys.add(ended);
+        const served = await serveAccountFrom(em, householdAccount, connection, accountId);
+        const movedFrom = served.movedFrom?.enableBankingConnectionKey;
+        if (movedFrom !== undefined) previousConnectionKeys.add(movedFrom);
+        if (served.outcome === 'moved') accounts.push(householdAccount);
+        continue;
+      }
       if (householdAccount) {
         await holdSessionAccount(em, connection, { ...sessionAccount, uid: accountId }, householdAccount);
         offersHeld += 1;
@@ -462,6 +474,7 @@ function primaryKeyOfAppuser(appuser: EnableBankingConnection['appuserKey']): nu
 /** Soft-deletes the earlier connections (same owner and household) left with no active account. */
 async function retireEmptiedConnections(em: EntityManagerLike, connection: EnableBankingConnection, connectionKeys: Set<number>): Promise<number> {
   let retired = 0;
+  const retiredKeys: number[] = [];
   for (const enableBankingConnectionKey of connectionKeys) {
     const remaining = await em.count(Account, { deletedAt: undefined, enableBankingConnectionKey });
     if (remaining > 0) continue;
@@ -476,6 +489,7 @@ async function retireEmptiedConnections(em: EntityManagerLike, connection: Enabl
       { populate: ['bankConnectionKey'] },
     );
     if (!previous) continue;
+    retiredKeys.push(enableBankingConnectionKey);
     const now = new Date();
     previous.deletedAt = now;
     if (previous.bankConnectionKey && !previous.bankConnectionKey.deletedAt) {
@@ -485,6 +499,7 @@ async function retireEmptiedConnections(em: EntityManagerLike, connection: Enabl
   }
   if (retired > 0) {
     await em.flush();
+    await forgetConnectionLinks(em, retiredKeys);
     logger.info({ connectionsRetired: retired, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking reconnect moved every account off earlier connections; retired them');
   }
   return retired;

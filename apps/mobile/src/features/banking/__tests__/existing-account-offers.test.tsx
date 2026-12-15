@@ -68,6 +68,19 @@ describe('accounts already in the household', () => {
     expect(view.getByRole('alert')).toHaveTextContent(/no longer in your household/)
   })
 
+  it('offers a household viewer no choice', async () => {
+    const view = await renderScreen({ existingAccountOffers: [offer], onDecideExistingAccountOffer: jest.fn(), readOnly: true })
+
+    expect(view.getByText(/Our joint account/)).toBeOnTheScreen()
+    expect(view.queryByRole('button', { name: 'Use existing account' })).not.toBeOnTheScreen()
+  })
+
+  it('says when the bank connection ended before a copy could be added', async () => {
+    const view = await renderScreen({ existingAccountOffers: [offer], onDecideExistingAccountOffer: jest.fn(), existingAccountOfferFailure: { offerId: 42, failure: 'connection-ended' } })
+
+    expect(view.getByRole('alert')).toHaveTextContent(/Connect the bank again/)
+  })
+
   it('shows nothing with nothing to decide', async () => {
     const view = await renderScreen({ existingAccountOffers: [], onDecideExistingAccountOffer: jest.fn() })
 
@@ -77,5 +90,6 @@ describe('accounts already in the household', () => {
   it('reads the API list, and the refusal for an account that is gone', () => {
     expect(existingAccountOffersResponseSchema.parse({ offers: [{ ...offer, extra: true }] }).offers[0]?.offerId).toBe(42)
     expect(classifyExistingAccountOfferFailure(new ApiError('http', 409, { serverCode: 'existing_account_unavailable' }))).toBe('unavailable')
+    expect(classifyExistingAccountOfferFailure(new ApiError('http', 409, { serverCode: 'existing_account_offer_connection_ended' }))).toBe('connection-ended')
   })
 })

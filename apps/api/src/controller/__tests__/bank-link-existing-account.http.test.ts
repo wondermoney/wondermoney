@@ -49,12 +49,17 @@ import { enableBankingCallback } from '@controller/enable-banking-callback';
 import { Account } from '@entity/Account';
 import { AccountFinancialInstitution, AccountFinancialInstitutionProvider } from '@entity/AccountFinancialInstitution';
 import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
+import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
+import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
+import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
 import { errorHandler } from '@middleware/error-handler';
 import bankingRoutes from '@route/banking';
 import { accountAccessOf } from '@service/account/account-access';
+import scheduler from '@service/account/account-auto-sync-scheduler.service';
+import { promoteStandbyConnections } from '@service/enable-banking/account-standby.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import { buildEnableBankingInstitutionRecordId, encodeEnableBankingInstitutionId } from '@utils/enable-banking-institution-id';
 
@@ -94,20 +99,31 @@ describe('linking a bank account another member already linked', () => {
   let sequence = 0;
 
   /** `owner`'s account at `bank`, linked through a live connection of theirs, as a completed link leaves it. */
-  async function linkedAccount(household: Household, owner: Appuser, { bank = BANK, closed = false, iban = JOINT_IBAN, isPrivate = true, name = 'Conta conjunta' }: { bank?: typeof BANK; closed?: boolean; iban?: string; isPrivate?: boolean; name?: string } = {}) {
+  async function linkedAccount(household: Household, owner: Appuser, { bank = BANK, closed = false, ended = false, iban = JOINT_IBAN, isPrivate = true, name = 'Conta conjunta' }: { bank?: typeof BANK; closed?: boolean; ended?: boolean; iban?: string; isPrivate?: boolean; name?: string } = {}) {
     sequence += 1;
     const em = db.em().fork();
     const institutionId = buildEnableBankingInstitutionRecordId(bank);
     const institution = await em.findOne(AccountFinancialInstitution, { id: institutionId })
       ?? em.create(AccountFinancialInstitution, { displayName: bank.name, id: institutionId, name: bank.name, provider: AccountFinancialInstitutionProvider.ENABLE_BANKING }, { partial: true });
+    // An ended consent: its end date passed, as the scheduler and the connections list read it.
+    const accessValidUntil = new Date(Date.now() + (ended ? -1 : 30) * 24 * 60 * 60 * 1000);
+    const bankConnection = em.create(BankConnection, {
+      accessValidUntil,
+      appuserKey: owner,
+      externalId: `session-existing-${sequence}`,
+      provider: 'enable_banking',
+      status: ended ? BankConnectionStatus.EXPIRED : BankConnectionStatus.LINKED,
+      tenantKey: household.tenant,
+    }, { partial: true });
     const connection = em.create(EnableBankingConnection, {
-      accessValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      accessValidUntil,
       appuserKey: owner,
       aspspCountry: bank.country,
       aspspName: bank.name,
+      bankConnectionKey: bankConnection,
       sessionId: `session-existing-${sequence}`,
       state: `state-existing-${sequence}`,
-      status: EnableBankingConnectionStatus.LINKED,
+      status: ended ? EnableBankingConnectionStatus.EXPIRED : EnableBankingConnectionStatus.LINKED,
       tenantKey: household.tenant,
     }, { partial: true });
     const account = em.create(Account, {
@@ -117,6 +133,7 @@ describe('linking a bank account another member already linked', () => {
       accountNumber: iban,
       accountOwnerAppuserKey: owner,
       balance: 4321,
+      bankConnectionKey: bankConnection,
       closed,
       currencyKey: household.currency,
       enableBankingConnectionKey: connection,
@@ -149,6 +166,19 @@ describe('linking a bank account another member already linked', () => {
     db.em().fork().find(Account, { accountNumber: iban, deletedAt: null, tenantKey: household.tenant }, { filters: false, orderBy: { accountKey: 'asc' }, populate: ['accountOwnerAppuserKey', 'enableBankingConnectionKey'] });
   const accessOf = (household: Household, who: Appuser, account: Account) =>
     accountAccessOf(db.em().fork(), account.accountKey, { appuserKey: who.appuserKey, tenantKey: household.tenant.tenantKey });
+  const standbysOf = (account: Account) =>
+    db.em().fork().find(AccountStandbyConnection, { accountKey: account }, { filters: false, orderBy: { accountStandbyConnectionKey: 'asc' } });
+  /** The bank connections the scheduled sync would fetch now. */
+  const dueBankConnections = async () => {
+    const payloads: { bankConnectionKey?: string }[] = [];
+    // The scheduled scan's first step (`handleAccountAutoSyncScheduleJob`).
+    await promoteStandbyConnections(db.em().fork());
+    await scheduler.enqueueDueAccountSyncs({
+      backgroundOperationService: { attachQueueJob: () => Promise.resolve(true), createQueuedOperation: () => Promise.resolve(undefined) },
+      send: (_queue, data) => { payloads.push(data); return Promise.resolve('job'); },
+    });
+    return payloads.map((payload) => Number(payload.bankConnectionKey)).sort((a, b) => a - b);
+  };
   const reloadConnection = (connection: EnableBankingConnection) =>
     db.em().fork().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey }, { filters: false });
 
@@ -203,10 +233,87 @@ describe('linking a bank account another member already linked', () => {
     const [share] = await db.em().fork().find(AccountShare, { accountKey: existing }, { filters: false });
     expect(sent).toEqual([{ payload: { accountShareKey: share?.accountShareKey }, queue: 'account-share.notice' }]);
     expect(await offersOf(partner)).toEqual([]);
-    // The partner's connection was made only for that account: it holds nothing, so it is removed.
-    expect((await reloadConnection(connection)).deletedAt).toBeInstanceOf(Date);
-    // Their consent at the bank ends with it.
-    expect(provider.calls).toContain('deleteSession');
+    // The owner's connection is live, so the account keeps syncing through it; the partner's
+    // connection is kept and stands by for it.
+    expect((await reloadConnection(connection)).deletedAt).toBeFalsy();
+    expect(provider.calls).not.toContain('deleteSession');
+    const [kept] = await accountsWithIban(household);
+    expect(kept?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(existing.enableBankingConnectionKey?.enableBankingConnectionKey);
+    expect((await standbysOf(existing)).map((row) => [row.enableBankingConnectionKey.enableBankingConnectionKey, row.accountId])).toEqual([[connection.enableBankingConnectionKey, 'uid-partner']]);
+    expect(await dueBankConnections()).toEqual([existing.bankConnectionKey?.bankConnectionKey]);
+  });
+
+  it('moves the account onto the member\'s connection when its own has ended, and syncs it from there', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser, { ended: true });
+    const connection = await link(household, partner, [jointSession('uid-partner')]);
+    const [offer] = await offersOf(partner);
+
+    expect((await choose(partner, offer?.['offerId'], 'use_existing')).status).toBe(200);
+
+    const [moved, ...others] = await accountsWithIban(household);
+    expect(others).toEqual([]);
+    expect(moved?.accountKey).toBe(existing.accountKey);
+    expect(moved?.accountOwnerAppuserKey?.appuserKey).toBe(household.appuser.appuserKey);
+    expect(moved?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(connection.enableBankingConnectionKey);
+    expect(moved?.accountId).toBe('uid-partner');
+    // Rows stored under the old session's uid are still found by the sync.
+    expect(moved?.legacyStableIdAccountId).toBe(existing.accountId);
+    expect(sent.map((job) => job.queue)).toContain('account.initial-sync');
+    const partnerBank = (await reloadConnection(connection)).bankConnectionKey?.bankConnectionKey;
+    expect(await dueBankConnections()).toEqual([partnerBank]);
+  });
+
+  it('syncs the account through the member\'s connection once the owner\'s lapses, and only through it', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser);
+    const connection = await link(household, partner, [jointSession('uid-partner')]);
+    const [offer] = await offersOf(partner);
+    expect((await choose(partner, offer?.['offerId'], 'use_existing')).status).toBe(200);
+
+    // The owner's consent ends at the bank.
+    const em = db.em().fork();
+    await em.nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: existing.enableBankingConnectionKey?.enableBankingConnectionKey }, { status: EnableBankingConnectionStatus.EXPIRED }, { filters: false });
+    await em.nativeUpdate(BankConnection, { bankConnectionKey: existing.bankConnectionKey?.bankConnectionKey }, { status: BankConnectionStatus.EXPIRED }, { filters: false });
+
+    const partnerBank = (await reloadConnection(connection)).bankConnectionKey?.bankConnectionKey;
+    expect(await dueBankConnections()).toEqual([partnerBank]);
+    const [moved] = await accountsWithIban(household);
+    expect(moved?.enableBankingConnectionKey?.enableBankingConnectionKey).toBe(connection.enableBankingConnectionKey);
+    expect(moved?.accountId).toBe('uid-partner');
+  });
+
+  it('serves the account again from the member\'s next link of it, without asking again', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser);
+    await link(household, partner, [jointSession('uid-partner')]);
+    const [offer] = await offersOf(partner);
+    expect((await choose(partner, offer?.['offerId'], 'use_existing')).status).toBe(200);
+
+    const renewed = await link(household, partner, [jointSession('uid-partner-2')]);
+
+    expect(await offersOf(partner)).toEqual([]);
+    expect(await accountsWithIban(household)).toHaveLength(1);
+    expect((await standbysOf(existing)).map((row) => row.enableBankingConnectionKey.enableBankingConnectionKey)).toContain(renewed.enableBankingConnectionKey);
+  });
+
+  it('forgets what a connection held back or served once the member removes it', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    const existing = await linkedAccount(household, household.appuser);
+    await linkedAccount(household, household.appuser, { iban: 'PT50000201238888888888888', name: 'Poupança' });
+    const connection = await link(household, partner, [jointSession('uid-partner'), jointSession('uid-other', 'PT50000201238888888888888')]);
+    const offers = await offersOf(partner);
+    expect(offers).toHaveLength(2);
+    expect((await choose(partner, offers[0]?.['offerId'], 'use_existing')).status).toBe(200);
+
+    expect((await banking.as(partner).delete(`/v1/banking/requisition/${connection.enableBankingConnectionKey}`)).status).toBe(200);
+
+    expect(await db.em().fork().count(ExistingAccountOffer, { enableBankingConnectionKey: connection }, { filters: false })).toBe(0);
+    expect(await standbysOf(existing)).toEqual([]);
   });
 
   it('keeps the member\'s connection and its other accounts when they use the existing one', async () => {
@@ -276,6 +383,21 @@ describe('linking a bank account another member already linked', () => {
     expect(await offersOf(partner)).toEqual([]);
     // Nothing synced the new account yet: its first sync is queued.
     expect(sent.map((job) => job.queue)).toEqual(['account.initial-sync']);
+  });
+
+  it('says when the member\'s own connection has ended before they add their copy', async () => {
+    const household = await seedHousehold(db.em());
+    const partner = await addPartner(db.em(), household);
+    await linkedAccount(household, household.appuser);
+    const connection = await link(household, partner, [jointSession('uid-partner')]);
+    const [offer] = await offersOf(partner);
+    await db.em().fork().nativeUpdate(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey }, { status: EnableBankingConnectionStatus.EXPIRED }, { filters: false });
+
+    const refused = await choose(partner, offer?.['offerId'], 'add_separate');
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('existing_account_offer_connection_ended');
+    expect(await accountsWithIban(household)).toHaveLength(1);
   });
 
   it('decides an offer once', async () => {
@@ -354,6 +476,8 @@ describe('linking a bank account another member already linked', () => {
 
     expect(refused.status).toBe(409);
     expect(refused.body.code).toBe('existing_account_unavailable');
+    // The list no longer shows an offer the choice would refuse.
+    expect(await offersOf(partner)).toEqual([]);
     expect(await db.em().fork().count(AccountShare, { accountKey: existing }, { filters: false })).toBe(0);
     expect((await choose(partner, offer?.['offerId'], 'add_separate')).status).toBe(200);
     expect(await accountsWithIban(household)).toHaveLength(1);

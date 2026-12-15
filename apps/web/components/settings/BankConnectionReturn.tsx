@@ -66,7 +66,10 @@ export default function BankConnectionReturn() {
   return notice ? (
     <div className="mb-4 flex flex-col gap-4">
       <BankConnectionResultNotice result={notice} />
-      {notice === "success" ? <ExistingAccountOffers /> : null}
+      {/* The Connections tab shows the offers itself: once on a page. */}
+      {notice === "success" && searchParams.get("tab") !== "connections" ? (
+        <ExistingAccountOffers />
+      ) : null}
     </div>
   ) : null;
 }

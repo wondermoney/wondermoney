@@ -17,6 +17,8 @@ export type ExistingAccountOffersSectionProps = {
   onDecide: (offerId: number, choice: ExistingAccountChoice) => void
   deciding?: ExistingAccountOfferDeciding | null
   failure?: ExistingAccountOfferFailureState | null
+  /** A household viewer, who may not change anything, is offered no choice. */
+  readOnly?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ export type ExistingAccountOffersSectionProps = {
  * or add a separate copy on purpose (web `components/banking/ExistingAccountOffers.tsx`). Names the
  * household's account and who linked it, nothing else of it. Renders nothing with nothing to decide.
  */
-export function ExistingAccountOffersSection({ offers, onDecide, deciding, failure }: ExistingAccountOffersSectionProps) {
+export function ExistingAccountOffersSection({ offers, onDecide, deciding, failure, readOnly = false }: ExistingAccountOffersSectionProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (offers.length === 0) return null
@@ -47,6 +49,8 @@ export function ExistingAccountOffersSection({ offers, onDecide, deciding, failu
                 ? t('banking.existingAccountOffers.offerWithIban', { account, bank: offer.institutionName, ending: offer.ibanEnding, existing, member })
                 : t('banking.existingAccountOffers.offer', { account, bank: offer.institutionName, existing, member })}
             </Text>
+            {readOnly ? null : (
+              <>
             <View style={styles.actions}>
               <Button
                 disabled={deciding != null}
@@ -63,9 +67,11 @@ export function ExistingAccountOffersSection({ offers, onDecide, deciding, failu
               />
             </View>
             <Text tone="muted" variant="label">{t('banking.existingAccountOffers.choiceHint')}</Text>
+              </>
+            )}
             {offerFailure ? (
               <Text accessibilityRole="alert" tone="destructive" variant="meta">
-                {t(offerFailure === 'unavailable' ? 'banking.existingAccountOffers.unavailable' : 'banking.existingAccountOffers.failed')}
+                {t(FAILURE_COPY[offerFailure] ?? 'banking.existingAccountOffers.failed')}
               </Text>
             ) : null}
           </View>
@@ -73,6 +79,11 @@ export function ExistingAccountOffersSection({ offers, onDecide, deciding, failu
       })}
     </View>
   )
+}
+
+const FAILURE_COPY: Partial<Record<ExistingAccountOfferFailure, string>> = {
+  'connection-ended': 'banking.existingAccountOffers.connectionEnded',
+  unavailable: 'banking.existingAccountOffers.unavailable',
 }
 
 const styles = StyleSheet.create({

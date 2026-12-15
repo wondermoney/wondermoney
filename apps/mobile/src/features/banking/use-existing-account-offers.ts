@@ -7,6 +7,7 @@ import { ApiError } from '@/lib/api/errors'
 import {
   createDecideExistingAccountOfferEndpoint,
   decideExistingAccountOfferRequestSchema,
+  EXISTING_ACCOUNT_OFFER_CONNECTION_ENDED,
   EXISTING_ACCOUNT_UNAVAILABLE,
   type ExistingAccountChoice,
   existingAccountOffersEndpoint,
@@ -16,11 +17,12 @@ import { bankConnectionsKey, existingAccountOffersKey } from './query-keys'
 
 const NO_OFFERS: readonly ExistingAccountOfferDto[] = []
 
-export type ExistingAccountOfferFailure = 'unavailable' | 'read-only' | 'not-found' | 'general'
+export type ExistingAccountOfferFailure = 'unavailable' | 'connection-ended' | 'read-only' | 'not-found' | 'general'
 
 export function classifyExistingAccountOfferFailure(error: unknown): ExistingAccountOfferFailure {
   if (!(error instanceof ApiError)) return 'general'
   if (error.serverCode === EXISTING_ACCOUNT_UNAVAILABLE) return 'unavailable'
+  if (error.serverCode === EXISTING_ACCOUNT_OFFER_CONNECTION_ENDED) return 'connection-ended'
   if (error.code === 'household-read-only' || error.code === 'demo-forbidden') return 'read-only'
   if (error.code === 'http' && error.status === 404) return 'not-found'
   return 'general'

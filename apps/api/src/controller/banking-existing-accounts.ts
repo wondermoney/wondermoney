@@ -6,7 +6,6 @@ import { zParse } from '@app/validators/parser';
 import { authedUser } from '@middleware/authed-context';
 import accountInitialSyncEnqueueService from '@service/account/account-initial-sync-enqueue.service';
 import { recordAccountCreated, requestPlatform } from '@service/analytics/service-events.service';
-import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
 import { bankConnectionFor, decideExistingAccountOffer, listExistingAccountOffers } from '@service/enable-banking/existing-account-offer.service';
 import { InternalServerError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -25,8 +24,10 @@ export async function getExistingAccountOffers(req: Request, res: Response) {
 }
 
 /**
- * The caller's choice for one of their offers: `use_existing` (access to the household's account, no
- * second copy) or `add_separate` (their own account, whose first sync is then queued). Another
+ * The caller's choice for one of their offers: `use_existing` (access to the household's account,
+ * no second copy; their connection stands by for it, or takes it over at once when the account's
+ * own connection is not live) or `add_separate` (their own account). A new share is told to the
+ * account's owner, and an account that moved or was added gets its first sync queued. Another
  * member's offer, or one already decided, is a 404.
  */
 export async function decideExistingAccountOfferHandler(req: Request, res: Response) {
@@ -45,7 +46,7 @@ export async function decideExistingAccountOfferHandler(req: Request, res: Respo
     try {
       await accountInitialSyncEnqueueService.enqueue(await bankConnectionFor(em, result.bankConnectionKey), { enqueue: req.enqueue });
     } catch (error) {
-      logger.warn({ bankConnectionKey: result.bankConnectionKey, errorMessage: error instanceof Error ? error.message : undefined }, 'Adding a separate copy of a household account could not queue its first sync');
+      logger.warn({ bankConnectionKey: result.bankConnectionKey, errorMessage: error instanceof Error ? error.message : undefined }, 'An account added or moved by a bank link choice could not queue its first sync');
     }
   }
   // The owner hears that someone new sees their private account, once the share committed. A failed
@@ -55,8 +56,6 @@ export async function decideExistingAccountOfferHandler(req: Request, res: Respo
       logger.warn({ accountShareKey: result.grantedShareKey, errorMessage: error instanceof Error ? error.message : undefined }, 'Could not queue the account share notice');
     });
   }
-  // Committed first; a failed revocation stays on the removed row for the sweep.
-  if (result.retiredConnection) await revokeDeletedEnableBankingSession(em, result.retiredConnection);
 
   return res.json({ accountKey: result.accountKey, choice: result.choice });
 }

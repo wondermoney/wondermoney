@@ -37,6 +37,7 @@ function createEm(overrides: Partial<{ accountType: unknown; currency: unknown; 
     }),
     findOneOrFail: vi.fn(() => (Object.hasOwn(overrides, 'institution') ? overrides.institution : { id: 'enable_banking:pt:test-bank' })),
     flush,
+    nativeDelete: vi.fn().mockResolvedValue(0),
     persist: vi.fn().mockReturnThis(),
   };
 }

@@ -3489,10 +3489,11 @@
     "offer-with-iban": "{account} (…{ending}) presso {bank} è già qui come «{existing}», collegato da {member}.",
     "use-existing": "Usa il conto esistente",
     "add-separate": "Aggiungi una copia separata",
-    "choice-hint": "Se lo usi puoi vederlo e nulla viene salvato due volte. Una copia separata salva di nuovo tutte le transazioni, e i totali della famiglia le contano due volte.",
+    "choice-hint": "Se lo usi puoi vederlo e nulla viene salvato due volte. La tua connessione bancaria resta: se la connessione che sincronizza questo conto smette di funzionare, si sincronizza tramite la tua. Una copia separata salva di nuovo tutte le transazioni, e i totali della famiglia le contano due volte.",
     "another-member": "un altro membro",
     "unnamed-account": "un conto senza nome",
     "unavailable": "Quel conto non è più nella tua famiglia. Puoi aggiungere una copia tua.",
-    "failed": "Non è andato a buon fine. Riprova."
+    "failed": "Non è andato a buon fine. Riprova.",
+    "connection-ended": "Questa connessione bancaria è terminata. Collega di nuovo la banca per aggiungere la tua copia."
   }
 }

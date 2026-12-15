@@ -12,13 +12,18 @@ import {
   useDecideExistingAccountOffer,
   useExistingAccountOffers,
 } from "@/lib/api/banking/useExistingAccountOffers";
-import { isExistingAccountUnavailableError } from "@/lib/api/errors";
+import {
+  isExistingAccountOfferConnectionEndedError,
+  isExistingAccountUnavailableError,
+} from "@/lib/api/errors";
+import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 /**
  * The accounts a bank link of the person's found already in the household,
  * linked by another member (a joint account), each with the choice the link
  * waits for: use the household's account, or add a separate copy on purpose.
- * Names the household's account and who linked it, nothing else of it.
+ * Names the household's account and who linked it, nothing else of it. A
+ * household viewer, who may not change anything, sees no choice.
  * Renders nothing while loading, on error, or with nothing to decide.
  */
 export default function ExistingAccountOffers({
@@ -28,6 +33,7 @@ export default function ExistingAccountOffers({
 }) {
   const t = useTranslations("existing-account-offers");
   const { data } = useExistingAccountOffers();
+  const readOnly = useIsHouseholdViewer();
   const offers = data?.offers ?? [];
   if (offers.length === 0) return null;
 
@@ -41,7 +47,7 @@ export default function ExistingAccountOffers({
         <p>{t("description")}</p>
         <ul className="divide-border flex flex-col divide-y">
           {offers.map((offer) => (
-            <OfferRow key={offer.offerId} offer={offer} />
+            <OfferRow key={offer.offerId} offer={offer} readOnly={readOnly} />
           ))}
         </ul>
       </AlertDescription>
@@ -49,7 +55,13 @@ export default function ExistingAccountOffers({
   );
 }
 
-function OfferRow({ offer }: { offer: ExistingAccountOffer }) {
+function OfferRow({
+  offer,
+  readOnly,
+}: {
+  offer: ExistingAccountOffer;
+  readOnly: boolean;
+}) {
   const t = useTranslations("existing-account-offers");
   const decide = useDecideExistingAccountOffer();
   const [pending, setPending] = useState<ExistingAccountChoice | null>(null);
@@ -84,31 +96,37 @@ function OfferRow({ offer }: { offer: ExistingAccountOffer }) {
               member,
             })}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          className="min-h-11"
-          loading={pending === "use_existing"}
-          disabled={pending !== null}
-          onClick={() => choose("use_existing")}
-        >
-          {t("use-existing")}
-        </Button>
-        <Button
-          variant="secondary"
-          className="min-h-11"
-          loading={pending === "add_separate"}
-          disabled={pending !== null}
-          onClick={() => choose("add_separate")}
-        >
-          {t("add-separate")}
-        </Button>
-      </div>
-      <p className="text-muted-foreground text-xs">{t("choice-hint")}</p>
+      {readOnly ? null : (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              className="min-h-11"
+              loading={pending === "use_existing"}
+              disabled={pending !== null}
+              onClick={() => choose("use_existing")}
+            >
+              {t("use-existing")}
+            </Button>
+            <Button
+              variant="secondary"
+              className="min-h-11"
+              loading={pending === "add_separate"}
+              disabled={pending !== null}
+              onClick={() => choose("add_separate")}
+            >
+              {t("add-separate")}
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-xs">{t("choice-hint")}</p>
+        </>
+      )}
       {decide.isError ? (
         <p role="alert" className="text-destructive-text text-sm">
           {isExistingAccountUnavailableError(decide.error)
             ? t("unavailable")
-            : t("failed")}
+            : isExistingAccountOfferConnectionEndedError(decide.error)
+              ? t("connection-ended")
+              : t("failed")}
         </p>
       ) : null}
     </li>

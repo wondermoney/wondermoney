@@ -2,6 +2,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
 import { useState } from 'react'
 
+import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { captureAnalyticsEvent } from '@/lib/telemetry/analytics'
 
@@ -48,6 +49,7 @@ export function ConnectionsRoute() {
   const { offers, refetch: refetchOffers } = useExistingAccountOffers()
   const decideOffer = useDecideExistingAccountOffer()
   const [offerFailure, setOfferFailure] = useState<ExistingAccountOfferFailureState | null>(null)
+  const { readOnly } = useHouseholdMembers()
 
 
   return (
@@ -127,6 +129,7 @@ export function ConnectionsRoute() {
       }}
       decidingExistingAccountOffer={decideOffer.isPending ? (decideOffer.variables ?? null) : null}
       existingAccountOfferFailure={offerFailure}
+      readOnly={readOnly}
     />
   )
 }

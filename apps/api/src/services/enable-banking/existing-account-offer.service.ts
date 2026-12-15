@@ -13,6 +13,7 @@ import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 
+import { serveAccountFrom } from './account-standby.service';
 import { createInitialEnableBankingAccounts } from './enable-banking-initial-accounts.service';
 import { comparableIban, mayBeOffered } from './existing-household-account';
 
@@ -27,10 +28,10 @@ import { comparableIban, mayBeOffered } from './existing-household-account';
  *   see it yet, they get a `read` share: their own consent at the bank just showed the bank lets them
  *   see this IBAN, so its balance and transactions are no secret from them, and reading changes
  *   nothing of the owner's. The account owner or the household owner can raise or remove the share
- *   as for any other. The account keeps syncing through the connection it was linked with; the
- *   member's connection does not sync it too (an account syncs from one connection, and one sync
- *   per account keeps every row stored once). A connection left with no account and nothing to
- *   decide is removed, and its consent at the bank ended, as when a bank shares no account.
+ *   as for any other, and the owner is told (`account-share.notice`). The member's connection is
+ *   kept and serves the account too (`account-standby.service.ts`): the account still syncs through
+ *   one connection, its own while that one is live, and moves onto the member's (same row, nothing
+ *   stored twice) when it is not, now or later.
  * - **Add a separate copy.** The account is added as the link would have added it, on purpose.
  *
  * Until they choose, the offer names the existing account and its owner and nothing else of it: no
@@ -70,8 +71,8 @@ export interface DecideExistingAccountOfferResult extends ExistingAccountDecisio
    * its owner is told (`account-share.notice`), once it committed. Absent when access already existed.
    */
   grantedShareKey?: number;
-  /** The member's connection, removed because it holds no account and nothing to decide. */
-  retiredConnection?: EnableBankingConnection;
+  /** The account moved onto the member's connection (its own was not live): its sync is due. */
+  moved?: boolean;
 }
 
 export async function listExistingAccountOffers(em: EntityManager, actor: AccountActor): Promise<ExistingAccountOfferDto[]> {
@@ -80,7 +81,14 @@ export async function listExistingAccountOffers(em: EntityManager, actor: Accoun
     { appuserKey: getRef(em, Appuser, actor.appuserKey), enableBankingConnectionKey: { deletedAt: null }, tenantKey: getRef(em, Tenant, actor.tenantKey) },
     { filters: false, orderBy: { existingAccountOfferKey: 'asc' }, populate: ['accountKey', 'accountKey.accountOwnerAppuserKey', 'enableBankingConnectionKey'] },
   );
-  return offers.map((offer) => {
+  // An offer whose account the POST would refuse (removed, closed, or a private account of someone
+  // who left) is not shown.
+  const standing: ExistingAccountOffer[] = [];
+  for (const offer of offers) {
+    const account = offer.accountKey;
+    if (!account.deletedAt && !account.closed && await mayBeOffered(em, account, actor)) standing.push(offer);
+  }
+  return standing.map((offer) => {
     const connection = offer.enableBankingConnectionKey;
     const owner = offer.accountKey.accountOwnerAppuserKey;
     const iban = comparableIban(offer.sessionAccount.account_id?.iban);
@@ -118,7 +126,9 @@ export async function decideExistingAccountOffer(em: EntityManager, offerId: num
     if (!connection) throw new NotFoundError(`Offer ${offerId} not found`);
 
     if (choice === 'add_separate') {
-      if (connection.status !== EnableBankingConnectionStatus.LINKED) throw new ConflictError('The bank connection is no longer linked');
+      if (connection.status !== EnableBankingConnectionStatus.LINKED) {
+        throw new ConflictError('The bank connection this account came from has ended. Connect the bank again to add it.', ERROR_CODE.EXISTING_ACCOUNT_OFFER_CONNECTION_ENDED);
+      }
       const result = await createInitialEnableBankingAccounts(tx, connection, [offer.sessionAccount], { separateCopy: true });
       const added = result.accounts[0];
       if (!added) throw new ConflictError('The account could not be added');
@@ -135,13 +145,15 @@ export async function decideExistingAccountOffer(em: EntityManager, offerId: num
     const granted = await grantRead(tx, account, actor);
     tx.remove(offer);
     await tx.flush();
-    const retiredConnection = await retireIfEmpty(tx, connection);
+    const served = await serveAccountFrom(tx, account, connection, offer.accountId);
+    const bankConnectionKey = served.outcome === 'moved' ? connection.bankConnectionKey?.bankConnectionKey : undefined;
     return {
       accountKey: account.accountKey,
       accountsAdded: 0,
       choice,
       ...(granted ? { grantedShareKey: granted.accountShareKey } : {}),
-      ...(retiredConnection ? { retiredConnection } : {}),
+      ...(served.outcome === 'moved' ? { moved: true } : {}),
+      ...(bankConnectionKey ? { bankConnectionKey } : {}),
     };
   });
 }
@@ -166,21 +178,6 @@ async function grantRead(em: EntityManager, account: Account, actor: AccountActo
     appuserKey: getRef(em, Appuser, actor.appuserKey),
     tenantKey: getRef(em, Tenant, actor.tenantKey),
   }, { partial: true });
-}
-
-/** Soft-deletes the connection (and its `BankConnection`) when it holds no account and no offer is left on it. */
-async function retireIfEmpty(em: EntityManager, connection: EnableBankingConnection): Promise<EnableBankingConnection | undefined> {
-  const [accounts, offers] = await Promise.all([
-    em.count(Account, { deletedAt: null, enableBankingConnectionKey: connection }, { filters: false }),
-    em.count(ExistingAccountOffer, { enableBankingConnectionKey: connection }, { filters: false }),
-  ]);
-  if (accounts > 0 || offers > 0) return undefined;
-  const now = new Date();
-  connection.deletedAt = now;
-  const bankConnection = connection.bankConnectionKey;
-  if (bankConnection && !bankConnection.deletedAt) bankConnection.deletedAt = now;
-  await em.flush();
-  return connection;
 }
 
 /** The `BankConnection` row behind a connection key, for the first-sync enqueue. A system read. */
