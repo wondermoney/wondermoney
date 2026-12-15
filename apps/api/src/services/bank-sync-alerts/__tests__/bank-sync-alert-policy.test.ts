@@ -72,6 +72,13 @@ describe('decideBankSyncAlert', () => {
       expect(decideBankSyncAlert(linked({ failureStreak: streak(48) }), NOW)?.event).toBe('sync_failing');
     });
 
+    it('reports an actionable sync failure even when the bank provides no consent expiry', () => {
+      const since = at(-3 * DAY);
+
+      expect(decideBankSyncAlert(linked({ accessValidUntil: null, failureStreak: { latestErrorCode: 'authentication', since } }), NOW))
+        .toEqual({ episodeKey: since.toISOString(), event: 'sync_failing' });
+    });
+
     it('keeps one episode for the whole streak, so later runs do not alert again', () => {
       const failureStreak = { latestErrorCode: 'transaction_phase_failed', since: at(-3 * DAY) };
       const today = decideBankSyncAlert(linked({ failureStreak }), NOW);

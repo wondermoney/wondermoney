@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react-native'
+import { act, fireEvent, render } from '@testing-library/react-native'
 
 import { AccountDetailRoute } from './account-detail-route'
 import { AccountsRoute } from './accounts-route'
@@ -17,6 +17,7 @@ let mockFileStorage = true
 const mockUseTransactions = jest.fn()
 const mockUseBalanceSeries = jest.fn()
 let mockAccountsState: unknown
+let mockRefreshAccounts: () => Promise<void>
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
@@ -48,8 +49,9 @@ jest.mock('@/features/account-insights/use-balance-series', () => ({
   useAccountBalanceSeries: (...args: unknown[]) => mockUseBalanceSeries(...args),
 }))
 jest.mock('./accounts-screen', () => ({
-  AccountsScreen: ({ state, onSelectAccount, onCreateAccount, onViewTransactions, onConnectBank, onCreateTransaction, onEditAccount, onImportTransactions }: { state: unknown; onSelectAccount: (id: number) => void; onCreateAccount: () => void; onViewTransactions: () => void; onConnectBank: () => void; onCreateTransaction: () => void; onEditAccount: (id: number) => void; onImportTransactions?: () => void }) => {
+  AccountsScreen: ({ onRefresh, state, onSelectAccount, onCreateAccount, onViewTransactions, onConnectBank, onCreateTransaction, onEditAccount, onImportTransactions }: { state: unknown; onRefresh: () => Promise<void>; onSelectAccount: (id: number) => void; onCreateAccount: () => void; onViewTransactions: () => void; onConnectBank: () => void; onCreateTransaction: () => void; onEditAccount: (id: number) => void; onImportTransactions?: () => void }) => {
     mockAccountsState = state
+    mockRefreshAccounts = onRefresh
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const item = (label: string, onPress: () => void) => <Native.Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}><Native.Text>{label}</Native.Text></Native.Pressable>
     return <>{[item('Account row', () => onSelectAccount(42)), item('Create', onCreateAccount), item('Transactions', onViewTransactions), item('Connect', onConnectBank), item('Add transaction', onCreateTransaction), item('Edit', () => onEditAccount(42)), ...(onImportTransactions ? [item('Import', onImportTransactions)] : [])]}</>
@@ -101,6 +103,32 @@ describe('accounts route adapters', () => {
     expect(insights.balance.status).toBe('loaded')
     expect(insights.balance.data.map((point) => point.balance)).toEqual([11_200, 11_149])
     expect(insights.balanceCompleteness).toEqual(completeness)
+  })
+
+  it('loads account insights through the new day when refreshed after midnight', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'nextTick', 'queueMicrotask', 'hrtime', 'performance', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback'] })
+    try {
+      jest.setSystemTime(new Date(2026, 11, 31, 23, 55))
+      mockUseAccounts.mockReturnValue({ isLoading: false, data: { accounts: [] }, refetch: jest.fn() })
+      const view = await render(<AccountsRoute />)
+      expect(mockUseBalanceSeries).toHaveBeenLastCalledWith({
+        fromDate: new Date(2026, 0, 1).toISOString(),
+        toDate: new Date(2026, 11, 31, 23, 59, 59, 999).toISOString(),
+      })
+
+      jest.setSystemTime(new Date(2027, 0, 1, 0, 5))
+      await act(async () => { await mockRefreshAccounts() })
+
+      const latest = {
+        fromDate: new Date(2027, 0, 1).toISOString(),
+        toDate: new Date(2027, 0, 1, 23, 59, 59, 999).toISOString(),
+      }
+      expect(mockUseBalanceSeries).toHaveBeenLastCalledWith(latest)
+      expect(mockUseTransactions).toHaveBeenLastCalledWith(latest)
+      await view.unmount()
+    } finally {
+      jest.useRealTimers()
+    }
   })
 
   it('passes the API viewer-currency total balance and completeness to the accounts screen', async () => {

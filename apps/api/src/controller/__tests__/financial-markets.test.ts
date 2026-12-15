@@ -215,9 +215,6 @@ describe('financial-markets controller (stable DTOs)', () => {
   });
 
   describe('getQuote', () => {
-    // This endpoint fetches from EODHD.
-    const EODHD_SOURCE = { asOf: null, provider: 'eodhd' } as const;
-
     it('returns a quote DTO from EODHD realTime data', async () => {
       eodhdMocks.getQuote.mockResolvedValue({
         change: 2.24,
@@ -245,7 +242,7 @@ describe('financial-markets controller (stable DTOs)', () => {
         marketState: null,
         name: null,
         price: 185.64,
-        source: EODHD_SOURCE,
+        source: { asOf: new Date(1767340800 * 1000).toISOString(), provider: 'eodhd' },
         symbol: 'AAPL',
         timestamp: new Date(1767340800 * 1000).toISOString(),
         volume: 50_000_000,
@@ -254,6 +251,20 @@ describe('financial-markets controller (stable DTOs)', () => {
 
     const quoteOf = (code: string) => ({ change: 1, change_p: 1, close: 100, code, timestamp: 1767340800, volume: 1000 });
     const listing = (Code: string, Exchange: string, Currency: string) => ({ Code, Country: '', Currency, Exchange, ISIN: '', Name: `${Code} plc`, Type: 'Common Stock' });
+
+    it('uses the quote timestamp for its freshness and keeps the price when that timestamp is unusable', async () => {
+      const { getQuote } = await import('../financial-markets');
+      const valid = quoteOf('EXMP');
+      eodhdMocks.getQuote.mockResolvedValue(valid);
+      const { json, res } = fakeRes();
+      await getQuote({ params: { ticker: 'EXMP' } } as unknown as Request, res);
+      const asOf = new Date(valid.timestamp * 1000).toISOString();
+      expect(json.mock.calls[0]?.[0]).toMatchObject({ price: 100, source: { asOf }, timestamp: asOf });
+
+      eodhdMocks.getQuote.mockResolvedValue({ ...valid, code: 'OTHER', timestamp: 1e15 });
+      await getQuote({ params: { ticker: 'OTHER' } } as unknown as Request, res);
+      expect(json.mock.calls[1]?.[0]).toMatchObject({ price: 100, source: { asOf: null }, timestamp: null });
+    });
 
     it("returns the listing's currency with the quote", async () => {
       eodhdMocks.getQuote.mockResolvedValue(quoteOf('EXMP'));
@@ -406,6 +417,8 @@ describe('financial-markets controller (stable DTOs)', () => {
       eodhdMocks.getEndOfDayPrices.mockResolvedValue([
         { close: 100, date: '2026-01-01' },
         { close: 101, date: 'bad-date' },
+        { close: 102, date: '2026-02-29' },
+        { close: 103, date: '2026' },
       ]);
       const { json, res } = fakeRes();
       const req = { params: { ticker: 'AAPL' }, query: {} } as unknown as Request;

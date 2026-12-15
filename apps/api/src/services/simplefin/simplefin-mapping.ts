@@ -1,5 +1,6 @@
 import type { BankReportedErrorCode } from '@service/bank-providers/errors';
 import type { BankProviderAccount, BankProviderBalance, BankProviderTransaction, BankProviderTransactions } from '@service/bank-providers/types';
+import { unixSecondsToIso } from '@utils/iso-date';
 
 import type { SimplefinAccount, SimplefinAccountSet, SimplefinError, SimplefinTransaction } from './simplefin-client';
 
@@ -111,7 +112,7 @@ export function reportedCodeOf(error: Pick<SimplefinError, 'code'>): BankReporte
 }
 
 function balancesOf(account: SimplefinAccount): BankProviderBalance[] {
-  const referenceDate = account['balance-date'] ? isoDateTime(account['balance-date']) : undefined;
+  const referenceDate = unixSecondsToIso(account['balance-date']);
   const dated = referenceDate ? { referenceDate } : {};
   const balances: BankProviderBalance[] = [{ balanceAmount: { amount: account.balance }, balanceType: 'closingBooked', ...dated }];
   if (account['available-balance'] !== undefined) balances.push({ balanceAmount: { amount: account['available-balance'] }, balanceType: 'interimAvailable', ...dated });
@@ -131,14 +132,6 @@ function institutionOf(account: SimplefinAccount, connection: undefined | { name
   return { id: slug ? `${SIMPLEFIN_ID_PREFIX}:${slug}` : SIMPLEFIN_ID_PREFIX, name };
 }
 
-function isoDate(seconds: number): string {
-  return new Date(seconds * 1000).toISOString().slice(0, 10);
-}
-
-function isoDateTime(seconds: number): string {
-  return new Date(seconds * 1000).toISOString();
-}
-
 function mostSevere(codes: BankReportedErrorCode[]): BankReportedErrorCode {
   return SEVERITY.find((code) => codes.includes(code)) ?? codes[0] ?? 'provider_unavailable';
 }
@@ -152,11 +145,11 @@ function transactionOf(transaction: SimplefinTransaction, currency: string): Ban
   const debit = amount.startsWith('-');
   const counterparty = cleanText(transaction.payee);
   // `posted` is 0 while a row is pending; the purchase time is then the best date there is.
-  const posted = transaction.posted > 0 ? transaction.posted : undefined;
-  const transacted = transaction.transacted_at && transaction.transacted_at > 0 ? transaction.transacted_at : undefined;
-  const bookingSeconds = posted ?? transacted;
+  const posted = transaction.posted > 0 ? unixSecondsToIso(transaction.posted)?.slice(0, 10) : undefined;
+  const transacted = transaction.transacted_at && transaction.transacted_at > 0 ? unixSecondsToIso(transaction.transacted_at)?.slice(0, 10) : undefined;
+  const bookingDate = posted ?? transacted;
   return {
-    ...(bookingSeconds ? { bookingDate: isoDate(bookingSeconds) } : {}),
+    ...(bookingDate ? { bookingDate } : {}),
     creditDebitIndicator: debit ? 'debit' : 'credit',
     ...(counterparty ? (debit ? { creditorName: counterparty } : { debtorName: counterparty }) : {}),
     // The stored, account-unique provider id; `transactionId` keeps SimpleFIN's bare id.
@@ -164,7 +157,7 @@ function transactionOf(transaction: SimplefinTransaction, currency: string): Ban
     providerStatus: transaction.pending ? 'pending' : 'posted',
     remittanceInformationUnstructured: cleanText(transaction.description) ?? cleanText(transaction.memo),
     transactionAmount: { amount, currency },
-    ...(transacted ? { transactionDate: isoDate(transacted) } : {}),
+    ...(transacted ? { transactionDate: transacted } : {}),
     transactionId: transaction.id,
   };
 }

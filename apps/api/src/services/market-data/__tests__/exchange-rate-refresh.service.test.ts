@@ -46,6 +46,16 @@ describe('exchange rate rows', () => {
 });
 
 describe('ECB XML', () => {
+  it('imports valid rate days without rolling impossible dates into a different day', () => {
+    const xml = "<Cube><Cube time='2026-02-29'><Cube currency='USD' rate='1.5'/></Cube><Cube time='2028-02-29'><Cube currency='USD' rate='1.2'/></Cube></Cube>";
+    const rows = [...service.buildRows(service.parseEcbXml(xml), new Map([['EUR', 1], ['USD', 2]]))];
+
+    expect(rows.map((row) => [row.date.toISOString(), row.from_currency_key])).toEqual([
+      ['2028-02-29T00:00:00.000Z', 1],
+      ['2028-02-29T00:00:00.000Z', 2],
+    ]);
+  });
+
   it('retains the valid observation when a duplicate day has no usable rates', () => {
     const series = service.parseEcbXml("<Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.2'/></Cube><Cube time='2026-06-05'><Cube currency='USD' rate='1.2.3'/><Cube currency='GBP' rate='0'/></Cube></Cube>");
 

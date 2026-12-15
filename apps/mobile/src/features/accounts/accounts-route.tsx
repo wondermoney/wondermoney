@@ -12,6 +12,7 @@ import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
 import { useAccountsBalanceSeries } from '@/features/account-insights/use-balance-series'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
+import { useToday } from '@/features/net-worth/use-today'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { useTransactions } from '@/features/transactions/use-transactions'
 
@@ -36,8 +37,8 @@ export function AccountsRoute() {
   const importAvailable = useConfirmedFeature((features) => features.fileStorage)
   const reorderAccounts = useReorderAccounts()
   const [timeframe, setTimeframe] = useState<AccountsTimeframe>(DEFAULT_ACCOUNTS_TIMEFRAME)
-  // Memoized per timeframe: the scope's `now` is part of every query key.
-  const scope = useMemo(() => getAccountsTimeframeScope(timeframe), [timeframe])
+  const { today, refreshToday } = useToday()
+  const scope = useMemo(() => getAccountsTimeframeScope(timeframe, today), [timeframe, today])
   const insights = useAccountInsights(scope, 6)
   const transactionFilters = useMemo(() => ({ fromDate: scope.fromDate, toDate: scope.toDate }), [scope])
   const transactions = useTransactions(transactionFilters)
@@ -98,7 +99,10 @@ export function AccountsRoute() {
       onImportTransactions={importAvailable ? () => router.push((query.data?.accounts.length === 0 ? '/accounts/create?then=import' : '/accounts/transactions/import') as Href) : undefined}
       onEditAccount={(accountId) => router.push({ pathname: '/accounts/[accountId]/edit', params: { accountId: String(accountId) } } as unknown as Href)}
       onLogout={signOut}
-      onRefresh={async () => { await Promise.all([query.refetch(), ...insightQueries.map((item) => item.refetch())]) }}
+      onRefresh={async () => {
+        if (refreshToday()) await query.refetch()
+        else await Promise.all([query.refetch(), ...insightQueries.map((item) => item.refetch())])
+      }}
       onReorderAccounts={async (accountIds) => { await reorderAccounts.mutateAsync(accountIds) }}
       onSelectAccount={(accountId) => router.push({
         pathname: '/accounts/[accountId]',

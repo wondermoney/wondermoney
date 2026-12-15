@@ -34,7 +34,12 @@ const notificationSchema = z.discriminatedUnion('kind', [
 const payloadSchema = z.discriminatedUnion('type', [
   z.object({ appuserKey: z.number().int().positive(), notification: notificationSchema, type: z.literal('send') }).strict(),
   z.object({
-    tickets: z.array(z.object({ id: z.string().min(1).max(128), pushDeviceKey: z.number().int().positive() }).strict()).min(1).max(1000),
+    tickets: z.array(z.object({
+      id: z.string().min(1).max(128),
+      // Older jobs carry no registration time and can still be checked for provider errors.
+      lastSeenAt: z.iso.datetime().optional(),
+      pushDeviceKey: z.number().int().positive(),
+    }).strict()).min(1).max(1000),
     type: z.literal('receipts'),
   }).strict(),
 ]);
