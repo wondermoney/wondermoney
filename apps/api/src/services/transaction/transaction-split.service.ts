@@ -38,7 +38,10 @@ import { big } from '@utils/money';
  * transaction (they read the lines, `category-lines.ts`), but everything that shows "a category"
  * for a row (the mobile recent list, an older client) still shows a sensible one, and removing the
  * split leaves the transaction exactly there. Setting the lines does not teach the merchant's
- * learned category: a split says nothing about what the merchant usually is.
+ * learned category: a split says nothing about what the merchant usually is. It is categorizing
+ * the transaction by hand, though, as giving it one category is: the transaction is reviewed and
+ * leaves the review inbox, an uncategorized largest line or not (the same for shares in an
+ * expense group).
  *
  * ## When the amount changes later
  *
@@ -199,9 +202,9 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
 
     const largest = lines[largestIndex(lines.map((line) => line.amount))]!;
     const categoryChange = await mirrorAssignment(txEm, transaction, largest.categoryKey === null ? null : categories.get(largest.categoryKey)!, actor.appuserKey);
-    markUserCategorized(transaction);
     await audit(txEm, transaction, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-splits' }, {
       ...categoryChange,
+      ...categorizedByHand(transaction),
       splits: { from: current.map(auditLine), to: lines.map((line) => ({ amount: line.amount, categoryKey: line.categoryKey })) },
     });
     await txEm.flush();
@@ -281,8 +284,7 @@ export async function writeGroupShareLines(em: EntityManager, transaction: Trans
   });
   const largest = shares[largestIndex(shares.map((share) => share.amount))]!;
   const categoryChange = await mirrorAssignment(em, transaction, largest.category, context.actorAppuserKey);
-  markUserCategorized(transaction);
-  await audit(em, transaction, context, { ...categoryChange, splits: { from: sortLines(current).map(auditLine), to: written.map(auditLine) } });
+  await audit(em, transaction, context, { ...categoryChange, ...categorizedByHand(transaction), splits: { from: sortLines(current).map(auditLine), to: written.map(auditLine) } });
 }
 
 /**
@@ -468,6 +470,18 @@ async function audit(em: EntityManager, transaction: Transaction, context: Audit
 function auditLine(line: TransactionSplit) {
   const member = line.expenseGroupMemberKey?.expenseGroupMemberKey;
   return { amount: line.amount, categoryKey: line.categoryKey?.categoryKey ?? null, ...(member === undefined ? {} : { expenseGroupMemberKey: member }) };
+}
+
+/**
+ * A person set the lines (a split, or shares in an expense group): they chose every line's
+ * category, so the transaction is categorized by hand and reviewed, as when they give it one
+ * category. Returns the audit change for `reviewed` when it moved.
+ */
+function categorizedByHand(transaction: Transaction): { reviewed?: { from: boolean; to: boolean } } {
+  markUserCategorized(transaction);
+  if (transaction.reviewed) return {};
+  transaction.reviewed = true;
+  return { reviewed: { from: false, to: true } };
 }
 
 async function mirrorAssignment(em: EntityManager, transaction: Transaction, category: Category | null, appuserKey: null | number): Promise<{ categoryKey?: { from: null | number; to: null | number } }> {

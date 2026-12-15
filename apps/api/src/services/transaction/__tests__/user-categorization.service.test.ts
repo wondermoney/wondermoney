@@ -6,6 +6,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory } from '@entity/AppuserTransactionCategory';
 import { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
+import { Source as StatSource } from '@entity/TransactionCategoryStats';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 
 const stats = vi.hoisted(() => ({
@@ -75,7 +76,7 @@ describe('applyUserCategorization', () => {
     await applyUserCategorization(em, { actor, category: dining, transactions: [transaction(1, { current: groceries, merchant })] });
 
     expect(stats.decrement).toHaveBeenCalledWith(em, merchant, groceries, actor);
-    expect(stats.increment).toHaveBeenCalledWith(em, merchant, dining, actor);
+    expect(stats.increment).toHaveBeenCalledWith(em, merchant, dining, actor, StatSource.USER, 1);
     expect(stats.learn).toHaveBeenCalledWith(em, actor, merchant, dining);
   });
 

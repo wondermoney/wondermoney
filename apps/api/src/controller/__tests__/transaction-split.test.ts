@@ -317,6 +317,38 @@ describe('split transactions', () => {
     });
   });
 
+  describe('the review inbox', () => {
+    const inboxKeys = async (user: Appuser) => (await listed(user, '?unreviewedOnly=true')).rows.map((row) => row.transactionKey);
+
+    it('splitting a transaction reviews it, uncategorized largest line or not, and its history says so', async () => {
+      const { charge, groceries, owner } = await households();
+      expect(await inboxKeys(owner.appuser)).toContain(charge.transactionKey);
+
+      const response = await putSplits(owner.appuser, charge.transactionKey, [{ amount: -30, categoryId: groceries.categoryKey }, { amount: -70, categoryId: null }]);
+
+      expect(response.status).toBe(200);
+      expect(response.body.transaction.reviewed).toBe(true);
+      expect(await inboxKeys(owner.appuser)).not.toContain(charge.transactionKey);
+      const history = await accounts.as(owner.appuser).get(`/v1/account/transaction/${charge.transactionKey}/history`);
+      const splitEntry = (history.body.history as { changes?: { reviewed?: unknown; splits?: unknown } }[]).find((entry) => entry.changes?.splits);
+      expect(splitEntry?.changes?.reviewed).toEqual({ from: false, to: true });
+    });
+
+    it('a split row back in the inbox, its largest line uncategorized, can be approved and keeps its lines', async () => {
+      const { charge, groceries, owner } = await households();
+      await putSplits(owner.appuser, charge.transactionKey, [{ amount: -30, categoryId: groceries.categoryKey }, { amount: -70, categoryId: null }]);
+      await db.em().nativeUpdate(Transaction, { transactionKey: charge.transactionKey }, { reviewed: false });
+      expect(await inboxKeys(owner.appuser)).toContain(charge.transactionKey);
+
+      const approved = await accounts.as(owner.appuser).patch('/v1/account/transaction').send({ reviewed: true, transactionIds: [charge.transactionKey] });
+
+      expect(approved.status).toBe(200);
+      expect(await inboxKeys(owner.appuser)).not.toContain(charge.transactionKey);
+      const row = await rowOf(owner.appuser, charge.transactionKey);
+      expect(row?.splits.map((line) => [line.category?.name ?? null, line.amount])).toEqual([['Groceries', -30], [null, -70]]);
+    });
+  });
+
   describe('history', () => {
     it('records creating, changing and removing a split', async () => {
       const { charge, groceries, homeware, owner } = await households();

@@ -39,6 +39,10 @@ export default function TransactionReviewRow({
   const hint = getCategorizationReviewHint(transaction);
   const merchant = transaction.transactionMerchantKey;
   const suggestedCategory = transaction.appuserTransactionCategories[0];
+  const isSplit = isSplitTransaction(transaction);
+  // A suggestion is approved as it is. So is a split row waiting for a category (its largest
+  // line has none): its lines carry the categories, and a picker here would undo the split.
+  const canApprove = onApprove && (mode === "suggested" || isSplit);
   const transactionDate = new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
@@ -89,7 +93,7 @@ export default function TransactionReviewRow({
         <div className="min-w-0 md:col-start-2 md:row-start-1">
           {/* A split row shows its lines, not a picker: one category here would remove the
               split. Splits are edited from the transaction's edit sheet. */}
-          {isSplitTransaction(transaction) ? (
+          {isSplit ? (
             <TransactionSplitSummary transaction={transaction} />
           ) : (
             <CategorySelect
@@ -106,7 +110,7 @@ export default function TransactionReviewRow({
           )}
         </div>
 
-        {mode === "suggested" && onApprove ? (
+        {canApprove ? (
           <Button
             type="button"
             className="shrink-0 md:col-start-4 md:row-start-1"
