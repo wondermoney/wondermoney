@@ -116,7 +116,7 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
   const toRow = (key: string, figures: Figures, withReturns: boolean, emphasis?: 'total'): ReportTableRow => {
     const total = emphasis === 'total'
     // A holding with no current price is left out of the live end value, so the API measures no
-    // change or return against it.
+    // change or return against it, and the total has no end value.
     const unpriced = figures.isComplete === false
     const noPrice = t('reports.portfolioPerformance.noCurrentPrice')
     const changeUnknown = unpriced ? noPrice : unknown
@@ -135,15 +135,15 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
           `${t('portfolioSections.moneyWeighted')}, ${returnLabel(figures.moneyWeightedReturn, returnsUnknown, figures.moneyWeightedReturnAnnualized)}`,
         ] : []),
         `${t('reports.portfolioPerformance.dividends')}, ${optionalMoneyLabel(figures.dividends, noRate)}`,
-        `${t('reports.portfolioPerformance.endValue')}, ${optionalMoneyLabel(figures.endValue)}`,
+        `${t('reports.portfolioPerformance.endValue')}, ${optionalMoneyLabel(figures.endValue, changeUnknown)}`,
         ...(missingDays > 0 ? [t('portfolioSections.missingSnapshots', { count: missingDays })] : []),
-        ...(unpriced ? [noPrice] : []),
+        ...(unpriced && !total ? [noPrice] : []),
       ].join(', '),
       cells: {
-        portfolio: missingDays > 0 || unpriced ? (
+        portfolio: missingDays > 0 || (unpriced && !total) ? (
           <View style={styles.name}>
             <Text variant="meta">{figures.name}</Text>
-            {unpriced ? <Text tone="muted" variant="label">{noPrice}</Text> : null}
+            {unpriced && !total ? <Text tone="muted" variant="label">{noPrice}</Text> : null}
             {missingDays > 0 ? <Text tone="muted" variant="label">{t('reports.portfolioPerformance.daysWithoutSnapshot', { count: missingDays })}</Text> : null}
           </View>
         ) : figures.name,
@@ -158,7 +158,7 @@ export function PortfolioPerformanceReportBody({ state, currencyCode, exportStat
         timeWeighted: returnCell(figures.timeWeightedReturn, returnsUnknown),
         moneyWeighted: returnCell(figures.moneyWeightedReturn, returnsUnknown, figures.moneyWeightedReturnAnnualized),
         dividends: amount(figures.dividends, noRate),
-        endValue: amount(figures.endValue),
+        endValue: amount(figures.endValue, changeUnknown),
       },
     }
   }

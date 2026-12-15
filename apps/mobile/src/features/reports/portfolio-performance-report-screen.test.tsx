@@ -73,6 +73,8 @@ describe('PortfolioPerformanceReportScreen', () => {
     expect(view.getAllByText(noPrice)).toHaveLength(1)
     expect(view.getByLabelText(new RegExp(`^Long-term, .*Change, ${noPrice}, Time-weighted, ${noPrice}, Money-weighted, ${noPrice}, .*End value, €4,000\\.00, ${noPrice}$`))).toBeTruthy()
     expect(view.getByLabelText(/^Tech picks, .*Change, -€100\.00/)).toBeTruthy()
+    // The household total would leave the missing holding out too: its end value is unknown, and says why.
+    expect(view.getByLabelText(new RegExp(`^Total, .*Change, ${noPrice}, .*End value, ${noPrice}$`))).toBeTruthy()
   })
 
   it('shows each portfolio\'s time- and money-weighted returns, the yearly rate marked, and leaves them out of the Total', async () => {

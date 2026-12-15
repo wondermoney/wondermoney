@@ -176,6 +176,27 @@ test("a portfolio with a holding that has no current price says so, and shows no
   assert.equal(cellsOf("Priced")[0].textContent, "Priced");
 });
 
+test("the household total leaves the end value unknown, and says why, when a portfolio misses a price", () => {
+  state.rows = [
+    row({
+      isComplete: false,
+      change: null,
+      changePercent: null,
+      endValue: 400,
+    }),
+    row({ portfolioKey: "8", name: "Priced", change: 1 }),
+  ];
+
+  renderReport();
+
+  const total = cellsOf(copy.total);
+  for (const header of [copy.endValue, copy.change]) {
+    const cell = total[columnIndex(header)];
+    assert.ok(within(cell).getByText("—"));
+    assert.ok(cell.querySelector(`[aria-label="${copy.noCurrentPrice}"]`));
+  }
+});
+
 test("the household total does not invent a combined rate", () => {
   state.rows = [row(), row({ portfolioKey: "8", name: "Other", change: 1 })];
 

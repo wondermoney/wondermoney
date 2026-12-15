@@ -391,7 +391,9 @@ export function PortfolioPerformanceReport() {
                     change={totals.change}
                     changePercent={totals.changePercent}
                     currencyKey={currencyKey}
-                    unknownLabel={unknownLabel}
+                    unknownLabel={
+                      totals.isComplete ? unknownLabel : noPriceLabel
+                    }
                   />
                 </TableCell>
                 <TableCell
@@ -412,7 +414,9 @@ export function PortfolioPerformanceReport() {
                   <OptionalAmount
                     value={totals.endValue}
                     currencyKey={currencyKey}
-                    unknownLabel={unknownLabel}
+                    unknownLabel={
+                      totals.isComplete ? unknownLabel : noPriceLabel
+                    }
                   />
                 </TableCell>
                 {/* A household rate needs every portfolio's cash flows, not
