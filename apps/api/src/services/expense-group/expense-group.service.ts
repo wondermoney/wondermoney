@@ -1,4 +1,4 @@
-import { LockMode } from '@mikro-orm/core';
+import { LockMode, raw } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { escapeLike } from '@app/database/sql';
@@ -17,6 +17,7 @@ import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/Tr
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { type AccountActor, assertAccountsWritable, isAccountVisibleTo, loadSharedAccountKeys } from '@service/account/account-access';
+import { fundedSettlementAmount, fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { removeGroupShareLines, writeGroupShareLines } from '@service/transaction/transaction-split.service';
@@ -440,7 +441,7 @@ export async function recordGroupSettlement(em: EntityManager, actor: Actor, exp
       await assertFreeForGroup(tx, transaction, { allowShared: false });
       const household = (member: ExpenseGroupMember) => member.appuserKey != null;
       if (household(from) === household(to)) throw invalid('Only a payment between someone of the household and someone outside it can be linked to a transaction');
-      const direction = settlementOf(transaction) ?? 0;
+      const direction = fundedSettlementAmount(transaction) ?? 0;
       if (household(to) && direction <= 0) throw invalid('Money paid to the household is money coming in');
       if (household(from) && direction >= 0) throw invalid('Money the household paid is money going out');
       if (transaction.settlementCurrencyKey?.currencyKey !== currency.currencyKey) {
@@ -512,11 +513,11 @@ export async function suggestSettlementTransactions(em: EntityManager, actor: Ac
   if ((from.appuserKey != null) === (to.appuserKey != null)) return [];
   const moneyIn = to.appuserKey != null;
   const currency = input.currencyCode ? await findCurrency(em, input.currencyCode) : group.currencyKey;
-  const sign = moneyIn ? { $gt: 0 } : { $lt: 0 };
+  const sign = moneyIn ? '>' : '<';
   const search = input.search?.trim();
   const candidates = await em.find(Transaction, {
     $and: [
-      { $or: [{ editedSettlementAmount: sign }, { editedSettlementAmount: null, settlementAmount: sign }] },
+      { [raw((alias) => `(${fundedSettlementAmountSql(alias)} ${sign} 0)`)]: true },
       ...(search ? [{ $or: [{ description: { $ilike: `%${escapeLike(search)}%` } }, { transactionMerchantKey: { name: { $ilike: `%${escapeLike(search)}%` } } }] }] : [{ transactionDate: { $gte: new Date(Date.now() - SUGGESTION_WINDOW_DAYS * DAY_MS) } }]),
     ],
     deletedAt: null,
@@ -757,7 +758,7 @@ function memberOf(group: ExpenseGroup, expenseGroupMemberKey: number, error: (me
 }
 
 function remainingOf(transaction: Transaction, linked: number): number {
-  const amount = settlementOf(transaction);
+  const amount = fundedSettlementAmount(transaction);
   if (amount === null) return 0;
   const remaining = big(amount).abs().minus(big(linked));
   return remaining.lt(0) ? 0 : toNumber(remaining, AMOUNT_SCALE);

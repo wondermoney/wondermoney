@@ -298,6 +298,31 @@ describe('expense groups', () => {
       expect(listed).toMatchObject({ amount: 20, isLinked: true, transaction: { transactionKey: payback.transactionKey } });
     });
 
+    it.each([{ applied: 12, bank: 12 }, { applied: 0, bank: -12 }])('reopens the correct debt when an edited settlement drops to $bank', async ({ applied, bank }) => {
+      const { alice, group, household, you } = await sharedDinner();
+      const actor = actorOf(household);
+      const payback = await addTransaction(db.em(), household, { amount: 20, date: JULY_15, status: 'BOOKED' });
+      const input = { fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-15', toMemberKey: you.expenseGroupMemberKey, transactionKey: payback.transactionKey };
+      const saved = await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...input, amount: 20 });
+      const { Transaction } = await import('@entity/Transaction');
+      await db.em().nativeUpdate(Transaction, { transactionKey: payback.transactionKey }, {
+        editedSettlementAmount: 20, originalAmount: bank, uneditedSettlementAmount: bank,
+      });
+
+      expect(await balanceOf(household, group.expenseGroupKey)).toMatchObject({ [alice.expenseGroupMemberKey]: applied - 20 });
+      expect(await listGroupSettlements(db.em(), actor, group.expenseGroupKey)).toEqual([
+        expect.objectContaining({ amount: 20, appliedAmount: applied, isLinked: true }),
+      ]);
+      expect(await totals(household)).toMatchObject({ income: 520 - applied, sqlIn: 520 - applied });
+
+      await deleteGroupSettlement(db.em(), actor, group.expenseGroupKey, saved.expenseGroupSettlementKey);
+      const candidates = await suggestSettlementTransactions(db.em(), actor, group.expenseGroupKey, {
+        fromMemberKey: input.fromMemberKey, limit: 10, search: payback.description ?? '', toMemberKey: input.toMemberKey,
+      });
+      expect(candidates.map(({ remainingAmount }) => remainingAmount)).toEqual(applied ? [applied] : []);
+      await expect(recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...input, amount: 15 })).rejects.toMatchObject({ status: 400 });
+    });
+
     it('reopens the debt when a linked payment expires and clears it when booked', async () => {
       const { alice, bob, group, household, you } = await sharedDinner();
       const actor = actorOf(household);

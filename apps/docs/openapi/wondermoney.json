@@ -7938,7 +7938,7 @@
           },
           "remainingAmount": {
             "type": "number",
-            "description": "What can still be linked: the absolute amount less `linkedAmount`."
+            "description": "The available amount after edits and bank corrections, less the saved `linkedAmount`, floored at zero."
           },
           "role": {
             "type": [
