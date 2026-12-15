@@ -4657,6 +4657,20 @@
         "action": "Añadir una cuenta manualmente",
         "hint": "Empieza con un saldo que actualices tú, luego importa un extracto o añade transacciones. Puedes conectar un banco más adelante."
       }
+    },
+    "existingAccountOffers": {
+      "title_one": "Esta cuenta ya está en tu hogar",
+      "title_other": "Estas cuentas ya están en tu hogar",
+      "description": "Otro miembro ya vinculó la misma cuenta bancaria. Usa la suya para no contar nada dos veces, o añade una copia propia.",
+      "offer": "{{account}} en {{bank}} ya está aquí como «{{existing}}», vinculada por {{member}}.",
+      "offerWithIban": "{{account}} (…{{ending}}) en {{bank}} ya está aquí como «{{existing}}», vinculada por {{member}}.",
+      "useExisting": "Usar la cuenta existente",
+      "addSeparate": "Añadir copia aparte",
+      "choiceHint": "Si la usas, podrás verla y nada se guarda dos veces. Una copia aparte vuelve a guardar todas las transacciones, y los totales del hogar las cuentan dos veces.",
+      "anotherMember": "otro miembro",
+      "unnamedAccount": "una cuenta sin nombre",
+      "unavailable": "Esa cuenta ya no está en tu hogar. Puedes añadir tu propia copia.",
+      "failed": "No se pudo completar. Inténtalo de nuevo."
     }
   },
   "marketsSearch": {

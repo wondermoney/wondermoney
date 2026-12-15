@@ -12,6 +12,8 @@ import { usePalette } from '@/theme/use-palette'
 import type { BankConnectionResult } from './bank-connection-return'
 import { type BankConnectionTarget, isSameBankConnection } from './connection-status-contract'
 import type { BankConnectionDisconnectFailure } from './use-bank-connection-disconnect-mutation'
+import type { ExistingAccountChoice, ExistingAccountOfferDto } from './existing-account-offers-contract'
+import { type ExistingAccountOfferDeciding, type ExistingAccountOfferFailureState, ExistingAccountOffersSection } from './existing-account-offers-section'
 import type { BankConnectionRow } from './connection-status-view-model'
 import { startBankConnectionFailureMessageKey, type StartBankConnectionFailure } from './use-start-bank-connection'
 
@@ -79,6 +81,11 @@ export type ConnectionsScreenProps = {
   onReconnect?: (target: ConnectionReconnectTarget) => void
   reconnectingConnectionId?: null | number
   reconnectFailure?: ConnectionReconnectFailureState | null
+  /** Accounts a link found already in the household as another member's, waiting for the person's choice. */
+  existingAccountOffers?: readonly ExistingAccountOfferDto[]
+  onDecideExistingAccountOffer?: (offerId: number, choice: ExistingAccountChoice) => void
+  decidingExistingAccountOffer?: ExistingAccountOfferDeciding | null
+  existingAccountOfferFailure?: ExistingAccountOfferFailureState | null
 }
 
 /**
@@ -87,7 +94,7 @@ export type ConnectionsScreenProps = {
  * status badge, expiry, freshness, its actions), flat on the canvas with hairlines.
  * Mobile keeps its read-only note, the connect button and the callback notices.
  */
-export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure }: ConnectionsScreenProps) {
+export function ConnectionsScreen({ state, justStarted, connectionResult, refreshing, onBack, onRetry, onRefresh, onConnectBank, onConnectSimplefin, onDisconnect, disconnectingConnection, disconnectFailure, onImportStatement, onReconnect, onViewHistory, reconnectingConnectionId, reconnectFailure, existingAccountOffers, onDecideExistingAccountOffer, decidingExistingAccountOffer, existingAccountOfferFailure }: ConnectionsScreenProps) {
   const { t } = useTranslation()
   const palette = usePalette()
 
@@ -131,6 +138,15 @@ export function ConnectionsScreen({ state, justStarted, connectionResult, refres
           <SettingsNotice
             message={t('banking.connections.justStarted.message')}
             title={t('banking.connections.justStarted.title')}
+          />
+        ) : null}
+
+        {existingAccountOffers && onDecideExistingAccountOffer ? (
+          <ExistingAccountOffersSection
+            deciding={decidingExistingAccountOffer}
+            failure={existingAccountOfferFailure}
+            offers={existingAccountOffers}
+            onDecide={onDecideExistingAccountOffer}
           />
         ) : null}
 
