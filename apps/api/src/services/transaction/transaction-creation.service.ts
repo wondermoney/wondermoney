@@ -22,6 +22,7 @@ import { findAssignableCategory } from '@service/transaction/household-category'
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { signTransactionAmount } from '@service/transaction/transaction-direction';
 import { transactionMerchantService } from '@service/transaction/transaction-merchant.service';
+import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { ConflictError, InternalServerError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
@@ -153,6 +154,12 @@ class TransactionCreationService {
       if (!data.deferRules) {
         await applyRulesToNewTransactions(DI.em, getTenantKeyValue(prepared.transaction.tenantKey), [prepared.transaction.transactionKey], 'manual-transaction');
       }
+
+      // A transfer typed by hand pairs with the other half the bank synced (whose deposit then stops
+      // counting as income) now, not at the next sync. After the rules, which may set the category
+      // matching reads. Best-effort: a failure is logged and the transaction stands. Matching runs on
+      // its own unit of work, so the returned entity does not show a new counterpart.
+      await rematchTransfersAfterEdit(DI.em, { dates: [prepared.transaction.transactionDate], tenantKey: getTenantKeyValue(prepared.transaction.tenantKey) });
 
       await triggerRecurringDetectionAfterTransactionIngestion(
         getTenantKeyValue(prepared.transaction.tenantKey),

@@ -216,4 +216,39 @@ describe('updateTransaction — account/tenant scoping and atomicity', () => {
     expect(future2.balance).toBe(60);
     expect(account.balance).toBe(60);
   });
+  describe('reading the row again once the edit has committed', () => {
+    /** The read after commit: refreshed, without a lock (the lookup before the edit locks or does not refresh). */
+    function failReread(outcome: 'missing' | 'throws') {
+      const { anchor } = setupHappyPath();
+      const base = mocked.em.findOne.getMockImplementation();
+      mocked.em.findOne.mockImplementation((...args: unknown[]) => {
+        const [entity, , options] = args as [unknown, unknown, undefined | { lockMode?: unknown; refresh?: boolean }];
+        if (entity === Transaction && options?.refresh && !options.lockMode) return outcome === 'throws' ? Promise.reject(new Error('connection reset')) : Promise.resolve(null);
+        return base ? base(...args) : Promise.resolve(null);
+      });
+      return anchor;
+    }
+
+    it('answers with the saved row when the read fails, never an error for an edit that is saved', async () => {
+      failReread('throws');
+      const next = vi.fn();
+      const json = vi.fn();
+
+      await updateTransaction(makeReq(), mockRes({ json }), next);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(json).toHaveBeenCalledWith(expect.objectContaining({ transaction: expect.objectContaining({ settlementAmount: -40, transactionKey: 10 }) }));
+    });
+
+    it('answers not found when the row was deleted before it could be read again', async () => {
+      failReread('missing');
+      const next = vi.fn();
+      const json = vi.fn();
+
+      await updateTransaction(makeReq(), mockRes({ json }), next);
+
+      expect(next).toHaveBeenCalledWith(expect.any(NotFoundError));
+      expect(json).not.toHaveBeenCalled();
+    });
+  });
 });

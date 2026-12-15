@@ -106,6 +106,10 @@ import { TransactionAuditService } from './transaction-audit.service';
  *
  * ## After an edit
  *
+ * A transaction entered by hand or confirmed from a receipt, and an amount or date edit, run
+ * matching the same way, over the row's day (both its old and new day for a date edit), once the
+ * change has committed and best-effort.
+ *
  * A run after an edit ({@link rematchTransfersAfterEdit}) is bounded to the edited rows' calendar
  * days, never the history after them. Every row within {@link TRANSFER_MATCH_WINDOW_DAYS} of an
  * edited day may change: the edited rows and every row one of them could pair with. A row's own
@@ -307,8 +311,9 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
 }
 
 /**
- * Run matching again after an edit that can decide whether rows pair, such as a category moving
- * into or out of Income, bounded to the edited rows' dates (see "After an edit" in the header).
+ * Run matching again after an edit that can decide whether rows pair (a category moving into or
+ * out of Income, a new amount or date, a transaction entered by hand or from a receipt), bounded to
+ * the edited rows' dates (see "After an edit" in the header).
  * Undated rows never pair, so with no date there is nothing to do.
  *
  * Best-effort, like matching after a sync or a statement import: the edit has already been saved,

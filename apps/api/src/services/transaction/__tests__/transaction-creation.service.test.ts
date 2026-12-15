@@ -40,6 +40,9 @@ vi.mock('@app/app', () => ({
 // Account access reads the database directly; who may write is covered against a real database in
 // `controller/account/__tests__/transaction-create.shared-account.http.test.ts`.
 vi.mock('@service/account/account-access', () => ({ assertAccountWritable: vi.fn().mockResolvedValue(undefined) }));
+// Transfer matching after a create is covered against a real database in
+// `controller/__tests__/transfer-rematch-on-entry-and-amount.test.ts`.
+vi.mock('@service/transaction/transfer-matching.service', () => ({ rematchTransfersAfterEdit: vi.fn().mockResolvedValue(null) }));
 
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({
   triggerRecurringDetectionAfterTransactionIngestion: mocks.triggerRecurringDetectionAfterTransactionIngestion,
