@@ -51,6 +51,8 @@ export interface DuplicateCandidate {
   day: string;
   description?: null | string;
   enableBankingTransactionId: string;
+  /** Stored Enable Banking `entry_reference` when present (distinct from `transaction_id`, even when a bank sends the same string for both). */
+  entryReference?: null | string;
   externalTransactionId?: null | string;
   hidden: boolean;
   merchant?: null | string;
@@ -104,12 +106,14 @@ const CONTENT_HASH_PREFIX = 'enable_banking:';
 const ID_KIND_RANK: Record<DuplicateIdKind, number> = { content_hash: 1, entry_reference: 0, transaction_id: 2 };
 
 /**
- * What a stored id is: a content hash (`enable_banking:<hash>[:<n>]`), the `transaction_id` a row was
- * keyed on before (the same value as its `externalTransactionId`), or else its `entry_reference`.
+ * What a stored id is: an explicit `entry_reference`, a content hash (`enable_banking:<hash>[:<n>]`),
+ * the `transaction_id` a row was keyed on before (the same value as its `externalTransactionId`, when
+ * no explicit `entry_reference` was stored), or else its `entry_reference`.
  */
 type Relation = 'distinct' | 'duplicate' | 'unsure';
 
-export function idKindOf(row: Pick<DuplicateCandidate, 'enableBankingTransactionId' | 'externalTransactionId'>): DuplicateIdKind {
+export function idKindOf(row: Pick<DuplicateCandidate, 'enableBankingTransactionId' | 'entryReference' | 'externalTransactionId'>): DuplicateIdKind {
+  if (row.entryReference?.trim()) return 'entry_reference';
   if (row.enableBankingTransactionId.startsWith(CONTENT_HASH_PREFIX)) return 'content_hash';
   if (row.externalTransactionId != null && row.enableBankingTransactionId === row.externalTransactionId) return 'transaction_id';
   return 'entry_reference';
@@ -239,6 +243,9 @@ function sameStatusRelation(a: DuplicateCandidate, b: DuplicateCandidate): Relat
   if (a.day !== b.day) return 'distinct';
   if (!namesAgree([a.merchant, a.description], [b.merchant, b.description])) return 'distinct';
   if (a.syncedAt.some((at) => b.syncedAt.some((other) => Math.abs(at - other) <= SEEN_TOGETHER_MS))) return 'distinct';
+  const aRef = a.entryReference?.trim() || null;
+  const bRef = b.entryReference?.trim() || null;
+  if (aRef && bRef) return aRef === bRef ? 'duplicate' : 'distinct';
   const kinds = [idKindOf(a), idKindOf(b)];
   if (kinds.every((kind) => kind === 'entry_reference')) return 'distinct';
   if (kinds.every((kind) => kind === 'content_hash')) return contentBase(a.enableBankingTransactionId) === contentBase(b.enableBankingTransactionId) ? 'distinct' : 'unsure';

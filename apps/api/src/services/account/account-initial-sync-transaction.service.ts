@@ -554,6 +554,7 @@ class AccountInitialSyncTransactionService {
     const accountId = identity.id;
     const stableId = buildStableId(accountId, row, enableBanking ? 'enable_banking' : 'nordigen', { card });
     const nordigenInternalTransactionId = enableBanking ? undefined : (tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? stableId);
+    const enableBankingEntryReference = enableBanking ? nonEmpty(tx.entryReference) : undefined;
     const enableBankingTransactionId = enableBanking ? enableBankingTransactionIdFor(accountId, row, { card }) : undefined;
     const generatedInternalTransactionId = this.buildGeneratedInternalTransactionId(row, card);
     const internalTransactionId = generatedInternalTransactionId ?? nordigenInternalTransactionId ?? enableBankingTransactionId;
@@ -607,7 +608,7 @@ class AccountInitialSyncTransactionService {
       // it holds refuses the insert; this one takes the id this sync gives it, still deleted, so that
       // holds on every later sync too.
       try {
-        await writeIsolated(em, existing, enableBanking ? { enableBankingTransactionId } : { nordigenInternalTransactionId });
+        await writeIsolated(em, existing, enableBanking ? { enableBankingEntryReference, enableBankingTransactionId } : { nordigenInternalTransactionId });
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
@@ -635,7 +636,7 @@ class AccountInitialSyncTransactionService {
     const appuserCurrencyKey = appuser.currencyKey;
     const transactionMerchantKey = await this.resolveMerchant(em, tx);
     const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
-    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
+    const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingEntryReference, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
       // A stored row stays in its household: one of another household is never written, and an
       // update never changes the household of the row it updates. Skipped, not failed: a failure
@@ -816,7 +817,7 @@ class AccountInitialSyncTransactionService {
         const pendingId = pending.enableBankingTransactionId;
         const bookedId = enableBankingTransactionIdFor(accountId, row, { card });
         await writeIsolated(em, pending, enableBanking
-          ? { enableBankingTransactionId: bookedId }
+          ? { enableBankingEntryReference: nonEmpty(tx.entryReference), enableBankingTransactionId: bookedId }
           : { nordigenInternalTransactionId: tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? buildStableId(accountId, row, 'nordigen', { card }) });
         handled.add(pendingKey);
         fetchContext?.promoted.add(pendingKey);

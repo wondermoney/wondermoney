@@ -37,4 +37,20 @@ describe('the Enable Banking duplicate repair command', () => {
     expect(one).toContain('#100');
     expect(one).toContain('#101');
   });
+
+  it('summarises groups left for a look by reason so dry-run counts show reconnect and post-promotion copies', () => {
+    const sampleRow = report.groups[0]?.keep;
+    if (!sampleRow) throw new Error('expected sample group');
+    const withReview: HouseholdDuplicateReport = {
+      ...report,
+      review: [
+        { accountKey: 7, reason: 'rows_unclear', rows: [sampleRow] },
+        { accountKey: 7, reason: 'pending_listed_beside_booked', rows: [sampleRow] },
+        { accountKey: 7, reason: 'rows_unclear', rows: [sampleRow] },
+      ],
+    };
+
+    const output = formatReports([withReview], { apply: false });
+    expect(output).toContain('Left for a look by reason: pending_listed_beside_booked=1, rows_unclear=2.');
+  });
 });

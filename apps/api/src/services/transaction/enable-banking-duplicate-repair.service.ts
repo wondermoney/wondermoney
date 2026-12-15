@@ -103,6 +103,20 @@ interface AccountResult {
   review: DuplicateReviewReport[];
 }
 
+interface MovedCategoryUndo {
+  appuserTransactionCategoryKeys: number[];
+  categoryKey: null | number;
+  donorTransactionKey: number;
+  previousConfidence: null | string;
+  previousProcessed: boolean;
+  previousReason: null | string;
+}
+
+interface RepointedUndo {
+  enrichments: null | { donorTransactionKey: number; keys: number[] };
+  importRows: { importRowKey: number; transactionKey: number }[];
+}
+
 const SETTLED_OR_PENDING = ['BOOKED', 'PENDING'] as const;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Rows the planner compares are at most this far apart, so rows further from any look-alike are never read twice. */
@@ -155,16 +169,25 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
 
   if (identity !== keep) {
     const keptId = keep.enableBankingTransactionId; const identityId = identity.enableBankingTransactionId;
+    changes['identityTransactionKey'] = { from: null, to: identity.transactionKey };
     changes['incomingEnableBankingTransactionId'] = { from: keptId ?? null, to: identityId ?? null };
+    changes['incomingEnableBankingEntryReference'] = { from: keep.enableBankingEntryReference ?? null, to: identity.enableBankingEntryReference ?? null };
     changes['incomingExternalTransactionId'] = { from: keep.externalTransactionId ?? null, to: identity.externalTransactionId ?? null };
+    changes['incomingInternalTransactionId'] = { from: keep.internalTransactionId ?? null, to: identity.internalTransactionId ?? null };
     changes['transactionStatusKey'] = { from: keep.transactionStatusKey?.name ?? null, to: identity.transactionStatusKey?.name ?? null };
     changes['transactionDate'] = { from: keep.transactionDate?.toISOString() ?? null, to: identity.transactionDate?.toISOString() ?? null };
+    changes['originalAmount'] = { from: numOrNull(keep.originalAmount), to: numOrNull(identity.originalAmount) };
+    changes['originalCurrencyKey'] = { from: currencyKeyOf(keep.originalCurrencyKey), to: currencyKeyOf(identity.originalCurrencyKey) };
+    changes['settlementExchangeRate'] = { from: numOrNull(keep.settlementExchangeRate), to: numOrNull(identity.settlementExchangeRate) };
+    changes['balance'] = { from: numOrNull(keep.balance), to: null };
+    changes['appuserCurrencyBalance'] = { from: numOrNull(keep.appuserCurrencyBalance), to: null };
     // The id is unique per account: it is released before the kept row takes it.
     identity.enableBankingTransactionId = null as unknown as string;
     await em.flush();
     keep.enableBankingTransactionId = identityId;
     await em.flush();
     identity.enableBankingTransactionId = keptId;
+    [keep.enableBankingEntryReference, identity.enableBankingEntryReference] = [identity.enableBankingEntryReference, keep.enableBankingEntryReference];
     [keep.externalTransactionId, identity.externalTransactionId] = [identity.externalTransactionId, keep.externalTransactionId];
     [keep.internalTransactionId, identity.internalTransactionId] = [identity.internalTransactionId, keep.internalTransactionId];
     keep.transactionStatusKey = identity.transactionStatusKey;
@@ -173,15 +196,23 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
     keep.originalCurrencyKey = identity.originalCurrencyKey;
     keep.settlementExchangeRate = identity.settlementExchangeRate;
     if (keep.editedSettlementAmount == null) {
+      changes['settlementAmount'] = { from: numOrNull(keep.settlementAmount), to: numOrNull(identity.settlementAmount) };
+      changes['appuserSettlementAmount'] = { from: numOrNull(keep.appuserSettlementAmount), to: numOrNull(identity.appuserSettlementAmount) };
+      changes['appuserCurrencyExchangeRate'] = { from: numOrNull(keep.appuserCurrencyExchangeRate), to: numOrNull(identity.appuserCurrencyExchangeRate) };
+      changes['appuserCurrencyKey'] = { from: currencyKeyOf(keep.appuserCurrencyKey), to: currencyKeyOf(identity.appuserCurrencyKey) };
+      changes['fxStatus'] = { from: keep.fxStatus ?? null, to: identity.fxStatus ?? null };
       Object.assign(keep, { appuserCurrencyExchangeRate: identity.appuserCurrencyExchangeRate, appuserCurrencyKey: identity.appuserCurrencyKey, appuserSettlementAmount: identity.appuserSettlementAmount, fxStatus: identity.fxStatus, settlementAmount: identity.settlementAmount });
     } else {
-      keep.uneditedSettlementAmount = identity.uneditedSettlementAmount ?? identity.settlementAmount;
+      const nextUnedited = identity.uneditedSettlementAmount ?? identity.settlementAmount;
+      changes['uneditedSettlementAmount'] = { from: numOrNull(keep.uneditedSettlementAmount), to: numOrNull(nextUnedited) };
+      keep.uneditedSettlementAmount = nextUnedited;
     }
     if (!keep.merchantEditedByUser && identity.transactionMerchantKey) {
       changes['transactionMerchantKey'] = { from: keep.transactionMerchantKey?.transactionMerchantKey ?? null, to: identity.transactionMerchantKey.transactionMerchantKey };
       keep.transactionMerchantKey = identity.transactionMerchantKey;
     }
     if (!keep.descriptionEditedByUser) {
+      changes['description'] = { from: keep.description ?? null, to: identity.description ?? null };
       keep.description = identity.description;
       keep.descriptionDirty = identity.descriptionDirty;
     }
@@ -194,22 +225,43 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
     keep.reviewed = true;
   }
   const movedCategory = await moveCategoryIfMissing(em, keep, [identity, ...removed]);
-  if (movedCategory) changes['categoryKey'] = { from: null, to: movedCategory };
+  if (movedCategory) {
+    changes['categoryKey'] = { from: null, to: movedCategory.categoryKey };
+    changes['movedCategory'] = {
+      from: {
+        categorizationConfidence: movedCategory.previousConfidence,
+        categorizationReason: movedCategory.previousReason,
+        donorTransactionKey: movedCategory.donorTransactionKey,
+        keys: movedCategory.appuserTransactionCategoryKeys,
+        processed: movedCategory.previousProcessed,
+      },
+      to: {
+        categorizationConfidence: keep.categorizationConfidence ?? null,
+        categorizationReason: keep.categorizationReason ?? null,
+        processed: keep.processed,
+        transactionKey: keep.transactionKey,
+      },
+    };
+  }
+
+  const repointed = await repointToKept(em, keep, [identity, ...removed]);
+  if (repointed.importRows.length > 0) changes['repointedImportRows'] = { from: repointed.importRows, to: keep.transactionKey };
+  if (repointed.enrichments) changes['repointedEnrichments'] = { from: repointed.enrichments, to: keep.transactionKey };
 
   await TransactionAuditService.log(em, { accountKey, actorType: TransactionAuditActorType.SYSTEM, appuserKey: keep.appuserKey?.appuserKey ?? 0, changes, eventType: TransactionAuditEventType.SYSTEM_EDIT, source: AUDIT_SOURCE, tenantKey, transactionKey: keep.transactionKey }, { flush: false });
-  await repointToKept(em, keep, [identity, ...removed]);
   for (const row of removed) {
-    const balance = row.balance == null ? null : toNumber(row.balance);
+    const balance = numOrNull(row.balance);
     await TransactionAuditService.log(em, {
       accountKey,
       actorType: TransactionAuditActorType.SYSTEM,
       appuserKey: row.appuserKey?.appuserKey ?? keep.appuserKey?.appuserKey ?? 0,
       changes: {
+        appuserCurrencyBalance: { from: numOrNull(row.appuserCurrencyBalance), to: null },
         balance: { from: balance, to: null },
         flaggedAgainstTransactionKey: { from: null, to: merge.keep },
         matchedOn: { from: null, to: merge.shape },
         reason: { from: null, to: 'enable_banking_duplicate_removed' },
-        settlementAmount: { from: row.settlementAmount == null ? null : toNumber(row.settlementAmount), to: null },
+        settlementAmount: { from: numOrNull(row.settlementAmount), to: null },
       },
       eventType: TransactionAuditEventType.SOFT_DELETED,
       source: AUDIT_SOURCE,
@@ -251,6 +303,7 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     day: isoDay(row.transactionDate),
     description: row.descriptionDirty ?? row.description,
     enableBankingTransactionId: row.enableBankingTransactionId ?? '',
+    entryReference: row.enableBankingEntryReference,
     externalTransactionId: row.externalTransactionId,
     hidden: row.hidden,
     merchant: row.transactionMerchantKey?.name,
@@ -320,6 +373,10 @@ async function repairedDaysOf(em: EntityManager, accountKey: number, tenantKey: 
 }
 
 /** Soft-deletes the removed rows of every group (their audit entries are already written). */
+function currencyKeyOf(currency: null | undefined | { currencyKey?: number }): null | number {
+  return currency?.currencyKey ?? null;
+}
+
 function markRemoved(merges: DuplicateMerge[], byKey: Map<number, Transaction>, now: Date): void {
   for (const key of merges.flatMap((merge) => merge.remove)) {
     const row = byKey.get(key);
@@ -329,36 +386,65 @@ function markRemoved(merges: DuplicateMerge[], byKey: Map<number, Transaction>, 
   }
 }
 
+function numOrNull(value: null | number | undefined): null | number {
+  return value == null ? null : toNumber(value);
+}
+
 /**
  * What points at a removed copy without being a person's link moves to the kept row: an import row
  * that matched it (so the import still says the line is already there), and its enrichment when the
- * kept row has none.
+ * kept row has none. Returns the moved keys and their previous owners so the merge can be undone.
  */
-async function repointToKept(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<void> {
+async function repointToKept(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<RepointedUndo> {
   const removed = copies.filter((row) => row !== keep);
-  if (removed.length === 0) return;
+  if (removed.length === 0) return { enrichments: null, importRows: [] };
   const imports = await em.find(TransactionImportRow, { matchedTransactionKey: { $in: removed } }, { filters: false });
-  for (const row of imports) row.matchedTransactionKey = keep;
+  const importRows: { importRowKey: number; transactionKey: number }[] = [];
+  for (const row of imports) {
+    const previousKey = row.matchedTransactionKey?.transactionKey;
+    if (previousKey !== undefined) importRows.push({ importRowKey: row.transactionImportRowKey, transactionKey: previousKey });
+    row.matchedTransactionKey = keep;
+  }
   const enrichments = await em.find(TransactionEnrichment, { deletedAt: null, transactionKey: { $in: [keep, ...removed] } }, { filters: false });
-  if (enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === keep.transactionKey)) return;
+  if (enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === keep.transactionKey)) return { enrichments: null, importRows };
   const donor = removed.find((row) => enrichments.some((enrichment) => enrichment.transactionKey.transactionKey === row.transactionKey));
-  if (!donor) return;
-  for (const enrichment of enrichments) if (enrichment.transactionKey.transactionKey === donor.transactionKey) enrichment.transactionKey = keep;
+  if (!donor) return { enrichments: null, importRows };
+  const movedEnrichmentKeys: number[] = [];
+  for (const enrichment of enrichments) {
+    if (enrichment.transactionKey.transactionKey === donor.transactionKey) {
+      movedEnrichmentKeys.push(enrichment.transactionEnrichmentKey);
+      enrichment.transactionKey = keep;
+    }
+  }
+  return {
+    enrichments: movedEnrichmentKeys.length > 0 ? { donorTransactionKey: donor.transactionKey, keys: movedEnrichmentKeys } : null,
+    importRows,
+  };
 }
 
-/** When `keep` has no category and a copy has one (the identity row first), that category moves onto it. Returns the category's key. */
-async function moveCategoryIfMissing(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<null | number> {
+/** When `keep` has no category and a copy has one (the identity row first), that category moves onto it. Returns undo metadata. */
+async function moveCategoryIfMissing(em: EntityManager, keep: Transaction, copies: Transaction[]): Promise<MovedCategoryUndo | null> {
   const categories = await em.find(AppuserTransactionCategory, { deletedAt: null, transactionKey: { $in: [keep, ...copies] } }, { filters: false });
   const of = (row: Transaction) => categories.filter((category) => category.transactionKey.transactionKey === row.transactionKey);
   if (of(keep).length > 0) return null;
   const donor = copies.find((row) => row !== keep && of(row).length > 0);
   if (!donor) return null;
   const moving = of(donor);
+  const previousConfidence = keep.categorizationConfidence ?? null;
+  const previousReason = keep.categorizationReason ?? null;
+  const previousProcessed = keep.processed;
   for (const category of moving) category.transactionKey = keep;
   keep.categorizationConfidence = donor.categorizationConfidence;
   keep.categorizationReason = donor.categorizationReason;
   keep.processed = donor.processed;
-  return moving[0]?.categoryKey.categoryKey ?? null;
+  return {
+    appuserTransactionCategoryKeys: moving.map((category) => category.appuserTransactionCategoryKey),
+    categoryKey: moving[0]?.categoryKey.categoryKey ?? null,
+    donorTransactionKey: donor.transactionKey,
+    previousConfidence,
+    previousProcessed,
+    previousReason,
+  };
 }
 
 /**

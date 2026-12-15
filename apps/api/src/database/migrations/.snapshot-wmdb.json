@@ -27593,6 +27593,23 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "enable_banking_entry_reference": {
+          "name": "enable_banking_entry_reference",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "enable_banking_transaction_id": {
           "name": "enable_banking_transaction_id",
           "type": "varchar(255)",

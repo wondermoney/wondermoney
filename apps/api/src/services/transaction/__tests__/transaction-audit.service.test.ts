@@ -76,6 +76,24 @@ describe('TransactionAuditService.log', () => {
     expect(row?.changes).toEqual(changes);
   });
 
+  it('keeps duplicate-repair undo fields so a merge can be reversed without storing PII', async () => {
+    const { em } = makeEm();
+    const changes = {
+      appuserCurrencyKey: { from: 1, to: 1 },
+      identityTransactionKey: { from: null, to: 99 },
+      incomingEnableBankingEntryReference: { from: null, to: 'ER-1' },
+      incomingInternalTransactionId: { from: 'int-1', to: 'int-2' },
+      movedCategory: { from: { donorTransactionKey: 99, keys: [5] }, to: { transactionKey: 42 } },
+      originalCurrencyKey: { from: 2, to: 1 },
+      repointedEnrichments: { from: { donorTransactionKey: 99, keys: [7] }, to: 42 },
+      repointedImportRows: { from: [{ importRowKey: 3, transactionKey: 99 }], to: 42 },
+      settlementExchangeRate: { from: 0.9, to: 1 },
+      uneditedSettlementAmount: { from: -30, to: -30 },
+    };
+    const row = await TransactionAuditService.log(em as unknown as EntityManager, { ...baseInput, changes, eventType: TransactionAuditEventType.SYSTEM_EDIT });
+    expect(row?.changes).toEqual(changes);
+  });
+
   it('omits account/actor references when not supplied', async () => {
     const { em, getReference } = makeEm();
     const row = await TransactionAuditService.log(em as unknown as EntityManager, baseInput);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type DuplicateCandidate, planDuplicateRepair } from '../enable-banking-duplicate-plan';
+import { type DuplicateCandidate, idKindOf, planDuplicateRepair } from '../enable-banking-duplicate-plan';
 
 /*
  * Which stored Enable Banking rows of one account the duplicate repair merges, and which it leaves
@@ -100,6 +100,14 @@ describe('planning the Enable Banking duplicate repair', () => {
       ['booked on different days', () => [bookedUnder('tx-a', { day: '2026-11-02' }), bookedUnder('tx-b', { day: '2026-11-03' })]],
       ['pending on different days', () => [pendingUnder('p-a', { day: '2026-11-01' }), pendingUnder('p-b', { day: '2026-10-31' })]],
       ['booked, each with its own entry_reference', () => [bookedWithEntryReference('ER-1'), bookedWithEntryReference('ER-2')]],
+      ['booked, each with its own entry_reference equal to its transaction_id', () => [
+        row({ enableBankingTransactionId: 'REF-1', entryReference: 'REF-1', externalTransactionId: 'REF-1' }),
+        row({ enableBankingTransactionId: 'REF-2', entryReference: 'REF-2', externalTransactionId: 'REF-2' }),
+      ]],
+      ['booked, each with its own entry_reference regardless of transaction_id', () => [
+        row({ enableBankingTransactionId: 'tx-1', entryReference: 'ER-1', externalTransactionId: 'tx-1' }),
+        row({ enableBankingTransactionId: 'tx-2', entryReference: 'ER-2', externalTransactionId: 'tx-2' }),
+      ]],
       ['identical rows the sync numbered in one fetch', () => [row({ enableBankingTransactionId: 'enable_banking:abc' }), row({ enableBankingTransactionId: 'enable_banking:abc:1' })]],
       ['booked rows one sync run wrote together', () => { const at = Date.parse('2026-11-02T10:00:00Z'); return [bookedUnder('tx-a', { syncedAt: [at] }), bookedUnder('tx-b', { syncedAt: [at + 1000] })]; }],
       ['another amount', () => [bookedUnder('tx-a'), bookedUnder('tx-b', { amount: -31 })]],
@@ -173,6 +181,15 @@ describe('planning the Enable Banking duplicate repair', () => {
     const tuesday = bookedWithEntryReference('ER-2', { day: '2026-11-03' });
 
     expect(planDuplicateRepair([pending, monday, tuesday])).toEqual({ merges: [], review: [{ reason: 'pending_matches_several', transactionKeys: [pending.transactionKey, monday.transactionKey, tuesday.transactionKey] }] });
+  });
+
+  it('merges a legacy transaction_id copy into a booked row whose entry_reference equals its transaction_id', () => {
+    const legacy = bookedUnder('tx-old', { updatedAt: Date.parse('2026-12-01T00:00:00Z') });
+    const stable = row({ enableBankingTransactionId: 'REF-1', entryReference: 'REF-1', externalTransactionId: 'REF-1', updatedAt: Date.parse('2026-11-03T00:00:00Z') });
+
+    expect(idKindOf(stable)).toBe('entry_reference');
+    expect(idKindOf(legacy)).toBe('transaction_id');
+    expect(planDuplicateRepair([legacy, stable]).merges).toEqual([{ identityFrom: stable.transactionKey, keep: stable.transactionKey, remove: [legacy.transactionKey], shape: 'booked_twice' }]);
   });
 
   it('merges each booked purchase with its own pendings when two look alike on different days', () => {

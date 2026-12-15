@@ -31,10 +31,18 @@ export interface RepairDuplicatesArgs {
 export function formatReports(reports: HouseholdDuplicateReport[], args: RepairDuplicatesArgs): string {
   const affected = reports.filter((report) => report.groups.length > 0 || report.review.length > 0 || report.failures.length > 0);
   const removed = args.apply ? 'removed' : 'to remove';
+  const reviewByReason = new Map<string, number>();
+  for (const report of reports) {
+    for (const item of report.review) reviewByReason.set(item.reason, (reviewByReason.get(item.reason) ?? 0) + 1);
+  }
   const lines = [
     args.apply ? 'Enable Banking duplicate repair (applied)' : 'Enable Banking duplicate repair (dry run, nothing written; add --apply to repair)',
     `Households checked: ${reports.length}, with duplicates: ${affected.length}. Groups: ${sum(reports, (report) => report.groups.length)}, rows ${removed}: ${sum(reports, (report) => report.rowsRemoved)}, groups left for a look: ${sum(reports, (report) => report.review.length)}, accounts failed: ${sum(reports, (report) => report.failures.length)}.`,
   ];
+  if (reviewByReason.size > 0) {
+    const breakdown = [...reviewByReason.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([reason, count]) => `${reason}=${count}`).join(', ');
+    lines.push(`Left for a look by reason: ${breakdown}.`);
+  }
   if (affected.length > 0 && args.tenantKey === undefined) lines.push('', 'Per household (add --tenant=<key> for the groups and rows of one):');
   for (const report of affected) {
     const counts = `${report.groups.length} group(s), ${report.rowsRemoved} row(s) ${removed}, ${report.review.length} left for a look`;

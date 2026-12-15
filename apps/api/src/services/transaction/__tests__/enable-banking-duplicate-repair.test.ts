@@ -7,24 +7,30 @@ vi.mock('@service/transaction-enrichment/transaction-enrichment-enqueue.service'
 
 import type { EntityManager } from '@mikro-orm/postgresql';
 
-import { addAccount, addCategory, addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addMerchant, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
+import { Currency } from '@entity/Currency';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { Tag } from '@entity/Tag';
-import { Transaction } from '@entity/Transaction';
+import { CategorizationConfidence, FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionEnrichment, TransactionEnrichmentStatus } from '@entity/TransactionEnrichment';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionSplit } from '@entity/TransactionSplit';
+import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionTag } from '@entity/TransactionTag';
 import { TransactionType } from '@entity/TransactionType';
 import accountInitialSyncTransactionService from '@service/account/account-initial-sync-transaction.service';
 import { EnableBankingProvider } from '@service/bank-providers/enable-banking.provider';
 import type { EnableBankingClient } from '@service/enable-banking/enable-banking-client.service';
+import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { AUDIT_SOURCE, repairEnableBankingDuplicates } from '@service/transaction/enable-banking-duplicate-repair.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { getRef } from '@utils/em-helpers';
+import { toNumber } from '@utils/money';
 
 /*
  * The Enable Banking duplicate repair on a real database: what a dry run reports and leaves alone,
@@ -390,5 +396,208 @@ describe('repairing Enable Banking duplicates', () => {
       const live = (await rowsOf(household)).filter((row) => !row.deleted);
       expect(live).toEqual([expect.objectContaining({ id: hashed?.id, key: noted.transactionKey, status: 'BOOKED' })]);
     });
+
+    it('never merges two synced same-day booked purchases whose entry_reference equals their transaction_id', async () => {
+      const em = db.em();
+      const { connection, household } = await linkedHousehold(em);
+      const day = daysAgo(2).toISOString().slice(0, 10);
+      const sync = (rows: Record<string, unknown>[]) => {
+        feed = rows;
+        return accountInitialSyncTransactionService.syncTransactionsForRequisition({
+          connection: { appuserId: household.appuser.appuserKey, bankConnectionKey: connection.bankConnectionKey, externalId: connection.externalId ?? '', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantId: household.tenant.tenantKey },
+          fetchWindowDays: 30,
+        }, { em: db.em().fork(), provider });
+      };
+      const coffee = (ref: string) => ({ booking_date: day, credit_debit_indicator: 'DBIT', creditor: { name: 'Cafe Central' }, entry_reference: ref, remittance_information: ['CAFE CENTRAL'], status: 'BOOK', transaction_amount: { amount: '1.20', currency: 'EUR' }, transaction_id: ref, value_date: day });
+
+      // Sync each purchase in its own fetch separated in time so there is no sync-time overlap.
+      await sync([coffee('REF-1')]);
+      const [first] = await db.em().fork().find(Transaction, { tenantKey: household.tenant }, { filters: false });
+      if (!first) throw new Error('first coffee not stored');
+      await db.em().fork().nativeUpdate(Transaction, { transactionKey: first.transactionKey }, { createdAt: new Date(Date.now() - 6 * HOUR) }, { filters: false });
+      await sync([coffee('REF-1'), coffee('REF-2')]);
+      // Clear DEDUP_SKIPPED audit entries so the two rows have zero sync-time overlap.
+      await db.em().fork().nativeDelete(TransactionAuditLog, { eventType: TransactionAuditEventType.DEDUP_SKIPPED });
+
+      const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true, tenantKey: household.tenant.tenantKey });
+
+      expect(report).toMatchObject({ groups: [], review: [], rowsRemoved: 0 });
+      const stored = await db.em().fork().find(Transaction, { deletedAt: null, tenantKey: household.tenant }, { filters: false, orderBy: { transactionKey: 'ASC' } });
+      expect(stored.map((row) => [row.enableBankingTransactionId, row.enableBankingEntryReference, row.externalTransactionId])).toEqual([
+        ['REF-1', 'REF-1', 'REF-1'],
+        ['REF-2', 'REF-2', 'REF-2'],
+      ]);
+    });
+  });
+
+  it('records enough previous state in its audit entries to undo a merge without a backup', async () => {
+    const em = db.em();
+    const { household } = await linkedHousehold(em);
+    const usd = await currencyFor(em, 'USD');
+    const pendingMerchant = await addMerchant(em, household, 'COMPRA 4321 PINGO DOCE LISBOA');
+    const bookedMerchant = await addMerchant(em, household, 'Pingo Doce');
+    const groceries = await addCategory(em, household, 'Groceries');
+
+    const pending = await addTransaction(em, household, { amount: -30, date: daysAgo(3), enableBankingTransactionId: 'p-0', merchant: pendingMerchant, status: 'PENDING' });
+    Object.assign(pending, {
+      appuserCurrencyExchangeRate: 1.05,
+      appuserCurrencyKey: household.currency,
+      appuserSettlementAmount: -31.5,
+      balance: null,
+      createdAt: new Date(Date.now() - 30 * HOUR),
+      description: 'Pending coffee',
+      descriptionDirty: 'COMPRA 4321 PINGO DOCE LISBOA',
+      externalTransactionId: 'p-0',
+      fxStatus: FxStatus.PROVISIONAL,
+      internalTransactionId: 'int-pending',
+      notes: 'Kept note',
+      originalAmount: -32,
+      originalCurrencyKey: usd,
+      reviewed: false,
+      settlementExchangeRate: 0.9375,
+    });
+    const booked = await addTransaction(em, household, { amount: -30, date: daysAgo(1), enableBankingTransactionId: 'ER-1', merchant: bookedMerchant, status: 'BOOKED' });
+    Object.assign(booked, {
+      appuserCurrencyExchangeRate: 1,
+      appuserCurrencyKey: household.currency,
+      appuserSettlementAmount: -30,
+      balance: 1000,
+      categorizationConfidence: CategorizationConfidence.HIGH,
+      categorizationReason: 'rule',
+      createdAt: new Date(Date.now() - 18 * HOUR),
+      description: 'Booked Pingo Doce',
+      descriptionDirty: 'PINGO DOCE',
+      enableBankingEntryReference: 'ER-1',
+      externalTransactionId: 'b-0',
+      fxStatus: FxStatus.EXACT,
+      internalTransactionId: 'int-booked',
+      originalAmount: -30,
+      originalCurrencyKey: household.currency,
+      processed: true,
+      reviewed: true,
+      settlementExchangeRate: 1,
+    });
+    em.create(AppuserTransactionCategory, { appuserKey: household.appuser, categoryKey: groceries, source: Source.OPENAI, transactionKey: booked }, { partial: true });
+    em.create(TransactionEnrichment, { idempotencyKey: 'enrich-booked', inputHash: 'hash-1', modelVersion: 'm1', promptVersion: 'p1', status: TransactionEnrichmentStatus.COMPLETED, tenantKey: household.tenant, transactionKey: booked }, { partial: true });
+    await em.flush();
+    await TransactionAuditService.log(em, { actorAppuserKey: household.appuser.appuserKey, actorType: TransactionAuditActorType.USER, appuserKey: household.appuser.appuserKey, changes: { reviewed: { from: false, to: true } }, eventType: TransactionAuditEventType.USER_EDIT, source: 'bulk-update', tenantKey: household.tenant.tenantKey, transactionKey: booked.transactionKey });
+
+    const snapshot = async () => {
+      const fresh = db.em().fork();
+      const txns = await fresh.find(Transaction, { tenantKey: household.tenant }, { filters: false, orderBy: { transactionKey: 'ASC' }, populate: ['transactionStatusKey'] });
+      const cats = await fresh.find(AppuserTransactionCategory, { deletedAt: null }, { filters: false, orderBy: { appuserTransactionCategoryKey: 'ASC' } });
+      const enrichments = await fresh.find(TransactionEnrichment, { deletedAt: null }, { filters: false, orderBy: { transactionEnrichmentKey: 'ASC' } });
+      const num = (value: null | number | undefined) => (value == null ? null : toNumber(value));
+      return {
+        categories: cats.map((cat) => [cat.appuserTransactionCategoryKey, cat.transactionKey.transactionKey]),
+        enrichments: enrichments.map((enrichment) => [enrichment.transactionEnrichmentKey, enrichment.transactionKey.transactionKey]),
+        transactions: txns.map((row) => ({
+          appuserCurrencyExchangeRate: num(row.appuserCurrencyExchangeRate),
+          appuserCurrencyKey: row.appuserCurrencyKey?.currencyKey ?? null,
+          appuserSettlementAmount: num(row.appuserSettlementAmount),
+          categorizationConfidence: row.categorizationConfidence ?? null,
+          categorizationReason: row.categorizationReason ?? null,
+          date: row.transactionDate?.toISOString() ?? null,
+          deleted: Boolean(row.deletedAt),
+          description: row.description ?? null,
+          enableBankingEntryReference: row.enableBankingEntryReference ?? null,
+          enableBankingTransactionId: row.enableBankingTransactionId ?? null,
+          externalTransactionId: row.externalTransactionId ?? null,
+          fxStatus: row.fxStatus ?? null,
+          internalTransactionId: row.internalTransactionId ?? null,
+          key: row.transactionKey,
+          merchantKey: row.transactionMerchantKey?.transactionMerchantKey ?? null,
+          notes: row.notes ?? null,
+          originalAmount: num(row.originalAmount),
+          originalCurrencyKey: row.originalCurrencyKey?.currencyKey ?? null,
+          processed: row.processed,
+          reviewed: row.reviewed,
+          settlementAmount: num(row.settlementAmount),
+          settlementExchangeRate: num(row.settlementExchangeRate),
+          status: row.transactionStatusKey?.name ?? null,
+        })),
+      };
+    };
+
+    const before = await snapshot();
+    const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true, tenantKey: household.tenant.tenantKey });
+    expect(report?.groups.map((group) => group.keep.transactionKey)).toEqual([pending.transactionKey]);
+
+    // Undo purely from the TransactionAuditLog rows written by AUDIT_SOURCE.
+    const undoEm = db.em().fork();
+    const audits = await undoEm.find(TransactionAuditLog, { source: AUDIT_SOURCE, tenantKey: household.tenant }, { orderBy: { transactionAuditLogKey: 'ASC' } });
+    const keepAudit = audits.find((audit) => audit.eventType === TransactionAuditEventType.SYSTEM_EDIT);
+    const removedAudits = audits.filter((audit) => audit.eventType === TransactionAuditEventType.SOFT_DELETED);
+    expect(keepAudit).toBeDefined();
+    expect(removedAudits).toHaveLength(1);
+    const changes = keepAudit?.changes ?? {};
+
+    const keptRow = await undoEm.findOneOrFail(Transaction, { transactionKey: keepAudit?.transactionKey.transactionKey }, { filters: false });
+    const identityKey = changes['identityTransactionKey']?.to as number | undefined;
+    const identityRow = identityKey ? await undoEm.findOneOrFail(Transaction, { transactionKey: identityKey }, { filters: false }) : null;
+
+    if (identityRow) {
+      // Swap unique enableBankingTransactionId back in two steps.
+      const prevKeepId = changes['incomingEnableBankingTransactionId']?.from as null | string;
+      const prevIdentityId = changes['incomingEnableBankingTransactionId']?.to as null | string;
+      keptRow.enableBankingTransactionId = null as unknown as string;
+      await undoEm.flush();
+      identityRow.enableBankingTransactionId = prevIdentityId ?? undefined;
+      await undoEm.flush();
+      keptRow.enableBankingTransactionId = prevKeepId ?? undefined;
+
+      keptRow.enableBankingEntryReference = (changes['incomingEnableBankingEntryReference']?.from as null | string) ?? undefined;
+      identityRow.enableBankingEntryReference = (changes['incomingEnableBankingEntryReference']?.to as null | string) ?? undefined;
+      keptRow.externalTransactionId = (changes['incomingExternalTransactionId']?.from as null | string) ?? undefined;
+      identityRow.externalTransactionId = (changes['incomingExternalTransactionId']?.to as null | string) ?? undefined;
+      keptRow.internalTransactionId = (changes['incomingInternalTransactionId']?.from as null | string) ?? undefined;
+      identityRow.internalTransactionId = (changes['incomingInternalTransactionId']?.to as null | string) ?? undefined;
+
+      const prevStatusName = changes['transactionStatusKey']?.from as null | string;
+      if (prevStatusName) keptRow.transactionStatusKey = await undoEm.findOneOrFail(TransactionStatus, { name: prevStatusName });
+      const prevDate = changes['transactionDate']?.from as null | string;
+      keptRow.transactionDate = prevDate ? new Date(prevDate) : undefined;
+      keptRow.originalAmount = (changes['originalAmount']?.from as null | number) ?? undefined;
+      const prevOrigCurrency = changes['originalCurrencyKey']?.from as null | number;
+      keptRow.originalCurrencyKey = prevOrigCurrency ? getRef(undoEm, Currency, prevOrigCurrency) : undefined;
+      keptRow.settlementExchangeRate = (changes['settlementExchangeRate']?.from as null | number) ?? undefined;
+      if ('settlementAmount' in changes) {
+        keptRow.settlementAmount = (changes['settlementAmount'].from as null | number) ?? undefined;
+        keptRow.appuserSettlementAmount = (changes['appuserSettlementAmount']?.from as null | number) ?? null;
+        keptRow.appuserCurrencyExchangeRate = (changes['appuserCurrencyExchangeRate']?.from as null | number) ?? undefined;
+        const prevAppCurrency = changes['appuserCurrencyKey']?.from as null | number;
+        keptRow.appuserCurrencyKey = prevAppCurrency ? getRef(undoEm, Currency, prevAppCurrency) : undefined;
+        keptRow.fxStatus = (changes['fxStatus']?.from as FxStatus | null) ?? null;
+      }
+      if ('transactionMerchantKey' in changes) {
+        const prevMerchant = changes['transactionMerchantKey'].from as null | number;
+        keptRow.transactionMerchantKey = prevMerchant ? getRef(undoEm, TransactionMerchant, prevMerchant) : undefined;
+      }
+      if ('description' in changes) keptRow.description = (changes['description'].from as null | string) ?? undefined;
+    }
+    if ('reviewed' in changes) keptRow.reviewed = Boolean(changes['reviewed'].from);
+    if ('movedCategory' in changes) {
+      const moved = changes['movedCategory'].from as { categorizationConfidence: CategorizationConfidence | null; categorizationReason: null | string; donorTransactionKey: number; keys: number[]; processed: boolean };
+      const cats = await undoEm.find(AppuserTransactionCategory, { appuserTransactionCategoryKey: { $in: moved.keys } }, { filters: false });
+      for (const cat of cats) cat.transactionKey = getRef(undoEm, Transaction, moved.donorTransactionKey);
+      keptRow.categorizationConfidence = moved.categorizationConfidence ?? undefined;
+      keptRow.categorizationReason = moved.categorizationReason ?? undefined;
+      keptRow.processed = moved.processed;
+    }
+    if ('repointedEnrichments' in changes) {
+      const moved = changes['repointedEnrichments'].from as { donorTransactionKey: number; keys: number[] };
+      const enrichments = await undoEm.find(TransactionEnrichment, { transactionEnrichmentKey: { $in: moved.keys } }, { filters: false });
+      for (const enrichment of enrichments) enrichment.transactionKey = getRef(undoEm, Transaction, moved.donorTransactionKey);
+    }
+    for (const removedAudit of removedAudits) {
+      const removedRow = await undoEm.findOneOrFail(Transaction, { transactionKey: removedAudit.transactionKey.transactionKey }, { filters: false });
+      removedRow.deletedAt = undefined;
+    }
+    await undoEm.flush();
+    const account = await undoEm.findOneOrFail(Account, { accountKey: household.account.accountKey }, { filters: false });
+    await recalculateChainFromAccountBalance(undoEm, account);
+    await undoEm.flush();
+
+    expect(await snapshot()).toEqual(before);
   });
 });

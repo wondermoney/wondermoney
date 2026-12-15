@@ -245,6 +245,12 @@ export class Transaction extends Base {
   @Property({ nullable: true })
   nordigenInternalTransactionId?: string;
 
+  // Enable Banking's `entry_reference` when the bank sent one (and did not reuse it across
+  // distinct rows in the same fetch), stored explicitly so a bank whose `entry_reference` equals
+  // its `transaction_id` is still distinguished from a legacy row keyed on `transaction_id` alone.
+  @Property({ nullable: true })
+  enableBankingEntryReference?: string;
+
   // Enable Banking's dedup id. `nordigenInternalTransactionId` stays alongside it: its unique
   // constraint is the dedup guarantee for rows ingested through the legacy provider.
   @Property({ nullable: true })
