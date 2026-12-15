@@ -72,7 +72,7 @@ function DebtGoalCardBody({
         <div className="text-muted-foreground flex items-center justify-between gap-3 text-xs">
           <span>
             {projection?.paysOff && projection.payoffDate
-              ? `${t("goals.debt-payoff-by")} ${formatGoalDate(projection.payoffDate, locale)}`
+              ? `${t("goals.debt-payoff-by")} ${formatGoalDate(projection.payoffDate, locale, "UTC")}`
               : projection && !projection.paysOff
                 ? t("goals.debt-never-pays-off")
                 : t("goals.debt-payoff-timeline")}

@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
 import { usePreviewFeatures } from './use-preview-features'
+import { useUpdateUserPreferences } from './use-user-preferences'
 
 const mockRead = jest.fn()
 const mockWrite = jest.fn()
@@ -43,6 +44,33 @@ describe('usePreviewFeatures', () => {
     expect(hook.result.current.enabled).toBe(false)
     await waitFor(() => { expect(hook.result.current.isLoadError).toBe(true) })
     expect(hook.result.current.enabled).toBe(false)
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('keeps both preference changes when the first response is delayed', async () => {
+    let response: { aiHidden: boolean; previewFeatures: boolean } = { aiHidden: false, previewFeatures: false }
+    let releaseFirst = () => {}
+    const delayed = new Promise<void>((resolve) => { releaseFirst = resolve })
+    mockWrite.mockImplementation(async (_endpoint, options) => {
+      response = { ...response, ...options.body }
+      const snapshot = response
+      if (options.body.previewFeatures) await delayed
+      options.commit(snapshot)
+      return snapshot
+    })
+    const client = new QueryClient()
+    const hook = await renderHook(() => ({
+      preview: useUpdateUserPreferences(),
+      ai: useUpdateUserPreferences(),
+    }), { wrapper: wrap(client) })
+    await act(async () => { hook.result.current.preview.mutate({ previewFeatures: true }) })
+    await waitFor(() => expect(mockWrite).toHaveBeenCalledTimes(1))
+    await act(async () => { hook.result.current.ai.mutate({ aiHidden: true }) })
+    await act(async () => { releaseFirst() })
+    await waitFor(() => expect(hook.result.current.ai.isSuccess && hook.result.current.preview.isSuccess).toBe(true))
+
+    expect(client.getQueryData(['user-preferences', 9])).toEqual({ aiHidden: true, previewFeatures: true })
     await hook.unmount()
     client.clear()
   })

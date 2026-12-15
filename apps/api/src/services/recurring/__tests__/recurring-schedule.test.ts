@@ -144,6 +144,16 @@ describe('expandRecurringSchedule', () => {
 describe('buildRecurringSchedule', () => {
   const range = { from: day('2026-03-01'), to: day('2026-03-31'), today: day('2026-03-15') };
 
+  it('keeps the later biweekly cycle due when a midpoint payment belongs to the previous cycle', () => {
+    const bill = series({ cadence: RecurringCadence.biweekly, nextExpectedAt: day('2026-03-02') });
+    const payment = occurrence('2026-03-09');
+    const today = day('2026-03-16');
+    for (const from of ['2026-03-02', '2026-03-16']) {
+      const entries = buildRecurringSchedule([bill], [payment], { from: day(from), to: today, today });
+      expect(entries.filter((entry) => iso(entry.date) === '2026-03-16').map((entry) => entry.status)).toEqual(['due']);
+    }
+  });
+
   it('uses an early payment to mark its cycle paid without returning a day outside the range', () => {
     expect(buildRecurringSchedule(
       [series({ nextExpectedAt: day('2026-03-01') })],

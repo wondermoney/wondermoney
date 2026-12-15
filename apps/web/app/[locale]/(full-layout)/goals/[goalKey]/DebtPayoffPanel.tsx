@@ -65,7 +65,7 @@ export default function DebtPayoffPanel({
       label: t("goals.debt-payoff-date"),
       value:
         projection.paysOff && projection.payoffDate
-          ? formatGoalDate(projection.payoffDate, locale)
+          ? formatGoalDate(projection.payoffDate, locale, "UTC")
           : t("goals.debt-never"),
     },
     {

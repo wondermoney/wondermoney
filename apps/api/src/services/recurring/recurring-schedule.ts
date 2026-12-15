@@ -131,7 +131,7 @@ export function buildRecurringSchedule(
 
     const expectedDates = range.expectedDates?.get(series.recurringSeriesKey) ?? expandRecurringSchedule(series, range.from, range.to);
     for (const expected of expectedDates) {
-      const match = nearestUnusedPayment(paid, used, expected, window);
+      const match = nearestUnusedPayment(paid, used, expected, window, series.cadence === RecurringCadence.biweekly);
       if (match !== -1) {
         used.add(match);
         continue;
@@ -224,12 +224,18 @@ function nearestUnusedPayment(
   used: ReadonlySet<number>,
   expected: Date,
   window: number,
+  preferPreviousOnTie: boolean,
 ): number {
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
+  const expectedDay = startOfUtcDay(expected).getTime();
   paid.forEach((occurrence, index) => {
     if (used.has(index)) return;
-    const distance = Math.abs(startOfUtcDay(occurrence.date).getTime() - startOfUtcDay(expected).getTime());
+    const offset = startOfUtcDay(occurrence.date).getTime() - expectedDay;
+    // At the midpoint of two biweekly cycles, the payment belongs to the earlier one.
+    // This holds even when that earlier cycle falls outside the requested range.
+    if (preferPreviousOnTie && offset === -window) return;
+    const distance = Math.abs(offset);
     if (distance > window) return;
     if (distance < bestDistance) {
       best = index;

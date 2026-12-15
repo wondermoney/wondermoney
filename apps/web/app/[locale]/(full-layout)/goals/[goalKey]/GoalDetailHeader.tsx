@@ -149,7 +149,7 @@ export default function GoalDetailHeader({
                 {t("goals.target-date")}
               </p>
               <p className="font-mono text-lg font-semibold">
-                {formatGoalDate(goal.targetDate, locale)}
+                {formatGoalDate(goal.targetDate, locale, "UTC")}
               </p>
             </div>
           ) : null}

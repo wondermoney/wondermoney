@@ -67,6 +67,27 @@ describe('restore reader', () => {
     expect(parsed.rows.loans).toEqual([]);
   });
 
+  it('reports the payer, split, or settlement member when they belong to a different expense group', async () => {
+    const valid = {
+      'expense-group-expenses': [{ groupId: 1, paidByMemberId: 1, splitMethod: 'equal', transactionId: 1 }],
+      'expense-group-members': [1, 2, 3].map((id) => ({ email: null, groupId: id === 3 ? 2 : 1, householdMemberId: null, id, name: `Member ${id}`, position: 0 })),
+      'expense-group-settlements': [{ amount: '5', createdAt: null, currency: 'EUR', fromMemberId: 1, groupId: 1, notes: null, settledOn: '2026-02-01', toMemberId: 2, transactionId: null }],
+      'expense-groups': [1, 2].map((id) => ({ archived: false, createdAt: null, currency: 'EUR', id, name: `Group ${id}` })),
+      'transaction-splits': [{ amount: '-5', categoryId: null, id: 1, memberId: 2, notes: null, position: 0, transactionId: 1 }],
+    };
+    expect((await readRestoreArchive(await archive({ files: sources(valid) }))).rows['expense-group-expenses']).toHaveLength(1);
+    for (const [file, field] of [
+      ['expense-group-expenses', 'paidByMemberId'],
+      ['expense-group-settlements', 'fromMemberId'],
+      ['expense-group-settlements', 'toMemberId'],
+      ['transaction-splits', 'memberId'],
+    ] as const) {
+      const files = sources({ ...valid, [file]: [{ ...valid[file][0], [field]: 3 }] });
+      await expect(readRestoreArchive(await archive({ files }))).rejects.toMatchObject({ code: 'invalid_data', detail: { field, file: `data/${file}.json`, row: 1 } });
+    }
+  });
+
+
   describe('password protection', () => {
     it('reads a protected export with its password', async () => {
       const parsed = await readRestoreArchive(await archive({ password: PASSWORD }), { password: PASSWORD });
