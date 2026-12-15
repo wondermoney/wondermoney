@@ -181,7 +181,8 @@ export async function changeTransactionTags(
     orderBy: { transactionKey: 'asc' },
   });
   if (locked.length === 0) return changes;
-  const links = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: { $in: locked } });
+  const lockedKeys = new Set(locked.map((transaction) => transaction.transactionKey));
+  const links = await em.find(TransactionTag, { tenantKey: tenant, transactionKey: { transactionKey: { $in: [...lockedKeys] } } });
   const linksByTransaction = new Map<number, TransactionTag[]>();
   for (const link of links) {
     const key = link.transactionKey.transactionKey;
@@ -190,7 +191,7 @@ export async function changeTransactionTags(
 
   // Planned for every row before anything is written, so a row that would go over the limit
   // refuses the whole request rather than leaving it half applied.
-  const plans = locked.map((transaction) => {
+  const plans = transactions.filter((transaction) => lockedKeys.has(transaction.transactionKey)).map((transaction) => {
     const current = linksByTransaction.get(transaction.transactionKey) ?? [];
     const from = current.map((link) => link.tagKey.tagKey).sort(ascending);
     const missing = adding.filter((tag) => !from.includes(tag.tagKey));

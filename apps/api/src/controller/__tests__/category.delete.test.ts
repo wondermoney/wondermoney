@@ -87,7 +87,7 @@ describe('deleting a category', () => {
     const rename = await api.patch(`/v1/category/${root.categoryKey}`).send({ name: '  ' });
 
     expect([create.status, rename.status]).toEqual([400, 400]);
-    expect(await db.em().findOneOrFail(Category, root.categoryKey)).toMatchObject({ name: 'Food' });
+    expect(await db.em().findOneOrFail(Category, { categoryKey: root.categoryKey })).toMatchObject({ name: 'Food' });
   });
 
   it('retires nothing when the category is not the household\'s', async () => {

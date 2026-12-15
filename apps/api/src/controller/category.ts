@@ -89,6 +89,7 @@ export async function deleteCategory(req: Request, res: Response, next: NextFunc
     em.persist(category);
     // Learned categorization falls back to the merchant's votes for these.
     await retireCategoryMerchantMappings(em, appuserTenant.tenantKey.tenantKey, category);
+    return undefined;
   });
   if (error) {
     next(error);

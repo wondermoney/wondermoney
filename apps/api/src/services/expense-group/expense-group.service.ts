@@ -520,7 +520,7 @@ export async function suggestSettlementTransactions(em: EntityManager, actor: Ac
       { [raw((alias) => `(${fundedSettlementAmountSql(alias)} ${sign} 0)`)]: true },
       ...(search ? [{ $or: [{ description: { $ilike: `%${escapeLike(search)}%` } }, { transactionMerchantKey: { name: { $ilike: `%${escapeLike(search)}%` } } }] }] : [{ transactionDate: { $gte: new Date(Date.now() - SUGGESTION_WINDOW_DAYS * DAY_MS) } }]),
     ],
-    accountKey: { ...writableAccountWhere(actor.appuserKey), deletedAt: null, tenantKey: actor.tenantKey },
+    accountKey: { ...writableAccountWhere(actor.appuserKey), deletedAt: null, tenantKey: { tenantKey: actor.tenantKey } },
     deletedAt: null,
     settlementCurrencyKey: currency,
     tenantKey: getRef(em, Tenant, actor.tenantKey),
