@@ -699,6 +699,10 @@ class AccountInitialSyncTransactionService {
       // (which pairs and un-pairs rows, and re-types a legacy TRANSFER_IN credit). Re-fetching a row
       // must not undo a pair, or a type a user set.
       delete common.transactionTypeKey;
+      // A merchant or description a person set outlives re-syncs, as it outlives rules
+      // (`toTransactionFacts`). The bank's text still refreshes `descriptionDirty`.
+      if (existing.merchantEditedByUser) delete common.transactionMerchantKey;
+      if (existing.descriptionEditedByUser) delete common.description;
       const previousId = existing.enableBankingTransactionId;
       Object.assign(existing as unknown as Record<string, unknown>, common);
       try {
