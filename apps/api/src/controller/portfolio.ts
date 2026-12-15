@@ -21,6 +21,7 @@ import {
   getAssetPriceHistoryRequestSchema,
   getAssetPriceOverrideRequestSchema,
   getHoldingMarketDataRequestSchema,
+  getHoldingTotalsRequestSchema,
   getPortfolioAllocationRequestSchema,
   getPortfolioDashboardRequestSchema,
   getPortfolioHistoryStatusRequestSchema,
@@ -301,6 +302,31 @@ export async function getPortfolioHistoryStatus(req: Request, res: Response) {
   } = await zParse(getPortfolioHistoryStatusRequestSchema, req);
   const status = await portfolioHistoryStatusService.getPortfolioHistoryStatus(user, portfolioId, tenant.tenantKey);
   return res.status(200).json(status);
+}
+
+/**
+ * What one asset's trades add up to, in the caller's currency (`HoldingTotals`): in one of the
+ * household's portfolios, or across the portfolios the combined views cover. Another household's
+ * portfolio is a 404, as everywhere on this router.
+ */
+export async function getHoldingTotals(req: Request, res: Response) {
+  const { tenant, user } = authedContext(req);
+  const {
+    params: { financialAssetKey },
+    query: { memberKeys, portfolioId },
+  } = await zParse(getHoldingTotalsRequestSchema, req);
+  if (portfolioId != null) {
+    const portfolio = await DI.em.findOne(Portfolio, {
+      deletedAt: undefined,
+      portfolioKey: portfolioId,
+      tenantKey: { tenantKey: tenant.tenantKey },
+    });
+    if (!portfolio) throw new NotFoundError('Portfolio not found');
+  }
+  // One named portfolio is read even when excluded from the aggregate, as its holdings are; all of
+  // them together cover what the combined holdings cover.
+  const portfolios = portfolioId ?? await aggregatePortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
+  return res.json(await portfolioHoldingsService.getHoldingTotals(user, financialAssetKey, { portfolios, tenantKey: tenant.tenantKey }));
 }
 
 export async function getPortfolioHoldingLots(req: Request, res: Response) {

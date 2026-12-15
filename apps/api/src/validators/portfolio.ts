@@ -285,6 +285,20 @@ export const getRealizedGainsRequestSchema = z.object({
   }),
 });
 
+/**
+ * A holding's totals: its trades in one portfolio, or in every portfolio the combined views cover
+ * (the household's, narrowed by `memberKeys`, less those excluded from the aggregate).
+ */
+export const getHoldingTotalsRequestSchema = z.object({
+  params: z.object({
+    financialAssetKey: positiveIntId,
+  }),
+  query: z.object({
+    memberKeys: portfolioMemberKeys,
+    portfolioId: positiveIntId.optional(),
+  }),
+});
+
 export const getPortfolioHoldingLotsRequestSchema = z.object({
   params: z.object({
     financialAssetKey: positiveIntId,
