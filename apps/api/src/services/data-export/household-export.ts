@@ -278,7 +278,7 @@ class HouseholdExport {
     this.merchantRows = await rowsOf(db, sql`
       select m.transaction_merchant_key, m.name, m.website, m.logo_url, (m.tenant_key is null) as global
       from transaction_merchant m
-      where m.deleted_at is null and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
+      where m.deleted_at is null and (m.tenant_key = ${tenantKey} or m.tenant_key is null) and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
         m.transaction_merchant_key in (select t.transaction_merchant_key from "transaction" t where ${this.visibleTransaction('t')})
         or exists (select 1 from appuser_merchant_category amc where amc.transaction_merchant_key = m.transaction_merchant_key and amc.appuser_key = ${appuserKey} and amc.deleted_at is null)
         or m.transaction_merchant_key in (select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.owner_appuser_key = ${appuserKey} and tt.deleted_at is null)

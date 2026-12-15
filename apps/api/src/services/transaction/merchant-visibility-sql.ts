@@ -39,3 +39,13 @@ export async function isMerchantUsable(db: Kysely<SqlDatabase>, tenantKey: numbe
     where m.transaction_merchant_key = ${merchantKey} and m.deleted_at is null and ${usableMerchantSql('m', tenantKey, viewerAppuserKey)}`.execute(db);
   return rows.length > 0;
 }
+
+/** Which of the live merchants `merchantKeys` the viewer may use ({@link usableMerchantSql}). */
+export async function usableMerchantKeys(db: Kysely<SqlDatabase>, tenantKey: number, viewerAppuserKey: number, merchantKeys: readonly number[]): Promise<Set<number>> {
+  if (merchantKeys.length === 0) return new Set();
+  const { rows } = await sql<{ transaction_merchant_key: number }>`
+    select m.transaction_merchant_key from transaction_merchant m
+    where m.transaction_merchant_key = any(${[...new Set(merchantKeys)]}) and m.deleted_at is null
+      and (m.tenant_key = ${tenantKey} or m.tenant_key is null) and ${usableMerchantSql('m', tenantKey, viewerAppuserKey)}`.execute(db);
+  return new Set(rows.map((row) => row.transaction_merchant_key));
+}

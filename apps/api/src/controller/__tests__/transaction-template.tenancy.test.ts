@@ -8,7 +8,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Appuser } from '@entity/Appuser';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
-import { TransactionTemplate } from '@entity/TransactionTemplate';
+import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import transactionTemplateRoutes from '@route/transaction-template';
 
 /*
@@ -268,6 +268,21 @@ describe('transaction templates', () => {
       expect(updated.body).toEqual(missing.body);
       expect(JSON.stringify([created.body, updated.body])).not.toContain('Jane Neighbour');
       expect((await listed(owner.appuser)).map((template) => template.transactionMerchant)).toEqual([null]);
+    });
+
+    it('lists and returns a template saved before the check without a merchant the member may not use', async () => {
+      const { neighbour, owner } = await households();
+      const theirs = await globalMerchant('Jane Neighbour', { household: neighbour });
+      const em = db.em();
+      const saved = em.create(TransactionTemplate, { direction: TransactionTemplateDirection.OUT, name: 'Saved earlier', ownerAppuserKey: owner.appuser, position: 0, tenantKey: owner.tenant, transactionMerchantKey: theirs }, { partial: true });
+      await em.flush();
+
+      const list = await templates.as(owner.appuser).get('/v1/transaction-template');
+      const renamed = await templates.as(owner.appuser).patch(`/v1/transaction-template/${saved.transactionTemplateKey}`).send({ name: 'Renamed' });
+
+      expect(list.body.templates).toEqual([expect.objectContaining({ name: 'Saved earlier', transactionMerchant: null })]);
+      expect(renamed.body.template).toMatchObject({ name: 'Renamed', transactionMerchant: null });
+      expect(JSON.stringify([list.body, renamed.body])).not.toContain('Jane Neighbour');
     });
 
     it('refuses one never used by any transaction', async () => {

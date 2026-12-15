@@ -10,7 +10,7 @@ import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import { visibleAccountWhere } from '@service/account/account-access';
 import { findAssignableCategory } from '@service/transaction/household-category';
-import { isMerchantUsable } from '@service/transaction/merchant-visibility';
+import { isMerchantUsable, usableMerchantKeys } from '@service/transaction/merchant-visibility';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, NotFoundError } from '@utils/errors';
@@ -88,7 +88,7 @@ export async function createTransactionTemplate(
 
   em.persist(template);
   await em.flush();
-  return toTransactionTemplateDto(template);
+  return toTransactionTemplateDtoFor(em, actor, template);
 }
 
 export async function listTransactionTemplates(em: EntityManager, actor: TransactionTemplateActor): Promise<TransactionTemplateDto[]> {
@@ -97,7 +97,7 @@ export async function listTransactionTemplates(em: EntityManager, actor: Transac
     ownedWhere(em, actor, { deletedAt: null }),
     { orderBy: { position: 'ASC', transactionTemplateKey: 'ASC' }, populate: [...POPULATE] },
   );
-  return templates.map(toTransactionTemplateDto);
+  return toTransactionTemplateDtos(em, actor, templates);
 }
 
 export async function updateTransactionTemplate(
@@ -127,7 +127,7 @@ export async function updateTransactionTemplate(
   }
 
   await em.flush();
-  return toTransactionTemplateDto(template);
+  return toTransactionTemplateDtoFor(em, actor, template);
 }
 
 /** Soft-delete: the row stays for the audit trail and the list stops showing it. */
@@ -137,11 +137,31 @@ export async function deleteTransactionTemplate(em: EntityManager, actor: Transa
   await em.flush();
 }
 
-export function toTransactionTemplateDto(template: TransactionTemplate): TransactionTemplateDto {
+/** One template as the member sees it ({@link toTransactionTemplateDtos}). */
+async function toTransactionTemplateDtoFor(em: EntityManager, actor: TransactionTemplateActor, template: TransactionTemplate): Promise<TransactionTemplateDto> {
+  const [dto] = await toTransactionTemplateDtos(em, actor, [template]);
+  if (!dto) throw new Error('A template maps to one DTO');
+  return dto;
+}
+
+/**
+ * The templates as the member sees them. A template saved before merchants were checked may name
+ * one the member may not use (`isMerchantUsable`), such as another household's payee: it comes
+ * back without it, as in the export.
+ */
+async function toTransactionTemplateDtos(em: EntityManager, actor: TransactionTemplateActor, templates: TransactionTemplate[]): Promise<TransactionTemplateDto[]> {
+  const merchantKeys = templates.flatMap((template) => (template.transactionMerchantKey ? [template.transactionMerchantKey.transactionMerchantKey] : []));
+  const usable = await usableMerchantKeys(sqlQuery(em), actor.tenantKey, actor.appuserKey, merchantKeys);
+  return templates.map((template) => toTransactionTemplateDto(template, usable));
+}
+
+/** `usableMerchants`: the merchant keys the member may use; any other merchant is left out. */
+export function toTransactionTemplateDto(template: TransactionTemplate, usableMerchants: ReadonlySet<number>): TransactionTemplateDto {
   // A soft-deleted account, category or merchant is no longer something the form can offer.
   const account = template.accountKey && !template.accountKey.deletedAt ? template.accountKey : null;
   const category = template.categoryKey && !template.categoryKey.deletedAt ? template.categoryKey : null;
-  const merchant = template.transactionMerchantKey && !template.transactionMerchantKey.deletedAt ? template.transactionMerchantKey : null;
+  const linked = template.transactionMerchantKey;
+  const merchant = linked && !linked.deletedAt && usableMerchants.has(linked.transactionMerchantKey) ? linked : null;
   return {
     account: account ? { accountKey: account.accountKey, accountName: accountNameOrNull(account.accountName) } : null,
     amount: template.amount ?? null,
