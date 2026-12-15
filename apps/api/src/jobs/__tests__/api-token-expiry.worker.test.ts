@@ -6,6 +6,7 @@ import { pgBossJob } from '@app/__tests__/__helpers__/pgboss-job';
 import { DI } from '@app/database/di';
 import { handleApiTokenExpiryReminderJob } from '@app/jobs/api-token-expiry.worker';
 import { ApiToken } from '@entity/ApiToken';
+import { AppuserTenant } from '@entity/AppuserTenant';
 import { createApiToken } from '@service/api-token/api-token.service';
 import type { sendApiTokenExpiryEmail } from '@service/email/email';
 
@@ -154,5 +155,16 @@ describe('API token expiry reminder job', () => {
     expect(sendEmail).not.toHaveBeenCalled();
     const stored = await db.em().findOneOrFail(ApiToken, { apiTokenKey: { $gt: 0 } });
     expect(stored.reminderSentAt).toBeNull();
+  });
+
+  it('does not remind someone about a token after their household membership ended', async () => {
+    const { household } = await tokenExpiringIn(5);
+    const em = db.em();
+    await em.nativeUpdate(AppuserTenant, { appuserKey: household.appuser, tenantKey: household.tenant }, { recordActive: false });
+    const sendEmail = vi.fn().mockResolvedValue({ type: 'accepted' });
+
+    await expect(run(sendEmail)).resolves.toMatchObject({ sent: 0 });
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect((await storedToken()).reminderSentAt).toBeNull();
   });
 });

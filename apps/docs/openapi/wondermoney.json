@@ -22586,7 +22586,7 @@
             "schema": {
               "type": "string",
               "maxLength": 64,
-              "pattern": "^-?\\d+_\\d+$",
+              "pattern": "^(undated|-?\\d+)_(\\d+)$",
               "description": "The previous page's `nextCursor`; absent for the first page."
             },
             "required": false,
@@ -23678,7 +23678,7 @@
             "schema": {
               "type": "string",
               "maxLength": 64,
-              "pattern": "^-?\\d+_\\d+$",
+              "pattern": "^(undated|-?\\d+)_(\\d+)$",
               "description": "The previous page's `nextCursor`; absent for the first page."
             },
             "required": false,

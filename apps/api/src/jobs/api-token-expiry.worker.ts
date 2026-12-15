@@ -4,7 +4,7 @@ import type { Logger } from 'pino';
 
 import { DI } from '@app/database/di';
 import { ApiToken } from '@entity/ApiToken';
-import type { Appuser } from '@entity/Appuser';
+import { AppuserTenant } from '@entity/AppuserTenant';
 import { sendApiTokenExpiryEmail } from '@service/email/email';
 import { type EmailOutcome, isEmailConfigured } from '@service/email/email-transport';
 import logger from '@utils/logger';
@@ -57,11 +57,13 @@ export const handleApiTokenExpiryReminderJob = async (
   const tokens = await em.find(
     ApiToken,
     {
+      appuserKey: { deletedAt: null, recordActive: true },
       deletedAt: null,
       expiresAt: { $gt: now, $lte: new Date(now.getTime() + REMINDER_WINDOW_MS) },
       reminderRejectedAt: null,
       reminderSentAt: null,
       revokedAt: null,
+      tenantKey: { deletedAt: null, recordActive: true },
     },
     { filters: false, populate: ['appuserKey'] },
   );
@@ -72,8 +74,12 @@ export const handleApiTokenExpiryReminderJob = async (
   let intercepted = 0;
   let rejected = 0;
   for (const apiToken of tokens) {
-    const appuser = apiToken.appuserKey as Appuser;
+    const appuser = apiToken.appuserKey;
     if (!appuser.emailAddress) continue;
+    const membership = await em.findOne(AppuserTenant, {
+      appuserKey: appuser, deletedAt: null, recordActive: true, tenantKey: apiToken.tenantKey,
+    }, { fields: ['appuserTenantKey'], filters: false });
+    if (!membership) continue;
     let outcome: EmailOutcome;
     try {
       outcome = await sendEmail(

@@ -34,7 +34,7 @@ import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from './
 import { type HoldingTransactionTimelineItem, replayHoldingTimeline, type StockSplitTimelineItem } from './portfolio-holdings.utils.js';
 import portfolioSnapshotService from './portfolio-snapshot.service.js';
 import { applyUserCurrencyConversion, resolveUserCurrencyConversion } from './portfolio-transaction-conversion.js';
-import { cursorTime, decodePortfolioTransactionCursor, encodePortfolioTransactionCursor } from './portfolio-transaction-cursor.js';
+import { encodePortfolioTransactionCursor, parsePortfolioTransactionCursor, portfolioTransactionCursorWhere } from './portfolio-transaction-cursor.js';
 import { countTransactionSplits, listTransactionSplits, type SyntheticSplitRow } from './portfolio-transaction-splits.js';
 import { portfolioWriteScope } from './portfolio-write-scope.js';
 import { syncStockSplitsForAsset } from './stock-split-sync.service.js';
@@ -220,8 +220,9 @@ class PortfolioTransactionService {
 
   private sortTransactionTimeline<T extends { transactionDate?: Date }>(rows: T[]): T[] {
     return [...rows].sort((a, b) => {
-      const dateDiff = (b.transactionDate?.getTime() ?? 0) - (a.transactionDate?.getTime() ?? 0);
-      if (dateDiff !== 0) return dateDiff;
+      const aDate = a.transactionDate?.getTime() ?? -Infinity;
+      const bDate = b.transactionDate?.getTime() ?? -Infinity;
+      if (aDate !== bDate) return bDate - aDate;
       const aType = 'itemType' in a ? (a as { itemType?: string }).itemType : 'TRANSACTION';
       const bType = 'itemType' in b ? (b as { itemType?: string }).itemType : 'TRANSACTION';
       if (aType !== bType) return aType === 'STOCK_SPLIT' ? -1 : 1;
@@ -345,7 +346,7 @@ class PortfolioTransactionService {
    * One page of a portfolio's transactions, or of every portfolio's in the household, newest
    * first: `GET /v1/portfolio/transactions` and `GET /v1/portfolio/:portfolioId/transactions`.
    *
-   * Real rows are ordered `(transactionDate DESC, transactionKey DESC)` and paged with a keyset
+   * Real rows are ordered `(transactionDate DESC NULLS LAST, transactionKey DESC)` and paged with a keyset
    * cursor on that pair, as the account transaction list is (`transaction-list.service.ts`), so a
    * trade added or removed between pages cannot skip or repeat another. `limit` bounds the real
    * rows; a stock split (a synthetic, read-only row) goes on the page whose date span holds it:
@@ -372,9 +373,10 @@ class PortfolioTransactionService {
       ...(toDate && !fromDate && { transactionDate: { $lte: toDate } }),
       ...(fromDate && toDate && { transactionDate: { $gte: fromDate, $lte: toDate } }),
     };
-    const keyset = decodePortfolioTransactionCursor(cursor);
-    const transactions = await DI.em.find(FinancialTransaction, keyset ? { $and: [where, keyset] } : where, {
-      limit,
+    const position = parsePortfolioTransactionCursor(cursor);
+    const keyset = position ? portfolioTransactionCursorWhere(position) : null;
+    const read = (condition: FilterQuery<FinancialTransaction>, size: number) => DI.em.find(FinancialTransaction, condition, {
+      limit: size,
       orderBy: { transactionDate: QueryOrder.DESC, transactionKey: QueryOrder.DESC },
       populate: [
         'settlementCurrencyKey',
@@ -386,15 +388,21 @@ class PortfolioTransactionService {
         'feeCurrencyKey',
       ],
     });
+    // Keep the date index's natural order for dated pages. Undated rows follow the last dated row.
+    const transactions = await read({ $and: [where, keyset ?? { transactionDate: { $ne: null } }] }, limit);
+    if (position?.time !== null && !fromDate && !toDate && transactions.length < limit) {
+      transactions.push(...await read({ $and: [where, { transactionDate: null }] }, limit - transactions.length));
+    }
 
     const lastRow = transactions.at(-1);
     // Null when this page ends the list, so a client stops without another request.
     const nextCursor = lastRow && transactions.length >= limit ? encodePortfolioTransactionCursor(lastRow) : null;
     const pageFrom = nextCursor ? lastRow?.transactionDate : undefined;
-    const pageBefore = cursorTime(cursor);
+    const pageBefore = position?.time == null ? undefined : new Date(position.time);
     const includeSplits = !types?.length || types.includes('STOCK_SPLIT');
     const splitScope = { appuserKey: appuser.appuserKey, assetIds, fromDate, portfolioId, portfolioIds, tenantKey, tickers: tickerList, toDate };
-    const pageSplitRows = includeSplits ? await listTransactionSplits(DI.em, {
+    // The page that first reaches undated trades already includes the oldest remaining splits.
+    const pageSplitRows = includeSplits && position?.time !== null ? await listTransactionSplits(DI.em, {
       ...splitScope,
       fromDate: pageFrom && (!fromDate || pageFrom > fromDate) ? pageFrom : fromDate,
       toDate: pageBefore && (!toDate || pageBefore <= toDate) ? new Date(pageBefore.getTime() - 1) : toDate,

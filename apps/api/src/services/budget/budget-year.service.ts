@@ -35,7 +35,7 @@ export async function ensureBudgetYear(em: EntityManager, { budgetKey, tenantKey
   // request's privacy filter would hide a partner's private account and drop its link.
   const december = await work.find(
     BudgetTemplateCategory,
-    { budgetKey: { budgetKey }, month: 12, year: year - 1 },
+    { budgetKey: { budgetKey }, categoryKey: { deletedAt: null }, month: 12, year: year - 1 },
     { filters: { [TENANT_FILTER]: false }, populate: ['accounts'] },
   );
   if (december.length === 0) return 0;

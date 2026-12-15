@@ -11,6 +11,7 @@ import { DI } from '@app/database/di';
 import type { Account } from '@entity/Account';
 import { ApiToken } from '@entity/ApiToken';
 import { type Appuser, SupportedLanguages } from '@entity/Appuser';
+import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { requireCalendarFeedToken } from '@middleware/calendar-feed';
 import { errorHandler } from '@middleware/error-handler';
@@ -26,6 +27,7 @@ import {
 import {
   RecurringAmountType,
   RecurringCadence,
+  RecurringOccurrenceMatchStatus,
   RecurringSeriesStatus,
   RecurringSeriesType,
 } from '@service/recurring/recurring-types';
@@ -204,6 +206,19 @@ describe('GET /v1/calendar/bills.ics', () => {
     expect(response.text).not.toContain('987,654');
     expect(response.text).not.toContain('Secret savings');
     expect(response.text).not.toContain('PT50000201231234567890154');
+  });
+
+  it('leaves a paid occurrence out of the subscription and keeps later ones', async () => {
+    const date = utcDayOffset(5);
+    const series = await addSeries({ displayName: 'Electricity', nextExpectedAt: date });
+    em.create(RecurringOccurrence, { amount: 45, currencyKey: household.currency, matchStatus: RecurringOccurrenceMatchStatus.manual_added, occurrenceDate: date, recurringSeriesKey: series }, { partial: true });
+    await em.flush();
+
+    const response = await feed(await calendarTokenFor()).expect(200);
+    const paidDay = date.toISOString().slice(0, 10).replaceAll('-', '');
+
+    expect(uids(response.text)).not.toContain(`wm-bill-${series.recurringSeriesKey}-${paidDay}@wonder.money`);
+    expect(uids(response.text).length).toBeGreaterThan(0);
   });
 
   it('shows a member only the bills they can see', async () => {

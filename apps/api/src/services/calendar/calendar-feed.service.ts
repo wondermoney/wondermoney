@@ -77,9 +77,9 @@ export async function buildBillsCalendarFeed(input: BillsCalendarInput): Promise
   const seen = new Set<string>();
   const events: IcsEvent[] = [];
   for (const entry of entries) {
+    if (entry.status === 'paid') continue;
     const uid = calendarEventUid(entry.seriesKey, entry.date);
-    // A series can produce two entries on one day in a rare edge (an expected date and an
-    // unmatched payment); a calendar needs unique UIDs, so the first one wins.
+    // A calendar needs unique UIDs when a series has more than one entry on the same day.
     if (seen.has(uid)) continue;
     seen.add(uid);
 
