@@ -35,9 +35,13 @@ import { counterpartyFromText, namedInText, namesAgree } from './pending-posted-
  *
  * - the older ones were all created before it and no sync wrote or booked them after it (the bank no
  *   longer listed them under that identity);
- * - the newer ones were all created by the first sync after it;
+ * - the newer ones were all created by the first sync after it, and that sync stored rows dated more
+ *   than {@link FETCH_REACH_MARGIN_DAYS} days before them: its fetch reached their day, so the older
+ *   ones were in it and went unrecognised (a fetch that stopped short would never have written them);
  * - each side is under one hash, numbered `<hash>`, `<hash>:1`… without gaps, and the two sides are
- *   the same size: the nth repeat of one side is the nth of the other.
+ *   the same size: the nth repeat of one side is the nth of the other;
+ * - every row stored under either hash, deleted ones and any status included (`storedUnderHash`), is
+ *   one of them: a deleted or pending row under one of the hashes may be one of the purchases.
  *
  * Anything else (unequal counts, a row written by a later sync, a third hash) stays `rows_unclear`. Two
  * rows under one hash are never merged: the sync numbers identical purchases of one fetch.
@@ -117,7 +121,17 @@ export type DuplicateShape = 'booked_beside_pending' | 'booked_twice' | 'pending
  * A reconnect of the account: when its new connection was started (`at`), and the last write of the
  * first sync after it (`firstRunEnd`), in ms. Read by the repair service from the account's connections.
  */
-export interface ReconnectWindow { at: number; firstRunEnd: number }
+export interface ReconnectWindow { at: number; firstRunEnd: number; firstRunOldestDay: string }
+
+/**
+ * What proves a reconnect copy besides the rows: the account's reconnects, and the keys of every row on
+ * the account stored under each content hash (`enable_banking:<hash>`, its numbered repeats included),
+ * deleted rows and any status included. A hash missing from it proves nothing.
+ */
+export interface ReconnectEvidence { storedUnderHash: ReadonlyMap<string, readonly number[]>; windows: ReconnectWindow[] }
+
+/** How many days before a reconnect copy's day the first sync after the reconnect must have stored rows. */
+export const FETCH_REACH_MARGIN_DAYS = 3;
 
 /** What a person may do to a row that holds nothing to keep: the kept row is marked reviewed when a copy was. */
 export const STATE_TOUCHES: ReadonlySet<string> = new Set(['hidden', 'reviewed']);
@@ -148,9 +162,9 @@ export function idKindOf(row: Pick<DuplicateCandidate, 'enableBankingTransaction
   return 'entry_reference';
 }
 
-/** Plans one account's rows, with the reconnects of the account that may prove copies (`reconnectCopies`). */
-export function planDuplicateRepair(rows: DuplicateCandidate[], reconnects: ReconnectWindow[] = []): DuplicatePlan {
-  const proof = reconnectCopies(rows, reconnects);
+/** Plans one account's rows, with what may prove reconnect copies among them (`reconnectCopies`). */
+export function planDuplicateRepair(rows: DuplicateCandidate[], reconnect?: ReconnectEvidence): DuplicatePlan {
+  const proof: ReconnectProof = reconnect ? reconnectCopies(rows, reconnect) : new Map();
   const buckets = new Map<string, DuplicateCandidate[]>();
   for (const row of rows) {
     const key = `${row.currencyCode}|${row.amount.toFixed(2)}`;
@@ -315,20 +329,20 @@ function byIdentityPreference(a: DuplicateCandidate, b: DuplicateCandidate): num
  */
 type ReconnectProof = Map<number, { at: number; classKey: string; older: boolean; partner: number }>;
 
-function reconnectCopies(rows: DuplicateCandidate[], reconnects: ReconnectWindow[]): ReconnectProof {
+function reconnectCopies(rows: DuplicateCandidate[], evidence: ReconnectEvidence): ReconnectProof {
   const proof: ReconnectProof = new Map();
-  if (reconnects.length === 0) return proof;
+  if (evidence.windows.length === 0) return proof;
   const classes = new Map<string, DuplicateCandidate[]>();
   for (const row of rows) {
     if (row.status !== 'BOOKED' || idKindOf(row) !== 'content_hash') continue;
     const key = JSON.stringify([row.currencyCode, row.amount.toFixed(2), row.day, row.merchant ?? null, row.descriptionDirty ?? null]);
     classes.set(key, [...(classes.get(key) ?? []), row]);
   }
-  const ordered = [...reconnects].sort((a, b) => a.at - b.at);
+  const ordered = [...evidence.windows].sort((a, b) => a.at - b.at);
   for (const [classKey, members] of classes) {
     if (members.length < 2 || members.length % 2 !== 0) continue;
     for (const reconnect of ordered) {
-      const pairs = pairAcross(members, reconnect);
+      const pairs = pairAcross(members, reconnect, evidence.storedUnderHash);
       if (!pairs) continue;
       for (const [older, newer] of pairs) {
         proof.set(older.transactionKey, { at: reconnect.at, classKey, older: true, partner: newer.transactionKey });
@@ -341,7 +355,7 @@ function reconnectCopies(rows: DuplicateCandidate[], reconnects: ReconnectWindow
 }
 
 /** The [older, newer] pairs `reconnect` splits `members` into, or undefined when it does not prove them copies. */
-function pairAcross(members: DuplicateCandidate[], reconnect: ReconnectWindow): [DuplicateCandidate, DuplicateCandidate][] | undefined {
+function pairAcross(members: DuplicateCandidate[], reconnect: ReconnectWindow, storedUnderHash: ReconnectEvidence['storedUnderHash']): [DuplicateCandidate, DuplicateCandidate][] | undefined {
   const createdAt = (row: DuplicateCandidate) => row.createdAt ?? Math.min(...row.syncedAt);
   const lastWritten = (row: DuplicateCandidate) => Math.max(createdAt(row), ...row.syncedAt, row.bookedAt ?? 0);
   const older = members.filter((row) => createdAt(row) < reconnect.at);
@@ -349,11 +363,16 @@ function pairAcross(members: DuplicateCandidate[], reconnect: ReconnectWindow): 
   if (older.length === 0 || older.length !== newer.length || older.length + newer.length !== members.length) return undefined;
   if (older.some((row) => lastWritten(row) >= reconnect.at)) return undefined;
   if (newer.some((row) => createdAt(row) > reconnect.firstRunEnd)) return undefined;
+  const [first] = members;
+  if (!first || Date.parse(first.day) - Date.parse(reconnect.firstRunOldestDay) <= FETCH_REACH_MARGIN_DAYS * MS_PER_DAY) return undefined;
   const numbered = (side: DuplicateCandidate[]) => {
     const bases = new Set(side.map((row) => contentBase(row.enableBankingTransactionId)));
     const byOccurrence = new Map(side.map((row) => [occurrenceOf(row.enableBankingTransactionId), row]));
     const [base] = bases;
-    return bases.size === 1 && base !== undefined && byOccurrence.size === side.length && side.every((_, index) => byOccurrence.has(index)) ? { base, byOccurrence } : undefined;
+    // Every row ever stored under the hash is on this side: none deleted, pending or unlike the rest.
+    const stored = base === undefined ? undefined : storedUnderHash.get(base);
+    const whole = stored?.length === side.length && side.every((row) => stored.includes(row.transactionKey));
+    return bases.size === 1 && base !== undefined && whole && byOccurrence.size === side.length && side.every((_, index) => byOccurrence.has(index)) ? { base, byOccurrence } : undefined;
   };
   const before = numbered(older); const after = numbered(newer);
   if (!before || !after || before.base === after.base) return undefined;
@@ -369,7 +388,7 @@ function occurrenceOf(id: string): number {
 }
 
 /** A content hash without its occurrence number: `enable_banking:<hash>`. */
-function contentBase(id: string): string {
+export function contentBase(id: string): string {
   return /^(enable_banking:[^:]+)(?::\d+)?$/.exec(id)?.[1] ?? id;
 }
 

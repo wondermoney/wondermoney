@@ -22,7 +22,7 @@ import { TransactionTag } from '@entity/TransactionTag';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
-import { type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
+import { contentBase, type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectEvidence, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { reconcileTransfers } from './transfer-matching.service';
 
@@ -52,10 +52,11 @@ import { reconcileTransfers } from './transfer-matching.service';
  *   booked copies: it loses their amounts and gains the kept row's when that row was a pending (it
  *   enters the chain), then the chain is rebuilt back from it.
  *
- * A reconnect copy (`reconnect_copy`) is proven by the account's reconnects ({@link reconnectWindowsOf}):
- * when the connection the account is on was started, and each one it renews in turn, and the last write
- * of the first sync after each (rows it created, rows it refreshed or booked, until a pause longer than
- * {@link SEEN_TOGETHER_MS}).
+ * A reconnect copy (`reconnect_copy`) is proven by the account's reconnects ({@link reconnectEvidenceOf}):
+ * when the connection the account is on was started, and each one it renews in turn, the last write of
+ * the first sync after each (rows it created, rows it refreshed or booked, until a pause longer than
+ * {@link SEEN_TOGETHER_MS}) and the oldest day it stored; and by every row on the account stored under
+ * each content hash, deleted ones and any status included.
  *
  * Right after an account commits, transfer matching runs over the days of every repair of that account
  * (this run's and earlier runs', from the audit entries), so a run stopped part-way leaves every
@@ -333,7 +334,7 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     transactionKey: row.transactionKey,
     updatedAt: row.updatedAt.getTime(),
   }));
-  const plan = planDuplicateRepair(candidates, await reconnectWindowsOf(em, account, tenantKey, rows));
+  const plan = planDuplicateRepair(candidates, await reconnectEvidenceOf(em, account, tenantKey, rows));
   const byKey = new Map(rows.map((row) => [row.transactionKey, row]));
   const candidateByKey = new Map(candidates.map((candidate) => [candidate.transactionKey, candidate]));
   const report = (key: number): DuplicateRowReport => {
@@ -385,15 +386,37 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
 }
 
 /**
- * The account's reconnects that may prove a reconnect copy among `rows`: the connection the account is
- * on and each one it renews in turn (`reconnectsEnableBankingConnectionKey`), in its household, deleted
- * ones included. A connection is started (`createdAt`) before the link moves the account onto it, so a
- * row created before then was stored under the account's earlier identity. Only the reconnects some of
- * the rows keyed on a content hash were created on either side of are read further.
+ * What may prove a reconnect copy among `rows` (`ReconnectEvidence`). The reconnects: the connection the
+ * account is on and each one it renews in turn (`reconnectsEnableBankingConnectionKey`), in its household,
+ * deleted ones included. A connection is started (`createdAt`) before the link moves the account onto it,
+ * so a row created before then was stored under the account's earlier identity. Only the reconnects some
+ * of the rows keyed on a content hash were created on either side of are read further. Then, when one
+ * is, every row on the account under those rows' hashes.
  */
-async function reconnectWindowsOf(em: EntityManager, account: Account, tenantKey: number, rows: Transaction[]): Promise<ReconnectWindow[]> {
-  const created = rows.filter((row) => row.transactionStatusKey?.name === 'BOOKED' && row.enableBankingTransactionId?.startsWith('enable_banking:')).map((row) => row.createdAt.getTime());
-  if (created.length < 2) return [];
+async function reconnectEvidenceOf(em: EntityManager, account: Account, tenantKey: number, rows: Transaction[]): Promise<ReconnectEvidence> {
+  const hashed = rows.filter((row) => row.transactionStatusKey?.name === 'BOOKED' && row.enableBankingTransactionId?.startsWith('enable_banking:'));
+  const windows = hashed.length < 2 ? [] : await reconnectWindowsOf(em, account, tenantKey, hashed.map((row) => row.createdAt.getTime()));
+  const storedUnderHash = windows.length === 0 ? new Map<string, number[]>() : await storedUnderHashOf(em, account.accountKey, tenantKey, hashed.map((row) => contentBase(row.enableBankingTransactionId ?? '')));
+  return { storedUnderHash, windows };
+}
+
+/** How many hashes one lookup of the rows stored under them carries. */
+const HASH_LOOKUP_CHUNK = 200;
+
+/** The keys of every row on the account stored under each hash (`enable_banking:<hash>` and `<hash>:<n>`), deleted ones and any status included. */
+async function storedUnderHashOf(em: EntityManager, accountKey: number, tenantKey: number, hashes: string[]): Promise<Map<string, number[]>> {
+  const wanted = [...new Set(hashes)];
+  const stored = new Map<string, number[]>(wanted.map((hash) => [hash, []]));
+  for (let start = 0; start < wanted.length; start += HASH_LOOKUP_CHUNK) {
+    const chunk = wanted.slice(start, start + HASH_LOOKUP_CHUNK);
+    const found = await em.find(Transaction, { $or: chunk.map((hash) => ({ enableBankingTransactionId: { $like: `${hash}%` } })), accountKey, tenantKey } as FilterQuery<Transaction>, { disableIdentityMap: true, fields: ['enableBankingTransactionId', 'transactionKey'], filters: false });
+    for (const row of found) stored.get(contentBase(row.enableBankingTransactionId ?? ''))?.push(row.transactionKey);
+  }
+  return stored;
+}
+
+/** The reconnects of the account some of the rows created at `created` were created on either side of; see `reconnectEvidenceOf`. */
+async function reconnectWindowsOf(em: EntityManager, account: Account, tenantKey: number, created: number[]): Promise<ReconnectWindow[]> {
   const starts: Date[] = [];
   const seen = new Set<number>();
   let key = account.enableBankingConnectionKey?.enableBankingConnectionKey;
@@ -408,22 +431,23 @@ async function reconnectWindowsOf(em: EntityManager, account: Account, tenantKey
   for (const start of starts) {
     const at = start.getTime();
     if (!created.some((time) => time < at) || !created.some((time) => time > at)) continue;
-    const firstRunEnd = await firstRunEndOf(em, account.accountKey, tenantKey, start);
-    if (firstRunEnd !== undefined) windows.push({ at, firstRunEnd });
+    const firstRun = await firstRunOf(em, account.accountKey, tenantKey, start);
+    if (firstRun) windows.push({ at, firstRunEnd: firstRun.end, firstRunOldestDay: firstRun.oldestDay });
   }
   return windows;
 }
 
 /**
- * The last write of the first sync on the account after `start`: its synced rows created, refreshed
+ * The first sync on the account after `start`: its last write (`end`) and the oldest day of the rows it
+ * stored (`oldestDay`, how far back its fetch reached). Its writes are its synced rows created, refreshed
  * (`DEDUP_SKIPPED`) or booked (`PENDING_PROMOTED`), from the first one after `start` until a pause
- * longer than {@link SEEN_TOGETHER_MS}. Read up to {@link FIRST_RUN_SCAN_MS} after `start`; a run
- * that goes on longer ends there, which only leaves its later rows unproven.
+ * longer than {@link SEEN_TOGETHER_MS}. Read up to {@link FIRST_RUN_SCAN_MS} after `start`; a run that
+ * goes on longer ends there, which only leaves its later rows unproven. Undefined when it stored nothing.
  */
-async function firstRunEndOf(em: EntityManager, accountKey: number, tenantKey: number, start: Date): Promise<number | undefined> {
+async function firstRunOf(em: EntityManager, accountKey: number, tenantKey: number, start: Date): Promise<undefined | { end: number; oldestDay: string }> {
   const window = { $gt: start, $lte: new Date(start.getTime() + FIRST_RUN_SCAN_MS) };
   const options = { disableIdentityMap: true, filters: false, limit: FIRST_RUN_SCAN_ROWS, orderBy: { createdAt: 'ASC' } } as const;
-  const createdRows = await em.find(Transaction, { accountKey, createdAt: window, enableBankingTransactionId: { $ne: null }, tenantKey } as FilterQuery<Transaction>, { ...options, fields: ['createdAt'] });
+  const createdRows = await em.find(Transaction, { accountKey, createdAt: window, enableBankingTransactionId: { $ne: null }, tenantKey } as FilterQuery<Transaction>, { ...options, fields: ['createdAt', 'transactionDate'] });
   const writtenRows = await em.find(TransactionAuditLog, { accountKey: { accountKey }, createdAt: window, eventType: { $in: [TransactionAuditEventType.DEDUP_SKIPPED, TransactionAuditEventType.PENDING_PROMOTED] }, tenantKey: { tenantKey } }, { ...options, fields: ['createdAt'] });
   // A list cut short by the limit is whole only up to its last write.
   const bound = Math.min(...[createdRows, writtenRows].filter((list) => list.length === FIRST_RUN_SCAN_ROWS).map((list) => list.at(-1)?.createdAt.getTime() ?? Number.POSITIVE_INFINITY), Number.POSITIVE_INFINITY);
@@ -434,7 +458,10 @@ async function firstRunEndOf(em: EntityManager, accountKey: number, tenantKey: n
     if (time - end > SEEN_TOGETHER_MS) break;
     end = time;
   }
-  return end;
+  const last = end;
+  const days = createdRows.filter((row) => row.createdAt.getTime() <= last && row.transactionDate).map((row) => isoDay(row.transactionDate)).sort();
+  const [oldestDay] = days;
+  return oldestDay === undefined ? undefined : { end, oldestDay };
 }
 
 async function repairedDaysOf(em: EntityManager, accountKey: number, tenantKey: number): Promise<Date[]> {
