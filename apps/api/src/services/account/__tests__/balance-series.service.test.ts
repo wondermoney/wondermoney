@@ -71,7 +71,7 @@ describe('the daily balance series', () => {
         { balance: 150, dailyAmount: 50, date: '2026-12-13' },
         { balance: 150, dailyAmount: 0, date: '2026-12-14' },
       ]);
-      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] });
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: true, partialDays: false, unconvertedAccounts: 0, unconvertedCurrencies: [] });
     });
 
     it('opens the period with every account at its balance before its first row in it', async () => {
@@ -225,7 +225,57 @@ describe('the daily balance series', () => {
       const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
 
       expect(balances(result)).toEqual([500, 1440, 1440]);
-      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+    });
+
+    it('reports incomplete when a row with no converted amount falls on the period\'s first day', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      const dollars = await account(em, owner, 940, { currency: usd });
+      const missing = await row(em, owner, dollars, -60, null, '2026-12-12T10:00:00.000Z');
+      await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, missing.transactionKey]);
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+    });
+
+    it('marks a broken FX chain incomplete rather than drawing it flat and jumping at today', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      await account(em, owner, 500);
+      // A USD account whose stored owner-currency balance was nulled by a broken FX chain, while
+      // today's rate converts its USD balance for today.
+      const broken = await account(em, owner, null, { currency: usd });
+      await em.getConnection().execute('update "account" set "balance" = 1000, "appuser_currency_balance" = null, "fx_status" = ? where "account_key" = ?', [FxStatus.MISSING, broken.accountKey]);
+      const missing = await row(em, owner, broken, -50, null, '2026-12-13T10:00:00.000Z', { currency: usd });
+      await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "appuser_currency_balance" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, missing.transactionKey]);
+      em.create(ExchangeRate, { date: new Date('2026-12-01T00:00:00.000Z'), fromCurrency: usd, rate: 0.9, toCurrency: owner.currency }, { partial: true });
+      await em.flush();
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      // Today includes 1000 USD * 0.9 = 900 EUR (+ 500 EUR); earlier days leave the broken account out.
+      expect(balances(result)).toEqual([500, 500, 1400]);
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+    });
+
+    it('never reads a foreign account\'s balance as owner currency when its stored owner balance is null', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      await account(em, owner, 500);
+      const unstamped = await account(em, owner, null, { currency: usd });
+      await em.getConnection().execute('update "account" set "balance" = 1000, "appuser_currency_balance" = null, "fx_status" = null where "account_key" = ?', [unstamped.accountKey]);
+      em.create(ExchangeRate, { date: new Date('2026-12-01T00:00:00.000Z'), fromCurrency: usd, rate: 0.9, toCurrency: owner.currency }, { partial: true });
+      await em.flush();
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(balances(result)).toEqual([500, 500, 1400]);
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
     });
 
     it('draws a month in full when the row no rate converted is older than it', async () => {
@@ -398,7 +448,7 @@ describe('the daily balance series', () => {
       const result = await series(owner, { fromDate: new Date('2026-12-13T00:00:00.000Z') });
 
       expect(balances(result)).toEqual([500, 500]);
-      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
     });
 
     it('converts another member\'s balances into the viewer\'s currency at each day\'s rate', async () => {
@@ -422,6 +472,88 @@ describe('the daily balance series', () => {
         { balance: 900, dailyAmount: 0, date: '2026-12-14' },
       ]);
       expect(result.completeness.isComplete).toBe(true);
+    });
+
+    it('converts the owner\'s balances into another member\'s currency', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      const partner = await addPartner(em, owner, { currency: usd });
+      const ownerChecking = await account(em, owner, 1000);
+      await row(em, owner, ownerChecking, -100, 1000, '2026-12-13T10:00:00.000Z');
+      await account(em, owner, 500, { currency: usd, owner: partner });
+      await addRate(em, owner.currency, usd, 1.2, '2026-12-01T00:00:00.000Z');
+      await addRate(em, owner.currency, usd, 1.25, '2026-12-13T00:00:00.000Z');
+
+      const result = await series(partner, { fromDate: new Date('2026-12-12T00:00:00.000Z'), tenant: owner });
+
+      expect(result.currencyCode).toBe('USD');
+      // 1100 EUR * 1.2 + 500 USD = 1820; 1000 EUR * 1.25 + 500 USD = 1750; today = 1750.
+      expect(result.points).toEqual([
+        { balance: 1820, dailyAmount: 0, date: '2026-12-12' },
+        { balance: 1750, dailyAmount: 125, date: '2026-12-13' },
+        { balance: 1750, dailyAmount: 0, date: '2026-12-14' },
+      ]);
+      expect(result.completeness).toEqual({ currencyCode: 'USD', isComplete: true, partialDays: false, unconvertedAccounts: 0, unconvertedCurrencies: [] });
+    });
+
+    it('drops an account with a missing historical rate only on the days it affects, keeping today', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      const partner = await addPartner(em, owner, { currency: usd });
+      await account(em, owner, 500);
+      const checking = await account(em, owner, 1000, { currency: usd, owner: partner });
+      await row(em, owner, checking, -100, 1000, '2026-12-13T10:00:00.000Z', { appuser: partner, currency: usd });
+      // Rate starts on the 13th: the 12th has no USD -> EUR rate, while the 13th and today do.
+      await addRate(em, usd, owner.currency, 0.9, '2026-12-13T00:00:00.000Z');
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(result.points).toEqual([
+        { balance: 500, dailyAmount: 0, date: '2026-12-12' },
+        { balance: 1400, dailyAmount: 90, date: '2026-12-13' },
+        { balance: 1400, dailyAmount: 0, date: '2026-12-14' },
+      ]);
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, partialDays: true, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+    });
+
+    it('treats an ownerless account with rows as being in its own currency', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const ownerless = await account(em, owner, 1000);
+      await row(em, owner, ownerless, -100, 1000, '2026-12-13T10:00:00.000Z');
+      await em.getConnection().execute('update "account" set "account_owner_appuser_key" = null, "appuser_currency_balance" = null where "account_key" = ?', [ownerless.accountKey]);
+      await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = ? where "account_key" = ?', [FxStatus.MISSING, ownerless.accountKey]);
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(result.points).toEqual([
+        { balance: 1100, dailyAmount: 0, date: '2026-12-12' },
+        { balance: 1000, dailyAmount: 100, date: '2026-12-13' },
+        { balance: 1000, dailyAmount: 0, date: '2026-12-14' },
+      ]);
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: true, partialDays: false, unconvertedAccounts: 0, unconvertedCurrencies: [] });
+    });
+
+    it('converts an ownerless foreign account from its own currency into the viewer\'s', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
+      const ownerless = await account(em, owner, 1000, { currency: usd });
+      await row(em, owner, ownerless, -100, 1000, '2026-12-13T10:00:00.000Z', { currency: usd });
+      await em.getConnection().execute('update "account" set "account_owner_appuser_key" = null, "appuser_currency_balance" = null where "account_key" = ?', [ownerless.accountKey]);
+      await addRate(em, usd, owner.currency, 0.8, '2026-12-01T00:00:00.000Z');
+      await addRate(em, usd, owner.currency, 0.9, '2026-12-13T00:00:00.000Z');
+
+      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(result.points).toEqual([
+        { balance: 880, dailyAmount: 0, date: '2026-12-12' },
+        { balance: 900, dailyAmount: 90, date: '2026-12-13' },
+        { balance: 900, dailyAmount: 0, date: '2026-12-14' },
+      ]);
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: true, partialDays: false, unconvertedAccounts: 0, unconvertedCurrencies: [] });
     });
   });
 

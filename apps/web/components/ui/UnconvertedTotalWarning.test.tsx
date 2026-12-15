@@ -118,3 +118,43 @@ test("a balance chart counts the accounts it left out", () => {
   assert.match(note, /2 accounts/);
   assert.match(note, /GBP and USD/);
 });
+
+test("a balance chart with a missing historical rate says the account is left out only on days without a rate", () => {
+  renderWithMessages(
+    <UnconvertedAmountsNotice
+      completeness={{
+        currencyCode: "EUR",
+        isComplete: false,
+        partialDays: true,
+        unconvertedAccounts: 1,
+        unconvertedCurrencies: ["USD"],
+      }}
+    />,
+  );
+
+  const note = screen.getByRole("note").textContent ?? "";
+  assert.match(
+    note,
+    /1 account in USD is left out of this chart on days without an exchange rate/,
+  );
+});
+
+test("a total balance header note names accounts left out of the total", () => {
+  renderWithMessages(
+    <UnconvertedAmountsNotice
+      completeness={{
+        currencyCode: "USD",
+        isComplete: false,
+        unconvertedAccounts: 1,
+        unconvertedCurrencies: ["JPY"],
+      }}
+      scope="total"
+    />,
+  );
+
+  const note = screen.getByRole("note").textContent ?? "";
+  assert.match(
+    note,
+    /1 account in JPY is left out of this total until an exchange rate is available/,
+  );
+});

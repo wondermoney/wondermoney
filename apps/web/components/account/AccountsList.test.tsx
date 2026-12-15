@@ -325,3 +325,49 @@ test("names the bank account its bank no longer gives access to, and only that o
   const goneRow = screen.getByText("Closed savings").parentElement?.parentElement;
   assert.ok(goneRow?.contains(flagged[0]));
 });
+
+test("uses the API viewer-currency total in the footer for a mixed-currency household", () => {
+  const { container } = render(
+    <NextIntlClientProvider
+      locale="en"
+      messages={{ ...commonMessages, ...householdMessages }}
+    >
+      <AccountsList
+        accounts={[
+          account({
+            accountKey: 1,
+            accountName: "Owner EUR",
+            balance: 1000,
+            appuserCurrencyBalance: 1000,
+            currencyKey: { code: "EUR" },
+            accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+            isOwnedByViewer: false,
+          }),
+          account({
+            accountKey: 2,
+            accountName: "Partner USD",
+            balance: 500,
+            appuserCurrencyBalance: 500,
+            currencyKey: { code: "USD" },
+            accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+            isOwnedByViewer: true,
+          }),
+        ]}
+        currencyCode="USD"
+        totalBalance={1750}
+        completeness={{
+          currencyCode: "USD",
+          isComplete: true,
+          unconvertedAccounts: 0,
+          unconvertedCurrencies: [],
+        }}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  assert.match(container.textContent ?? "", /\$1,750\.00/);
+  assert.doesNotMatch(
+    container.textContent ?? "",
+    /balances are in different currencies/,
+  );
+});

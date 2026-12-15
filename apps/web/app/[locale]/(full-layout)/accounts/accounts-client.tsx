@@ -368,17 +368,22 @@ export default function AccountsClient({
     );
   }
 
-  // Compute total balance and net change from metrics
+  // Viewer-currency total from the API (same rate source as the balance chart's point for today),
+  // falling back to the legacy sum only for payloads from older servers.
   const totalBalance =
-    accountsData?.accounts?.reduce<number | null>(
-      (sum, account) =>
-        sum === null || account.appuserCurrencyBalance === null
-          ? null
-          : sum + account.appuserCurrencyBalance,
-      0,
-    ) ?? null;
+    accountsData?.totalBalance !== undefined
+      ? accountsData.totalBalance
+      : (accountsData?.accounts?.reduce<number | null>(
+          (sum, account) =>
+            sum === null || account.appuserCurrencyBalance === null
+              ? null
+              : sum + account.appuserCurrencyBalance,
+          0,
+        ) ?? null);
+  const totalCompleteness = accountsData?.completeness;
   const userCurrency = getAccountsOverviewCurrencyCode(
-    accountsData?.accounts?.[0]?.accountOwnerAppuserKey?.currencyKey?.code,
+    accountsData?.currencyCode ??
+      accountsData?.accounts?.[0]?.accountOwnerAppuserKey?.currencyKey?.code,
   );
 
   // Net change = inflow - outflow for the period
@@ -509,7 +514,13 @@ export default function AccountsClient({
               </div>
             )}
           </div>
-          {totalBalance === null ? (
+          {totalCompleteness && !totalCompleteness.isComplete ? (
+            <UnconvertedAmountsNotice
+              className="mt-1 text-xs"
+              completeness={totalCompleteness}
+              scope="total"
+            />
+          ) : totalBalance === null ? (
             <p className="text-muted-foreground mt-1 text-xs">
               {t("total-balance-incomplete")}
             </p>
@@ -590,7 +601,12 @@ export default function AccountsClient({
         {/* Accounts list */}
         <div className="min-w-0 lg:col-span-2">
           <Section id="accounts-list-heading" title={t("accounts")}>
-            <AccountsList accounts={accountsData?.accounts ?? []} />
+            <AccountsList
+              accounts={accountsData?.accounts ?? []}
+              completeness={totalCompleteness}
+              currencyCode={accountsData?.currencyCode}
+              totalBalance={accountsData?.totalBalance}
+            />
           </Section>
         </div>
 

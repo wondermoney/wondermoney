@@ -356,3 +356,39 @@ test("reads how each balance was converted, and ignores a status it does not kno
     ],
   );
 });
+
+test("keeps the viewer-currency total balance and completeness when sent by the API", () => {
+  const response = normalizeAccountsResponse({
+    accounts: [requiredAccountFields(1)],
+    currencyCode: "USD",
+    totalBalance: 1750,
+    completeness: {
+      currencyCode: "USD",
+      isComplete: false,
+      unconvertedAccounts: 1,
+      unconvertedCurrencies: ["JPY"],
+    },
+  });
+
+  assert.equal(response.currencyCode, "USD");
+  assert.equal(response.totalBalance, 1750);
+  assert.deepEqual(response.completeness, {
+    currencyCode: "USD",
+    isComplete: false,
+    unconvertedAccounts: 1,
+    unconvertedCurrencies: ["JPY"],
+  });
+});
+
+test("preserves null totalBalance and ignores malformed summary fields from older servers", () => {
+  const response = normalizeAccountsResponse({
+    accounts: [requiredAccountFields(1)],
+    currencyCode: "bad",
+    totalBalance: null,
+    completeness: { currencyCode: "USD", isComplete: "yes" },
+  });
+
+  assert.equal(response.currencyCode, undefined);
+  assert.equal(response.totalBalance, null);
+  assert.equal(response.completeness, undefined);
+});

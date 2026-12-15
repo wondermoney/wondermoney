@@ -22,7 +22,7 @@ import { EmptyState, Section } from '@/components/ui/section'
 import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
-import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-note'
+import { type AccountsCompleteness, UnconvertedAmountsNote } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -66,6 +66,12 @@ export type AccountsInsights = Readonly<{
 
 export type AccountsData = {
   accounts: readonly AccountSummaryViewModel[]
+  /** Viewer's currency code from `GET /v1/account`; absent on older servers. */
+  currencyCode?: string
+  /** Viewer-currency total from `GET /v1/account`, matching today's point on the balance chart. */
+  totalBalance?: number | null
+  /** Accounts left out of `totalBalance`, when the API reports them. */
+  completeness?: AccountsCompleteness
   insights?: AccountsInsights
 }
 
@@ -167,7 +173,7 @@ export function AccountsScreen({
   const hasAccounts = accounts.length > 0
   // Transactions go only into accounts the person may change (web's `hasEditableAccounts`).
   const hasWritableAccounts = accounts.some(canWriteAccount)
-  const currency = accounts[0]?.primaryCurrencyCode ?? 'EUR'
+  const currency = state.data.currencyCode ?? accounts[0]?.primaryCurrencyCode ?? 'EUR'
   const timeframe = insights?.timeframe ?? 'YTD'
   // Reorder mode: the saved order, then any account created since it was opened.
   const reorderKeys = reorderOpen ? (order ?? accounts.map((account) => account.accountId)) : null
@@ -327,11 +333,20 @@ export function AccountsScreen({
     )
   }
 
-  // A total with one balance missing is not a smaller total: it is unknown.
-  const totalBalance = accounts.reduce<number | null>(
-    (sum, account) => (sum === null || account.convertedBalance === null ? null : sum + account.convertedBalance),
-    0,
-  )
+  // Viewer-currency total from the API (matching the balance chart's point for today), falling
+  // back to the legacy sum only when an older server omitted it.
+  const totalBalance = state.data.totalBalance !== undefined
+    ? state.data.totalBalance
+    : accounts.reduce<number | null>(
+        (sum, account) => (sum === null || account.convertedBalance === null ? null : sum + account.convertedBalance),
+        0,
+      )
+  const totalCompleteness = state.data.completeness
+  const totalFooter = totalCompleteness && totalCompleteness.isComplete === false
+    ? <UnconvertedAmountsNote completeness={totalCompleteness} scope="total" testID="accounts-total-unconverted" />
+    : totalBalance === null
+      ? <Text tone="muted" variant="label">{t('accountsOverview.totalIncomplete')}</Text>
+      : undefined
   const metrics = insights?.metrics
   const netChange = metrics?.status === 'loaded' && metrics.summary
     ? metrics.summary.inflowCurrent - metrics.summary.outflowCurrent
@@ -351,7 +366,7 @@ export function AccountsScreen({
             <HeadlineFigure
               currency={currency}
               deltas={totalBalance !== null && netChange !== null ? [{ value: netChange, label: t('accountsOverview.vsLastPeriod'), trend: true }] : []}
-              footer={totalBalance === null ? <Text tone="muted" variant="label">{t('accountsOverview.totalIncomplete')}</Text> : undefined}
+              footer={totalFooter}
               label={t('accountsOverview.totalBalance')}
               labelIsHeader
               locale={locale}

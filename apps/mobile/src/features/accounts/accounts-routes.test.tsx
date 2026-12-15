@@ -103,6 +103,25 @@ describe('accounts route adapters', () => {
     expect(insights.balanceCompleteness).toEqual(completeness)
   })
 
+  it('passes the API viewer-currency total balance and completeness to the accounts screen', async () => {
+    const completeness = { currencyCode: 'USD', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] }
+    mockUseAccounts.mockReturnValue({
+      isAccessTransition: false,
+      isLoading: false,
+      data: { accounts: [], currencyCode: 'USD', totalBalance: 1750, completeness },
+      isRefreshFailure: false,
+      isRefreshing: false,
+      refetch: jest.fn(),
+      error: null,
+    })
+    await render(<AccountsRoute />)
+
+    const data = (mockAccountsState as { data: { currencyCode?: string; totalBalance?: number | null; completeness?: unknown } }).data
+    expect(data.currencyCode).toBe('USD')
+    expect(data.totalBalance).toBe(1750)
+    expect(data.completeness).toEqual(completeness)
+  })
+
   it('pushes numeric account 42 from the list presentation', async () => {
     mockUseAccounts.mockReturnValue({
       isAccessTransition: false,

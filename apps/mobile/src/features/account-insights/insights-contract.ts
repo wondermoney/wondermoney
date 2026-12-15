@@ -70,6 +70,7 @@ export const balanceSeriesResponseSchema = z.object({
   completeness: z.object({
     currencyCode,
     isComplete: z.boolean(),
+    partialDays: z.boolean().optional(),
     unconvertedAccounts: z.number().int().nonnegative(),
     unconvertedCurrencies: z.array(z.string()),
   }),

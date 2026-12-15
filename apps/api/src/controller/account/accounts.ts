@@ -23,6 +23,7 @@ import { getAccountShares, setAccountPrivacy, setAccountShares } from '@service/
 import { computeSyncStatus } from '@service/account/account-sync-status.service';
 import { mapCreditCardDetail } from '@service/account/credit-card-statement.service';
 import type { BankSyncLastError } from '@service/bank-sync/bank-sync-history.service';
+import { valueAccountsIn } from '@service/currency/account-balance';
 import { convertWithStatus, type RateScope, rateScope } from '@service/currency/exchange-rate';
 import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-display';
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
@@ -185,31 +186,37 @@ export async function getAccounts(req: Request, res: Response) {
   if (!req.user || !req.tenant) {
     throw new InternalServerError('Authenticated user and tenant are required');
   }
-  const accounts = await DI.em.find(
-    Account,
-    {
-      deletedAt: undefined,
-      tenantKey: req.tenant,
-    },
-    {
-      orderBy: [{ accountName: QueryOrder.ASC }, { accountKey: QueryOrder.ASC }],
-      populate: [
-        'accountFinancialInstitutionKey',
-        'accountTypeKey',
-        'currencyKey',
-        'accountOwnerAppuserKey',
-        'accountOwnerAppuserKey.currencyKey',
-        'enableBankingConnectionKey',
-        'nordigenRequisitionKey',
-      ],
-    },
-  );
-  const [syncIncidentContext, pendingSumsByAccount, fx, accessByAccount, members] = await Promise.all([
+  const now = new Date();
+  const [accounts, viewerCurrencyCode] = await Promise.all([
+    DI.em.find(
+      Account,
+      {
+        deletedAt: undefined,
+        tenantKey: req.tenant,
+      },
+      {
+        orderBy: [{ accountName: QueryOrder.ASC }, { accountKey: QueryOrder.ASC }],
+        populate: [
+          'accountFinancialInstitutionKey',
+          'accountTypeKey',
+          'currencyKey',
+          'accountOwnerAppuserKey',
+          'accountOwnerAppuserKey.currencyKey',
+          'enableBankingConnectionKey',
+          'nordigenRequisitionKey',
+        ],
+      },
+    ),
+    resolveViewerCurrencyCode(req.user),
+  ]);
+  const scope = rateScope(req.tenant);
+  const [syncIncidentContext, pendingSumsByAccount, fx, accessByAccount, members, valuation] = await Promise.all([
     loadSyncIncidentContext(req.user),
     loadPendingSumsByAccount(accounts.map((account) => account.accountKey)),
-    describeAccountsFx(accounts, rateScope(req.tenant)),
+    describeAccountsFx(accounts, scope),
     loadAccountAccess(DI.em, accounts.map((account) => account.accountKey), accountActor(req)),
     loadActiveMembers(DI.em, req.tenant.tenantKey),
+    valueAccountsIn(DI.em, accounts, viewerCurrencyCode, now, scope),
   ]);
   const positions = await DI.em.find(AppuserAccountPosition, { appuserKey: req.user });
   const positionByAccount = new Map<number, number>();
@@ -221,9 +228,14 @@ export async function getAccounts(req: Request, res: Response) {
   // An account this member has not placed (a new one) sorts after every placed one.
   accounts.sort((a, b) => (positionByAccount.get(a.accountKey) ?? Number.MAX_SAFE_INTEGER) - (positionByAccount.get(b.accountKey) ?? Number.MAX_SAFE_INTEGER));
   const creditCards = await loadCreditCardDetailsByAccount(accounts.map((account) => account.accountKey));
-  const syncContext = { ...syncIncidentContext, accessByAccount, members, now: new Date(), pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey };
+  const syncContext = { ...syncIncidentContext, accessByAccount, members, now, pendingSumsByAccount, viewerAppuserKey: req.user.appuserKey };
   const transformedData = accounts.map((account, index) => mapAccountSummary(account, syncContext, fx[index], creditCards.get(account.accountKey) ?? null));
-  return res.json({ accounts: transformedData });
+  return res.json({
+    accounts: transformedData,
+    completeness: valuation.completeness,
+    currencyCode: valuation.currencyCode,
+    totalBalance: valuation.totalBalance,
+  });
 }
 
 /**
@@ -609,6 +621,14 @@ function resolveRequiredCurrencyCode(code: string | undefined, relation: string)
     throw new InternalServerError(`Required ${relation} currency relation is unavailable`);
   }
   return code;
+}
+
+/** The requesting member's currency code, loading `currencyKey` when `getUser` left it unpopulated. */
+async function resolveViewerCurrencyCode(user: Appuser): Promise<string> {
+  const loaded = (user.currencyKey as undefined | { code?: string })?.code;
+  if (loaded) return resolveRequiredCurrencyCode(loaded, 'user');
+  const viewer = await DI.em.findOne(Appuser, { appuserKey: user.appuserKey }, { populate: ['currencyKey'] });
+  return resolveRequiredCurrencyCode(viewer?.currencyKey.code, 'user');
 }
 
 /** The account key of an `Account` relation that was not populated, read without loading the row. */
