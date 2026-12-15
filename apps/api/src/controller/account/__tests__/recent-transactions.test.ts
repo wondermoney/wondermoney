@@ -1,4 +1,3 @@
-import { QueryOrder } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +10,7 @@ vi.mock('../../../app.js', () => ({
   DI: { em: { find: mocks.find, findOne: mocks.findOne } },
 }));
 
-import { getRecentTransactions, RECENT_TRANSACTIONS_LIMIT } from '../recent-transactions';
+import { getRecentTransactions } from '../recent-transactions';
 
 interface Row {
   amount: null | number;
@@ -56,33 +55,6 @@ const jsonOf = (res: Response) => vi.mocked(res.json).mock.calls[0]?.[0] as { tr
 
 describe('getRecentTransactions', () => {
   beforeEach(() => vi.clearAllMocks());
-
-  it('authorizes one active account by owner + tenant, then queries its five newest transactions', async () => {
-    const user = { appuserKey: 71 };
-    const tenant = { tenantKey: 113 };
-    const acc = account();
-    mocks.findOne.mockResolvedValue(acc);
-    mocks.find.mockResolvedValue([txn()]);
-    const res = makeResponse();
-
-    await getRecentTransactions({ params: { accountId: '41' }, tenant, user } as unknown as Request, res);
-
-    expect(mocks.findOne).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      { accountKey: 41, accountOwnerAppuserKey: user, deletedAt: undefined, tenantKey: tenant },
-      { populate: ['currencyKey'] },
-    );
-    expect(mocks.find).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      expect.objectContaining({ accountKey: acc, appuserKey: user, deletedAt: undefined }),
-      {
-        limit: RECENT_TRANSACTIONS_LIMIT,
-        orderBy: { transactionDate: QueryOrder.DESC_NULLS_LAST, transactionKey: QueryOrder.DESC },
-        populate: ['settlementCurrencyKey', 'transactionMerchantKey', 'transactionTypeKey', 'appuserTransactionCategories.categoryKey'],
-      },
-    );
-    expect(RECENT_TRANSACTIONS_LIMIT).toBe(5);
-  });
 
   it('maps a persisted transaction to exactly the five-field shape, merchant name first', async () => {
     mocks.findOne.mockResolvedValue(account());

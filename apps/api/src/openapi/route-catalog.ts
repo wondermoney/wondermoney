@@ -337,7 +337,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/account/:accountId/recent-transactions': {
     tag: 'Accounts',
     summary: 'List an account’s recent transactions',
-    description: 'At most the five newest rows of an account the caller owns, without keys: what an account summary shows. A manual account with no transaction yet answers one opening-balance row. Read full rows from `GET /v1/account/{accountId}/transaction`.',
+    description: 'At most the five newest rows of an account the caller can see (their own, a shared one, or a private one shared with them), whoever the rows are stored as, without keys: what an account summary shows. A manual account with no transaction yet answers one opening-balance row. Read full rows from `GET /v1/account/{accountId}/transaction`.',
     request: getRecentTransactionsRequestSchema,
     response: listResponse('RecentTransactionList', 'transactions', recentTransactionSchema),
   },
