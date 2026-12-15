@@ -506,6 +506,7 @@ export const categorySpendingSchema = open('CategorySpending', {
     childCategories: z.array(open('CategorySpendingChild', categorySpendingFields)),
   })).openapi({ description: 'Largest first, at most `limit`.' }),
   completeness: reportCompletenessSchema,
+  totalSpending: money.openapi({ description: 'Money out over every category in the period, those past `limit` included, positive, in the reader\u2019s currency: the whole that a category\u2019s share is of.' }),
 });
 
 export const transactionHistoryEntrySchema = open('TransactionHistoryEntry', {

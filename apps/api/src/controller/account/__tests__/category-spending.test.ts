@@ -13,11 +13,15 @@ import { getCategorySpending } from '../transactions';
 type Handler = (req: Request, res: Response, next: () => void) => Promise<unknown>;
 
 async function categorySpending(household: Household) {
+  return (await categorySpendingResponse(household)).categorySpending;
+}
+
+async function categorySpendingResponse(household: Household, query: Record<string, string> = {}) {
   let body: unknown;
   const res = { json: (payload: unknown) => { body = payload; return res; }, status: vi.fn(() => res) } as unknown as Response;
-  const req = { body: {}, headers: {}, params: {}, query: {}, tenant: household.tenant, user: household.appuser } as unknown as Request;
+  const req = { body: {}, headers: {}, params: {}, query, tenant: household.tenant, user: household.appuser } as unknown as Request;
   await (getCategorySpending as Handler)(req, res, () => undefined);
-  return (body as { categorySpending: unknown[] }).categorySpending;
+  return body as { categorySpending: unknown[]; totalSpending?: number };
 }
 
 /*
@@ -104,5 +108,34 @@ describe('category spending totals', () => {
 
     expect(rows.map((row) => (row as { amount: number; name: string }).name)).toEqual(['Housing', 'Travel']);
     expect(rows[0]).toEqual(expect.objectContaining({ amount: 300 }));
+  });
+
+  it('reports the period\'s total spending, including the categories the limit leaves out', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const housing = await addCategory(em, household, 'Housing');
+    const food = await addCategory(em, household, 'Food');
+    const groceries = await addCategory(em, household, 'Groceries', food);
+    const travel = await addCategory(em, household, 'Travel');
+    await addTransaction(em, household, { amount: -300, category: housing, date: day(1), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -200.1, category: groceries, date: day(2), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -100.2, category: food, date: day(3), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -99.7, category: travel, date: day(4), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -300, date: day(5), status: 'BOOKED' });
+    // Money in is not spending.
+    await addTransaction(em, household, { amount: 1000, category: housing, date: day(6), status: 'BOOKED' });
+
+    const body = await categorySpendingResponse(household, { limit: '1' });
+
+    expect(body.categorySpending).toHaveLength(1);
+    expect(body.totalSpending).toBe(1000);
+  });
+
+  it('reports no spending as a total of zero', async () => {
+    const household = await seedHousehold(db.em());
+
+    const body = await categorySpendingResponse(household);
+
+    expect(body).toEqual(expect.objectContaining({ categorySpending: [], totalSpending: 0 }));
   });
 });

@@ -26,6 +26,11 @@ export interface GetTransactionsCategorySpendingResponse {
   categorySpending: CategoriesSpending[];
   /** The expenses left out because no exchange rate converts them. */
   completeness?: AmountsCompleteness;
+  /**
+   * The period's spending over every category, those past `limit` included: what a category's
+   * share is of. Absent from an API older than the field.
+   */
+  totalSpending?: number;
 }
 
 export interface GetTransactionsCategorySpendingRequest {

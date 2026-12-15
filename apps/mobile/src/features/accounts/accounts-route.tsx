@@ -83,6 +83,7 @@ export function AccountsRoute() {
         metrics,
         categories: section(insights.categories, (data) => mapCategorySpending(data.categorySpending, 6)),
         categoriesCompleteness: insights.categories.data?.completeness,
+        categoriesTotal: insights.categories.data?.totalSpending,
         cashflow: section(insights.cashflow, (data) => mapCashflow(data.cashflow, currency)),
         transactions: mappedTransactions,
         balance: balanceSection(chartLedger, accounts, scope.fromDate),

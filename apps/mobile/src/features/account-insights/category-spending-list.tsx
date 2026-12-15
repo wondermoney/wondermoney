@@ -18,8 +18,10 @@ export const chartSlot = (palette: Palette, index: number) =>
 /**
  * Web's accounts "Spending by category": each category's name and amount, a
  * thin share bar under it and the percentage at its end, hairlines between.
+ * A share is of `total`, the period's whole spending; without it (an older
+ * server), of the rows shown.
  */
-export function CategorySpendingList({ rows, currency, locale, completeness }: { rows: readonly CategoryRow[]; currency: string; locale: string; completeness?: AmountsCompleteness }) {
+export function CategorySpendingList({ rows, currency, locale, completeness, total: periodTotal }: { rows: readonly CategoryRow[]; currency: string; locale: string; completeness?: AmountsCompleteness; total?: number }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const note = <UnconvertedAmountsNote completeness={completeness} testID="category-spending-unconverted" />
@@ -31,7 +33,7 @@ export function CategorySpendingList({ rows, currency, locale, completeness }: {
       </View>
     )
   }
-  const total = rows.reduce((sum, row) => sum + Math.abs(row.amount), 0)
+  const total = periodTotal ?? rows.reduce((sum, row) => sum + Math.abs(row.amount), 0)
   return (
     <View>
       {rows.map((row, index) => {
