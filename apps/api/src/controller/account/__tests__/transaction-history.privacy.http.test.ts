@@ -7,7 +7,9 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 import { addAccount, addPartner, addShare, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
+import { AccountShare } from '@entity/AccountShare';
 import type { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { Portfolio } from '@entity/Portfolio';
 import type { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -101,6 +103,67 @@ describe('a transaction history names only the accounts the viewer can see', () 
     expect(await changesSeenBy(owner.appuser, shared)).toEqual([{ transferCounterpartKey: { from: null, to: null } }]);
     expect(await changesSeenBy(partner, shared)).toEqual([{ transferCounterpartKey: { from: null, to: hiddenHalf.transactionKey } }]);
     expect(await changesSeenBy(reader, shared)).toEqual([{ transferCounterpartKey: { from: null, to: hiddenHalf.transactionKey } }]);
+  });
+
+  it('hides the exchange rate of a transfer whose other half is hidden', async () => {
+    const { hiddenHalf, owner, partner, shared } = await household();
+    await audit(shared, partner, { transferCounterpartKey: { from: null, to: hiddenHalf.transactionKey }, transferExchangeRate: { from: null, to: 1.0842 } });
+
+    expect(await changesSeenBy(owner.appuser, shared)).toEqual([{ transferCounterpartKey: { from: null, to: null }, transferExchangeRate: { from: null, to: null } }]);
+    expect(await changesSeenBy(partner, shared)).toEqual([{ transferCounterpartKey: { from: null, to: hiddenHalf.transactionKey }, transferExchangeRate: { from: null, to: 1.0842 } }]);
+  });
+
+  it('hides the possible duplicate a row was flagged against when it is on a hidden account', async () => {
+    const { hiddenHalf, owner, partner, shared } = await household();
+    await audit(shared, partner, { flaggedAgainstTransactionKey: { from: null, to: hiddenHalf.transactionKey }, matchedOn: { from: null, to: 'internalTransactionId' } });
+
+    expect(await changesSeenBy(owner.appuser, shared)).toEqual([{ flaggedAgainstTransactionKey: { from: null, to: null }, matchedOn: { from: null, to: 'internalTransactionId' } }]);
+    expect(await changesSeenBy(partner, shared)).toEqual([{ flaggedAgainstTransactionKey: { from: null, to: hiddenHalf.transactionKey }, matchedOn: { from: null, to: 'internalTransactionId' } }]);
+  });
+
+  it('stops naming the account to a member whose share was revoked', async () => {
+    const { hiddenHalf, partner, partnerPrivate, reader, shared } = await household();
+    await audit(shared, partner, {
+      transferCounterpartKey: { from: null, to: hiddenHalf.transactionKey },
+      transferDestination: { from: null, to: { key: partnerPrivate.accountKey, type: 'account' } },
+    });
+    const em = db.em();
+    const share = await em.findOneOrFail(AccountShare, { accountKey: partnerPrivate, appuserKey: reader }, { filters: false });
+    share.deletedAt = new Date();
+    await em.flush();
+
+    expect(await changesSeenBy(reader, shared)).toEqual([{ transferCounterpartKey: { from: null, to: null }, transferDestination: { from: null, to: null } }]);
+  });
+
+  it('names the account to a household viewer only when it is shared with them', async () => {
+    const { owner, partner, partnerPrivate, shared } = await household();
+    const viewer = await addPartner(db.em(), owner, { role: HouseholdRole.VIEWER });
+    const sharedViewer = await addPartner(db.em(), owner, { role: HouseholdRole.VIEWER });
+    await addShare(db.em(), owner, partnerPrivate, sharedViewer, 'read');
+    await audit(shared, partner, { transferDestination: { from: null, to: { key: partnerPrivate.accountKey, type: 'account' } } });
+
+    expect(await changesSeenBy(viewer, shared)).toEqual([{ transferDestination: { from: null, to: null } }]);
+    expect(await changesSeenBy(sharedViewer, shared)).toEqual([{ transferDestination: { from: null, to: { key: partnerPrivate.accountKey, type: 'account' } } }]);
+  });
+
+  it('shows a reference only in the shape it is written in', async () => {
+    const { hiddenHalf, partner, partnerPrivate, shared } = await household();
+    await audit(shared, partner, {
+      flaggedAgainstTransactionKey: { from: { key: hiddenHalf.transactionKey }, to: String(hiddenHalf.transactionKey) },
+      transferCounterpartKey: { from: [hiddenHalf.transactionKey], to: hiddenHalf.transactionKey },
+      transferDestination: { from: { key: String(partnerPrivate.accountKey), type: 'account' }, to: { key: partnerPrivate.accountKey, name: 'Partner private', type: 'account' } },
+    });
+    await audit(shared, partner, { transferDestination: { from: partnerPrivate.accountKey, to: { key: partnerPrivate.accountKey, type: 'bank' } } });
+
+    // Even the account's owner gets null for a side in any other shape, and no extra properties.
+    expect(await changesSeenBy(partner, shared)).toEqual(expect.arrayContaining([
+      {
+        flaggedAgainstTransactionKey: { from: null, to: null },
+        transferCounterpartKey: { from: null, to: hiddenHalf.transactionKey },
+        transferDestination: { from: null, to: { key: partnerPrivate.accountKey, type: 'account' } },
+      },
+      { transferDestination: { from: null, to: null } },
+    ]));
   });
 
   it('never names an account or a transaction of another household', async () => {

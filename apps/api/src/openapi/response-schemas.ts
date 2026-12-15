@@ -511,7 +511,7 @@ export const categorySpendingSchema = open('CategorySpending', {
 export const transactionHistoryEntrySchema = open('TransactionHistoryEntry', {
   actorAppuserKey: z.object({ appuserKey: id }).optional().openapi({ description: 'The member who made the change; absent for a system change.' }),
   actorType: z.string(),
-  changes: z.record(z.string(), z.unknown()).nullable().openapi({ description: 'Each changed field as `{ from, to }`. A side that names an account the caller cannot see, or a transaction on one (`transferDestination`, `transferCounterpartKey`), is null.' }),
+  changes: z.record(z.string(), z.unknown()).nullable().openapi({ description: 'Each changed field as `{ from, to }`. A side that names an account the caller cannot see, or a transaction on one (`transferDestination`, `transferCounterpartKey`, `flaggedAgainstTransactionKey`), is null, and so is `transferExchangeRate` beside a hidden `transferCounterpartKey`.' }),
   createdAt: dateTime,
   eventType: z.string(),
   rules: z.array(z.object({ name: z.string(), ruleKey: id })).optional().openapi({ description: 'The rules that made the change, when a rule did and still exists by that key.' }),
