@@ -7,7 +7,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { Transaction } from '@entity/Transaction';
-import { accountAccessOf, assertAccountWritable, resolveAccountAccess, writableAccountWhere } from '@service/account/account-access';
+import { accountAccessOf, assertAccountWritable, isAccountVisibleTo, loadSharedAccountKeys, resolveAccountAccess, visibleAccountSql, writableAccountWhere } from '@service/account/account-access';
 import { writableAccountSql } from '@service/account/account-visibility-sql';
 import { transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { ERROR_CODE } from '@utils/errors';
@@ -18,17 +18,20 @@ import { setTenantContext } from '../filters/tenant-filter';
  * Who sees an account, and who changes it, for every combination of the account's private flag,
  * the member's share on it and the member's household role. The account belongs to the household
  * owner; the member asking is someone else. The tenant filter (accounts, transactions, recurring
- * series, installment plans), the write rule and its query shapes (`writableAccountWhere`, which
- * leaves the household role to its caller, and a transaction scope's `writableOnly`) must agree.
+ * series, installment plans), the SQL rule (`visibleAccountSql`), the in-memory one
+ * (`isAccountVisibleTo`), the write rule and its query shapes (`writableAccountWhere` and its SQL
+ * twin `writableAccountSql`, which leave the household role to their caller, and a transaction
+ * scope's `writableOnly`) must agree. A `removed` share is a soft-deleted `write` row: it grants
+ * nothing, as if there were no row.
  */
 type Expected = 'hidden' | 'read' | 'write';
-type Share = 'none' | 'read' | 'write';
+type Share = 'none' | 'read' | 'removed' | 'write';
 
 const ROLES = [HouseholdRole.ADMIN, HouseholdRole.MEMBER, HouseholdRole.VIEWER] as const;
-const SHARES: readonly Share[] = ['none', 'read', 'write'];
+const SHARES: readonly Share[] = ['none', 'read', 'write', 'removed'];
 
 function expected(isPrivate: boolean, share: Share, role: HouseholdRole): Expected {
-  const base: Expected = !isPrivate ? 'write' : share === 'none' ? 'hidden' : share;
+  const base: Expected = !isPrivate ? 'write' : share === 'none' || share === 'removed' ? 'hidden' : share;
   return base !== 'hidden' && role === HouseholdRole.VIEWER ? 'read' : base;
 }
 
@@ -42,7 +45,10 @@ describe('account sharing: who sees and who changes an account', () => {
     const household = await seedHousehold(em);
     const member = await addPartner(em, household, { role });
     const account = await addAccount(em, household, { isPrivate, name: 'Joint savings' });
-    if (share !== 'none') await addShare(em, household, account, member, share);
+    if (share !== 'none') {
+      const row = await addShare(em, household, account, member, share === 'read' ? 'read' : 'write');
+      if (share === 'removed') row.deletedAt = new Date();
+    }
     await addTransaction(em, household, { account, amount: -42, date: new Date(), status: 'BOOKED' });
     em.create(RecurringSeries, { accountKey: account, displayName: 'Gym', normalizedMerchantKey: 'gym', tenantKey: household.tenant }, { partial: true });
     em.create(InstallmentPlan, { accountKey: account, description: 'Laptop', installmentCount: 3, purchaseDate: new Date(), tenantKey: household.tenant, totalAmount: 900 }, { partial: true });
@@ -60,6 +66,12 @@ describe('account sharing: who sees and who changes an account', () => {
     await expect(em.count(Transaction, { accountKey: { accountKey: account.accountKey } })).resolves.toBe(visible ? 1 : 0);
     await expect(em.count(RecurringSeries, { accountKey: { accountKey: account.accountKey } })).resolves.toBe(visible ? 1 : 0);
     await expect(em.count(InstallmentPlan, { accountKey: { accountKey: account.accountKey } })).resolves.toBe(visible ? 1 : 0);
+    const [bySql] = await em.getConnection().execute<{ n: number }[]>(
+      `select count(*)::int as n from "account" a where a."account_key" = ? and a."tenant_key" = ? and ${visibleAccountSql('a', member.appuserKey)}`,
+      [account.accountKey, household.tenant.tenantKey],
+    );
+    expect(bySql?.n).toBe(visible ? 1 : 0);
+    expect(isAccountVisibleTo(account, member.appuserKey, await loadSharedAccountKeys(em, { appuserKey: member.appuserKey, tenantKey: household.tenant.tenantKey }))).toBe(visible);
 
     const actor = { appuserKey: member.appuserKey, householdRole: role, tenantKey: household.tenant.tenantKey };
     await expect(accountAccessOf(em, account.accountKey, actor)).resolves.toBe(visible ? want : null);
@@ -69,6 +81,10 @@ describe('account sharing: who sees and who changes an account', () => {
 
     const writableByRule = (forRole: HouseholdRole) => (expected(isPrivate, share, forRole) === 'write' ? 1 : 0);
     await expect(em.count(Account, { accountKey: account.accountKey, ...writableAccountWhere(member.appuserKey) })).resolves.toBe(writableByRule(HouseholdRole.MEMBER));
+    // The same two shapes without the tenant filter, which would otherwise hide a `removed` share's account before the write rule is asked.
+    await expect(em.count(Account, { accountKey: account.accountKey, ...writableAccountWhere(member.appuserKey) }, { filters: false })).resolves.toBe(writableByRule(HouseholdRole.MEMBER));
+    const [writableBySql] = await em.getConnection().execute<{ n: number }[]>(`select count(*)::int as n from "account" a where a."account_key" = ? and ${writableAccountSql('a', member.appuserKey)}`, [account.accountKey]);
+    expect(writableBySql?.n).toBe(writableByRule(HouseholdRole.MEMBER));
     const writableRows = transactionScopeWhere({ includeHidden: false, includeNonSpending: true, includeTransfers: true, statuses: 'not-expired', tenantKey: household.tenant.tenantKey, viewerAppuserKey: member.appuserKey, viewerHouseholdRole: role, writableOnly: true });
     await expect(em.count(Transaction, { accountKey: { accountKey: account.accountKey }, ...writableRows })).resolves.toBe(writableByRule(role));
   });

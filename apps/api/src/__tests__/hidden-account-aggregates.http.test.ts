@@ -13,6 +13,7 @@ import { addAccount, addCategory, addMerchant, addPartner, addShare, addTransact
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { AUTHED_MOUNTS } from '@app/openapi/route-discovery';
+import { AccountShare } from '@entity/AccountShare';
 import type { Appuser } from '@entity/Appuser';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { RecurringSeries } from '@entity/RecurringSeries';
@@ -26,7 +27,8 @@ import { RecurringSeriesStatus } from '@service/recurring/recurring-types';
  * with the hidden account in the household, and after it (with its transaction, recurring series
  * and installment plan) is moved to another household. The answers must be the same, and carry
  * neither the account's marker name nor its amount. Once the account is shared with them (view
- * only), the lists show it, so the markers are findable and their absence means something.
+ * only), the lists show it, so the markers are findable and their absence means something. A share
+ * that was removed but whose row survives soft-deleted grants nothing: the account is hidden again.
  */
 const MARKER = 'SENTINELHIDDEN';
 const AMOUNT = 4321.98;
@@ -97,11 +99,11 @@ describe('a private account hidden from a member', () => {
     await addTransaction(em, owner, { amount: -12.5, category: groceries, date: DATED, status: 'BOOKED' });
     const hidden = await addAccount(em, owner, { appuserCurrencyBalance: AMOUNT, balance: AMOUNT, isPrivate: true, name: `${MARKER} account` });
     const merchant = await addMerchant(em, owner, `${MARKER} shop`);
-    await addTransaction(em, owner, { account: hidden, amount: -AMOUNT, category: groceries, date: DATED, merchant, status: 'BOOKED' });
+    const transaction = await addTransaction(em, owner, { account: hidden, amount: -AMOUNT, category: groceries, date: DATED, merchant, status: 'BOOKED' });
     em.create(RecurringSeries, { accountKey: hidden, displayName: `${MARKER} gym`, expectedAmount: AMOUNT, normalizedMerchantKey: 'sentinel', status: RecurringSeriesStatus.confirmed, tenantKey: owner.tenant }, { partial: true });
     em.create(InstallmentPlan, { accountKey: hidden, description: `${MARKER} laptop`, installmentCount: 3, purchaseDate: DATED, tenantKey: owner.tenant, totalAmount: AMOUNT }, { partial: true });
     await em.flush();
-    return { hidden, member, owner };
+    return { hidden, member, owner, transaction };
   }
 
   const leaks = (text: string) => text.includes(MARKER) || text.includes(String(AMOUNT));
@@ -144,6 +146,27 @@ describe('a private account hidden from a member', () => {
 
     for (const path of ['/v1/account', '/v1/account/metrics', '/v1/account/transaction', '/v1/account/transaction-merchants', '/v1/net-worth', '/v1/recurring', '/v1/installment-plans']) {
       expect({ path, shown: leaks((await read(server, path, member)).text) }).toEqual({ path, shown: true });
+    }
+  });
+
+  it('hides it again once the member\'s share is removed, though the share\'s row survives soft-deleted', async () => {
+    const { hidden, member, owner, transaction } = await household();
+    const share = await addShare(db.em(), owner, hidden, member, 'write');
+    const server = await app();
+    expect(leaks((await read(server, '/v1/account/transaction', member)).text)).toBe(true);
+
+    await db.em().nativeUpdate(AccountShare, { accountShareKey: share.accountShareKey }, { deletedAt: new Date() });
+
+    for (const path of [`/v1/account/${hidden.accountKey}`, `/v1/account/${hidden.accountKey}/transaction`, `/v1/account/${hidden.accountKey}/shares`, `/v1/account/transaction/${transaction.transactionKey}/history`]) {
+      expect({ path, status: (await read(server, path, member)).status }).toEqual({ path, status: 404 });
+    }
+    const withRemovedShare = new Map<string, Awaited<ReturnType<typeof read>>>();
+    for (const path of AGGREGATES) withRemovedShare.set(path, await read(server, path, member));
+    await removeFromHousehold(hidden.accountKey);
+    for (const path of AGGREGATES) {
+      const before = withRemovedShare.get(path);
+      expect({ leaks: before && leaks(before.text), path, status: before?.status }).toEqual({ leaks: false, path, status: 200 });
+      expect({ path, text: before?.text }).toEqual({ path, text: (await read(server, path, member)).text });
     }
   });
 });
