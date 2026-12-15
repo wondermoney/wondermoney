@@ -1209,7 +1209,7 @@ async function newFetchContext(em: EntityManager, account: Account, identity: St
     namesOf: (row) => namesOfRow(row, input.metadataEnrichmentEnabled),
     promoted: new Set(),
     // Best-effort: without it a still-listed pending is stored again, as before, and later expires.
-    promotedEarlier: anyStored ? await earlierPromotionsOf(em, { account, identity, tenantKey: input.tenantKey }, lists, input.card).catch((error: unknown) => {
+    promotedEarlier: anyStored ? await earlierPromotionsOf(em, { account, identity, tenantKey: input.tenantKey, unsettled: input.unsettled }, lists, input.card).catch((error: unknown) => {
       logger.warn({ error: sanitizeError(error) }, 'Reading earlier pending promotions failed');
       return new Map<string, number>();
     }) : new Map(),
@@ -1250,7 +1250,7 @@ function contentIdsOf(identity: StableIdentity, row: BankSyncTransaction, card: 
  * purchase on the same day, pending while the first one's booked version is listed, hashes as the
  * first one's pending did and waits until it books.
  */
-async function earlierPromotionsOf(em: EntityManager, scope: { account: Account; identity: StableIdentity; tenantKey: number }, lists: { booked: BankSyncTransaction[]; pending: BankSyncTransaction[] }, card: boolean): Promise<Map<string, number>> {
+async function earlierPromotionsOf(em: EntityManager, scope: { account: Account; identity: StableIdentity; tenantKey: number; unsettled: TransactionStatus[] }, lists: { booked: BankSyncTransaction[]; pending: BankSyncTransaction[] }, card: boolean): Promise<Map<string, number>> {
   const earlier = new Map<string, number>();
   const pendingIds = new Set(lists.pending.flatMap((row) => contentIdsOf(scope.identity, row, card)));
   const bookedIds = [...new Set(lists.booked.flatMap((row) => contentIdsOf(scope.identity, row, card)))];
@@ -1280,8 +1280,19 @@ async function earlierPromotionsOf(em: EntityManager, scope: { account: Account;
   if (earlier.size === 0) return earlier;
   const heldAgain = await em.find(Transaction, { accountKey: scope.account, enableBankingTransactionId: { $in: [...earlier.keys()] } }, { filters: { [HIDDEN_FILTER]: false } });
   for (const row of heldAgain) if (row.enableBankingTransactionId) earlier.delete(row.enableBankingTransactionId);
+  // So is one whose twin a stored pending holds under a later number (`<id>:<n>`): an identical
+  // purchase listed beside the leftover pending, which this fetch lists alone, so it reads as `<id>`.
+  if (earlier.size === 0 || scope.unsettled.length === 0) return earlier;
+  const twins = await em.find(Transaction, { $or: [...earlier.keys()].map((id) => ({ enableBankingTransactionId: { $like: `${escapeLike(id)}:%` } })), accountKey: scope.account, transactionStatusKey: { $in: scope.unsettled } }, { filters: { [HIDDEN_FILTER]: false } });
+  for (const twin of twins) {
+    const numbered = /^(.*):\d+$/.exec(twin.enableBankingTransactionId ?? '');
+    if (numbered?.[1]) earlier.delete(numbered[1]);
+  }
   return earlier;
 }
+
+/** `value` matched literally inside a SQL `LIKE` pattern. */
+function escapeLike(value: string): string { return value.replace(/[\\%_]/g, (char) => `\\${char}`); }
 
 /** Whether a listed pending may stand for the promoted row `key`: the first one does, any later one is a transaction of its own. */
 function absorbPromoted(context: FetchContext, key: number): boolean {

@@ -612,6 +612,25 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
       ]);
     });
 
+    it('keeps a second identical purchase on the same day visible as pending once it is listed alone', async () => {
+      const bank = await linkedBank();
+      const fare = { creditor: undefined, remittance_information: ['COMPRA METRO LISBOA'], transaction_amount: { amount: '1.80', currency: 'EUR' }, value_date: daysAgo(0) };
+      const firstBooked = bookedPurchase({ ...fare, booking_date: daysAgo(0), entry_reference: 'ER-1', transaction_id: 'b-0' });
+      await sync(bank, [pendingPurchase({ ...fare, transaction_id: 'p-0' })]);
+      await sync(bank, [pendingPurchase({ ...fare, transaction_id: 'p-0' }), firstBooked]);
+      // The second fare is listed beside the first one's leftover pending, so it is stored as its twin.
+      await sync(bank, [pendingPurchase({ ...fare, transaction_id: 'p-0' }), pendingPurchase({ ...fare, transaction_id: 'p-1' }), firstBooked]);
+
+      // The leftover leaves the feed: the second fare is now listed alone, reading as the first one's pending did.
+      await sync(bank, [pendingPurchase({ ...fare, transaction_id: 'p-0' }), firstBooked]);
+
+      const rows = (await stored(bank.account)).filter((row) => row.status !== 'EXPIRED');
+      expect(rows.map(({ amount, status }) => ({ amount, status }))).toEqual([
+        { amount: -1.8, status: 'BOOKED' },
+        { amount: -1.8, status: 'PENDING' },
+      ]);
+    });
+
     it('does not store a promoted pending without an entry_reference again while the bank still lists it', async () => {
       const bank = await linkedBank();
       await sync(bank, [pendingPurchase({ transaction_id: 'p-0' })]);
