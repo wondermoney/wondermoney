@@ -1,5 +1,6 @@
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
+import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
@@ -75,9 +76,11 @@ import { TransactionAuditService } from './transaction-audit.service';
  * {@link heldAsIncome}, the one place this is decided). One exception: an Income category the
  * categorizer only guessed (learned statistics, Bayes, AI; not `user_edit`, `user_mapping` or a
  * rule's `rule:<key>`) gives way when the other row is an anchor: a person said that other row is a
- * transfer, which outweighs a guess. Every other category, whoever chose it, has no say: there is
- * no transfer category, and an own-account transfer is often given one (Savings, a household's own
- * "Transfers").
+ * transfer, which outweighs a guess. Not when that person also said where the money went and it is
+ * not one of the household's accounts (a portfolio or a goal, {@link TransferRow.leavesHousehold}):
+ * then the transfer has no other half here, and the deposit stays income. Every other category,
+ * whoever chose it, has no say: there is no transfer category, and an own-account transfer is
+ * often given one (Savings, a household's own "Transfers").
  *
  * A held row never pairs with the row it is held from, and a stored pair with a held side is
  * dissolved, which gives the salary its DEPOSIT back. Changing a row's category (one or many at
@@ -97,7 +100,10 @@ import { TransactionAuditService } from './transaction-audit.service';
  *
  * - A stored pair that no longer satisfies the rule (one side expired, deleted, re-amounted, no
  *   longer pointing back, across a privacy line, or a re-typed side now held as income; across
- *   currencies, also out of tolerance at the stored rate) is dissolved. A synced side gets its
+ *   currencies, also out of tolerance at the stored rate) is dissolved. So is a pair matching made
+ *   on its own, both sides synced rows whose type no person set, once their dates are more than
+ *   {@link TRANSFER_MATCH_WINDOW_DAYS} apart (the bank moved one side's date: only a manual row's
+ *   date can be edited); both rows may then pair again. A pair with a side a person typed keeps, wherever its dates go. A synced side gets its
  *   direction's type back, unless a user set it; a manual side keeps its type. A private side is
  *   only ever changed on its own account, which no other member can see.
  * - An unpaired synced row typed TRANSFER_IN / TRANSFER_OUT is a leftover of an older sync that typed
@@ -118,8 +124,18 @@ import { TransactionAuditService } from './transaction-audit.service';
  * row but are never paired, dissolved or re-typed, so a row at the edge stays unpaired rather
  * than paired against a row whose closer match was not read. The other half of a stored pair a
  * changeable row is in is read and may change too, wherever it is dated, since a pair dissolves
- * on both rows. Edited days whose read ranges would meet are merged into one range. Anything
- * outside is left for the next sync or import, which runs from a start date to today.
+ * on both rows. Edited days whose read ranges would meet are merged into one range. When a
+ * changeable row is left unpaired and its unique closest match is a frozen row, the run reads one
+ * window further on every side and plans again (at most {@link MAX_RANGE_WIDENINGS} times), so it
+ * pairs what a full run would. Anything outside is left for the next sync or import, which runs
+ * from a start date to today.
+ *
+ * ## One run at a time
+ *
+ * A run that writes holds a transaction-scoped advisory lock on the household
+ * ({@link lockTransferMatching}) from before it reads the rows until it commits, so two runs for
+ * one household (two quick edits, an edit during a sync) take turns, and the second plans from
+ * what the first wrote.
  *
  * Idempotent: a second run over the same rows finds nothing to change and writes nothing. Each change
  * is audited as SYSTEM_EDIT. With `apply: false` nothing is written and no entity is modified, so it
@@ -136,6 +152,13 @@ import { TransactionAuditService } from './transaction-audit.service';
  * in a week later), which this rule would then hide from income and spending.
  */
 const TRANSFER_MATCH_WINDOW_DAYS = 3;
+
+/**
+ * How many times a run bounded to edited dates reads one window further because a changeable row's
+ * closest match was frozen. Each time is one more read; a chain longer than this is rare (rows of
+ * one amount every few days on alternating accounts) and waits for the next full run.
+ */
+const MAX_RANGE_WIDENINGS = 4;
 
 /**
  * How far O's converted amount may be from I's amount in a pair across currencies, as a fraction of
@@ -173,6 +196,11 @@ export interface TransferPlan {
   changes: TransferRowChange[];
   pairsDissolved: number;
   pairsMatched: number;
+  /**
+   * A row that may change is left unpaired, and its unique closest match is frozen: reading further
+   * could pair the two (a run bounded to edited dates then widens, "After an edit").
+   */
+  waitsOnFrozen: boolean;
 }
 
 export interface TransferReconciliationInput {
@@ -226,6 +254,11 @@ export interface TransferRow {
    * pair like any row, but is never paired, dissolved or re-typed itself.
    */
   frozen?: boolean;
+  /**
+   * A person said where the money of this outgoing transfer went, and it is not one of the
+   * household's accounts: a portfolio or a goal (`transferDestination*` on the row).
+   */
+  leavesHousehold?: boolean;
   /** The stored `transferExchangeRate`. */
   transferRate: null | number;
   typeName: null | string;
@@ -245,17 +278,28 @@ export interface TransferRowChange {
   typeName: { from: null | string; to: null | string };
 }
 
+/**
+ * Matching that writes runs in a transaction holding this lock from before it reads the rows until
+ * it commits. A caller that writes rows in its transaction before running matching in it takes the
+ * lock first, so it never holds a row a running match waits for while it waits for the lock.
+ */
+export async function lockTransferMatching(em: EntityManager, tenantKey: number): Promise<void> {
+  if (!em.isInTransaction()) throw new Error('The transfer-matching lock is held by a transaction: call it inside one');
+  await em.getConnection().execute('select pg_advisory_xact_lock(?, ?)', [ADVISORY_LOCK_NAMESPACE.TRANSFER_MATCHING, tenantKey], 'all', em.getTransactionContext());
+}
+
 export async function reconcileTransfers(em: EntityManager, input: TransferReconciliationInput): Promise<TransferReconciliationResult> {
-  // A row with no owner cannot be audited, so it is never changed (and never pairs).
-  const ranges = input.ranges ? dayRanges(input.ranges) : null;
-  const entities = (await loadRows(em, input, ranges)).filter((entity) => entity.appuserKey != null);
-  const userTyped = await loadUserTypedKeys(em, input.tenantKey, entities.map((entity) => entity.transactionKey));
-  const audiences = await loadAccountAudiences(em, entities.flatMap((entity) => (entity.accountKey ? [entity.accountKey.accountKey] : [])));
-  // Only a row pairing would re-type can be held as income.
-  const inIncome = await loadIncomeCategorized(em, input.tenantKey, entities.filter((entity) => isSyncedEntity(entity) && !userTyped.has(entity.transactionKey)).map((entity) => entity.transactionKey));
-  const rows = entities.map((entity) => toTransferRow(entity, { audiences, inIncome, userTyped }));
-  if (ranges) freezeOutside(rows, ranges);
-  const plan = planTransfers(rows, { fxTolerance: transferMatchFxTolerance(), rateOn: await loadRates(em, rows, input.tenantKey) });
+  if (input.apply) {
+    // The lock is held until the transaction ends: one around the planning and the writes.
+    if (!em.isInTransaction()) return em.transactional((tx) => reconcileTransfers(tx, input));
+    await lockTransferMatching(em, input.tenantKey);
+  }
+  let ranges = input.ranges ? dayRanges(input.ranges) : null;
+  let { entities, plan } = await planFromStored(em, input, ranges);
+  for (let widened = 0; ranges && plan.waitsOnFrozen && widened < MAX_RANGE_WIDENINGS; widened++) {
+    ranges = widenRanges(ranges);
+    ({ entities, plan } = await planFromStored(em, input, ranges));
+  }
   const result: TransferReconciliationResult = {
     pairsDissolved: plan.pairsDissolved,
     pairsMatched: plan.pairsMatched,
@@ -308,6 +352,20 @@ export async function reconcileTransfers(em: EntityManager, input: TransferRecon
   }
   await em.flush();
   return result;
+}
+
+/** Read the rows a run takes part with, bounded to `ranges` when given, and plan. */
+async function planFromStored(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null): Promise<{ entities: Transaction[]; plan: TransferPlan }> {
+  // A row with no owner cannot be audited, so it is never changed (and never pairs).
+  const entities = (await loadRows(em, input, ranges)).filter((entity) => entity.appuserKey != null);
+  const userTyped = await loadUserTypedKeys(em, input.tenantKey, entities.map((entity) => entity.transactionKey));
+  const audiences = await loadAccountAudiences(em, entities.flatMap((entity) => (entity.accountKey ? [entity.accountKey.accountKey] : [])));
+  // Only a row pairing would re-type can be held as income.
+  const inIncome = await loadIncomeCategorized(em, input.tenantKey, entities.filter((entity) => isSyncedEntity(entity) && !userTyped.has(entity.transactionKey)).map((entity) => entity.transactionKey));
+  const rows = entities.map((entity) => toTransferRow(entity, { audiences, inIncome, userTyped }));
+  if (ranges) freezeOutside(rows, ranges);
+  const plan = planTransfers(rows, { fxTolerance: transferMatchFxTolerance(), rateOn: await loadRates(em, rows, input.tenantKey) });
+  return { entities, plan };
 }
 
 /**
@@ -376,7 +434,7 @@ export function planTransfers(rows: TransferRow[], options: TransferPlanOptions 
   }
 
   // 3. Match.
-  const pairs = matchPairs([...state.values()].filter(isCandidate), options);
+  const { pairs, waitsOnFrozen } = matchPairs([...state.values()].filter(isCandidate), options);
   for (const [outgoing, incoming] of pairs) {
     outgoing.counterpartKey = incoming.transactionKey;
     incoming.counterpartKey = outgoing.transactionKey;
@@ -397,7 +455,7 @@ export function planTransfers(rows: TransferRow[], options: TransferPlanOptions 
       typeName: { from: original.typeName, to: next.typeName },
     });
   }
-  return { changes, pairsDissolved, pairsMatched: pairs.length };
+  return { changes, pairsDissolved, pairsMatched: pairs.length, waitsOnFrozen };
 }
 
 /**
@@ -443,10 +501,14 @@ function dayOf(date: Date): number {
  * (at most four windows apart): fewer, wider reads, and no row both changeable and frozen.
  */
 function dayRanges(ranges: readonly { from: Date; to: Date }[]): DayRange[] {
-  const days = ranges
+  return mergeRanges(ranges
     .map((range) => ({ first: dayOf(range.from), last: dayOf(range.to) }))
-    .map((range) => (range.first <= range.last ? range : { first: range.last, last: range.first }))
-    .sort((a, b) => a.first - b.first);
+    .map((range) => (range.first <= range.last ? range : { first: range.last, last: range.first })));
+}
+
+/** Sorted, two ranges merged when the rows read around them would meet (at most four windows apart). */
+function mergeRanges(ranges: readonly DayRange[]): DayRange[] {
+  const days = [...ranges].sort((a, b) => a.first - b.first);
   const merged: DayRange[] = [];
   for (const range of days) {
     const previous = merged.at(-1);
@@ -454,6 +516,11 @@ function dayRanges(ranges: readonly { from: Date; to: Date }[]): DayRange[] {
     else merged.push({ ...range });
   }
   return merged;
+}
+
+/** Each range one window wider on both sides, merged again. */
+function widenRanges(ranges: readonly DayRange[]): DayRange[] {
+  return mergeRanges(ranges.map((range) => ({ first: range.first - TRANSFER_MATCH_WINDOW_DAYS, last: range.last + TRANSFER_MATCH_WINDOW_DAYS })));
 }
 
 /**
@@ -517,11 +584,12 @@ function isRetypeable(row: TransferRow): boolean {
 /**
  * Whether `row`'s Income category keeps it out of a pair with `partner`: it is a row pairing would
  * re-type (synced, type not user-set) and is in the Income tree, unless that was only a guess and
- * `partner` is a row a person typed as a transfer. Judges a candidate pair and a stored one alike.
+ * `partner` is a row a person typed as a transfer without naming a destination outside the
+ * household's accounts. Judges a candidate pair and a stored one alike.
  */
 function heldAsIncome(row: TransferRow, partner: TransferRow): boolean {
   if (!row.synced || row.userTyped || row.incomeCategory === null) return false;
-  return row.incomeCategory === 'chosen' || !isAnchor(partner);
+  return row.incomeCategory === 'chosen' || !isAnchor(partner) || partner.leavesHousehold === true;
 }
 
 /** Whether neither row's Income category keeps the two apart. */
@@ -549,11 +617,22 @@ function isValidPair(row: TransferRow, partner: TransferRow, options: TransferPl
     && row.currencyKey !== null && partner.currencyKey !== null
     && row.accountKey !== partner.accountKey
     && sameVisibility(row, partner)
-    && incomeAllowsPair(row, partner);
+    && incomeAllowsPair(row, partner)
+    && (!madeByMatching(row, partner) || withinWindow(row, partner));
   if (!linked) return false;
   if (row.currencyKey === partner.currencyKey) return row.cents === -partner.cents;
   if (Math.sign(row.cents) === Math.sign(partner.cents)) return false;
   return row.cents < 0 ? acceptsAcrossCurrencies(row, partner, options) : acceptsAcrossCurrencies(partner, row, options);
+}
+
+/** A pair matching made on its own: both rows synced, and no person set the type of either. */
+function madeByMatching(a: TransferRow, b: TransferRow): boolean {
+  return a.synced && !a.userTyped && b.synced && !b.userTyped;
+}
+
+/** Whether both rows are dated at most {@link TRANSFER_MATCH_WINDOW_DAYS} apart. */
+function withinWindow(a: TransferRow, b: TransferRow): boolean {
+  return a.day !== null && b.day !== null && Math.abs(a.day - b.day) <= TRANSFER_MATCH_WINDOW_DAYS;
 }
 
 /** Whether the same people can see both accounts: both shared, or both private and seen by exactly the same members. */
@@ -655,8 +734,11 @@ async function loadTypes(em: EntityManager): Promise<Map<string, TransactionType
   return new Map(types.map((type) => [type.name, type]));
 }
 
-/** Mutual-unique-closest matching, round by round. Returns [outgoing, incoming] pairs. */
-function matchPairs(candidates: TransferRow[], options: TransferPlanOptions): [TransferRow, TransferRow][] {
+/**
+ * Mutual-unique-closest matching, round by round. Returns the [outgoing, incoming] pairs, and
+ * whether a row that may change is left with a frozen row as its unique closest match.
+ */
+function matchPairs(candidates: TransferRow[], options: TransferPlanOptions): { pairs: [TransferRow, TransferRow][]; waitsOnFrozen: boolean } {
   const incoming = candidates.filter((row) => row.cents > 0).sort(byKey);
   const outgoing = candidates.filter((row) => row.cents < 0).sort(byKey);
   const edges = new Map<number, { distance: number; exact: boolean; other: TransferRow }[]>();
@@ -697,7 +779,8 @@ function matchPairs(candidates: TransferRow[], options: TransferPlanOptions): [T
       for (const [out, into] of round) { taken.add(out.transactionKey); taken.add(into.transactionKey); pairs.push([out, into]); }
     }
   }
-  return pairs;
+  const waitsOnFrozen = candidates.some((row) => !row.frozen && !taken.has(row.transactionKey) && (closest(row, true) ?? closest(row, false))?.frozen === true);
+  return { pairs, waitsOnFrozen };
 }
 
 /** What {@link toTransferRow} reads besides the entity. */
@@ -764,6 +847,7 @@ function toTransferRow(entity: Transaction, { audiences, inIncome, userTyped }: 
     deleted: entity.deletedAt != null,
     hidden: entity.hidden,
     incomeCategory: incomeCategoryOf(inIncome.has(entity.transactionKey), entity.categorizationReason),
+    leavesHousehold: entity.transferDestinationPortfolioKey != null || entity.transferDestinationGoalKey != null,
     privateTo: account?.isPrivate ? (audiences.get(account.accountKey) ?? '') : null,
     synced: isSyncedEntity(entity),
     transactionKey: entity.transactionKey,

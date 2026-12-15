@@ -46,7 +46,7 @@ import { dashboardScope, transactionScopeWhere } from '@service/transaction/tran
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
+import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -448,6 +448,9 @@ async function applyTransactionUpdate(
   amountEditEm?: EntityManager,
 ) {
   const em = amountEditEm ?? DI.em;
+  // A new type or category runs transfer matching inside the amount edit's transaction: wait for a
+  // run in progress before locking and writing the row it may be about to write.
+  if (amountEditEm && (transactionType !== undefined || categoryKey)) await lockTransferMatching(em, tenantKey);
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
   if (updatedAmount !== undefined) {
