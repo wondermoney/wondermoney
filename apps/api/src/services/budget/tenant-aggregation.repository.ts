@@ -224,7 +224,9 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
     ]), rateScope(tenantKey));
     return rows.map(({ loanCost, loanCurrencyCode, memberCurrencyCode, needsRate, rateDay, ...row }) => {
       const rate = needsRate ? rates({ currencyCode: memberCurrencyCode, day: rateDay }) : 1;
-      const inViewerCurrency = (amount: null | string | undefined) => (amount == null || rate == null ? null : money(new Big(amount).times(rate)));
+      // A row that needs no rate is read in the viewer's currency already (`amountInCurrencySql`).
+      const from = needsRate && memberCurrencyCode != null ? memberCurrencyCode : viewer.code;
+      const inViewerCurrency = (amount: null | string | undefined) => (amount == null || rate == null ? null : money(Money.convert(Money.of(amount, from), { rate, to: viewer.code }).amount));
       const loanRate = loanCurrencyCode == null ? null : rates({ currencyCode: loanCurrencyCode, day: rateDay });
       const loanCostAmount = loanCost == null || loanCurrencyCode == null || loanRate == null
         ? null

@@ -9,7 +9,8 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 
 import { householdsWithStoryActivity } from '../monthly-story-activity';
 
-const JULY = { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') };
+/** July in Lisbon, as the story's month is. */
+const JULY = { end: new Date('2026-07-31T23:00:00Z'), start: new Date('2026-06-30T23:00:00Z') };
 const MID_JULY = new Date('2026-07-15T12:00:00Z');
 
 async function transferType(em: EntityManager) {
@@ -18,7 +19,7 @@ async function transferType(em: EntityManager) {
   return type;
 }
 
-/* The monthly story goes only to people with something of their own to tell in the story's month. */
+/* The monthly story goes only to people whose household had something to tell them in the story's month. */
 describe('households with monthly story activity', () => {
   const db = useTestDatabase();
 
@@ -48,16 +49,17 @@ describe('households with monthly story activity', () => {
     await expect(householdsWithStoryActivity(db.em(), household.appuser.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
   });
 
-  it('leaves out a member with no accounts of their own, however active the household', async () => {
+  it('counts another member\'s spending the person sees, never on a private account not shared with them', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const partner = await addPartner(em, household);
-    await addTransaction(em, household, { amount: -12, date: MID_JULY, status: 'BOOKED' });
+    const ownerOnly = await addAccount(em, household, { isPrivate: true, name: 'Owner only' });
+    await addTransaction(em, household, { account: ownerOnly, amount: -12, date: MID_JULY, status: 'BOOKED' });
 
     await expect(householdsWithStoryActivity(db.em(), partner.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([]);
 
-    const own = await addAccount(em, household, { owner: partner });
-    await addTransaction(em, household, { account: own, amount: -3, appuser: partner, date: MID_JULY, status: 'BOOKED' });
+    // The owner's spending on the shared account is the partner's story too.
+    await addTransaction(em, household, { amount: -3, date: MID_JULY, status: 'BOOKED' });
     await expect(householdsWithStoryActivity(db.em(), partner.appuserKey, [household.tenant.tenantKey], JULY)).resolves.toEqual([household.tenant.tenantKey]);
   });
 

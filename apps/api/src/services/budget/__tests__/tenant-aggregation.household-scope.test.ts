@@ -147,6 +147,26 @@ describe('the aggregation reads the household as the reports do', () => {
     });
   });
 
+  it('reads a category of another household as no category', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const partner = await addPartner(em, home);
+    const groceries = await addCategory(em, home, 'Groceries', await addCategory(em, home, 'Food'));
+    const other = await seedHousehold(em);
+    const theirs = await addCategory(em, other, 'Their groceries', await addCategory(em, other, 'Their food'));
+    await addTransaction(em, home, { amount: -25, category: groceries, date: at('2026-07-10'), status: 'BOOKED' });
+    // An assignment that points at the other household's category.
+    await addTransaction(em, home, { amount: -80, category: theirs, date: at('2026-07-11'), status: 'BOOKED' });
+
+    for (const member of [home.appuser, partner]) {
+      expect(await spendingVsNormal(home, member, '2026-07', at('2026-08-15'), 'UTC')).toEqual({ Groceries: 25 });
+      expect(await service().aggregateMonthlyInsights(input(home, member, '2026-07-20T09:00:00Z'))).toMatchObject({
+        diagnostics: { uncategorizedTransactions: 1 },
+        facts: { monthTotal: '25', topCategory: { displayName: 'Food / Groceries' } },
+      });
+    }
+  });
+
   it('counts the household in the weekly and monthly emails', async () => {
     const { home, me, partner } = await setup();
 
