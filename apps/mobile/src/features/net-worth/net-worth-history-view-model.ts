@@ -42,13 +42,13 @@ export function monthlyHistoryPoints<T extends { date: string }>(points: readonl
 
 /**
  * Maps the server history summary into a presentation model, one point per month. All
- * arithmetic is confined to resolved (non-null) points; a null value is never treated as
- * zero, and change is only computed between consecutive resolved points.
+ * arithmetic is confined to complete points with a known total. Change compares each
+ * resolved point to the last resolved point.
  */
 export function mapNetWorthHistory(summary: NetWorthHistorySummaryDto): NetWorthTrendViewModel {
   let previousResolved: number | null = null
   const points: NetWorthTrendPoint[] = monthlyHistoryPoints(summary.points).map((point: NetWorthHistoryPointDto) => {
-    const value = point.totalNetWorth
+    const value = point.isComplete ? point.totalNetWorth : null
     const change = value !== null && previousResolved !== null ? value - previousResolved : null
     if (value !== null) previousResolved = value
     return { date: point.date, value, isComplete: point.isComplete, change }

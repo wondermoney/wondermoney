@@ -132,7 +132,7 @@ export function computeShares(total: number, method: SplitMethod, shares: ShareI
     if (!sum.eq(whole)) throw invalid('The shares must add up to the transaction\'s amount');
   }
 
-  if (amounts.some((amount) => big(amount).eq(0))) throw invalid('Every share must be more than zero');
+  if (amounts.some((amount) => amount * sign <= 0)) throw invalid('Every share must be more than zero after rounding');
   return shares.map((share, index) => ({ amount: amounts[index]!, memberKey: share.memberKey }));
 }
 

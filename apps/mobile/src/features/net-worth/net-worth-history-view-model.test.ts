@@ -30,6 +30,19 @@ describe('mapNetWorthHistory', () => {
     expect(vm.stats).toEqual({ earliest: 800, latest: 600, high: 1200, low: 600, netChange: -200 })
   })
 
+  it('keeps a partial live subtotal out of the history chart and stats', () => {
+    const summary: NetWorthHistorySummaryDto = {
+      currencyCode: 'EUR',
+      granularity: 'monthly',
+      readiness: 'ready',
+      points: [point('2026-05-31', 900), point('2026-06-30', 1000), point('2026-07-02', 200, false)],
+    }
+
+    const vm = mapNetWorthHistory(summary)
+    expect(vm.points[2]).toMatchObject({ change: null, isComplete: false, value: null })
+    expect(vm.stats).toEqual({ earliest: 900, latest: 1000, high: 1000, low: 900, netChange: 100 })
+  })
+
   it('yields null stats when nothing is resolved', () => {
     const summary: NetWorthHistorySummaryDto = {
       currencyCode: 'GBP', granularity: 'monthly', readiness: 'empty',

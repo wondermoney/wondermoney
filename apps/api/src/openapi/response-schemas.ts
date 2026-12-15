@@ -808,9 +808,11 @@ const debtStrategyResultSchema = z.object({
 /** Avalanche (highest rate first) against snowball (lowest balance first), over the active debt goals. */
 export const debtStrategySchema = open('DebtStrategy', {
   avalanche: debtStrategyResultSchema,
+  currencyCode: z.string().openapi({ description: 'The viewer currency used for balances, payments and interest.' }),
   debts: z.array(z.object({ annualInterestRateBps: z.number().int(), balance: money, id: id.openapi({ description: 'The goal\u2019s key.' }), minimumPayment: money, name: z.string() })).openapi({ description: 'The active debt goals with a balance and a minimum payment; both results are null without any.' }),
   extraBudget: money.openapi({ description: 'The debt goals\u2019 extra payments, added up and shared between them.' }),
   snowball: debtStrategyResultSchema,
+  unconvertedCurrencies: z.array(z.string()).openapi({ description: 'Currencies without rates. Both strategies are null when any required rate is missing.' }),
 });
 
 export const ruleSchema = open('Rule', {

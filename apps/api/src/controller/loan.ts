@@ -369,7 +369,7 @@ export async function getLoanSchedule(req: Request, res: Response) {
   const paymentDates = repayments.map((repayment) => repaymentDateOf(repayment, repayment.transactionKey));
   const rows = schedule.rows.map((row, index) => {
     const next = schedule.rows[index + 1];
-    const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, row.date.getUTCDate());
+    const periodEnd = next ? next.date : addMonthsClamped(row.date, 1, firstPaymentDate.getUTCDate());
     const paid = paymentDates.some((date) => date >= row.date && date < periodEnd);
     return { ...row, date: row.date.toISOString(), paid };
   });
@@ -584,21 +584,29 @@ export async function listLoans(req: Request, res: Response) {
 export async function updateLoan(req: Request, res: Response) {
   const { body, params: { loanId } } = await zParse(updateLoanSchema, req);
   const { appuser, tenant } = await getLoanRequestContext(req);
-  const loan = await DI.em.findOne(Loan, { deletedAt: undefined, loanKey: loanId, ownerAppuserKey: appuser, tenantKey: tenant }, { populate: ['currencyKey'] });
+  const loan = await DI.em.transactional(async (em) => {
+    const loan = await loadOwnedLoan(loanId, appuser, tenant, { em, lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (!loan) return null;
+    validateMergedLoanUpdate(loan, body);
+    const patch = buildLoanUpdatePatch(body);
+    if (body.currencyKey !== undefined && body.currencyKey !== loan.currencyKey.currencyKey) {
+      const currency = await em.findOne(Currency, { currencyKey: body.currencyKey });
+      if (!currency) throw new BadRequestError('Currency not found');
+      const history = { deletedAt: null, loanKey: loan, tenantKey: tenant };
+      if (await em.count(LoanRepaymentLink, history) || await em.count(LoanAdjustment, history)) {
+        throw new ConflictError('Currency cannot change while the loan has repayments or adjustments');
+      }
+      patch['currencyKey'] = currency;
+    }
+    if (body.securedAssetKey !== undefined) {
+      patch['securedAssetKey'] = body.securedAssetKey === null ? null : await findSecurableAsset(em, loanViewer(appuser, tenant), body.securedAssetKey);
+    }
+    em.assign(loan, patch, { ignoreUndefined: true });
+    await em.persist(loan).flush();
+    await em.populate(loan, ['currencyKey']);
+    return loan;
+  });
   if (!loan) return res.sendStatus(404);
-  validateMergedLoanUpdate(loan, body);
-  const patch = buildLoanUpdatePatch(body);
-  if (body.currencyKey !== undefined) {
-    const currency = await DI.em.findOne(Currency, { currencyKey: body.currencyKey });
-    if (!currency) throw new BadRequestError('Currency not found');
-    patch['currencyKey'] = currency;
-  }
-  // Checked before anything is assigned, so a refused asset leaves the loan as it was.
-  if (body.securedAssetKey !== undefined) {
-    patch['securedAssetKey'] = body.securedAssetKey === null ? null : await findSecurableAsset(DI.em, loanViewer(appuser, tenant), body.securedAssetKey);
-  }
-  DI.em.assign(loan, patch, { ignoreUndefined: true });
-  await DI.em.persist(loan).flush();
   return res.json({ loan: await describeLoan(loan, appuser, tenant) });
 }
 
@@ -851,7 +859,16 @@ async function enrichLoan(loan: Loan, now: Date, outstandingPrincipal: number, s
         })
       : null;
 
-  const nextPaymentDate = loan.paymentDayOfMonth ? calculateNextPaymentDate(now, loan.paymentDayOfMonth) : null;
+  const firstPayment = loan.firstPaymentDate;
+  const paymentDay = loan.paymentDayOfMonth ?? firstPayment?.getUTCDate();
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const upcoming = firstPayment && firstPayment.getTime() >= today
+    ? firstPayment
+    : paymentDay ? calculateNextPaymentDate(now, paymentDay) : null;
+  const nextPaymentDate = loan.status === LoanStatus.ACTIVE && outstandingPrincipal > 0
+    && (!loan.maturityDate || (upcoming && upcoming <= loan.maturityDate))
+    ? upcoming
+    : null;
 
   return buildLoanDto(loan, {
     // The rate in force today; the stored rate is the one before any rate change.

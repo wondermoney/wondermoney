@@ -137,6 +137,17 @@ describe('getPortfolioPerformanceReport', () => {
     expect(row).toMatchObject({ change: 100, endValue: 1600, netContributions: 500, startValue: 1000 });
   });
 
+  it('keeps leap-day lookbacks in February when the opening year has no leap day', async () => {
+    const leapDay = new Date('2028-02-29T00:00:00.000Z');
+    state.snapshots = [snapshot(7, '2026-03-01', 500)];
+    state.flows = [buy(7, '2026-02-28', 500)];
+    state.liveValues.set(7, 1600);
+
+    const [row] = await getPortfolioPerformanceReport(makeInput({ fromDate: undefined, toDate: undefined }), leapDay);
+
+    expect(row).toMatchObject({ change: 1100, endValue: 1600, netContributions: 500, startValue: 0 });
+  });
+
   it('opens a portfolio started in the period at zero', async () => {
     state.flows = [buy(7, '2026-09-01', 2000)];
     state.liveValues.set(7, 2100);
