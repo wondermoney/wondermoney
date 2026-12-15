@@ -200,4 +200,73 @@ describe('planning the Enable Banking duplicate repair', () => {
 
     expect(planDuplicateRepair([mondayPending, monday, fridayPending, friday]).merges.map((merge) => [merge.keep, merge.remove])).toEqual([[monday.transactionKey, [mondayPending.transactionKey]], [friday.transactionKey, [fridayPending.transactionKey]]]);
   });
+
+  describe('a booked row stored again by the first sync after a reconnect', () => {
+    const OLD = 'enable_banking:' + 'a'.repeat(64);
+    const NEW = 'enable_banking:' + 'b'.repeat(64);
+    const reconnectAt = Date.parse('2026-11-20T10:00:00Z');
+    /** The first sync after the reconnect wrote from 10:02 to 10:06. */
+    const reconnect = { at: reconnectAt, firstRunEnd: reconnectAt + 6 * 60 * 1000 };
+    const minutes = (n: number) => reconnectAt + n * 60 * 1000;
+    /** A row the account's earlier identity stored, last written before the reconnect. */
+    const before = (id: string, overrides: Partial<DuplicateCandidate> = {}) => row({ createdAt: minutes(-60 * 24 * 10), descriptionDirty: 'CAFE CENTRAL LISBOA', enableBankingTransactionId: id, syncedAt: [minutes(-60 * 24 * 10), minutes(-60 * 24 * 9)], updatedAt: minutes(-60 * 24 * 9), ...overrides });
+    /** A row the first sync after the reconnect stored under the new identity. */
+    const after = (id: string, overrides: Partial<DuplicateCandidate> = {}) => row({ createdAt: minutes(3), descriptionDirty: 'CAFE CENTRAL LISBOA', enableBankingTransactionId: id, syncedAt: [minutes(3), minutes(60 * 24)], updatedAt: minutes(60 * 24), ...overrides });
+
+    it('merges the copy into the row the sync keys now, or into the one a person touched', () => {
+      const old = before(OLD);
+      const fresh = after(NEW);
+      expect(planDuplicateRepair([old, fresh], [reconnect])).toEqual({ merges: [{ identityFrom: fresh.transactionKey, keep: fresh.transactionKey, reconnectAt, remove: [old.transactionKey], shape: 'reconnect_copy' }], review: [] });
+
+      const noted = before(OLD, { touches: ['notes'], updatedAt: minutes(60 * 48) });
+      const copy = after(NEW);
+      expect(planDuplicateRepair([noted, copy], [reconnect]).merges).toEqual([{ identityFrom: copy.transactionKey, keep: noted.transactionKey, reconnectAt, remove: [copy.transactionKey], shape: 'reconnect_copy' }]);
+    });
+
+    it('pairs identical purchases one to one by their occurrence number', () => {
+      const old0 = before(OLD); const old1 = before(`${OLD}:1`);
+      const new0 = after(NEW); const new1 = after(`${NEW}:1`);
+
+      const plan = planDuplicateRepair([old0, old1, new1, new0], [reconnect]);
+      expect(plan.review).toEqual([]);
+      expect(plan.merges.map((merge) => [merge.keep, merge.remove, merge.shape])).toEqual([[new0.transactionKey, [old0.transactionKey], 'reconnect_copy'], [new1.transactionKey, [old1.transactionKey], 'reconnect_copy']]);
+    });
+
+    it('never merges identical purchases stored under one identity', () => {
+      expect(planDuplicateRepair([before(OLD), before(`${OLD}:1`)], [reconnect])).toEqual({ merges: [], review: [] });
+      expect(planDuplicateRepair([after(NEW), after(`${NEW}:1`)], [reconnect])).toEqual({ merges: [], review: [] });
+    });
+
+    it('never pairs two rows of one hash across a reconnect', () => {
+      expect(planDuplicateRepair([before(OLD), after(OLD)], [reconnect]).merges).toEqual([]);
+    });
+
+    it('leaves the rows for a look when the counts differ: a second purchase the first sync after the reconnect stored', () => {
+      const old = before(OLD); const new0 = after(NEW); const new1 = after(`${NEW}:1`);
+
+      expect(planDuplicateRepair([old, new0, new1], [reconnect])).toEqual({ merges: [], review: [{ reason: 'rows_unclear', transactionKeys: [old.transactionKey, new0.transactionKey, new1.transactionKey] }] });
+    });
+
+    it.each([
+      ['no reconnect lies between them', [], {}, {}],
+      ['the older row was written by a sync after the reconnect', [reconnect], { syncedAt: [minutes(-60 * 24 * 10), minutes(60)] }, {}],
+      ['the older row was booked by a sync after the reconnect', [reconnect], { bookedAt: minutes(60) }, {}],
+      ['the newer row was stored by a later sync', [reconnect], {}, { createdAt: minutes(60 * 6), syncedAt: [minutes(60 * 6)] }],
+      ['the descriptions differ', [reconnect], {}, { descriptionDirty: 'CAFE CENTRAL PORTO' }],
+      ['the merchants differ', [reconnect], {}, { merchant: 'Pingo Doce Lisboa' }],
+    ] as [string, { at: number; firstRunEnd: number }[], Partial<DuplicateCandidate>, Partial<DuplicateCandidate>][])('leaves two rows under two content hashes for a look when %s', (_when, reconnects, oldOverrides, newOverrides) => {
+      const old = before(OLD, oldOverrides);
+      const fresh = after(NEW, newOverrides);
+
+      expect(planDuplicateRepair([old, fresh], reconnects).merges).toEqual([]);
+    });
+
+    it('takes the reconnect that separates the rows, when the account was reconnected more than once', () => {
+      const earlier = { at: minutes(-60 * 24 * 5), firstRunEnd: minutes(-60 * 24 * 5 + 4) };
+      const old = before(OLD, { createdAt: minutes(-60 * 24 * 10), syncedAt: [minutes(-60 * 24 * 10)] });
+      const fresh = after(NEW, { createdAt: minutes(-60 * 24 * 5 + 2), syncedAt: [minutes(-60 * 24 * 5 + 2), minutes(60)] });
+
+      expect(planDuplicateRepair([old, fresh], [reconnect, earlier]).merges).toEqual([expect.objectContaining({ keep: fresh.transactionKey, reconnectAt: earlier.at, shape: 'reconnect_copy' })]);
+    });
+  });
 });

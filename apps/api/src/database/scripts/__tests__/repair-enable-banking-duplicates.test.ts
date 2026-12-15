@@ -53,4 +53,26 @@ describe('the Enable Banking duplicate repair command', () => {
     const output = formatReports([withReview], { apply: false });
     expect(output).toContain('Left for a look by reason: pending_listed_beside_booked=1, rows_unclear=2.');
   });
+
+  it('counts merges by shape, and lists a reconnect copy with the times that prove it and no names', () => {
+    const copy: HouseholdDuplicateReport = {
+      ...report,
+      failures: [],
+      groups: [{
+        accountKey: 7,
+        keep: { amount: '-2.50', createdAt: '2026-11-20T10:02:00.000Z', currency: 'EUR', date: '2026-11-10', edited: [], hidden: false, id: 'content_hash', status: 'BOOKED', transactionKey: 201 },
+        reconnectAt: '2026-11-20T10:00:00.000Z',
+        remove: [{ amount: '-2.50', createdAt: '2026-11-10T18:00:00.000Z', currency: 'EUR', date: '2026-11-10', edited: [], hidden: false, id: 'content_hash', status: 'BOOKED', transactionKey: 200 }],
+        shape: 'reconnect_copy',
+        why: 'why',
+      }, ...report.groups],
+      rowsRemoved: 2,
+    };
+
+    expect(formatReports([copy], { apply: false })).toContain('Groups by shape: booked_beside_pending=1, reconnect_copy=1.');
+    const one = formatReports([copy], { apply: false, tenantKey: 42 });
+    expect(one).toContain('reconnect started 2026-11-20T10:00:00.000Z');
+    expect(one).toMatch(/#201 .*stored 2026-11-20T10:02:00\.000Z/);
+    expect(one).toMatch(/#200 .*stored 2026-11-10T18:00:00\.000Z/);
+  });
 });

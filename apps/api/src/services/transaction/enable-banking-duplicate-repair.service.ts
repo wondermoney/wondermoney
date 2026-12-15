@@ -2,6 +2,7 @@ import { type EntityManager, type FilterQuery, LockMode } from '@mikro-orm/core'
 
 import { Account } from '@entity/Account';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
+import { EnableBankingConnection } from '@entity/EnableBankingConnection';
 import { ExpenseGroupExpense } from '@entity/ExpenseGroupExpense';
 import { ExpenseGroupSettlement } from '@entity/ExpenseGroupSettlement';
 import { GoalActivity } from '@entity/GoalActivity';
@@ -21,7 +22,7 @@ import { TransactionTag } from '@entity/TransactionTag';
 import { addMoney, roundMoney, sumMoney, toNumber } from '@utils/money';
 
 import { chainAppuserAmount, recalculateChainFromAccountBalance } from './balance-chain.service';
-import { type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair } from './enable-banking-duplicate-plan';
+import { type DuplicateCandidate, type DuplicateIdKind, type DuplicateMerge, type DuplicateReviewReason, type DuplicateShape, idKindOf, planDuplicateRepair, type ReconnectWindow, SEEN_TOGETHER_MS } from './enable-banking-duplicate-plan';
 import { TransactionAuditService } from './transaction-audit.service';
 import { reconcileTransfers } from './transfer-matching.service';
 
@@ -51,6 +52,11 @@ import { reconcileTransfers } from './transfer-matching.service';
  *   booked copies: it loses their amounts and gains the kept row's when that row was a pending (it
  *   enters the chain), then the chain is rebuilt back from it.
  *
+ * A reconnect copy (`reconnect_copy`) is proven by the account's reconnects ({@link reconnectWindowsOf}):
+ * when the connection the account is on was started, and each one it renews in turn, and the last write
+ * of the first sync after each (rows it created, rows it refreshed or booked, until a pause longer than
+ * {@link SEEN_TOGETHER_MS}).
+ *
  * Right after an account commits, transfer matching runs over the days of every repair of that account
  * (this run's and earlier runs', from the audit entries), so a run stopped part-way leaves every
  * committed account matched and a rerun redoes a matching that failed. An account that fails is reported and skipped; the
@@ -63,6 +69,8 @@ export const AUDIT_SOURCE = 'enable-banking-duplicate-repair';
 export interface DuplicateGroupReport {
   accountKey: number;
   keep: DuplicateRowReport;
+  /** A `reconnect_copy`: when the reconnect that splits the copies started, ISO 8601. */
+  reconnectAt?: string;
   remove: DuplicateRowReport[];
   shape: DuplicateShape;
   /** Why these rows are one transaction, and why this one is kept. */
@@ -78,6 +86,8 @@ export interface DuplicateReviewReport {
 export interface DuplicateRowReport {
   /** The bank's amount, signed, two decimals. */
   amount: string;
+  /** When the row was stored, ISO 8601. */
+  createdAt?: string;
   currency: string;
   date: null | string;
   /** What a person did to the row; empty when nothing. */
@@ -121,6 +131,11 @@ const SETTLED_OR_PENDING = ['BOOKED', 'PENDING'] as const;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 /** Rows the planner compares are at most this far apart, so rows further from any look-alike are never read twice. */
 const NEIGHBOUR_DAYS = 5;
+/** How far after a reconnect its first sync is looked for, and how many writes of each kind are read. */
+const FIRST_RUN_SCAN_MS = 6 * 60 * 60 * 1000;
+const FIRST_RUN_SCAN_ROWS = 20_000;
+/** How many connections back a chain of reconnects is followed. */
+const MAX_RECONNECTS = 50;
 
 /** Plans, and with `apply` repairs, every household's accounts, or one household's (`tenantKey`). */
 export async function repairEnableBankingDuplicates(em: EntityManager, options: { apply: boolean; tenantKey?: number }): Promise<HouseholdDuplicateReport[]> {
@@ -161,10 +176,12 @@ export async function repairEnableBankingDuplicates(em: EntityManager, options: 
 async function applyMerge(em: EntityManager, input: { account: Account; identity: Transaction; keep: Transaction; merge: DuplicateMerge; removed: Transaction[]; reviewedByHand: boolean; tenantKey: number }): Promise<void> {
   const { identity, keep, merge, removed, tenantKey } = input;
   const accountKey = input.account.accountKey;
+  const reconnectAt: Record<string, { from: unknown; to: unknown }> = merge.reconnectAt === undefined ? {} : { reconnectAt: { from: null, to: new Date(merge.reconnectAt).toISOString() } };
   const changes: Record<string, { from: unknown; to: unknown }> = {
     flaggedAgainstTransactionKey: { from: null, to: merge.remove },
     matchedOn: { from: null, to: merge.shape },
     reason: { from: null, to: 'enable_banking_duplicate_kept' },
+    ...reconnectAt,
   };
 
   if (identity !== keep) {
@@ -261,6 +278,7 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
         flaggedAgainstTransactionKey: { from: null, to: merge.keep },
         matchedOn: { from: null, to: merge.shape },
         reason: { from: null, to: 'enable_banking_duplicate_removed' },
+        ...reconnectAt,
         settlementAmount: { from: numOrNull(row.settlementAmount), to: null },
       },
       eventType: TransactionAuditEventType.SOFT_DELETED,
@@ -299,9 +317,11 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   const candidates = rows.map((row): DuplicateCandidate => ({
     amount: bankAmountOf(row),
     bookedAt: bookedAt.get(row.transactionKey),
+    createdAt: row.createdAt.getTime(),
     currencyCode: row.settlementCurrencyKey?.code ?? '',
     day: isoDay(row.transactionDate),
     description: row.descriptionDirty ?? row.description,
+    descriptionDirty: row.descriptionDirty ?? null,
     enableBankingTransactionId: row.enableBankingTransactionId ?? '',
     entryReference: row.enableBankingEntryReference,
     externalTransactionId: row.externalTransactionId,
@@ -313,13 +333,13 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
     transactionKey: row.transactionKey,
     updatedAt: row.updatedAt.getTime(),
   }));
-  const plan = planDuplicateRepair(candidates);
+  const plan = planDuplicateRepair(candidates, await reconnectWindowsOf(em, account, tenantKey, rows));
   const byKey = new Map(rows.map((row) => [row.transactionKey, row]));
   const candidateByKey = new Map(candidates.map((candidate) => [candidate.transactionKey, candidate]));
   const report = (key: number): DuplicateRowReport => {
     const row = byKey.get(key); const candidate = candidateByKey.get(key);
     if (!row || !candidate) throw new Error(`Row ${key} was not read`);
-    return { amount: candidate.amount.toFixed(2), currency: candidate.currencyCode, date: candidate.day, edited: candidate.touches, hidden: candidate.hidden, id: idKindOf(candidate), status: candidate.status, transactionKey: key };
+    return { amount: candidate.amount.toFixed(2), createdAt: row.createdAt.toISOString(), currency: candidate.currencyCode, date: candidate.day, edited: candidate.touches, hidden: candidate.hidden, id: idKindOf(candidate), status: candidate.status, transactionKey: key };
   };
 
   // A row without an owner cannot be audited: its group is reported, never written unaudited.
@@ -327,7 +347,7 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   const merges = plan.merges.filter((merge) => !ownerless.includes(merge));
   const review = [...plan.review, ...ownerless.map((merge) => ({ reason: 'no_owner' as const, transactionKeys: [merge.keep, ...merge.remove].sort((a, b) => a - b) }))];
   result.review = review.map((item) => ({ accountKey, reason: item.reason, rows: item.transactionKeys.map(report) }));
-  result.groups = merges.map((merge) => ({ accountKey, keep: report(merge.keep), remove: merge.remove.map(report), shape: merge.shape, why: whyOf(merge, candidateByKey) }));
+  result.groups = merges.map((merge) => ({ accountKey, keep: report(merge.keep), ...(merge.reconnectAt === undefined ? {} : { reconnectAt: new Date(merge.reconnectAt).toISOString() }), remove: merge.remove.map(report), shape: merge.shape, why: whyOf(merge, candidateByKey) }));
   if (!apply || merges.length === 0) return result;
 
   const now = new Date();
@@ -362,6 +382,59 @@ async function repairAccount(em: EntityManager, accountKey: number, tenantKey: n
   await recalculateChainFromAccountBalance(em, account);
   await em.flush();
   return result;
+}
+
+/**
+ * The account's reconnects that may prove a reconnect copy among `rows`: the connection the account is
+ * on and each one it renews in turn (`reconnectsEnableBankingConnectionKey`), in its household, deleted
+ * ones included. A connection is started (`createdAt`) before the link moves the account onto it, so a
+ * row created before then was stored under the account's earlier identity. Only the reconnects some of
+ * the rows keyed on a content hash were created on either side of are read further.
+ */
+async function reconnectWindowsOf(em: EntityManager, account: Account, tenantKey: number, rows: Transaction[]): Promise<ReconnectWindow[]> {
+  const created = rows.filter((row) => row.transactionStatusKey?.name === 'BOOKED' && row.enableBankingTransactionId?.startsWith('enable_banking:')).map((row) => row.createdAt.getTime());
+  if (created.length < 2) return [];
+  const starts: Date[] = [];
+  const seen = new Set<number>();
+  let key = account.enableBankingConnectionKey?.enableBankingConnectionKey;
+  while (key !== undefined && !seen.has(key) && seen.size < MAX_RECONNECTS) {
+    seen.add(key);
+    const connection = await em.findOne(EnableBankingConnection, { enableBankingConnectionKey: key, tenantKey: { tenantKey } }, { disableIdentityMap: true, fields: ['createdAt', 'reconnectsEnableBankingConnectionKey'], filters: false });
+    if (!connection) break;
+    starts.push(connection.createdAt);
+    key = connection.reconnectsEnableBankingConnectionKey?.enableBankingConnectionKey;
+  }
+  const windows: ReconnectWindow[] = [];
+  for (const start of starts) {
+    const at = start.getTime();
+    if (!created.some((time) => time < at) || !created.some((time) => time > at)) continue;
+    const firstRunEnd = await firstRunEndOf(em, account.accountKey, tenantKey, start);
+    if (firstRunEnd !== undefined) windows.push({ at, firstRunEnd });
+  }
+  return windows;
+}
+
+/**
+ * The last write of the first sync on the account after `start`: its synced rows created, refreshed
+ * (`DEDUP_SKIPPED`) or booked (`PENDING_PROMOTED`), from the first one after `start` until a pause
+ * longer than {@link SEEN_TOGETHER_MS}. Read up to {@link FIRST_RUN_SCAN_MS} after `start`; a run
+ * that goes on longer ends there, which only leaves its later rows unproven.
+ */
+async function firstRunEndOf(em: EntityManager, accountKey: number, tenantKey: number, start: Date): Promise<number | undefined> {
+  const window = { $gt: start, $lte: new Date(start.getTime() + FIRST_RUN_SCAN_MS) };
+  const options = { disableIdentityMap: true, filters: false, limit: FIRST_RUN_SCAN_ROWS, orderBy: { createdAt: 'ASC' } } as const;
+  const createdRows = await em.find(Transaction, { accountKey, createdAt: window, enableBankingTransactionId: { $ne: null }, tenantKey } as FilterQuery<Transaction>, { ...options, fields: ['createdAt'] });
+  const writtenRows = await em.find(TransactionAuditLog, { accountKey: { accountKey }, createdAt: window, eventType: { $in: [TransactionAuditEventType.DEDUP_SKIPPED, TransactionAuditEventType.PENDING_PROMOTED] }, tenantKey: { tenantKey } }, { ...options, fields: ['createdAt'] });
+  // A list cut short by the limit is whole only up to its last write.
+  const bound = Math.min(...[createdRows, writtenRows].filter((list) => list.length === FIRST_RUN_SCAN_ROWS).map((list) => list.at(-1)?.createdAt.getTime() ?? Number.POSITIVE_INFINITY), Number.POSITIVE_INFINITY);
+  const times = [...createdRows, ...writtenRows].map((row) => row.createdAt.getTime()).filter((time) => time <= bound).sort((a, b) => a - b);
+  let end = times[0];
+  if (end === undefined) return undefined;
+  for (const time of times) {
+    if (time - end > SEEN_TOGETHER_MS) break;
+    end = time;
+  }
+  return end;
 }
 
 async function repairedDaysOf(em: EntityManager, accountKey: number, tenantKey: number): Promise<Date[]> {
@@ -562,6 +635,7 @@ const SHAPE_WHY: Record<DuplicateShape, string> = {
   booked_beside_pending: 'a booked row beside its pending, which was never promoted into it',
   booked_twice: 'one booked transaction stored under more than one id',
   pending_per_transaction_id: 'a pending stored once per transaction_id the bank gave it, beside its booked version',
+  reconnect_copy: 'one booked transaction stored again by the first sync after a reconnect, under a hash of the account\'s new identity',
 };
 
 function whyOf(merge: DuplicateMerge, rows: Map<number, DuplicateCandidate>): string {
@@ -569,5 +643,8 @@ function whyOf(merge: DuplicateMerge, rows: Map<number, DuplicateCandidate>): st
   const reason = keep && keep.touches.length > 0
     ? `kept because it holds a person's changes or links (${keep.touches.join(', ')})`
     : `kept as the booked row the sync keys on its ${(keep ? idKindOf(keep) : 'entry_reference').replace('_', ' ')}`;
-  return `${SHAPE_WHY[merge.shape]}: same account, amount, currency and merchant within the pending↔booked window; ${reason}`;
+  const alike = merge.reconnectAt === undefined
+    ? 'same account, amount, currency and merchant within the pending↔booked window'
+    : `same account, day, amount, currency, merchant and bank text; the older stored before the reconnect started at ${new Date(merge.reconnectAt).toISOString()} and not written by a sync since, the newer stored by the first sync after it`;
+  return `${SHAPE_WHY[merge.shape]}: ${alike}; ${reason}`;
 }
