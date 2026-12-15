@@ -969,7 +969,7 @@ export const portfolioSchema = open('Portfolio', {
 });
 
 export const holdingSchema = open('Holding', {
-  completeness: reportCompletenessSchema.optional().describe('The asset\u2019s trades that no rate converts into the reader\u2019s currency, in which its cost and gains are counted (each trade at its day\u2019s rate). When it is not whole, the unrealized and realized gains are null and the average buy price reads as unknown. Absent from older servers.'),
+  completeness: reportCompletenessSchema.optional().describe('The buys held in the open position that no rate converts into the reader\u2019s currency, in which its cost is counted (each trade at its day\u2019s rate). When it is not whole, the unrealized gain is null and the average buy price reads as unknown. Absent from older servers.'),
   costBasis: nullableNumber,
   currencyKey: z.object({ code: z.string() }).optional(),
   financialAssetKey: id.optional(),
@@ -977,6 +977,7 @@ export const holdingSchema = open('Holding', {
   name: nullableString,
   priceStale: z.boolean().optional().describe('Sent (true) only when the market price is the last one stored, because the market-data provider no longer knows the symbol. Absent otherwise, and from older servers.'),
   quantity: nullableNumber,
+  realizedCompleteness: reportCompletenessSchema.optional().describe('The trades the asset\u2019s sales\u2019 gains read that no rate converts into the reader\u2019s currency. When it is not whole, the realized gain is null. Absent from older servers.'),
   /** Lifetime realized gain of the asset in scope; null for an oversold holding. */
   realizedGains: nullableNumber.optional(),
   symbol: z.string(),

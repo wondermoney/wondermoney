@@ -26,11 +26,16 @@ export interface PortfolioHolding {
   unrealizedGains: number | null;
   unrealizedGainsPercentage: number | null;
   /**
-   * The asset's trades no exchange rate converts into `currency`. When not
-   * whole, the gains are null and the average buy price is unknown. Absent
-   * from older API versions.
+   * The buys the open position holds that no exchange rate converts into
+   * `currency`. When not whole, the unrealized gain is null and the average
+   * buy price is unknown. Absent from older API versions.
    */
   completeness?: AmountsCompleteness;
+  /**
+   * The same for the trades the asset's sales' gains read: when not whole,
+   * `realizedGains` is null. Absent from older API versions.
+   */
+  realizedCompleteness?: AmountsCompleteness;
   /**
    * Lifetime realized gain of the asset (its sales' proceeds less the cost
    * they relieved), in `currency`. Null for an invalid holding; absent from

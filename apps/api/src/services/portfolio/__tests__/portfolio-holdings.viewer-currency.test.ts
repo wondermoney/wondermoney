@@ -43,11 +43,11 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
     await addExchangeRate(db.em(), usd, household.currency, '2025-06-01', 0.9);
   });
 
-  const trade = (type: number, day: string, quantity: number, unitPrice: number, options: { currency?: Currency; fee?: number; target?: PortfolioSetup } = {}) => {
+  const trade = (type: number, day: string, quantity: number, unitPrice: number, options: { currency?: Currency; fee?: number; feeCurrency?: Currency; target?: PortfolioSetup } = {}) => {
     const target = options.target ?? setup;
     return portfolioTransactionService.createPortfolioTransaction(target.appuser, {
       assetSymbol: target.asset.symbol,
-      ...(options.fee == null ? {} : { feeAmount: options.fee, feeCurrencyId: (options.currency ?? household.currency).currencyKey }),
+      ...(options.fee == null ? {} : { feeAmount: options.fee, feeCurrencyId: (options.feeCurrency ?? options.currency ?? household.currency).currencyKey }),
       financialAsset: target.asset,
       financialTransactionTypeId: type,
       portfolioId: target.portfolio.portfolioKey,
@@ -119,7 +119,8 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
     expect(holding).toMatchObject({
       completeness: { currencyCode: 'USD', isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 },
       currentValue: 2250,
-      realizedGains: null,
+      // Nothing was sold: the realized gain needs no rate.
+      realizedGains: 0,
       unrealizedGains: null,
       unrealizedGainsPercentage: null,
     });
@@ -147,6 +148,76 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
     const holdings = await portfolioHoldingsService.getPortfoliosHoldings(partner, household.tenant.tenantKey);
 
     expect(holdings.find((holding) => holding.financialAssetKey === setup.asset.financialAssetKey)).toMatchObject({ averageBuyPrice: 110, quantity: 10 });
+  });
+
+  it('keeps the open position\'s cost known when only a sold-out buy has no rate, and the realized gain unknown', async () => {
+    const gbp = await currencyFor(db.em(), 'GBP');
+    await addExchangeRate(db.em(), household.currency, usd, '2025-01-08', 1.1);
+    // Five shares bought in pounds (no rate into dollars), sold in euros, then ten bought in euros.
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 5, 80, { currency: gbp });
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-08', 5, 120);
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 10, 100);
+
+    const holding = await holdingFor(partner);
+    const lots = await portfolioHoldingsService.getHoldingLots(partner, setup.portfolio.portfolioKey, setup.asset.financialAssetKey, household.tenant.tenantKey);
+
+    expect(holding).toMatchObject({
+      averageBuyPrice: 110,
+      completeness: { isComplete: true },
+      realizedCompleteness: { isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 },
+      realizedGains: null,
+      unrealizedGains: 400,
+    });
+    expect(lots).toMatchObject({ averageUnitCost: 110, lots: [{ unitCost: null }, { unitCost: 110 }], openCostBasis: 1100, realizedCostBasis: null });
+  });
+
+  it('counts a fee paid in the viewer\'s currency even when the recording member\'s currency could not take it', async () => {
+    const gbp = await currencyFor(db.em(), 'GBP');
+    await addExchangeRate(db.em(), gbp, usd, '2025-01-10', 1.25);
+    // Settled in pounds with no rate into euros, the fee in dollars: the owner leaves it out.
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 10, 80, { currency: gbp, fee: 3, feeCurrency: usd });
+
+    const owners = await holdingFor(setup.appuser);
+    const partners = await holdingFor(partner);
+
+    expect(owners).toMatchObject({ feeConversionIncomplete: true });
+    expect(partners).toMatchObject({ averageBuyPrice: 100.3, completeness: { isComplete: true } });
+    expect(partners).not.toHaveProperty('feeConversionIncomplete');
+  });
+
+  describe('the realized gains report', () => {
+    it('agrees with the holdings and the dashboard total for a member with another currency', async () => {
+      await addExchangeRate(db.em(), household.currency, usd, '2025-01-10', 1.1);
+      await addExchangeRate(db.em(), household.currency, usd, '2025-02-10', 1.2);
+      await addExchangeRate(db.em(), household.currency, usd, '2025-03-10', 1.3);
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 10, 100, { fee: 5 });
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-02-10', 10, 100);
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-03-10', 10, 120);
+      const scope = { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey };
+
+      const report = await portfolioHoldingsService.getRealizedGainsReport(partner, scope);
+      const total = await portfolioHoldingsService.getRealizedGains(partner, scope.portfolioId, scope.tenantKey);
+
+      expect(report.disposals).toEqual([expect.objectContaining({ costBasis: 1105.5, currencyCode: 'USD', proceeds: 1560, realizedGain: 454.5 })]);
+      expect(report.totals.realizedGain).toBe(454.5);
+      expect(total.totalRealizedGains).toBe(report.totals.realizedGain);
+      expect((await holdingFor(partner))?.realizedGains).toBe(454.5);
+    });
+
+    it('lists a sale whose cost has no rate apart from the totals, as the realized total leaves it out', async () => {
+      const gbp = await currencyFor(db.em(), 'GBP');
+      await addExchangeRate(db.em(), household.currency, usd, '2025-01-08', 1.1);
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 5, 80, { currency: gbp });
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-08', 5, 120);
+      const scope = { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey };
+
+      const report = await portfolioHoldingsService.getRealizedGainsReport(partner, scope);
+      const total = await portfolioHoldingsService.getRealizedGains(partner, scope.portfolioId, scope.tenantKey);
+
+      expect(report).toMatchObject({ completeness: { isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 }, totals: { realizedGain: 0, sales: 0 } });
+      expect(report.disposals).toHaveLength(1);
+      expect(total).toMatchObject({ completeness: { isComplete: false, unconvertedCurrencies: ['GBP'] }, totalRealizedGains: 0 });
+    });
   });
 
   describe('lots', () => {
@@ -187,7 +258,7 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
         completeness: { isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 },
         lots: [{ unitCost: 110 }, { fees: null, unitCost: null }],
         openCostBasis: null,
-        realizedCostBasis: null,
+        realizedCostBasis: 0,
       });
     });
   });

@@ -389,7 +389,7 @@ describe('portfolio dashboard service', () => {
       setupDashboardMocks();
       portfolioHoldingsServiceMock.getPortfolioHoldings.mockResolvedValue(holdings);
       portfolioHoldingsServiceMock.getPortfoliosHoldings.mockResolvedValue(holdings);
-      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: complete, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
       portfolioHoldingsServiceMock.getInvestmentCashFlows.mockResolvedValue([]);
       const yearOpenSnapshot = { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 1500, portfolioKey: { portfolioKey: 7, portfolioOwnerAppuserKey: { currencyKey: { code: 'EUR' } } }, snapshotDate: new Date(yearStart.getTime() - 86_400_000), totalValue: 1500 };
       Object.assign(DI.em, {
@@ -443,7 +443,7 @@ describe('portfolio dashboard service', () => {
     it('marks a breakdown row whose cost misses a rate, with the summary\'s completeness', async () => {
       const missing = { ...complete, isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 };
       setupYear([priced, { ...unpriced, completeness: missing, currentValue: 600, unrealizedGains: null }]);
-      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: missing, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: missing, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
 
       const { portfolios, summary } = await service.getAggregateDashboard(appuser, 'YTD', undefined, options);
 

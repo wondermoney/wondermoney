@@ -385,7 +385,7 @@ export class PortfolioDashboardService {
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const { completeness, feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
+    const { feeConversionIncompleteAssetKeys, gainsCompleteness: completeness, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
     const totalCostBasis = figures.costBasis + totalCostBasisOfSold;
@@ -493,7 +493,7 @@ export class PortfolioDashboardService {
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const { completeness, feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
+    const { feeConversionIncompleteAssetKeys, gainsCompleteness: completeness, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
     const totalValue = valuePortfolioHoldings(holdings).value;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;

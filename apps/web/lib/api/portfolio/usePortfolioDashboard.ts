@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
-import type { AxiosInstance } from "axios";
+import { type AxiosInstance, isAxiosError } from "axios";
 
 import type { AmountsCompleteness } from "@/lib/api/completeness";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
@@ -12,6 +12,32 @@ import {
 
 // The API adds opt-in summary fields only when asked, so strict older clients keep parsing.
 const DASHBOARD_INCLUDE = "feeConversion,periodReturns,completeness";
+// What a server older than `completeness` knows; it refused any other name with a 400.
+const LEGACY_DASHBOARD_INCLUDE = "feeConversion,periodReturns";
+
+/**
+ * Reads a dashboard with the opt-in fields. A server that refuses the request
+ * (400) predates `completeness`: it is asked again without it, and the figures
+ * then carry no completeness, read as whole as before.
+ */
+async function getDashboard<T>(
+  apiClient: AxiosInstance,
+  path: string,
+  params: Record<string, unknown>,
+): Promise<T> {
+  try {
+    const { data } = await apiClient.get<T>(path, {
+      params: { ...params, include: DASHBOARD_INCLUDE },
+    });
+    return data;
+  } catch (error) {
+    if (!isAxiosError(error) || error.response?.status !== 400) throw error;
+    const { data } = await apiClient.get<T>(path, {
+      params: { ...params, include: LEGACY_DASHBOARD_INCLUDE },
+    });
+    return data;
+  }
+}
 
 export type Period = "1M" | "3M" | "6M" | "YTD" | "1Y" | "ALL";
 
@@ -108,17 +134,11 @@ export async function getAggregateDashboard(
   apiClient: AxiosInstance = api,
   memberKeys?: readonly string[],
 ): Promise<AggregateDashboardResponse> {
-  const { data } = await apiClient.get<AggregateDashboardResponse>(
+  return getDashboard<AggregateDashboardResponse>(
+    apiClient,
     `/v1/portfolio/dashboard`,
-    {
-      params: {
-        period,
-        include: DASHBOARD_INCLUDE,
-        ...portfolioMembersParams(memberKeys),
-      },
-    },
+    { period, ...portfolioMembersParams(memberKeys) },
   );
-  return data;
 }
 
 /**
@@ -129,11 +149,11 @@ export async function getPortfolioDashboard(
   period: Period = "YTD",
   apiClient: AxiosInstance = api,
 ): Promise<IndividualDashboardResponse> {
-  const { data } = await apiClient.get<IndividualDashboardResponse>(
+  return getDashboard<IndividualDashboardResponse>(
+    apiClient,
     `/v1/portfolio/${portfolioId}/dashboard`,
-    { params: { period, include: DASHBOARD_INCLUDE } },
+    { period },
   );
-  return data;
 }
 
 export function useAggregateDashboard<R = AggregateDashboardResponse>(

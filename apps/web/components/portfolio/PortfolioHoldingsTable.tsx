@@ -77,11 +77,17 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
     const readinessNote = missingPricing
       ? t("portfolio-holdings-partial-note")
       : null;
-    // Trades no exchange rate converts leave those holdings' cost unknown.
+    // Trades no exchange rate converts leave those holdings' cost or realized
+    // gain unknown. One per holding, the open position's first, so a trade in
+    // both is not counted twice.
     const costCompleteness = useMemo(
       () =>
         combineCompleteness(
-          transactions.map((transaction) => transaction.completeness),
+          transactions.map((transaction) =>
+            transaction.completeness?.isComplete === false
+              ? transaction.completeness
+              : (transaction.realizedCompleteness ?? transaction.completeness),
+          ),
         ),
       [transactions],
     );

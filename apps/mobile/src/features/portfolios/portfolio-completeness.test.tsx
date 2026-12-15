@@ -77,6 +77,21 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
     expect(view.queryByText(/93[.,]33/)).not.toBeOnTheScreen()
   })
 
+  it('keeps the cost of an open position whose only unconverted buy was sold, and leaves the realized gain unknown', async () => {
+    const response = portfolioHoldingsResponseSchema.parse({
+      holdings: [{
+        allocation: 100, averageBuyPrice: 110, completeness: { ...missingGbp, isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 }, currency: 'EUR', currentPrice: 150, currentValue: 1500,
+        financialAssetKey: 8, financialAssetName: 'Example ETF', financialAssetSymbol: 'EXM', financialAssetType: 'ETF',
+        quantity: 10, realizedCompleteness: missingGbp, realizedGains: null, unrealizedGains: 400, unrealizedGainsPercentage: 36.4,
+      }],
+    })
+    const [mapped] = mapHoldings(response)
+    expect(mapped).toMatchObject({ averageBuyPrice: 110, gain: 400, realizedGain: null })
+
+    const { view } = await renderIn('en', <HoldingDetailScreen state={{ status: 'loaded', holding: mapped!, activity: [], refreshing: false }} onBack={jest.fn()} onRefresh={jest.fn()} onLogout={jest.fn()} />)
+    expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/GBP/)
+  })
+
   it('shows no note when every trade converted', async () => {
     const { view } = await renderIn('en', <PortfoliosScreen state={{ status: 'loaded', data: { ...overview, costCompleteness: { ...missingGbp, isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 } } }} {...overviewProps} />)
 

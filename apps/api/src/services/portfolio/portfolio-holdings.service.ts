@@ -10,7 +10,7 @@ import type { Appuser } from '@entity/Appuser';
 import { FEED_RATES_ONLY } from '@service/currency/exchange-rate';
 import { completenessFromCounts, currencyKeySql, loadDailyRates, type ReportCompleteness, type UnconvertedCount } from '@service/reports/report-currency';
 import logger from '@utils/logger';
-import { addMoney, big, convertMoney, DISPLAY_SCALE, Money, roundDisplay, roundMoney, subtractMoney, sumMoney } from '@utils/money';
+import { addMoney, big, DISPLAY_SCALE, Money, roundDisplay, roundMoney, subtractMoney, sumMoney } from '@utils/money';
 
 import assetPriceService from './asset-price.service';
 import { enrichSavingsCertificateHoldings, isSavingsCertificateBatch } from './certificado-aforro-holdings.service';
@@ -34,8 +34,10 @@ import type { InvestmentCashFlow } from './portfolio-metrics.utils';
 import { type PortfolioValue, valuePortfolioHoldings } from './portfolio-value';
 
 export interface RealizedGains {
-  /** The trades left out of the viewer's currency: no rate converts them. Their gains are unknown. */
+  /** The trades no rate converts into the viewer's currency that a sale's gain reads: those sales are left out of the totals. */
   completeness: ReportCompleteness;
+  /** The same for every gain in scope: the sales above, and the open positions whose cost reads such a trade. */
+  gainsCompleteness: ReportCompleteness;
   /**
    * Assets with a fee that could not be converted and was counted as zero. A fully sold asset
    * has no holding to carry `feeConversionIncomplete`, so the scope-level list is the only place
@@ -185,14 +187,14 @@ export interface HoldingLots {
 
 type FeeConversion = { amount: number } | { reason: string };
 
+/** Which amounts a replay reads a trade at: the viewer's currency (when the rows carry it), or the stored accounting amounts. */
+type TimelineBasis = 'stored' | 'viewer';
+
 /** The currency a holdings read reports in: the viewer's. */
 interface ViewerCurrency {
   code: string;
   currencyKey: number;
 }
-
-/** The scale of the unit-amount columns (`numeric(18,8)`). */
-const UNIT_AMOUNT_SCALE = 8;
 
 /**
  * The portfolios a read covers: one portfolio, or a set of them (the member filter's, see
@@ -343,18 +345,23 @@ class PortfolioHoldingsService {
     transactionRows: Record<string, unknown>[],
     splitRows: Record<string, unknown>[],
     costBasisMethod: CostBasisMethodResolver,
+    basis: TimelineBasis = 'viewer',
   ): HoldingReplayResult {
-    return replayHoldingTimeline(this.buildTimelineFromRows(transactionRows, splitRows), costBasisMethod);
+    return replayHoldingTimeline(this.buildTimelineFromRows(transactionRows, splitRows, basis), costBasisMethod);
   }
 
-  /** The replay timeline for a set of transaction and split rows. */
+  /**
+   * The replay timeline for a set of transaction and split rows: at their amounts in the viewer's
+   * currency when the rows carry them, or (`basis` 'stored') at their stored accounting amounts.
+   */
   private buildTimelineFromRows(
     transactionRows: Record<string, unknown>[],
     splitRows: Record<string, unknown>[],
+    basis: TimelineBasis = 'viewer',
   ): HoldingTimelineItem[] {
     return [
       ...transactionRows.map((row) => ({
-        ...timelineAmounts(row),
+        ...timelineAmounts(row, basis),
         financial_asset_currency_code: row['financial_asset_currency_code'] as string | undefined,
         financial_asset_esg_score: row['financial_asset_esg_score'] as number | string | undefined,
         financial_asset_key: Number(row['financial_asset_key']),
@@ -618,7 +625,8 @@ class PortfolioHoldingsService {
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
     const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, priceTenantKey, em, getUnknownSymbolAssetKeys(transactionRows));
-    return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), transactionRows, currency);
+    const gaps = conversionGaps(transactionRows, this.buildTimelineFromRows(transactionRows, splitRows), costBasisMethod);
+    return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), gaps, currency);
   }
 
   private async getInvalidHoldings(appuserKey: number, currency: string, portfolioId?: number): Promise<PortfolioHolding[]> {
@@ -644,16 +652,18 @@ class PortfolioHoldingsService {
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
     const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, tenantKey, DI.em, getUnknownSymbolAssetKeys(transactionRows));
-    return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), transactionRows, currency);
+    const gaps = conversionGaps(transactionRows, this.buildTimelineFromRows(transactionRows, splitRows), costBasisMethod);
+    return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), gaps, currency);
   }
 
   /**
    * The open and closed purchase lots of one holding, under the portfolio's cost basis method, in
    * the viewer's currency: each buy converted at the rate of its own day, as the holding's average
    * buy price is. Under AVERAGE the open lots are one pooled position: its quantity, average unit
-   * cost and remaining fees. A buy no rate converts leaves its lot unpriced, and the position's
-   * cost (average, open and realized) unknown; `completeness` counts it. Null when the portfolio
-   * has no trades in this asset (the caller 404s).
+   * cost and remaining fees. A buy no rate converts leaves its lot unpriced, and `completeness`
+   * counts it. The open position's cost is unknown when it holds such a buy, by the same rule as
+   * the holding's average buy price ({@link conversionGaps}); the realized cost when a sale
+   * relieved one. Null when the portfolio has no trades in this asset (the caller 404s).
    */
   async getHoldingLots(
     appuser: Appuser,
@@ -667,17 +677,18 @@ class PortfolioHoldingsService {
     const assetRows = transactionRows.filter((row) => Number(row['financial_asset_key']) === financialAssetKey);
     if (assetRows.length === 0) return null;
     const method = this.costBasisMethodFromRows(assetRows)(portfolioId);
-    const replay = replayHoldingTimeline(
-      this.buildTimelineFromRows(
-        assetRows,
-        splitRows.filter((row) => Number(row['financial_asset_key']) === financialAssetKey),
-      ),
-      method,
+    const timeline = this.buildTimelineFromRows(
+      assetRows,
+      splitRows.filter((row) => Number(row['financial_asset_key']) === financialAssetKey),
     );
-    const unconvertedBuys = assetRows.filter((row) => Number(row['financial_transaction_type_key']) === FINANCIAL_TRANSACTION_TYPES.BUY && row['viewer_unconverted'] === true);
+    const replay = replayHoldingTimeline(timeline, method);
+    const gaps = conversionGaps(assetRows, timeline, method);
+    const unconvertedBuys = assetRows.filter((row) => !isSale(row) && row['viewer_unconverted'] === true);
     const completeness = completenessFromCounts(viewer.code, unconvertedCounts(unconvertedBuys));
     const unpricedLots = new Set(unconvertedBuys.map((row) => Number(row['transaction_key'])));
-    const known = (value: number) => (completeness.isComplete ? value : null);
+    const openKnown = !gaps.openByAsset.has(financialAssetKey);
+    const known = (value: number) => (openKnown ? value : null);
+    const realizedKnown = !replay.disposals.some((disposal) => gaps.costTaintedSales.has(disposal.transactionKey));
     const realizedCostBasis = replay.realizedCostBasisByPortfolioAsset.get(getPortfolioAssetInvalidKey(portfolioId, financialAssetKey)) ?? 0;
     const openBatches = replay.openBatches;
     const openQuantity = openBatches.reduce((sum, batch) => sum + (batch.remaining_batch ?? 0), 0);
@@ -694,7 +705,7 @@ class PortfolioHoldingsService {
       currencyCode: viewer.code,
       openCostBasis: known(openCostBasis),
       openQuantity,
-      realizedCostBasis: known(realizedCostBasis),
+      realizedCostBasis: realizedKnown ? realizedCostBasis : null,
     };
 
     if (method === PortfolioCostBasisMethod.AVERAGE) {
@@ -966,9 +977,9 @@ class PortfolioHoldingsService {
   /**
    * The realized gains of every sale in scope, in the viewer's currency: each sale's proceeds at
    * the rate of its day less the cost it relieved, each lot at the rate of its own purchase day
-   * (the holdings' basis, so the dashboard's totals add up with theirs). An oversold asset is left
-   * out. A trade no rate converts is counted in `completeness`; the totals then read it at its
-   * stored amount, so they are not whole.
+   * (the holdings' and the report's basis, so every surface shows the same figure). An oversold
+   * asset is left out. A sale that reads a trade no rate converts is left out of the totals and
+   * counted in `completeness`, as the report counts it.
    */
   async getRealizedGains(
     viewer: Appuser,
@@ -984,12 +995,18 @@ class PortfolioHoldingsService {
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
     const isValid = (portfolioKey: number, financialAssetKey: number) => !invalidKeys.has(getPortfolioAssetInvalidKey(portfolioKey, financialAssetKey));
-    const disposals = this.replayRows(transactionRows, splitRows, costBasisMethod).disposals.filter((disposal) => isValid(disposal.portfolioKey, disposal.financialAssetKey));
     const validRows = transactionRows.filter((row) => isValid(Number(row['portfolio_key']), Number(row['financial_asset_key'])));
+    const gaps = conversionGaps(validRows, this.buildTimelineFromRows(validRows, splitRows), costBasisMethod);
+    // A sale whose gain reads a trade with no rate is left out, as the report leaves it out.
+    const disposals = this.replayRows(transactionRows, splitRows, costBasisMethod).disposals
+      .filter((disposal) => isValid(disposal.portfolioKey, disposal.financialAssetKey) && !gaps.taintedSales.has(disposal.transactionKey));
     const feeConversionIncompleteAssetKeys = getFeeConversionIncompleteAssetKeys(validRows);
+    const realizedKeys = new Set([...gaps.taintedSales.values()].flatMap((keys) => [...keys]));
+    const openKeys = [...gaps.openByAsset.values()].flatMap((keys) => [...keys]);
 
     return {
-      completeness: completenessFromCounts(currency.code, unconvertedCounts(validRows.filter((row) => row['viewer_unconverted'] === true))),
+      completeness: completenessFromCounts(currency.code, gaps.counts(realizedKeys)),
+      gainsCompleteness: completenessFromCounts(currency.code, gaps.counts(new Set([...realizedKeys, ...openKeys]))),
       ...(feeConversionIncompleteAssetKeys.length > 0 ? { feeConversionIncompleteAssetKeys } : {}),
       totalCostBasisOfSold: Number(disposals.reduce((sum, disposal) => sum.plus(big(disposal.costBasis)), big(0)).toString()),
       totalRealizedGains: Number(disposals.reduce((sum, disposal) => sum.plus(big(disposal.realizedGain)), big(0)).toString()),
@@ -998,11 +1015,13 @@ class PortfolioHoldingsService {
 
   /**
    * Every sale as a disposal (see {@link RealizedGainsReport}), from the replay that prices the
-   * holdings and the realized total, so the per-sale figures add up to `getRealizedGains`. A sale
-   * is converted from the currency its gains are counted in (the recording member's, else its
-   * settlement currency) into the viewer's at the rate of its UTC day; the cost it relieved is
-   * converted with it. An oversold asset is left out, as from the realized total. `tenantKey`
-   * scopes the trades to the household, as for the holdings.
+   * holdings and the realized total, so the per-sale figures add up to `getRealizedGains`: the
+   * proceeds at the rate of the sale's UTC day, the cost it relieved at the rate of each lot's
+   * purchase day, both in the viewer's currency. A sale that reads a trade no rate converts (the
+   * sale itself, or a lot it relieved) is listed at its stored amounts in the currency its gains
+   * are counted in (the recording member's, else its settlement currency), left out of every
+   * total and counted in `completeness`. An oversold asset is left out, as from the realized total.
+   * `tenantKey` scopes the trades to the household, as for the holdings.
    */
   async getRealizedGainsReport(
     viewer: Appuser,
@@ -1011,7 +1030,7 @@ class PortfolioHoldingsService {
     if (!viewer.currencyKey.code) await DI.em.populate(viewer, ['currencyKey']);
     const viewerCurrency = viewer.currencyKey.code;
     const { portfolioId, tenantKey, year } = options;
-    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(viewer.appuserKey, portfolioId, tenantKey);
+    const { splitRows, transactionRows } = await this.getPortfolioTransactionRows(viewer.appuserKey, portfolioId, tenantKey, DI.em, viewerCurrencyOf(viewer));
     const costBasisMethod = this.costBasisMethodFromRows(transactionRows);
     const invalidKeys = new Set(
       this.getInvalidHoldingsFromRows(transactionRows, splitRows, viewerCurrency, costBasisMethod)
@@ -1020,33 +1039,27 @@ class PortfolioHoldingsService {
     );
     const replay = this.replayRows(transactionRows, splitRows, costBasisMethod);
     const rowByTransactionKey = new Map(transactionRows.map((row) => [Number(row['transaction_key']), row]));
-    const validDisposals = replay.disposals.filter(
-      (disposal) => !invalidKeys.has(getPortfolioAssetInvalidKey(disposal.portfolioKey, disposal.financialAssetKey)),
-    );
-
-    const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+    const isValid = (disposal: HoldingDisposal) => !invalidKeys.has(getPortfolioAssetInvalidKey(disposal.portfolioKey, disposal.financialAssetKey));
+    const validRows = transactionRows.filter((row) => !invalidKeys.has(getPortfolioAssetInvalidKey(Number(row['portfolio_key']), Number(row['financial_asset_key']))));
+    const gaps = conversionGaps(validRows, this.buildTimelineFromRows(validRows, splitRows), costBasisMethod);
+    // A sale that reads an unconverted trade is listed as stored: in one currency, the one its gains are counted in.
+    const storedDisposals = gaps.taintedSales.size === 0
+      ? new Map<number, HoldingDisposal>()
+      : new Map(this.replayRows(transactionRows, splitRows, costBasisMethod, 'stored').disposals.map((disposal) => [disposal.transactionKey, disposal]));
     const sourceCurrencyOf = (row: Record<string, unknown> | undefined) => {
       const code = row?.['appuser_settlement_amount'] == null ? row?.['settlement_currency_code'] : row['appuser_currency_code'];
       return typeof code === 'string' ? code : null;
     };
-    const rateFor = await loadDailyRates(
-      DI.em,
-      viewerCurrency,
-      validDisposals.map((disposal) => ({ currencyCode: sourceCurrencyOf(rowByTransactionKey.get(disposal.transactionKey)), day: dayOf(disposal.transactionDate) })),
-      FEED_RATES_ONLY,
-    );
 
-    const converted = validDisposals.map((disposal) => {
+    const converted = replay.disposals.filter(isValid).map((disposal) => {
       const row = rowByTransactionKey.get(disposal.transactionKey);
-      const sourceCurrency = sourceCurrencyOf(row);
-      // A sale that records no currency is read in the viewer's, as reports read such rows.
-      const rate = sourceCurrency == null ? 1 : rateFor({ currencyCode: sourceCurrency, day: dayOf(disposal.transactionDate) });
-      const amount = (value: number) => (rate == null ? roundMoney(value) : convertMoney(value, rate));
-      const proceeds = amount(disposal.proceeds);
-      const costBasis = amount(disposal.costBasis);
+      const gap = gaps.taintedSales.get(disposal.transactionKey);
+      const listed = gap ? storedDisposals.get(disposal.transactionKey) ?? disposal : disposal;
+      const proceeds = roundMoney(listed.proceeds);
+      const costBasis = roundMoney(listed.costBasis);
       const entry: RealizedDisposal = {
         costBasis,
-        currencyCode: rate == null ? sourceCurrency : viewerCurrency,
+        currencyCode: gap ? sourceCurrencyOf(row) : viewerCurrency,
         date: disposal.transactionDate.toISOString(),
         ...(disposal.feeConversionIncomplete ? { feeConversionIncomplete: true as const } : {}),
         financialAssetKey: disposal.financialAssetKey,
@@ -1060,7 +1073,7 @@ class PortfolioHoldingsService {
         symbol: String(row?.['financial_asset_symbol'] ?? ''),
         transactionKey: disposal.transactionKey,
       };
-      return { entry, isConverted: rate != null, row, year: disposal.transactionDate.getUTCFullYear() };
+      return { entry, gap, isConverted: gap === undefined, row, year: disposal.transactionDate.getUTCFullYear() };
     });
 
     const inYear = converted.filter((item) => year == null || item.year === year);
@@ -1111,19 +1124,15 @@ class PortfolioHoldingsService {
     const totals = emptyTotals();
     for (const disposal of counted(inYear)) addToTotals(totals, disposal);
 
-    const unconverted = new Map<null | string, number>();
-    for (const item of inYear) {
-      if (!item.isConverted) unconverted.set(item.entry.currencyCode, (unconverted.get(item.entry.currencyCode) ?? 0) + 1);
-    }
-    const feeConversionIncompleteAssetKeys = getFeeConversionIncompleteAssetKeys(
-      transactionRows.filter((row) => !invalidKeys.has(getPortfolioAssetInvalidKey(Number(row['portfolio_key']), Number(row['financial_asset_key'])))),
-    );
+    // One per sale left out, in the currency that has no rate.
+    const unconverted = inYear.flatMap((item) => (item.gap ? [{ currencyCode: gaps.currencyOf(item.gap), transactions: 1 }] : []));
+    const feeConversionIncompleteAssetKeys = getFeeConversionIncompleteAssetKeys(validRows);
 
     return {
       byAsset: [...byAsset.values()].toSorted((a, b) => a.symbol.localeCompare(b.symbol) || a.financialAssetKey - b.financialAssetKey),
       byYear: [...byYear.values()].toSorted((a, b) => a.year - b.year),
       closedPositions: [...closed.values()].toSorted((a, b) => b.lastSaleDate.localeCompare(a.lastSaleDate) || a.financialAssetKey - b.financialAssetKey),
-      completeness: completenessFromCounts(viewerCurrency, [...unconverted].map(([currencyCode, transactions]) => ({ currencyCode, transactions }))),
+      completeness: completenessFromCounts(viewerCurrency, unconverted),
       currencyCode: viewerCurrency,
       // Newest first, as the transactions list reads.
       disposals: inYear.map((item) => item.entry).toReversed(),
@@ -1218,10 +1227,17 @@ async function applyViewerAmounts(rows: Record<string, unknown>[], viewerCurrenc
       row['viewer_unconverted_currency'] = accountingCurrencyOf(row);
       continue;
     }
+    // Unrounded: the figures built from them are rounded once, where they are shown.
     row['viewer_fee_amount'] = fee;
-    row['viewer_unit_amount'] = unitAmount == null ? 0 : convertMoney(Number(unitAmount), rate, UNIT_AMOUNT_SCALE);
-    if (isSale(row)) row['viewer_proceeds_amount'] = convertMoney(Math.abs(Number(proceeds)), rate);
+    row['viewer_unit_amount'] = unitAmount == null ? 0 : times(Number(unitAmount), rate);
+    if (isSale(row)) row['viewer_proceeds_amount'] = times(Math.abs(Number(proceeds)), rate);
+    // A fee the recording member's currency could not take was paid in the viewer's, and is counted.
+    if (row['fee_conversion_incomplete'] === true && row['fee_currency_code'] === viewerCurrency) delete row['fee_conversion_incomplete'];
   }
+}
+
+function times(amount: number, rate: number): number {
+  return Number(big(amount).times(big(rate)).toString());
 }
 
 /** Whether a trade's fee is read through its accounting amount, converted (see {@link viewerFeeAmount}). */
@@ -1242,7 +1258,7 @@ function viewerFeeAmount(row: Record<string, unknown>, viewerCurrency: string, r
   if (leftOut) return 0;
   const accountingCurrency = accountingCurrencyOf(row);
   const rate = accountingCurrency == null ? null : rateFor(accountingCurrency);
-  return rate == null ? null : convertMoney(accounting, rate);
+  return rate == null ? null : times(accounting, rate);
 }
 
 /**
@@ -1250,8 +1266,8 @@ function viewerFeeAmount(row: Record<string, unknown>, viewerCurrency: string, r
  * rate converted the trade, else as stored (the recording member's currency when the trade holds
  * converted amounts, else its settlement currency).
  */
-function timelineAmounts(row: Record<string, unknown>): Pick<HoldingTransactionTimelineItem, 'fee_amount' | 'proceeds_amount' | 'unit_appuser_amount' | 'unit_settlement_amount'> {
-  if (row['viewer_unit_amount'] !== undefined) {
+function timelineAmounts(row: Record<string, unknown>, basis: TimelineBasis): Pick<HoldingTransactionTimelineItem, 'fee_amount' | 'proceeds_amount' | 'unit_appuser_amount' | 'unit_settlement_amount'> {
+  if (basis === 'viewer' && row['viewer_unit_amount'] !== undefined) {
     return {
       fee_amount: Number(row['viewer_fee_amount'] ?? 0),
       ...(isSale(row) ? { proceeds_amount: Number(row['viewer_proceeds_amount']) } : {}),
@@ -1273,22 +1289,108 @@ function unconvertedCounts(rows: Record<string, unknown>[]): UnconvertedCount[] 
 }
 
 /**
- * Each holding's `completeness`: the trades of its asset that no rate converts into the viewer's
- * currency. Its cost is then not whole, so its unrealized and realized gains are unknown (null);
- * `averageBuyPrice` stays a number for older clients and reads as unknown with it.
+ * Where the trades no rate converts into the viewer's currency reach (see {@link conversionGaps}).
+ * Keys are transaction keys.
  */
-function attachCostCompleteness(holdings: PortfolioHolding[], transactionRows: Record<string, unknown>[], currency: string): PortfolioHolding[] {
-  const unconvertedByAsset = new Map<number, Record<string, unknown>[]>();
-  for (const row of transactionRows) {
-    if (row['viewer_unconverted'] !== true) continue;
-    const assetKey = Number(row['financial_asset_key']);
-    unconvertedByAsset.set(assetKey, [...(unconvertedByAsset.get(assetKey) ?? []), row]);
+interface ConversionGaps {
+  /** The unconverted trades a sale's gain reads (the sale itself, or a lot its cost relieved), by sale. */
+  taintedSales: Map<number, Set<number>>;
+  /** The sales among them whose relieved cost reads one. */
+  costTaintedSales: Set<number>;
+  /** Per asset: the unconverted buys the open position's cost holds. */
+  openByAsset: Map<number, Set<number>>;
+  /** Per asset: the unconverted trades its sales' gains read. */
+  realizedByAsset: Map<number, Set<number>>;
+  /** The currency with no rate of the first of `keys`. */
+  currencyOf: (keys: ReadonlySet<number>) => null | string;
+  /** `keys` counted per currency with no rate. */
+  counts: (keys: ReadonlySet<number>) => UnconvertedCount[];
+}
+
+/** A cost or proceeds of a gaps replay above this reads an unconverted trade (rounding residue stays below it). */
+const GAP_EPSILON = 1e-12;
+
+/**
+ * Which figures the trades no rate converts into the viewer's currency reach. The same replay as
+ * the figures', under each portfolio's method, runs on a timeline where only those trades carry an
+ * amount (1 a unit, and 1 for a sale's proceeds): a cost that comes out above zero holds one of
+ * them. So an open position's cost is unknown exactly when one of its lots is such a buy (FIFO) or
+ * its pool took one in (AVERAGE), and a sale's gain exactly when the sale is one or relieved one; a
+ * sold-out buy never hides the open position's cost.
+ */
+function conversionGaps(rows: Record<string, unknown>[], timeline: HoldingTimelineItem[], method: CostBasisMethodResolver): ConversionGaps {
+  const unconverted = new Map(rows.filter((row) => row['viewer_unconverted'] === true).map((row) => [Number(row['transaction_key']), textOrNull(row['viewer_unconverted_currency'])]));
+  const currencyOf = (keys: ReadonlySet<number>) => {
+    for (const key of keys) return unconverted.get(key) ?? null;
+    return null;
+  };
+  const counts = (keys: ReadonlySet<number>) => [...keys].map((key) => ({ currencyCode: unconverted.get(key) ?? null, transactions: 1 }));
+  const gaps: ConversionGaps = { costTaintedSales: new Set(), counts, currencyOf, openByAsset: new Map(), realizedByAsset: new Map(), taintedSales: new Map() };
+  if (unconverted.size === 0) return gaps;
+
+  const marked = (key: number) => (unconverted.has(key) ? 1 : 0);
+  const replay = replayHoldingTimeline(timeline.map((item) => (item.itemType === 'SPLIT' ? item : {
+    ...item,
+    fee_amount: 0,
+    ...(item.proceeds_amount === undefined ? {} : { proceeds_amount: marked(item.transaction_key) }),
+    unit_appuser_amount: null,
+    unit_settlement_amount: marked(item.transaction_key),
+  })), method);
+  const positionKey = (batch: { financial_asset_key: number; portfolio_key: number }) => getPortfolioAssetInvalidKey(batch.portfolio_key, batch.financial_asset_key);
+  // The unconverted buys of a position, for when the replay says its cost holds one but no open lot names it (an AVERAGE pool).
+  const unconvertedBuysOf = (position: string) => new Set(rows
+    .filter((row) => !isSale(row) && unconverted.has(Number(row['transaction_key'])) && getPortfolioAssetInvalidKey(Number(row['portfolio_key']), Number(row['financial_asset_key'])) === position)
+    .map((row) => Number(row['transaction_key'])));
+  const addTo = (byAsset: Map<number, Set<number>>, assetKey: number, keys: Iterable<number>) => {
+    byAsset.set(assetKey, new Set([...(byAsset.get(assetKey) ?? []), ...keys]));
+  };
+
+  const openCost = new Map<string, number>();
+  for (const batch of replay.openBatches) {
+    openCost.set(positionKey(batch), (openCost.get(positionKey(batch)) ?? 0) + batch.unit_settlement_amount * (batch.remaining_batch ?? 0));
   }
+  for (const [position, cost] of openCost) {
+    if (cost <= GAP_EPSILON) continue;
+    const open = replay.openBatches.filter((batch) => positionKey(batch) === position && unconverted.has(batch.transaction_key)).map((batch) => batch.transaction_key);
+    const assetKey = Number(position.split(':')[1]);
+    addTo(gaps.openByAsset, assetKey, open.length > 0 ? open : unconvertedBuysOf(position));
+  }
+
+  for (const disposal of replay.disposals) {
+    const costTainted = disposal.costBasis > GAP_EPSILON;
+    if (!costTainted && Math.abs(disposal.proceeds) <= GAP_EPSILON) continue;
+    const position = positionKey({ financial_asset_key: disposal.financialAssetKey, portfolio_key: disposal.portfolioKey });
+    const keys = new Set<number>(unconverted.has(disposal.transactionKey) ? [disposal.transactionKey] : []);
+    if (costTainted) {
+      gaps.costTaintedSales.add(disposal.transactionKey);
+      // The unconverted lots sold from by this date; an AVERAGE pool's, when none is named.
+      const relieved = replay.allBatches.filter((batch) => positionKey(batch) === position && unconverted.has(batch.transaction_key)
+        && batch.transaction_date <= disposal.transactionDate && (batch.remaining_batch ?? 0) < batch.quantity);
+      for (const key of relieved.length > 0 ? relieved.map((batch) => batch.transaction_key) : unconvertedBuysOf(position)) keys.add(key);
+    }
+    gaps.taintedSales.set(disposal.transactionKey, keys);
+    addTo(gaps.realizedByAsset, disposal.financialAssetKey, keys);
+  }
+  return gaps;
+}
+
+/**
+ * Each holding's completeness in the viewer's currency. `completeness`: the unconverted buys its
+ * open position's cost holds; when not whole, the unrealized gain is null and `averageBuyPrice`
+ * (still a number for older clients, mixing currencies) reads as unknown. `realizedCompleteness`:
+ * the unconverted trades its sales' gains read; when not whole, `realizedGains` is null.
+ */
+function attachCostCompleteness(holdings: PortfolioHolding[], gaps: ConversionGaps, currency: string): PortfolioHolding[] {
   return holdings.map((holding) => {
-    const completeness = completenessFromCounts(currency, unconvertedCounts(unconvertedByAsset.get(holding.financialAssetKey) ?? []));
-    return completeness.isComplete
-      ? { ...holding, completeness }
-      : { ...holding, completeness, realizedGains: null, unrealizedGains: null, unrealizedGainsPercentage: null };
+    const completeness = completenessFromCounts(currency, gaps.counts(gaps.openByAsset.get(holding.financialAssetKey) ?? new Set()));
+    const realizedCompleteness = completenessFromCounts(currency, gaps.counts(gaps.realizedByAsset.get(holding.financialAssetKey) ?? new Set()));
+    return {
+      ...holding,
+      completeness,
+      realizedCompleteness,
+      ...(completeness.isComplete ? {} : { unrealizedGains: null, unrealizedGainsPercentage: null }),
+      ...(realizedCompleteness.isComplete ? {} : { realizedGains: null }),
+    };
   });
 }
 

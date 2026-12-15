@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { ApiError } from '@/lib/api/errors'
+
 import { usePortfolioDetail } from './use-portfolio-detail'
 import { usePortfolios } from './use-portfolios'
 
@@ -75,6 +77,45 @@ describe('portfolio query hooks', () => {
     await waitFor(() => expect(hook.result.current.data).toBeDefined())
     expect(mockRead).toHaveBeenCalledTimes(4)
     await hook.unmount()
+    client.clear()
+  })
+
+  it('still loads both dashboards from a server that refuses completeness, asking again without it', async () => {
+    // Servers before `completeness` answered an include name they did not know with a 400.
+    mockRead.mockImplementation((endpoint) => {
+      if (endpoint.path.includes('completeness')) return Promise.reject(new ApiError('http', 400))
+      if (endpoint.path === '/v1/portfolio') return Promise.resolve(list)
+      if (endpoint.path === '/v1/portfolio/3') return Promise.resolve(metadata)
+      return Promise.resolve(endpoint.path.startsWith('/v1/portfolio/dashboard') ? aggregate : endpoint.path.includes('/holdings') ? holdings : individual)
+    })
+    const { client, wrapper } = setup()
+
+    const overview = await renderHook(() => usePortfolios(), { wrapper })
+    await waitFor(() => expect(overview.result.current.data).toBeDefined())
+    const detail = await renderHook(() => usePortfolioDetail(3), { wrapper })
+    await waitFor(() => expect(detail.result.current.data).toBeDefined())
+
+    const dashboardPaths = mockRead.mock.calls.map(([endpoint]) => endpoint.path as string).filter((path) => path.includes('/dashboard'))
+    expect(dashboardPaths).toEqual([
+      '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns,completeness',
+      '/v1/portfolio/dashboard?period=YTD&include=feeConversion,periodReturns',
+      '/v1/portfolio/3/dashboard?period=YTD&include=feeConversion,periodReturns,completeness',
+      '/v1/portfolio/3/dashboard?period=YTD&include=feeConversion,periodReturns',
+    ])
+    await overview.unmount()
+    await detail.unmount()
+    client.clear()
+  })
+
+  it('does not ask again after any other failure', async () => {
+    mockRead.mockImplementation((endpoint) => (endpoint.path === '/v1/portfolio' ? Promise.resolve(list) : Promise.reject(new ApiError('http', 500))))
+    const { client, wrapper } = setup()
+
+    const overview = await renderHook(() => usePortfolios(), { wrapper })
+    await waitFor(() => expect(overview.result.current.error).not.toBeNull())
+
+    expect(mockRead.mock.calls.filter(([endpoint]) => endpoint.path.includes('/dashboard'))).toHaveLength(1)
+    await overview.unmount()
     client.clear()
   })
 

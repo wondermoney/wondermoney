@@ -378,15 +378,17 @@ export const getPortfoliosMetricsRequestSchema = z.object({
 
 const periodSchema = z.enum(['1M', '3M', '6M', 'YTD', '1Y', 'ALL']).default('YTD');
 // Opt-in summary additions; see DashboardOptions in portfolio-dashboard.service.ts. One or more,
-// comma-separated: `include=feeConversion,periodReturns,completeness`.
-const DASHBOARD_INCLUDES = ['completeness', 'feeConversion', 'periodReturns'] as const;
+// comma-separated: `include=feeConversion,periodReturns,completeness`. A name this server does not
+// know is ignored, not refused: a newer client asks for fields an older server cannot send, and
+// must still get the rest of the dashboard.
 const dashboardIncludeSchema = z
   .string()
-  .regex(new RegExp(`^(${DASHBOARD_INCLUDES.join('|')})(,(${DASHBOARD_INCLUDES.join('|')}))*$`))
+  .max(200)
+  .regex(/^\w+(,\w+)*$/)
   .optional()
-  .describe('Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`.');
+  .describe('Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored.');
 
-/** The dashboard options an `include` query value asks for. */
+/** The dashboard options an `include` query value asks for; names it does not know are ignored. */
 export function dashboardOptionsFrom(include: string | undefined): { includeCompleteness: boolean; includeFeeConversion: boolean; includePeriodReturns: boolean } {
   const parts = new Set(include?.split(',') ?? []);
   return { includeCompleteness: parts.has('completeness'), includeFeeConversion: parts.has('feeConversion'), includePeriodReturns: parts.has('periodReturns') };

@@ -155,8 +155,10 @@ export type HoldingViewModel = Readonly<{
   currency: string
   currentPrice: number | null
   currentValue: number | null
-  /** The asset's trades no exchange rate converts into `currency`: not whole, its cost and gains are unknown. */
+  /** The buys its open position holds that no exchange rate converts into `currency`: not whole, its cost and unrealized gain are unknown. */
   costCompleteness?: AmountsCompleteness
+  /** The same for the trades its sales' gains read: not whole, its realized gain is unknown. */
+  realizedCompleteness?: AmountsCompleteness
   /** A fee on this asset could not be converted and was left out of its cost and gain. */
   feeConversionIncomplete?: boolean
   gain: number | null
@@ -230,7 +232,8 @@ export function mapPortfolioDetail(
 
 /**
  * Holdings as rows. An invalid holding keeps its identity but none of its valuations; one whose
- * trades miss an exchange rate keeps its value but not its cost, so neither its gains.
+ * open position holds a buy with no exchange rate keeps its value but not its cost, so neither its
+ * unrealized gain.
  */
 export function mapHoldings(holdings: PortfolioHoldingsResponseDto): HoldingViewModel[] {
   return holdings.holdings.map((holding) => {
@@ -240,6 +243,7 @@ export function mapHoldings(holdings: PortfolioHoldingsResponseDto): HoldingView
       allocation: invalid ? null : holding.allocation,
       averageBuyPrice: costUnknown ? null : holding.averageBuyPrice,
       ...(holding.completeness ? { costCompleteness: holding.completeness } : {}),
+      ...(holding.realizedCompleteness ? { realizedCompleteness: holding.realizedCompleteness } : {}),
       currency: holding.currency,
       currentPrice: invalid ? null : holding.currentPrice,
       currentValue: invalid ? null : holding.currentValue,
@@ -252,7 +256,7 @@ export function mapHoldings(holdings: PortfolioHoldingsResponseDto): HoldingView
       portfolioId: holding.portfolioKey ?? null,
       priceStale: !invalid && holding.priceStale === true,
       quantity: holding.quantity,
-      realizedGain: costUnknown ? null : holding.realizedGains ?? null,
+      realizedGain: invalid ? null : holding.realizedGains ?? null,
       symbol: holding.financialAssetSymbol,
       symbolUnrecognised: !invalid && holding.currentPrice === null && holding.symbolUnrecognised === true,
       type: holding.financialAssetType,

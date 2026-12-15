@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
+import { ApiError } from '@/lib/api/errors'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
@@ -131,9 +132,11 @@ const holdingBase = z.object({
   allocation: finiteNullable,
   // Reads as unknown when `completeness.isComplete` is false.
   averageBuyPrice: finite,
-  // The asset's trades no exchange rate converts into `currency`: not whole, the gains are null and
-  // the average buy price unknown. Optional so older APIs still parse.
+  // The buys the open position holds that no exchange rate converts into `currency`: not whole, the
+  // unrealized gain is null and the average buy price unknown. Optional so older APIs still parse.
   completeness: amountsCompletenessSchema.optional().catch(undefined),
+  // The same for the trades its sales' gains read: not whole, `realizedGains` is null.
+  realizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   currency: currencyCodeSchema,
   currentPrice: finiteNullable,
   currentValue: finiteNullable,
@@ -430,6 +433,22 @@ export const createPortfolioWriteEndpoint = writeEndpoint({
 // The API sends opt-in dashboard fields only when asked. Older builds shipped strict schemas
 // that rejected unknown fields, so this keeps them parsing the summary.
 const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns,completeness'
+/** What a server older than `completeness` knows: it refused any other name with a 400. */
+export const LEGACY_DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
+
+/**
+ * Reads a dashboard with the opt-in fields (`read`). A server that refuses it with a 400 predates
+ * `completeness`: it is asked again without it (`readLegacy`), and the figures then carry no
+ * completeness, read as whole, as before.
+ */
+export async function readDashboard<T>(read: () => Promise<T>, readLegacy: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'http' && error.status === 400) return readLegacy()
+    throw error
+  }
+}
 /**
  * A household read's path with the Portfolios tab's member filter: `member` (a member's key or
  * `shared`) keeps the portfolios that member owns, a former member's under Shared. Without one the
@@ -437,8 +456,8 @@ const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns,completeness'
  */
 const withMember = (path: string, member?: string) => (member === undefined ? path : `${path}${path.includes('?') ? '&' : '?'}${new URLSearchParams({ memberKeys: member }).toString()}`)
 
-export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string) => readEndpoint({
-  method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${DASHBOARD_INCLUDE}`, member), schema: aggregateDashboardResponseSchema,
+export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string, include = DASHBOARD_INCLUDE) => readEndpoint({
+  method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${include}`, member), schema: aggregateDashboardResponseSchema,
 })
 export const aggregatePortfolioDashboardEndpoint = createAggregatePortfolioDashboardEndpoint('YTD')
 export const createPortfolioAllocationAggregateEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/allocation', member), schema: portfolioAllocationResponseSchema })
@@ -510,9 +529,9 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, include = DASHBOARD_INCLUDE) => readEndpoint({
   method: 'GET' as const,
-  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${DASHBOARD_INCLUDE}`,
+  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${include}`,
   schema: individualDashboardResponseSchema,
 })
 export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({

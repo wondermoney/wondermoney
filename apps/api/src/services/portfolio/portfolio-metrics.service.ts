@@ -165,14 +165,16 @@ class PortfolioMetricsService {
     // Calculate asset allocation breakdown
     const assetAllocation = this.calculateAssetAllocation(validHoldings, totalValue);
 
-    // Calculate cost basis from holdings for total return
-    const costBasis = validHoldings.reduce(
+    // Total return on the holdings it can be measured on: a holding with no current value, or whose
+    // cost misses an exchange rate, would set a cost against nothing, a made-up loss.
+    const measured = validHoldings.filter((h) => h.currentValue != null && h.completeness?.isComplete !== false);
+    const costBasis = measured.reduce(
       (sum, h) => sum + h.averageBuyPrice * h.quantity,
       0,
     );
 
     // Calculate performance metrics
-    const totalReturn = calculateTotalReturn(totalValue, costBasis);
+    const totalReturn = calculateTotalReturn(this.calculateTotalValue(measured), costBasis);
 
     // Every flow in the viewer's currency, at the rate of its date: the live value is in it, and
     // household members record trades in their own currencies. A flow with no rate leaves the

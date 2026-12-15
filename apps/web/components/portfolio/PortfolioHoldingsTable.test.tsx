@@ -102,3 +102,35 @@ test("a holding whose cost has no exchange rate shows no average price or gain, 
   );
   assert.match(getByRole("note").textContent ?? "", /GBP/);
 });
+
+test("a holding whose only unconverted trade was sold keeps its average price, and says why its realized gain is missing", () => {
+  const { container, getByRole } = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <WithPrivacyMode hidden={false}>
+        <PortfolioHoldingsTable
+          transactions={[
+            {
+              ...holding,
+              completeness: {
+                currencyCode: "EUR",
+                isComplete: true,
+                unconvertedCurrencies: [],
+                unconvertedTransactions: 0,
+              },
+              realizedCompleteness: {
+                currencyCode: "EUR",
+                isComplete: false,
+                unconvertedCurrencies: ["GBP"],
+                unconvertedTransactions: 1,
+              },
+              realizedGains: null,
+            },
+          ]}
+        />
+      </WithPrivacyMode>
+    </NextIntlClientProvider>,
+  );
+
+  assert.match(container.textContent ?? "", /41[.,]2/);
+  assert.match(getByRole("note").textContent ?? "", /GBP/);
+});

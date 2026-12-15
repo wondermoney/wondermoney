@@ -120,11 +120,13 @@ export interface PortfolioAsset {
 export interface PortfolioHolding extends PortfolioAsset {
   allocation: null | number;
   /**
-   * The asset's trades that no rate converts into `currency` (the viewer's). Its cost is then not
-   * whole: `unrealizedGains` and `realizedGains` are null, and `averageBuyPrice` (still a number
-   * for older clients) reads as unknown. Set by the holdings reads.
+   * The buys no rate converts into `currency` (the viewer's) that the open position's cost holds.
+   * When not whole, `unrealizedGains` is null and `averageBuyPrice` (still a number for older
+   * clients, mixing currencies) reads as unknown. Set by the holdings reads.
    */
   completeness?: ReportCompleteness;
+  /** The same for the trades the asset's sales' gains read: when not whole, `realizedGains` is null. */
+  realizedCompleteness?: ReportCompleteness;
   /** Populated only for Savings Certificate holdings — per-lot accrual detail for the web accrual panel. */
   certificadoAforroDetail?: CertificadoAforroHoldingDetail;
   currency: string;
