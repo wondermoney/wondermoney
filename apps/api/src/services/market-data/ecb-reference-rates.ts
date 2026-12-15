@@ -43,19 +43,18 @@ export function* buildRows(series: Iterable<EcbSeries>, currencyKeyMap: Readonly
   for (const day of series) yield* rowsForDay(day, currencyKeyMap, touching);
 }
 
-/** The days of the ECB's XML, in its order; a day listed twice keeps its last listing. */
+/** The days of the ECB's XML, in its order; a day listed twice keeps its last usable listing. */
 export function parseEcbXml(xml: string): EcbSeries[] {
   const series = new Map<string, EcbSeries>();
   for (const match of xml.matchAll(/<Cube\s+time=(['"])([^'"]+)\1>([\s\S]*?)<\/Cube>/g)) {
     const rates: Record<string, number> = {};
     for (const rateMatch of (match[3] ?? '').matchAll(/<Cube\s+currency=(['"])([A-Z]{3})\1\s+rate=(['"])([0-9.]+)\3\s*\/>/g)) {
       const currency = rateMatch[2];
-      const rate = rateMatch[4];
-      if (!currency || !rate) continue;
-      rates[currency] = Number(rate);
+      const rate = Number(rateMatch[4]);
+      if (currency && Number.isFinite(rate) && rate > 0) rates[currency] = rate;
     }
     const date = match[2];
-    if (!date) continue;
+    if (!date || Object.keys(rates).length === 0) continue;
     series.delete(date);
     series.set(date, { date, rates });
   }

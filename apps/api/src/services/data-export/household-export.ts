@@ -887,6 +887,7 @@ class HouseholdExport {
     const rows = await rowsOf(this.db, sql`
       select rs.recurring_series_key, rs.account_key, rs.appuser_key, rs.category_key, rs.display_name, rs.merchant_display_name, rs.normalized_merchant_key,
         rs.type, rs.status, rs.source, rs.cadence, rs.amount_type, c.code as currency,
+        rs.cadence_confidence, rs.confidence_score, rs.detection_version,
         rs.expected_amount::text as expected_amount, rs.expected_amount_min::text as expected_amount_min, rs.expected_amount_max::text as expected_amount_max,
         rs.average_amount::text as average_amount, rs.last_amount::text as last_amount, rs.occurrence_count,
         ${sql.raw(tsx('rs.first_seen_at'))} as first_seen_at, ${sql.raw(tsx('rs.last_seen_at'))} as last_seen_at, ${sql.raw(tsx('rs.next_expected_at'))} as next_expected_at
@@ -898,8 +899,11 @@ class HouseholdExport {
         amountType: str(row['amount_type']),
         averageAmount: dec(row['average_amount']),
         cadence: str(row['cadence']),
+        cadenceConfidence: int(row['cadence_confidence']),
         categoryId: this.categories.get(row['category_key']),
+        confidenceScore: int(row['confidence_score']),
         currency: str(row['currency']),
+        detectionVersion: int(row['detection_version']),
         displayName: str(row['display_name']),
         expectedAmount: dec(row['expected_amount']),
         expectedAmountMax: dec(row['expected_amount_max']),

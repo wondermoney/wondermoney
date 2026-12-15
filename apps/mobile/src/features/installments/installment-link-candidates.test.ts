@@ -1,3 +1,5 @@
+import { inTimeZone } from '@/test/time-zone'
+
 import { amountTolerance, isLinkableRow, linkCandidates, linkSearchFilters } from './installment-link-candidates'
 
 const row = (transactionKey: number, day: string, settlementAmount: number, fields: Record<string, unknown> = {}) => ({
@@ -11,6 +13,8 @@ const row = (transactionKey: number, day: string, settlementAmount: number, fiel
 const installment = { amount: 25, scheduledDate: '2026-11-05' }
 
 describe('installment link candidates', () => {
+  inTimeZone('UTC')
+
   it('offers positive statement payments only when requested, comparing their magnitude', () => {
     const rows = [
       row(1, '2026-11-05', -935),
@@ -62,6 +66,19 @@ describe('installment link candidates', () => {
       direction: 'out',
       statuses: ['BOOKED'],
       limit: 500,
+    })
+  })
+
+  describe('in New York', () => {
+    inTimeZone('America/New_York')
+
+    it('searches and ranks by the device calendar across a daylight-saving change', () => {
+      expect(linkSearchFilters('2026-11-05')).toMatchObject({
+        fromDate: '2026-10-05T04:00:00.000Z',
+        toDate: '2026-12-07T04:59:59.999Z',
+      })
+      const late = row(1, '2026-12-06', -25, { transactionDate: '2026-12-07T04:30:00.000Z' })
+      expect(linkCandidates([late], installment)).toMatchObject([{ day: '2026-12-06', dayDistance: 31, transactionKey: 1 }])
     })
   })
 

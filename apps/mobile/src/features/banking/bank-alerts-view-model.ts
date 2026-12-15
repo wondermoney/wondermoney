@@ -35,6 +35,8 @@ function compareAlerts(a: BankAlertDto, b: BankAlertDto): number {
   if (a.kind === 'consent_expiring' && b.kind === 'consent_expiring') {
     const byDays = (a.daysUntilExpiry ?? UNKNOWN_LAST) - (b.daysUntilExpiry ?? UNKNOWN_LAST)
     if (byDays !== 0) return byDays
+    const byExpiry = timeOf(a.expiresAt) - timeOf(b.expiresAt)
+    if (byExpiry !== 0) return byExpiry
   }
   if (a.kind === 'sync_failing' && b.kind === 'sync_failing') {
     const bySince = timeOf(a.failingSince) - timeOf(b.failingSince)

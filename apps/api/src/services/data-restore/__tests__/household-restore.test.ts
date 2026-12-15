@@ -11,6 +11,7 @@ import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { Goal } from '@entity/Goal';
+import { RecurringSeries } from '@entity/RecurringSeries';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 
@@ -116,6 +117,19 @@ describe('household restore', () => {
       for (const file of Object.keys(before)) expect({ file, rows: after[file] }).toEqual({ file, rows: before[file] });
       // Every file has something in it, so the comparison above covers every entity.
       for (const [file, rows] of Object.entries(before)) expect({ file, rows: rows.length }).not.toEqual({ file, rows: 0 });
+    });
+
+    it('keeps recurring detection scores and the detector version through a backup', async () => {
+      const em = db.em();
+      const { owner } = await richHousehold(em);
+      await em.nativeUpdate(RecurringSeries, { tenantKey: owner.tenant }, { cadenceConfidence: 97.5, confidenceScore: 93, detectionVersion: 3 });
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), await parsedExportOf(scopeOf(owner)));
+
+      expect(await db.em().find(RecurringSeries, { tenantKey: target.tenant })).toMatchObject([
+        { cadenceConfidence: 97.5, confidenceScore: 93, detectionVersion: 3 },
+      ]);
     });
 
     it('restores a password-protected export with its password', async () => {

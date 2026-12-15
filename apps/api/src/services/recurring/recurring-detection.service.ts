@@ -164,8 +164,7 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     // recent history, so a lookback window loses no signal: a series whose last occurrence
     // predates the window is not "recurring" in any useful sense, and `next_expected_at`
     // is driven by the recent occurrences anyway.
-    const lookbackStart = new Date(referenceDate);
-    lookbackStart.setMonth(lookbackStart.getMonth() - RECURRING_DETECTION_LOOKBACK_MONTHS);
+    const lookbackStart = addMonths(referenceDate, -RECURRING_DETECTION_LOOKBACK_MONTHS);
     // A pending charge can book in place. Retracted charges and transfers cannot be bill payments.
     const transactions = await em.find(Transaction, excludeExpired({
       deletedAt: null,
@@ -316,9 +315,8 @@ async function acquireRecurringDetectionLock(tenantKey: number, em: EntityManage
   await em.execute('select pg_advisory_xact_lock(?)', [tenantKey]);
 }
 
-function addMonths(date: Date, months: number): Date {
+function addMonths(date: Date, months: number, dayOfMonth = date.getUTCDate()): Date {
   const next = new Date(date);
-  const dayOfMonth = next.getUTCDate();
   next.setUTCDate(1);
   next.setUTCMonth(next.getUTCMonth() + months);
   next.setUTCDate(Math.min(dayOfMonth, getDaysInMonth(next)));
@@ -370,21 +368,21 @@ function getMerchantLabel(transaction: TransactionLike): string | undefined {
   return merchantName || undefined;
 }
 
-function getNextCadenceDate(lastSeenAt: Date, cadence: RecurringCadence): Date {
+function getNextCadenceDate(lastSeenAt: Date, cadence: RecurringCadence, dayOfMonth: number): Date {
   const next = new Date(lastSeenAt);
   switch (cadence) {
     case RecurringCadence.biweekly:
       next.setUTCDate(next.getUTCDate() + 14);
       return next;
     case RecurringCadence.monthly:
-      return addMonths(next, 1);
+      return addMonths(next, 1, dayOfMonth);
     case RecurringCadence.quarterly:
-      return addMonths(next, 3);
+      return addMonths(next, 3, dayOfMonth);
     case RecurringCadence.weekly:
       next.setUTCDate(next.getUTCDate() + 7);
       return next;
     case RecurringCadence.yearly:
-      return addMonths(next, 12);
+      return addMonths(next, 12, dayOfMonth);
   }
 }
 
@@ -397,9 +395,10 @@ function getNextCadenceDate(lastSeenAt: Date, cadence: RecurringCadence): Date {
  */
 function getNextExpectedAt(lastSeenAt: Date, cadence: RecurringCadence, referenceDate: Date): Date {
   const isOver = (date: Date) => (isDateOnlyTransactionDate(date) ? date.getTime() + DAY_MS <= referenceDate.getTime() : date.getTime() < referenceDate.getTime());
-  let next = getNextCadenceDate(lastSeenAt, cadence);
+  const dayOfMonth = lastSeenAt.getUTCDate();
+  let next = getNextCadenceDate(lastSeenAt, cadence, dayOfMonth);
   while (isOver(next)) {
-    next = getNextCadenceDate(next, cadence);
+    next = getNextCadenceDate(next, cadence, dayOfMonth);
   }
   return next;
 }

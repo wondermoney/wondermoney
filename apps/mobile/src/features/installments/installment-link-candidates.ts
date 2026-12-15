@@ -1,4 +1,5 @@
 import type { TransactionFilters } from '@/features/transactions/transactions-contract'
+import { localCalendarDay, localDayRange } from '@/lib/dates/transaction-date'
 
 import type { InstallmentDto } from './installments-contract'
 
@@ -29,8 +30,7 @@ const isoDay = (dayIndex: number): string => new Date(dayIndex * DAY_MS).toISOSt
 export function linkSearchFilters(scheduledDate: string, { includePositivePayments = false }: { includePositivePayments?: boolean } = {}): TransactionFilters {
   const day = dayNumber(scheduledDate)
   return {
-    fromDate: `${isoDay(day - LINK_WINDOW_DAYS)}T00:00:00.000Z`,
-    toDate: `${isoDay(day + LINK_WINDOW_DAYS)}T23:59:59.999Z`,
+    ...localDayRange(isoDay(day - LINK_WINDOW_DAYS), isoDay(day + LINK_WINDOW_DAYS)),
     direction: includePositivePayments ? undefined : 'out',
     statuses: ['BOOKED'],
     limit: LINK_SEARCH_LIMIT,
@@ -83,14 +83,15 @@ export function linkCandidates(
     .filter((row) => includePositivePayments || (row.settlementAmount ?? 0) < 0)
     .map((row) => {
       const amountDifference = (cents(row.settlementAmount ?? 0) - cents(installment.amount)) / 100
+      const day = localCalendarDay(row.transactionDate)
       return {
         transactionKey: row.transactionKey,
         title: row.transactionMerchantKey?.name?.trim() || row.description?.trim() || '—',
-        day: row.transactionDate.slice(0, 10),
+        day,
         amount: cents(row.settlementAmount ?? 0) / 100,
         isPositive: (row.settlementAmount ?? 0) > 0,
         amountDifference,
-        dayDistance: Math.abs(dayNumber(row.transactionDate) - scheduled),
+        dayDistance: Math.abs(dayNumber(day) - scheduled),
       }
     })
     .filter((candidate) => candidate.dayDistance <= LINK_WINDOW_DAYS && (showAllAmounts || Math.abs(candidate.amountDifference) <= tolerance + 1e-9))

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
@@ -14,8 +14,11 @@ export function useReportExport(slug: ReportSlug, filters: ReportFilters, today:
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useReportExport requires an authenticated runtime')
   const [state, setState] = useState<ReportExportState>({ status: 'idle' })
+  const exporting = useRef(false)
 
   const exportCsv = useCallback(async () => {
+    if (exporting.current) return
+    exporting.current = true
     setState({ status: 'exporting' })
     try {
       const csv = await runtime.apiClient.readRaw(createReportCsvEndpoint(slug, filters))
@@ -23,6 +26,8 @@ export function useReportExport(slug: ReportSlug, filters: ReportFilters, today:
       setState({ status: 'idle' })
     } catch {
       setState({ status: 'error' })
+    } finally {
+      exporting.current = false
     }
   }, [runtime, slug, filters, today])
 
