@@ -17,7 +17,8 @@ export interface BudgetYearTarget {
 
 /**
  * Give a budget its rows for `year`, copied from the December before: one row per category for
- * each of the twelve months, with December's amount, recurrency, rollover setting and linked accounts.
+ * each of the twelve months, with December's amount, recurrency, rollover setting and linked
+ * accounts, less any account closed since.
  *
  * A year that already has any row is left as it is, so a month or category removed from it is
  * not brought back. Two calls racing for the same year both see an empty year; the unique
@@ -42,7 +43,8 @@ export async function ensureBudgetYear(em: EntityManager, { budgetKey, tenantKey
 
   const writer = em.fork();
   for (const source of december) {
-    const accountKeys = source.accounts.getItems().map((account) => account.accountKey);
+    // A closed account stays linked to the months it counted in, but no new month links it.
+    const accountKeys = source.accounts.getItems().filter((account) => !account.closed).map((account) => account.accountKey);
     for (let month = 1; month <= 12; month += 1) {
       const row = writer.create(BudgetTemplateCategory, {
         amountBudgeted: source.amountBudgeted,

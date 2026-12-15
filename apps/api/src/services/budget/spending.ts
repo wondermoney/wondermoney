@@ -245,12 +245,19 @@ function categoryLines(input: BudgetRowsInput) {
 
 /**
  * Which transactions a budget counts (`transaction-scope.ts`): pending ones too (EXPIRED rows never
- * moved money), no hidden row, no transfer between own accounts, and only accounts that are still
- * open. Categories that are not spending are left out line by line (`category_line.counts_as_spending`),
- * so the row-level rule is off here.
+ * moved money), no hidden row, and no transfer between own accounts. Categories that are not
+ * spending are left out line by line (`category_line.counts_as_spending`), so the row-level rule is
+ * off here.
+ *
+ * An account counts in the months it is linked to whether or not it has been closed since, so
+ * closing one changes no month's spending and no rollover. Only what looks ahead leaves a closed
+ * account out: a new year does not link it (`budget-year.service.ts`), nor does the account picker
+ * (`updateBudgetAccounts`), the forecast projects none of its recurring items
+ * (`budget-forecast.service.ts`), and suggestions measure the open accounts only
+ * (`budget-suggestions.service.ts`).
  */
 export function budgetScope(input: Pick<BudgetRowsInput, 'members' | 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
-  return { includeHidden: false, includeNonSpending: true, includeTransfers: false, members: input.members, openAccountsOnly: true, statuses: 'not-expired', tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey };
+  return { includeHidden: false, includeNonSpending: true, includeTransfers: false, members: input.members, statuses: 'not-expired', tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey };
 }
 
 /**

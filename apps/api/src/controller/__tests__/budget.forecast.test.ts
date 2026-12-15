@@ -11,6 +11,7 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
 import type { Budget } from '@entity/Budget';
+import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import type { Category } from '@entity/Category';
 import type { Currency } from '@entity/Currency';
@@ -187,7 +188,7 @@ describe('budget forecast', () => {
     const { budget, em, groceries, household } = await setup();
     const partner = await addPartner(em, household);
     const hidden = await addAccount(em, household, { isPrivate: true, owner: partner });
-    const rows = await em.find((await import('@entity/BudgetTemplateCategory')).BudgetTemplateCategory, { budgetKey: budget }, { populate: ['accounts'] });
+    const rows = await em.find(BudgetTemplateCategory, { budgetKey: budget }, { populate: ['accounts'] });
     for (const template of rows) template.accounts.add(hidden);
     await em.flush();
     await addSeries(em, household, { account: hidden, amount: 45, appuser: partner, category: groceries, nextExpectedAt: on(2026, 11, 20) });
@@ -195,6 +196,24 @@ describe('budget forecast', () => {
     const body = await forecast(household, budget);
 
     expect(body.months[0]?.projectedSpend).toBe(0);
+    expect(body.basis.recurringItems).toEqual([]);
+  });
+
+  it('counts what a closed account spent this month, and projects none of its recurring items', async () => {
+    const { budget, em, groceries, household } = await setup();
+    const card = await addAccount(em, household, { name: 'Card' });
+    const rows = await em.find(BudgetTemplateCategory, { budgetKey: budget }, { populate: ['accounts'] });
+    for (const template of rows) template.accounts.add(card);
+    await em.flush();
+    await addTransaction(em, household, { account: card, amount: -40, category: groceries, date: on(2026, 11, 3), status: 'BOOKED' });
+    await addSeries(em, household, { account: card, amount: 45, category: groceries, name: 'Veg box', nextExpectedAt: on(2026, 11, 20) });
+    card.closed = true;
+    await em.flush();
+
+    const body = await forecast(household, budget);
+
+    expect(body.months[0]).toMatchObject({ projectedSpend: 0, recurring: [], spent: 40 });
+    expect(body.months.slice(1).map((month) => month.projectedSpend)).toEqual([0, 0]);
     expect(body.basis.recurringItems).toEqual([]);
   });
 
