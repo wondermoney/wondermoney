@@ -1,58 +1,44 @@
 import type { EntityManager } from '@mikro-orm/core';
 
-import { enqueueTransferRematchJob, type TransferRematchPayload } from '@app/jobs/transfer-rematch.queue';
+import { enqueueTransferRematchJob } from '@app/jobs/transfer-rematch.queue';
+import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
 import type { Enqueue } from '@service/queue/enqueue';
 import logger from '@utils/logger';
 
-import { rematchTransfersOnAccounts, type TransferReconciliationResult } from './transfer-matching.service';
+import { reconcileTransfers, type TransferReconciliationResult } from './transfer-matching.service';
 
 /**
  * Transfer pairs after a change of who sees an account ("After a change of who sees an account" in
  * `transfer-matching.service.ts`). A pair may only join two accounts seen by the same members, so
- * every change of that queues matching for what it touched, once it has committed:
- *
- * - `{ accountKeys }`: an account's shares changed, or it switched between private and shared;
- * - `{ memberAppuserKey }`: a member left, was removed, deleted their account or rejoined, which
- *   changes who sees every private account they own or have a share in. A shared account is seen by
- *   every active member whoever they are, so it is not touched.
+ * every such change (an account's shares, its switch between private and shared, a member leaving,
+ * being removed, deleting their account or rejoining) queues matching for the household once it has
+ * committed.
  */
-export type AudienceChange = TransferRematchPayload;
 
 /**
- * Queue matching after a committed change of who sees an account. Best-effort: the change stands
- * whatever happens here, so a failure to queue is logged, and the next sync or import of those
- * accounts' days makes the pairs right.
+ * Queue matching for the household after a committed change of who sees one of its accounts.
+ * Best-effort: the change stands whatever happens here, and a failure to queue is only logged. A
+ * sync or an import matches again only from its own start date, and an edit only around its own
+ * days, so pairs on older dates stay as they were until the household's next change of who sees an
+ * account queues this again.
  */
-export async function queueTransferRematch(enqueue: Enqueue | undefined, change: AudienceChange): Promise<void> {
+export async function queueTransferRematch(enqueue: Enqueue | undefined, change: { tenantKey: number }): Promise<void> {
   if (!enqueue) {
-    logger.error({ change }, 'No queue to run transfer matching after a change of who sees an account');
+    logger.error({ tenantKey: change.tenantKey }, 'No queue to run transfer matching after a change of who sees an account');
     return;
   }
   try {
-    await enqueueTransferRematchJob(change, { enqueue });
+    await enqueueTransferRematchJob({ tenantKey: change.tenantKey }, { enqueue });
   } catch (error) {
-    logger.error({ change, error }, 'Could not queue transfer matching after a change of who sees an account');
+    logger.error({ error, tenantKey: change.tenantKey }, 'Could not queue transfer matching after a change of who sees an account');
   }
 }
 
-/** The job's work: matching over the accounts the change touched, as they are now. */
-export async function rematchTransfersAfterAudienceChange(em: EntityManager, change: AudienceChange): Promise<null | TransferReconciliationResult> {
-  const accountKeys = 'accountKeys' in change ? change.accountKeys : await privateAccountsOf(em, change.tenantKey, change.memberAppuserKey);
-  return rematchTransfersOnAccounts(em, { accountKeys, tenantKey: change.tenantKey });
-}
-
-/** The household's live private accounts the member owns or has a live share in, whether or not they are an active member now. */
-async function privateAccountsOf(em: EntityManager, tenantKey: number, appuserKey: number): Promise<number[]> {
-  const rows = (await em.getConnection().execute(
-    `select a."account_key"
-       from "account" a
-      where a."tenant_key" = ? and a."deleted_at" is null and a."is_private" = true
-        and (a."account_owner_appuser_key" = ?
-          or exists (select 1 from "account_share" share
-                      where share."account_key" = a."account_key" and share."tenant_key" = ? and share."appuser_key" = ? and share."deleted_at" is null))`,
-    [tenantKey, appuserKey, tenantKey, appuserKey],
-    'all',
-    em.getTransactionContext(),
-  )) as { account_key: number }[];
-  return rows.map((row) => row.account_key);
+/**
+ * The job's work: matching over the household's whole history, as the accounts' audiences are now,
+ * in one transaction holding the household's transfer-matching lock (taken by `reconcileTransfers`
+ * before it reads). Not best-effort: a failure rolls back and the job is retried.
+ */
+export async function rematchTransfersAfterAudienceChange(em: EntityManager, change: { tenantKey: number }): Promise<TransferReconciliationResult> {
+  return em.fork({ clear: true }).transactional((tx) => reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, source: 'transfer-matching', tenantKey: change.tenantKey }));
 }

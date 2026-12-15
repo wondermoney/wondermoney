@@ -35,8 +35,10 @@ import { TransactionAuditService } from './transaction-audit.service';
  * - they have the same settlement currency and the same absolute settlement amount, to the cent, or
  *   they are a pair across currencies (below);
  * - the same people can see both accounts: both shared with the household, or both private to the
- *   same member. A pair re-types both rows, so it must not turn a row one member sees into a
- *   transfer into an account only another member sees;
+ *   same members. A pair re-types both rows, so it must not turn a row one member sees into a
+ *   transfer into an account only another member sees. An account no active member sees (its owner
+ *   and everyone it is shared with have left) pairs with nothing: nobody is there to say the two are
+ *   one person's money moving;
  * - their dates are at most {@link TRANSFER_MATCH_WINDOW_DAYS} calendar days apart;
  * - each is the other's unique closest candidate. A tie at the closest distance is ambiguous and is
  *   left unpaired. Pairs are accepted round by round, so once a row is taken a tie it was part of may
@@ -141,12 +143,9 @@ import { TransactionAuditService } from './transaction-audit.service';
  * Whether two accounts may pair depends on who sees each one, so a change of that (an account's
  * shares, its switch between private and shared, a member who owns or has a share in it leaving,
  * being removed, deleting their account or rejoining) can end stored pairs and allow new ones.
- * Each such change queues a `transfer.rematch` job once it has committed
- * (`transfer-audience.service.ts`), which runs matching over the accounts it touched
- * ({@link rematchTransfersOnAccounts}): bounded as after an edit, to every day those accounts have a
- * row that can pair, and the day of the other half of each of their stored pairs. For an account
- * with a row most days that is the household's whole history over the account's life, read once
- * per change.
+ * Each such change queues a `transfer.rematch` job for the household once it has committed
+ * (`transfer-audience.service.ts`), which runs matching over the household's whole history. One job
+ * per household: a burst of changes collapses into one run going and one waiting.
  *
  * ## One run at a time
  *
@@ -501,51 +500,6 @@ async function queueTransferRematch(em: EntityManager, tenantKey: number, dates:
   }
 }
 
-/**
- * Run matching again over the rows of some accounts of the household, after a change of who sees
- * them ("After a change of who sees an account" in the header). Bounded like a run after an edit, to
- * the days those accounts have a row that can take part in a pair, and the days of the other half of
- * every stored pair one of them is in. Accounts of another household add no day, so nothing of
- * theirs is read. The household's lock is taken before the days are read, so the run plans from the
- * rows as they are once every other run has committed.
- *
- * Not best-effort: it runs from a job, which a failure retries.
- */
-export async function rematchTransfersOnAccounts(em: EntityManager, input: { accountKeys: readonly number[]; tenantKey: number }): Promise<null | TransferReconciliationResult> {
-  const accountKeys = [...new Set(input.accountKeys)].filter((key) => Number.isSafeInteger(key));
-  if (accountKeys.length === 0) return null;
-  return em.fork({ clear: true }).transactional(async (tx) => {
-    await lockTransferMatching(tx, input.tenantKey);
-    const dates = await loadAccountRowDates(tx, input.tenantKey, accountKeys);
-    if (dates.length === 0) return null;
-    return reconcileTransfers(tx, { actorType: TransactionAuditActorType.SYSTEM, apply: true, ranges: dates.map((date) => ({ from: date, to: date })), source: 'transfer-matching', tenantKey: input.tenantKey });
-  });
-}
-
-/**
- * The distinct dates of the household's rows on these accounts that can take part in a pair (typed
- * DEPOSIT, PAYMENT or a transfer, or linked to a counterpart), and of the rows linked to one of them
- * either way. Scoped to the household on both sides of the link.
- */
-async function loadAccountRowDates(em: EntityManager, tenantKey: number, accountKeys: readonly number[]): Promise<Date[]> {
-  const rows = (await em.getConnection().execute(
-    `select distinct t."transaction_date" as "date"
-       from "transaction" t
-      where t."tenant_key" = ? and t."deleted_at" is null and t."transaction_date" is not null
-        and (
-          (t."account_key" in (?) and (t."transfer_counterpart_key" is not null
-            or exists (select 1 from "transaction_type" tt where tt."transaction_type_key" = t."transaction_type_key" and tt."name" in (?))))
-          or exists (select 1 from "transaction" linked
-                      where linked."tenant_key" = ? and linked."account_key" in (?)
-                        and (linked."transfer_counterpart_key" = t."transaction_key" or linked."transaction_key" = t."transfer_counterpart_key"))
-        )`,
-    [tenantKey, accountKeys, [DEPOSIT, PAYMENT, TRANSFER_IN, TRANSFER_OUT], tenantKey, accountKeys],
-    'all',
-    em.getTransactionContext(),
-  )) as { date: Date | string }[];
-  return rows.map((row) => new Date(row.date)).filter((date) => Number.isFinite(date.getTime()));
-}
-
 /** The cross-currency tolerance from `TRANSFER_MATCH_FX_TOLERANCE` (validated at boot), or the default. */
 export function transferMatchFxTolerance(value = process.env['TRANSFER_MATCH_FX_TOLERANCE']): number {
   const parsed = value?.trim() ? Number(value) : Number.NaN;
@@ -792,9 +746,12 @@ function withinWindow(a: TransferRow, b: TransferRow): boolean {
   return a.day !== null && b.day !== null && Math.abs(a.day - b.day) <= TRANSFER_MATCH_WINDOW_DAYS;
 }
 
-/** Whether the same people can see both accounts: both shared, or both private and seen by exactly the same members. */
+/**
+ * Whether the same people can see both accounts: both shared, or both private and seen by exactly
+ * the same members, at least one. A private account no active member sees (`''`) pairs with nothing.
+ */
 function sameVisibility(a: TransferRow, b: TransferRow): boolean {
-  return a.privateTo === b.privateTo;
+  return a.privateTo === b.privateTo && a.privateTo !== '';
 }
 
 /**

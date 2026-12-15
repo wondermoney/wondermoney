@@ -133,8 +133,8 @@ export async function setAccountShares(em: EntityManager, accountKey: number, ac
     // Described as it now stands, even when the caller (a household owner) just hid it from themselves.
     return { audienceChanged, described: await describe(tx, account, actor) };
   });
-  // A transfer pair joins only accounts seen by the same members: match the account's rows again.
-  if (audienceChanged) await queueTransferRematch(deps.enqueue, { accountKeys: [accountKey], tenantKey: actor.tenantKey });
+  // A transfer pair joins only accounts seen by the same members: match the household again.
+  if (audienceChanged) await queueTransferRematch(deps.enqueue, { tenantKey: actor.tenantKey });
   return described;
 }
 

@@ -485,8 +485,8 @@ export async function updateAccount(req: Request, res: Response, next: NextFunct
     if (openingBalanceDate !== undefined) account.openingBalanceDate = openingBalanceDate;
   }
   await DI.em.persist(account).flush();
-  // Who sees the account changed: its transfer pairs are matched again, now that it is saved.
-  if (privacyChangedFor !== null) await queueTransferRematch(req.enqueue, { accountKeys: [account.accountKey], tenantKey: privacyChangedFor });
+  // Who sees the account changed: the household's transfer pairs are matched again, now that it is saved.
+  if (privacyChangedFor !== null) await queueTransferRematch(req.enqueue, { tenantKey: privacyChangedFor });
   if (!opensDifferently) return res.sendStatus(200);
   // The new opening balance only reaches the running balances through a rebuild, so this one is
   // not rate-limited. Committed first: a run that starts from here on reads it.

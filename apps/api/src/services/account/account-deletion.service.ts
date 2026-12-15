@@ -55,7 +55,7 @@ interface Deps {
   adminEmail?: AccountDeletedEmailSender;
   authAdmin?: { deleteUser: (userId: string) => Promise<void> };
   confirmationEmail?: (data: AccountDeletedConfirmation) => Promise<RenderedEmailOutcome>;
-  /** Queues transfer matching over the private accounts the person owns or has a share in, in each household they leave. */
+  /** Queues transfer matching in each household the person leaves, since who sees their private accounts and shares there changed. */
   enqueue?: Enqueue;
   /** Where the files of the person's unconfirmed attachment uploads are removed from. */
   fileStorage?: RetentionStorage;
@@ -200,9 +200,9 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   });
   if (outcome.alreadyDeleted) return;
   const { confirmation } = outcome;
-  // They no longer count among who sees the private accounts they own or have a share in there: the
-  // transfer pairs of those accounts are matched again.
-  for (const tenantKey of householdsLeft) await queueTransferRematch(deps.enqueue, { memberAppuserKey: appuser.appuserKey, tenantKey });
+  // They no longer count among who sees the private accounts they own or have a share in there: each
+  // household's transfer pairs are matched again.
+  for (const tenantKey of householdsLeft) await queueTransferRematch(deps.enqueue, { tenantKey });
 
   if (externalUserId) {
     await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);

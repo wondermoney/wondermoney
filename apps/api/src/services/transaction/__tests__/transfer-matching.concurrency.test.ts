@@ -46,8 +46,9 @@ import { TransactionAuditActorType, TransactionAuditLog } from '@entity/Transact
 import { TransactionType } from '@entity/TransactionType';
 import { applyProposal, createProposal } from '@service/assistant-proposal/assistant-proposal.service';
 
+import { rematchTransfersAfterAudienceChange } from '../transfer-audience.service';
 import { retryPendingTransferMatches } from '../transfer-matching-retry.service';
-import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit, rematchTransfersOnAccounts } from '../transfer-matching.service';
+import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
 
 /*
  * Two matching runs for one household (two quick category edits in the review inbox, an edit
@@ -68,7 +69,7 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
     const date = new Date('2026-07-03T00:00:00Z');
     const out = await addTransaction(em, household, { amount: -500, date, enableBankingTransactionId: `eb-concurrent-out-${household.tenant.tenantKey}`, status: 'BOOKED', type: types.PAYMENT });
     const into = await addTransaction(em, household, { account: savings, amount: 500, date, enableBankingTransactionId: `eb-concurrent-in-${household.tenant.tenantKey}`, status: 'BOOKED', type: types.DEPOSIT });
-    return { date, household, into, out, savings, tenantKey: household.tenant.tenantKey };
+    return { date, household, into, out, tenantKey: household.tenant.tenantKey };
   }
 
   async function pairOf(out: Transaction, into: Transaction) {
@@ -133,12 +134,12 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
   });
 
   it('serializes a run after a change of who sees an account with a sync\'s run: one pairs, the other finds the pair made', async () => {
-    const { into, out, savings, tenantKey } = await transferHalves();
+    const { into, out, tenantKey } = await transferHalves();
 
     gate.start();
-    const results = await Promise.all([rematchTransfersOnAccounts(db.em(), { accountKeys: [savings.accountKey], tenantKey }), syncRun(tenantKey)]).finally(() => { gate.active = false; });
+    const results = await Promise.all([rematchTransfersAfterAudienceChange(db.em(), { tenantKey }), syncRun(tenantKey)]).finally(() => { gate.active = false; });
 
-    expect(results.map((result) => result?.pairsMatched).sort()).toEqual([0, 1]);
+    expect(results.map((result) => result.pairsMatched).sort()).toEqual([0, 1]);
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
     expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
   });

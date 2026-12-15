@@ -344,8 +344,8 @@ export async function householdHoldsMoneyData(em: EntityManager, tenantKey: numb
  * ends, their bank connections there are revoked and, if they owned it, its pending invites are
  * revoked; whatever else they set up there (budgets, categories, rules) stays behind with the
  * empty household. They join with the invite's role, under the same seat rule as a signup. Once it
- * has committed, transfer matching is queued for the private accounts they own or have a share in
- * there, which someone rejoining finds again.
+ * has committed, the household's transfer matching is queued: someone rejoining counts again among
+ * who sees the private accounts they own or have a share in there.
  */
 export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuser, currentTenant: Tenant, token: string, deps: { enqueue?: Enqueue } = {}): Promise<Tenant> {
   const invite = await validateInviteForEmail(em, token, user.emailAddress);
@@ -382,7 +382,7 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     return target;
   });
   // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
-  // again among who sees those, so their transfer pairs are matched again.
-  await queueTransferRematch(deps.enqueue, { memberAppuserKey: user.appuserKey, tenantKey: joined.tenantKey });
+  // again among who sees those, so the household's transfer pairs are matched again.
+  await queueTransferRematch(deps.enqueue, { tenantKey: joined.tenantKey });
   return joined;
 }

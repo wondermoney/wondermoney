@@ -239,6 +239,22 @@ describe('transfer pairs after a change of who sees an account', () => {
       expect(await stored(ctx.out, ctx.into)).toEqual(paired(ctx.out, ctx.into));
     });
 
+    it('pairs nothing between two accounts nobody in the household sees any more, once both their owners have left', async () => {
+      const ctx = await twoMembers();
+      const em = db.em();
+      const third = await addPartner(em, ctx.household);
+      const partnersOwn = await addAccount(em, ctx.household, { isPrivate: true, name: "Partner's", owner: ctx.partner });
+      const thirdsOwn = await addAccount(em, ctx.household, { isPrivate: true, name: "Third's", owner: third });
+      const out = await synced(ctx.household, partnersOwn, -60, '2026-07-03');
+      const into = await synced(ctx.household, thirdsOwn, 60, '2026-07-03');
+
+      expect((await household.as(ctx.partner).delete(`/v1/household/members/${ctx.partner.appuserKey}`)).status).toBe(200);
+      expect((await household.as(third).delete(`/v1/household/members/${third.appuserKey}`)).status).toBe(200);
+      await drain();
+
+      expect(await stored(out, into)).toEqual([unpaired('PAYMENT'), unpaired('DEPOSIT')]);
+    });
+
     it('ends a pair made while the member was away and pairs the row with one the same members see again, once the member rejoins', async () => {
       const ctx = await ownersPrivateAccounts({ aSharedWithPartner: true });
       // The partner left: their own household is back, and A, B and C are seen by the owner alone.
@@ -273,7 +289,7 @@ describe('transfer pairs after a change of who sees an account', () => {
   });
 
   describe('what a run reads and changes', () => {
-    it('never touches another household, whatever accounts or member the job names', async () => {
+    it('never touches another household', async () => {
       const ctx = await ownersPrivateAccounts();
       await matchAll(ctx.household);
       // Another household's two halves of a transfer, which no run has matched yet.
@@ -284,15 +300,12 @@ describe('transfer pairs after a change of who sees an account', () => {
 
       await accounts.as(ctx.owner).put(`/v1/account/${ctx.a.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'read', appuserKey: ctx.partner.appuserKey }] });
       await drain();
-      const tenantKey = ctx.household.tenant.tenantKey;
-      await handleTransferRematchJob({ data: { accountKeys: [other.account.accountKey, otherSavings.accountKey], tenantKey }, id: 'foreign-accounts' }, { em: db.em() });
-      await handleTransferRematchJob({ data: { memberAppuserKey: other.appuser.appuserKey, tenantKey }, id: 'foreign-member' }, { em: db.em() });
 
       expect(await stored(ctx.out, ctx.intoC)).toEqual(paired(ctx.out, ctx.intoC));
       expect(await stored(otherOut, otherIn)).toEqual([unpaired('PAYMENT'), unpaired('DEPOSIT')]);
     });
 
-    it('reads only around the changed accounts\' rows, leaving the household\'s other days to the next sync', async () => {
+    it('matches the household\'s whole history, months away from the changed account\'s rows too', async () => {
       const ctx = await ownersPrivateAccounts();
       await matchAll(ctx.household);
       // Two halves of a transfer between shared accounts, months before anything on A, not matched yet.
@@ -304,7 +317,17 @@ describe('transfer pairs after a change of who sees an account', () => {
       await drain();
 
       expect(await stored(ctx.out, ctx.intoC)).toEqual(paired(ctx.out, ctx.intoC));
-      expect(await stored(earlierOut, earlierIn)).toEqual([unpaired('PAYMENT'), unpaired('DEPOSIT')]);
+      expect(await stored(earlierOut, earlierIn)).toEqual(paired(earlierOut, earlierIn));
+    });
+
+    it('queues one job for the household however many of its accounts or members a burst of changes touches', async () => {
+      const ctx = await ownersPrivateAccounts();
+
+      await accounts.as(ctx.owner).put(`/v1/account/${ctx.a.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'read', appuserKey: ctx.partner.appuserKey }] });
+      await accounts.as(ctx.owner).put(`/v1/account/${ctx.b.accountKey}/shares`).send({ isPrivate: false, shares: [] });
+      await household.as(ctx.partner).delete(`/v1/household/members/${ctx.partner.appuserKey}`);
+
+      expect(queued.map((job) => job.data)).toEqual(Array.from({ length: 3 }, () => ({ tenantKey: ctx.household.tenant.tenantKey })));
     });
   });
 });

@@ -207,7 +207,7 @@ const ENQUEUE_HELPERS: { invoke: (recorder: Recorder) => Promise<unknown>; name:
     name: 'enqueueTransactionEnrichmentGptJob',
   },
   {
-    invoke: (r) => enqueueTransferRematchJob({ accountKeys: [7], tenantKey: 3 }, asEnqueueDeps(r)),
+    invoke: (r) => enqueueTransferRematchJob({ tenantKey: 3 }, asEnqueueDeps(r)),
     name: 'enqueueTransferRematchJob',
   },
 ];
@@ -283,18 +283,18 @@ describe('enqueue idempotency', () => {
     expect(new Set(keys).size).toBe(4);
   });
 
-  it('never drops transfer matching for one account or member behind a waiting run for another', async () => {
-    // `transfer.rematch` is stately: one waiting job per key. A change that shared a key with a
-    // waiting run for other accounts would be dropped, and its pairs left as they were.
+  it('keys transfer matching by household: a burst in one collapses, another household never waits behind it', async () => {
+    // `transfer.rematch` is stately: one running and one waiting job per key, and the waiting one
+    // reads the household when it starts, so every change in a household after the first is covered.
     const recorder = createRecorder();
 
-    await enqueueTransferRematchJob({ accountKeys: [7], tenantKey: 3 }, asEnqueueDeps(recorder));
-    await enqueueTransferRematchJob({ accountKeys: [8], tenantKey: 3 }, asEnqueueDeps(recorder));
-    await enqueueTransferRematchJob({ accountKeys: [7], tenantKey: 4 }, asEnqueueDeps(recorder));
-    await enqueueTransferRematchJob({ memberAppuserKey: 7, tenantKey: 3 }, asEnqueueDeps(recorder));
-    await enqueueTransferRematchJob({ memberAppuserKey: 8, tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ tenantKey: 4 }, asEnqueueDeps(recorder));
 
-    expect(new Set(recorder.calls.map((call) => call.options?.['singletonKey'])).size).toBe(5);
+    const keys = recorder.calls.map((call) => call.options?.['singletonKey']);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
   });
 
   it('reuses the same singletonKey when the same unit of work is enqueued twice', async () => {
