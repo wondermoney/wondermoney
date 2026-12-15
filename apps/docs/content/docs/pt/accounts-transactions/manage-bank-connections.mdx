@@ -32,6 +32,15 @@ Uma sincronização que falha numa ligação existente fica registada no histór
 
 Se a lista de bancos não puder ser carregada, por exemplo durante uma falha no fornecedor, a aplicação móvel mostra **Não foi possível carregar os bancos** com **Tentar novamente**. Na web, a lista fica vazia: fecha a janela e tenta mais tarde.
 
+## Quando a conta já está no teu agregado
+
+Quando duas pessoas de um agregado têm uma conta bancária em conjunto e ambas a ligam, a segunda ligação guardaria a conta, e todas as transações, uma segunda vez. Por isso, quando uma conta que ligas tem o mesmo IBAN, no mesmo banco e na mesma moeda, que uma conta que outro membro já ligou, o WonderMoney não a adiciona. Na web, a página inicial, **Contas** e **Definições → Ligações** mostram **Esta conta já está no teu agregado**, com o nome da conta e quem a ligou; na aplicação móvel, **Mais → Ligações bancárias** também. Nada mais sobre essa conta, como o saldo ou as transações, é mostrado até escolheres:
+
+- **Usar a conta existente** — não é adicionada uma segunda conta e passas a ver a existente. Se for privada, recebes acesso **Pode ver**, porque o teu próprio banco já te mostra esta conta; quem a tem ou o titular do agregado podem alterar isso na [privacidade da conta](/pt/docs/household/account-privacy). A conta continua a sincronizar pela ligação com que foi ligada. Se a tua nova ligação não tiver mais nada, é removida e o consentimento no banco termina.
+- **Adicionar cópia separada** — a conta é adicionada também como tua, com todas as transações guardadas de novo, e os totais do agregado contam-nas a dobrar. Escolhe isto só se quiseres mesmo ter a tua própria cópia.
+
+Só tu vês a escolha para uma ligação que fizeste. Uma conta de outro agregado nunca é oferecida, nem uma conta privada de alguém que saiu do teu.
+
 ## Antes de começar
 
 Confirma se o problema afeta apenas uma conta ou toda a ligação bancária. Se aparecer um pedido de autenticação nova, conclui-o antes de fazer outras alterações.

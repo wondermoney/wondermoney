@@ -32,6 +32,15 @@ A sync that fails on an existing connection is recorded in that connection's his
 
 If the list of banks cannot be loaded, for example during an outage at the provider, the mobile app shows **Could not load banks** with **Retry**. On the web, the list stays empty: close the dialog and try again later.
 
+## When the account is already in your household
+
+When two people in a household hold a bank account together and both link it, the second link would store the account, and every transaction, a second time. So when an account you link has the same IBAN, at the same bank and in the same currency, as an account another member already linked, WonderMoney does not add it. On the web, the home page, **Accounts** and **Settings → Connections** show **This account is already in your household**, with the account's name and who linked it; in the mobile app, **More → Bank connections** does. Nothing else about that account, such as its balance or transactions, is shown until you choose:
+
+- **Use existing account** — no second account is added and you can see the existing one. If it is private, you get **Can view** access, because your own bank already shows you this account; its owner or the household owner can change that under [account privacy](/en/docs/household/account-privacy). The account keeps syncing through the connection it was linked with. If your new connection holds nothing else, it is removed and its consent at the bank ended.
+- **Add separate copy** — the account is added as yours too, with every transaction stored again, so household totals count them twice. Choose this only if you mean to keep your own copy.
+
+Only you see the choice for a connection you made. An account in another household is never offered, and neither is a private account of someone who has left yours.
+
 ## Before you start
 
 Check whether the problem is limited to one account or affects the whole bank connection. If a re-authentication prompt appears, complete it before making other changes.
