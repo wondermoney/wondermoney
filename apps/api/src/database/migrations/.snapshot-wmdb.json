@@ -10938,6 +10938,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "reconnects_enable_banking_connection_key": {
+          "name": "reconnects_enable_banking_connection_key",
+          "type": "int",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "return_to": {
           "name": "return_to",
           "type": "text",
@@ -11139,6 +11156,18 @@
             "enable_banking_credential_key"
           ],
           "referencedTableName": "public.enable_banking_credential"
+        },
+        "enable_banking_connection_reconnects_enable_bank_2d7d8_foreign": {
+          "columnNames": [
+            "reconnects_enable_banking_connection_key"
+          ],
+          "constraintName": "enable_banking_connection_reconnects_enable_bank_2d7d8_foreign",
+          "localTableName": "public.enable_banking_connection",
+          "referencedColumnNames": [
+            "enable_banking_connection_key"
+          ],
+          "referencedTableName": "public.enable_banking_connection",
+          "deleteRule": "set null"
         },
         "enable_banking_connection_tenant_key_foreign": {
           "columnNames": [

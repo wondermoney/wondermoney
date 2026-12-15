@@ -122,6 +122,11 @@ export interface BankStartConnectionInput {
   appuserId: number;
   /** The id `listInstitutions` returned. */
   institutionId: string;
+  /**
+   * The connection the person pressed Reconnect on, or null for a new connection. Undefined when the
+   * client did not say (mobile builds released before it could).
+   */
+  reconnectConnectionId?: null | number;
   redirectUrl: string;
   returnTo?: null | string;
   tenantId: number;

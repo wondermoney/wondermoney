@@ -9,6 +9,7 @@ import { AccountType } from '@entity/AccountType';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Transaction } from '@entity/Transaction';
+import { getRef } from '@utils/em-helpers';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 import logger from '@utils/logger';
 
@@ -88,9 +89,14 @@ describe('reconnecting an Enable Banking bank', () => {
     return { account, household, oldConnection };
   }
 
-  async function reconnect(household: Household, sessionAccounts: unknown[]) {
+  /** Links a new connection sharing `sessionAccounts`, as a Reconnect of `reconnects` when given. */
+  async function reconnect(household: Household, sessionAccounts: unknown[], { reconnects }: { reconnects?: EnableBankingConnection } = {}) {
     const em = db.em();
     const fresh = await connection(em, household, { accessValidUntil: new Date(Date.now() + 180 * DAY), status: EnableBankingConnectionStatus.LINKED });
+    if (reconnects) {
+      fresh.reconnectsEnableBankingConnectionKey = getRef(em, EnableBankingConnection, reconnects.enableBankingConnectionKey);
+      await em.flush();
+    }
     const result = await createInitialEnableBankingAccounts(em, fresh, sessionAccounts);
     return { newConnection: fresh, result };
   }
@@ -214,7 +220,7 @@ describe('reconnecting an Enable Banking bank', () => {
       const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
       await addTransaction(db.em(), household, { account: card, amount: -20, date: new Date('2026-06-01T12:00:00Z'), enableBankingTransactionId: 'tx-1', status: 'BOOKED' });
 
-      const { newConnection, result } = await reconnect(household, [visa('card-new')]);
+      const { newConnection, result } = await reconnect(household, [visa('card-new')], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(0);
       const accounts = await cardsOf(household);
@@ -227,13 +233,13 @@ describe('reconnecting an Enable Banking bank', () => {
     });
 
     it('reuses the card the user renamed when the bank identifies it with the same hash', async () => {
-      const { cards: [card], household } = await householdWithCard();
+      const { cards: [card], household, oldConnection } = await householdWithCard();
       const em = db.em().fork();
       const renamed = await em.findOneOrFail(Account, { accountKey: card?.accountKey });
       renamed.accountName = 'My travel card';
       await em.flush();
 
-      const { result } = await reconnect(household, [visa('card-new')]);
+      const { result } = await reconnect(household, [visa('card-new')], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(0);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-new');
@@ -242,7 +248,7 @@ describe('reconnecting an Enable Banking bank', () => {
     it('does not merge another card of the same bank into it, and keeps the old card as it was', async () => {
       const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
 
-      const { result } = await reconnect(household, [visa('card-new', { identification_hash: 'hash-mastercard', name: 'Mastercard Gold' })]);
+      const { result } = await reconnect(household, [visa('card-new', { identification_hash: 'hash-mastercard', name: 'Mastercard Gold' })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(1);
       const kept = await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey }, { populate: ['enableBankingConnectionKey'] });
@@ -253,29 +259,29 @@ describe('reconnecting an Enable Banking bank', () => {
     });
 
     it('does not merge a card of the same name that the bank identifies with another hash', async () => {
-      const { cards: [card], household } = await householdWithCard();
+      const { cards: [card], household, oldConnection } = await householdWithCard();
 
-      const { result } = await reconnect(household, [visa('card-new', { identification_hash: 'hash-second-visa' })]);
+      const { result } = await reconnect(household, [visa('card-new', { identification_hash: 'hash-second-visa' })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(1);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-old');
     });
 
     it('does not merge a card of another currency or one that is not a card', async () => {
-      const { cards: [card], household } = await householdWithCardLinkedBefore(['Visa Classic']);
+      const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
       await currencyFor(db.em(), 'USD');
 
-      const { result } = await reconnect(household, [visa('card-usd', { currency: 'USD', identification_hash: undefined }), visa('current', { cash_account_type: 'CACC', identification_hash: undefined })]);
+      const { result } = await reconnect(household, [visa('card-usd', { currency: 'USD', identification_hash: undefined }), visa('current', { cash_account_type: 'CACC', identification_hash: undefined })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(2);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-old-0');
     });
 
     it('does not guess between two cards of the same name, and says it created another', async () => {
-      const { cards, household } = await householdWithCardLinkedBefore(['Visa Classic', 'Visa Classic']);
+      const { cards, household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic', 'Visa Classic']);
       const warn = vi.spyOn(logger, 'warn');
 
-      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })]);
+      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(1);
       const kept = await db.em().fork().find(Account, { accountKey: { $in: cards.map((row) => row.accountKey) } });
@@ -284,8 +290,8 @@ describe('reconnecting an Enable Banking bank', () => {
       warn.mockRestore();
     });
 
-    it('does not take by name a card on another login that still syncs, nor retire that login', async () => {
-      const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic'], { live: true });
+    it('takes no card by name for a new connection, nor retires the connection the card is on', async () => {
+      const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
 
       const { result } = await reconnect(household, [visa('card-other-login', { identification_hash: undefined })]);
 
@@ -296,37 +302,37 @@ describe('reconnecting an Enable Banking bank', () => {
       expect((await db.em().fork().findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: oldConnection.enableBankingConnectionKey })).deletedAt).toBeFalsy();
     });
 
-    it('takes by name a card whose consent ends within the reconnect window', async () => {
+    it('takes by name a card on the chosen connection while its consent still runs', async () => {
       const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic'], { live: true });
       const em = db.em().fork();
       const ending = await em.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: oldConnection.enableBankingConnectionKey });
       ending.accessValidUntil = new Date(Date.now() + 3 * DAY);
       await em.flush();
 
-      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })]);
+      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(0);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-new');
     });
 
     it('does not take by name a card the user closed', async () => {
-      const { cards: [card], household } = await householdWithCardLinkedBefore(['Visa Classic']);
+      const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
       const em = db.em().fork();
       const closed = await em.findOneOrFail(Account, { accountKey: card?.accountKey });
       closed.closed = true;
       await em.flush();
 
-      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })]);
+      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(1);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-old-0');
     });
 
     it('does not take a card one session account claims by its uid for another one', async () => {
-      const { cards: [card], household } = await householdWithCardLinkedBefore(['Visa Classic']);
+      const { cards: [card], household, oldConnection } = await householdWithCardLinkedBefore(['Visa Classic']);
 
       // The bank keeps the card's uid and adds a second card of the same name in the same session.
-      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined }), visa('card-old-0', { identification_hash: undefined })]);
+      const { result } = await reconnect(household, [visa('card-new', { identification_hash: undefined }), visa('card-old-0', { identification_hash: undefined })], { reconnects: oldConnection });
 
       expect(result.accountsAdded).toBe(1);
       expect((await db.em().fork().findOneOrFail(Account, { accountKey: card?.accountKey })).accountId).toBe('card-old-0');
