@@ -4,6 +4,7 @@ import { Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import ReconnectCardQuestions from "@/components/banking/ReconnectCardQuestions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +20,25 @@ import {
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 
 /**
+ * Everything the person's bank links hold back for them to decide, shown
+ * wherever a link comes back: the accounts another member already linked
+ * (below), and the cards a Reconnect could not match for sure
+ * (`ReconnectCardQuestions`). Renders nothing with nothing to decide.
+ */
+export default function ExistingAccountOffers({
+  className,
+}: {
+  className?: string;
+}) {
+  return (
+    <>
+      <HouseholdAccountOffers className={className} />
+      <ReconnectCardQuestions className={className} />
+    </>
+  );
+}
+
+/**
  * The accounts a bank link of the person's found already in the household,
  * linked by another member (a joint account), each with the choice the link
  * waits for: use the household's account, or add a separate copy on purpose.
@@ -26,11 +46,7 @@ import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
  * household viewer, who may not change anything, sees no choice.
  * Renders nothing while loading, on error, or with nothing to decide.
  */
-export default function ExistingAccountOffers({
-  className,
-}: {
-  className?: string;
-}) {
+function HouseholdAccountOffers({ className }: { className?: string }) {
   const t = useTranslations("existing-account-offers");
   const { data } = useExistingAccountOffers();
   const readOnly = useIsHouseholdViewer();
