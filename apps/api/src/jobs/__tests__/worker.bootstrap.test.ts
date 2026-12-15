@@ -251,6 +251,7 @@ describe('createWorker', () => {
       'exchange-rate.refresh',
       'fx.reconvert',
       'rule.apply',
+      'transfer.rematch',
       'account.recalculate',
       'asset-price.historical-backfill',
       'certificado-aforro.rate-sync',
@@ -304,6 +305,7 @@ describe('createWorker', () => {
     expect(workMock).toHaveBeenCalledWith('exchange-rate.refresh', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('fx.reconvert', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('rule.apply', { includeMetadata: true }, expect.any(Function));
+    expect(workMock).toHaveBeenCalledWith('transfer.rematch', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('account.recalculate', { includeMetadata: true }, expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('asset-price.historical-backfill', expect.any(Function));
     expect(workMock).toHaveBeenCalledWith('portfolio.snapshot.auto', expect.any(Function));

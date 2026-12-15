@@ -16,6 +16,7 @@ import { enqueuePortfolioSnapshotAutoContinuation, enqueuePortfolioSnapshotRebui
 import { enqueueFoundationJob } from '../queue';
 import { enqueueRuleApplyJob } from '../rule-apply.queue';
 import { enqueueTransactionEnrichmentGptJob } from '../transaction-enrichment.queue';
+import { enqueueTransferRematchJob } from '../transfer-rematch.queue';
 
 /**
  * Enqueue idempotency, asserted once.
@@ -205,6 +206,10 @@ const ENQUEUE_HELPERS: { invoke: (recorder: Recorder) => Promise<unknown>; name:
       ),
     name: 'enqueueTransactionEnrichmentGptJob',
   },
+  {
+    invoke: (r) => enqueueTransferRematchJob({ accountKeys: [7], tenantKey: 3 }, asEnqueueDeps(r)),
+    name: 'enqueueTransferRematchJob',
+  },
 ];
 
 describe('enqueue idempotency', () => {
@@ -276,6 +281,20 @@ describe('enqueue idempotency', () => {
 
     const keys = recorder.calls.map((call) => call.options?.['singletonKey']);
     expect(new Set(keys).size).toBe(4);
+  });
+
+  it('never drops transfer matching for one account or member behind a waiting run for another', async () => {
+    // `transfer.rematch` is stately: one waiting job per key. A change that shared a key with a
+    // waiting run for other accounts would be dropped, and its pairs left as they were.
+    const recorder = createRecorder();
+
+    await enqueueTransferRematchJob({ accountKeys: [7], tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ accountKeys: [8], tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ accountKeys: [7], tenantKey: 4 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ memberAppuserKey: 7, tenantKey: 3 }, asEnqueueDeps(recorder));
+    await enqueueTransferRematchJob({ memberAppuserKey: 8, tenantKey: 3 }, asEnqueueDeps(recorder));
+
+    expect(new Set(recorder.calls.map((call) => call.options?.['singletonKey'])).size).toBe(5);
   });
 
   it('reuses the same singletonKey when the same unit of work is enqueued twice', async () => {

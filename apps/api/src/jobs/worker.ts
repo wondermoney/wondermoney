@@ -230,6 +230,7 @@ import {
   type TransactionImportJobPayload,
 } from '@app/jobs/transaction-import.queue';
 import { ensureTransferMatchQueue, scheduleTransferMatchJob, TRANSFER_MATCH_CRON, TRANSFER_MATCH_QUEUE } from '@app/jobs/transfer-match.queue';
+import { ensureTransferRematchQueue, TRANSFER_REMATCH_QUEUE } from '@app/jobs/transfer-rematch.queue';
 import { type BackgroundOperationServiceDeps } from '@app/jobs/types';
 import {
   ensureWorkerHeartbeatQueue,
@@ -391,6 +392,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
     await ensureExchangeRateRefreshQueue(boss);
     await ensureFxReconvertQueue(boss);
     await ensureRuleApplyQueue(boss);
+    await ensureTransferRematchQueue(boss);
     await ensureAccountRecalculateQueue(boss);
     await ensureHistoricalAssetPriceBackfillQueue(boss);
     await ensureCertificadoAforroRateSyncQueue(boss);
@@ -650,6 +652,11 @@ export const createWorker = (deps: WorkerDeps = {}) => {
         await runInRequestContext(() => handleRuleApplyJob(job));
       }),
     );
+
+    await boss.work(TRANSFER_REMATCH_QUEUE, workJobs<Job<unknown>>(TRANSFER_REMATCH_QUEUE, async (job) => {
+      const { handleTransferRematchJob } = await import('@app/jobs/transfer-rematch.worker');
+      await runInRequestContext(() => handleTransferRematchJob(job, { logger: log }));
+    }));
 
     await boss.work<Partial<AccountRecalculatePayload>>(
       ACCOUNT_RECALCULATE_QUEUE,

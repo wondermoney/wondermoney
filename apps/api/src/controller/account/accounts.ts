@@ -29,6 +29,7 @@ import { describeFx, type FxDisplay, UNKNOWN_FX } from '@service/currency/fx-dis
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
 import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
+import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
 
@@ -454,11 +455,13 @@ export async function updateAccount(req: Request, res: Response, next: NextFunct
   if (accountName !== undefined) {
     account.accountName = accountName;
   }
+  let privacyChangedFor: null | number = null;
   if (isPrivate !== undefined) {
     // The account owner or the household owner controls whether it is private (hidden from the
     // members it is not shared with). Other members may rename a shared account but not change
     // who sees it. `PUT /v1/account/:accountId/shares` is the full control.
-    await setAccountPrivacy(DI.em, account, accountActor(req), isPrivate);
+    const actor = accountActor(req);
+    if (await setAccountPrivacy(DI.em, account, actor, isPrivate)) privacyChangedFor = actor.tenantKey;
   }
   if (isJoint !== undefined) {
     // Joint is the owner's to say, like privacy: it moves the account's money from them to Shared
@@ -482,6 +485,8 @@ export async function updateAccount(req: Request, res: Response, next: NextFunct
     if (openingBalanceDate !== undefined) account.openingBalanceDate = openingBalanceDate;
   }
   await DI.em.persist(account).flush();
+  // Who sees the account changed: its transfer pairs are matched again, now that it is saved.
+  if (privacyChangedFor !== null) await queueTransferRematch(req.enqueue, { accountKeys: [account.accountKey], tenantKey: privacyChangedFor });
   if (!opensDifferently) return res.sendStatus(200);
   // The new opening balance only reaches the running balances through a rebuild, so this one is
   // not rate-limited. Committed first: a run that starts from here on reads it.
@@ -506,7 +511,7 @@ export async function putAccountSharesController(req: Request, res: Response) {
     body,
     params: { accountId },
   } = await zParse(putAccountSharesRequestSchema, req);
-  return res.json(await setAccountShares(DI.em, accountId, accountActor(req), body));
+  return res.json(await setAccountShares(DI.em, accountId, accountActor(req), body, { enqueue: req.enqueue }));
 }
 
 /** `GET /v1/account/:accountId/ownership`: each member's share of the account in net worth (404 when the caller cannot see it). */

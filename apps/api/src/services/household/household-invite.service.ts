@@ -10,6 +10,8 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite';
 import { Tenant } from '@entity/Tenant';
 import { sendRenderedEmail } from '@service/email/email';
+import type { Enqueue } from '@service/queue/enqueue';
+import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
 import { accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
@@ -341,16 +343,18 @@ export async function householdHoldsMoneyData(em: EntityManager, tenantKey: numb
  * is merged), and not by the owner of a household that has other members. Their old membership
  * ends, their bank connections there are revoked and, if they owned it, its pending invites are
  * revoked; whatever else they set up there (budgets, categories, rules) stays behind with the
- * empty household. They join with the invite's role, under the same seat rule as a signup.
+ * empty household. They join with the invite's role, under the same seat rule as a signup. Once it
+ * has committed, transfer matching is queued for the private accounts they own or have a share in
+ * there, which someone rejoining finds again.
  */
-export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuser, currentTenant: Tenant, token: string): Promise<Tenant> {
+export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuser, currentTenant: Tenant, token: string, deps: { enqueue?: Enqueue } = {}): Promise<Tenant> {
   const invite = await validateInviteForEmail(em, token, user.emailAddress);
   const targetKey = invite.tenantKey.tenantKey;
   if (targetKey === currentTenant.tenantKey) {
     throw new ConflictError('You are already in this household.', ERROR_CODE.ALREADY_HOUSEHOLD_MEMBER);
   }
 
-  return em.transactional(async (tx) => {
+  const joined = await em.transactional(async (tx) => {
     // Both households are locked, in key order so two people swapping households cannot deadlock.
     const [first, second] = [currentTenant.tenantKey, targetKey].sort((a, b) => a - b) as [number, number];
     await lockTenant(tx, first);
@@ -377,4 +381,8 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     await tx.flush();
     return target;
   });
+  // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
+  // again among who sees those, so their transfer pairs are matched again.
+  await queueTransferRematch(deps.enqueue, { memberAppuserKey: user.appuserKey, tenantKey: joined.tenantKey });
+  return joined;
 }

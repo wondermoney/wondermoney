@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/node';
 
 import { DI } from '@app/database/di';
 import { AppuserAccountType } from '@entity/Appuser';
-import { AppuserTenant } from '@entity/AppuserTenant';
+import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { AssistantConsent } from '@entity/AssistantConsent';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
 import { NordigenRequisition } from '@entity/NordigenRequisition';
@@ -17,7 +17,9 @@ import type { AccountDeletedConfirmationInput, RenderedEmailOutcome } from '@ser
 import { isEmailConfigured } from '@service/email/email-transport';
 import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
 import { defaultRetentionStorage, type RetentionStorage } from '@service/privacy/retention-storage';
+import type { Enqueue } from '@service/queue/enqueue';
 import { isStorageKeyAttached } from '@service/transaction/attachment-storage-key';
+import { queueTransferRematch } from '@service/transaction/transfer-audience.service';
 import logger from '@utils/logger';
 
 import { lockHouseholdsOf, revokeBankConnectionsOf, revokePendingInvites, tearDownHouseholdOnOwnerDeletion } from '../household/household-membership.service';
@@ -53,6 +55,8 @@ interface Deps {
   adminEmail?: AccountDeletedEmailSender;
   authAdmin?: { deleteUser: (userId: string) => Promise<void> };
   confirmationEmail?: (data: AccountDeletedConfirmation) => Promise<RenderedEmailOutcome>;
+  /** Queues transfer matching over the private accounts the person owns or has a share in, in each household they leave. */
+  enqueue?: Enqueue;
   /** Where the files of the person's unconfirmed attachment uploads are removed from. */
   fileStorage?: RetentionStorage;
   now?: Date;
@@ -91,6 +95,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   const requisitions: NordigenRequisition[] = [];
   const assistantConsents: AssistantConsent[] = [];
   const sentEmails: SentEmail[] = [];
+  /** The households the person leaves as a member: not one they own, which the deletion dissolves. */
+  const householdsLeft: number[] = [];
 
   const externalUserId = appuser.externalUserId;
   const originalEmailAddress = appuser.emailAddress;
@@ -113,6 +119,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     const toConfirm = confirmationFor(appuser.appuserKey, locked, now);
     await recordAccountDeleted(txEm, appuser.appuserKey);
     const tenantMemberships = await txEm.find(AppuserTenant, { appuserKey: appuser });
+    // A household's owner holds its one `owner` membership; the households they own are dissolved below.
+    householdsLeft.push(...new Set(tenantMemberships.filter((membership) => membership.recordActive && membership.deletedAt == null && membership.role !== HouseholdRole.OWNER).map((membership) => membership.tenantKey.tenantKey)));
     const foundRequisitions = await txEm.find(NordigenRequisition, { appuserKey: appuser });
     const foundAssistantConsents = await txEm.find(AssistantConsent, { appuserKey: appuser });
     await txEm.nativeDelete(EmailNotificationPreference, { appuserKey: appuser });
@@ -192,6 +200,9 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   });
   if (outcome.alreadyDeleted) return;
   const { confirmation } = outcome;
+  // They no longer count among who sees the private accounts they own or have a share in there: the
+  // transfer pairs of those accounts are matched again.
+  for (const tenantKey of householdsLeft) await queueTransferRematch(deps.enqueue, { memberAppuserKey: appuser.appuserKey, tenantKey });
 
   if (externalUserId) {
     await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);

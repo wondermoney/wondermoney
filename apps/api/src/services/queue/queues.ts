@@ -35,6 +35,7 @@ export type QueueName =
   | 'rule.apply'
   | 'transaction-import'
   | 'transaction.enrichment.gpt'
+  | 'transfer.rematch'
   | 'user.data-export'
   | 'user.data-export.cleanup'
   | 'user.data-restore'
