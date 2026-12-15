@@ -62,6 +62,11 @@ export interface RetypeInput {
 }
 
 export interface RetypeResult {
+  /**
+   * Whether the destination changed: a portfolio or a goal named can end a pair with a guessed
+   * salary, so transfer matching should look at the row again.
+   */
+  destinationChanged: boolean;
   /** Whether the type changed, so transfer matching should look at the row again. */
   typeChanged: boolean;
 }
@@ -103,7 +108,8 @@ export async function retypeTransaction(em: EntityManager, input: RetypeInput): 
     transaction.transactionTypeKey = type;
     changes['transactionTypeKey'] = { from: currentType, to: nextType };
   }
-  if (!sameDestination(destinationBefore, destinationAfter)) {
+  const destinationChanged = !sameDestination(destinationBefore, destinationAfter);
+  if (destinationChanged) {
     // An account destination the actor cannot see was never loaded, so the flush would not see it
     // go: clear the column itself, in the caller's transaction when there is one.
     if (destinationBefore?.type === 'account' && !transaction.transferDestinationAccountKey) {
@@ -127,7 +133,7 @@ export async function retypeTransaction(em: EntityManager, input: RetypeInput): 
       transactionKey: transaction.transactionKey,
     }, { flush: false });
   }
-  return { typeChanged };
+  return { destinationChanged, typeChanged };
 }
 
 /**

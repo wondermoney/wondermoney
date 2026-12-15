@@ -12,6 +12,7 @@ import { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
 import { Goal } from '@entity/Goal';
+import { GoalAccountLink } from '@entity/GoalAccountLink';
 import { Portfolio } from '@entity/Portfolio';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
@@ -578,10 +579,12 @@ describe('transfer matching', () => {
 
       expect(plan({ incomeCategory: 'guessed' }, {})).toBe(0);
       expect(plan({ incomeCategory: 'guessed' }, anchor)).toBe(1);
-      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, leavesHousehold: true })).toBe(0);
+      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, destinationAccounts: [] })).toBe(0);
+      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, destinationAccounts: [3] })).toBe(0);
+      expect(plan({ incomeCategory: 'guessed' }, { ...anchor, destinationAccounts: [3, 2] })).toBe(1);
       expect(plan({ incomeCategory: 'chosen' }, anchor)).toBe(0);
       expect(plan({ incomeCategory: null }, {})).toBe(1);
-      expect(plan({ incomeCategory: null }, { ...anchor, leavesHousehold: true })).toBe(1);
+      expect(plan({ incomeCategory: null }, { ...anchor, destinationAccounts: [] })).toBe(1);
     });
 
     it('never pairs a guessed Income row with a transfer a person marked as going to a portfolio or a goal', async () => {
@@ -609,6 +612,54 @@ describe('transfer matching', () => {
         { counterpart: null, type: 'TRANSFER_OUT' },
         { counterpart: null, type: 'DEPOSIT' },
       ]);
+    });
+
+    it('pairs a guessed Income row with a transfer to a goal or a portfolio linked to the row\'s account, and not to one linked elsewhere', async () => {
+      const ctx = await household();
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      const goal = (name: string) => ctx.em.create(Goal, { appuserKey: ctx.household.appuser, currencyKey: ctx.household.currency, name, targetAmount: 20000, tenantKey: ctx.household.tenant }, { partial: true });
+      const emergencyFund = goal('Emergency fund');
+      const holiday = goal('Holiday');
+      ctx.em.create(GoalAccountLink, { accountKey: ctx.savings, goalKey: emergencyFund, tenantKey: ctx.household.tenant }, { partial: true });
+      // Linked to an account, just not the one the money arrived on.
+      ctx.em.create(GoalAccountLink, { accountKey: ctx.current, goalKey: holiday, tenantKey: ctx.household.tenant }, { partial: true });
+      const broker = ctx.em.create(Portfolio, { currencyKey: ctx.household.currency, linkedAccountKey: ctx.savings, name: 'Broker', portfolioOwnerAppuserKey: ctx.household.appuser, tenantKey: ctx.household.tenant }, { partial: true });
+      const pairs: Transaction[] = [];
+      for (const [index, destination] of [{ goal: emergencyFund }, { goal: holiday }, { portfolio: broker }].entries()) {
+        const date = `2026-07-${String(3 + index * 7).padStart(2, '0')}`;
+        const out = await row(ctx, { account: ctx.current, amount: -500, date, manual: true, type: 'TRANSFER_OUT' });
+        const into = await row(ctx, { account: ctx.savings, amount: 500, date });
+        out.transferDestinationGoalKey = destination.goal;
+        out.transferDestinationPortfolioKey = destination.portfolio;
+        await categorize(ctx, into, salaryCategory, 'bayes_suggested');
+        pairs.push(out, into);
+      }
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(...pairs)).map((r) => r.type)).toEqual(['TRANSFER_OUT', 'TRANSFER_IN', 'TRANSFER_OUT', 'DEPOSIT', 'TRANSFER_OUT', 'TRANSFER_IN']);
+    });
+
+    it('reads a goal\'s or a portfolio\'s linked accounts only from the household\'s own', async () => {
+      const ctx = await household();
+      const other = await seedHousehold(ctx.em);
+      const salaryCategory = await addCategory(ctx.em, ctx.household, 'Salary', await incomeCategory(ctx.em));
+      // Another household's goal and portfolio, with rows of theirs that point at this household's savings.
+      const theirGoal = ctx.em.create(Goal, { appuserKey: other.appuser, currencyKey: other.currency, name: 'Theirs', targetAmount: 100, tenantKey: other.tenant }, { partial: true });
+      ctx.em.create(GoalAccountLink, { accountKey: ctx.savings, goalKey: theirGoal, tenantKey: other.tenant }, { partial: true });
+      const theirPortfolio = ctx.em.create(Portfolio, { currencyKey: other.currency, linkedAccountKey: ctx.savings, name: 'Theirs', portfolioOwnerAppuserKey: other.appuser, tenantKey: other.tenant }, { partial: true });
+      const toGoal = await row(ctx, { account: ctx.current, amount: -500, date: '2026-07-03', manual: true, type: 'TRANSFER_OUT' });
+      const salary = await row(ctx, { account: ctx.savings, amount: 500, date: '2026-07-03' });
+      const toPortfolio = await row(ctx, { account: ctx.current, amount: -700, date: '2026-07-20', manual: true, type: 'TRANSFER_OUT' });
+      const bonus = await row(ctx, { account: ctx.savings, amount: 700, date: '2026-07-20' });
+      toGoal.transferDestinationGoalKey = theirGoal;
+      toPortfolio.transferDestinationPortfolioKey = theirPortfolio;
+      await categorize(ctx, salary, salaryCategory, 'bayes_suggested');
+      await categorize(ctx, bonus, salaryCategory, 'bayes_suggested');
+
+      await reconcile(ctx.household.tenant.tenantKey);
+
+      expect((await stored(toGoal, salary, toPortfolio, bonus)).map((r) => r.counterpart)).toEqual([null, null, null, null]);
     });
 
     it('dissolves a stored pair of a guessed Income row and a transfer a person has since marked as going to a portfolio', async () => {

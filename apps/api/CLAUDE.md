@@ -248,8 +248,9 @@ Every integration is optional and fails closed: unconfigured, its feature report
   (default 0.02), only between accounts the same members can see. A user-set type is never
   overwritten, and a synced row in the Income tree (its category or a split line) is never
   re-typed, unless a categorizer only guessed Income and the other side is a transfer a person
-  typed without naming a portfolio or a goal as where it went (`heldAsIncome`); a stored pair with
-  such a side dissolves. A pair dissolves once its dates are more than 3 days apart when matching
+  typed without naming as where it went a portfolio or a goal not linked to the deposit's account
+  (`heldAsIncome`); a stored pair with such a side dissolves, and naming such a destination
+  re-matches the row at once. A pair dissolves once its dates are more than 3 days apart when matching
   made it on its own (both sides synced, no type user-set) or a person just edited one row's date
   (`dateEditedKeys`); a person-typed side keeps its type. Every category write (the
   single and bulk edits, splits, once at the end of a rule run), a transaction entered by hand

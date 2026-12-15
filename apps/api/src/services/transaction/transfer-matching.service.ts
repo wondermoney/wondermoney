@@ -76,9 +76,9 @@ import { TransactionAuditService } from './transaction-audit.service';
  * {@link heldAsIncome}, the one place this is decided). One exception: an Income category the
  * categorizer only guessed (learned statistics, Bayes, AI; not `user_edit`, `user_mapping` or a
  * rule's `rule:<key>`) gives way when the other row is an anchor: a person said that other row is a
- * transfer, which outweighs a guess. Not when that person also said where the money went and it is
- * not one of the household's accounts (a portfolio or a goal, {@link TransferRow.leavesHousehold}):
- * then the transfer has no other half here, and the deposit stays income. Every other category,
+ * transfer, which outweighs a guess. Not when that person also said the money went to a portfolio
+ * or a goal that is not linked to the other row's account ({@link TransferRow.destinationAccounts}):
+ * then the transfer's other half is not that row, and the deposit stays income. Every other category,
  * whoever chose it, has no say: there is no transfer category, and an own-account transfer is
  * often given one (Savings, a household's own "Transfers").
  *
@@ -268,10 +268,12 @@ export interface TransferRow {
    */
   frozen?: boolean;
   /**
-   * A person said where the money of this outgoing transfer went, and it is not one of the
-   * household's accounts: a portfolio or a goal (`transferDestination*` on the row).
+   * A person said this outgoing transfer went to a portfolio or a goal (`transferDestination*` on
+   * the row): the household accounts it is linked to (the portfolio's `linkedAccountKey`, the
+   * goal's account links), empty when none. Null or absent when the row names no destination, or
+   * names an account.
    */
-  leavesHousehold?: boolean;
+  destinationAccounts?: null | readonly number[];
   /** The stored `transferExchangeRate`. */
   transferRate: null | number;
   typeName: null | string;
@@ -375,8 +377,9 @@ async function planFromStored(em: EntityManager, input: TransferReconciliationIn
   const audiences = await loadAccountAudiences(em, entities.flatMap((entity) => (entity.accountKey ? [entity.accountKey.accountKey] : [])));
   // Only a row pairing would re-type can be held as income.
   const inIncome = await loadIncomeCategorized(em, input.tenantKey, entities.filter((entity) => isSyncedEntity(entity) && !userTyped.has(entity.transactionKey)).map((entity) => entity.transactionKey));
+  const linkedAccounts = await loadDestinationLinks(em, input.tenantKey, entities);
   const dateEdited = new Set(input.dateEditedKeys ?? []);
-  const rows = entities.map((entity) => ({ ...toTransferRow(entity, { audiences, inIncome, userTyped }), dateEdited: dateEdited.has(entity.transactionKey) }));
+  const rows = entities.map((entity) => ({ ...toTransferRow(entity, { audiences, inIncome, linkedAccounts, userTyped }), dateEdited: dateEdited.has(entity.transactionKey) }));
   if (ranges) freezeOutside(rows, ranges);
   const plan = planTransfers(rows, { fxTolerance: transferMatchFxTolerance(), rateOn: await loadRates(em, rows, input.tenantKey) });
   return { entities, plan };
@@ -599,12 +602,17 @@ function isRetypeable(row: TransferRow): boolean {
 /**
  * Whether `row`'s Income category keeps it out of a pair with `partner`: it is a row pairing would
  * re-type (synced, type not user-set) and is in the Income tree, unless that was only a guess and
- * `partner` is a row a person typed as a transfer without naming a destination outside the
- * household's accounts. Judges a candidate pair and a stored one alike.
+ * `partner` is a row a person typed as a transfer, naming no portfolio or goal that `row`'s account
+ * is not linked to. Judges a candidate pair and a stored one alike.
  */
 function heldAsIncome(row: TransferRow, partner: TransferRow): boolean {
   if (!row.synced || row.userTyped || row.incomeCategory === null) return false;
-  return row.incomeCategory === 'chosen' || !isAnchor(partner) || partner.leavesHousehold === true;
+  return row.incomeCategory === 'chosen' || !isAnchor(partner) || !mayLandOn(partner, row);
+}
+
+/** Whether a person-typed transfer may be the other half of `row`: it names no portfolio or goal, or one linked to `row`'s account. */
+function mayLandOn(transfer: TransferRow, row: TransferRow): boolean {
+  return transfer.destinationAccounts == null || (row.accountKey !== null && transfer.destinationAccounts.includes(row.accountKey));
 }
 
 /** Whether neither row's Income category keeps the two apart. */
@@ -681,6 +689,11 @@ function restoredType(row: TransferRow): null | string {
 }
 
 /** The tenant's rows that can take part, from `from` on less the window, and the other half of every stored pair among them. */
+interface DestinationLinks {
+  goals: ReadonlyMap<number, number[]>;
+  portfolios: ReadonlyMap<number, number[]>;
+}
+
 async function loadRows(em: EntityManager, input: TransferReconciliationInput, ranges: DayRange[] | null): Promise<Transaction[]> {
   const typed: FilterQuery<Transaction> = {
     $or: [
@@ -708,6 +721,39 @@ async function loadRows(em: EntityManager, input: TransferReconciliationInput, r
   if (missing.length === 0) return rows;
   const partners = await em.find(Transaction, { tenantKey: getRef(em, Tenant, input.tenantKey), transactionKey: { $in: missing } }, options);
   return [...rows, ...partners];
+}
+
+/**
+ * The accounts each portfolio and goal these rows name as a destination is linked to: a live
+ * portfolio's `linked_account_key`, a live goal's live account links. Only the tenant's own
+ * portfolios, goals and links count. Keys only: no entity enters the unit of work.
+ */
+async function loadDestinationLinks(em: EntityManager, tenantKey: number, entities: readonly Transaction[]): Promise<DestinationLinks> {
+  const portfolioKeys = [...new Set(entities.flatMap((entity) => { const key = entity.transferDestinationPortfolioKey?.portfolioKey; return key == null ? [] : [key]; }))];
+  const goalKeys = [...new Set(entities.flatMap((entity) => { const key = entity.transferDestinationGoalKey?.goalKey; return key == null ? [] : [key]; }))];
+  const collect = (rows: { account_key: number; owner_key: number }[]) => {
+    const found = new Map<number, number[]>();
+    for (const row of rows) found.set(row.owner_key, [...(found.get(row.owner_key) ?? []), row.account_key]);
+    return found;
+  };
+  const portfolios = portfolioKeys.length === 0 ? [] : (await em.getConnection().execute(
+    `select p.portfolio_key as owner_key, p.linked_account_key as account_key
+       from "portfolio" p
+      where p.tenant_key = ? and p.deleted_at is null and p.linked_account_key is not null and p.portfolio_key in (?)`,
+    [tenantKey, portfolioKeys],
+    'all',
+    em.getTransactionContext(),
+  )) as { account_key: number; owner_key: number }[];
+  const goals = goalKeys.length === 0 ? [] : (await em.getConnection().execute(
+    `select link.goal_key as owner_key, link.account_key
+       from "goal_account_link" link
+       join "goal" g on g.goal_key = link.goal_key and g.tenant_key = ? and g.deleted_at is null
+      where link.tenant_key = ? and link.deleted_at is null and link.goal_key in (?)`,
+    [tenantKey, tenantKey, goalKeys],
+    'all',
+    em.getTransactionContext(),
+  )) as { account_key: number; owner_key: number }[];
+  return { goals: collect(goals), portfolios: collect(portfolios) };
 }
 
 /**
@@ -803,6 +849,8 @@ interface RowContext {
   audiences: ReadonlyMap<number, string>;
   /** Keys of the rows in the Income tree ({@link loadIncomeCategorized}). */
   inIncome: ReadonlySet<number>;
+  /** The accounts each named portfolio and goal is linked to ({@link loadDestinationLinks}). */
+  linkedAccounts: DestinationLinks;
   userTyped: ReadonlySet<number>;
 }
 
@@ -849,9 +897,11 @@ async function loadUserTypedKeys(em: EntityManager, tenantKey: number, transacti
   return found;
 }
 
-function toTransferRow(entity: Transaction, { audiences, inIncome, userTyped }: RowContext): TransferRow {
+function toTransferRow(entity: Transaction, { audiences, inIncome, linkedAccounts, userTyped }: RowContext): TransferRow {
   const amount = entity.settlementAmount == null ? 0 : toNumber(entity.settlementAmount);
   const account = entity.accountKey;
+  const portfolioKey = entity.transferDestinationPortfolioKey?.portfolioKey;
+  const goalKey = entity.transferDestinationGoalKey?.goalKey;
   return {
     accountKey: account?.accountKey ?? null,
     booked: entity.transactionStatusKey?.name === 'BOOKED',
@@ -860,9 +910,9 @@ function toTransferRow(entity: Transaction, { audiences, inIncome, userTyped }: 
     currencyKey: entity.settlementCurrencyKey?.currencyKey ?? null,
     day: entity.transactionDate ? Math.floor(new Date(entity.transactionDate).getTime() / MS_PER_DAY) : null,
     deleted: entity.deletedAt != null,
+    destinationAccounts: portfolioKey != null ? (linkedAccounts.portfolios.get(portfolioKey) ?? []) : goalKey != null ? (linkedAccounts.goals.get(goalKey) ?? []) : null,
     hidden: entity.hidden,
     incomeCategory: incomeCategoryOf(inIncome.has(entity.transactionKey), entity.categorizationReason),
-    leavesHousehold: entity.transferDestinationPortfolioKey != null || entity.transferDestinationGoalKey != null,
     privateTo: account?.isPrivate ? (audiences.get(account.accountKey) ?? '') : null,
     synced: isSyncedEntity(entity),
     transactionKey: entity.transactionKey,

@@ -343,6 +343,21 @@ describe('transfer matching after a transaction is entered or its amount or date
       expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
     });
 
+    it('that sends the date the row already has changes no pair, even one whose sides the bank has since moved apart', async () => {
+      const { owner, savings, types } = await seed();
+      const sent = await manual(owner, { amount: -500, date: new Date('2026-03-03T00:00:00Z'), type: types.TRANSFER_OUT });
+      const deposit = await synced(owner, types, { account: savings, amount: 500, date: new Date('2026-03-03T00:00:00Z') });
+      await reconcile(owner);
+      const em = db.em().fork();
+      (await em.findOneOrFail(Transaction, { transactionKey: deposit.transactionKey }, { filters: false })).transactionDate = new Date('2026-03-12T00:00:00Z');
+      await em.flush();
+
+      const response = await patch(owner, sent, { transactionDate: '2026-03-03' });
+
+      expect(response.status).toBe(200);
+      expect((await stored(sent.transactionKey, deposit.transactionKey)).map((row) => row.counterpart)).toEqual([deposit.transactionKey, sent.transactionKey]);
+    });
+
     it('still saves the date when matching fails', async () => {
       const { owner, savings, types } = await seed();
       const deposit = await synced(owner, types, { account: savings, amount: 500, date: JULY_3 });

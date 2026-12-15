@@ -427,8 +427,10 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
       // A new amount or date can make or break a transfer pair: match again over the row's old and
       // new days, once the edit has committed. Best-effort: a failure is logged and the edit stands.
-      // A date a person moved ends the row's pair once its sides are more than the window apart.
-      const dateEditedKeys = body.transactionDate === undefined ? [] : [updated.transactionKey];
+      // A date a person moved ends the row's pair once its sides are more than the window apart; the
+      // same date sent again moves nothing.
+      const dateMoved = body.transactionDate !== undefined && previousDate?.getTime() !== updated.transactionDate?.getTime();
+      const dateEditedKeys = dateMoved ? [updated.transactionKey] : [];
       const matched = await rematchTransfersAfterEdit(DI.em, { dateEditedKeys, dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
       // Answer with the row as stored: the amount edit ran on its own unit of work, and matching
       // on another, which may have changed the row's type.
@@ -450,9 +452,9 @@ async function applyTransactionUpdate(
   amountEditEm?: EntityManager,
 ) {
   const em = amountEditEm ?? DI.em;
-  // A new type or category runs transfer matching inside the amount edit's transaction: wait for a
+  // A new type, destination or category runs transfer matching inside the amount edit's transaction: wait for a
   // run in progress before locking and writing the row it may be about to write.
-  if (amountEditEm && (transactionType !== undefined || categoryKey)) await lockTransferMatching(em, tenantKey);
+  if (amountEditEm && (transactionType !== undefined || transferDestination !== undefined || categoryKey)) await lockTransferMatching(em, tenantKey);
   const lockedEdit = amountEditEm ? await lockTransactionForEdit(em, initialTransaction, tenant) : null;
   const transaction = lockedEdit?.transaction ?? initialTransaction;
   if (updatedAmount !== undefined) {
@@ -484,7 +486,7 @@ async function applyTransactionUpdate(
       await tx.flush();
       return outcome;
     };
-    const { typeChanged } = amountEditEm ? await retype(em) : await em.transactional(retype);
+    const { destinationChanged, typeChanged } = amountEditEm ? await retype(em) : await em.transactional(retype);
     // Let transfer matching look at the row again now: a row marked as a transfer may pair with its
     // other half, and one marked as not a transfer leaves its pair (its partner gets its type back).
     if (typeChanged) {
@@ -495,6 +497,11 @@ async function applyTransactionUpdate(
         source: 'transfer-matching',
         tenantKey: tenant.tenantKey,
       }));
+    } else if (destinationChanged) {
+      // A portfolio or a goal named as where the money went can end a pair with a guessed salary:
+      // match again over the row's day. Best-effort, like matching after any other edit.
+      const matched = await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
+      if (matched && matched.rowsChanged > 0) await em.refresh(transaction, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE });
     }
   }
   // A rule offer when this change repeats a pattern of the member's own recategorizations.
