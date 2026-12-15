@@ -8,6 +8,7 @@ import type { AxiosInstance } from "axios";
 import type { SupportedCurrencyCodes } from "@/lib/utils/currencySymbol";
 
 import api from "../api";
+import type { AmountsCompleteness } from "../completeness";
 import { transactionDateRangeParams } from "../date-range";
 
 export interface AccountMetrics {
@@ -37,6 +38,8 @@ export interface GetAccountsMetricsRequest {
 }
 
 export type GetAccountsMetricsResponse = {
+  completeness?: AmountsCompleteness;
+  currencyCode?: string;
   metrics: AccountMetrics[];
 };
 

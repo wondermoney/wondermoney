@@ -228,8 +228,9 @@ export default function AccountClient({
         ) : accountMetricsData?.metrics &&
           accountMetricsData.metrics.length > 0 ? (
           <MetricsCards
+            completeness={accountMetricsData.completeness}
             metrics={accountMetricsData.metrics}
-            userCurrency={currency}
+            userCurrency={accountMetricsData.currencyCode ?? currency}
           />
         ) : (
           <p className="text-muted-foreground text-sm">{t("no-metrics")}</p>

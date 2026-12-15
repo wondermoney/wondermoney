@@ -363,6 +363,11 @@ describe('portfolio endpoint contracts', () => {
       expect(freezePortfolioTransactionEdit({ transactionDate: '2026-08-11' }, now)).toEqual({ transactionDate: '2026-08-11T12:00:00.000Z' })
     })
 
+    it('can save a trade dated today before noon UTC', () => {
+      const morning = new Date('2026-08-11T08:30:00.000Z')
+      expect(freezePortfolioTransactionEdit({ transactionDate: '2026-08-11' }, morning)).toEqual({ transactionDate: morning.toISOString() })
+    })
+
     it('rejects a non-positive or malformed quantity/unitPrice', () => {
       expect(() => freezePortfolioTransactionEdit({ quantity: '0' }, now)).toThrow()
       expect(() => freezePortfolioTransactionEdit({ quantity: '-1' }, now)).toThrow()

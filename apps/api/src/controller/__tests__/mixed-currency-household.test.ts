@@ -12,6 +12,8 @@ import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tena
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { ExchangeRateOverride } from '@entity/ExchangeRateOverride';
+import { Goal, GoalStatus, GoalType } from '@entity/Goal';
+import { GoalActivity, GoalActivityType } from '@entity/GoalActivity';
 import { FxStatus } from '@entity/Transaction';
 import accountRoutes from '@route/account';
 import goalRoutes from '@route/goal';
@@ -210,6 +212,51 @@ describe('a household with members in two currencies', () => {
 
       expect(response.body).toEqual({ availableToAssign: 1000, isComplete: false, unconvertedAccounts: 1 });
     });
+
+    it('does not present money as available when an existing goal assignment has no conversion rate', async () => {
+      const em = db.em();
+      const household = await seedHousehold(em);
+      household.account.appuserCurrencyBalance = 1000;
+      household.account.balance = 1000;
+      const yen = await currencyFor(em, 'JPY');
+      const goal = em.create(Goal, { appuserKey: household.appuser, currencyKey: yen, name: 'Holiday', status: GoalStatus.ACTIVE, targetAmount: 100_000, tenantKey: household.tenant, type: GoalType.SAVE_UP }, { partial: true });
+      const assignment = em.create(GoalActivity, { amount: 75_000, appuserKey: household.appuser, currencyKey: yen, goalKey: goal, tenantKey: household.tenant, type: GoalActivityType.ASSIGNED }, { partial: true });
+      await em.flush();
+      const api = goals.as(household.appuser);
+
+      const read = () => api.get('/v1/goal/available-to-assign').expect(200);
+      expect((await read()).body).toMatchObject({ availableToAssign: 0, isComplete: false });
+
+      em.create(GoalActivity, { amount: assignment.amount, appuserKey: household.appuser, currencyKey: yen, goalKey: goal, tenantKey: household.tenant, type: GoalActivityType.MOVED_OUT }, { partial: true });
+      await em.flush();
+      expect((await read()).body).toMatchObject({ availableToAssign: 1000, isComplete: true });
+    });
+  });
+
+  it('reports account metrics in the viewer currency, including a partner’s foreign flows', async () => {
+    const { household, partner, partnerAccount } = await mixedHousehold();
+    const ownerApi = accounts.as(household.appuser);
+    const partnerApi = accounts.as(partner);
+    const ownerMetrics = await ownerApi.get(`/v1/account/metrics?${period}`).expect(200);
+    const partnerMetrics = await partnerApi.get(`/v1/account/metrics?${period}`).expect(200);
+
+    expect(ownerMetrics.body.metrics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountKey: partnerAccount.accountKey, currencyCode: 'EUR', inflowCurrentPeriod: 880, outflowCurrentPeriod: 176 }),
+    ]));
+    expect(partnerMetrics.body.metrics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountKey: household.account.accountKey, currencyCode: 'USD', inflowCurrentPeriod: 2500, outflowCurrentPeriod: 125 }),
+    ]));
+    const detail = await ownerApi.get(`/v1/account/${partnerAccount.accountKey}/metrics`).query({ fromDate: monthStart.toISOString(), timezone: 'UTC' }).expect(200);
+    expect(detail.body.metrics).toMatchObject([{ accountKey: partnerAccount.accountKey, currencyCode: 'EUR', inflowCurrentPeriod: 880, outflowCurrentPeriod: 176 }]);
+  });
+
+  it('identifies foreign account activity left out of the metrics for lack of an exchange rate', async () => {
+    const { household, partnerAccount } = await mixedHousehold('JPY', false);
+    const response = await accounts.as(household.appuser).get(`/v1/account/metrics?${period}`).expect(200);
+    expect(response.body.completeness).toMatchObject({ isComplete: false, unconvertedCurrencies: ['JPY'], unconvertedTransactions: 2 });
+    expect(response.body.metrics).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountKey: partnerAccount.accountKey, currencyCode: 'EUR', inflowCurrentPeriod: 0, outflowCurrentPeriod: 0, transactionCountCurrentPeriod: 2 }),
+    ]));
   });
 
   describe('a row stored with no converted amount (no rate when it was written)', () => {

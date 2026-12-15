@@ -54,8 +54,14 @@ export function AccountsRoute() {
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
     const accounts = mapAccounts(query.data)
-    const metricsSection = section(insights.metrics, (data) => summarizeMetrics(data.metrics))
-    const metrics: MetricsSectionState = metricsSection.status === 'loaded' ? { status: 'loaded', summary: metricsSection.data } : metricsSection
+    const metricsSection = section(insights.metrics, (data) => data)
+    const metrics: MetricsSectionState = metricsSection.status === 'loaded' ? {
+      status: 'loaded',
+      summary: summarizeMetrics(metricsSection.data.metrics),
+      completeness: metricsSection.data.completeness,
+      currencyCode: metricsSection.data.currencyCode,
+      compare: timeframe !== 'ALL',
+    } : metricsSection
     const currency = query.data.currencyCode ?? accounts[0]?.primaryCurrencyCode ?? null
     const mappedTransactions = section(transactions, (data) => mapTransactions(data))
     const data = {

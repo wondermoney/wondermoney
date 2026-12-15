@@ -77,6 +77,7 @@ export function monthsUntil(maturityDate: string, now: Date): number {
 }
 
 function remainingTerm(dto: LoanDto, now: Date): Pick<LoanViewModel, 'remainingTerm' | 'payoffBeyondContractMonths'> {
+  if (dto.status === 'PAID_OFF') return { remainingTerm: { months: 0, basis: 'estimate' }, payoffBeyondContractMonths: null }
   const estimate = dto.remainingTermMonthsEstimated
   const contractMonths = dto.maturityDate ? monthsUntil(dto.maturityDate, now) : null
   // Without a maturity date the original term is the only contract there is: no balance

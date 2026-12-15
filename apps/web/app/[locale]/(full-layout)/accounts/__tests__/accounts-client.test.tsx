@@ -63,6 +63,7 @@ const h = vi.hoisted(() => ({
   balanceChart: null as null | BalanceChart,
   // The props each code-split chart was drawn with.
   chartProps: [] as Record<string, unknown>[],
+  metricsRange: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-query", async (original) => ({
@@ -114,11 +115,10 @@ vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
   }),
 }));
 vi.mock("@/lib/api/account/useAccountsMetrics", () => ({
-  default: () => ({
-    data: { metrics: [] },
-    isLoading: false,
-    isPlaceholderData: false,
-  }),
+  default: (range: { fromDate?: Date; toDate?: Date }) => {
+    h.metricsRange(range);
+    return { data: { metrics: [] }, isLoading: false, isPlaceholderData: false };
+  },
 }));
 vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] }, isLoading: false }),
@@ -175,7 +175,9 @@ vi.mock("@/components/account/TransactionsList", () => ({
 }));
 vi.mock("@/components/account/MetricsCards", () => ({ default: () => null }));
 vi.mock("@/components/dashboard/TimeframeSelect", () => ({
-  default: () => null,
+  default: ({ setTimeframe }: { setTimeframe: (timeframe: string) => void }) => (
+    <button onClick={() => setTimeframe("ALL")}>All Time</button>
+  ),
 }));
 vi.mock("@/components/onboarding/AccountsOnboarding", () => ({
   AccountsOnboarding: () => null,
@@ -200,6 +202,17 @@ afterEach(() => {
   h.chartProps = [];
   h.push.mockClear();
   h.replace.mockClear();
+  h.metricsRange.mockClear();
+});
+
+test("All Time asks for metrics through today with no lower date bound", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  renderPage();
+
+  await userEvent.click(screen.getByRole("button", { name: "All Time" }));
+  const [range] = h.metricsRange.mock.lastCall ?? [];
+  assert.equal(range.fromDate, undefined);
+  assert.ok(range.toDate instanceof Date);
 });
 
 function renderPage() {
