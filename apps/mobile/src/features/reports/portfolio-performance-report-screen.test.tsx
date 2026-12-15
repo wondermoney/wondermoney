@@ -58,6 +58,25 @@ describe('PortfolioPerformanceReportScreen', () => {
     expect(view.getByLabelText(/Net contributions, No exchange rate yet, .*Dividends, No exchange rate yet,/)).toBeTruthy()
   })
 
+  it('says when a holding has no current price, and measures no change or return against the value left', async () => {
+    const i18n = await initMobileI18n('en')
+    const t = i18n.t.bind(i18n)
+    const unpriced = mapPortfolioPerformanceReport({
+      data: [
+        { portfolioKey: '7', name: 'Long-term', currency: 'EUR', startValue: 10000, netContributions: 0, change: null, changePercent: null, dividends: 0, endValue: 4000, timeWeightedReturn: null, moneyWeightedReturn: null, moneyWeightedReturnAnnualized: false, isComplete: false },
+        { portfolioKey: '8', name: 'Tech picks', currency: 'EUR', startValue: 2000, netContributions: 0, change: -100, changePercent: -5, dividends: 0, endValue: 1900, timeWeightedReturn: -5, moneyWeightedReturn: -5, moneyWeightedReturnAnnualized: false, isComplete: true },
+      ],
+      generatedAt: '2026-08-11T00:00:00.000Z',
+    })
+    const view = await renderWithI18n({ ...baseProps, state: { status: 'loaded', report: unpriced } })
+    const noPrice = t('reports.portfolioPerformance.noCurrentPrice')
+    expect(view.getAllByText(noPrice)).toHaveLength(1)
+    expect(view.getByLabelText(new RegExp(`^Long-term, .*Change, ${noPrice}, Time-weighted, ${noPrice}, Money-weighted, ${noPrice}, .*End value, €4,000\\.00, ${noPrice}$`))).toBeTruthy()
+    expect(view.getByLabelText(/^Tech picks, .*Change, -€100\.00/)).toBeTruthy()
+    // The household total would leave the missing holding out too: its end value is unknown, and says why.
+    expect(view.getByLabelText(new RegExp(`^Total, .*Change, ${noPrice}, .*End value, ${noPrice}$`))).toBeTruthy()
+  })
+
   it('shows each portfolio\'s time- and money-weighted returns, the yearly rate marked, and leaves them out of the Total', async () => {
     const i18n = await initMobileI18n('en')
     const t = i18n.t.bind(i18n)
@@ -89,7 +108,7 @@ describe('PortfolioPerformanceReportScreen', () => {
   })
 
   it('shows an honest empty state with no portfolios', async () => {
-    const empty = await renderWithI18n({ ...baseProps, state: { status: 'loaded', report: { rows: [], generatedAt: '2026-08-11T00:00:00.000Z', aggregateChange: 0, totals: { startValue: 0, netContributions: 0, change: 0, changePercent: null, dividends: 0, endValue: 0 }, hasPeriodReturns: false } } })
+    const empty = await renderWithI18n({ ...baseProps, state: { status: 'loaded', report: { rows: [], generatedAt: '2026-08-11T00:00:00.000Z', aggregateChange: 0, totals: { startValue: 0, netContributions: 0, change: 0, changePercent: null, dividends: 0, endValue: 0, isComplete: true }, hasPeriodReturns: false } } })
     expect(empty.getByText('No portfolios to show')).toBeOnTheScreen()
   })
 

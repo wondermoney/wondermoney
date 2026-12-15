@@ -83,7 +83,7 @@ export function visibleAccountWhere(appuserKey: number): { $or: FilterQuery<Acco
   return visibleAccountCond(appuserKey) as { $or: FilterQuery<Account>[] };
 }
 
-/** The TypeScript twin of {@link accountAudienceSql}. */
+/** The TypeScript twin of {@link accountAudienceSql}; the caller passes `ownerAppuserKey` only for an active owner, and `sharedWith` holds the active members with a live share. */
 export function accountAudience(account: { isPrivate: boolean; ownerAppuserKey: null | number }, sharedWith: readonly number[]): string {
   if (!account.isPrivate) return '*';
   const members = new Set(sharedWith);

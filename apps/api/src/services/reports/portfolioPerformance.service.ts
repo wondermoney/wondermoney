@@ -39,6 +39,9 @@ import type { ReportServiceInput } from './report-filters';
  *   end value; yearly when `moneyWeightedReturnAnnualized` (a period of a year or more), otherwise
  *   over the period itself.
  * - `missingSnapshotDates`: days in the period with no snapshot, whose value was carried over.
+ * - `isComplete`: false when the live end value leaves out a holding with no current price (or no
+ *   exchange rate). `endValue` is then what the priced holdings are worth, and the change and both
+ *   returns are null: measured against it, the missing holding would read as a loss.
  */
 export interface PortfolioPerformanceRow {
   change: null | number;
@@ -46,6 +49,7 @@ export interface PortfolioPerformanceRow {
   currency: string;
   dividends: null | number;
   endValue: null | number;
+  isComplete: boolean;
   missingSnapshotDates: string[];
   moneyWeightedReturn: null | number;
   moneyWeightedReturnAnnualized: boolean;
@@ -70,6 +74,7 @@ const CSV_HEADER = [
   'moneyWeightedReturn',
   'moneyWeightedReturnAnnualized',
   'missingSnapshotDays',
+  'isComplete',
 ];
 
 /** Mirrors `buildTransactionWhere`'s default window, so an unbounded request stays bounded. */
@@ -92,6 +97,7 @@ export function buildPortfolioPerformanceCsv(rows: PortfolioPerformanceRow[]): s
     optionalAmount(row.moneyWeightedReturn),
     String(row.moneyWeightedReturnAnnualized),
     String(row.missingSnapshotDates.length),
+    String(row.isComplete),
   ]);
   return toCsv(CSV_HEADER, body);
 }
@@ -127,9 +133,12 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
     const startSnapshot = await findSnapshotPointOnOrBefore(portfolio.portfolioKey, fromDate, currency);
     const flows = await loadCashFlowsInViewerCurrency(recorded, currency, periodFlowsSince(fromDate, startSnapshot));
     const endSnapshot = liveValues ? null : await findSnapshotPointOnOrBefore(portfolio.portfolioKey, toDate, currency);
+    const live = liveValues?.get(portfolio.portfolioKey);
     const end: PeriodEnd = liveValues
-      ? { kind: 'live', value: liveValues.get(portfolio.portfolioKey)?.value ?? 0 }
+      ? { kind: 'live', value: live?.value ?? 0 }
       : endSnapshot ? { kind: 'snapshot', ...endSnapshot } : { kind: 'unknown', toDate };
+    // A live value missing a holding is no end to measure a change or a return against.
+    const isComplete = live?.isComplete ?? true;
 
     const measure = measurePortfolioPeriod({ end, flows, fromDate, startSnapshot });
     const returns = periodReturnsOf([periodReturnSeries({ end, flows, fromDate, now, snapshots: snapshots.get(portfolio.portfolioKey) ?? [], startSnapshot })]);
@@ -138,19 +147,20 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
     if (measure.startValue === 0 && measure.endValue === 0 && !measure.hadActivity) continue;
 
     rows.push({
-      change: measure.change,
-      changePercent: measure.changePercent,
+      change: isComplete ? measure.change : null,
+      changePercent: isComplete ? measure.changePercent : null,
       currency,
       dividends: measure.dividends,
       endValue: measure.endValue,
+      isComplete,
       missingSnapshotDates: returns.missingSnapshotDates,
-      moneyWeightedReturn: returns.moneyWeighted,
+      moneyWeightedReturn: isComplete ? returns.moneyWeighted : null,
       moneyWeightedReturnAnnualized: returns.moneyWeightedAnnualized,
       name: portfolio.name,
       netContributions: measure.netContributions,
       portfolioKey: String(portfolio.portfolioKey),
       startValue: measure.startValue,
-      timeWeightedReturn: returns.timeWeighted,
+      timeWeightedReturn: isComplete ? returns.timeWeighted : null,
     });
   }
   return rows;

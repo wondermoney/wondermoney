@@ -167,6 +167,11 @@ export const portfolioPerformanceReportRowSchema = z.object({
   moneyWeightedReturnAnnualized: z.boolean().optional(),
   /** Days in the period with no snapshot, whose value was carried over from the day before. */
   missingSnapshotDates: z.array(z.string()).optional(),
+  /**
+   * False when a holding has no current price: the live end value leaves it out, and the change
+   * and both returns are null. Older APIs do not send it.
+   */
+  isComplete: z.boolean().optional(),
 })
 
 const portfolioPerformanceReportResponseSchema = reportResponseSchema(z.array(portfolioPerformanceReportRowSchema))

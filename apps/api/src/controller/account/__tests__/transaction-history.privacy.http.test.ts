@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/__helpers__/auth-session-double')).mockAuthSession());
+vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
 
 import { addAccount, addPartner, addShare, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
@@ -13,6 +14,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { Portfolio } from '@entity/Portfolio';
 import type { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionType } from '@entity/TransactionType';
 import accountRoutes from '@route/account';
 
 /*
@@ -75,6 +77,22 @@ describe('a transaction history names only the accounts the viewer can see', () 
     expect(await changesSeenBy(owner.appuser, shared)).toEqual([
       { transactionTypeKey: { from: 'PAYMENT', to: 'TRANSFER_OUT' }, transferDestination: { from: null, to: null } },
     ]);
+  });
+
+  it('hides a destination a member set through the edit from a member who cannot see it, and names it to the rest', async () => {
+    const { owner, partner, partnerPrivate, reader, shared } = await household();
+    const em = db.em();
+    em.create(TransactionType, { displayName: 'Transfer out', name: 'TRANSFER_OUT' }, { partial: true });
+    await em.flush();
+
+    // The partner marks the shared row as a transfer into their own private account: the edit writes the audit entry.
+    const edit = await http.as(partner).patch(`/v1/account/transaction/${shared.transactionKey}`).send({ transactionType: 'TRANSFER_OUT', transferDestination: { key: partnerPrivate.accountKey, type: 'account' } });
+    expect(edit.status).toBe(200);
+
+    const destinationChanges = async (viewer: Appuser) => (await changesSeenBy(viewer, shared)).flatMap((changes) => (changes['transferDestination'] ? [changes['transferDestination']] : []));
+    expect(await destinationChanges(owner.appuser)).toEqual([{ from: null, to: null }]);
+    expect(await destinationChanges(partner)).toEqual([{ from: null, to: { key: partnerPrivate.accountKey, type: 'account' } }]);
+    expect(await destinationChanges(reader)).toEqual([{ from: null, to: { key: partnerPrivate.accountKey, type: 'account' } }]);
   });
 
   it('names the destination to its owner and to a member it is shared with', async () => {

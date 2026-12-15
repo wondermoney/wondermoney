@@ -163,6 +163,9 @@ export function PortfolioPerformanceReport() {
   // Contributions and dividends are unknown only when a trade or payout has no exchange rate.
   const noRateLabel = t("noExchangeRate");
   const returnUnavailableLabel = t("returnUnavailable");
+  // A holding with no current price is left out of the live end value, so
+  // the API measures no change or return against it.
+  const noPriceLabel = t("noCurrentPrice");
   const csvFilename = `reports/portfolio-performance-${format(new Date(), "yyyy-MM-dd")}`;
 
   const requestCsv = useMemo(
@@ -258,6 +261,11 @@ export function PortfolioPerformanceReport() {
                 <TableCell>
                   <div className="flex flex-col gap-0.5">
                     <span>{row.name}</span>
+                    {row.isComplete === false ? (
+                      <span className="text-muted-foreground text-xs">
+                        {noPriceLabel}
+                      </span>
+                    ) : null}
                     {row.missingSnapshotDates.length > 0 ? (
                       <span className="text-muted-foreground text-xs">
                         {t("missingSnapshots", {
@@ -296,7 +304,9 @@ export function PortfolioPerformanceReport() {
                     change={row.change}
                     changePercent={row.changePercent}
                     currencyKey={currencyKey}
-                    unknownLabel={unknownLabel}
+                    unknownLabel={
+                      row.isComplete === false ? noPriceLabel : unknownLabel
+                    }
                   />
                 </TableCell>
                 <TableCell
@@ -326,7 +336,11 @@ export function PortfolioPerformanceReport() {
                 >
                   <ReturnCell
                     value={row.timeWeightedReturn}
-                    unknownLabel={returnUnavailableLabel}
+                    unknownLabel={
+                      row.isComplete === false
+                        ? noPriceLabel
+                        : returnUnavailableLabel
+                    }
                   />
                 </TableCell>
                 <TableCell
@@ -336,7 +350,11 @@ export function PortfolioPerformanceReport() {
                   <ReturnCell
                     value={row.moneyWeightedReturn}
                     annualized={row.moneyWeightedReturnAnnualized}
-                    unknownLabel={returnUnavailableLabel}
+                    unknownLabel={
+                      row.isComplete === false
+                        ? noPriceLabel
+                        : returnUnavailableLabel
+                    }
                   />
                 </TableCell>
               </TableRow>
@@ -373,7 +391,9 @@ export function PortfolioPerformanceReport() {
                     change={totals.change}
                     changePercent={totals.changePercent}
                     currencyKey={currencyKey}
-                    unknownLabel={unknownLabel}
+                    unknownLabel={
+                      totals.isComplete ? unknownLabel : noPriceLabel
+                    }
                   />
                 </TableCell>
                 <TableCell
@@ -394,7 +414,9 @@ export function PortfolioPerformanceReport() {
                   <OptionalAmount
                     value={totals.endValue}
                     currencyKey={currencyKey}
-                    unknownLabel={unknownLabel}
+                    unknownLabel={
+                      totals.isComplete ? unknownLabel : noPriceLabel
+                    }
                   />
                 </TableCell>
                 {/* A household rate needs every portfolio's cash flows, not

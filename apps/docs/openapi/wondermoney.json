@@ -9566,7 +9566,7 @@
             "schema": {
               "type": "string",
               "maxLength": 64,
-              "pattern": "^\\d+_\\d+$"
+              "pattern": "^(?:-?\\d+|n)_\\d+$"
             },
             "required": false,
             "name": "cursor",
@@ -12527,7 +12527,7 @@
             "schema": {
               "type": "string",
               "maxLength": 64,
-              "pattern": "^\\d+_\\d+$"
+              "pattern": "^(?:-?\\d+|n)_\\d+$"
             },
             "required": false,
             "name": "cursor",

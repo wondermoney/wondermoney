@@ -5120,6 +5120,7 @@
       "portfolio": "Portefólio",
       "total": "Total",
       "notCombined": "Medido por portefólio",
+      "noCurrentPrice": "Uma posição não tem preço atual",
       "daysWithoutSnapshot_one": "{{count}} dia sem snapshot",
       "daysWithoutSnapshot_other": "{{count}} dias sem snapshot"
     },
