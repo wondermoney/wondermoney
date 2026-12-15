@@ -75,6 +75,9 @@ const dashboardSummarySchema = z.object({
   // Sent only when asked with include=completeness: the trades no exchange rate converts into
   // `currency`. Not whole: the gains leave their holdings out and read as unknown.
   completeness: amountsCompletenessSchema.optional().catch(undefined),
+  // With `completeness`: the parts it leaves short, realized (sales) and unrealized (open positions).
+  realizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
+  unrealizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   portfolioCount: z.number().int().nonnegative().optional(),
   realizedGains: finite,
   totalGainLoss: finite,

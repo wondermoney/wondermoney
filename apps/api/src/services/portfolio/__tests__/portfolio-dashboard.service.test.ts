@@ -389,7 +389,7 @@ describe('portfolio dashboard service', () => {
       setupDashboardMocks();
       portfolioHoldingsServiceMock.getPortfolioHoldings.mockResolvedValue(holdings);
       portfolioHoldingsServiceMock.getPortfoliosHoldings.mockResolvedValue(holdings);
-      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: complete, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: complete, openCompleteness: complete, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
       portfolioHoldingsServiceMock.getInvestmentCashFlows.mockResolvedValue([]);
       const yearOpenSnapshot = { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 1500, portfolioKey: { portfolioKey: 7, portfolioOwnerAppuserKey: { currencyKey: { code: 'EUR' } } }, snapshotDate: new Date(yearStart.getTime() - 86_400_000), totalValue: 1500 };
       Object.assign(DI.em, {
@@ -443,12 +443,13 @@ describe('portfolio dashboard service', () => {
     it('marks a breakdown row whose cost misses a rate, with the summary\'s completeness', async () => {
       const missing = { ...complete, isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 };
       setupYear([priced, { ...unpriced, completeness: missing, currentValue: 600, unrealizedGains: null }]);
-      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: missing, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+      portfolioHoldingsServiceMock.getRealizedGains.mockResolvedValue({ completeness: complete, gainsCompleteness: missing, openCompleteness: missing, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
 
       const { portfolios, summary } = await service.getAggregateDashboard(appuser, 'YTD', undefined, options);
 
       expect(portfolios).toEqual([expect.objectContaining({ gainPercent: 25, isComplete: false, value: 1600 })]);
-      expect(summary).toMatchObject({ completeness: missing, isComplete: true, totalGainLossPercent: 25 });
+      // Only an open position's cost misses the rate: the realized gain stays whole.
+      expect(summary).toMatchObject({ completeness: missing, isComplete: true, realizedCompleteness: complete, totalGainLossPercent: 25, unrealizedCompleteness: missing });
     });
 
     it.each(loads.map(({ scope }) => scope))('leaves the %s summary shape unchanged for clients that do not ask', async (scope) => {

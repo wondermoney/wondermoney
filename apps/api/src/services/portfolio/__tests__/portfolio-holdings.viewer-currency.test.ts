@@ -185,6 +185,31 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
     expect(partners).not.toHaveProperty('feeConversionIncomplete');
   });
 
+  it('leaves an oversold position in another portfolio out of the combined holding\'s completeness', async () => {
+    const gbp = await currencyFor(db.em(), 'GBP');
+    await addExchangeRate(db.em(), household.currency, usd, '2025-01-10', 1.1);
+    const em = setup.em;
+    const other = em.create(Portfolio, { currencyKey: setup.portfolio.currencyKey, name: 'Oversold', portfolioOwnerAppuserKey: setup.appuser, tenantKey: household.tenant }, { partial: true });
+    await em.flush();
+    // Portfolio B: ten bought and five sold, all in euros.
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 10, 100);
+    await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-01-11', 5, 120);
+    // Portfolio A: five bought in pounds (no rate), eight sold: oversold, so it has no figures at all.
+    await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-05', 5, 80, { currency: gbp, target: { ...setup, portfolio: other } });
+    await em.getConnection().execute(
+      `insert into financial_transaction (created_at, updated_at, appuser_key, tenant_key, portfolio_key, financial_asset_key, financial_transaction_type_key,
+         transaction_date, quantity, settlement_unit_amount, settlement_amount, settlement_currency_key, internal_transaction_id)
+       values (now(), now(), ?, ?, ?, ?, ?, timestamptz '2025-01-08 00:00:00+00', -8, 100, -800, ?, 'oversell')`,
+      [setup.appuser.appuserKey, household.tenant.tenantKey, other.portfolioKey, setup.asset.financialAssetKey, FINANCIAL_TRANSACTION_TYPES.SELL, household.currency.currencyKey],
+    );
+
+    const holdings = await portfolioHoldingsService.getPortfoliosHoldings(partner, household.tenant.tenantKey);
+    const valid = holdings.find((holding) => holding.financialAssetKey === setup.asset.financialAssetKey && !holding.isInvalid);
+
+    // 5 × 120 × 1.1 less 5 × 100 × 1.1.
+    expect(valid).toMatchObject({ realizedCompleteness: { isComplete: true }, realizedGains: 110 });
+  });
+
   describe('the realized gains report', () => {
     it('agrees with the holdings and the dashboard total for a member with another currency', async () => {
       await addExchangeRate(db.em(), household.currency, usd, '2025-01-10', 1.1);
@@ -202,6 +227,23 @@ describe('a holding\'s cost in the viewer\'s currency', () => {
       expect(report.totals.realizedGain).toBe(454.5);
       expect(total.totalRealizedGains).toBe(report.totals.realizedGain);
       expect((await holdingFor(partner))?.realizedGains).toBe(454.5);
+    });
+
+    it('adds up its totals unrounded, so they equal the realized total to the last digit', async () => {
+      // Each sale gains 1.234567 dollars: rounded per row first, two would add up to 2.4690.
+      await addExchangeRate(db.em(), household.currency, usd, '2025-01-10', 1.234567);
+      await trade(FINANCIAL_TRANSACTION_TYPES.BUY, '2025-01-10', 2, 10);
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-02-10', 1, 11);
+      await trade(FINANCIAL_TRANSACTION_TYPES.SELL, '2025-03-10', 1, 11);
+      const scope = { portfolioId: setup.portfolio.portfolioKey, tenantKey: household.tenant.tenantKey };
+
+      const report = await portfolioHoldingsService.getRealizedGainsReport(partner, scope);
+      const total = await portfolioHoldingsService.getRealizedGains(partner, scope.portfolioId, scope.tenantKey);
+
+      expect(report.totals.realizedGain).toBe(2.4691);
+      expect(report.byYear).toEqual([expect.objectContaining({ realizedGain: 2.4691 })]);
+      expect(report.closedPositions).toEqual([expect.objectContaining({ realizedGain: 2.4691 })]);
+      expect(total.totalRealizedGains).toBe(report.totals.realizedGain);
     });
 
     it('lists a sale whose cost has no rate apart from the totals, as the realized total leaves it out', async () => {

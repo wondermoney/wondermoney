@@ -907,7 +907,7 @@ describe('portfolio holdings service', () => {
 
     const result = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
 
-    expect(result).toEqual({ completeness: COMPLETE_IN_EUR, gainsCompleteness: COMPLETE_IN_EUR, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
+    expect(result).toEqual({ completeness: COMPLETE_IN_EUR, gainsCompleteness: COMPLETE_IN_EUR, openCompleteness: COMPLETE_IN_EUR, totalCostBasisOfSold: 0, totalRealizedGains: 0 });
   });
 
   describe('a fee with no usable exchange rate', () => {
@@ -931,7 +931,7 @@ describe('portfolio holdings service', () => {
       const gains = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
       const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 42);
 
-      expect(gains).toEqual({ completeness: COMPLETE_IN_EUR, feeConversionIncompleteAssetKeys: [1], gainsCompleteness: COMPLETE_IN_EUR, totalCostBasisOfSold: 100, totalRealizedGains: 50 });
+      expect(gains).toEqual({ completeness: COMPLETE_IN_EUR, feeConversionIncompleteAssetKeys: [1], gainsCompleteness: COMPLETE_IN_EUR, openCompleteness: COMPLETE_IN_EUR, totalCostBasisOfSold: 100, totalRealizedGains: 50 });
       expect(holdings.find((h) => h.financialAssetKey === 1)).toMatchObject({ averageBuyPrice: 100, feeConversionIncomplete: true, quantity: 1 });
       const other = holdings.find((h) => h.financialAssetKey === 2);
       expect(other).toMatchObject({ averageBuyPrice: 51, quantity: 1 });
@@ -949,7 +949,7 @@ describe('portfolio holdings service', () => {
       const gains = await portfolioHoldingsService.getRealizedGains(EUR_VIEWER, 42);
       const holdings = await portfolioHoldingsService.getPortfolioHoldings({ appuserKey: 1, currencyKey: { code: 'EUR', currencyKey: 2 } } as Appuser, 42);
 
-      expect(gains).toEqual({ completeness: COMPLETE_IN_EUR, feeConversionIncompleteAssetKeys: [1], gainsCompleteness: COMPLETE_IN_EUR, totalCostBasisOfSold: 200, totalRealizedGains: 100 });
+      expect(gains).toEqual({ completeness: COMPLETE_IN_EUR, feeConversionIncompleteAssetKeys: [1], gainsCompleteness: COMPLETE_IN_EUR, openCompleteness: COMPLETE_IN_EUR, totalCostBasisOfSold: 200, totalRealizedGains: 100 });
       expect(holdings.some((h) => h.feeConversionIncomplete)).toBe(false);
       warn.mockRestore();
     });

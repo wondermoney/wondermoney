@@ -87,6 +87,10 @@ export interface DashboardSummary {
    * gains leave their holdings out. Sent only with `include=completeness`.
    */
   completeness?: AmountsCompleteness;
+  /** The sales whose gain reads such a trade, left out of `realizedGains`. Sent with `completeness`. */
+  realizedCompleteness?: AmountsCompleteness;
+  /** The buys open positions hold that no rate converts, left out of `unrealizedGains`. Sent with `completeness`. */
+  unrealizedCompleteness?: AmountsCompleteness;
 }
 
 export interface PortfolioBreakdownItem {

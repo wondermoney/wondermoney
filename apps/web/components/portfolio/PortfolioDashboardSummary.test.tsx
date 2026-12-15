@@ -264,3 +264,44 @@ test("whole figures carry no note", () => {
     !figure(enMessages["total-gain-loss"]).textContent?.startsWith("—"),
   );
 });
+
+test("a missing rate hides only the part of the gains it reaches", () => {
+  const whole = {
+    currencyCode: "EUR",
+    isComplete: true,
+    unconvertedCurrencies: [],
+    unconvertedTransactions: 0,
+  };
+  const missing = {
+    ...whole,
+    isComplete: false,
+    unconvertedCurrencies: ["GBP"],
+    unconvertedTransactions: 1,
+  };
+  // Only an open position's cost misses a rate: the realized gain stays.
+  renderSummary({
+    ...summary,
+    completeness: missing,
+    isComplete: true,
+    realizedCompleteness: whole,
+    unrealizedCompleteness: missing,
+  });
+  assert.ok(
+    figure(enMessages["unrealized-gains"]).textContent?.startsWith("—"),
+  );
+  assert.ok(!figure(enMessages["realized-gains"]).textContent?.startsWith("—"));
+  cleanup();
+
+  // Only a sale read an unconverted trade: the unrealized gain stays.
+  renderSummary({
+    ...summary,
+    completeness: missing,
+    isComplete: true,
+    realizedCompleteness: missing,
+    unrealizedCompleteness: whole,
+  });
+  assert.ok(figure(enMessages["realized-gains"]).textContent?.startsWith("—"));
+  assert.ok(
+    !figure(enMessages["unrealized-gains"]).textContent?.startsWith("—"),
+  );
+});

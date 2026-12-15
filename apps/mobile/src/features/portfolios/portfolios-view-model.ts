@@ -41,9 +41,11 @@ export type PeriodReturnsViewModel = Readonly<{
 type DashboardSummaryDto = AggregateDashboardResponseDto['summary'] | IndividualDashboardResponseDto['summary']
 
 /** Whether the figures are whole, as far as the API says (older servers say nothing). */
-function completenessFigures(summary: DashboardSummaryDto): Pick<SummaryFigures, 'costCompleteness' | 'missingPrice'> {
+function completenessFigures(summary: DashboardSummaryDto): Pick<SummaryFigures, 'costCompleteness' | 'missingPrice' | 'realizedCompleteness' | 'unrealizedCompleteness'> {
   return {
     ...(summary.completeness ? { costCompleteness: summary.completeness } : {}),
+    ...(summary.realizedCompleteness ? { realizedCompleteness: summary.realizedCompleteness } : {}),
+    ...(summary.unrealizedCompleteness ? { unrealizedCompleteness: summary.unrealizedCompleteness } : {}),
     ...(summary.isComplete === false ? { missingPrice: true } : {}),
   }
 }
@@ -62,8 +64,12 @@ export function mapPeriodReturns(summary: DashboardSummaryDto): PeriodReturnsVie
 
 /** The five figures web's PortfolioDashboardSummary leads with. */
 type SummaryFigures = {
-  /** The trades no exchange rate converts into `currency`; not whole, the gains are unknown. */
+  /** The trades no exchange rate converts into `currency` that a gain reads; not whole, the total gain is unknown. */
   costCompleteness?: AmountsCompleteness
+  /** The sales among them: not whole, the realized gain is unknown. */
+  realizedCompleteness?: AmountsCompleteness
+  /** The open positions among them: not whole, the unrealized gain is unknown. */
+  unrealizedCompleteness?: AmountsCompleteness
   /** A holding has no current price: the gains and returns are unknown. */
   missingPrice?: boolean
   /** 'YTD', '1M' … — names the period return ("YTD Return"). */

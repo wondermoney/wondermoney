@@ -53,6 +53,15 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
   const missingPrice = summary.isComplete === false;
   const missingRate = summary.completeness?.isComplete === false;
   const gainsUnknown = missingPrice || missingRate;
+  // Each part names its own gaps: a sale that read an unconverted trade hides
+  // only the realized gain, an open position's only the unrealized one.
+  const realizedUnknown =
+    summary.realizedCompleteness?.isComplete === false ||
+    (summary.realizedCompleteness === undefined && missingRate);
+  const unrealizedUnknown =
+    missingPrice ||
+    summary.unrealizedCompleteness?.isComplete === false ||
+    (summary.unrealizedCompleteness === undefined && missingRate);
   const noCurrentPrice = t("portfolio-no-current-price");
   const unknownGain = missingPrice ? noCurrentPrice : undefined;
 
@@ -118,11 +127,11 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     helperText: description,
   });
 
-  const unrealizedGainsChangeType = gainsUnknown
+  const unrealizedGainsChangeType = unrealizedUnknown
     ? null
     : changeTypeOf(summary.unrealizedGains);
 
-  const realizedGainsChangeType = missingRate
+  const realizedGainsChangeType = realizedUnknown
     ? null
     : changeTypeOf(summary.realizedGains);
 
@@ -157,7 +166,7 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     },
     {
       name: t("unrealized-gains"),
-      value: gainsUnknown ? null : summary.unrealizedGains,
+      value: unrealizedUnknown ? null : summary.unrealizedGains,
       unavailableValueLabel: unknownGain,
       formatOptions: {
         style: "currency",
@@ -170,7 +179,7 @@ const PortfolioDashboardSummary: React.FC<PortfolioDashboardSummaryProps> = ({
     },
     {
       name: t("realized-gains"),
-      value: missingRate ? null : summary.realizedGains,
+      value: realizedUnknown ? null : summary.realizedGains,
       formatOptions: {
         style: "currency",
         currency: summary.currency || "USD",

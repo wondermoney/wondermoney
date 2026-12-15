@@ -38,6 +38,8 @@ export interface RealizedGains {
   completeness: ReportCompleteness;
   /** The same for every gain in scope: the sales above, and the open positions whose cost reads such a trade. */
   gainsCompleteness: ReportCompleteness;
+  /** The open positions' part alone: the buys their cost holds. */
+  openCompleteness: ReportCompleteness;
   /**
    * Assets with a fee that could not be converted and was counted as zero. A fully sold asset
    * has no holding to carry `feeConversionIncomplete`, so the scope-level list is the only place
@@ -625,7 +627,9 @@ class PortfolioHoldingsService {
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
     const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, priceTenantKey, em, getUnknownSymbolAssetKeys(transactionRows));
-    const gaps = conversionGaps(transactionRows, this.buildTimelineFromRows(transactionRows, splitRows), costBasisMethod);
+    // An oversold position has no figures, so it reaches none (as the realized gains read leaves it out).
+    const validRows = transactionRows.filter((row) => !invalidKeys.has(getPortfolioAssetInvalidKey(Number(row['portfolio_key']), Number(row['financial_asset_key']))));
+    const gaps = conversionGaps(validRows, this.buildTimelineFromRows(validRows, splitRows), costBasisMethod);
     return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), gaps, currency);
   }
 
@@ -652,7 +656,9 @@ class PortfolioHoldingsService {
       invalidHoldings.map((holding) => getPortfolioAssetInvalidKey(holding.portfolioKey!, holding.financialAssetKey)),
     );
     const holdings = await this.buildHoldingsFromOpenBatches(replay.openBatches, invalidHoldings, invalidKeys, currency, tenantKey, DI.em, getUnknownSymbolAssetKeys(transactionRows));
-    const gaps = conversionGaps(transactionRows, this.buildTimelineFromRows(transactionRows, splitRows), costBasisMethod);
+    // An oversold position has no figures, so it reaches none (as the realized gains read leaves it out).
+    const validRows = transactionRows.filter((row) => !invalidKeys.has(getPortfolioAssetInvalidKey(Number(row['portfolio_key']), Number(row['financial_asset_key']))));
+    const gaps = conversionGaps(validRows, this.buildTimelineFromRows(validRows, splitRows), costBasisMethod);
     return attachCostCompleteness(flagIncompleteFeeConversions(attachRealizedGains(holdings, replay.disposals, invalidKeys), transactionRows), gaps, currency);
   }
 
@@ -1007,9 +1013,11 @@ class PortfolioHoldingsService {
     return {
       completeness: completenessFromCounts(currency.code, gaps.counts(realizedKeys)),
       gainsCompleteness: completenessFromCounts(currency.code, gaps.counts(new Set([...realizedKeys, ...openKeys]))),
+      openCompleteness: completenessFromCounts(currency.code, gaps.counts(new Set(openKeys))),
       ...(feeConversionIncompleteAssetKeys.length > 0 ? { feeConversionIncompleteAssetKeys } : {}),
-      totalCostBasisOfSold: Number(disposals.reduce((sum, disposal) => sum.plus(big(disposal.costBasis)), big(0)).toString()),
-      totalRealizedGains: Number(disposals.reduce((sum, disposal) => sum.plus(big(disposal.realizedGain)), big(0)).toString()),
+      // Rounded once, as the report's totals are, so the two read the same.
+      totalCostBasisOfSold: roundMoney(disposals.reduce((sum, disposal) => sum.plus(big(disposal.costBasis)), big(0))),
+      totalRealizedGains: roundMoney(disposals.reduce((sum, disposal) => sum.plus(big(disposal.realizedGain)), big(0))),
     };
   }
 
@@ -1073,33 +1081,45 @@ class PortfolioHoldingsService {
         symbol: String(row?.['financial_asset_symbol'] ?? ''),
         transactionKey: disposal.transactionKey,
       };
-      return { entry, gap, isConverted: gap === undefined, row, year: disposal.transactionDate.getUTCFullYear() };
+      // The totals add up the unrounded figures, as the realized total does; only each row is rounded.
+      return { entry, exact: listed, gap, isConverted: gap === undefined, row, year: disposal.transactionDate.getUTCFullYear() };
     });
 
     const inYear = converted.filter((item) => year == null || item.year === year);
-    const counted = (items: typeof converted) => items.filter((item) => item.isConverted).map((item) => item.entry);
+    const counted = (items: typeof converted) => items.filter((item) => item.isConverted);
+    const sums = new WeakMap<RealizedGainsTotals, ExactTotals>();
+    const addToTotals = (totals: RealizedGainsTotals, item: (typeof converted)[number]) => {
+      const sum = sums.get(totals) ?? { costBasis: big(0), proceeds: big(0) };
+      sum.costBasis = sum.costBasis.plus(big(item.exact.costBasis));
+      sum.proceeds = sum.proceeds.plus(big(item.exact.proceeds));
+      sums.set(totals, sum);
+      totals.costBasis = roundMoney(sum.costBasis);
+      totals.proceeds = roundMoney(sum.proceeds);
+      totals.realizedGain = roundMoney(sum.proceeds.minus(sum.costBasis));
+      totals.sales += 1;
+    };
 
     const byAsset = new Map<number, RealizedGainsByAsset>();
-    for (const disposal of counted(inYear)) {
+    for (const item of counted(inYear)) {
+      const disposal = item.entry;
       const asset = byAsset.get(disposal.financialAssetKey) ?? { ...emptyTotals(), financialAssetKey: disposal.financialAssetKey, financialAssetName: disposal.financialAssetName, quantity: 0, symbol: disposal.symbol };
-      addToTotals(asset, disposal);
+      addToTotals(asset, item);
       asset.quantity = addMoney(asset.quantity, disposal.quantity, 8);
       byAsset.set(disposal.financialAssetKey, asset);
     }
 
     const byYear = new Map<number, RealizedGainsByYear>();
-    for (const item of converted) {
-      if (!item.isConverted) continue;
+    for (const item of counted(converted)) {
       const entry = byYear.get(item.year) ?? { ...emptyTotals(), year: item.year };
-      addToTotals(entry, item.entry);
+      addToTotals(entry, item);
       byYear.set(item.year, entry);
     }
 
     // Closed: no open quantity left in any portfolio in scope (the holdings merge per asset too).
     const openAssetKeys = new Set(replay.openBatches.map((batch) => batch.financial_asset_key));
     const closed = new Map<number, ClosedPosition>();
-    for (const item of converted) {
-      if (!item.isConverted || openAssetKeys.has(item.entry.financialAssetKey)) continue;
+    for (const item of counted(converted)) {
+      if (openAssetKeys.has(item.entry.financialAssetKey)) continue;
       const { entry, row } = item;
       const position = closed.get(entry.financialAssetKey) ?? {
         ...emptyTotals(),
@@ -1112,7 +1132,7 @@ class PortfolioHoldingsService {
         quantity: 0,
         symbol: entry.symbol,
       };
-      addToTotals(position, entry);
+      addToTotals(position, item);
       position.quantity = addMoney(position.quantity, entry.quantity, 8);
       if (entry.date > position.lastSaleDate) position.lastSaleDate = entry.date;
       if (entry.holdingPeriodStart && (!position.holdingPeriodStart || entry.holdingPeriodStart < position.holdingPeriodStart)) {
@@ -1122,7 +1142,7 @@ class PortfolioHoldingsService {
     }
 
     const totals = emptyTotals();
-    for (const disposal of counted(inYear)) addToTotals(totals, disposal);
+    for (const item of counted(inYear)) addToTotals(totals, item);
 
     // One per sale left out, in the currency that has no rate.
     const unconverted = inYear.flatMap((item) => (item.gap ? [{ currencyCode: gaps.currencyOf(item.gap), transactions: 1 }] : []));
@@ -1143,11 +1163,10 @@ class PortfolioHoldingsService {
   }
 }
 
-function addToTotals(totals: RealizedGainsTotals, disposal: Pick<RealizedDisposal, 'costBasis' | 'proceeds' | 'realizedGain'>): void {
-  totals.costBasis = addMoney(totals.costBasis, disposal.costBasis);
-  totals.proceeds = addMoney(totals.proceeds, disposal.proceeds);
-  totals.realizedGain = addMoney(totals.realizedGain, disposal.realizedGain);
-  totals.sales += 1;
+/** The unrounded sums behind a set of rounded totals. */
+interface ExactTotals {
+  costBasis: Big;
+  proceeds: Big;
 }
 
 function emptyTotals(): RealizedGainsTotals {

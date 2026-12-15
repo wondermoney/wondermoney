@@ -92,6 +92,17 @@ describe('a trade with no exchange rate into the viewer\'s currency', () => {
     expect(view.getByTestId('holding-cost-unconverted')).toHaveTextContent(/GBP/)
   })
 
+  it('hides only the part of the gains a missing rate reaches', async () => {
+    const whole = { ...missingGbp, isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 }
+    const openOnly = await renderIn('en', <PortfolioDetailScreen state={{ status: 'loaded', data: { ...detail, costCompleteness: missingGbp, realizedCompleteness: whole, unrealizedCompleteness: missingGbp } }} {...detailProps} />)
+    expect(within(openOnly.view.getByTestId('portfolio-unrealized-gains')).getByText('—')).toBeOnTheScreen()
+    expect(within(openOnly.view.getByTestId('portfolio-realized-gains')).queryByText('—')).not.toBeOnTheScreen()
+
+    const salesOnly = await renderIn('en', <PortfolioDetailScreen state={{ status: 'loaded', data: { ...detail, costCompleteness: missingGbp, realizedCompleteness: missingGbp, unrealizedCompleteness: whole } }} {...detailProps} />)
+    expect(within(salesOnly.view.getByTestId('portfolio-realized-gains')).getByText('—')).toBeOnTheScreen()
+    expect(within(salesOnly.view.getByTestId('portfolio-unrealized-gains')).queryByText('—')).not.toBeOnTheScreen()
+  })
+
   it('shows no note when every trade converted', async () => {
     const { view } = await renderIn('en', <PortfoliosScreen state={{ status: 'loaded', data: { ...overview, costCompleteness: { ...missingGbp, isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 } } }} {...overviewProps} />)
 

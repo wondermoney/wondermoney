@@ -14,7 +14,7 @@ import assetPriceService from './asset-price.service';
 import { type AssetClassDrift, computeAllocationDrift, generateGuidanceText } from './portfolio-allocation-drift';
 import { calculateCostBasis, getPeriodStartDate } from './portfolio-dashboard.utils';
 import { historyInViewerCurrency, historyRatePairs } from './portfolio-history-currency';
-import portfolioHoldingsService from './portfolio-holdings.service';
+import portfolioHoldingsService, { type RealizedGains } from './portfolio-holdings.service';
 import { filterValidHoldings, type PortfolioHolding } from './portfolio-holdings.utils';
 import { aggregatePortfolioKeys, aggregatePortfolioScope } from './portfolio-member-scope';
 import {
@@ -78,7 +78,8 @@ interface DashboardSummary {
   assetCount: number;
   /**
    * Only when the client asked for it (`include=completeness`): the trades no rate converts into
-   * `currency`. When it is not whole, the gains leave those trades' holdings out.
+   * `currency` that a gain reads. When it is not whole, the total gain leaves them out;
+   * `realizedCompleteness` and `unrealizedCompleteness` say which of the two parts does.
    */
   completeness?: ReportCompleteness;
   currency: string;
@@ -94,6 +95,8 @@ interface DashboardSummary {
   periodLabel: string;
   /** Null when there is too little history to measure, or a holding has no current value. */
   periodReturn: null | number;
+  /** With `completeness`: the sales whose gain reads such a trade, left out of `realizedGains`. */
+  realizedCompleteness?: ReportCompleteness;
   /** Only when the client asked for it (`include=periodReturns`). */
   periodReturns?: PeriodReturns;
   portfolioCount: number;
@@ -101,6 +104,8 @@ interface DashboardSummary {
   totalGainLoss: number;
   totalGainLossPercent: number;
   totalValue: number;
+  /** With `completeness`: the buys held in open positions that no rate converts, whose holdings `unrealizedGains` leaves out. */
+  unrealizedCompleteness?: ReportCompleteness;
   unrealizedGains: number;
 }
 
@@ -207,9 +212,14 @@ interface UnclassifiedHolding {
 
 const MIN_TOP_MOVERS_HOLDINGS = 2;
 
-function completenessSummary(figures: HoldingFigures, completeness: ReportCompleteness | undefined, options: DashboardOptions): Pick<DashboardSummary, 'completeness' | 'isComplete'> {
+function completenessSummary(figures: HoldingFigures, realized: Pick<RealizedGains, 'completeness' | 'gainsCompleteness' | 'openCompleteness'>, options: DashboardOptions): Pick<DashboardSummary, 'completeness' | 'isComplete' | 'realizedCompleteness' | 'unrealizedCompleteness'> {
   if (!options.includeCompleteness) return {};
-  return { ...(completeness ? { completeness } : {}), isComplete: figures.isPriced };
+  return {
+    completeness: realized.gainsCompleteness,
+    isComplete: figures.isPriced,
+    realizedCompleteness: realized.completeness,
+    unrealizedCompleteness: realized.openCompleteness,
+  };
 }
 
 function feeConversionSummary(assetKeys: number[] | undefined, options: DashboardOptions): Pick<DashboardSummary, 'feeConversionIncompleteAssetKeys'> {
@@ -385,7 +395,8 @@ export class PortfolioDashboardService {
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const { feeConversionIncompleteAssetKeys, gainsCompleteness: completeness, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
+    const realized = await portfolioHoldingsService.getRealizedGains(appuser, selected, tenantKey);
+    const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = realized;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
     const totalCostBasis = figures.costBasis + totalCostBasisOfSold;
@@ -437,7 +448,7 @@ export class PortfolioDashboardService {
       ],
       summary: {
         assetCount: uniqueAssets.size,
-        ...completenessSummary(figures, completeness, options),
+        ...completenessSummary(figures, realized, options),
         currency: appuser.currencyKey.code || 'EUR',
         ...feeConversionSummary(feeConversionIncompleteAssetKeys, options),
         lastUpdated: new Date().toISOString(),
@@ -493,7 +504,8 @@ export class PortfolioDashboardService {
     // Calculate totals, the gains over the holdings that can be measured (see holdingFigures)
     const validHoldings = filterValidHoldings(holdings);
     const figures = holdingFigures(holdings);
-    const { feeConversionIncompleteAssetKeys, gainsCompleteness: completeness, totalCostBasisOfSold, totalRealizedGains } = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
+    const realized = await portfolioHoldingsService.getRealizedGains(appuser, portfolioId, tenantKey);
+    const { feeConversionIncompleteAssetKeys, totalCostBasisOfSold, totalRealizedGains } = realized;
     const totalValue = valuePortfolioHoldings(holdings).value;
     const unrealizedGains = validHoldings.reduce((sum, h) => sum + (h.unrealizedGains || 0), 0);
     const totalGainLoss = unrealizedGains + totalRealizedGains;
@@ -543,7 +555,7 @@ export class PortfolioDashboardService {
       quickStats,
       summary: {
         assetCount: validHoldings.length,
-        ...completenessSummary(figures, completeness, options),
+        ...completenessSummary(figures, realized, options),
         currency: appuser.currencyKey.code || 'EUR',
         ...feeConversionSummary(feeConversionIncompleteAssetKeys, options),
         lastUpdated: new Date().toISOString(),

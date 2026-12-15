@@ -70,8 +70,12 @@ export type SummaryFigures = Readonly<{
   feesLeftOut?: boolean
   /** A holding has no current price: the gains and returns are unknown, and say so. */
   missingPrice?: boolean
-  /** The trades no exchange rate converts into `currency`; not whole, the gains are unknown. */
+  /** The trades no exchange rate converts into `currency` that a gain reads; not whole, the total gain is unknown. */
   costCompleteness?: AmountsCompleteness
+  /** The sales among them: not whole, the realized gain is unknown. */
+  realizedCompleteness?: AmountsCompleteness
+  /** The open positions among them: not whole, the unrealized gain is unknown. */
+  unrealizedCompleteness?: AmountsCompleteness
 }>
 
 /**
@@ -91,6 +95,10 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
   // leaves the cost short: a gain measured from either would be made up, so it reads as unknown.
   const missingRate = figures.costCompleteness?.isComplete === false
   const gainsUnknown = figures.missingPrice === true || missingRate
+  // Each part names its own gaps: a sale that read an unconverted trade hides only the realized
+  // gain, an open position's only the unrealized one.
+  const realizedUnknown = figures.realizedCompleteness ? figures.realizedCompleteness.isComplete === false : missingRate
+  const unrealizedUnknown = figures.missingPrice === true || (figures.unrealizedCompleteness ? figures.unrealizedCompleteness.isComplete === false : missingRate)
   const gainShare = gainsUnknown || figures.totalGainLoss === 0 ? null : Math.sign(figures.totalGainLoss) * Math.abs(figures.totalGainLossPercent)
   const realizedShown = showRealized && figures.realizedGains !== undefined
   const returns = figures.periodReturns
@@ -131,13 +139,13 @@ export function PortfolioSummaryStats({ figures, status, locale, showRealized = 
           </>
         ) : null}
         {figures.unrealizedGains !== undefined ? (
-          <SummaryCell label={t('portfolioSections.unrealizedGains')} testID="portfolio-unrealized-gains" trend={gainsUnknown ? null : trendOf(figures.unrealizedGains)}>
-            {gainsUnknown ? unknownGain : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.unrealizedGains} />}
+          <SummaryCell label={t('portfolioSections.unrealizedGains')} testID="portfolio-unrealized-gains" trend={unrealizedUnknown ? null : trendOf(figures.unrealizedGains)}>
+            {unrealizedUnknown ? unknownGain : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.unrealizedGains} />}
           </SummaryCell>
         ) : null}
         {realizedShown ? (
-          <SummaryCell label={t('portfolioSections.realizedGains')} testID="portfolio-realized-gains" trend={missingRate ? null : trendOf(figures.realizedGains)}>
-            {missingRate ? <Text tone="muted" variant="amountBase">{MISSING}</Text> : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.realizedGains as number} />}
+          <SummaryCell label={t('portfolioSections.realizedGains')} testID="portfolio-realized-gains" trend={realizedUnknown ? null : trendOf(figures.realizedGains)}>
+            {realizedUnknown ? <Text tone="muted" variant="amountBase">{MISSING}</Text> : <SignedMoney currency={figures.currency} locale={locale} signed size="amountBase" value={figures.realizedGains as number} />}
           </SummaryCell>
         ) : null}
       </View>
