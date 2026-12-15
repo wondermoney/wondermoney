@@ -178,6 +178,7 @@ const ALLOWED_CHANGE_FIELDS = new Set([
   'transactionStatusKey',
   'transactionTypeKey',
   'transferCounterpartKey',
+  'transferDestination',
   'transferExchangeRate',
 ]);
 
