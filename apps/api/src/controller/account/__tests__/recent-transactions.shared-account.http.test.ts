@@ -8,6 +8,7 @@ import { addAccount, addMerchant, addPartner, addShare, addTransaction, type Hou
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import type { Account } from '@entity/Account';
+import { AccountShare } from '@entity/AccountShare';
 import type { Appuser } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import accountRoutes from '@route/account';
@@ -120,6 +121,21 @@ describe('recent transactions of an account the caller can see', () => {
 
     const unshared = await http.as(household.appuser).put(`/v1/account/${shared.accountKey}/shares`).send({ isPrivate: true, shares: [] });
     expect(unshared.status).toBe(200);
+
+    const response = await recent(member, shared);
+    expect(response.status).toBe(404);
+    expect(response.body).not.toHaveProperty('transactions');
+  });
+
+  it('answers not found when the share is soft-deleted', async () => {
+    const household = await seedHousehold(db.em());
+    const member = await addPartner(db.em(), household);
+    const shared = await addAccount(db.em(), household, { isPrivate: true });
+    const share = await addShare(db.em(), household, shared, member, 'read');
+    await twoRows(household, [shared], member);
+    expect((await recent(member, shared)).status).toBe(200);
+
+    await db.em().nativeUpdate(AccountShare, { accountShareKey: share.accountShareKey }, { deletedAt: new Date() }, { filters: false });
 
     const response = await recent(member, shared);
     expect(response.status).toBe(404);

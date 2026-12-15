@@ -65,9 +65,9 @@ export async function getRecentTransactions(req: Request, res: Response) {
     throw new InternalServerError('Authenticated user and tenant are required');
   }
 
-  // Tenant + visibility + active-row predicate, as every account read (the tenant filter applies
-  // the same rule; it is written out so the read never depends on the filter being on). Missing,
-  // deleted, hidden and other-household accounts all resolve to the same generic not-found outcome.
+  // Tenant + visibility + active-row predicate: the rule the tenant filter applies to every account
+  // read, restated here. Missing, deleted, hidden and other-household accounts all resolve to the
+  // same generic not-found outcome.
   const account = await DI.em.findOne(
     Account,
     {
