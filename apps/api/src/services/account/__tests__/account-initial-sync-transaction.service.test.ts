@@ -847,29 +847,45 @@ describe('Enable Banking amounts through the real adapter', () => {
       legacyDebit: 'enable_banking:393ad004c081054a05a554f0b95ad14b757269d8420949961dbb5258732e779f',
     };
 
-    it.each([
-      ['debit (DBIT)', idlessDebit, 'debit'],
-      ['credit (CRDT)', idlessCredit, 'credit'],
-      ['debit (DBTR)', idlessLegacyDebit, 'legacyDebit'],
-    ] as const)('keeps the id an id-less %s was stored under', async (_label, row, key) => {
-      const em = createEm({ accounts: oneAccount });
-      await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([row]) });
-      expect(createdRows(em)[0]?.['enableBankingTransactionId']).toBe(PRE_FIX_IDS[key]);
-    });
-
-    it('recognises an already-ingested positive debit and corrects it in place instead of duplicating it', async () => {
-      const stored = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS.debit, settlementAmount: 12.5, tenantKey: { tenantKey: 3 }, transactionKey: 501 } as Record<string, unknown>;
+    /** An em whose lookups find `stored` under its `enableBankingTransactionId`, as the unique constraint does. */
+    function emHolding(stored: Record<string, unknown>) {
       const em = createEm({ accounts: oneAccount });
       const baseFindOne = em.findOne.getMockImplementation();
       em.findOne.mockImplementation((entity: unknown, where: Record<string, unknown>) => {
         if ((entity as { name?: string }).name !== 'Transaction') return baseFindOne?.(entity, where);
-        const terms = (where['$or'] ?? []) as Record<string, unknown>[];
-        return terms.some((term) => term['enableBankingTransactionId'] === stored['enableBankingTransactionId']) ? stored : null;
+        const terms = [where, ...((where['$or'] ?? []) as Record<string, unknown>[])];
+        // Its own id, or "any synced row on the account" (`{ $ne: null }`).
+        return terms.some((term) => term['enableBankingTransactionId'] === stored['enableBankingTransactionId'] || (term['enableBankingTransactionId'] as undefined | { $ne?: unknown })?.$ne === null) ? stored : null;
       });
+      const baseFind = em.find.getMockImplementation();
+      em.find.mockImplementation((entity: unknown, where?: Record<string, unknown>, options?: Record<string, unknown>) => {
+        const ids = (where?.['enableBankingTransactionId'] as undefined | { $in?: unknown[] })?.$in;
+        if ((entity as { name?: string }).name === 'Transaction' && ids) return ids.includes(stored['enableBankingTransactionId']) ? [stored] : [];
+        return baseFind ? baseFind(entity, where, options) : [];
+      });
+      return em;
+    }
+
+    // The account's rows were hashed with its `uid` then; they are found under that hash and re-keyed.
+    it.each([
+      ['debit (DBIT)', idlessDebit, 'debit'],
+      ['credit (CRDT)', idlessCredit, 'credit'],
+      ['debit (DBTR)', idlessLegacyDebit, 'legacyDebit'],
+    ] as const)('finds an id-less %s under the id it was stored under, instead of storing it again', async (_label, row, key) => {
+      const stored = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS[key], settlementAmount: 1, tenantKey: { tenantKey: 3 }, transactionKey: 501 } as Record<string, unknown>;
+      const em = emHolding(stored);
+      const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([row]) });
+      expect(result.transactionsCreated).toBe(0);
+      expect(createdRows(em)).toHaveLength(0);
+    });
+
+    it('recognises an already-ingested positive debit and corrects it in place instead of duplicating it', async () => {
+      const stored = { accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, enableBankingTransactionId: PRE_FIX_IDS.debit, settlementAmount: 12.5, tenantKey: { tenantKey: 3 }, transactionKey: 501 } as Record<string, unknown>;
+      const em = emHolding(stored);
       const result = await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: enableBankingAdapter([idlessDebit]) });
       expect(result.transactionsCreated).toBe(0);
       expect(createdRows(em)).toHaveLength(0);
-      expect(stored).toMatchObject({ enableBankingTransactionId: PRE_FIX_IDS.debit, settlementAmount: -12.5 });
+      expect(stored).toMatchObject({ settlementAmount: -12.5 });
     });
   });
 });

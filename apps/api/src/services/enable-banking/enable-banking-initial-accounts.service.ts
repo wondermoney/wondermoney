@@ -6,6 +6,8 @@ import { AccountType } from '@entity/AccountType';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Currency } from '@entity/Currency';
 import { EnableBankingConnection } from '@entity/EnableBankingConnection';
+import { isCardAccount } from '@service/bank-sync/synced-transaction-date';
+import { enableBankingConsentOf, type EnableBankingConsentState } from '@service/enable-banking/enable-banking-consent';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { buildEnableBankingInstitutionRecordId } from '@utils/enable-banking-institution-id';
 import { ConflictError, InternalServerError } from '@utils/errors';
@@ -37,6 +39,11 @@ export interface EnableBankingSessionAccount {
   /** ISO 20022 cash account type; `CARD` marks a credit card. */
   cash_account_type?: string;
   currency?: string;
+  /**
+   * Enable Banking's hash of the account's identification, which it documents as usable for matching
+   * accounts between sessions. Present for accounts without an IBAN too (cards).
+   */
+  identification_hash?: string;
   name?: string;
   uid?: string;
 }
@@ -75,11 +82,17 @@ const DUPLICATE_ERROR_CODES = new Set(['23505']);
  * moved, and a second row for the same `uid` and owner cannot exist.
  *
  * **Reconnecting.** Renewing a consent means a brand-new connection and session, and the bank may
- * give every account a new `uid`. Before creating an account, a session account with an IBAN is
- * matched to an existing *active* account of the same owner, household, bank and currency, so the
- * user keeps the account row and its history (see {@link findReconnectedAccount}). An earlier
- * connection whose every account moved over is then soft-deleted, so the connections list does not
- * keep showing the old consent with a "Reconnect" action.
+ * give every account a new `uid`. Before creating an account, a session account is matched to an
+ * existing *active* account of the same owner, household, bank and currency (by Enable Banking's
+ * identification hash, its IBAN, or, for a card the bank sends without one, its name and type while
+ * its connection has ended or is about to), so
+ * the user keeps the account row and its history (see {@link findReconnectedAccount}). The `uid` the
+ * account had is kept (`legacyStableIdAccountId`) for the sync, which finds the id-less rows hashed
+ * with it. An earlier connection whose every account moved over is then soft-deleted, so the
+ * connections list does not keep showing the old consent with a "Reconnect" action. A session account
+ * without an IBAN that matches nothing confidently is created as a new account, and when the bank
+ * already holds a look-alike account on an earlier connection both are kept and the link says so in
+ * the log: merging two cards would mix their histories.
  */
 export async function createInitialEnableBankingAccounts(
   em: EntityManagerLike,
@@ -116,8 +129,15 @@ export async function createInitialEnableBankingAccounts(
 
   const accounts: Account[] = [];
   const skippedReasons: string[] = [];
-  const claimedAccountKeys = new Set<number>();
+  // Accounts a session account keeps by its own `uid` are never another one's reconnect match.
+  const claimedAccountKeys = await accountKeysKeptByUid(em, sessionAccounts as EnableBankingSessionAccount[], household);
   const previousConnectionKeys = new Set<number>();
+  // How many session accounts without an IBAN look alike (`lookAlikeKey`): only a unique one is matched by name.
+  const lookAlikes = new Map<string, number>();
+  for (const raw of sessionAccounts) {
+    const key = lookAlikeKey(raw as EnableBankingSessionAccount, connection.aspspName);
+    if (key) lookAlikes.set(key, (lookAlikes.get(key) ?? 0) + 1);
+  }
   let accountsAdded = 0;
 
   for (const raw of sessionAccounts) {
@@ -146,17 +166,24 @@ export async function createInitialEnableBankingAccounts(
       logger.warn({ accountId, enableBankingConnectionKey: connection.enableBankingConnectionKey }, 'Enable Banking session account is held by its owner in another household — skipping');
       continue;
     }
-    const existingActive = existingById
-      ?? await findReconnectedAccount(em, { claimedAccountKeys, connection, currency, iban: sessionAccount.account_id?.iban, institution, tenantKey });
+    const card = sessionAccount.cash_account_type === 'CARD';
+    const identificationHash = sessionAccount.identification_hash?.trim() || undefined;
+    const sessionName = bankAccountName(sessionAccount.name, connection.aspspName);
+    const lookAlike = lookAlikeKey(sessionAccount, connection.aspspName);
+    const reconnect = { card, claimedAccountKeys, connection, currency, iban: sessionAccount.account_id?.iban, identificationHash, institution, name: sessionName, tenantKey, uniqueInSession: lookAlike !== undefined && lookAlikes.get(lookAlike) === 1 };
+    const existingActive = existingById ?? await findReconnectedAccount(em, reconnect);
+    if (!existingActive && lookAlike !== undefined) await warnOfPossibleDuplicate(em, reconnect, accountId);
     const previousConnectionKey = existingActive?.enableBankingConnectionKey?.enableBankingConnectionKey;
     if (previousConnectionKey !== undefined && previousConnectionKey !== connection.enableBankingConnectionKey) previousConnectionKeys.add(previousConnectionKey);
     if (existingActive?.accountKey !== undefined) claimedAccountKeys.add(existingActive.accountKey);
     // A new account belongs to the connection's household; an existing one is already in it.
     const account = existingActive ?? em.create(Account, { accountId, tenantKey });
+    // The sync finds the id-less rows hashed with the `uid` the account had before its first reconnect.
+    if (account.accountId && account.accountId !== accountId) account.legacyStableIdAccountId ??= account.accountId;
     account.accountId = accountId;
+    if (identificationHash) account.identificationHash = identificationHash;
     account.accountOwnerAppuserKey = connection.appuserKey;
     // A bank can send an empty name; the account is then named after the bank.
-    const sessionName = bankAccountName(sessionAccount.name, connection.aspspName);
     if (sessionName && !accountNameOrNull(account.accountName)) account.accountName = sessionName;
     account.accountNumber ||= sessionAccount.account_id?.iban ?? undefined;
     account.currencyKey = currency;
@@ -165,7 +192,7 @@ export async function createInitialEnableBankingAccounts(
     if (connection.bankConnectionKey) account.bankConnectionKey = connection.bankConnectionKey;
     // Enable Banking reports the ISO 20022 cash account type here, and only here: the session
     // response is the one place it hands back account identity. `CARD` is a credit card.
-    if (sessionAccount.cash_account_type === 'CARD') {
+    if (card) {
       const creditCardType = await em.findOne(AccountType, { description: 'CREDIT_CARD' });
       if (creditCardType) account.accountTypeKey = creditCardType;
     }
@@ -180,6 +207,7 @@ export async function createInitialEnableBankingAccounts(
       reloaded.accountName = account.accountName;
       reloaded.accountNumber = account.accountNumber;
       reloaded.accountTypeKey = account.accountTypeKey;
+      reloaded.identificationHash = account.identificationHash ?? reloaded.identificationHash;
       reloaded.currencyKey = account.currencyKey;
       reloaded.accountFinancialInstitutionKey = account.accountFinancialInstitutionKey;
       reloaded.enableBankingConnectionKey = account.enableBankingConnectionKey;
@@ -197,27 +225,129 @@ export async function createInitialEnableBankingAccounts(
   return { accounts, accountsAdded, accountsCreated: accounts.length, accountsSkipped: skippedReasons.length, connectionsRetired, skippedReasons };
 }
 
+/** What a reconnect match compares a session account with. */
+interface ReconnectInput {
+  card: boolean;
+  claimedAccountKeys: Set<number>;
+  connection: EnableBankingConnection;
+  currency: Currency;
+  iban: string | undefined;
+  identificationHash: string | undefined;
+  institution: AccountFinancialInstitution;
+  name: string | undefined;
+  tenantKey: NonNullable<EnableBankingConnection['tenantKey']>;
+  /** No other session account of this link has the same `lookAlikeKey`. */
+  uniqueInSession: boolean;
+}
+
 /**
- * The existing account a reconnected session account stands for, or null. Matches on IBAN within
- * the same owner, household, bank and currency (one IBAN can carry several currency pockets, each
- * its own account), skipping accounts already claimed by an earlier session account of this batch.
- * Only active accounts match: an account the user removed is not brought back by a reconnect.
+ * The existing account a reconnected session account stands for, or null. Only an active account of
+ * the same owner, household, bank and currency (one IBAN can carry several currency pockets, each its
+ * own account) that no other session account of this link has claimed, matched on, in order:
+ *
+ * 1. Enable Banking's `identification_hash`, which it documents as matching accounts between sessions;
+ * 2. the IBAN;
+ * 3. for an account the bank sends without an IBAN (cards, and the odd account that has none), its
+ *    name and whether it is a card, when exactly one open bank-linked account without an account
+ *    number has them on a connection the user would reconnect (`isReconnectable`), and no other session
+ *    account of this link looks the same. An account whose stored identification hash differs is
+ *    another account, whatever its name. An account on a connection that still syncs is never taken
+ *    by name: a person with two logins at one bank can hold a card of the same name on each.
+ *
+ * An account the user removed is not brought back by a reconnect.
  */
-async function findReconnectedAccount(
-  em: EntityManagerLike,
-  input: { claimedAccountKeys: Set<number>; connection: EnableBankingConnection; currency: Currency; iban: string | undefined; institution: AccountFinancialInstitution; tenantKey: NonNullable<EnableBankingConnection['tenantKey']> },
-): Promise<Account | null> {
+async function findReconnectedAccount(em: EntityManagerLike, input: ReconnectInput): Promise<Account | null> {
+  const unclaimed = (candidates: Account[]) => candidates.find((candidate) => !input.claimedAccountKeys.has(candidate.accountKey)) ?? null;
+  if (input.identificationHash) {
+    const byHash = unclaimed(await em.find(Account, { ...sameBankAccounts(input), identificationHash: input.identificationHash }, { orderBy: { accountKey: 'asc' } }));
+    if (byHash) return byHash;
+  }
   const iban = input.iban?.trim();
-  if (!iban) return null;
-  const candidates = await em.find(Account, {
+  if (iban) return unclaimed(await em.find(Account, { ...sameBankAccounts(input), accountNumber: iban }, { orderBy: { accountKey: 'asc' } }));
+  if (!input.uniqueInSession || !input.name) return null;
+  const name = comparableName(input.name);
+  const byName = (await lookAlikeAccounts(em, input)).filter((candidate) => comparableName(candidate.accountName) === name && !(candidate.identificationHash && input.identificationHash));
+  return byName.length === 1 ? byName[0] ?? null : null;
+}
+
+/** The owner's active accounts at this bank in this currency, in this household. */
+function sameBankAccounts(input: ReconnectInput) {
+  return {
     accountFinancialInstitutionKey: input.institution,
-    accountNumber: iban,
     accountOwnerAppuserKey: input.connection.appuserKey,
     currencyKey: input.currency,
     deletedAt: undefined,
     tenantKey: input.tenantKey,
-  }, { orderBy: { accountKey: 'asc' } });
-  return candidates.find((candidate) => !input.claimedAccountKeys.has(candidate.accountKey)) ?? null;
+  };
+}
+
+/**
+ * The bank-linked accounts a session account without an IBAN could stand for: the owner's open
+ * accounts at this bank, in this currency, of the same kind (card or not), with no account number, on
+ * an earlier connection the user would reconnect (`isReconnectable`), and not claimed by another
+ * session account of this link.
+ */
+async function lookAlikeAccounts(em: EntityManagerLike, input: ReconnectInput): Promise<Account[]> {
+  const candidates = await em.find(Account, { ...sameBankAccounts(input), enableBankingConnectionKey: { $ne: null } }, { orderBy: { accountKey: 'asc' }, populate: ['accountTypeKey', 'enableBankingConnectionKey'] });
+  return candidates.filter((candidate) => !input.claimedAccountKeys.has(candidate.accountKey)
+    && !candidate.closed
+    && !candidate.accountNumber?.trim()
+    && isCardAccount(candidate) === input.card
+    && connectionKeyOf(candidate) !== input.connection.enableBankingConnectionKey
+    && isReconnectable(candidate.enableBankingConnectionKey));
+}
+
+/** The consent states for which the connections list offers Reconnect (`enableBankingConsentOf`). */
+const RECONNECTABLE_STATES = new Set<EnableBankingConsentState>(['error', 'expired', 'expiring', 'revoked']);
+
+/**
+ * Whether an account's connection is one the user would reconnect: removed, or with a consent that
+ * failed, ended or ends within the window in which the connections list offers Reconnect. A
+ * connection that still syncs for weeks is another login's, not the one this link renews.
+ */
+function isReconnectable(connection: Account['enableBankingConnectionKey']): boolean {
+  if (!connection || typeof connection !== 'object') return false;
+  if (connection.deletedAt) return true;
+  return RECONNECTABLE_STATES.has(enableBankingConsentOf(connection).state);
+}
+
+/**
+ * Logs a new account without an IBAN created beside accounts it may duplicate: no account matched it
+ * confidently, so both are kept for the user to resolve. Keys only: names and numbers stay out of the log.
+ */
+async function warnOfPossibleDuplicate(em: EntityManagerLike, input: ReconnectInput, accountId: string): Promise<void> {
+  const lookAlikes = await lookAlikeAccounts(em, input);
+  if (lookAlikes.length === 0) return;
+  logger.warn(
+    { accountId, enableBankingConnectionKey: input.connection.enableBankingConnectionKey, possibleDuplicateAccountKeys: lookAlikes.map((candidate) => candidate.accountKey) },
+    'Enable Banking link created an account without an IBAN beside a possible duplicate it could not match confidently; kept both',
+  );
+}
+
+/**
+ * What tells apart the session accounts without an IBAN that a reconnect matches by name: currency,
+ * card or not, and name. Undefined for an account with an IBAN, which is matched on that.
+ */
+function lookAlikeKey(sessionAccount: EnableBankingSessionAccount, aspspName: string | undefined): string | undefined {
+  if (sessionAccount.account_id?.iban?.trim()) return undefined;
+  return JSON.stringify([sessionAccount.currency ?? null, sessionAccount.cash_account_type === 'CARD', comparableName(bankAccountName(sessionAccount.name, aspspName))]);
+}
+
+/** A name as a reconnect compares it: trimmed, spaces collapsed, case ignored. */
+function comparableName(name: null | string | undefined): string {
+  return (name ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** The keys of the household's accounts a session account of this link names by its `uid`. */
+async function accountKeysKeptByUid(em: EntityManagerLike, sessionAccounts: EnableBankingSessionAccount[], household: { accountOwnerAppuserKey: EnableBankingConnection['appuserKey']; tenantKey: NonNullable<EnableBankingConnection['tenantKey']> }): Promise<Set<number>> {
+  const uids = sessionAccounts.flatMap((sessionAccount) => (sessionAccount.uid ? [sessionAccount.uid] : []));
+  if (uids.length === 0) return new Set();
+  const kept = await em.find(Account, { accountId: { $in: uids }, ...household });
+  return new Set(kept.map((account) => account.accountKey));
+}
+
+function connectionKeyOf(account: Account): number | undefined {
+  return (account.enableBankingConnectionKey as undefined | { enableBankingConnectionKey?: number })?.enableBankingConnectionKey;
 }
 
 function isUniqueConstraintError(error: unknown) {

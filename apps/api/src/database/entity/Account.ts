@@ -75,6 +75,24 @@ export class Account extends Base {
   holderName?: string;
 
   /**
+   * Enable Banking's `identification_hash` for the account, from the last session that linked it: the
+   * bank's identity for the account across sessions. A reconnect matches on it first, which is what
+   * tells a card the bank sends without an IBAN from another card of the same name. Null for an account
+   * linked before it was kept, until its next reconnect, or when the bank sent none.
+   */
+  @Property({ columnType: 'text', nullable: true })
+  identificationHash?: string;
+
+  /**
+   * The Enable Banking `uid` this account's id-less transactions were hashed with before the sync keyed
+   * them on the account itself (`stableIdentityOf` in `account-initial-sync-transaction.service.ts`).
+   * Kept by the first reconnect that replaces `accountId`, so the sync after it still finds the rows
+   * stored under that `uid` and re-keys them; null while `accountId` is still that `uid`.
+   */
+  @Property({ length: 255, nullable: true })
+  legacyStableIdAccountId?: string;
+
+  /**
    * What the account held, in the account currency, before its first transaction: the balance
    * typed when a manual account is created, or the provider's balance the first time a synced
    * account is seen. Net worth history counts the account at this value from
