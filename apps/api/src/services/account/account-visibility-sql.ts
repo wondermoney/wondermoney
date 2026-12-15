@@ -38,11 +38,13 @@ export function writableAccountSql(alias: string, appuserKey: number): string {
 
 /**
  * SQL: who sees the account aliased `alias`, as one comparable text: `*` for a shared account, else
- * the sorted keys of its owner and the members it is shared with. Two accounts with the same text
- * are seen by exactly the same members, which is when a link between them (a transfer pair, a
- * reimbursement) may count without showing one account's money to someone who cannot see it.
+ * the sorted keys of its owner and the active members of its household it is shared with. Two
+ * accounts with the same text are seen by exactly the same members, which is when a link between
+ * them (a transfer pair, a reimbursement) may count without showing one account's money to someone
+ * who cannot see it. A member who left keeps their share rows (they come back on rejoining) but
+ * sees nothing meanwhile, so their share is left out until they are active again.
  */
 export function accountAudienceSql(alias: string): string {
   const account = tableAlias(alias);
-  return `(case when ${account}."is_private" = false then '*' else coalesce((select string_agg(audience.member::text, ',' order by audience.member) from (select ${account}."account_owner_appuser_key" as member union select audience_share."appuser_key" from "account_share" audience_share where audience_share."account_key" = ${account}."account_key" and audience_share."deleted_at" is null) audience where audience.member is not null), '') end)`;
+  return `(case when ${account}."is_private" = false then '*' else coalesce((select string_agg(audience.member::text, ',' order by audience.member) from (select ${account}."account_owner_appuser_key" as member union select audience_share."appuser_key" from "account_share" audience_share join "appuser_tenant" audience_membership on audience_membership."appuser_key" = audience_share."appuser_key" and audience_membership."tenant_key" = ${account}."tenant_key" and audience_membership."record_active" = true and audience_membership."deleted_at" is null where audience_share."account_key" = ${account}."account_key" and audience_share."deleted_at" is null) audience where audience.member is not null), '') end)`;
 }
