@@ -389,14 +389,17 @@ class PortfolioTransactionService {
       ],
     });
     // Keep the date index's natural order for dated pages. Undated rows follow the last dated row.
-    const transactions = await read({ $and: [where, keyset ?? { transactionDate: { $ne: null } }] }, limit);
-    if (position?.time !== null && !fromDate && !toDate && transactions.length < limit) {
-      transactions.push(...await read({ $and: [where, { transactionDate: null }] }, limit - transactions.length));
+    const fetchSize = limit + 1;
+    const fetched = await read({ $and: [where, keyset ?? { transactionDate: { $ne: null } }] }, fetchSize);
+    if (position?.time !== null && !fromDate && !toDate && fetched.length < fetchSize) {
+      fetched.push(...await read({ $and: [where, { transactionDate: null }] }, fetchSize - fetched.length));
     }
 
+    const hasMore = fetched.length > limit;
+    const transactions = fetched.slice(0, limit);
     const lastRow = transactions.at(-1);
     // Null when this page ends the list, so a client stops without another request.
-    const nextCursor = lastRow && transactions.length >= limit ? encodePortfolioTransactionCursor(lastRow) : null;
+    const nextCursor = hasMore && lastRow ? encodePortfolioTransactionCursor(lastRow) : null;
     const pageFrom = nextCursor ? lastRow?.transactionDate : undefined;
     const pageBefore = position?.time == null ? undefined : new Date(position.time);
     const includeSplits = !types?.length || types.includes('STOCK_SPLIT');

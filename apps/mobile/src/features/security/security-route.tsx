@@ -1,6 +1,7 @@
 import { type Href, usePreventRemove, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Alert } from 'react-native'
 
 import { useAppLock } from '@/components/providers/app-lock-provider'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -215,10 +216,17 @@ export function SecurityRoute() {
             return false
           }
         },
-        onDownload: () => {
-          // A short-lived link to the stored file that needs no sign-in; the browser downloads it.
-          // Never rejects: a refused link opens in the in-app browser, else its address is shown.
-          if (latest?.downloadUrl) void openExportDownloadOrAlert(latest.downloadUrl, server, t)
+        onDownload: async () => {
+          if (!exportReady || latestExport.isFetching) return
+          try {
+            // The archive can outlive its signed URL. Get a fresh one for the export shown.
+            const { data: current } = await latestExport.refetch({ throwOnError: true })
+            if (current?.id === latest.id && current.status === 'ready' && current.downloadUrl) {
+              await openExportDownloadOrAlert(current.downloadUrl, server, t)
+            }
+          } catch {
+            Alert.alert(t('security.dataExport.openFailedTitle'))
+          }
         },
       }}
       appLock={{

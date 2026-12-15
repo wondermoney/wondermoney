@@ -98,17 +98,8 @@ export function PortfolioImportAssetReviewStep({
   const [decisions, setDecisions] = useState<
     Record<number, PortfolioImportAssetGroupDecision>
   >(() => withRecommendedDecisions({}, preview?.assetGroups ?? []));
-  const [recoveryState, setRecoveryState] = useState<
-    | {
-        descriptionKey: string;
-        onDiscard: () => void;
-        onRetry: () => void;
-        primaryActionKey: string;
-        secondaryActionKey: string;
-        titleKey: string;
-      }
-    | undefined
-  >();
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const blockingGroups = useMemo(
     () => preview?.assetGroups.filter(isBlockingAssetReviewGroup) ?? [],
@@ -140,7 +131,7 @@ export function PortfolioImportAssetReviewStep({
   const isComplete = pendingBlockingGroups.length === 0;
 
   const onSubmit = async () => {
-    if (!preview || !isComplete) return;
+    if (!preview || !isComplete || saving) return;
 
     const payload = buildPortfolioImportAssetReviewDecisionsPayload(
       blockingGroups,
@@ -148,6 +139,8 @@ export function PortfolioImportAssetReviewStep({
     );
     if (!payload.length) return;
 
+    setSaveFailed(false);
+    setSaving(true);
     try {
       await confirmAssetMappings.mutateAsync({
         importSessionId,
@@ -155,7 +148,6 @@ export function PortfolioImportAssetReviewStep({
       });
 
       setDecisions({});
-      setRecoveryState(undefined);
       await onPreviewRefetch();
     } catch {
       track("import_failed", {
@@ -163,31 +155,29 @@ export function PortfolioImportAssetReviewStep({
         format: "broker_csv",
         step: "review",
       });
-      setRecoveryState({
-        descriptionKey: "portfolio-import-asset-review-error-description",
-        onDiscard: () => {
-          setDecisions({});
-          setRecoveryState(undefined);
-        },
-        onRetry: onSubmit,
-        primaryActionKey: "portfolio-import-asset-review-error-retry",
-        secondaryActionKey: "portfolio-import-asset-review-error-discard",
-        titleKey: "portfolio-import-asset-review-error-title",
-      });
+      // Earlier batches may have reached the server. Re-read the preview so
+      // subsequent submissions start from the remaining blocking groups.
+      await onPreviewRefetch().catch(() => undefined);
+      setSaveFailed(true);
       toast.error(t("portfolio-import-asset-review-error-title"));
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <section aria-live="polite" role="status" className="flex flex-col gap-3">
-      {recoveryState ? (
+      {saveFailed ? (
         <PortfolioImportStepRecoveryAlert
-          descriptionKey={recoveryState.descriptionKey}
-          onDiscard={recoveryState.onDiscard}
-          onRetry={recoveryState.onRetry}
-          primaryActionKey={recoveryState.primaryActionKey}
-          secondaryActionKey={recoveryState.secondaryActionKey}
-          titleKey={recoveryState.titleKey}
+          descriptionKey="portfolio-import-asset-review-error-description"
+          onDiscard={() => {
+            setDecisions({});
+            setSaveFailed(false);
+          }}
+          onRetry={onSubmit}
+          primaryActionKey="portfolio-import-asset-review-error-retry"
+          secondaryActionKey="portfolio-import-asset-review-error-discard"
+          titleKey="portfolio-import-asset-review-error-title"
         />
       ) : null}
 
@@ -291,12 +281,16 @@ export function PortfolioImportAssetReviewStep({
                       className="flex items-center justify-between gap-3 py-1.5"
                     >
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-medium text-foreground">
+                        <div className="text-foreground truncate text-sm font-medium">
                           {assetName}
                         </div>
                         <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono tabular-nums">#{group.id}</span>
-                          <span className="font-mono tabular-nums">{rowCount}</span>
+                          <span className="font-mono tabular-nums">
+                            #{group.id}
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {rowCount}
+                          </span>
                           <span>{t("portfolio-import-affected-rows")}</span>
                         </div>
                       </div>
@@ -323,7 +317,7 @@ export function PortfolioImportAssetReviewStep({
         <Button
           type="button"
           onClick={onSubmit}
-          disabled={!isComplete || confirmAssetMappings.isPending}
+          disabled={!isComplete || saving}
         >
           {t("save")}
         </Button>

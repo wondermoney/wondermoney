@@ -53,6 +53,8 @@ describe('shell navigation model', () => {
     expect(accounts.id).toBe('accounts')
     expect(currentPage(accounts, '/accounts/42')?.id).toBe('accounts.overview')
     expect(currentPage(accounts, '/accounts/transactions')?.id).toBe('accounts.transactions')
+    expect(currentPage(accounts, '/accounts/42/transactions')?.id).toBe('accounts.transactions')
+    expect(currentPage(currentSection('/portfolio/7/activity')!, '/portfolio/7/activity')?.id).toBe('portfolio.transactions')
     expect(currentPage(currentSection('/markets/watchlist')!, '/markets/watchlist')?.id).toBe('financial-markets.watchlist')
     expect(currentSection('/budgets')).toBeUndefined()
     expect(currentSection('/')).toBeUndefined()
