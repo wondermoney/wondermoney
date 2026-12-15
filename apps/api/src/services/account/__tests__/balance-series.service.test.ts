@@ -8,7 +8,7 @@ import type { Appuser } from '@entity/Appuser';
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { FxStatus } from '@entity/Transaction';
-import { type BalanceSeries, type BalanceSeriesRequest, type ChainWindow, getBalanceSeries, loadChainAnchors, loadChainDays } from '@service/account/balance-series.service';
+import { type BalanceSeries, type BalanceSeriesRequest, type ChainWindow, getBalanceSeries, loadChainDays } from '@service/account/balance-series.service';
 import { NotFoundError } from '@utils/errors';
 
 /*
@@ -212,18 +212,35 @@ describe('the daily balance series', () => {
       expect(result.points.map((point) => [point.balance, point.dailyAmount])).toEqual([[1000, 0], [940, 60], [940, 0]]);
     });
 
-    it('leaves out an account whose balance is unknown from a row no rate converted', async () => {
+    it('leaves an account out only of the days before a row no rate converted, and names its currency', async () => {
       const em = db.em();
       const owner = await household(em);
+      const usd = await currencyFor(em, 'USD');
       await account(em, owner, 500);
-      const unknown = await account(em, owner, 940);
-      const missing = await row(em, owner, unknown, -60, null, '2026-12-13T10:00:00.000Z');
+      // A dollar account whose row predates the first dollar rate: its amount is missing for good.
+      const dollars = await account(em, owner, 940, { currency: usd });
+      const missing = await row(em, owner, dollars, -60, null, '2026-12-13T10:00:00.000Z');
       await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, missing.transactionKey]);
 
       const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
 
-      expect(balances(result)).toEqual([500, 500, 500]);
-      expect(result.completeness).toMatchObject({ isComplete: false, unconvertedAccounts: 1 });
+      expect(balances(result)).toEqual([500, 1440, 1440]);
+      expect(result.completeness).toEqual({ currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] });
+    });
+
+    it('draws a month in full when the row no rate converted is older than it', async () => {
+      const em = db.em();
+      const owner = await household(em);
+      await account(em, owner, 500);
+      const current = await account(em, owner, 700);
+      const old = await row(em, owner, current, -100, null, '2026-10-01T10:00:00.000Z');
+      await row(em, owner, current, -200, 700, '2026-12-13T10:00:00.000Z');
+      await em.getConnection().execute('update "transaction" set "appuser_settlement_amount" = null, "appuser_currency_balance" = null, "fx_status" = ? where "transaction_key" = ?', [FxStatus.MISSING, old.transactionKey]);
+
+      const month = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+
+      expect(balances(month)).toEqual([1400, 1200, 1200]);
+      expect(month.completeness.isComplete).toBe(true);
     });
 
     it('takes the balance before the period from the last row before it', async () => {
@@ -240,22 +257,22 @@ describe('the daily balance series', () => {
   });
 
   describe('today', () => {
-    it('ends on the balance the accounts list shows', async () => {
+    it('counts back from the balance the accounts list shows, so it ends there', async () => {
       const em = db.em();
       const owner = await household(em);
-      // Revalued at today's rate since its last row was written.
+      // Its rows' stored balances say 1000; the list says 1020.
       const current = await account(em, owner, 1020);
       await row(em, owner, current, -50, 1000, '2026-12-12T10:00:00.000Z');
 
-      const result = await series(owner, { fromDate: new Date('2026-12-12T00:00:00.000Z') });
+      const result = await series(owner, { fromDate: new Date('2026-12-11T00:00:00.000Z') });
 
-      expect(balances(result)).toEqual([1000, 1000, 1020]);
+      expect(balances(result)).toEqual([1070, 1020, 1020, 1020]);
     });
 
     it('ends on the period\'s own last day when it ended before today', async () => {
       const em = db.em();
       const owner = await household(em);
-      const current = await account(em, owner, 1020);
+      const current = await account(em, owner, 1000);
       await row(em, owner, current, -50, 1000, '2026-12-01T10:00:00.000Z');
 
       const result = await series(owner, { fromDate: new Date('2026-11-29T00:00:00.000Z'), toDate: new Date('2026-12-02T23:59:59.999Z') });
@@ -463,14 +480,15 @@ describe('the daily balance series', () => {
 
     it('reads no rows of an account the viewer cannot see or of another household', async () => {
       const { hidden, owner, partner, theirs } = await households();
-      const window = (accountKeys: number[], viewer: Appuser): ChainWindow => ({ accountKeys, lastDay: '2026-12-14', tenantKey: owner.tenant.tenantKey, timeZone: 'UTC', viewerAppuserKey: viewer.appuserKey });
+      const window = (accountKeys: number[], viewer: Appuser): ChainWindow => ({ accountKeys, tenantKey: owner.tenant.tenantKey, timeZone: 'UTC', viewerAppuserKey: viewer.appuserKey });
 
       for (const asked of [window([hidden.accountKey], partner), window([theirs.accountKey], owner.appuser), { ...window([hidden.accountKey], partner), firstDay: '2026-12-01' }]) {
         expect(await loadChainDays(db.em(), asked)).toEqual([]);
-        expect(await loadChainAnchors(db.em(), asked)).toEqual([]);
       }
-      // The owner sees their own private account.
-      expect(await loadChainAnchors(db.em(), window([hidden.accountKey], owner.appuser))).toHaveLength(1);
+      // The owner sees their own private account; nobody sees a deleted one.
+      expect(await loadChainDays(db.em(), window([hidden.accountKey], owner.appuser))).toHaveLength(1);
+      await db.em().getConnection().execute('update "account" set "deleted_at" = now() where "account_key" = ?', [hidden.accountKey]);
+      expect(await loadChainDays(db.em(), window([hidden.accountKey], owner.appuser))).toEqual([]);
     });
 
     it('answers not found for one account the viewer cannot see', async () => {
