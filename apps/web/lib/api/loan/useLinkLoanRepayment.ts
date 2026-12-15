@@ -1,13 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { invalidateNetWorth } from "@/lib/utils/queryInvalidation";
-
 import api from "../api";
-import { invalidateSecuredAssets } from "./secured-assets";
+import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type { LinkLoanRepaymentRequest } from "./types";
 
 export interface LinkLoanRepaymentMutationRequest {
-  loanId: number | string;
+  loanId: number;
   payload: LinkLoanRepaymentRequest;
 }
 
@@ -26,18 +24,7 @@ const useLinkLoanRepayment = () => {
   return useMutation({
     mutationFn: linkLoanRepayment,
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["loans"] });
-      queryClient.invalidateQueries({ queryKey: ["loans", "overview"] });
-      queryClient.invalidateQueries({ queryKey: ["loan", variables.loanId] });
-      queryClient.invalidateQueries({
-        queryKey: ["loan", variables.loanId, "repayments"],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["loan", variables.loanId, "repayment-candidates"],
-      });
-      // Net worth today and over time.
-      void invalidateNetWorth(queryClient);
-      void invalidateSecuredAssets(queryClient);
+      void invalidateAfterLoanChange(queryClient, variables.loanId);
     },
   });
 };

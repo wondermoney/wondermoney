@@ -100,8 +100,8 @@ it("refreshes the loan (with its schedule, projection and lists), the loan total
 
   await waitFor(() => expect(invalidated).toHaveLength(6));
   expect(invalidated).toEqual([
-    ["loan", 5],
     ["loans"],
+    ["loan", 5],
     ["net-worth"],
     ["reports", "net-worth-history"],
     ["manual-assets"],

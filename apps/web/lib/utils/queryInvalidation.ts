@@ -102,48 +102,6 @@ export const invalidateSpendingTotals = async (qc: QueryClient) => {
   ]);
 };
 
-export const invalidatePortfolios = (qc: QueryClient) => {
-  qc.invalidateQueries({ queryKey: ["portfolios"] });
-  qc.invalidateQueries({ queryKey: ["portfolio"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-holdings"] });
-  qc.invalidateQueries({ queryKey: ["portfolios-holdings"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-transactions"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-metrics"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-calendar"] });
-  qc.invalidateQueries({ queryKey: ["dividend-income"] });
-  qc.invalidateQueries({ queryKey: ["realized-gains"] });
-  qc.invalidateQueries({ queryKey: ["holding-totals"] });
-};
-
-export const invalidatePortfolioDetail = (
-  qc: QueryClient,
-  portfolioId?: number,
-) => {
-  qc.invalidateQueries({ queryKey: ["portfolio-dashboard"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-performance"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-top-movers"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-allocation"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-holdings"] });
-  qc.invalidateQueries({ queryKey: ["portfolio-transactions"] });
-  qc.invalidateQueries({ queryKey: ["portfolios-transactions"] });
-  qc.invalidateQueries({ queryKey: ["holding-totals"] });
-  if (portfolioId !== undefined) {
-    qc.invalidateQueries({ queryKey: ["portfolio-dashboard", portfolioId] });
-    qc.invalidateQueries({ queryKey: ["portfolio-performance", portfolioId] });
-    qc.invalidateQueries({ queryKey: ["portfolio-top-movers", portfolioId] });
-    qc.invalidateQueries({ queryKey: ["portfolio-allocation", portfolioId] });
-    qc.invalidateQueries({ queryKey: ["portfolio-holdings", portfolioId] });
-    qc.invalidateQueries({
-      queryKey: ["portfolio-transactions", { portfolioId }],
-    });
-    qc.invalidateQueries({
-      queryKey: ["portfolios-transactions", { portfolioId }],
-    });
-  }
-  qc.invalidateQueries({ queryKey: ["portfolio-history-status"] });
-  qc.invalidateQueries({ queryKey: ["portfolio"] });
-};
-
 /** The transaction lists and the account figures read off them. */
 export const invalidateTransactions = async (qc: QueryClient) => {
   await Promise.all(

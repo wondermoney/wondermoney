@@ -2,6 +2,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
+import { loanKeys } from "./keys";
 import type { LoanSchedule } from "./types";
 
 export interface GetLoanScheduleResponse {
@@ -9,7 +10,7 @@ export interface GetLoanScheduleResponse {
 }
 
 async function getLoanSchedule(
-  loanId: number | string,
+  loanId: number,
   apiClient: AxiosInstance = api,
 ): Promise<GetLoanScheduleResponse> {
   const { data } = await apiClient.get<GetLoanScheduleResponse>(
@@ -19,14 +20,14 @@ async function getLoanSchedule(
 }
 
 export default function useLoanSchedule<R = GetLoanScheduleResponse>(
-  loanId: number | string,
+  loanId: number,
   options?: Omit<
     UseQueryOptions<GetLoanScheduleResponse, Error, R>,
     "queryKey" | "queryFn"
   >,
 ) {
   return useQuery({
-    queryKey: ["loan", loanId, "schedule"],
+    queryKey: loanKeys.schedule(loanId),
     queryFn: () => getLoanSchedule(loanId),
     enabled: loanId !== undefined && loanId !== null,
     ...options,

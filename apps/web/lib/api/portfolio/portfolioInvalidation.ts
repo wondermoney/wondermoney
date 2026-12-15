@@ -4,10 +4,17 @@ import { netWorthHistoryKey } from "@/lib/utils/queryInvalidation";
 
 import { reportsKeys } from "../reports/keys";
 
-export const getPortfolioCreateInvalidationKeys = () => [
-  ["portfolios"],
-  ["portfolio-dashboard"],
-];
+/**
+ * After a portfolio is created: the list and the aggregate dashboard, each
+ * once. Resolves when the list is fresh, which is what a caller waits for (the
+ * create dialog selects the new portfolio from it). The dashboard refreshes on
+ * its own: the list arriving can swap the page's empty state for the main
+ * layout and unmount the caller long before the dashboard answers.
+ */
+export const invalidateAfterPortfolioCreate = (queryClient: QueryClient) => {
+  void queryClient.invalidateQueries({ queryKey: ["portfolio-dashboard"] });
+  return queryClient.invalidateQueries({ queryKey: ["portfolios"] });
+};
 
 /** Net worth today and over time (home's chart and the net-worth report). */
 export const getPortfolioMutationsNetWorthInvalidationKeys = () => [

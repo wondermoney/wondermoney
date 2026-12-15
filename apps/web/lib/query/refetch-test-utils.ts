@@ -4,6 +4,7 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 
+import { loanKeys } from "@/lib/api/loan/keys";
 import { reportsKeys } from "@/lib/api/reports/keys";
 
 /**
@@ -78,9 +79,21 @@ export const SCREENS = {
   recurringSummary: ["recurring-summary"],
   billsCalendar: ["recurring-occurrences", "2026-12-01", "2026-12-31"],
   accountForecast: ["account-forecast", "all", 30],
-  loans: ["loans"],
-  loan: ["loan", 5],
+  // Keyed as the loan pages key them (`loanKeys`, with the numeric id).
+  loans: loanKeys.all,
+  loansOverview: loanKeys.overview(),
+  loan: loanKeys.detail(5),
+  loanRepayments: loanKeys.repayments(5),
+  loanRepaymentCandidates: loanKeys.repaymentCandidates(5),
   portfolios: ["portfolios"],
+  portfolio: ["portfolio", 3],
+  portfolioDashboard: ["portfolio-dashboard", 3, "YTD"],
+  portfolioPerformance: ["portfolio-performance", 3, "YTD"],
+  portfolioHoldings: ["portfolio-holdings", "3"],
+  portfolioTransactions: ["portfolio-transactions", { portfolioId: 3 }],
+  portfolioHistoryStatus: ["portfolio-history-status", 3],
+  // An open holding's totals (asset 8 in portfolio 3), as `useHoldingTotals` keys them.
+  holdingTotals: ["holding-totals", 8, 3],
   tags: ["tags"],
   transactionHistory: ["transaction-history", 31],
   cardStatements: ["credit-card-statements", "7", "2026-11-01", "2026-12-01"],
@@ -128,6 +141,27 @@ export const ACCOUNT_SCREENS: Screen[] = [
   "categories",
   ...RECURRING_SCREENS,
   ...SPENDING_SCREENS,
+];
+
+/** The loans list and overview, and loan 5 with its repayments and candidates. */
+export const LOAN_SCREENS: Screen[] = [
+  "loans",
+  "loansOverview",
+  "loan",
+  "loanRepayments",
+  "loanRepaymentCandidates",
+];
+
+/** The portfolios list and portfolio 3's page, with a holding's totals. */
+export const PORTFOLIO_SCREENS: Screen[] = [
+  "portfolios",
+  "portfolio",
+  "portfolioDashboard",
+  "portfolioPerformance",
+  "portfolioHoldings",
+  "portfolioTransactions",
+  "portfolioHistoryStatus",
+  "holdingTotals",
 ];
 
 /**

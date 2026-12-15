@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import { invalidateAccounts, invalidatePortfolios } from "../../../utils/queryInvalidation";
+import { invalidateAccounts } from "../../../utils/queryInvalidation";
 import {
   getBackgroundOperationRefetchInterval,
   isKnownBackgroundOperationStatus,
@@ -36,31 +36,6 @@ test("recognizes known background operation statuses", () => {
   assert.equal(isKnownBackgroundOperationStatus("uploading"), false);
   assert.equal(isKnownBackgroundOperationStatus("queued"), true);
   assert.equal(isKnownBackgroundOperationStatus("running"), true);
-});
-
-test("invalidates portfolio aggregate queries", async () => {
-  const keys: unknown[] = [];
-  const qc = {
-    invalidateQueries: ({ queryKey }: { queryKey: unknown[] }) => {
-      keys.push(queryKey);
-      return Promise.resolve();
-    },
-  } as any;
-
-  await invalidatePortfolios(qc);
-
-  assert.deepEqual(keys, [
-    ["portfolios"],
-    ["portfolio"],
-    ["portfolio-holdings"],
-    ["portfolios-holdings"],
-    ["portfolio-transactions"],
-    ["portfolio-metrics"],
-    ["portfolio-calendar"],
-    ["dividend-income"],
-    ["realized-gains"],
-    ["holding-totals"],
-  ]);
 });
 
 test("a finished import refreshes the accounts, their lists and every total built from them", async () => {

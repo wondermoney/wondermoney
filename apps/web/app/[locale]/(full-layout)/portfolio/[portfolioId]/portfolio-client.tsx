@@ -1,9 +1,8 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Settings } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import PortfolioAllocationChart from "@/components/portfolio/PortfolioAllocationChart";
@@ -43,11 +42,11 @@ import {
 } from "@/lib/api/portfolio/usePortfolioDashboard";
 import usePortfolioHistoryStatus from "@/lib/api/portfolio/usePortfolioHistoryStatus";
 import usePortfolioHoldings from "@/lib/api/portfolio/usePortfolioHoldings";
+import useRefreshAfterHistoryBuild from "@/lib/api/portfolio/useRefreshAfterHistoryBuild";
 import useUpdatePortfolio from "@/lib/api/portfolio/useUpdatePortfolio";
 import { useIsHouseholdViewer } from "@/lib/household/useIsHouseholdViewer";
 import { getPortfolioImportTransactionsHref } from "@/lib/portfolio/portfolio-modal-transition";
 import { serverSeed } from "@/lib/query/server-seed";
-import { invalidatePortfolioDetail } from "@/lib/utils/queryInvalidation";
 
 interface PortfolioClientProps {
   portfolioId: number;
@@ -62,7 +61,6 @@ export default function PortfolioClient({
 }: PortfolioClientProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const queryClient = useQueryClient();
   const router = useRouter();
   const isHouseholdViewer = useIsHouseholdViewer();
   const [period, setPeriod] = useState<Period>("YTD");
@@ -111,22 +109,7 @@ export default function PortfolioClient({
   const { data: historyStatus } = usePortfolioHistoryStatus(portfolioId, {
     enabled: !!portfolioId,
   });
-  const previousHistoryStatusRef = useRef(historyStatus?.status);
-
-  useEffect(() => {
-    const previousStatus = previousHistoryStatusRef.current;
-    const currentStatus = historyStatus?.status;
-
-    if (
-      previousStatus === "processing" &&
-      currentStatus &&
-      currentStatus !== "processing"
-    ) {
-      void invalidatePortfolioDetail(queryClient);
-    }
-
-    previousHistoryStatusRef.current = currentStatus;
-  }, [historyStatus?.status, queryClient]);
+  useRefreshAfterHistoryBuild(historyStatus?.status);
 
   if (isLoadingPortfolioData || isLoadingDashboard) {
     return <Spinner />;

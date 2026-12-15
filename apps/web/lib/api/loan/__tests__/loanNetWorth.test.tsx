@@ -6,7 +6,12 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, test, vi } from "vitest";
 
 import { runMutation } from "@/lib/query/mutation-test-utils";
-import { screensRefetchedBy } from "@/lib/query/refetch-test-utils";
+import {
+  inScreenOrder,
+  LOAN_SCREENS,
+  type Screen,
+  screensRefetchedBy,
+} from "@/lib/query/refetch-test-utils";
 
 import useCreateLoan from "../useCreateLoan";
 import useDeleteLoanRepayment from "../useDeleteLoanRepayment";
@@ -30,11 +35,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const MUTATIONS: [string, (client: QueryClient) => Promise<void>][] = [
-  [
-    "create a loan",
-    (client) => runMutation(client, useCreateLoan, {} as never),
-  ],
+type LoanMutation = [string, (client: QueryClient) => Promise<void>];
+
+const CREATE: LoanMutation = [
+  "create a loan",
+  (client) => runMutation(client, useCreateLoan, {} as never),
+];
+
+/** Changes to loan 5, whose page is open. */
+const LOAN_5_CHANGES: LoanMutation[] = [
   [
     "edit a loan",
     (client) =>
@@ -80,15 +89,50 @@ const MUTATIONS: [string, (client: QueryClient) => Promise<void>][] = [
   ],
 ];
 
-test("every loan change refreshes net worth today and the chart's history", async () => {
+const MUTATIONS = [CREATE, ...LOAN_5_CHANGES];
+
+function mockApi() {
   apiMock.post.mockResolvedValue({ data: {} });
   apiMock.patch.mockResolvedValue({ data: {} });
   apiMock.delete.mockResolvedValue({ data: {} });
+}
+
+test("every loan change refreshes net worth today and the chart's history", async () => {
+  mockApi();
 
   for (const [name, run] of MUTATIONS) {
     const { refetched } = await screensRefetchedBy(run);
     for (const screen of ["netWorth", "netWorthHistory", "loans"] as const) {
       assert.ok(refetched.includes(screen), `${name}: ${screen} stays stale`);
     }
+  }
+});
+
+const NET_WORTH: Screen[] = ["netWorth", "netWorthHistory"];
+
+test("creating a loan refreshes the loans list and overview and net worth, each once", async () => {
+  mockApi();
+
+  const { refetched, twice } = await screensRefetchedBy(CREATE[1]);
+
+  assert.deepEqual(twice, []);
+  assert.deepEqual(
+    refetched,
+    inScreenOrder([...NET_WORTH, "loans", "loansOverview"]),
+  );
+});
+
+test("a change to a loan refreshes the list, the overview and everything on its page, each once", async () => {
+  mockApi();
+
+  for (const [name, run] of LOAN_5_CHANGES) {
+    const { refetched, twice } = await screensRefetchedBy(run);
+
+    assert.deepEqual(twice, [], `${name}: fetched twice`);
+    assert.deepEqual(
+      refetched,
+      inScreenOrder([...NET_WORTH, ...LOAN_SCREENS]),
+      name,
+    );
   }
 });
