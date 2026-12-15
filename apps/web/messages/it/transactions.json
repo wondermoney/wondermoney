@@ -5,7 +5,7 @@
     "money-out": "Uscite",
     "needs-review": "Da rivedere",
     "review-link": "Rivedile",
-    "flows-caption": "Entrate e uscite includono tutti i conti nel periodo selezionato, indipendentemente dai filtri.",
+    "flows-caption": "Entrate e uscite includono tutti i conti nel periodo selezionato, indipendentemente dai filtri, esclusi i trasferimenti tra i tuoi conti.",
     "report-scope": {
       "title": "Transazioni dietro il totale di un report",
       "description": "Le transazioni conteggiate da questo report, con i suoi filtri. I tuoi filtri le restringono ulteriormente.",
