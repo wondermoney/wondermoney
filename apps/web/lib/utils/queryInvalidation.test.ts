@@ -1,86 +1,89 @@
 import assert from "node:assert/strict";
 
+import type { QueryClient } from "@tanstack/react-query";
 import { test } from "vitest";
+
+import {
+  ACCOUNT_SCREENS,
+  inScreenOrder,
+  RECURRING_SCREENS,
+  type Screen,
+  screensRefetchedBy,
+  SPENDING_SCREENS,
+  TRANSACTION_SCREENS,
+} from "@/lib/query/refetch-test-utils";
 
 import {
   invalidateAccounts,
   invalidateBudgets,
   invalidateCategories,
+  invalidateNetWorth,
+  invalidateRecurring,
+  invalidateSpendingTotals,
   invalidateTransactions,
 } from "./queryInvalidation";
 
-function createQueryClientRecorder() {
-  const queryKeys: unknown[] = [];
-  const qc = {
-    invalidateQueries: async ({ queryKey }: { queryKey: unknown }) => {
-      queryKeys.push(queryKey);
-    },
-  };
-
-  return { qc, queryKeys };
+/** `action` refetches exactly `screens`, each once. */
+async function assertRefreshesOnce(
+  action: (client: QueryClient) => unknown,
+  screens: Screen[],
+) {
+  const { refetched, twice } = await screensRefetchedBy(action);
+  assert.deepEqual(twice, [], "a query invalidated twice is fetched twice");
+  assert.deepEqual(refetched, inScreenOrder(screens));
 }
 
-function includesQueryKey(queryKeys: unknown[], key: string) {
-  return queryKeys.some(
-    (queryKey) => Array.isArray(queryKey) && queryKey[0] === key,
+test("invalidateTransactions refreshes every list and account figure, once", async () => {
+  await assertRefreshesOnce(
+    (qc) => invalidateTransactions(qc),
+    TRANSACTION_SCREENS,
   );
-}
-
-test("invalidateAccounts invalidates net-worth for home refresh", async () => {
-  const { qc, queryKeys } = createQueryClientRecorder();
-
-  await invalidateAccounts(qc as never);
-
-  assert.ok(includesQueryKey(queryKeys, "net-worth"));
 });
 
-test("invalidateCategories refreshes transaction dropdown config categories", async () => {
-  const { qc, queryKeys } = createQueryClientRecorder();
-
-  await invalidateCategories(qc as never);
-
-  for (const key of [
-    "categories",
-    "configs",
-    "transactions-category-spending",
-  ]) {
-    assert.ok(includesQueryKey(queryKeys, key), `${key} should be invalidated`);
-  }
+test("invalidateSpendingTotals adds the reports and the budgets", async () => {
+  await assertRefreshesOnce(
+    (qc) => invalidateSpendingTotals(qc),
+    SPENDING_SCREENS,
+  );
 });
 
-test("invalidateTransactions refreshes every visible account transaction surface", () => {
-  const { qc, queryKeys } = createQueryClientRecorder();
+test("invalidateAccounts refreshes the accounts, their forecast and bills calendar, and everything built from their rows", async () => {
+  await assertRefreshesOnce((qc) => invalidateAccounts(qc), ACCOUNT_SCREENS);
+});
 
-  invalidateTransactions(qc as never);
+test("invalidateCategories refreshes the category lists and every spending total, once", async () => {
+  await assertRefreshesOnce(
+    (qc) => invalidateCategories(qc),
+    [...SPENDING_SCREENS, "categories", "configs"],
+  );
+});
 
-  for (const key of [
-    "transactions",
-    "accounts-transactions",
-    "account-transactions",
-    "accounts-metrics",
-    "account-metrics",
-    "accounts-cashflow",
-    "transactions-category-spending",
-    "net-worth",
-  ]) {
-    assert.ok(includesQueryKey(queryKeys, key), `${key} should be invalidated`);
-  }
+test("invalidateRecurring refreshes the bills calendar and both forecasts, not the rest of the budget", async () => {
+  await assertRefreshesOnce(
+    (qc) => invalidateRecurring(qc),
+    [...RECURRING_SCREENS, "budgetForecast"],
+  );
+});
+
+test("invalidateNetWorth refreshes net worth today and the chart's history, not the other reports", async () => {
+  await assertRefreshesOnce(
+    (qc) => invalidateNetWorth(qc),
+    ["netWorth", "netWorthHistory"],
+  );
 });
 
 test("invalidateBudgets refreshes route-backed budget overview data", async () => {
-  const { qc, queryKeys } = createQueryClientRecorder();
   let refreshCount = 0;
-
-  await invalidateBudgets(qc as never, {
-    refresh: () => {
-      refreshCount += 1;
-    },
-  });
+  const { refetched } = await screensRefetchedBy((qc) =>
+    invalidateBudgets(qc, {
+      refresh: () => {
+        refreshCount += 1;
+      },
+    }),
+  );
 
   assert.ok(
-    queryKeys.some((queryKey) =>
-      Array.isArray(queryKey) && queryKey[0] === "budgets-full",
-    ),
+    refetched.includes("budgetsFull"),
     "budget edit/delete should invalidate the full budgets list used by overview rows",
   );
   assert.equal(

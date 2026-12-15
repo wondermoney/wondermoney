@@ -15,7 +15,28 @@ import AccountsClient from "../accounts-client";
  * does, and an account added by hand opens on its own page.
  */
 
-type Account = { accountKey: number; myAccess: "owner" | "read" };
+type Account = {
+  accountKey: number;
+  myAccess: "owner" | "read";
+  appuserCurrencyBalance?: number | null;
+};
+
+type BalanceChart = {
+  data?: {
+    currencyCode: string;
+    points: { date: string; balance: number; dailyAmount: number }[];
+    completeness: {
+      currencyCode: string;
+      isComplete: boolean;
+      unconvertedAccounts: number;
+      unconvertedCurrencies: string[];
+    };
+  };
+  isLoading: boolean;
+  isError?: boolean;
+  error?: unknown;
+  refetch?: () => Promise<unknown>;
+};
 
 const h = vi.hoisted(() => ({
   accounts: [] as Account[],
@@ -25,13 +46,21 @@ const h = vi.hoisted(() => ({
     null | ((account: { accountKey: number } | null) => Promise<void>),
   push: vi.fn(),
   replace: vi.fn(),
+  balanceChart: null as null | BalanceChart,
+  // The props each code-split chart was drawn with.
+  chartProps: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@tanstack/react-query", async (original) => ({
   ...(await original<typeof import("@tanstack/react-query")>()),
   useQueryClient: () => ({}),
 }));
-vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/dynamic", () => ({
+  default: () => (props: Record<string, unknown>) => {
+    h.chartProps.push(props);
+    return null;
+  },
+}));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -59,6 +88,9 @@ vi.mock("@/lib/api/account/useTransactions", () => ({
     isLoading: false,
     isPlaceholderData: false,
   }),
+}));
+vi.mock("@/lib/api/account/useBalanceSeries", () => ({
+  default: () => h.balanceChart ?? { data: undefined, isLoading: false },
 }));
 vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
   default: () => ({
@@ -149,6 +181,8 @@ afterEach(() => {
   h.importOpen = false;
   h.importAccounts = null;
   h.offlineSuccess = null;
+  h.balanceChart = null;
+  h.chartProps = [];
   h.push.mockClear();
   h.replace.mockClear();
 });
@@ -198,4 +232,83 @@ test("an account added by hand opens on its own page", async () => {
 
   await act(() => h.offlineSuccess!({ accountKey: 5 }));
   assert.deepEqual(h.push.mock.calls, [["/accounts/5"]]);
+});
+
+// The Balance growth chart draws the API's daily series (issue #1429), in one request.
+const balanceChartProps = () =>
+  h.chartProps.filter((props) => "points" in props).at(-1);
+
+const series = (
+  completeness: Partial<NonNullable<BalanceChart["data"]>["completeness"]> = {},
+): BalanceChart => ({
+  data: {
+    currencyCode: "EUR",
+    points: [
+      { date: "2026-12-13", balance: 11_200, dailyAmount: 0 },
+      { date: "2026-12-14", balance: 11_149, dailyAmount: 51 },
+    ],
+    completeness: {
+      currencyCode: "EUR",
+      isComplete: true,
+      unconvertedAccounts: 0,
+      unconvertedCurrencies: [],
+      ...completeness,
+    },
+  },
+  isLoading: false,
+});
+
+test("the balance chart draws the API's series in its currency", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = series();
+  renderPage();
+
+  const props = balanceChartProps();
+  assert.ok(props, "the chart is drawn");
+  assert.equal(props.currencyCode, "EUR");
+  assert.deepEqual(
+    (props.points as { balance: number }[]).map((point) => point.balance),
+    [11_200, 11_149],
+  );
+  assert.equal(screen.queryByRole("note"), null);
+});
+
+test("the balance chart waits for its series", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = { isLoading: true };
+  renderPage();
+
+  assert.equal(balanceChartProps(), undefined);
+});
+
+test("the balance chart says which accounts it left out for want of an exchange rate", () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  h.balanceChart = series({
+    isComplete: false,
+    unconvertedAccounts: 1,
+    unconvertedCurrencies: ["USD"],
+  });
+  renderPage();
+
+  assert.match(
+    screen.getByRole("note").textContent ?? "",
+    /1 account in USD is left out of this chart/,
+  );
+});
+
+test("a failed balance series says so and offers to try again, rather than an empty chart", async () => {
+  h.accounts = [{ accountKey: 1, myAccess: "owner" }];
+  const refetch = vi.fn(async () => undefined);
+  h.balanceChart = {
+    isLoading: false,
+    isError: true,
+    error: new Error("server error"),
+    refetch,
+  };
+  renderPage();
+
+  // Only the cash flow's empty chart says it fills in with transactions; the balance chart does not.
+  assert.equal(screen.queryAllByText(commonMessages["empty-chart-description"]).length, 1);
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(refetch.mock.calls.length, 1);
 });

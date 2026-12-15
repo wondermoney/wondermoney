@@ -24,7 +24,13 @@ Un reembolso es una de tus transacciones vinculada al préstamo; no hay un reemb
 3. Revisa la asignación: el pago total dividido en capital, intereses y comisiones.
 4. Elige **Guardar asignación**.
 
+La lista deja fuera los pagos que no se pueden vincular: pagos en cuentas que solo puedes ver, pagos ya usados como [reembolso de un gasto](/es/docs/accounts-transactions/understand-transactions#reembolsos) o para liquidar una deuda de un [grupo de gastos](/es/docs/accounts-transactions/shared-expense-groups), y pagos editados hasta quedarse sin importe. Si quitas el otro vínculo, el pago vuelve a estar disponible.
+
 Solo la parte de capital reduce el saldo del préstamo. En la tabla **Pagos** puedes más adelante editar la asignación de un reembolso o eliminar su vínculo.
+
+- Un reembolso sigue a su transacción. Si el banco cancela el pago y caduca, el reembolso deja de reducir el saldo del préstamo, el calendario y tu patrimonio, y sale de la tabla **Pagos** hasta que el pago se contabilice.
+- Introduce el desglose en la moneda del préstamo. Para un pago en otra moneda, WonderMoney usa el importe original si el banco lo registró en la moneda del préstamo. En los demás casos puede estimarlo con el tipo de cambio del día del pago. Comprueba la estimación con el extracto del préstamo y usa los importes del extracto si no hay estimación.
+- Si el importe que registró el banco en la moneda del préstamo es inferior al asignado, aparece **Necesita revisión**. WonderMoney suspende la asignación hasta que la corrijas y cuenta la transacción liquidada como un gasto normal. Si el banco revierte el pago, quita el vínculo.
 
 ## Qué te indica la vista
 

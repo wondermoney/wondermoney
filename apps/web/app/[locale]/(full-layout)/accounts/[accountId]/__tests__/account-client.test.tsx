@@ -59,6 +59,21 @@ vi.mock("@/lib/api/account/useAccountTransactions", () => ({
     isPlaceholderData: false,
   }),
 }));
+vi.mock("@/lib/api/account/useBalanceSeries", () => ({
+  default: () => ({
+    data: {
+      currencyCode: "EUR",
+      points: [],
+      completeness: {
+        currencyCode: "EUR",
+        isComplete: true,
+        unconvertedAccounts: 0,
+        unconvertedCurrencies: [],
+      },
+    },
+    isLoading: false,
+  }),
+}));
 vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] }, isLoading: false }),
 }));
@@ -224,8 +239,14 @@ test("a bank-linked account before its first sync is not asked for rows the sync
   renderPage();
 
   screen.getByTestId("ledger");
-  assert.equal(screen.queryByText(commonMessages["first-transactions-prompt"]), null);
-  assert.equal(screen.queryByRole("button", { name: "Import a statement" }), null);
+  assert.equal(
+    screen.queryByText(commonMessages["first-transactions-prompt"]),
+    null,
+  );
+  assert.equal(
+    screen.queryByRole("button", { name: "Import a statement" }),
+    null,
+  );
 });
 
 test("an account its bank no longer gives access to says so on its page, with since when", () => {

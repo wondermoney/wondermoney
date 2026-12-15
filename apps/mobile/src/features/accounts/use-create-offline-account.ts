@@ -52,7 +52,7 @@ export function useCreateOfflineAccount() {
       queryClient.invalidateQueries({ queryKey: accountsKey(runtime.epochId), exact: true, refetchType: 'all' }),
       queryClient.invalidateQueries({ queryKey: accountFamilyKey(runtime.epochId) }),
       queryClient.invalidateQueries({ queryKey: ['account-insights', runtime.epochId] }),
-      queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId), exact: true }),
+      queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
     ])
   }, [queryClient, runtime])
 

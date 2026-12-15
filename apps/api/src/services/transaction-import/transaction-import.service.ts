@@ -6,12 +6,11 @@ import * as Sentry from '@sentry/node';
 import { transactionImport } from '@wondermoney/shared';
 
 import { statementImportLimits, type StatementImportLimits } from '@app/config/statement-import';
-import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import { HIDDEN_FILTER, TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { enqueueTransactionImportJob, type TransactionImportJobMode } from '@app/jobs/transaction-import.queue';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
 import type { HouseholdRole } from '@entity/AppuserTenant';
-import { AppuserTransactionCategory, Source as CategorySource } from '@entity/AppuserTransactionCategory';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Category } from '@entity/Category';
 import { Currency } from '@entity/Currency';
@@ -32,11 +31,11 @@ import { findActiveMembership } from '@service/household/household-membership.se
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import s3Service from '@service/storage/s3';
-import { markUserCategorized } from '@service/transaction/categorization-confidence';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findImportedTransactionIds } from '@service/transaction/transaction-dedup.service';
 import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
+import { applyUserCategorization, learnMerchantCategories, type MerchantCategoryChoice } from '@service/transaction/user-categorization.service';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, NotFoundError } from '@utils/errors';
 import logger from '@utils/logger';
 import { getFullName } from '@utils/misc';
@@ -74,8 +73,11 @@ import { statementImportAdapter, StatementUnreadableError, toStatementLine } fro
  *            chunk is one database transaction, under a lock on the session, that writes its
  *            transactions and flips its rows to `imported`, so a job that stops part way resumes
  *            where it stopped and never writes a row twice. A row whose file category maps to a
- *            category is written with it, as the person's choice. After the last chunk it settles the
- *            accounts once (balance chain, rules, learned categories) and sets the outcome; then
+ *            category is written with it: as the person's choice (reviewed) when they mapped that
+ *            category, as a suggestion to approve when only its name matched (`categoriesFor`).
+ *            After the last chunk it settles the accounts once (balance chain, rules, learned
+ *            categories), then teaches the importer's merchants the categories the person mapped
+ *            (`learnChosenCategories`), and sets the outcome; then
  *            transfer matching, recurring detection and enrichment follow. The job heartbeats
  *            between chunks, and on a timer through the settling and follow-ups. Before every
  *            chunk it checks again that its starter may still write to the session's accounts:
@@ -372,10 +374,7 @@ export class TransactionImportService {
 
   async get(scope: TransactionImportScope, id: string, query: TransactionImportRowQuery): Promise<TransactionImportView> {
     const session = await this.find(scope, id);
-    // Its rows show the transactions they repeat: once the person can no longer see one of its
-    // accounts, the session is gone for them too.
-    const visible = await loadAccountAccess(this.em, sessionAccountKeys(session), scope);
-    if (sessionAccountKeys(session).some((key) => !visible.has(key))) throw new NotFoundError('Import not found');
+    await this.assertSessionVisible(scope, session);
     const pageSize = Math.min(Math.max(query.pageSize ?? DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
     const page = Math.max(query.page ?? 1, 1);
     const where = { transactionImportSessionKey: bySession(session.transactionImportSessionKey), ...(query.status ? { status: ROW_STATUS_OF[query.status] } : {}) };
@@ -497,6 +496,7 @@ export class TransactionImportService {
    */
   async cancel(scope: TransactionImportScope, id: string): Promise<TransactionImportSessionView> {
     const session = await this.find(scope, id);
+    await this.assertSessionVisible(scope, session);
     if (session.status === SESSION_STATUS.CANCELLED) return this.sessionView(session);
     const view = await this.sessionView(session);
     const stoppable = view.status === 'parsing' && (view.canRetry || session.format === 'pdf');
@@ -1015,7 +1015,7 @@ export class TransactionImportService {
       if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken';
       const rows = await tx.find(TransactionImportRow, { decision: TransactionImportRowDecision.IMPORT, status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(sessionKey) }, { limit: chunkSize, orderBy: { sourceRow: 'asc' } });
       if (rows.length === 0) return 'done';
-      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked));
+      await this.writeRows(tx, rows, await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'));
       await tx.flush();
       return 'more';
     });
@@ -1028,7 +1028,7 @@ export class TransactionImportService {
         const locked = await tx.findOne(TransactionImportSession, { transactionImportSessionKey: sessionKey }, { filters: false, lockMode: LockMode.PESSIMISTIC_WRITE });
         if (locked?.status !== SESSION_STATUS.IMPORTING || locked.correlationId !== correlationId) return 'taken' as const;
         const row = await tx.findOne(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportRowKey });
-        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked));
+        if (row) await this.writeRows(tx, [row], await this.categoriesFor(tx, locked), keyOf(locked.appuserKey, 'appuserKey'));
         return 'ok' as const;
       }).catch(async (error: unknown) => {
         if (!(error instanceof DriverException)) throw error;
@@ -1046,9 +1046,11 @@ export class TransactionImportService {
    * the review (a bank sync in between) is skipped as the duplicate it now is; one the person
    * chose to import although it repeats a stored id keeps that id as its fingerprint only. A
    * possible duplicate the person chose to import is written as a new row: no id matched it.
+   * A row in a file category with a category to import as gets it ({@link categorizeFromFile}).
    */
-  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, Category> = new Map()): Promise<void> {
+  private async writeRows(tx: EntityManager, rows: TransactionImportRow[], categories: ReadonlyMap<string, ImportCategory>, importer: null | number): Promise<void> {
     const contexts = new Map<number, StatementWriteContext>();
+    const categorized: FileCategorizedRow[] = [];
     const byAccount = new Map<number, TransactionImportRow[]>();
     for (const row of rows) {
       const accountKey = keyOf(row.targetAccountKey, 'accountKey');
@@ -1082,7 +1084,7 @@ export class TransactionImportService {
           const transaction = await buildStatementTransaction(tx, context, toStatementLine(normalized, row.sourceRow, context.account.currencyKey.code), { trustedId, trustedType: normalized.typeIsUserSet === true });
           tx.persist(transaction);
           const category = normalized.categoryLabel === undefined ? undefined : categories.get(normalized.categoryLabel);
-          if (category) categorizeAsChosen(tx, transaction, category);
+          if (category) categorized.push({ ...category, transaction });
           row.importedTransactionKey = transaction;
           row.status = ROW_STATUS.IMPORTED;
           row.error = null;
@@ -1093,6 +1095,7 @@ export class TransactionImportService {
         }
       }
     }
+    await categorizeFromFile(tx, categorized, importer);
   }
 
   /**
@@ -1109,6 +1112,7 @@ export class TransactionImportService {
       const importedKeys = new Set(importedRows.flatMap((row) => (keyOf(row.importedTransactionKey, 'transactionKey') === null ? [] : [keyOf(row.importedTransactionKey, 'transactionKey')!])));
       const accountKeys = [...new Set(importedRows.flatMap((row) => (keyOf(row.targetAccountKey, 'accountKey') === null ? [] : [keyOf(row.targetAccountKey, 'accountKey')!])))];
       const accounts: { account: Account; dates: Date[] }[] = [];
+      const written: Transaction[] = [];
       for (const accountKey of accountKeys) {
         const account = await tx.findOneOrFail(Account, { accountKey }, { filters: false, populate: ['accountOwnerAppuserKey.currencyKey', 'currencyKey', 'tenantKey'] });
         const all = await tx.find(Transaction, { accountKey: { accountKey }, deletedAt: null });
@@ -1117,7 +1121,11 @@ export class TransactionImportService {
         await settleStatementImport(tx, account, existing, imported);
         await this.recordFileSetTypes(tx, account, importedRows.filter((row) => keyOf(row.targetAccountKey, 'accountKey') === accountKey), keyOf(locked.appuserKey, 'appuserKey'));
         accounts.push({ account, dates: imported.flatMap((transaction) => (transaction.transactionDate ? [transaction.transactionDate] : [])) });
+        written.push(...imported);
       }
+      // Only now that every row is categorized: learned part-way, a merchant would categorize this
+      // import's own rows of that merchant, a row the person left uncategorized among them.
+      await this.learnChosenCategories(tx, locked, importedRows, written);
       await tx.nativeUpdate(TransactionImportRow, { status: { $in: WRITABLE_ROW_STATUSES }, transactionImportSessionKey: bySession(sessionKey) }, { status: ROW_STATUS.SKIPPED, updatedAt: this.now });
       const counts = await this.countRows(tx, sessionKey);
       const totals: CommitTotals = { failed: counts.statuses.failed + counts.statuses.invalid, imported: counts.statuses.imported, skipped: counts.statuses.skipped, totalRows: Object.values(counts.statuses).reduce((sum, count) => sum + count, 0) };
@@ -1138,32 +1146,73 @@ export class TransactionImportService {
 
   // --- internals ---
 
-  /**
-   * The category each of the session's file categories imports as: the person's choice, else the
-   * suggestion, and only while it is still one the household may assign. A label mapped to null,
-   * or with neither, imports uncategorised.
-   */
   private assertReviewable(session: TransactionImportSession): void {
     if (this.isExpired(session) || (session.status !== SESSION_STATUS.READY && session.status !== SESSION_STATUS.NEEDS_MAPPING)) throw new ConflictError('This import is not waiting for review');
   }
 
-  private async categoriesFor(tx: EntityManager, session: TransactionImportSession): Promise<Map<string, Category>> {
-    const chosen = new Map<string, number>();
+  /**
+   * The category each of the session's file categories imports as: the person's choice, else the
+   * suggestion, and only while it is still one the household may assign. A label mapped to null,
+   * or with neither, imports uncategorised. `chosen` says the person mapped the label (the web's
+   * mapping step saves every label it shows); a suggestion nobody confirmed (a one-step import
+   * has no mapping step) is not.
+   */
+  private async categoriesFor(tx: EntityManager, session: TransactionImportSession): Promise<Map<string, ImportCategory>> {
+    const wanted = new Map<string, { categoryKey: number; chosen: boolean }>();
     for (const source of session.sourceCategories ?? []) {
-      const mapped = session.categoryMapping?.[source.label];
-      const categoryKey = mapped === undefined ? source.suggestedCategoryId : mapped;
-      if (categoryKey !== undefined && categoryKey !== null) chosen.set(source.label, categoryKey);
+      const chosen = Object.hasOwn(session.categoryMapping ?? {}, source.label);
+      const categoryKey = chosen ? session.categoryMapping?.[source.label] : source.suggestedCategoryId;
+      if (categoryKey !== undefined && categoryKey !== null) wanted.set(source.label, { categoryKey, chosen });
     }
-    if (chosen.size === 0) return new Map();
+    if (wanted.size === 0) return new Map();
     const tenantKey = keyOf(session.tenantKey, 'tenantKey');
-    const found = await tx.find(Category, { $or: [{ isSystemCategory: false, tenantKey: { tenantKey: tenantKey ?? 0 } }, { isSystemCategory: true, tenantKey: null }], categoryKey: { $in: [...new Set(chosen.values())] }, deletedAt: null }, { filters: false });
+    const found = await tx.find(Category, { $or: [{ isSystemCategory: false, tenantKey: { tenantKey: tenantKey ?? 0 } }, { isSystemCategory: true, tenantKey: null }], categoryKey: { $in: [...new Set([...wanted.values()].map((entry) => entry.categoryKey))] }, deletedAt: null }, { filters: false });
     const byKey = new Map(found.map((category) => [category.categoryKey, category]));
-    const result = new Map<string, Category>();
-    for (const [label, categoryKey] of chosen) {
+    const result = new Map<string, ImportCategory>();
+    for (const [label, { categoryKey, chosen }] of wanted) {
       const category = byKey.get(categoryKey);
-      if (category) result.set(label, category);
+      if (category) result.set(label, { category, chosen });
     }
     return result;
+  }
+
+  /**
+   * After every row of the import is written and settled: teach the merchants of the rows the
+   * person put in a category (`chosen` labels only) to the importer, as their choices would
+   * (`learnMerchantCategories`: a vote per row, each merchant learning its most recent row's
+   * category, the later-written row on a tie of dates), or to the account owner when the session
+   * has no importer. "Most recent" is within this import: an import of old history still replaces
+   * the merchant's current learned category with the one its newest row in the file had, as a
+   * category edit of an old transaction would.
+   *
+   * Best-effort, in a savepoint: a failed learning write skips the learning (none of it is kept)
+   * and the import settles all the same.
+   */
+  private async learnChosenCategories(tx: EntityManager, session: TransactionImportSession, rows: Pick<TransactionImportRow, 'importedTransactionKey' | 'normalized'>[], written: Transaction[]): Promise<void> {
+    const categories = await this.categoriesFor(tx, session);
+    const importer = keyOf(session.appuserKey, 'appuserKey');
+    const byKey = new Map(written.map((transaction) => [transaction.transactionKey, transaction]));
+    const byActor = new Map<number, MerchantCategoryChoice[]>();
+    for (const row of rows) {
+      const label = row.normalized?.categoryLabel;
+      const mapped = label === undefined ? undefined : categories.get(label);
+      const transaction = byKey.get(keyOf(row.importedTransactionKey, 'transactionKey') ?? 0);
+      const merchant = transaction?.transactionMerchantKey;
+      if (!mapped?.chosen || !transaction || !merchant) continue;
+      const actorKey = importer ?? keyOf(transaction.appuserKey, 'appuserKey');
+      if (actorKey === null) continue;
+      const choices = byActor.get(actorKey) ?? [];
+      if (choices.length === 0) byActor.set(actorKey, choices);
+      choices.push({ category: mapped.category, merchant, transactionDate: transaction.transactionDate, transactionKey: transaction.transactionKey });
+    }
+    if (byActor.size === 0) return;
+    try {
+      await tx.transactional(async (savepoint) => {
+        for (const [actorKey, choices] of byActor) await learnMerchantCategories(savepoint, appuserRef(savepoint, actorKey), choices);
+      });
+    } catch (error) {
+      logger.warn({ error: error instanceof Error ? error.message : String(error), sessionKey: session.transactionImportSessionKey }, 'Learning merchant categories after an import failed');
+    }
   }
 
   /**
@@ -1219,9 +1268,26 @@ export class TransactionImportService {
     return { decisions, statuses };
   }
 
-  /** The person's session with this public id, in this household; anything else is not found. */
+  /**
+   * Refuse a session one of whose accounts the person can no longer see: its rows show the
+   * transactions they repeat, so the session is gone for them too (404, as for the account).
+   */
+  private async assertSessionVisible(scope: TransactionImportScope, session: TransactionImportSession): Promise<void> {
+    const keys = sessionAccountKeys(session);
+    const visible = await loadAccountAccess(this.em, keys, scope);
+    if (keys.some((key) => !visible.has(key))) throw new NotFoundError('Import not found');
+  }
+
+  /**
+   * The person's session with this public id, in this household; anything else is not found. Read
+   * without the tenant filter, whose conditions the query states itself: under it, MikroORM empties
+   * the reference to an account the person can no longer see, and the access checks that follow
+   * would then find no account to refuse.
+   */
   private async find(scope: TransactionImportScope, id: string): Promise<TransactionImportSession> {
-    const session = /^[0-9a-f-]{36}$/i.test(id) ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { refresh: true }) : null;
+    const session = /^[0-9a-f-]{36}$/i.test(id)
+      ? await this.em.findOne(TransactionImportSession, { appuserKey: { appuserKey: scope.appuserKey }, deletedAt: null, publicId: id, tenantKey: { tenantKey: scope.tenantKey } }, { filters: { [TENANT_FILTER]: false }, refresh: true })
+      : null;
     if (!session) throw new NotFoundError('Import not found');
     return session;
   }
@@ -1417,18 +1483,65 @@ function rowView(row: TransactionImportRow): TransactionImportRowView {
   };
 }
 
+/** The category a file category imports as, and whether the person chose it (`categoriesFor`). */
+interface ImportCategory {
+  category: Category;
+  chosen: boolean;
+}
+
+/** A row being written, with the category its file category imports as. */
+interface FileCategorizedRow extends ImportCategory {
+  transaction: Transaction;
+}
+
 /**
- * A row the file put in a category the person mapped: the category is theirs, as if they had set
- * it (high confidence, so neither learned categorization nor enrichment replaces it; a household
- * rule still may, as for any new row).
+ * Give rows being written the category their file category imports as, at high confidence
+ * (`user_edit`), so learned categorization and enrichment leave it alone and a household rule
+ * never changes it (rules skip the category of a row categorized by hand).
+ *
+ * A category the person mapped is theirs, as if they had chosen it for each row: the row is
+ * reviewed, so it never reaches the review inbox, with a `categorized` entry in its history. Its
+ * merchant is taught once the whole import is written (`learnChosenCategories`), never here. A
+ * suggestion nobody confirmed stays one: the row waits in the inbox for the person to approve it.
+ *
+ * The choice is the importer's (the account owner's when the session has none), on rows of the
+ * account owner's. The caller flushes the history entries.
  */
-function categorizeAsChosen(tx: EntityManager, transaction: Transaction, category: Category): void {
-  if (!transaction.appuserKey) return;
-  const assignment = new AppuserTransactionCategory();
-  assignment.appuserKey = transaction.appuserKey;
-  assignment.categoryKey = category;
-  assignment.source = CategorySource.USER;
-  assignment.transactionKey = transaction;
-  tx.persist(assignment);
-  markUserCategorized(transaction);
+async function categorizeFromFile(tx: EntityManager, rows: readonly FileCategorizedRow[], importer: null | number): Promise<void> {
+  const groups = new Map<string, { actorKey: number; category: Category; chosen: boolean; transactions: Transaction[] }>();
+  for (const { category, chosen, transaction } of rows) {
+    const actorKey = importer ?? keyOf(transaction.appuserKey, 'appuserKey');
+    if (actorKey === null) continue;
+    const key = `${actorKey}:${category.categoryKey}:${chosen}`;
+    const group = groups.get(key) ?? { actorKey, category, chosen, transactions: [] };
+    group.transactions.push(transaction);
+    groups.set(key, group);
+  }
+  if (groups.size === 0) return;
+  // The rows need their keys for their category and history.
+  await tx.flush();
+  for (const { actorKey, category, chosen, transactions } of groups.values()) {
+    const wasReviewed = new Map(transactions.map((transaction) => [transaction.transactionKey, transaction.reviewed]));
+    if (chosen) for (const transaction of transactions) transaction.reviewed = true;
+    const previous = await applyUserCategorization(tx, { actor: appuserRef(tx, actorKey), category, freshRows: true, transactions });
+    if (!chosen) continue;
+    for (const transaction of transactions) {
+      const tenantKey = keyOf(transaction.tenantKey, 'tenantKey');
+      if (tenantKey === null) continue;
+      await TransactionAuditService.log(tx, {
+        accountKey: keyOf(transaction.accountKey, 'accountKey'),
+        actorAppuserKey: actorKey,
+        actorType: TransactionAuditActorType.USER,
+        appuserKey: keyOf(transaction.appuserKey, 'appuserKey') ?? actorKey,
+        changes: {
+          categoryKey: { from: previous.get(transaction.transactionKey)?.categoryKey ?? null, to: category.categoryKey },
+          ...(wasReviewed.get(transaction.transactionKey) ? {} : { reviewed: { from: false, to: true } }),
+        },
+        eventType: TransactionAuditEventType.CATEGORIZED,
+        source: 'transaction-import',
+        tenantKey,
+        transactionKey: transaction.transactionKey,
+      }, { flush: false });
+    }
+  }
 }

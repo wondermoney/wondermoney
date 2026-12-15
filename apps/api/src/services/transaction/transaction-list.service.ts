@@ -5,6 +5,7 @@ import { DI } from '@app/app';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { Appuser } from '@entity/Appuser';
+import type { HouseholdRole } from '@entity/AppuserTenant';
 import type { Currency } from '@entity/Currency';
 import { InstallmentPlan } from '@entity/InstallmentPlan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
@@ -33,6 +34,8 @@ export interface TransactionListRequest {
   cursor?: string;
   /** Filters as parsed from the query string. With `accountKey` set, `accountKeys` is ignored. */
   filters: TransactionFilterInput;
+  /** The viewer's household role (`req.householdRole`), for `unreviewedOnly`: a viewer has nothing to review. */
+  householdRole: HouseholdRole | undefined;
   limit: number;
   /** One account's list (`GET /:accountId/transaction`), or every account the viewer can see. */
   scope: 'all-accounts' | { accountKey: number };
@@ -62,7 +65,9 @@ export interface TransactionRecurringSeriesDto {
  *
  * Rows are ordered `(transactionDate DESC, transactionKey DESC)` — the balance chain's order
  * and exactly `transaction_tenant_date_key_idx`, so keyset paging costs the same at any
- * depth. Each row carries its loan-repayment split and recurring-series membership.
+ * depth. A row with no date comes after every dated one, by key: the dated rows are read first
+ * and the undated ones fill the page they run out on, so neither read leaves the index order.
+ * Each row carries its loan-repayment split and recurring-series membership.
  *
  * Offline accounts with no transaction at all get a synthetic "Initial balance" row so the client
  * can show their balance at all (see `syntheticOpeningBalanceRows`). It sits at the account's
@@ -77,12 +82,12 @@ export interface TransactionRecurringSeriesDto {
 type TransactionRow = ReturnType<typeof toTransactionRow>;
 
 export async function listTransactions(request: TransactionListRequest) {
-  const { cursor, limit, scope, tenantKey, viewerAppuserKey } = request;
+  const { cursor, householdRole, limit, scope, tenantKey, viewerAppuserKey } = request;
 
   const viewer = await DI.em.findOne(Appuser, { appuserKey: viewerAppuserKey }, { populate: ['currencyKey'] });
   if (!viewer) throw new NotFoundError('User not found');
 
-  const transactionViewer: TransactionViewer = { currency: { code: viewer.currencyKey.code, currencyKey: viewer.currencyKey.currencyKey }, tenantKey, viewerAppuserKey };
+  const transactionViewer: TransactionViewer = { currency: { code: viewer.currencyKey.code, currencyKey: viewer.currencyKey.currencyKey }, householdRole, tenantKey, viewerAppuserKey };
   const accounts = await loadScopeAccounts(scope, transactionViewer);
   if (accounts.length === 0) {
     const totals = cursor ? { completeness: null, moneyIn: null, moneyOut: null, totalAmount: null } : { completeness: completenessFromCounts(transactionViewer.currency.code, []), moneyIn: 0, moneyOut: 0, totalAmount: 0 };
@@ -91,11 +96,10 @@ export async function listTransactions(request: TransactionListRequest) {
 
   const filters: TransactionFilterInput = scope === 'all-accounts' ? request.filters : { ...request.filters, accountKeys: [scope.accountKey] };
   const findOptions = request.filters.includeHidden ? { filters: { [HIDDEN_FILTER]: false } } : {};
-  const keysetWhere = decodeTransactionCursor(cursor);
-  const where = keysetWhere ? ({ $and: [buildTransactionWhere(filters, transactionViewer), keysetWhere] } as FilterQuery<Transaction>) : buildTransactionWhere(filters, transactionViewer);
-
-  const transactions = await DI.em.find(Transaction, where, {
-    limit,
+  const position = parseTransactionCursor(cursor);
+  const filterWhere = buildTransactionWhere(filters, transactionViewer);
+  const findPage = (keyset: FilterQuery<Transaction>, pageLimit: number) => DI.em.find(Transaction, { $and: [filterWhere, keyset] }, {
+    limit: pageLimit,
     orderBy: { transactionDate: QueryOrder.DESC, transactionKey: QueryOrder.DESC },
     populate: [
       'accountKey',
@@ -113,6 +117,9 @@ export async function listTransactions(request: TransactionListRequest) {
     ],
     ...findOptions,
   });
+  // Dated rows first, until they run out; then the undated ones, newest key first.
+  const transactions = position?.at === null ? [] : await findPage(datedKeyset(position), limit);
+  if (transactions.length < limit) transactions.push(...(await findPage(undatedKeyset(position), limit - transactions.length)));
 
   const loanRepayments = await loadLoanRepayments(transactions);
   const attachmentCounts = await loadAttachmentCounts(transactions);
@@ -140,12 +147,14 @@ export async function listTransactions(request: TransactionListRequest) {
   const nextCursor = lastRow && transactions.length >= limit ? encodeTransactionCursor(lastRow) : null;
 
   const syntheticRows = await syntheticOpeningBalanceRows(accounts, filters, viewer.currencyKey.code, rateScope(tenantKey), members);
-  const pageSyntheticRows = syntheticRows.filter((row) => onThisPage(row.transactionDate, cursorTime(cursor), nextCursor ? lastRow?.transactionDate : undefined));
+  // An undated cursor is past every date, so past every opening row too.
+  const pageSyntheticRows = position?.at === null ? [] : syntheticRows.filter((row) => onThisPage(row.transactionDate, position?.at ?? undefined, nextCursor ? lastRow?.transactionDate : undefined));
 
   const recurringSeries = await loadRecurringSeries(transactions, tenantKey);
   const installments = await loadInstallments(transactions);
-  // Newest first, an opening row after any real row of the same instant: it came before them.
-  const page = orderBy([...rows, ...pageSyntheticRows], [(row) => row.transactionDate?.getTime() ?? 0, (row) => ((row.transactionKey ?? 0) < 0 ? 0 : 1)], ['desc', 'desc']).map(
+  // Newest first, an opening row after any real row of the same instant: it came before them. A
+  // row with no date goes after every dated one, before 1970 too.
+  const page = orderBy([...rows, ...pageSyntheticRows], [(row) => row.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY, (row) => ((row.transactionKey ?? 0) < 0 ? 0 : 1)], ['desc', 'desc']).map(
     (row) => ({ ...row, installment: installments.get(row.transactionKey) ?? null, recurringSeries: recurringSeries.get(row.transactionKey) ?? null }),
   );
 
@@ -401,11 +410,12 @@ async function loadRecurringSeries(transactions: Transaction[], tenantKey: numbe
 }
 
 async function syntheticOpeningBalanceRows(accounts: Account[], filters: TransactionFilterInput, viewerCurrencyCode: string, scope: RateScope, members: ReadonlyMap<number, string>): Promise<(FxDisplay & TransactionRow)[]> {
-  const { accountKeys, categoryKeys, fromDate, tagKeys, toDate, transactionTypes, unreviewedOnly } = filters;
+  const { accountKeys, categoryKeys, fromDate, merchantSearch, tagKeys, toDate, transactionTypes, unreviewedOnly } = filters;
   const namedCategoriesOnly = categoryKeys !== undefined && categoryKeys.keys.length > 0 && !categoryKeys.includeUncategorized;
   const tagged = tagKeys !== undefined && tagKeys.length > 0;
   // A report's rows are transactions only: an opening balance is no income, spending or transfer.
-  if (unreviewedOnly === true || (transactionTypes !== undefined && transactionTypes.length > 0) || namedCategoriesOnly || tagged || hasReportScope(filters)) return [];
+  // An opening balance has no merchant, so a merchant search never lists it.
+  if (merchantSearch !== undefined || unreviewedOnly === true || (transactionTypes !== undefined && transactionTypes.length > 0) || namedCategoriesOnly || tagged || hasReportScope(filters)) return [];
 
   const candidates = accounts.filter(
     (account) =>
@@ -462,36 +472,49 @@ async function syntheticOpeningBalanceRows(accounts: Account[], filters: Transac
 }
 
 /** The page spans `[its last row's date, the cursor's date)`; the first page has no upper end and the last no lower one. */
-function cursorTime(cursor: string | undefined): Date | undefined {
-  const time = Number(cursor?.split('_')[0]);
-  return cursor && Number.isSafeInteger(time) ? new Date(time) : undefined;
-}
-
 function onThisPage(date: Date | undefined, before: Date | undefined, from: Date | undefined): boolean {
   if (!date) return false;
   return (!before || date < before) && (!from || date >= from);
 }
 
-/** `<epochMs>_<transactionKey>` of the last row on a page. Opaque to clients. */
-function encodeTransactionCursor(transaction: Transaction): null | string {
+/** Where a page ends: the last row's date (null when it has none) and key. */
+interface TransactionCursor {
+  at: Date | null;
+  key: number;
+}
+
+/** The cursor's date part for a row with no date. */
+const UNDATED = 'n';
+
+/** `<epochMs>_<transactionKey>` of the last row on a page (negative before 1970), `n_<transactionKey>` when it has no date. Opaque to clients. */
+function encodeTransactionCursor(transaction: Transaction): string {
   const date = transaction.transactionDate;
-  if (!date) return null;
-  return `${date.getTime()}_${transaction.transactionKey}`;
+  return `${date ? date.getTime() : UNDATED}_${transaction.transactionKey}`;
+}
+
+/** An absent or malformed cursor is null, i.e. the first page. */
+function parseTransactionCursor(cursor: string | undefined): null | TransactionCursor {
+  if (!cursor) return null;
+  const [rawTime, rawKey] = cursor.split('_');
+  const key = Number(rawKey);
+  if (!Number.isSafeInteger(key)) return null;
+  if (rawTime === UNDATED) return { at: null, key };
+  const time = Number(rawTime);
+  // A time a Date cannot hold (beyond ±8.64e15 ms) is malformed too.
+  const at = Number.isSafeInteger(time) ? new Date(time) : null;
+  return at && !Number.isNaN(at.getTime()) ? { at, key } : null;
 }
 
 /**
- * Turn a cursor into the keyset predicate for `(transactionDate DESC, transactionKey DESC)`:
- * strictly older, or same instant with a strictly smaller key. An absent or malformed cursor
- * yields no predicate, i.e. the first page.
+ * The dated rows after the cursor in `(transactionDate DESC, transactionKey DESC)`: strictly older,
+ * or the same instant with a strictly smaller key.
  */
-function decodeTransactionCursor(cursor: string | undefined): FilterQuery<Transaction> | null {
-  if (!cursor) return null;
-  const [rawTime, rawKey] = cursor.split('_');
-  const time = Number(rawTime);
-  const key = Number(rawKey);
-  if (!Number.isSafeInteger(time) || !Number.isSafeInteger(key)) return null;
-  const at = new Date(time);
-  return {
-    $or: [{ transactionDate: { $lt: at } }, { transactionDate: at, transactionKey: { $lt: key } }],
-  };
+function datedKeyset(position: null | TransactionCursor): FilterQuery<Transaction> {
+  if (!position?.at) return { transactionDate: { $ne: null } };
+  return { $or: [{ transactionDate: { $lt: position.at } }, { transactionDate: position.at, transactionKey: { $lt: position.key } }] };
+}
+
+/** The undated rows after the cursor, by key: all of them after a dated cursor. */
+function undatedKeyset(position: null | TransactionCursor): FilterQuery<Transaction> {
+  return position?.at === null ? { transactionDate: null, transactionKey: { $lt: position.key } } : { transactionDate: null };
 }

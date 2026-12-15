@@ -4,7 +4,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
 import Text from "@/components/ui/Typography/Text";
-import type { HoldingActivitySummary as HoldingActivitySummaryData } from "@/lib/portfolio/holding-detail-summary";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
+import type { HoldingTotals } from "@/lib/api/portfolio/useHoldingTotals";
 import { cn } from "@/lib/utils";
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
@@ -17,22 +18,20 @@ const activityDateFormatOptions = {
 
 const formatActivityDate = (
   formatter: Intl.DateTimeFormat,
-  value: Date | null,
+  value: string | null,
 ) => {
   if (!value) return null;
 
-  return formatter.format(value);
+  return formatter.format(new Date(value));
 };
 
 type HoldingActivitySummaryProps = {
-  summary: HoldingActivitySummaryData;
-  currency: string;
+  /** Summed by the API over every trade, in `summary.currencyCode`. */
+  summary: HoldingTotals;
 };
 
-export function HoldingActivitySummary({
-  summary,
-  currency,
-}: HoldingActivitySummaryProps) {
+export function HoldingActivitySummary({ summary }: HoldingActivitySummaryProps) {
+  const currency = summary.currencyCode;
   const t = useTranslations();
   const locale = useLocale();
   const activityDateFormatter = useMemo(
@@ -126,6 +125,7 @@ export function HoldingActivitySummary({
             </div>
           ))}
         </dl>
+        <UnconvertedAmountsNotice completeness={summary.completeness} />
       </div>
     </section>
   );

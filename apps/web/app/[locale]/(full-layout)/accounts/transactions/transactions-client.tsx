@@ -24,6 +24,7 @@ import {
   readOnlyAccountKeys,
   writableAccounts,
 } from "@/lib/account/account-access";
+import { hasRealTransaction } from "@/lib/account/real-transactions";
 import type { TransactionReportScope } from "@/lib/account/transaction-report-scope";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type { GetAccountsResponse } from "@/lib/api/account/useAccounts";
@@ -32,7 +33,10 @@ import type {
   GetTransactionsResponse,
   TransactionListFilter,
 } from "@/lib/api/account/useTransactions";
-import { useInfiniteTransactions } from "@/lib/api/account/useTransactions";
+import useTransactions, {
+  ANY_TRANSACTION_REQUEST,
+  useInfiniteTransactions,
+} from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
 import { useMemberFilter } from "@/lib/household/useMemberFilter";
@@ -42,6 +46,11 @@ interface AccountsTransactionsClientProps {
   serverRenderedAt: number;
   initialAccountsData: GetAccountsResponse;
   initialTransactionsData: GetTransactionsResponse;
+  /**
+   * One row of the household's transactions, whatever the date or filters
+   * (`ANY_TRANSACTION_REQUEST`); absent when the server's request failed, and the client asks.
+   */
+  initialAnyTransactionsData?: GetTransactionsResponse;
   initialConfigsData: GetConfigsResponse;
   defaultDateRange: { from: Date; to: Date };
   /** The rows behind a report total, when a report linked here. */
@@ -52,6 +61,7 @@ export default function AccountsTransactionsClient({
   serverRenderedAt,
   initialAccountsData,
   initialTransactionsData,
+  initialAnyTransactionsData,
   initialConfigsData,
   defaultDateRange,
   reportScope = null,
@@ -253,8 +263,23 @@ export default function AccountsTransactionsClient({
     serverSeed(initialConfigsData, serverRenderedAt),
   );
 
+  // Whether the household has any transaction at all. A cached query rather than a server prop,
+  // so a first transaction added here (on any date) brings the ledger in.
+  const { data: anyTransactionsData, isLoading: isLoadingAnyTransactions } =
+    useTransactions(
+      ANY_TRANSACTION_REQUEST,
+      serverSeed(initialAnyTransactionsData, serverRenderedAt),
+    );
+  // Unknown (the request failed) counts as some: the ledger keeps its filters either way.
+  const hasAnyTransactions = anyTransactionsData
+    ? hasRealTransaction(anyTransactionsData.transactions)
+    : true;
+
   const isLoading =
-    isLoadingAccountsData || isLoadingTransactions || isLoadingConfigs;
+    isLoadingAccountsData ||
+    isLoadingTransactions ||
+    isLoadingConfigs ||
+    isLoadingAnyTransactions;
 
   // Transactions go only into accounts the person may change; rows of a view-only account
   // keep their edit actions off.
@@ -271,9 +296,20 @@ export default function AccountsTransactionsClient({
     transactionsData?.transactions &&
     transactionsData.transactions.length === 0;
 
-  // Only show empty state for transactions if user hasn't filtered by date or member
+  /*
+   * The first-run state only for a household with no transaction at all. A filter, a date range
+   * or a member that matches nothing keeps the ledger, its filters and the table's own empty
+   * message: replacing them would leave no way to clear the filter, and a household whose rows
+   * are all older than the default window would get no date picker. The other conditions keep the
+   * ledger for a household whose only rows are opening balances (no transactions, yet listed).
+   */
   const showTransactionsEmptyState =
-    noTransactions && !hasUsedDateFilter && !memberKeys;
+    noTransactions &&
+    !hasAnyTransactions &&
+    !hasUsedDateFilter &&
+    !memberKeys &&
+    !hasTableFilters &&
+    !showHiddenTransactions;
 
   if (isLoading) {
     return <Spinner />;
@@ -308,7 +344,7 @@ export default function AccountsTransactionsClient({
     );
   }
 
-  // No transactions empty state (first-time, hasn't used date filter)
+  // No transactions at all: the first-run state
   if (showTransactionsEmptyState) {
     return (
       <>
@@ -453,6 +489,13 @@ export default function AccountsTransactionsClient({
         onServerFiltersChange={handleTableFiltersChange}
         selectionFilter={listFilter}
         categories={configsData?.categories ?? []}
+        accountChoices={accountsData?.accounts.map((account) => ({
+          accountKey: account.accountKey,
+          accountName: account.accountName ?? null,
+        }))}
+        transactionTypeChoices={configsData?.transactionTypes.map(
+          (type) => type.name,
+        )}
         transactionDateRange={transactionDateRange}
         setTransactionDateRange={handleDateRangeChange}
         showHiddenTransactions={showHiddenTransactions}

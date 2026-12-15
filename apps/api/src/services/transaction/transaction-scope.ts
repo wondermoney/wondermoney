@@ -1,7 +1,8 @@
 import { raw } from '@mikro-orm/core';
 import { type Expression, sql, type SqlBool } from 'kysely';
 
-import { visibleAccountSql } from '@service/account/account-visibility-sql';
+import { HouseholdRole } from '@entity/AppuserTenant';
+import { visibleAccountSql, writableAccountSql } from '@service/account/account-visibility-sql';
 import { type MemberFilter, memberFilterSql, transactionAttributionSql } from '@service/household/member-attribution';
 
 import { hasSpendingLineSql } from './category-lines';
@@ -45,6 +46,9 @@ import { notTransferSql } from './transaction-type-sql';
  * - `members`: only rows attributed to these members, or to Shared (`member-attribution.ts`). It
  *   narrows the rows the tenant and privacy rules leave, so it never brings in a row the viewer
  *   could not already see.
+ * - `writableOnly`: only rows the viewer may change (`account-access.ts`): on a shared account, on
+ *   their own, or on a private one shared with them for `write`, and none for a household viewer
+ *   (`viewerHouseholdRole`). The review inbox: what is left to review is what the member can change.
  */
 export type TransactionStatusName = 'BOOKED' | 'PENDING';
 
@@ -72,6 +76,10 @@ export interface TransactionScope {
   tenantKey: number;
   /** The member looking: a private account is visible to its owner and the members it is shared with. */
   viewerAppuserKey: number;
+  /** The member's household role; a viewer reads only, so `writableOnly` leaves them no row. */
+  viewerHouseholdRole?: HouseholdRole;
+  /** Only rows on accounts the viewer may change. */
+  writableOnly?: boolean;
 }
 
 /**
@@ -122,6 +130,7 @@ export function transactionScopeSql(alias: string, scope: TransactionScope): Sql
     ...(scope.openAccountsOnly ? ['scope_account."closed" = false'] : []),
     ...(scope.accountKeys && scope.accountKeys.length > 0 ? [`scope_account."account_key" = any(${integerList(scope.accountKeys, 'accountKeys')})`] : []),
     ...(scope.members ? [memberFilterSql(transactionAttributionSql(alias, 'scope_account', scope.tenantKey), scope.members)] : []),
+    ...(scope.writableOnly ? [scope.viewerHouseholdRole === HouseholdRole.VIEWER ? 'false' : writableAccountSql('scope_account', Number(viewer))] : []),
   ];
   const conditions = [
     `${row}."tenant_key" = ${tenantKey}`,

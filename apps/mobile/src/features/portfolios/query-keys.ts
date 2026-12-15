@@ -34,14 +34,18 @@ export const portfolioDashboardKey = (epochId: number, portfolioId: number) => (
 export const portfolioHoldingsKey = (epochId: number, portfolioId: number) => (
   ['portfolio-holdings', epochId, portfolioId] as const
 )
-export const portfolioActivityKey = (epochId: number, portfolioId: number | 'aggregate', fromDate?: string, toDate?: string) => (
-  ['portfolio-activity', epochId, portfolioId, fromDate ?? null, toDate ?? null, 50] as const
+export const portfolioActivityKey = (epochId: number, portfolioId: number | 'aggregate', fromDate?: string, toDate?: string, ticker?: string) => (
+  ['portfolio-activity', epochId, portfolioId, fromDate ?? null, toDate ?? null, ticker ?? null, 50] as const
 )
 export const portfolioAnalyticsKey = (epochId: number, resource: 'allocation' | 'dividends' | 'metrics', member?: string) => (
   ['portfolio-analytics', epochId, resource, ...memberTail(member)] as const
 )
 export const portfolioDividendIncomeKey = (epochId: number, portfolioId: number) => (
   ['portfolio-analytics', epochId, portfolioId, 'dividend-income'] as const
+)
+/** Under `portfolio-analytics`, so a trade write refreshes it with the portfolio's other figures. */
+export const holdingTotalsKey = (epochId: number, portfolioId: number, financialAssetKey: number) => (
+  ['portfolio-analytics', epochId, portfolioId, 'holding-totals', financialAssetKey] as const
 )
 export const portfolioPerformancePrefix = (epochId: number, portfolioId: number | 'aggregate') => ['portfolio-performance', epochId, portfolioId] as const
 export const portfolioPerformanceKey = (epochId: number, portfolioId: number | 'aggregate', period: string, member?: string) => (
@@ -57,4 +61,16 @@ const PORTFOLIO_CONTENT_QUERY_TAGS = new Set([
  * guard keys, which are reconciliation flags, not content. */
 export const isPortfolioContentQueryForEpoch = (queryKey: readonly unknown[], epochId: number): boolean => (
   typeof queryKey[0] === 'string' && PORTFOLIO_CONTENT_QUERY_TAGS.has(queryKey[0]) && queryKey[1] === epochId
+)
+
+const TRADE_AFFECTED_REPORTS: ReadonlySet<unknown> = new Set(['portfolio-performance', 'net-worth-history'])
+
+/**
+ * What a trade (added, edited, deleted or imported) changes: the portfolio's own screens, net worth
+ * with its history and member filters, and the reports built on holdings.
+ */
+export const isPortfolioTradeAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
+  isPortfolioContentQueryForEpoch(queryKey, epochId)
+  || (queryKey[0] === 'net-worth' && queryKey[1] === epochId)
+  || (queryKey[0] === 'reports' && queryKey[1] === epochId && TRADE_AFFECTED_REPORTS.has(queryKey[2]))
 )

@@ -1,3 +1,6 @@
+import { isReportRangeAllowed, MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared/report-range'
+
+import { localCalendarDay } from '@/lib/dates/transaction-date'
 import { inTimeZone } from '@/test/time-zone'
 
 import {
@@ -5,7 +8,6 @@ import {
   DEFAULT_REPORT_DATE_PRESET,
   formatReportDateRange,
   isCustomReportDatePreset,
-  REPORT_ALL_TIME_START,
   REPORT_DATE_PRESETS,
   ReportCustomRangeError,
   reportPresetDateRange,
@@ -46,9 +48,9 @@ describe('report date presets', () => {
     expect(reportPresetDateRange('last12Months', now).from).toEqual(new Date(2025, 7, 15, 0, 0, 0, 0))
   })
 
-  it('computes allTime from the fixed epoch start through today', () => {
+  it('computes allTime as the longest range ending today that a report accepts', () => {
     const range = reportPresetDateRange('allTime', now)
-    expect(range.from).toEqual(REPORT_ALL_TIME_START)
+    expect(range.from).toEqual(new Date(2026, 7, 15 - (MAX_REPORT_RANGE_DAYS - 1), 0, 0, 0, 0))
     expect(range.to).toEqual(new Date(2026, 7, 15, 23, 59, 59, 999))
   })
 
@@ -59,6 +61,20 @@ describe('report date presets', () => {
 
   it('falls back to the default preset for an unrecognized value', () => {
     expect(reportPresetDateRange('bogus' as never, now)).toEqual(reportPresetDateRange('last3Months', now))
+  })
+})
+
+// `isReportRangeAllowed` is the rule the API's `reportFiltersSchema` runs: a range it refuses
+// answers 400, which left every report on "All time" (then from 2000-01-01) in its error state.
+describe.each(['Europe/Lisbon', 'America/New_York', 'Australia/Sydney'])('the allTime range in %s', (zone) => {
+  inTimeZone(zone)
+
+  it('is accepted by the API, whatever day it is', () => {
+    for (let offset = 0; offset < 366; offset += 1) {
+      const range = reportPresetDateRange('allTime', new Date(2026, 0, 1 + offset, 12))
+      expect(isReportRangeAllowed(range.from.toISOString(), range.to.toISOString())).toBe(true)
+      expect(range.from).toEqual(new Date(range.from.getFullYear(), range.from.getMonth(), range.from.getDate()))
+    }
   })
 })
 
@@ -97,6 +113,19 @@ describe('a custom report date range', () => {
       customReportDateRange('2026-02-30', '2026-03-01')
     } catch (error) {
       expect((error as ReportCustomRangeError).problem).toBe('invalid')
+    }
+  })
+
+  it('accepts the longest range the API does and refuses one a day longer as too long', () => {
+    const longest = reportPresetDateRange('allTime', new Date(2026, 7, 15, 12))
+    const dayBefore = new Date(longest.from.getFullYear(), longest.from.getMonth(), longest.from.getDate() - 1)
+    expect(customReportDateRange(localCalendarDay(longest.from), '2026-08-15')).toMatchObject({ from: longest.from, to: longest.to })
+    try {
+      customReportDateRange(localCalendarDay(dayBefore), '2026-08-15')
+      throw new Error('expected a refusal')
+    } catch (error) {
+      expect(error).toBeInstanceOf(ReportCustomRangeError)
+      expect((error as ReportCustomRangeError).problem).toBe('tooLong')
     }
   })
 

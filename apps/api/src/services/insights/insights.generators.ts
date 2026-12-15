@@ -5,7 +5,7 @@ import { formatInTimeZone } from 'date-fns-tz';
 
 import { floorMoney, money } from '@service/budget/aggregation-classifier';
 import type { CategorizedTransaction } from '@service/budget/aggregation-classifier';
-import { availableForAllocation, spendForAllocation } from '@service/budget/budget-spending-projection';
+import { availableForAllocation } from '@service/budget/budget-spending-projection';
 import { uniqueAllocations } from '@service/budget/tenant-budget-eligibility';
 
 import { INSIGHTS } from './insights.constants';
@@ -155,7 +155,7 @@ export function compareSpendingToNormal(input: SpendingVsNormalInput, level: Spe
  * Fires when the projection overruns the allocation.
  */
 export function budgetPaceInsights(input: BudgetPaceInput): Insight[] {
-  const { allocations, currentTransactions, daysElapsed, daysInMonth, month, year } = input;
+  const { allocations, daysElapsed, daysInMonth, month, spending, year } = input;
   if (daysElapsed < INSIGHTS.MIN_DAYS_ELAPSED || daysInMonth <= 0) return [];
 
   const elapsedFraction = new Big(daysElapsed).div(daysInMonth);
@@ -163,7 +163,9 @@ export function budgetPaceInsights(input: BudgetPaceInput): Insight[] {
   const insights: Insight[] = [];
 
   for (const allocation of uniqueAllocations(allocations)) {
-    const spent = spendForAllocation(allocation, currentTransactions, allocations);
+    const observed = spending.get(allocation.budgetTemplateCategoryKey);
+    if (!observed?.complete || allocation.rolloverIncomplete) continue;
+    const spent = new Big(observed.spent);
     if (spent.lte(0)) continue;
 
     const available = availableForAllocation(allocation);

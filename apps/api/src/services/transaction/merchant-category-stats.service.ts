@@ -21,6 +21,8 @@ import logger from '@utils/logger';
  * two members, and each member's votes must stay their own — otherwise one member's bulk
  * categorization would silently steer the other's suggestions. The conflict target therefore
  * includes `appuser_key`, matching the per-user unique constraint.
+ *
+ * `count` records that many votes at once (one per transaction categorized in one change).
  */
 export async function incrementMerchantCategoryStat(
   em: EntityManager,
@@ -28,14 +30,15 @@ export async function incrementMerchantCategoryStat(
   category: Category,
   appuser: Appuser,
   source: Source = Source.USER,
+  count = 1,
 ): Promise<void> {
   await em.execute(
     `insert into "transaction_category_stats"
        ("created_at", "updated_at", "transaction_merchant_key", "category_key", "appuser_key", "count", "source")
-     values (now(), now(), ?, ?, ?, 1, ?)
+     values (now(), now(), ?, ?, ?, ?, ?)
      on conflict ("transaction_merchant_key", "category_key", "source", "appuser_key")
-     do update set "count" = "transaction_category_stats"."count" + 1, "updated_at" = now()`,
-    [merchant.transactionMerchantKey, category.categoryKey, appuser.appuserKey, source],
+     do update set "count" = "transaction_category_stats"."count" + excluded."count", "updated_at" = now()`,
+    [merchant.transactionMerchantKey, category.categoryKey, appuser.appuserKey, count, source],
   );
 }
 

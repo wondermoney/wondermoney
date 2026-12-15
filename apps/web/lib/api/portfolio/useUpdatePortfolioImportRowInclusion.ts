@@ -12,14 +12,14 @@ export const buildUpdatePortfolioImportRowInclusionUrl = (
 
 /**
  * Positions files: include a row whose asset already has trades in the portfolio (it becomes an
- * opening buy anyway), or skip it again.
+ * opening buy anyway), or skip it again; or every such row at once.
  */
 export default function useUpdatePortfolioImportRowInclusion() {
   return useMutation({
-    mutationFn: ({ importSessionId, rows }: PortfolioImportSessionRowInclusionRequest) =>
+    mutationFn: ({ importSessionId, ...decision }: PortfolioImportSessionRowInclusionRequest) =>
       api.patch<PortfolioImportSessionRowInclusionResponse>(
         buildUpdatePortfolioImportRowInclusionUrl(importSessionId),
-        { rows },
+        decision,
       ),
   });
 }

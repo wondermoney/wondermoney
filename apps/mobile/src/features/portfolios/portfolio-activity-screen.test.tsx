@@ -34,7 +34,6 @@ describe('portfolio activity and analytics presentation', () => {
 
   it('announces transaction context and labels stock splits explicitly read only', async () => {
     const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction, split] }} aggregate filters={{}} {...callbacks} />)
-    expect(view.getByText(/up to 50 newest results/i)).toBeOnTheScreen()
     expect(view.getByText(/Stock split, read only/i)).toBeOnTheScreen()
     const rows = view.getAllByTestId('portfolio-activity-row')
     expect(rows[0]?.props.accessibilityLabel).toMatch(/^Buy, AAPL · Apple.*Quantity 2.5.*€20.25.*Broker/)
@@ -69,9 +68,11 @@ describe('portfolio activity and analytics presentation', () => {
     expect(onApplyFilters).toHaveBeenLastCalledWith({ fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' })
   })
 
-  it('filters the loaded rows by type and ticker from the Filters sheet, with a count and clear all', async () => {
+  it('filters the loaded rows by type, and asks the API for a ticker, with a count and clear all', async () => {
     const deposit = { ...transaction, id: 'transaction:2', cashCurrency: 'EUR', name: null, ticker: null, quantity: 1, amount: 400, transactionKey: 72, type: 'DEPOSIT', typeLabel: 'Deposit' }
-    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction, deposit, split] }} aggregate filters={{}} {...callbacks} />)
+    const onTickerChange = jest.fn()
+    const screen = (ticker: string | null) => <PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction, deposit, split] }} aggregate filters={{}} {...callbacks} ticker={ticker} onTickerChange={onTickerChange} />
+    const view = await provider(screen(null))
     expect(view.getAllByTestId('portfolio-activity-row')).toHaveLength(3)
     await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
     await fireEvent.press(view.getByRole('button', { name: /^Transaction type,/ }))
@@ -80,10 +81,40 @@ describe('portfolio activity and analytics presentation', () => {
     expect(view.getByRole('button', { name: 'Filters, 1 filter' })).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: /^Ticker,/ }))
     await fireEvent.press(view.getByRole('radio', { name: 'AAPL' }))
+    expect(onTickerChange).toHaveBeenLastCalledWith('AAPL')
+    // The route refetches with the ticker; the API's rows are then all AAPL.
+    await view.rerender(<I18nextProvider i18n={await initMobileI18n('en')}>{screen('AAPL')}</I18nextProvider>)
     expect(view.queryByTestId('portfolio-activity-row')).not.toBeOnTheScreen()
     expect(view.getByText('No activity matches these filters')).toBeOnTheScreen()
     await fireEvent.press(view.getByRole('button', { name: 'Clear all' }))
-    expect(view.getAllByTestId('portfolio-activity-row')).toHaveLength(3)
+    expect(onTickerChange).toHaveBeenLastCalledWith(null)
+  })
+
+  it('offers every type, held asset and portfolio, not only those on the loaded rows', async () => {
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction] }} aggregate filters={{}} {...callbacks} filterChoices={{ tickers: ['MSFT', 'AAPL'], portfolios: ['Pension', 'Broker'] }} onTickerChange={jest.fn()} />)
+    await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
+    await fireEvent.press(view.getByRole('button', { name: /^Transaction type,/ }))
+    expect(view.getByRole('radio', { name: 'Dividend' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('radio', { name: 'All types' }))
+    await fireEvent.press(view.getByRole('button', { name: /^Ticker,/ }))
+    expect(view.getByRole('radio', { name: 'MSFT' })).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('radio', { name: 'All tickers' }))
+    await fireEvent.press(view.getByRole('button', { name: /^Portfolio,/ }))
+    expect(view.getByRole('radio', { name: 'Pension' })).toBeOnTheScreen()
+  })
+
+  it('counts the loaded rows against the total and loads the next page on demand', async () => {
+    const onLoadMore = jest.fn()
+    const paging = { total: 120, hasMore: true, loadingMore: false, loadMoreError: false }
+    const view = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction, split], paging }} aggregate filters={{}} {...callbacks} onLoadMore={onLoadMore} />)
+    expect(view.getByText('Showing 2 of 120')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Load more' }))
+    expect(onLoadMore).toHaveBeenCalledTimes(1)
+
+    const failed = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction], paging: { ...paging, loadMoreError: true } }} aggregate filters={{}} {...callbacks} onLoadMore={onLoadMore} />)
+    expect(failed.getByRole('alert')).toHaveTextContent(/could not load more/i)
+    const done = await provider(<PortfolioActivityScreen state={{ status: 'loaded', rows: [transaction], paging: { ...paging, total: 1, hasMore: false } }} aggregate filters={{}} {...callbacks} onLoadMore={onLoadMore} />)
+    expect(done.queryByRole('button', { name: 'Load more' })).not.toBeOnTheScreen()
   })
 
   it('keeps incomplete stock splits visible without implying a ratio', async () => {

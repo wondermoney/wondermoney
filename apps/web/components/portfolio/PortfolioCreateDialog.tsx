@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -89,7 +88,6 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
     setValue,
   } = methods;
 
-  const queryClient = useQueryClient();
   const { data: configsData } = useConfigs();
   const { data: accountsData } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
@@ -127,31 +125,31 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
 
   const onSubmit = async (data: FormProps) => {
     const accountLink = showLinkSuggestion ? linkInputFromDraft(link) : null;
-    await mutation.mutateAsync({ ...data, accountLink }, {
-      onSuccess: async (res) => {
-        const createdPortfolioKey = res.data.portfolio.portfolioKey;
-        await queryClient.invalidateQueries({
-          queryKey: ["portfolios"],
-          exact: true,
+    let createdPortfolioKey: number;
+    try {
+      const res = await mutation.mutateAsync({ ...data, accountLink });
+      createdPortfolioKey = res.data.portfolio.portfolioKey;
+    } catch (error) {
+      if (notifyIfRateLimited(error)) return;
+      if (isDemoReadOnlyError(error)) {
+        toast.error(t("demo-read-only-title"), {
+          description: t("demo-read-only-description"),
+          duration: 9000,
         });
-        reset();
-        setLink(draftFromLink(null));
-        onPortfolioCreated?.(createdPortfolioKey);
-        setOpen(false);
-      },
-      onError: (error) => {
-        if (notifyIfRateLimited(error)) return;
-        if (isDemoReadOnlyError(error)) {
-          toast.error(t("demo-read-only-title"), {
-            description: t("demo-read-only-description"),
-            duration: 9000,
-          });
-          return;
-        }
+        return;
+      }
 
-        toast.error(t("toast-create-portfolio-error"), { duration: 9000 });
-      },
-    });
+      toast.error(t("toast-create-portfolio-error"), { duration: 9000 });
+      return;
+    }
+    // Here rather than in `mutateAsync`'s callbacks: the refreshed list can
+    // swap the page's empty state for the main layout and unmount this dialog,
+    // and the mutation skips a caller's callbacks once its observer is gone.
+    // `useCreatePortfolio` has refreshed the list by now.
+    reset();
+    setLink(draftFromLink(null));
+    onPortfolioCreated?.(createdPortfolioKey);
+    setOpen(false);
   };
 
   return (

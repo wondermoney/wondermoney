@@ -146,8 +146,18 @@
         },
         "confidenceUnavailable": "no disponible",
         "reasonsUnavailable": "No se proporcionaron razones",
+        "reasons": {
+          "amount_match": "El importe coincide",
+          "amount_mismatch": "El importe es distinto",
+          "merchant_match": "Mismo comercio que el préstamo",
+          "date_match": "Cerca del día de pago",
+          "monthly_pattern": "Se repite cada mes",
+          "inflow_ineligible": "Entrada de dinero, no es un pago"
+        },
         "high": "alta",
         "medium": "media",
+        "manualAmount": "Introduce los importes del extracto del préstamo en {currency}.",
+        "abovePaymentAmount": "El pago total supera el importe registrado por el banco.",
         "totalPayment": "Pago total",
         "splitMismatch": "El principal, los intereses y las comisiones deben sumar el total del pago.",
         "saveAllocation": "Guardar asignación",

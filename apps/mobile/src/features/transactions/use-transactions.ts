@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -17,13 +17,20 @@ export function useTransactions(filters: TransactionFilters, accountId: number |
   const isAccountQuery = accountId !== null
   const validAccount = !isAccountQuery || (Number.isSafeInteger(accountId) && accountId > 0)
   const handledError = useRef<unknown>(null)
-  const query = useQuery({
-    queryKey: isAccountQuery
+  // A page at a time (the API answers `limit` rows, 100 by default); `fetchNextPage` loads the
+  // next one, until the server's `nextCursor` runs out, so every row can be reached.
+  const query = useInfiniteQuery({
+    // Its own entry under the list's key: the review lead reads the same filters as one page
+    // (`useQuery`), and a paged entry and a single page can't share a cache entry.
+    queryKey: [...(isAccountQuery
       ? accountTransactionsKey(runtime.epochId, validAccount ? accountId : 0, filters)
-      : transactionsKey(runtime.epochId, filters),
-    queryFn: () => runtime.apiClient.read(isAccountQuery
-      ? createAccountTransactionsEndpoint(accountId!, filters)
-      : createAggregateTransactionsEndpoint(filters)),
+      : transactionsKey(runtime.epochId, filters)), 'pages'],
+    queryFn: ({ pageParam }: { pageParam?: string }) => runtime.apiClient.read(isAccountQuery
+      ? createAccountTransactionsEndpoint(accountId!, filters, undefined, pageParam)
+      : createAggregateTransactionsEndpoint(filters, undefined, pageParam)),
+    initialPageParam: undefined as string | undefined,
+    // A nullish cursor (or an older server without one) means there is no next page.
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: validAccount,
     retry: false,
     refetchOnReconnect: false,
@@ -41,14 +48,20 @@ export function useTransactions(filters: TransactionFilters, accountId: number |
   const isNotFound = error?.code === 'http' && error.status === 404
   const isAccessTransition = error?.code === 'mfa-required'
   const suppressData = error?.code === 'invalid-response' || isNotFound || isAccessTransition
+  const pages = query.data?.pages
+  // The pages as one list. `total` is the first page's: the API counts only there.
+  const data = pages && pages.length > 0
+    ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null, hasMore: query.hasNextPage }
+    : undefined
   return {
     ...query,
-    data: suppressData ? undefined : query.data,
+    data: suppressData ? undefined : data,
     isInvalidAccountId: !validAccount,
     isNotFound,
     isAccessTransition,
     isInitialFailure: validAccount && query.isError && (query.data === undefined || suppressData),
     isRefreshFailure: query.isError && query.data !== undefined && !suppressData,
-    isRefreshing: query.isFetching && query.data !== undefined,
+    // Loading the next page is not a refresh of the ones shown.
+    isRefreshing: query.isFetching && !query.isFetchingNextPage && query.data !== undefined,
   }
 }

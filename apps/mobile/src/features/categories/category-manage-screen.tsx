@@ -17,7 +17,7 @@ import { usePalette } from '@/theme/use-palette'
 import { CATEGORY_ICONS, categoryCreateWriteSchema, categoryEditWriteSchema, type CategoryCreateWrite, type CategoryEditWrite } from './categories-contract'
 import type { CategoryWriteFailure } from './use-category-write'
 
-type ParentOption = Readonly<{ id: number; name: string; countsAsSpending?: boolean }>
+type ParentOption = Readonly<{ id: number; name: string; countsAsSpending?: boolean; income?: boolean }>
 export type CategoryManageReconciliation = 'checking' | 'refresh-failed' | 'create-neutral' | 'edit-applied' | 'edit-not-applied' | 'edit-not-found'
 
 export type CategoryManageScreenProps = Readonly<{
@@ -25,6 +25,8 @@ export type CategoryManageScreenProps = Readonly<{
   initial?: Readonly<{ name: string; color: string; icon: string; countsAsSpending?: boolean }>
   /** Edit only: false when the category sits under a main category that does not count as spending. */
   parentCountsAsSpending?: boolean
+  /** Editing an Income category: it always counts, so it has no switch. */
+  alwaysCounts?: boolean
   initialReview?: Readonly<CategoryCreateWrite | CategoryEditWrite>
   parents: readonly ParentOption[]
   duplicateName: (name: string) => boolean
@@ -95,6 +97,10 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
   const parentBlocksSpending = props.mode === 'create'
     ? parent !== null && props.parents.find(({ id }) => id === parent)?.countsAsSpending === false
     : props.parentCountsAsSpending === false
+  // Income always counts in the cash flow, so it has no switch.
+  const alwaysCounts = props.mode === 'create'
+    ? parent !== null && props.parents.find(({ id }) => id === parent)?.income === true
+    : props.alwaysCounts === true
   const effectiveCounts = parentBlocksSpending ? false : counts
   const candidate = props.mode === 'create'
     // Counting is the server's default, so only "does not count" is sent.
@@ -162,7 +168,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
           />
         ) : null}
       </FormGroup>
-      <FormGroup>
+      {alwaysCounts ? null : <FormGroup>
         <FormSwitchRow
           disabled={parentBlocksSpending}
           hint={parentBlocksSpending ? t('categoryManage.countsAsSpendingParentOff') : t('categoryManage.countsAsSpendingHint')}
@@ -171,7 +177,7 @@ export function CategoryManageScreen(props: CategoryManageScreenProps) {
           testID="category-counts-as-spending"
           value={effectiveCounts}
         />
-      </FormGroup>
+      </FormGroup>}
       {props.mode === 'edit' ? <View style={styles.block}><Text variant="body">{t('categoryManage.editImpact')}</Text><Text tone="muted" variant="meta">{t('categoryManage.noReparent')}</Text></View> : null}
       {validation ? <FormNotice tone="destructive">{t('categoryManage.validation')}</FormNotice> : null}
     </View> : <View style={styles.form}>

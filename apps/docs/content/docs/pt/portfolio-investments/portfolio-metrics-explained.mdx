@@ -44,6 +44,9 @@ Usa-o como base para retorno e ganho ou perda não realizado.
 ### O que o pode alterar
 Novas compras, vendas, transferências e custos de compra registados.
 
+### Moeda
+O preço de custo, o preço médio de compra e cada lote de compra estão na tua moeda. Cada compra é convertida à taxa de câmbio do seu próprio dia, por isso os membros do agregado que usam moedas diferentes veem cada um o custo na sua. Quando uma compra que ainda manténs não tem taxa de câmbio para o seu dia, o custo e o ganho não realizado da posição aparecem como desconhecidos, com uma nota que indica a moeda, em vez de um valor parcial. Uma compra que já vendeste por inteiro não os afeta.
+
 ### Má interpretação comum
 Preço de custo não é o mesmo que valor atual.
 
@@ -101,6 +104,9 @@ Valores positivos significam que a posição está acima do preço de custo; val
 ### O que o pode alterar
 Mudanças de preço, comissões e efeitos cambiais.
 
+### Quando uma posição não tem preço atual
+Uma posição sem preço atual não tem ganho ou perda não realizado. O resumo do portefólio mostra então os ganhos totais e não realizados, o ganho de cada portefólio e o retorno do período como desconhecidos, com a nota "Uma posição não tem preço atual", em vez de contar o custo dessa posição contra um valor que ela não tem.
+
 ### Má interpretação comum
 Só se torna real quando vendes. Até lá, é não realizado.
 
@@ -125,7 +131,7 @@ Compra 10 unidades a 100 com uma comissão de 10 e vende 4 a 150 com uma comiss�
 Vendas, vendas parciais, comissões, desdobramentos de ações, correções de transações e uma mudança do método de custo.
 
 ### Moeda
-Os valores aparecem na tua moeda. Uma venda registada noutra moeda é convertida à taxa de câmbio do dia da venda. Uma venda sem taxa para esse dia aparece na sua própria moeda e fica fora dos totais, com uma nota a indicá-lo.
+Os valores aparecem na tua moeda. O valor de uma venda é convertido à taxa de câmbio do dia da venda, e o custo que libertou à taxa do dia de cada compra, por isso o ganho inclui a variação cambial enquanto a posição foi tua. A secção de ganhos realizados, a tabela de posições e o resumo do portefólio usam todos esta regra. Uma venda sem taxa para o seu dia, ou que vendeu de uma compra sem taxa, aparece na sua própria moeda e fica fora dos totais, com uma nota a indicá-lo.
 
 ### Má interpretação comum
 Ganho ou perda realizado é diferente de ganho ou perda não realizado. O WonderMoney mostra o que cada venda rendeu segundo o método de custo do portefólio; não aplica regras fiscais de cada país, como as regras de wash sale, e não é uma declaração fiscal.
@@ -172,6 +178,8 @@ Tens 10 000 no início do ano. Os preços ficam estáveis até juntares mais 10 
 
 ### Dias em falta
 Os dois retornos precisam de um valor registado no início e no fim do período. Nos dias em falta dentro desse período, o resumo mantém o último valor disponível e conta os dias em falta. A Comparação com o Índice de Referência deixa lacunas onde não é possível medir o retorno. Um zero registado é um valor válido.
+
+No relatório de desempenho do portefólio, um período que termina hoje termina no valor atual. Quando uma posição não tem preço atual, esse valor deixa-a de fora, por isso o relatório diz **Uma posição não tem preço atual** por baixo do portefólio e não mostra variação nem retorno, em vez de uma perda. O total também fica sem valor final nem variação.
 
 ### O que o pode alterar
 Movimentos de preço, dividendos, comissões, efeitos cambiais e o período escolhido. Uma compra ou venda altera o retorno ponderado pelo dinheiro; só altera o retorno ponderado pelo tempo através do que o dinheiro faz depois.

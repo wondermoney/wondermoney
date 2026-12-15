@@ -12,9 +12,13 @@ The Review Inbox (**Review transactions** on the web) lists transactions that st
 - **Needs category** — transactions with no category yet, ordered with the lowest-confidence items first so the least certain ones appear at the top.
 - **Suggested categories** — transactions that have a suggested category you can approve or change.
 
+The inbox lists only the transactions you can change. Those on an account shared with you to view only stay out of it, and out of the count on **Home**; a household viewer has nothing to review.
+
 A row can show a short reason for where it stands: "New merchant — no suggestion yet", "Unclear — more than one category fits" or "Based on how this is usually categorized". When you correct a category yourself, the row reflects your own edit.
 
 Suggested categories are grouped by merchant. Choose **Approve** on a row, approve a merchant's group in one step, or choose **Approve all suggestions**.
+
+A split transaction shows its lines instead of a category picker. When its largest line has no category, it waits under **Needs category** with an **Approve** button: approve it to keep the lines as they are, or open **Edit** to change them.
 
 <DocsImage
   src="/images/docs/accounts-transactions/categorize-transactions-category-picker.png"
@@ -66,6 +70,8 @@ In the transaction list, a split transaction shows **Split** with how many categ
 
 To change a split, open **Edit** again and change the lines. To undo it, choose **Remove split** and confirm: the transaction goes back to a single category, the one of its largest line. Giving a split transaction a single category by any other route, such as bulk categorization, also removes the split, so WonderMoney asks you first.
 
+Saving a split marks the transaction as reviewed, as choosing a category does, so it leaves the Review Inbox. Sharing a transaction in an expense group does the same.
+
 If the amount of a split transaction changes later, for example when a pending payment settles, the lines are rescaled to the new amount and the transaction is marked for review. A loan repayment cannot be split, because it already separates principal from interest.
 
 ## Tags
@@ -99,7 +105,7 @@ Moving money to a broker, a pension or a savings pot is not spending. WonderMone
 
 Every household has the system category **Investments and savings**, with **Investments** and **Savings** under it. By default these categories do not count as spending: transactions in them are left out of reports, budgets and the cash flow on the home page. Nothing is moved into them for you; choose the category on the transactions it fits, as with any other category. When a transaction is split, only the parts in these categories are left out.
 
-Every category, system categories included, has a **Counts as spending** switch. It is on by default, except for Investments and savings. Turn it off for a category, such as a savings pot of your own, and its transactions leave spending too. Turn it on for Investments and savings if you want those transactions counted as spending. Switching a category also switches the categories under it, and a category under one that does not count as spending does not count either.
+Every category, system categories included, has a **Counts as spending** switch, except **Income** and the categories under it: income always counts in the cash flow, so they have no switch. The switch is on by default, except for Investments and savings. Turn it off for a category, such as a savings pot of your own, and its transactions leave spending too. Turn it on for Investments and savings if you want those transactions counted as spending. Switching a category also switches the categories under it, and a category under one that does not count as spending does not count either.
 
 The switch applies to your household only: everyone in it sees the same setting, and no other household is affected.
 
@@ -108,7 +114,9 @@ The switch applies to your household only: everyone in it sees the same setting,
 
 ### Mark as transfer
 
-WonderMoney recognizes a transfer between two of your own accounts when it finds both sides: the money leaving one account and the same amount arriving on the other a few days later at most. Both rows are then left out of income and spending. A payment to a broker, or to an account you have not connected, has no other side, so it stays a payment until you mark it.
+WonderMoney recognizes a transfer between two of your own accounts when it finds both sides: the money leaving one account and the same amount arriving on the other a few days later at most. Both rows are then left out of income and spending. A payment to a broker, or to an account you have not connected, has no other side, so it stays a payment until you mark it. A transfer you add by hand, or from a receipt, pairs with its other side straight away, and WonderMoney checks again at once when you correct a transaction's amount or date.
+
+A transaction in **Income**, or in a category under it such as **Salary**, never becomes a transfer this way, so a salary stays income even when the same amount leaves another of the household's accounts a day or two later. That holds for a split with a line in Income too. The one exception is a category WonderMoney only suggested: when the other side is a transfer you marked yourself, the two are paired. Other categories, such as **Savings** or a **Transfers** category of your own, never stop a transfer from being recognized. When you or a rule change a category, WonderMoney checks those dates again straight away: putting one side of a transfer in Income separates the pair, and both rows are income or payments again.
 
 Between two accounts in different currencies the amounts differ. WonderMoney converts the amount that left at the exchange rate for that day and pairs the two when the amount that arrived is within 2 percent of it, which leaves room for the bank's exchange margin and fees. With no exchange rate for that day, or with two equally likely matches, it leaves both rows as they are, and you can mark the transfer yourself. It pairs two accounts only when exactly the same people can see both: never a shared account with a private one, or two private accounts shared with different people.
 

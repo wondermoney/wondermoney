@@ -30,6 +30,17 @@ describe('category presentation policy', () => {
     expect([investments?.lockedByParent, investments?.children[0]?.lockedByParent, other?.children[0]?.lockedByParent]).toEqual([false, true, false])
   })
 
+  it('gives the built-in Income category and everything under it no switch', async () => {
+    const i18n = await initMobileI18n('en')
+    const [income, other] = mapCategories({ categories: [
+      { categoryKey: 1, name: 'INCOME', textColor: '#111827', bgColor: '#112233', icon: null, isSystemCategory: true, childCategory: [
+        { categoryKey: 2, name: 'SALARY', textColor: '#111827', bgColor: '#112233', icon: null, isSystemCategory: true },
+      ] },
+      { categoryKey: 3, name: 'OTHER', textColor: '#111827', bgColor: '#112233', icon: null, isSystemCategory: true, childCategory: [] },
+    ] }, i18n.t, 'en')
+    expect([income?.alwaysCounts, income?.children[0]?.alwaysCounts, other?.alwaysCounts]).toEqual([true, true, false])
+  })
+
   it('accepts only opaque six-digit hex colors and allowlisted glyphs', () => {
     expect(parseSafeCategoryColor('#a0B1c2')).toBe('#A0B1C2')
     for (const unsafe of ['red', '#fff', '#11223344', ' #112233', 'url(x)']) expect(parseSafeCategoryColor(unsafe)).toBeNull()

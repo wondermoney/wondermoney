@@ -1,0 +1,41 @@
+---
+title: WonderMoney 1.29.0
+description: Accounts in all 30 ECB currencies count in your totals, adding more banks with your own Enable Banking key is guided, and loan repayments and reimbursements follow what the bank really booked.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.29.0)
+
+## Upgrading
+
+No migrations and no new settings: pull the new images and restart.
+
+The first exchange-rate refresh after upgrading (weekdays at 17:30 UTC) adds 19 currencies and corrects rounded historical rates. It writes about 4.3 million rows, so the `exchange_rate` table grows by about 600 MB, and it downloads the ECB's full history once (about 8 MB). Check that your database disk has at least 1 GB free, and take a backup first if space is tight. See [Configure](/en/docs/self-hosting/configure).
+
+## New
+
+- Accounts in any of the 30 currencies the European Central Bank publishes, such as PLN, CZK, HUF and RON, are converted into your currency and counted in totals and net worth. Until now only 11 were. See [Currencies and exchange rates](/en/docs/accounts-transactions/currencies-exchange-rates).
+- With your own Enable Banking key, WonderMoney tells you whether you are connecting your first bank or a later one, and for a later one, to choose **Link accounts** in Enable Banking first. A bank that shares no accounts shows "No accounts were shared" instead of "Bank connected". See [Connect your first bank account](/en/docs/start-here/connect-first-bank-account).
+- The Enable Banking key setup follows Enable Banking's own form, in the same order and with the same field names, and every value has a copy button. On desktop Chrome and Edge, **Keep the steps on top** shows the steps in a small window above Enable Banking's page.
+- New comparison pages on wonder.money: Wallet by BudgetBakers, YNAB, Finary, Sure and Lunch Money, and a roundup of the best budgeting apps for Europe. Each shows where the other app is ahead and lists its sources.
+
+## Fixes
+
+- After a holiday or a missed day, the daily exchange-rate update fetches only the days it is missing.
+- Exchange rates for 12 currencies from 31 December 2019 to 15 December 2022 were stored rounded to four decimals and now match the ECB's rates exactly. Pairs with the Hungarian forint move the most, by up to 2.4%. Amounts already converted on transactions don't change.
+- Saving a suggested loan repayment split no longer fails when the payment has fractions of a cent.
+- **Link repayment** no longer offers payments that can't be linked and shows each payment's settlement currency. See [Track repayments](/en/docs/goals-loans/track-repayments).
+- Loan repayments follow their transaction's date and edited amount. A payment the bank cancels stops reducing the loan balance, the schedule and net worth until it books again, and a repayment the bank settles for less than allocated is flagged for review.
+- Reimbursements: a refund that books for less than its linked amount no longer offsets more spending than it should, and a link whose transaction becomes a transfer or changes direction offsets nothing. An expired link shows as expired, with **Unlink** to free the amount it still reserves. See [Reimbursements](/en/docs/accounts-transactions/understand-transactions#reimbursements).
+- Reimbursement suggestions leave out shared expenses, group settlements and loan repayments, which can't be saved as a reimbursement.
+- Imports and manual entry no longer treat payments the bank cancelled as duplicates. If a matched payment expires after you review an import, the review comes back for you to confirm.
+- A malformed amount in a bank statement, such as `1,234,56`, shows as unreadable in the import review instead of being imported as a different number.
+- A recurring bill whose charge the bank cancels shows as unpaid again on the calendar, the calendar feed and the balance forecast.
+- In an expense group, a settlement whose bank payment was cancelled no longer clears the debt.
+- Portfolio history no longer reports itself complete when a snapshot was deleted or a weekday price is missing.
+- Bank sync no longer rejects a transaction with an unusable booking date when it has a usable value date or transaction date.
+- The budgets empty state no longer describes budgets as zero-based.
+- The iOS and Android app (1.0.18) gets these changes as an over-the-air update the next time it opens from closed, and no longer rejects valid repayment amounts at the limits.
+
+## Thanks to
+
+- @nip10

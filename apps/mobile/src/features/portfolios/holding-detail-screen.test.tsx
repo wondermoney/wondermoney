@@ -53,6 +53,16 @@ describe('HoldingDetailScreen', () => {
     expect(view.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(3)
   })
 
+  it('says which trades the totals leave out for want of an exchange rate', async () => {
+    const totals = {
+      completeness: { currencyCode: 'EUR', isComplete: false, unconvertedCurrencies: ['GBP'], unconvertedTransactions: 1 },
+      currencyCode: 'EUR', dividendsReceived: 0, firstTransactionDate: null, lastTransactionDate: null, netInvested: 1000, totalBought: 1000, totalSold: 0, transactionCount: 2,
+    }
+    const { view } = await renderScreen({ status: 'loaded', holding, activity: [], refreshing: false, totals })
+    expect(view.getByLabelText('Total bought, €1,000.00')).toBeOnTheScreen()
+    expect(view.getByTestId('holding-totals-unconverted')).toHaveTextContent(/GBP/)
+  })
+
   it('renders real position metrics when the holding is valid', async () => {
     const { view } = await renderScreen({ status: 'loaded', holding, activity: [], refreshing: false })
     expect(view.getByText('€1,100.00')).toBeOnTheScreen()

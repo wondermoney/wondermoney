@@ -229,11 +229,6 @@ export interface GoalAccountRequest {
   accountKey: number;
 }
 
-export interface GoalActivityParams {
-  limit?: number;
-  offset?: number;
-}
-
 export interface GetAvailableToAssignResponse {
   availableToAssign: number;
 }

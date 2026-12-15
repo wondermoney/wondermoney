@@ -44,6 +44,9 @@ En los totales de cartera, los detalles de posición y las vistas de ganancias y
 ### Qué puede hacer que cambie
 Las compras nuevas, las ventas, las transferencias y cualquier coste de compra registrado.
 
+### Moneda
+El coste base, el precio medio de compra y cada lote de compra están en tu moneda. Cada compra se convierte al tipo de cambio de su propio día, así que los miembros del hogar que usan monedas distintas ven cada uno el coste en la suya. Cuando una compra que todavía mantienes no tiene tipo de cambio para su día, el coste y la ganancia no realizada de la posición se muestran como desconocidos, con una nota que indica la moneda, en lugar de una cifra parcial. Una compra que ya vendiste por completo no los afecta.
+
 ### Malentendido habitual
 El coste base no es lo mismo que el valor actual.
 
@@ -101,6 +104,9 @@ Los valores positivos significan que la posición está por encima del coste bas
 ### Qué puede hacer que cambie
 Los cambios de precio, las comisiones y los efectos cambiarios.
 
+### Cuando una posición no tiene precio actual
+Una posición sin precio actual no tiene ganancia o pérdida no realizada. El resumen de la cartera muestra entonces las ganancias totales y no realizadas, la ganancia de cada cartera y la rentabilidad del periodo como desconocidas, con la nota «Una posición no tiene precio actual», en lugar de contar el coste de esa posición frente a un valor que no tiene.
+
 ### Malentendido habitual
 Solo se hace realidad cuando vendes. Hasta entonces, no está realizada.
 
@@ -125,7 +131,7 @@ Compras 10 unidades a 100 con una comisión de 10 y vendes 4 a 150 con una comis
 Las ventas, las ventas parciales, las comisiones, los desdoblamientos de acciones, las correcciones de transacciones y un cambio del método de coste.
 
 ### Moneda
-Los importes se muestran en tu moneda. Una venta registrada en otra moneda se convierte al tipo de cambio del día de la venta. Una venta sin tipo para ese día aparece en su propia moneda y queda fuera de los totales, con una nota que lo indica.
+Los importes se muestran en tu moneda. El importe de una venta se convierte al tipo de cambio del día de la venta, y el coste que liberó al tipo del día de cada compra, así que la ganancia incluye la variación del tipo de cambio mientras mantuviste la posición. La sección de ganancias realizadas, la tabla de posiciones y el resumen de la cartera usan esta regla. Una venta sin tipo para su día, o que vendió de una compra sin tipo, aparece en su propia moneda y queda fuera de los totales, con una nota que lo indica.
 
 ### Malentendido habitual
 Las ganancias o pérdidas realizadas son independientes de las no realizadas. WonderMoney muestra lo que ganó cada venta según el método de coste de la cartera; no aplica normas fiscales de cada país, como las de *wash sale*, y no es una declaración de impuestos.
@@ -172,6 +178,8 @@ Tienes 10.000 al inicio del año. Los precios se mantienen hasta que aportas otr
 
 ### Días sin datos
 Las dos rentabilidades necesitan un valor registrado al inicio y al final del periodo. Para los días sin datos dentro de ese periodo, el resumen mantiene el último valor disponible y cuenta los días que faltan. La Comparación con el Índice de Referencia deja huecos cuando no se puede medir la rentabilidad. Un cero registrado es un valor válido.
+
+En el informe de rentabilidad de la cartera, un periodo que termina hoy termina en el valor actual. Cuando una posición no tiene precio actual, ese valor la deja fuera, así que el informe dice **Una posición no tiene precio actual** bajo la cartera y no muestra variación ni rentabilidad, en lugar de una pérdida. El total tampoco muestra valor final ni variación.
 
 ### Qué puede hacer que cambie
 Los movimientos de precio, los dividendos, las comisiones, los efectos cambiarios y el periodo elegido. Una compra o una venta cambia la rentabilidad ponderada por dinero; solo cambia la ponderada por tiempo a través de lo que hace el dinero después.

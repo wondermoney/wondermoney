@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { repaymentComponentsMatchTotal } from "@wondermoney/shared/loan-repayment";
+import { exceedsRepaymentAmountLimit, repaymentComponentsMatchTotal } from "@wondermoney/shared/loan-repayment";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -37,6 +37,8 @@ const buildSchema = (
   locale: string,
   invalidAmount: string,
   splitMismatch: string,
+  maximumPaymentAmount: number | null | undefined,
+  abovePaymentAmount: string,
 ) => {
   const amount = () =>
     zLocaleNumber(locale, invalidAmount).pipe(z.number().min(0));
@@ -56,6 +58,10 @@ const buildSchema = (
           totalPaymentAmount: v.total,
         }),
       { message: splitMismatch, path: ["total"] },
+    )
+    .refine(
+      ({ total }) => maximumPaymentAmount == null || !exceedsRepaymentAmountLimit(total, maximumPaymentAmount),
+      { message: abovePaymentAmount, path: ["total"] },
     );
 };
 type Schema = ReturnType<typeof buildSchema>;
@@ -80,16 +86,20 @@ export default function RepaymentAllocationForm({
   const locale = useLocale();
   const link = useLinkLoanRepayment();
   const update = useUpdateLoanRepayment();
+  const maximumPaymentAmount = existingRepayment ? existingRepayment.maximumPaymentAmount : candidate.maximumPaymentAmount;
   const schema = useMemo(
     () =>
       buildSchema(
         locale,
         tCommon("invalid-amount"),
         t("detail.repayments.splitMismatch"),
+        maximumPaymentAmount,
+        t("detail.repayments.abovePaymentAmount"),
       ),
-    [locale, t, tCommon],
+    [locale, maximumPaymentAmount, t, tCommon],
   );
   const defaultValues = useMemo(() => {
+    if (candidate?.suggestedAllocation === null) return { fees: 0, interest: 0, principal: "", total: "" };
     const allocation = existingRepayment ??
       candidate.suggestedAllocation ?? {
         feeAmount: 0,
@@ -156,6 +166,11 @@ export default function RepaymentAllocationForm({
       {candidate?.suggestedAllocation?.needsReview ? (
         <p role="status" className="text-sm font-medium">
           {t("detail.repayments.needsReview")}
+        </p>
+      ) : null}
+      {candidate?.suggestedAllocation === null ? (
+        <p role="status" className="text-sm">
+          {t("detail.repayments.manualAmount", { currency: loan.currency.code })}
         </p>
       ) : null}
       <Form {...form}>

@@ -351,10 +351,16 @@ export interface PortfolioImportRowInclusionDecision {
   include: boolean;
 }
 
-export interface PortfolioImportSessionRowInclusionRequest {
+/**
+ * The listed rows, or (`allExistingTrades`) every row of the session whose asset already has
+ * trades: true includes them all, false skips them all again.
+ */
+export type PortfolioImportSessionRowInclusionRequest = {
   importSessionId: string | number;
-  rows: PortfolioImportRowInclusionDecision[];
-}
+} & (
+  | { rows: PortfolioImportRowInclusionDecision[] }
+  | { allExistingTrades: boolean }
+);
 
 export interface PortfolioImportSessionRowInclusionResponse {
   importSessionId: number;

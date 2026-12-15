@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  clampReportRange,
+  earliestReportRangeStart,
+} from "@wondermoney/shared/report-range";
+import {
   endOfDay,
   endOfMonth,
   startOfDay,
@@ -130,9 +134,13 @@ export function buildReportFilters(
 ): ReportFilters {
   const memberKeys = memberKeysFor(member);
   const defaultRange = getDefaultDateRange();
-  const from =
-    parseDateParam(searchParams.get(PARAM_FROM)) ?? defaultRange.from;
-  const to = parseDateParam(searchParams.get(PARAM_TO)) ?? defaultRange.to;
+  // A link or a hand-picked range can reach back further than the API accepts
+  // (`MAX_REPORT_RANGE_DAYS`); it starts at the earliest day allowed instead,
+  // which the picker then shows, rather than every report failing.
+  const { from, to } = clampReportRange({
+    from: parseDateParam(searchParams.get(PARAM_FROM)) ?? defaultRange.from,
+    to: parseDateParam(searchParams.get(PARAM_TO)) ?? defaultRange.to,
+  });
 
   return {
     fromDate: serializeDate(from),
@@ -334,11 +342,20 @@ export type DateRangePreset =
   | "last12Months"
   | "allTime";
 
-export const ALL_TIME_START = new Date(2000, 0, 1);
+/**
+ * "All time": the longest range ending today that the API accepts, from the
+ * start of the day `MAX_REPORT_RANGE_DAYS - 1` days ago (in the viewer's
+ * calendar) to the end of today ({@link earliestReportRangeStart}).
+ */
+export function allTimeDateRange(now: Date = new Date()): DateRangeValue {
+  const to = endOfDay(now);
+  return { from: earliestReportRangeStart(to), to };
+}
 
-export function getPresetDateRange(preset: DateRangePreset): DateRangeValue {
-  const now = new Date();
-
+export function getPresetDateRange(
+  preset: DateRangePreset,
+  now: Date = new Date(),
+): DateRangeValue {
   switch (preset) {
     case "thisMonth":
       return {
@@ -366,10 +383,7 @@ export function getPresetDateRange(preset: DateRangePreset): DateRangeValue {
         to: endOfDay(now),
       };
     case "allTime":
-      return {
-        from: ALL_TIME_START,
-        to: endOfDay(now),
-      };
+      return allTimeDateRange(now);
     default:
       return getDefaultDateRange();
   }
@@ -377,9 +391,8 @@ export function getPresetDateRange(preset: DateRangePreset): DateRangeValue {
 
 export function detectPresetForRange(
   range: DateRangeValue,
+  now: Date = new Date(),
 ): DateRangePreset | "custom" {
-  const now = new Date();
-
   const matchers: Array<{ preset: DateRangePreset; match: () => boolean }> = [
     {
       preset: "thisMonth",
@@ -413,9 +426,13 @@ export function detectPresetForRange(
     },
     {
       preset: "allTime",
-      match: () =>
-        range.from.getTime() === ALL_TIME_START.getTime() &&
-        range.to.getTime() === endOfDay(now).getTime(),
+      match: () => {
+        const allTime = allTimeDateRange(now);
+        return (
+          range.from.getTime() === allTime.from.getTime() &&
+          range.to.getTime() === allTime.to.getTime()
+        );
+      },
     },
   ];
 

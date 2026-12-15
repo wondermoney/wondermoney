@@ -12,6 +12,7 @@ import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
 import type { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
@@ -155,6 +156,7 @@ describe('the member filter, in every total', () => {
     const members: MemberFilter | undefined = parseMemberFilter(memberKey === undefined ? undefined : [memberKey]);
     const page = await listTransactions({
       filters: { excludeNonSpending: true, excludeTransfers: true, fromDate: new Date(JULY.fromDate), members, statuses: ['BOOKED'], timeZone: TIME_ZONE, toDate: new Date(JULY.toDate), ...extra },
+      householdRole: viewer === scenario.owner ? HouseholdRole.OWNER : HouseholdRole.MEMBER,
       limit: 500,
       scope: 'all-accounts',
       tenantKey: scenario.household.tenant.tenantKey,

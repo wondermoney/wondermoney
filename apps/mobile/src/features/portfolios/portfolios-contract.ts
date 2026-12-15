@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { amountsCompletenessSchema } from '@/lib/api/completeness'
+import { ApiError } from '@/lib/api/errors'
 import { readEndpoint, tolerantEnum, writeEndpoint } from '@/lib/api/runtime-schema'
 
 import { PORTFOLIO_ACCOUNT_BALANCE_MODES } from './portfolio-account-link'
@@ -68,6 +69,15 @@ const dashboardSummarySchema = z.object({
   periodReturn: finiteNullable,
   // Optional (older APIs do not send it); a malformed block hides the figures, not the dashboard.
   periodReturns: periodReturnsSchema.optional().catch(undefined),
+  // Sent only when asked with include=completeness. False: a holding has no current price, so the
+  // period return is null and the gains leave it out; they read as unknown.
+  isComplete: z.boolean().optional().catch(undefined),
+  // Sent only when asked with include=completeness: the trades no exchange rate converts into
+  // `currency`. Not whole: the gains leave their holdings out and read as unknown.
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
+  // With `completeness`: the parts it leaves short, realized (sales) and unrealized (open positions).
+  realizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
+  unrealizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   portfolioCount: z.number().int().nonnegative().optional(),
   realizedGains: finite,
   totalGainLoss: finite,
@@ -81,6 +91,9 @@ const portfolioBreakdownSchema = z.object({
   // Switched to "Exclude from aggregate dashboard": listed, outside the totals, weight 0. Absent on older APIs.
   excluded: z.boolean().optional(),
   gainPercent: finite,
+  // False when a holding has no current price or its cost misses an exchange rate: `gainPercent`
+  // is then unknown. Absent on older APIs.
+  isComplete: z.boolean().optional().catch(undefined),
   name: z.string(),
   portfolioKey: z.number().int().positive(),
   value: finite,
@@ -120,7 +133,13 @@ export const individualDashboardResponseSchema = z.object({
 
 const holdingBase = z.object({
   allocation: finiteNullable,
+  // Reads as unknown when `completeness.isComplete` is false.
   averageBuyPrice: finite,
+  // The buys the open position holds that no exchange rate converts into `currency`: not whole, the
+  // unrealized gain is null and the average buy price unknown. Optional so older APIs still parse.
+  completeness: amountsCompletenessSchema.optional().catch(undefined),
+  // The same for the trades its sales' gains read: not whole, `realizedGains` is null.
+  realizedCompleteness: amountsCompletenessSchema.optional().catch(undefined),
   currency: currencyCodeSchema,
   currentPrice: finiteNullable,
   currentValue: finiteNullable,
@@ -330,6 +349,11 @@ const stockSplitWireSchema = z.object({
 })
 
 export const portfolioActivityResponseSchema = z.object({
+  // A page of activity: `nextCursor` asks for the next one (null on the last) and `total` counts
+  // every page's rows, on the first page only. An API older than paging sends neither, and its
+  // one page is all there is.
+  nextCursor: z.string().min(1).max(64).nullable().optional(),
+  total: z.number().int().nonnegative().nullable().optional(),
   transactions: z.array(z.union([stockSplitWireSchema, normalPortfolioTransactionWireSchema])),
 })
 
@@ -357,6 +381,20 @@ export const portfolioDividendIncomeResponseSchema = z.object({
   totalDividends: finite,
   completeness: amountsCompletenessSchema.optional(),
 })
+// What a holding's trades add up to, summed by the API over every trade in the viewer's currency
+// (`currencyCode`); a trade with no exchange rate is left out of the amounts and counted in
+// `completeness`.
+export const holdingTotalsResponseSchema = z.object({
+  completeness: amountsCompletenessSchema,
+  currencyCode: z.string(),
+  dividendsReceived: finite,
+  firstTransactionDate: z.string().nullable(),
+  lastTransactionDate: z.string().nullable(),
+  netInvested: finite,
+  totalBought: finite,
+  totalSold: finite,
+  transactionCount: z.number().int().nonnegative(),
+})
 // Values this build doesn't know read as "not ready yet", which the screens already handle.
 const historyStatusSchema = tolerantEnum(['empty', 'insufficient_history', 'ready'], 'insufficient_history')
 export const portfolioMetricsResponseSchema = z.object({
@@ -383,6 +421,7 @@ export type PortfolioActivityDto = z.infer<typeof portfolioActivityResponseSchem
 export type PortfolioActivityItemDto = PortfolioActivityDto['transactions'][number]
 export type PortfolioAllocationDto = z.infer<typeof portfolioAllocationResponseSchema>
 export type PortfolioDividendIncomeDto = z.infer<typeof portfolioDividendIncomeResponseSchema>
+export type HoldingTotalsDto = z.infer<typeof holdingTotalsResponseSchema>
 export type PortfolioMetricsDto = z.infer<typeof portfolioMetricsResponseSchema>
 
 export const portfoliosEndpoint = readEndpoint({
@@ -396,7 +435,23 @@ export const createPortfolioWriteEndpoint = writeEndpoint({
 })
 // The API sends opt-in dashboard fields only when asked. Older builds shipped strict schemas
 // that rejected unknown fields, so this keeps them parsing the summary.
-const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
+const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns,completeness'
+/** What a server older than `completeness` knows: it refused any other name with a 400. */
+export const LEGACY_DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
+
+/**
+ * Reads a dashboard with the opt-in fields (`read`). A server that refuses it with a 400 predates
+ * `completeness`: it is asked again without it (`readLegacy`), and the figures then carry no
+ * completeness, read as whole, as before.
+ */
+export async function readDashboard<T>(read: () => Promise<T>, readLegacy: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'http' && error.status === 400) return readLegacy()
+    throw error
+  }
+}
 /**
  * A household read's path with the Portfolios tab's member filter: `member` (a member's key or
  * `shared`) keeps the portfolios that member owns, a former member's under Shared. Without one the
@@ -404,8 +459,8 @@ const DASHBOARD_INCLUDE = 'include=feeConversion,periodReturns'
  */
 const withMember = (path: string, member?: string) => (member === undefined ? path : `${path}${path.includes('?') ? '&' : '?'}${new URLSearchParams({ memberKeys: member }).toString()}`)
 
-export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string) => readEndpoint({
-  method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${DASHBOARD_INCLUDE}`, member), schema: aggregateDashboardResponseSchema,
+export const createAggregatePortfolioDashboardEndpoint = (period: PortfolioPerformancePeriod = 'YTD', member?: string, include = DASHBOARD_INCLUDE) => readEndpoint({
+  method: 'GET' as const, path: withMember(`/v1/portfolio/dashboard?period=${period}&${include}`, member), schema: aggregateDashboardResponseSchema,
 })
 export const aggregatePortfolioDashboardEndpoint = createAggregatePortfolioDashboardEndpoint('YTD')
 export const createPortfolioAllocationAggregateEndpoint = (member?: string) => readEndpoint({ method: 'GET' as const, path: withMember('/v1/portfolio/allocation', member), schema: portfolioAllocationResponseSchema })
@@ -441,19 +496,30 @@ export function parsePortfolioActivityFilters(fromDate: unknown, toDate: unknown
   return result.data
 }
 
-function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}): string {
+/** Rows per activity page. */
+export const PORTFOLIO_ACTIVITY_PAGE_SIZE = 50
+
+/**
+ * Which page of activity, and which asset's: `cursor` is the previous page's `nextCursor` (the
+ * API's to define, never built here) and `ticker` an asset symbol the API filters by.
+ */
+export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string }>
+
+function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}): string {
   if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
   if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) throw new Error('The from date must not be after the to date.')
-  const params = new URLSearchParams({ limit: '50' })
+  const params = new URLSearchParams({ limit: String(PORTFOLIO_ACTIVITY_PAGE_SIZE) })
   if (filters.fromDate !== undefined) params.set('fromDate', explicitDateSchema.parse(filters.fromDate))
   if (filters.toDate !== undefined) params.set('toDate', explicitDateSchema.parse(filters.toDate))
+  if (page.ticker) params.set('ticker', page.ticker)
+  if (page.cursor) params.set('cursor', page.cursor)
   const base = portfolioId === null ? '/v1/portfolio/transactions' : portfolioPath(portfolioId, '/transactions')
   return `${base}?${params.toString()}`
 }
 
-export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}) => readEndpoint({
+export const createPortfolioActivityEndpoint = (portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}) => readEndpoint({
   method: 'GET' as const,
-  path: portfolioActivityPath(portfolioId, filters),
+  path: portfolioActivityPath(portfolioId, filters, page),
   schema: portfolioActivityResponseSchema,
 })
 
@@ -466,9 +532,9 @@ export const createPortfolioSettingsEndpoint = (id: number) => writeEndpoint({
 export const createDeletePortfolioEndpoint = (id: number) => writeEndpoint({
   method: 'DELETE' as const, path: portfolioPath(id), schema: z.undefined(), successStatuses: [204],
 })
-export const createPortfolioDashboardEndpoint = (id: number) => readEndpoint({
+export const createPortfolioDashboardEndpoint = (id: number, include = DASHBOARD_INCLUDE) => readEndpoint({
   method: 'GET' as const,
-  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${DASHBOARD_INCLUDE}`,
+  path: `${portfolioPath(id, '/dashboard')}?period=YTD&${include}`,
   schema: individualDashboardResponseSchema,
 })
 export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
@@ -479,6 +545,14 @@ export const createPortfolioHoldingsEndpoint = (id: number) => readEndpoint({
 export const createPortfolioDividendIncomeEndpoint = (id: number) => readEndpoint({
   method: 'GET' as const, path: portfolioPath(id, '/dividend-income'), schema: portfolioDividendIncomeResponseSchema,
 })
+/** One holding's totals in one portfolio (`financialAssetKey` is the holding's id). */
+export const createHoldingTotalsEndpoint = (portfolioId: number, financialAssetKey: number) => {
+  if (!isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
+  if (!isValidPortfolioId(financialAssetKey)) throw new Error('A positive safe asset id is required.')
+  return readEndpoint({
+    method: 'GET' as const, path: `/v1/portfolio/holding/${financialAssetKey}/totals?portfolioId=${portfolioId}`, schema: holdingTotalsResponseSchema,
+  })
+}
 export const createPortfolioAllocationEndpoint = (id: number) => readEndpoint({
   method: 'GET' as const, path: portfolioPath(id, '/allocation'), schema: portfolioAllocationResponseSchema,
 })

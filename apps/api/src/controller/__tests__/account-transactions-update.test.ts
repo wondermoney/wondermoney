@@ -245,7 +245,7 @@ describe('account transaction update regressions', () => {
     const [statsSql, statsParams] = mocked.execute.mock.calls[0] as [string, unknown[]];
     // The vote is scoped per user — conflict target and params carry appuser_key.
     expect(statsSql.toLowerCase()).toContain('on conflict ("transaction_merchant_key", "category_key", "source", "appuser_key")');
-    expect(statsParams).toEqual([5, 27, 1, Source.USER]); // [merchantKey, categoryKey, appuserKey, source]
+    expect(statsParams).toEqual([5, 27, 1, 1, Source.USER]); // [merchantKey, categoryKey, appuserKey, votes, source]
     const learnUpsert = (mocked.execute.mock.calls as [string, unknown[]][]).find(([sql]) =>
       sql.toLowerCase().includes('into "appuser_merchant_category"'),
     );

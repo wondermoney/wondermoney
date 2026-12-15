@@ -829,10 +829,8 @@
     "customRangeDatePlaceholder": "AAAA-MM-GG",
     "customRangeApply": "Applica l'intervallo di date",
     "customRangeInvalid": "Inserisci un intervallo di date valido",
-    "loadedScope": "I filtri si applicano solo ai risultati caricati dal server, fino a {{limit}} richiesti",
-    "loadedFilters": "Filtra i risultati caricati",
-    "loadedFiltersNote": "Restringono le transazioni già caricate",
-    "merchantFilter": "Filtra i risultati caricati per commerciante",
+    "moreFilters": "Altri filtri",
+    "merchantFilter": "Commerciante",
     "merchantPlaceholder": "Nome del commerciante",
     "allAccounts": "Tutti i conti",
     "allCategories": "Tutte le categorie",
@@ -860,7 +858,8 @@
       },
       "filtered": {
         "title": "Nessuna transazione corrispondente",
-        "message": "Prova un intervallo di date più ampio o cancella i filtri sui risultati caricati."
+        "message": "Prova un intervallo di date più ampio o cancella i filtri.",
+        "dateRangeMessage": "Prova un intervallo di date più ampio."
       }
     },
     "emptyReview": "Al momento nessuna transazione è da rivedere",
@@ -2064,6 +2063,7 @@
     "allocateLink": "Ripartisci il rimborso candidato",
     "allocateEdit": "Modifica la ripartizione del rimborso",
     "readOnlyClassification": "Le note e la classificazione di revisione provengono dal server, ma questa API non consente di modificarle.",
+    "manualAmount": "Inserisci gli importi dell’estratto del prestito in {{currency}}.",
     "suggestionNeedsReview": "Il server segnala che questa ripartizione suggerita va rivista.",
     "serverNotes": "Note del server: {{notes}}",
     "serverNeedsReview": "Questa ripartizione collegata è segnata come da rivedere.",
@@ -2303,6 +2303,8 @@
       "settlements": "Rimborsi",
       "noSettlements": "Ancora nessun rimborso.",
       "paid": "{{from}} ha pagato {{to}}",
+      "adjustedSettlement": "Da {{from}} a {{to}}",
+      "recordedSettlement": "Importo registrato {{amount}}",
       "linked": "Collegato",
       "deleteSettlement": "Elimina",
       "deleteSettlementTitle": "Eliminare questo rimborso?",
@@ -3713,7 +3715,10 @@
       "general": "Impossibile modificare questa transazione."
     },
     "loading": "Caricamento dell'attività del portafoglio",
-    "bounded": "Vengono mostrati fino a 50 risultati più recenti. Potrebbe non essere lo storico completo dell'attività",
+    "loadMore": "Carica altro",
+    "loadingMore": "Caricamento in corso…",
+    "loadMoreError": "Impossibile caricare altra attività. Riprova",
+    "shownOfTotal": "{{loaded}} di {{total}} mostrati",
     "empty": "Nessuna attività del portafoglio disponibile per questo intervallo di date",
     "stale": "Impossibile aggiornare. Viene mostrata l'attività caricata in precedenza",
     "stockSplit": "Frazionamento azionario",
@@ -4915,7 +4920,11 @@
     "withCurrencies_one": "Alcuni importi sono in altre valute: {{count}} transazione in {{currencies}} resta fuori da questo totale finché non è disponibile un tasso di cambio.",
     "withCurrencies_other": "Alcuni importi sono in altre valute: {{count}} transazioni in {{currencies}} restano fuori da questo totale finché non è disponibile un tasso di cambio.",
     "noCurrency_one": "Alcuni importi sono in altre valute: {{count}} transazione resta fuori da questo totale finché non è disponibile un tasso di cambio.",
-    "noCurrency_other": "Alcuni importi sono in altre valute: {{count}} transazioni restano fuori da questo totale finché non è disponibile un tasso di cambio."
+    "noCurrency_other": "Alcuni importi sono in altre valute: {{count}} transazioni restano fuori da questo totale finché non è disponibile un tasso di cambio.",
+    "accountsWithCurrencies_one": "{{count}} conto in {{currencies}} resta fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsWithCurrencies_other": "{{count}} conti in {{currencies}} restano fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsNoCurrency_one": "{{count}} conto resta fuori da questo grafico finché non è disponibile un tasso di cambio.",
+    "accountsNoCurrency_other": "{{count}} conti restano fuori da questo grafico finché non è disponibile un tasso di cambio."
   },
   "portfolioTickerSearch": {
     "placeholder": "es. AAPL",
@@ -4985,6 +4994,10 @@
     "activity": "Attività",
     "emptyActivity": "Ancora nessuna transazione per questa posizione",
     "stockSplit": "Frazionamento azionario",
+    "totalBought": "Totale acquistato",
+    "totalSold": "Totale venduto",
+    "netInvested": "Investito netto",
+    "dividendsReceived": "Dividendi ricevuti",
     "error": {
       "title": "Impossibile caricare questa posizione",
       "message": "Controlla la connessione e riprova"
@@ -5078,7 +5091,8 @@
       "customRangeTo": "Al",
       "customRangeApply": "Applica",
       "customRangeInvalid": "Inserisci un intervallo di date valido.",
-      "customRangeOrder": "La data di inizio non può essere successiva alla data di fine."
+      "customRangeOrder": "La data di inizio non può essere successiva alla data di fine.",
+      "customRangeTooLong": "Un intervallo può durare al massimo {{years}} anni."
     },
     "budgetVsActual": {
       "title": "Budget e consuntivo",
@@ -5110,6 +5124,7 @@
       "portfolio": "Portafoglio",
       "total": "Totale",
       "notCombined": "Misurato per portafoglio",
+      "noCurrentPrice": "Una posizione non ha un prezzo attuale",
       "daysWithoutSnapshot_one": "{{count}} giorno senza istantanea",
       "daysWithoutSnapshot_other": "{{count}} giorni senza istantanea"
     },
@@ -5332,6 +5347,7 @@
     "unrealizedGains": "Plusvalenze non realizzate",
     "realizedGains": "Plusvalenze realizzate",
     "needsHistory": "Serve più storico",
+    "noCurrentPrice": "Una posizione non ha un prezzo attuale",
     "periodReturnUnavailable": "Serve un valore di partenza per il periodo prima di poterlo mostrare.",
     "timeWeighted": "Ponderato per il tempo",
     "timeWeightedHelp": "Come sono andati gli investimenti, indipendentemente da quanto hai versato o prelevato.",

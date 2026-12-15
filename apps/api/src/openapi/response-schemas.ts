@@ -253,7 +253,8 @@ export const groupSettlementSchema = open('GroupSettlement', {
   expenseGroupKey: id,
   fromMemberKey: id,
   toMemberKey: id,
-  amount: money.openapi({ description: 'Positive, in `currencyCode`.' }),
+  amount: money.openapi({ description: 'The recorded amount, in `currencyCode`.' }),
+  appliedAmount: money.openapi({ description: 'The amount currently counted in the group balances, in `currencyCode`.' }),
   currencyCode: z.string(),
   settledOn: date,
   notes: nullableString,
@@ -319,7 +320,7 @@ export const transactionReimbursementsSchema = open('TransactionReimbursements',
   linkedAmount: money.openapi({ description: 'The saved link amounts that reserve capacity on this transaction.' }),
   links: z.array(reimbursementLinkSchema),
   netAmount: money.openapi({ description: 'The absolute settlement amount after the applied reimbursement offsets.' }),
-  remainingAmount: money.openapi({ description: 'What can still be linked: the absolute amount less `linkedAmount`.' }),
+  remainingAmount: money.openapi({ description: 'The available amount after edits and bank corrections, less the saved `linkedAmount`, floored at zero.' }),
   role: z.enum(['expense', 'reimbursement']).nullable().openapi({ description: 'Money out is an expense, money in a reimbursement. Transfers and zero amounts have no role.' }),
 });
 
@@ -505,12 +506,13 @@ export const categorySpendingSchema = open('CategorySpending', {
     childCategories: z.array(open('CategorySpendingChild', categorySpendingFields)),
   })).openapi({ description: 'Largest first, at most `limit`.' }),
   completeness: reportCompletenessSchema,
+  totalSpending: money.openapi({ description: 'Money out over every category in the period, those past `limit` included, positive, in the reader\u2019s currency: the whole that a category\u2019s share is of.' }),
 });
 
 export const transactionHistoryEntrySchema = open('TransactionHistoryEntry', {
   actorAppuserKey: z.object({ appuserKey: id }).optional().openapi({ description: 'The member who made the change; absent for a system change.' }),
   actorType: z.string(),
-  changes: z.record(z.string(), z.unknown()).nullable().openapi({ description: 'Each changed field as `{ from, to }`.' }),
+  changes: z.record(z.string(), z.unknown()).nullable().openapi({ description: 'Each changed field as `{ from, to }`. A side that names an account the caller cannot see, or a transaction on one (`transferDestination`, `transferCounterpartKey`, `flaggedAgainstTransactionKey`), is null, and so is `transferExchangeRate` beside a hidden `transferCounterpartKey`.' }),
   createdAt: dateTime,
   eventType: z.string(),
   rules: z.array(z.object({ name: z.string(), ruleKey: id })).optional().openapi({ description: 'The rules that made the change, when a rule did and still exists by that key.' }),
@@ -519,7 +521,7 @@ export const transactionHistoryEntrySchema = open('TransactionHistoryEntry', {
 });
 
 export const transactionReviewSummarySchema = open('TransactionReviewSummary', {
-  count: z.number().int().nonnegative().openapi({ description: 'Transactions awaiting review: the `total` of `GET /v1/account/transaction` with `unreviewedOnly=true`. Transfers are left out.' }),
+  count: z.number().int().nonnegative().openapi({ description: 'Transactions awaiting review that the caller can change: the `total` of `GET /v1/account/transaction` with `unreviewedOnly=true`. Transfers are left out, and so are the rows of an account the caller may only view; a household viewer has none.' }),
   currency: z.string().openapi({ description: 'The reader’s base currency code, such as `EUR`.' }),
   totalAbs: z.number().openapi({ description: 'The sum of their absolute amounts in `currency`: a refund awaiting review adds to it like a payment. A transaction with no exchange rate is counted in `count` and left out of the sum.' }),
 });
@@ -564,6 +566,22 @@ export const metricsSchema = open('Metrics', {
 export const cashflowSchema = open('Cashflow', {
   cashflow: z.unknown(),
   completeness: z.record(z.string(), z.unknown()).nullable(),
+});
+
+/** A balance chart's line: one point per day, in the reader's currency, and the accounts it had to leave out. */
+export const balanceSeriesSchema = open('BalanceSeries', {
+  completeness: open('BalanceSeriesCompleteness', {
+    currencyCode: z.string(),
+    isComplete: z.boolean(),
+    unconvertedAccounts: z.number().int().openapi({ description: 'Accounts left out of every point because no exchange rate converts them.' }),
+    unconvertedCurrencies: z.array(z.string()),
+  }),
+  currencyCode: z.string(),
+  points: z.array(open('BalanceSeriesPoint', {
+    balance: money.openapi({ description: 'The accounts\u2019 balances summed at the end of the day.' }),
+    dailyAmount: money.openapi({ description: 'The day\u2019s booked amounts, each taken as positive.' }),
+    date: date.openapi({ description: '`YYYY-MM-DD` on the caller\u2019s calendar.' }),
+  })),
 });
 
 export const forecastSchema = open('Forecast', {
@@ -845,10 +863,23 @@ export const loanRatePeriodSchema = open('LoanRatePeriod', {
 });
 
 export const loanRepaymentSchema = open('LoanRepayment', {
-  amount: money,
-  paidAt: nullableString,
-  repaymentLinkId: id.optional(),
-  transactionKey: nullableNumber,
+  allocationSource: z.enum(['AMORTIZATION_ESTIMATE', 'AUTO_MATCHED', 'MANUAL']),
+  feeAmount: money,
+  interestAmount: money,
+  loanRepaymentLinkKey: id,
+  maximumPaymentAmount: nullableNumber.describe('The bank-confirmed cap in the loan currency, or null when the bank did not record that currency.'),
+  needsReview: z.boolean(),
+  notes: nullableString,
+  paymentDate: dateTime,
+  principalAmount: money,
+  totalPaymentAmount: money,
+  transaction: z.object({
+    description: nullableString,
+    merchantName: z.string().optional(),
+    settlementAmount: nullableNumber,
+    transactionDate: dateTime.nullable(),
+    transactionKey: id,
+  }),
 });
 
 /** One of the viewer's loans secured against an asset. */
@@ -938,6 +969,7 @@ export const portfolioSchema = open('Portfolio', {
 });
 
 export const holdingSchema = open('Holding', {
+  completeness: reportCompletenessSchema.optional().describe('The buys held in the open position that no rate converts into the reader\u2019s currency, in which its cost is counted (each trade at its day\u2019s rate). When it is not whole, the unrealized gain is null and the average buy price reads as unknown. Absent from older servers.'),
   costBasis: nullableNumber,
   currencyKey: z.object({ code: z.string() }).optional(),
   financialAssetKey: id.optional(),
@@ -945,6 +977,7 @@ export const holdingSchema = open('Holding', {
   name: nullableString,
   priceStale: z.boolean().optional().describe('Sent (true) only when the market price is the last one stored, because the market-data provider no longer knows the symbol. Absent otherwise, and from older servers.'),
   quantity: nullableNumber,
+  realizedCompleteness: reportCompletenessSchema.optional().describe('The trades the asset\u2019s sales\u2019 gains read that no rate converts into the reader\u2019s currency. When it is not whole, the realized gain is null. Absent from older servers.'),
   /** Lifetime realized gain of the asset in scope; null for an oversold holding. */
   realizedGains: nullableNumber.optional(),
   symbol: z.string(),
@@ -976,6 +1009,12 @@ export const portfolioTransactionSchema = open('PortfolioTransaction', {
   transactionDate: date,
   transactionKey: id,
   transactionType: z.string(),
+});
+
+export const portfolioTransactionPageSchema = open('PortfolioTransactionPage', {
+  nextCursor: nullableString.openapi({ description: 'Pass back as `cursor` for the next page; null on the last.' }),
+  total: nullableNumber.openapi({ description: 'Rows across every page, stock splits included; the first page\u2019s, null on later pages.' }),
+  transactions: z.array(portfolioTransactionSchema),
 });
 
 export const portfolioDashboardSchema = open('PortfolioDashboard', {
@@ -1042,6 +1081,19 @@ export const realizedGainsSchema = open('RealizedGains', {
   feeConversionIncompleteAssetKeys: z.array(id).optional(),
   totals: open('RealizedGainsTotals', realizedGainsTotalsShape),
   year: z.number().int().nullable(),
+});
+
+/** What one asset's trades add up to, in the reader's currency; trades no rate converted are left out and counted. */
+export const holdingTotalsSchema = open('HoldingTotals', {
+  completeness: reportCompletenessSchema,
+  currencyCode: z.string(),
+  dividendsReceived: money,
+  firstTransactionDate: nullableString,
+  lastTransactionDate: nullableString,
+  netInvested: money,
+  totalBought: money,
+  totalSold: money,
+  transactionCount: z.number().int(),
 });
 
 export const recurringSeriesSchema = open('RecurringSeries', {
@@ -1276,9 +1328,10 @@ export const installmentSuggestionSchema = open('InstallmentSuggestion', {
 });
 /** A transaction that could be a loan's repayment, scored, with how it would split. */
 export const loanRepaymentCandidateSchema = open('LoanRepaymentCandidate', {
-  amount: money.openapi({ description: 'The payment, positive.' }),
+  amount: money.openapi({ description: 'The positive payment amount in the transaction’s settlement currency.' }),
   candidateScore: z.number(),
   confidence: z.enum(['HIGH', 'LOW', 'MEDIUM']),
+  maximumPaymentAmount: nullableNumber.describe('The bank-confirmed cap in the loan currency, or null when only an estimate or manual allocation is available.'),
   outstandingPrincipal: money.openapi({ description: 'Outstanding loan principal on the payment date, or today if the payment has no date.' }),
   reasons: z.array(z.string()),
   suggestedAllocation: z.object({
@@ -1288,7 +1341,7 @@ export const loanRepaymentCandidateSchema = open('LoanRepaymentCandidate', {
     negativeAmortization: z.boolean(),
     principalAmount: money,
     totalPaymentAmount: money,
-  }),
+  }).nullable().describe('A suggested split in the loan currency. Null if unavailable and includeUnpriced is enabled.'),
   transaction: z.object({
     accountName: nullableString,
     currencyCode: nullableString,

@@ -31,6 +31,7 @@ import type { TransactionFilters, TransactionSplitLineRequest, TransferEditDraft
 import { DEFAULT_RANGE_DAYS, presetRange } from './transactions-date-range'
 import { type BulkDeleteOutcome, type BulkScope, type DeleteOneResult, TransactionsScreen, type ReviewResult, type TransactionsFreshness, type TransactionsViewState, type UnlinkReimbursementResult } from './transactions-screen'
 import { mapTransactions } from './transactions-view-model'
+import { hasRealTransaction } from './real-transactions'
 import { useEditTransactionAmount } from './use-edit-transaction-amount'
 import { useEditTransactionAttribution } from './use-edit-transaction-attribution'
 import { useEditTransactionTransfer } from './use-edit-transaction-transfer'
@@ -38,9 +39,13 @@ import { skippedBankSyncedIds, useDeleteTransactions } from './use-delete-transa
 import { useTransactionBulkActions, type TransactionBulkAction, type TransactionBulkSelection } from './use-mark-reviewed'
 import { useUnlinkReimbursement } from './use-transaction-reimbursements'
 import { useRemoveTransactionSplits, useSetTransactionSplits } from './use-transaction-splits'
+import { useTransactionTypeNames } from './use-transaction-types'
 import { useTransactions } from './use-transactions'
 import { useTransactionsLead } from './use-transactions-lead'
 import { useTransferDestinations } from './use-transfer-destinations'
+
+/** One row, hidden ones included, with no date or filter: whether there is any transaction at all. */
+const ANY_TRANSACTION: TransactionFilters = { includeHidden: true, limit: 1 }
 
 function classifyResult(error: unknown, blockAccess: (state: 'mfa-required') => void): ReviewResult {
   if (!(error instanceof ApiError)) return 'error'
@@ -90,7 +95,8 @@ export function linkedTransactionHref(linked: LinkedTransactionDto): Href {
  * so the ledger opens on exactly the rows the card counted; otherwise the last 60 days.
  */
 function initialFilters(params: RouteParams, reviewOnly: boolean): TransactionFilters {
-  if (reviewOnly) return { limit: 100, needsReview: true }
+  // Home's review count leaves transfers out, as web's inbox does; the list it opens agrees.
+  if (reviewOnly) return { excludeTransfers: true, limit: 100, needsReview: true }
   const fromDate = firstParam(params.fromDate)
   const toDate = firstParam(params.toDate)
   // A followed link opens on the linked row's day, in both directions, transfers included.
@@ -125,7 +131,14 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   const memberFilter = perAccount ? null : effectiveMemberFilter(filters.memberKeys?.[0] ?? null, members)
   const requestFilters = useMemo<TransactionFilters>(() => ({ ...filters, memberKeys: memberFilter === null ? undefined : [memberFilter] }), [filters, memberFilter])
   const query = useTransactions(requestFilters, perAccount ? accountId : null)
+  // Whether the ledger holds any transaction at all, whatever its filters and dates: an empty list
+  // is then a filter matching nothing, not a ledger with nothing recorded (web's first-run check).
+  const anyQuery = useTransactions(ANY_TRANSACTION, perAccount ? accountId : null)
+  // A failed answer counts as some, as on web: a filter matching nothing never reads as an empty ledger.
+  const hasAnyTransactions = anyQuery.data ? hasRealTransaction(anyQuery.data.transactions) : anyQuery.isError ? true : undefined
   const accountsQuery = useAccounts()
+  const typeNames = useTransactionTypeNames()
+  const accountChoices = useMemo(() => (accountsQuery.data?.accounts ?? []).map((account) => ({ id: account.accountKey, name: account.accountName ?? null })), [accountsQuery.data])
   const accountAttributions = useMemo(() => new Map<number, AccountAttributionDto>((accountsQuery.data?.accounts ?? []).flatMap((account) => (
     account.attribution ? [[account.accountKey, account.attribution] as const] : []
   ))), [accountsQuery.data])
@@ -161,7 +174,8 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   let state: TransactionsViewState
   if (query.isInvalidAccountId) state = { status: 'invalid-account' }
   else if (query.isAccessTransition) state = { status: 'access-transition' }
-  else if (query.isLoading) state = { status: 'loading' }
+  // An empty list waits for the answer, so it does not flash "nothing recorded yet".
+  else if (query.isLoading || (query.data?.transactions.length === 0 && anyQuery.isLoading)) state = { status: 'loading' }
   else if (query.data) state = { status: query.isRefreshFailure ? 'refresh-error' : 'loaded', transactions: mapTransactions(query.data), refreshing: query.isRefreshing }
   else if (query.isNotFound) state = { status: 'not-found' }
   else if (query.error instanceof ApiError && query.error.code === 'invalid-response') state = { status: 'invalid-response' }
@@ -304,8 +318,13 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     filters={requestFilters}
     total={query.data?.total ?? null}
     hasMore={query.data?.hasMore}
+    onLoadMore={() => { void query.fetchNextPage() }}
+    accountChoices={perAccount ? undefined : accountChoices}
+    typeChoices={typeNames}
+    loadingMore={query.isFetchingNextPage}
     categories={categoryState}
     accountCount={accountsQuery.data?.accounts.length}
+    hasAnyTransactions={hasAnyTransactions}
     pending={mutation.isPending || deletion.bulk.isPending || deletion.single.isPending || amountMutation.isPending || transferMutation.isPending || attributionMutation.isPending || setSplits.isPending || removeSplits.isPending || unlinkReimbursement.isPending}
     accountName={accountName}
     perAccount={perAccount}
@@ -317,7 +336,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     onImport={!canAddTransactions || !importAvailable ? undefined : () => router.push({ pathname: '/accounts/transactions/import', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}
     onScanReceipt={aiHidden || !canAddTransactions ? undefined : () => router.push('/accounts/transactions/scan' as Href)}
     onFiltersChange={setFilters}
-    onRefresh={async () => { await query.refetch() }}
+    onRefresh={async () => { await Promise.all([query.refetch(), anyQuery.refetch()]) }}
     onMarkReviewed={(transactionId) => runAction({ type: 'review', transactionIds: [transactionId] })}
     onBulkReview={(scope) => runAction({ type: 'review', ...selectionOf(scope) })}
     onAssignCategory={(scope, categoryId) => runAction({ type: 'category', categoryId, ...selectionOf(scope) })}
@@ -371,7 +390,7 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     seed={ruleSeed}
     visible={ruleSeed !== null}
   />
-  {savedRule ? <RuleApplyOffer key={savedRule.ruleKey} onApplied={() => { void query.refetch() }} onClose={() => setSavedRule(null)} rule={savedRule} /> : null}
+  {savedRule ? <RuleApplyOffer key={savedRule.ruleKey} onClose={() => setSavedRule(null)} rule={savedRule} /> : null}
   {ruleSuggestion && ruleSeed === null ? (
     <RuleSuggestionPrompt
       key={ruleSuggestion.fingerprint}

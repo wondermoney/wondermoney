@@ -1,8 +1,8 @@
 import { subtractMoney } from '@utils/money';
 
-import { type CashflowRow, getCashflowReport } from './cashflow.service';
+import { getCashflowReport } from './cashflow.service';
 import { reportPercentage, toCsv } from './csv';
-import type { ReportCompleteness, ReportResult } from './report-currency';
+import type { ReportCompleteness, ReportResult, TransactionReportResult } from './report-currency';
 import type { ReportServiceInput } from './report-filters';
 import { monthRange, resolveReportTimeZone } from './report-months';
 import { getSpendingByCategoryReport, type SpendingByCategoryRow } from './spendingByCategory.service';
@@ -64,53 +64,32 @@ export interface MonthComparisonTotals {
 /** Re-exported so the month-comparison module keeps owning its public surface. */
 export { monthRange };
 
-/** The filters narrowed to one month: the comparison's month pickers replace the date range. */
-async function monthCategories(input: ReportServiceInput, monthKey: string, timeZone: string): Promise<{ completeness: ReportCompleteness; rows: SpendingByCategoryRow[] }> {
-  const { completeness, data } = await getSpendingByCategoryReport(monthFilters(input, monthKey, timeZone));
-  return { completeness, rows: data };
-}
-
-function monthFilters(input: ReportServiceInput, monthKey: string, timeZone: string): ReportServiceInput {
-  return { ...input, filters: { ...input.filters, ...monthRange(monthKey, timeZone) } };
-}
-
-async function monthTotals(input: ReportServiceInput, monthKey: string, timeZone: string): Promise<{ completeness: ReportCompleteness; totals: MonthComparisonTotals }> {
-  const { completeness, data } = await getCashflowReport(monthFilters(input, monthKey, timeZone));
+/** Read the two reports over the exact same calendar month and filters. */
+async function readMonth(input: ReportServiceInput, monthKey: string, timeZone: string) {
+  const monthInput = { ...input, filters: { ...input.filters, ...monthRange(monthKey, timeZone) } };
+  const cashflow = await getCashflowReport(monthInput);
+  const spending = await getSpendingByCategoryReport(monthInput);
   // The range is exactly one month, so there is at most one row; an absent month is a measured zero.
-  const row: CashflowRow | undefined = data.find((candidate) => candidate.month.slice(0, 7) === monthKey) ?? data[0];
-  return {
-    completeness,
-    totals: {
-      expenses: row?.expenses ?? 0,
-      income: row?.income ?? 0,
-      month: monthKey,
-      net: row?.net ?? 0,
-      savingsRate: row?.savingsRate ?? null,
-    },
+  const row = cashflow.data.find((candidate) => candidate.month.slice(0, 7) === monthKey) ?? cashflow.data[0];
+  const totals: MonthComparisonTotals = {
+    expenses: row?.expenses ?? 0,
+    income: row?.income ?? 0,
+    month: monthKey,
+    net: row?.net ?? 0,
+    savingsRate: row?.savingsRate ?? null,
   };
+  return { cashflow, spending, totals };
 }
 
-/**
- * The rows each month's totals leave out, counted once per month: the cash-flow and
- * spending reports read the same rows, so the larger count is the month's, not their
- * sum. The two months hold different transactions, so their counts add.
- */
-function mergeCompleteness(base: ReportCompleteness, compare: ReportCompleteness): ReportCompleteness {
-  const unconvertedTransactions = base.unconvertedTransactions + compare.unconvertedTransactions;
+/** Each omitted transaction counts once, even when both reports left it out. */
+function mergeCompleteness(first: TransactionReportResult<unknown>, ...remaining: TransactionReportResult<unknown>[]): ReportCompleteness {
+  const reports = [first, ...remaining];
+  const unconvertedTransactions = new Set(reports.flatMap((report) => [...report.unconvertedTransactionKeys])).size;
   return {
-    currencyCode: base.currencyCode,
+    currencyCode: first.completeness.currencyCode,
     isComplete: unconvertedTransactions === 0,
-    unconvertedCurrencies: [...new Set([...(base.unconvertedCurrencies ?? []), ...(compare.unconvertedCurrencies ?? [])])].sort(),
+    unconvertedCurrencies: [...new Set(reports.flatMap(({ completeness }) => completeness.unconvertedCurrencies ?? []))].sort(),
     unconvertedTransactions,
-  };
-}
-
-function monthCompleteness(cashflow: ReportCompleteness, spending: ReportCompleteness): ReportCompleteness {
-  return {
-    currencyCode: cashflow.currencyCode,
-    isComplete: cashflow.isComplete && spending.isComplete,
-    unconvertedCurrencies: [...new Set([...(cashflow.unconvertedCurrencies ?? []), ...(spending.unconvertedCurrencies ?? [])])].sort(),
-    unconvertedTransactions: Math.max(cashflow.unconvertedTransactions, spending.unconvertedTransactions),
   };
 }
 
@@ -123,20 +102,15 @@ export async function getMonthComparisonReport(input: ReportServiceInput, months
 
   // Sequential rather than concurrent: both reports load the viewer's currency and exchange
   // rates through the request's EntityManager, and a report is not worth racing them for.
-  const baseCashflow = await monthTotals(input, months.base, timeZone);
-  const compareCashflow = await monthTotals(input, months.compare, timeZone);
-  const baseSpending = await monthCategories(input, months.base, timeZone);
-  const compareSpending = await monthCategories(input, months.compare, timeZone);
+  const base = await readMonth(input, months.base, timeZone);
+  const compare = months.base === months.compare ? base : await readMonth(input, months.compare, timeZone);
 
   return {
-    completeness: mergeCompleteness(
-      monthCompleteness(baseCashflow.completeness, baseSpending.completeness),
-      monthCompleteness(compareCashflow.completeness, compareSpending.completeness),
-    ),
+    completeness: mergeCompleteness(base.cashflow, base.spending, compare.cashflow, compare.spending),
     data: {
-      base: baseCashflow.totals,
-      categories: compareCategories(baseSpending.rows, compareSpending.rows),
-      compare: compareCashflow.totals,
+      base: base.totals,
+      categories: compareCategories(base.spending.data, compare.spending.data),
+      compare: compare.totals,
     },
   };
 }

@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
+import { isInsightsQueryForEpoch } from '@/features/insights/query-keys'
 import { ApiError, isPostDispatchCancellation } from '@/lib/api/errors'
 
 import {
@@ -31,6 +33,19 @@ class CategoryWriteBlockedError extends Error {
     this.name = 'CategoryWriteBlockedError'
   }
 }
+
+/**
+ * What a category's "counts as spending" switch moves: the spending totals of account insights
+ * (home's cash flow and top category), budgets, reports and home's insights, and the transaction
+ * rows that mark a non-spending category.
+ */
+export const isCountsAsSpendingAffectedQuery = (queryKey: readonly unknown[], epochId: number): boolean => (
+  (queryKey[0] === 'transactions' && queryKey[1] === epochId)
+  || (queryKey[0] === 'account-insights' && queryKey[1] === epochId)
+  || (queryKey[0] === 'reports' && queryKey[1] === epochId)
+  || isBudgetQueryForEpoch(queryKey, epochId)
+  || isInsightsQueryForEpoch(queryKey, epochId)
+)
 
 export function classifyCategoryWriteFailure(error: unknown): CategoryWriteFailure {
   if (!(error instanceof ApiError)) return error instanceof Error && error.name === 'ZodError' ? 'validation' : 'general'
@@ -99,7 +114,15 @@ export function useCategoryWrite() {
         try {
           return await runtime.apiClient.write(
             frozen.type === 'create' ? createCategoryEndpoint : createCategoryEditEndpoint(frozen.categoryId),
-            { body: frozen.payload, commit: () => { void queryClient.invalidateQueries({ queryKey: categoriesKey(runtime.epochId), exact: true }) } },
+            {
+              body: frozen.payload,
+              commit: () => {
+                void queryClient.invalidateQueries({ queryKey: categoriesKey(runtime.epochId), exact: true })
+                if (frozen.type === 'edit' && frozen.payload.countsAsSpending !== undefined) {
+                  void queryClient.invalidateQueries({ predicate: (query) => isCountsAsSpendingAffectedQuery(query.queryKey, runtime.epochId) })
+                }
+              },
+            },
           )
         } catch (error) {
           const failure = classifyCategoryWriteFailure(error)

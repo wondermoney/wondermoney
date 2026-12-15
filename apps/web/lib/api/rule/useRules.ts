@@ -3,6 +3,7 @@ import {
   type QueryClient,
   useMutation,
   useQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
@@ -313,9 +314,18 @@ export async function importRules(
   return data;
 }
 
+/** The categories an import with `createCategories` added show in every picker. */
 export function useImportRules() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (request: RuleImportRequest) => importRules(request),
+    onSuccess: async (_result, request) => {
+      if (request.dryRun || !request.createCategories) return;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["categories"] }),
+        queryClient.invalidateQueries({ queryKey: ["configs"] }),
+      ]);
+    },
   });
 }
 

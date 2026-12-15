@@ -829,10 +829,8 @@
     "customRangeDatePlaceholder": "AAAA-MM-DD",
     "customRangeApply": "Aplicar intervalo de fechas",
     "customRangeInvalid": "Introduce un intervalo de fechas válido",
-    "loadedScope": "Los filtros solo se aplican a la ventana del servidor cargada, con una solicitud de hasta {{limit}} resultados",
-    "loadedFilters": "Filtrar resultados cargados",
-    "loadedFiltersNote": "Estos filtros acotan las transacciones ya cargadas",
-    "merchantFilter": "Filtrar resultados cargados por comercio",
+    "moreFilters": "Más filtros",
+    "merchantFilter": "Comercio",
     "merchantPlaceholder": "Nombre del comercio",
     "allAccounts": "Todas las cuentas",
     "allCategories": "Todas las categorías",
@@ -860,7 +858,8 @@
       },
       "filtered": {
         "title": "No hay coincidencias",
-        "message": "Prueba un intervalo más amplio o borra los filtros."
+        "message": "Prueba un intervalo más amplio o borra los filtros.",
+        "dateRangeMessage": "Prueba un intervalo más amplio."
       }
     },
     "emptyReview": "No hay transacciones pendientes de revisión",
@@ -2064,6 +2063,7 @@
     "allocateLink": "Distribuir pago candidato",
     "allocateEdit": "Editar distribución del pago",
     "readOnlyClassification": "Las notas y el estado de revisión se muestran desde el servidor, pero esta API no permite modificarlos.",
+    "manualAmount": "Introduce los importes del extracto del préstamo en {{currency}}.",
     "suggestionNeedsReview": "El servidor marca esta distribución sugerida como pendiente de revisión.",
     "serverNotes": "Notas del servidor: {{notes}}",
     "serverNeedsReview": "Esta distribución vinculada está marcada como pendiente de revisión.",
@@ -2303,6 +2303,8 @@
       "settlements": "Liquidaciones",
       "noSettlements": "Aún no hay liquidaciones.",
       "paid": "{{from}} pagó a {{to}}",
+      "adjustedSettlement": "De {{from}} a {{to}}",
+      "recordedSettlement": "Importe registrado {{amount}}",
       "linked": "Vinculada",
       "deleteSettlement": "Eliminar",
       "deleteSettlementTitle": "¿Eliminar esta liquidación?",
@@ -3713,7 +3715,10 @@
       "general": "No se pudo cambiar esta transacción."
     },
     "loading": "Cargando actividad de cartera",
-    "bounded": "Se muestran hasta 50 resultados recientes. Puede que no sea el historial de actividad completo",
+    "loadMore": "Cargar más",
+    "loadingMore": "Cargando más…",
+    "loadMoreError": "No se pudo cargar más actividad. Inténtalo de nuevo",
+    "shownOfTotal": "Se muestran {{loaded}} de {{total}}",
     "empty": "No hay actividad de cartera disponible para este intervalo de fechas",
     "stale": "No se pudo actualizar. Se muestra la actividad cargada anteriormente",
     "stockSplit": "Desdoblamiento de acciones",
@@ -4915,7 +4920,11 @@
     "withCurrencies_one": "Algunos importes están en otras monedas: {{count}} transacción en {{currencies}} queda fuera de este total hasta que haya un tipo de cambio.",
     "withCurrencies_other": "Algunos importes están en otras monedas: {{count}} transacciones en {{currencies}} quedan fuera de este total hasta que haya un tipo de cambio.",
     "noCurrency_one": "Algunos importes están en otras monedas: {{count}} transacción queda fuera de este total hasta que haya un tipo de cambio.",
-    "noCurrency_other": "Algunos importes están en otras monedas: {{count}} transacciones quedan fuera de este total hasta que haya un tipo de cambio."
+    "noCurrency_other": "Algunos importes están en otras monedas: {{count}} transacciones quedan fuera de este total hasta que haya un tipo de cambio.",
+    "accountsWithCurrencies_one": "{{count}} cuenta en {{currencies}} queda fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsWithCurrencies_other": "{{count}} cuentas en {{currencies}} quedan fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsNoCurrency_one": "{{count}} cuenta queda fuera de este gráfico hasta que haya un tipo de cambio.",
+    "accountsNoCurrency_other": "{{count}} cuentas quedan fuera de este gráfico hasta que haya un tipo de cambio."
   },
   "portfolioTickerSearch": {
     "placeholder": "p. ej. AAPL",
@@ -4985,6 +4994,10 @@
     "activity": "Actividad",
     "emptyActivity": "Todavía no hay transacciones para este activo",
     "stockSplit": "Desdoblamiento de acciones",
+    "totalBought": "Total comprado",
+    "totalSold": "Total vendido",
+    "netInvested": "Inversión neta",
+    "dividendsReceived": "Dividendos recibidos",
     "error": {
       "title": "No se pudo cargar este activo",
       "message": "Comprueba tu conexión e inténtalo de nuevo"
@@ -5078,7 +5091,8 @@
       "customRangeTo": "Hasta",
       "customRangeApply": "Aplicar",
       "customRangeInvalid": "Introduce un intervalo de fechas válido.",
-      "customRangeOrder": "La fecha de inicio no puede ser posterior a la fecha de fin."
+      "customRangeOrder": "La fecha de inicio no puede ser posterior a la fecha de fin.",
+      "customRangeTooLong": "Un intervalo puede durar como máximo {{years}} años."
     },
     "budgetVsActual": {
       "title": "Presupuesto vs real",
@@ -5110,6 +5124,7 @@
       "portfolio": "Cartera",
       "total": "Total",
       "notCombined": "Se mide por cartera",
+      "noCurrentPrice": "Una posición no tiene precio actual",
       "daysWithoutSnapshot_one": "{{count}} día sin snapshot",
       "daysWithoutSnapshot_other": "{{count}} días sin snapshot"
     },
@@ -5332,6 +5347,7 @@
     "unrealizedGains": "Ganancias no realizadas",
     "realizedGains": "Ganancias realizadas",
     "needsHistory": "Necesita más historial",
+    "noCurrentPrice": "Una posición no tiene precio actual",
     "periodReturnUnavailable": "Necesitamos una referencia del periodo para mostrar esto.",
     "timeWeighted": "Ponderada por tiempo",
     "timeWeightedHelp": "Cómo rindieron las inversiones, sin contar lo que aportaste o retiraste.",

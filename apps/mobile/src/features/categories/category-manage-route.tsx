@@ -7,7 +7,7 @@ import { Alert } from 'react-native'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { ApiError } from '@/lib/api/errors'
 
-import { categoriesEndpoint, categoryIconSchema, parseCategoryId, type CategoryCreateWrite, type CategoryEditWrite } from './categories-contract'
+import { categoriesEndpoint, categoryIconSchema, isIncomeCategory, parseCategoryId, type CategoryCreateWrite, type CategoryEditWrite } from './categories-contract'
 import { CategoryManageScreen, type CategoryManageReconciliation } from './category-manage-screen'
 import { duplicateWarnings, findVisibleCategory, reconcileCategoryWrite } from './category-management-model'
 import { displayCategoryName, parseSafeCategoryColor } from './categories-view-model'
@@ -164,7 +164,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
   else if (mode === 'edit' && (forcedUnavailable === 'not-found' || !current)) unavailable = 'not-found'
   else if (current?.isSystemCategory) unavailable = 'system'
 
-  const parents = query.data?.categories.map((category) => ({ id: category.categoryKey, name: displayCategoryName(category, t), countsAsSpending: category.countsAsSpending !== false })) ?? []
+  const parents = query.data?.categories.map((category) => ({ id: category.categoryKey, name: displayCategoryName(category, t), countsAsSpending: category.countsAsSpending !== false, income: isIncomeCategory(category) })) ?? []
   const warning = (name: string, color: string) => query.data ? duplicateWarnings(query.data, { name, color }, categoryId ?? undefined) : { name: false, color: false }
   const initialIcon = current && categoryIconSchema.safeParse(current.icon).success ? current.icon! : 'folder'
   const initial = current ? { name: current.name, color: parseSafeCategoryColor(current.bgColor) ?? '#2563EB', icon: initialIcon, countsAsSpending: current.countsAsSpending !== false } : undefined
@@ -173,6 +173,7 @@ function useManagementRoute(mode: 'create' | 'edit', categoryId: number | null) 
     mode,
     initial,
     parentCountsAsSpending: current?.parentCountsAsSpending ?? true,
+    alwaysCounts: current?.alwaysCounts ?? false,
     initialReview: relevantUnknown?.payload,
     parents,
     duplicateName: (name: string) => warning(name, '#000000').name,

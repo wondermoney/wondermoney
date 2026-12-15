@@ -1085,6 +1085,80 @@
         ],
         "additionalProperties": {}
       },
+      "BalanceSeries": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/BalanceSeriesCompleteness"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceSeriesPoint"
+            }
+          }
+        },
+        "required": [
+          "completeness",
+          "currencyCode",
+          "points"
+        ],
+        "additionalProperties": {}
+      },
+      "BalanceSeriesCompleteness": {
+        "type": "object",
+        "properties": {
+          "currencyCode": {
+            "type": "string"
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "unconvertedAccounts": {
+            "type": "integer",
+            "description": "Accounts left out of every point because no exchange rate converts them."
+          },
+          "unconvertedCurrencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "currencyCode",
+          "isComplete",
+          "unconvertedAccounts",
+          "unconvertedCurrencies"
+        ],
+        "additionalProperties": {}
+      },
+      "BalanceSeriesPoint": {
+        "type": "object",
+        "properties": {
+          "balance": {
+            "type": "number",
+            "description": "The accounts’ balances summed at the end of the day."
+          },
+          "dailyAmount": {
+            "type": "number",
+            "description": "The day’s booked amounts, each taken as positive."
+          },
+          "date": {
+            "type": "string",
+            "description": "`YYYY-MM-DD` on the caller’s calendar."
+          }
+        },
+        "required": [
+          "balance",
+          "dailyAmount",
+          "date"
+        ],
+        "additionalProperties": {}
+      },
       "Broker": {
         "type": "object",
         "properties": {
@@ -1499,11 +1573,16 @@
           },
           "completeness": {
             "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "totalSpending": {
+            "type": "number",
+            "description": "Money out over every category in the period, those past `limit` included, positive, in the reader’s currency: the whole that a category’s share is of."
           }
         },
         "required": [
           "categorySpending",
-          "completeness"
+          "completeness",
+          "totalSpending"
         ],
         "additionalProperties": {}
       },
@@ -3760,7 +3839,11 @@
           },
           "amount": {
             "type": "number",
-            "description": "Positive, in `currencyCode`."
+            "description": "The recorded amount, in `currencyCode`."
+          },
+          "appliedAmount": {
+            "type": "number",
+            "description": "The amount currently counted in the group balances, in `currencyCode`."
           },
           "currencyCode": {
             "type": "string"
@@ -3801,6 +3884,7 @@
           "fromMemberKey",
           "toMemberKey",
           "amount",
+          "appliedAmount",
           "currencyCode",
           "settledOn",
           "notes",
@@ -4060,6 +4144,16 @@
       "Holding": {
         "type": "object",
         "properties": {
+          "completeness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "The buys held in the open position that no rate converts into the reader’s currency, in which its cost is counted (each trade at its day’s rate). When it is not whole, the unrealized gain is null and the average buy price reads as unknown. Absent from older servers."
+              }
+            ]
+          },
           "costBasis": {
             "type": [
               "number",
@@ -4100,6 +4194,16 @@
             "type": [
               "number",
               "null"
+            ]
+          },
+          "realizedCompleteness": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportCompleteness"
+              },
+              {
+                "description": "The trades the asset’s sales’ gains read that no rate converts into the reader’s currency. When it is not whole, the realized gain is null. Absent from older servers."
+              }
             ]
           },
           "realizedGains": {
@@ -4153,6 +4257,56 @@
         },
         "required": [
           "lots"
+        ],
+        "additionalProperties": {}
+      },
+      "HoldingTotals": {
+        "type": "object",
+        "properties": {
+          "completeness": {
+            "$ref": "#/components/schemas/ReportCompleteness"
+          },
+          "currencyCode": {
+            "type": "string"
+          },
+          "dividendsReceived": {
+            "type": "number"
+          },
+          "firstTransactionDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastTransactionDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "netInvested": {
+            "type": "number"
+          },
+          "totalBought": {
+            "type": "number"
+          },
+          "totalSold": {
+            "type": "number"
+          },
+          "transactionCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "completeness",
+          "currencyCode",
+          "dividendsReceived",
+          "firstTransactionDate",
+          "lastTransactionDate",
+          "netInvested",
+          "totalBought",
+          "totalSold",
+          "transactionCount"
         ],
         "additionalProperties": {}
       },
@@ -4877,29 +5031,96 @@
       "LoanRepayment": {
         "type": "object",
         "properties": {
-          "amount": {
+          "allocationSource": {
+            "type": "string",
+            "enum": [
+              "AMORTIZATION_ESTIMATE",
+              "AUTO_MATCHED",
+              "MANUAL"
+            ]
+          },
+          "feeAmount": {
             "type": "number"
           },
-          "paidAt": {
+          "interestAmount": {
+            "type": "number"
+          },
+          "loanRepaymentLinkKey": {
+            "type": "integer"
+          },
+          "maximumPaymentAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The bank-confirmed cap in the loan currency, or null when the bank did not record that currency."
+          },
+          "needsReview": {
+            "type": "boolean"
+          },
+          "notes": {
             "type": [
               "string",
               "null"
             ]
           },
-          "repaymentLinkId": {
-            "type": "integer"
+          "paymentDate": {
+            "type": "string"
           },
-          "transactionKey": {
-            "type": [
-              "number",
-              "null"
+          "principalAmount": {
+            "type": "number"
+          },
+          "totalPaymentAmount": {
+            "type": "number"
+          },
+          "transaction": {
+            "type": "object",
+            "properties": {
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "merchantName": {
+                "type": "string"
+              },
+              "settlementAmount": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "transactionDate": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "transactionKey": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "description",
+              "settlementAmount",
+              "transactionDate",
+              "transactionKey"
             ]
           }
         },
         "required": [
-          "amount",
-          "paidAt",
-          "transactionKey"
+          "allocationSource",
+          "feeAmount",
+          "interestAmount",
+          "loanRepaymentLinkKey",
+          "maximumPaymentAmount",
+          "needsReview",
+          "notes",
+          "paymentDate",
+          "principalAmount",
+          "totalPaymentAmount",
+          "transaction"
         ],
         "additionalProperties": {}
       },
@@ -4908,7 +5129,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "The payment, positive."
+            "description": "The positive payment amount in the transaction’s settlement currency."
           },
           "candidateScore": {
             "type": "number"
@@ -4921,6 +5142,13 @@
               "MEDIUM"
             ]
           },
+          "maximumPaymentAmount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The bank-confirmed cap in the loan currency, or null when only an estimate or manual allocation is available."
+          },
           "outstandingPrincipal": {
             "type": "number",
             "description": "Outstanding loan principal on the payment date, or today if the payment has no date."
@@ -4932,7 +5160,10 @@
             }
           },
           "suggestedAllocation": {
-            "type": "object",
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "feeAmount": {
                 "type": "number"
@@ -4960,7 +5191,8 @@
               "negativeAmortization",
               "principalAmount",
               "totalPaymentAmount"
-            ]
+            ],
+            "description": "A suggested split in the loan currency. Null if unavailable and includeUnpriced is enabled."
           },
           "transaction": {
             "type": "object",
@@ -5017,6 +5249,7 @@
           "amount",
           "candidateScore",
           "confidence",
+          "maximumPaymentAmount",
           "outstandingPrincipal",
           "reasons",
           "suggestedAllocation",
@@ -5751,9 +5984,23 @@
         ],
         "additionalProperties": {}
       },
-      "PortfolioTransactionList": {
+      "PortfolioTransactionPage": {
         "type": "object",
         "properties": {
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass back as `cursor` for the next page; null on the last."
+          },
+          "total": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Rows across every page, stock splits included; the first page’s, null on later pages."
+          },
           "transactions": {
             "type": "array",
             "items": {
@@ -5762,6 +6009,8 @@
           }
         },
         "required": [
+          "nextCursor",
+          "total",
           "transactions"
         ],
         "additionalProperties": {}
@@ -7618,7 +7867,7 @@
               "null"
             ],
             "additionalProperties": {},
-            "description": "Each changed field as `{ from, to }`."
+            "description": "Each changed field as `{ from, to }`. A side that names an account the caller cannot see, or a transaction on one (`transferDestination`, `transferCounterpartKey`, `flaggedAgainstTransactionKey`), is null, and so is `transferExchangeRate` beside a hidden `transferCounterpartKey`."
           },
           "createdAt": {
             "type": "string"
@@ -7833,7 +8082,7 @@
           },
           "remainingAmount": {
             "type": "number",
-            "description": "What can still be linked: the absolute amount less `linkedAmount`."
+            "description": "The available amount after edits and bank corrections, less the saved `linkedAmount`, floored at zero."
           },
           "role": {
             "type": [
@@ -7864,7 +8113,7 @@
           "count": {
             "type": "integer",
             "minimum": 0,
-            "description": "Transactions awaiting review: the `total` of `GET /v1/account/transaction` with `unreviewedOnly=true`. Transfers are left out."
+            "description": "Transactions awaiting review that the caller can change: the `total` of `GET /v1/account/transaction` with `unreviewedOnly=true`. Transfers are left out, and so are the rows of an account the caller may only view; a household viewer has none."
           },
           "currency": {
             "type": "string",
@@ -8368,6 +8617,152 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountTypeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account/balance-series": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nOne point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get the household’s daily balance",
+        "tags": [
+          "Accounts"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "toDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "required": false,
+            "name": "accountKeys",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSeries"
                 }
               }
             }
@@ -9141,6 +9536,16 @@
           },
           {
             "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "merchantSearch",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -9401,7 +9806,7 @@
             "schema": {
               "type": "string",
               "maxLength": 64,
-              "pattern": "^\\d+_\\d+$"
+              "pattern": "^(?:-?\\d+|n)_\\d+$"
             },
             "required": false,
             "name": "cursor",
@@ -9570,6 +9975,11 @@
                             }
                           }
                         ]
+                      },
+                      "merchantSearch": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       },
                       "statuses": {
                         "anyOf": [
@@ -11559,6 +11969,140 @@
         }
       }
     },
+    "/v1/account/{accountId}/balance-series": {
+      "get": {
+        "description": "**Required scope:** any of `read`, `write`.\n\nAs `GET /v1/account/balance-series`, for one account. 404 for an account the caller cannot see.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get one account’s daily balance",
+        "tags": [
+          "Accounts"
+        ],
+        "x-required-scopes": [
+          "read",
+          "write"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "accountId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "fromDate",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": false,
+            "name": "timezone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "toDate",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceSeries"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/{accountId}/metrics": {
       "get": {
         "description": "**Required scope:** any of `read`, `write`.",
@@ -11764,7 +12308,7 @@
     },
     "/v1/account/{accountId}/recent-transactions": {
       "get": {
-        "description": "**Required scope:** any of `read`, `write`.\n\nAt most the five newest rows of an account the caller owns, without keys: what an account summary shows. A manual account with no transaction yet answers one opening-balance row. Read full rows from `GET /v1/account/{accountId}/transaction`.",
+        "description": "**Required scope:** any of `read`, `write`.\n\nAt most the five newest rows of an account the caller can see (their own, a shared one, or a private one shared with them), whoever the rows are stored as, without keys: what an account summary shows. A manual account with no transaction yet answers one opening-balance row. Read full rows from `GET /v1/account/{accountId}/transaction`.",
         "security": [
           {
             "bearerAuth": []
@@ -12259,6 +12803,16 @@
           },
           {
             "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "merchantSearch",
+            "in": "query"
+          },
+          {
+            "schema": {
               "anyOf": [
                 {
                   "type": "string"
@@ -12347,7 +12901,7 @@
             "schema": {
               "type": "string",
               "maxLength": 64,
-              "pattern": "^\\d+_\\d+$"
+              "pattern": "^(?:-?\\d+|n)_\\d+$"
             },
             "required": false,
             "name": "cursor",
@@ -18997,6 +19551,23 @@
           },
           {
             "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "description": "Include foreign-currency payments without a loan-currency estimate. Their suggested allocation is null."
+            },
+            "required": false,
+            "description": "Include foreign-currency payments without a loan-currency estimate. Their suggested allocation is null.",
+            "name": "includeUnpriced",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string",
               "minLength": 1
             },
@@ -20470,11 +21041,12 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(feeConversion|periodReturns)(,(feeConversion|periodReturns))*$",
-              "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`."
+              "maxLength": 200,
+              "pattern": "^\\w+(,\\w+)*$",
+              "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored."
             },
             "required": false,
-            "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.",
+            "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored.",
             "name": "include",
             "in": "query"
           },
@@ -20811,6 +21383,127 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssetPriceOnDay"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The token is missing, malformed or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The token does not carry a scope this operation accepts, or, on a write, the token belongs to a household viewer, who has read-only access (`household_read_only`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request did not match the endpoint’s validator.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "A rate limit was exceeded. Honour the `Retry-After` header.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/portfolio/holding/{financialAssetKey}/totals": {
+      "get": {
+        "description": "**Required scope:** `read`.\n\nBought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover; `memberKeys` narrows either to the portfolios those members own.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get what a holding’s trades add up to",
+        "tags": [
+          "Portfolio"
+        ],
+        "x-required-scopes": [
+          "read"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": true,
+            "name": "financialAssetKey",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "required": false,
+            "name": "memberKeys",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[1-9]\\d*$"
+                }
+              ]
+            },
+            "required": false,
+            "name": "portfolioId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldingTotals"
                 }
               }
             }
@@ -21637,7 +22330,7 @@
     },
     "/v1/portfolio/transactions": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nKeyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.",
         "security": [
           {
             "bearerAuth": []
@@ -21651,6 +22344,18 @@
           "read"
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^-?\\d+_\\d+$",
+              "description": "The previous page's `nextCursor`; absent for the first page."
+            },
+            "required": false,
+            "description": "The previous page's `nextCursor`; absent for the first page.",
+            "name": "cursor",
+            "in": "query"
+          },
           {
             "schema": {
               "type": "string"
@@ -21678,12 +22383,21 @@
           },
           {
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 20,
-              "pattern": "^[A-Z0-9][\\w.:\\-/]{0,19}$/i"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50)."
             },
             "required": false,
+            "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50).",
             "name": "ticker",
             "in": "query"
           },
@@ -21702,7 +22416,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortfolioTransactionList"
+                  "$ref": "#/components/schemas/PortfolioTransactionPage"
                 }
               }
             }
@@ -21959,11 +22673,12 @@
           {
             "schema": {
               "type": "string",
-              "pattern": "^(feeConversion|periodReturns)(,(feeConversion|periodReturns))*$",
-              "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`."
+              "maxLength": 200,
+              "pattern": "^\\w+(,\\w+)*$",
+              "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored."
             },
             "required": false,
-            "description": "Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.",
+            "description": "Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored.",
             "name": "include",
             "in": "query"
           },
@@ -22624,7 +23339,7 @@
     },
     "/v1/portfolio/{portfolioId}/transactions": {
       "get": {
-        "description": "**Required scope:** `read`.",
+        "description": "**Required scope:** `read`.\n\nKeyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.",
         "security": [
           {
             "bearerAuth": []
@@ -22656,6 +23371,18 @@
           },
           {
             "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^-?\\d+_\\d+$",
+              "description": "The previous page's `nextCursor`; absent for the first page."
+            },
+            "required": false,
+            "description": "The previous page's `nextCursor`; absent for the first page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -22681,6 +23408,26 @@
           },
           {
             "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50)."
+            },
+            "required": false,
+            "description": "Only these assets' rows: one symbol, or several comma-separated or repeated (at most 50).",
+            "name": "ticker",
+            "in": "query"
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "required": false,
@@ -22694,7 +23441,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortfolioTransactionList"
+                  "$ref": "#/components/schemas/PortfolioTransactionPage"
                 }
               }
             }

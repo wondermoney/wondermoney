@@ -10,6 +10,8 @@ import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
 import { Transaction } from '@entity/Transaction';
+import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionType } from '@entity/TransactionType';
 import { getBudgetSpending } from '@service/budget/spending';
 import { addExpenseGroupMember, createExpenseGroup, deleteExpenseGroup, deleteGroupSettlement, getExpenseGroup, getGroupBalances, getGroupExpense, listExpenseGroups, listGroupExpenses, listGroupSettlements, recordGroupSettlement, removeExpenseGroupMember, shareGroupExpense, suggestSettlementTransactions, unshareGroupExpense } from '@service/expense-group/expense-group.service';
 import { getCashflowReport } from '@service/reports/cashflow.service';
@@ -211,6 +213,17 @@ describe('expense groups', () => {
       expect(await balanceOf(household, group.expenseGroupKey)).toEqual({});
     });
 
+    it('sharing a transaction reviews it, and its history says so', async () => {
+      const { alice, group, household, restaurants, you } = await setup();
+      const dinner = await addTransaction(db.em(), household, { amount: -60, category: restaurants, date: JULY_10, status: 'BOOKED' });
+
+      await shareGroupExpense(db.em(), actorOf(household), group.expenseGroupKey, { method: 'equal', paidByMemberKey: you.expenseGroupMemberKey, shares: [{ memberKey: you.expenseGroupMemberKey }, { memberKey: alice.expenseGroupMemberKey }], transactionKey: dinner.transactionKey });
+
+      expect((await db.em().findOneOrFail(Transaction, { transactionKey: dinner.transactionKey }, { filters: false })).reviewed).toBe(true);
+      const history = await db.em().find(TransactionAuditLog, { source: 'expense-group-shares', transactionKey: { transactionKey: dinner.transactionKey } }, { filters: false });
+      expect(history.map((entry) => entry.changes?.['reviewed'])).toEqual([{ from: false, to: true }]);
+    });
+
     it('keeps the group\'s split away from plain split edits, and moves every share on a category change', async () => {
       const { alice, group, household, restaurants, travel, you } = await setup();
       const dinner = await addTransaction(db.em(), household, { amount: -60, category: restaurants, date: JULY_10, status: 'BOOKED' });
@@ -297,6 +310,31 @@ describe('expense groups', () => {
       expect(listed).toMatchObject({ amount: 20, isLinked: true, transaction: { transactionKey: payback.transactionKey } });
     });
 
+    it.each([{ applied: 12, bank: 12 }, { applied: 0, bank: -12 }])('reopens the correct debt when an edited settlement drops to $bank', async ({ applied, bank }) => {
+      const { alice, group, household, you } = await sharedDinner();
+      const actor = actorOf(household);
+      const payback = await addTransaction(db.em(), household, { amount: 20, date: JULY_15, status: 'BOOKED' });
+      const input = { fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-15', toMemberKey: you.expenseGroupMemberKey, transactionKey: payback.transactionKey };
+      const saved = await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...input, amount: 20 });
+      const { Transaction } = await import('@entity/Transaction');
+      await db.em().nativeUpdate(Transaction, { transactionKey: payback.transactionKey }, {
+        editedSettlementAmount: 20, originalAmount: bank, uneditedSettlementAmount: bank,
+      });
+
+      expect(await balanceOf(household, group.expenseGroupKey)).toMatchObject({ [alice.expenseGroupMemberKey]: applied - 20 });
+      expect(await listGroupSettlements(db.em(), actor, group.expenseGroupKey)).toEqual([
+        expect.objectContaining({ amount: 20, appliedAmount: applied, isLinked: true }),
+      ]);
+      expect(await totals(household)).toMatchObject({ income: 520 - applied, sqlIn: 520 - applied });
+
+      await deleteGroupSettlement(db.em(), actor, group.expenseGroupKey, saved.expenseGroupSettlementKey);
+      const candidates = await suggestSettlementTransactions(db.em(), actor, group.expenseGroupKey, {
+        fromMemberKey: input.fromMemberKey, limit: 10, search: payback.description ?? '', toMemberKey: input.toMemberKey,
+      });
+      expect(candidates.map(({ remainingAmount }) => remainingAmount)).toEqual(applied ? [applied] : []);
+      await expect(recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...input, amount: 15 })).rejects.toMatchObject({ status: 400 });
+    });
+
     it('reopens the debt when a linked payment expires and clears it when booked', async () => {
       const { alice, bob, group, household, you } = await sharedDinner();
       const actor = actorOf(household);
@@ -318,6 +356,49 @@ describe('expense groups', () => {
       await setStatus('BOOKED');
       expect(await balanceOf(household, group.expenseGroupKey)).toEqual(paid);
       expect((await listGroupSettlements(db.em(), actor, group.expenseGroupKey))[1]).toMatchObject({ amount: 15, transaction: { transactionKey: payback.transactionKey } });
+    });
+
+    it('apportions a smaller settlement across groups at storage precision', async () => {
+      const { alice, bob, group, household, you } = await sharedDinner();
+      const actor = actorOf(household);
+      const trip = await createExpenseGroup(db.em(), actor, { currencyCode: 'EUR', members: [{ name: 'Charlie' }], name: 'Another trip' });
+      const [tripYou, charlie] = trip.members;
+      const payback = await addTransaction(db.em(), household, { amount: 40, date: JULY_15, status: 'BOOKED' });
+      const input = { amount: 20, settledOn: '2026-07-15', transactionKey: payback.transactionKey };
+      await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { ...input, fromMemberKey: alice.expenseGroupMemberKey, toMemberKey: you.expenseGroupMemberKey });
+      await recordGroupSettlement(db.em(), actor, trip.expenseGroupKey, { ...input, fromMemberKey: charlie!.expenseGroupMemberKey, toMemberKey: tripYou!.expenseGroupMemberKey });
+
+      await db.em().nativeUpdate(Transaction, { transactionKey: payback.transactionKey }, { appuserSettlementAmount: 25.0001, editedSettlementAmount: 25.0001 });
+
+      expect(await balanceOf(household, group.expenseGroupKey)).toEqual({ [alice.expenseGroupMemberKey]: -7.5, [bob.expenseGroupMemberKey]: -20, [you.expenseGroupMemberKey]: 27.5 });
+      expect(await balanceOf(household, trip.expenseGroupKey)).toEqual({ [charlie!.expenseGroupMemberKey]: 12.5001, [tripYou!.expenseGroupMemberKey]: -12.5001 });
+      expect((await listGroupSettlements(db.em(), actor, group.expenseGroupKey))[0]).toMatchObject({ amount: 20, appliedAmount: 12.5 });
+      expect((await listGroupSettlements(db.em(), actor, trip.expenseGroupKey))[0]).toMatchObject({ amount: 20, appliedAmount: 12.5001 });
+      expect(await totals(household)).toMatchObject({ income: 500, sqlIn: 500 });
+
+      await db.em().nativeUpdate(Transaction, { transactionKey: payback.transactionKey }, { appuserSettlementAmount: 50, editedSettlementAmount: 50 });
+      expect((await listGroupSettlements(db.em(), actor, group.expenseGroupKey))[0]).toMatchObject({ amount: 20, appliedAmount: 20 });
+      expect(await totals(household)).toMatchObject({ income: 510, sqlIn: 510 });
+    });
+
+    it.each(['reversal', 'transfer', 'currency'] as const)('suspends a linked repayment after a %s', async (change) => {
+      const { alice, group, household, you } = await sharedDinner();
+      const actor = actorOf(household);
+      const em = db.em();
+      const payback = await addTransaction(em, household, { amount: 20, date: JULY_15, status: 'BOOKED' });
+      await recordGroupSettlement(db.em(), actor, group.expenseGroupKey, { amount: 20, fromMemberKey: alice.expenseGroupMemberKey, settledOn: '2026-07-15', toMemberKey: you.expenseGroupMemberKey, transactionKey: payback.transactionKey });
+      const transfer = em.create(TransactionType, { displayName: 'Transfer in', name: 'TRANSFER_IN' }, { partial: true });
+      const usd = await currencyFor(em, 'USD');
+      await em.flush();
+
+      const update = change === 'reversal' ? { appuserSettlementAmount: -20, settlementAmount: -20 }
+        : change === 'transfer' ? { transactionTypeKey: transfer } : { settlementCurrencyKey: usd };
+      await em.nativeUpdate(Transaction, { transactionKey: payback.transactionKey }, update);
+
+      expect(await balanceOf(household, group.expenseGroupKey)).toMatchObject({ [alice.expenseGroupMemberKey]: -20, [you.expenseGroupMemberKey]: 40 });
+      expect((await listGroupSettlements(db.em(), actor, group.expenseGroupKey))[0]).toMatchObject({ amount: 20, appliedAmount: 0, isLinked: true });
+      const expenses = change === 'reversal' ? 40 : 20;
+      expect(await totals(household)).toMatchObject({ expenses, sqlOut: expenses });
     });
 
     it('refuses a link the wrong way, in another currency, over the amount, or between two outsiders', async () => {

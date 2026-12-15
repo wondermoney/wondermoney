@@ -55,7 +55,7 @@ export function useLoanMetadataMutation() {
               queryClient.invalidateQueries({ queryKey: loansKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanOverviewKey(runtime.epochId), exact: true }),
               queryClient.invalidateQueries({ queryKey: loanKey(runtime.epochId, loanId), exact: true }),
-              queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId), exact: true }),
+              queryClient.invalidateQueries({ queryKey: netWorthKey(runtime.epochId) }),
               // Linked debt and equity on the assets the loan secures.
               queryClient.invalidateQueries({ predicate: isManualAssetQueryOfEpoch(runtime.epochId) }),
             ])

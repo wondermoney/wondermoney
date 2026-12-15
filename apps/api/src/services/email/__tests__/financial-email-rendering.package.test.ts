@@ -429,7 +429,7 @@ describe('installed React Email package rendering', () => {
         incomeBaseline: '2000',
         incomeSubject: '2200',
         recurringChanges: [
-          { displayName: 'Netflix', kind: 'changed', newAmount: '15.99', previousAmount: '12.99', recurringSeriesKey: 1 },
+          { currencyCode: 'USD', displayName: 'Netflix', kind: 'changed', newAmount: '15.99', previousAmount: '12.99', recurringSeriesKey: 1 },
           { displayName: 'Gym membership', kind: 'new', newAmount: '30', previousAmount: null, recurringSeriesKey: 2 },
         ],
         savingsRateBaseline: '20',
@@ -448,6 +448,8 @@ describe('installed React Email package rendering', () => {
     expect(rendered.html).toContain('Hi John,');
     expect(rendered.html).toContain('Netflix');
     expect(rendered.html).toContain('Gym membership');
+    expect(rendered.text).toContain('$15.99');
+    expect(rendered.text).toContain('$12.99');
     expect(rendered.html).toContain('/en/reports');
     expect(rendered.html).toContain('/en/settings?tab=notifications');
     expect(rendered.html).toContain('https://docs.wonder.money/en/about/privacy-policy');

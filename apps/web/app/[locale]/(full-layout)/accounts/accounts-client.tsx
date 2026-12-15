@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
   Landmark,
@@ -30,12 +30,14 @@ import TransactionsList from "@/components/account/TransactionsList";
 import TimeframeSelect from "@/components/dashboard/TimeframeSelect";
 import { AccountsOnboarding } from "@/components/onboarding/AccountsOnboarding";
 import { Amount } from "@/components/ui/Amount";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DataProvenance } from "@/components/ui/DataProvenance";
 import { Link } from "@/components/ui/Link";
 import { StatCardsSkeleton } from "@/components/ui/PageSkeleton";
 import { Section } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { ToolbarAction } from "@/components/ui/ToolbarAction";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import { useRouter } from "@/i18n/navigation";
 import { writableAccounts } from "@/lib/account/account-access";
 import { getAggregateFreshness } from "@/lib/account/accounts-freshness";
@@ -53,6 +55,7 @@ import type {
 import useAccounts from "@/lib/api/account/useAccounts";
 import useAccountsCashflow from "@/lib/api/account/useAccountsCashflow";
 import useAccountsMetrics from "@/lib/api/account/useAccountsMetrics";
+import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import useTransactions from "@/lib/api/account/useTransactions";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
@@ -78,8 +81,8 @@ const AccountsCashflowChart = dynamic(
   () => import("@/components/account/AccountsCashflowChart"),
   { loading: () => <Spinner /> },
 );
-const AccountTransactionsChart = dynamic(
-  () => import("@/components/account/AccountTransactionsChart"),
+const AccountBalanceChart = dynamic(
+  () => import("@/components/account/AccountBalanceChart"),
   { loading: () => <Spinner /> },
 );
 
@@ -134,11 +137,16 @@ export default function AccountsClient({
     isLoading: isLoadingAccountsData,
   } = useAccounts(serverSeed(initialAccountsData, serverRenderedAt));
 
-  const {
-    data: transactionsData,
-    isLoading: isLoadingTransactionsData,
-    isPlaceholderData: isTransactionsPlaceholderData,
-  } = useTransactions({ includeEmptyAccounts: true, fromDate, toDate });
+  const { data: transactionsData, isLoading: isLoadingTransactionsData } =
+    useTransactions({ includeEmptyAccounts: true, fromDate, toDate });
+  // The Balance growth chart: the period's daily balance, summed by the API in one request.
+  const balanceSeriesRequest = useMemo(
+    () => ({ fromDate, toDate }),
+    [fromDate, toDate],
+  );
+  const balanceChart = useBalanceSeries(balanceSeriesRequest, {
+    placeholderData: keepPreviousData,
+  });
 
   const cashflowFromDate = useMemo(
     () => getAccountsCashflowFromDate(fromDate),
@@ -545,17 +553,22 @@ export default function AccountsClient({
         title={t("balance-growth")}
       >
         <div>
-          {isLoadingTransactionsData && !isTransactionsPlaceholderData ? (
+          {balanceChart.isLoading ? (
             <div className="flex h-75 items-center justify-center">
               <Spinner />
             </div>
-          ) : transactionsData?.transactions &&
-            transactionsData.transactions.length > 0 ? (
-            <AccountTransactionsChart
-              currencyCode={userCurrency}
-              transactions={transactionsData.transactions}
-              fromDate={fromDate}
-              toDate={toDate}
+          ) : balanceChart.isError ? (
+            // A failed request is not an empty chart: say so, and offer to try again.
+            <DataLoadError
+              error={balanceChart.error}
+              onRetry={() => void balanceChart.refetch()}
+            />
+          ) : balanceChart.data && balanceChart.data.points.length > 0 ? (
+            // Every account counts on every day, one with no row in the period at its balance, and
+            // today at the balance the list shows: the line ends on the Total balance above.
+            <AccountBalanceChart
+              currencyCode={balanceChart.data.currencyCode}
+              points={balanceChart.data.points}
             />
           ) : (
             <div className="flex h-50 items-center justify-center">
@@ -564,6 +577,11 @@ export default function AccountsClient({
               </p>
             </div>
           )}
+          {/* An account no rate converts is left out of every point, and named here. */}
+          <UnconvertedAmountsNotice
+            className="mt-3"
+            completeness={balanceChart.data?.completeness}
+          />
         </div>
       </Section>
 

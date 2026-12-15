@@ -3,10 +3,11 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
 import { HoldingDetailScreen, type HoldingDetailViewState } from './holding-detail-screen'
-import { filterPortfolioActivityByTicker, mapPortfolioActivity } from './portfolio-activity-view-model'
+import { mapPortfolioActivity } from './portfolio-activity-view-model'
 import { parsePortfolioId } from './portfolios-contract'
 import { mapPortfolioDetail } from './portfolios-view-model'
 import { usePortfolioActivity } from './use-portfolio-activity'
+import { useHoldingTotals } from './use-holding-totals'
 import { usePortfolioDetail } from './use-portfolio-detail'
 
 export function HoldingDetailRoute() {
@@ -14,7 +15,12 @@ export function HoldingDetailRoute() {
   const portfolioId = parsePortfolioId(params.portfolioId)
   const assetId = parsePortfolioId(params.assetId)
   const detail = usePortfolioDetail(portfolioId)
-  const activity = usePortfolioActivity(portfolioId, {})
+  const view = detail.data ? mapPortfolioDetail(detail.data.metadata, detail.data.dashboard, detail.data.holdings) : null
+  const holding = assetId === null ? undefined : view?.holdings.find((candidate) => candidate.id === assetId)
+  // The asset's own activity, filtered by the API, once the holding names its symbol.
+  const activity = usePortfolioActivity(portfolioId, {}, { ticker: holding?.symbol, enabled: holding !== undefined })
+  // The holding's totals, summed by the API over every trade; never added up from the loaded rows.
+  const totals = useHoldingTotals(portfolioId, assetId, { enabled: holding !== undefined })
   const router = useRouter()
   const { signOut } = useProductRuntime()
 
@@ -27,13 +33,11 @@ export function HoldingDetailRoute() {
   if (assetId === null || detail.isInvalidId) state = { status: 'not-found' }
   else if (detail.isAccessTransition || activity.isAccessTransition) state = { status: 'access-transition' }
   else if (detail.isInitialLoading || activity.isInitialLoading) state = { status: 'loading' }
-  else if (detail.data) {
-    const view = mapPortfolioDetail(detail.data.metadata, detail.data.dashboard, detail.data.holdings)
-    const holding = view.holdings.find((candidate) => candidate.id === assetId)
+  else if (view) {
     if (!holding) state = { status: 'not-found' }
     else {
-      const rows = activity.data ? filterPortfolioActivityByTicker(mapPortfolioActivity(activity.data.transactions), holding.symbol) : []
-      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing }
+      const rows = activity.data ? mapPortfolioActivity(activity.data.transactions) : []
+      state = { status: 'loaded', holding, activity: rows, refreshing: detail.isRefreshing || activity.isRefreshing, activityHasMore: activity.hasMore, activityLoadingMore: activity.isLoadingMore, activityLoadMoreError: activity.isLoadMoreError, totals: totals.data ?? null }
     }
   } else if (detail.isNotFound) state = { status: 'not-found' }
   else state = { status: 'error' }
@@ -42,7 +46,8 @@ export function HoldingDetailRoute() {
     <HoldingDetailScreen
       state={state}
       onBack={back}
-      onRefresh={async () => { await Promise.all([detail.refetch(), activity.refetch()]) }}
+      onRefresh={async () => { await Promise.all([detail.refetch(), activity.refetch(), totals.refetch()]) }}
+      onLoadMoreActivity={activity.loadMore}
       onLogout={signOut}
     />
   )

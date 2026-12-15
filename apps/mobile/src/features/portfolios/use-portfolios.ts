@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 
-import { createAggregatePortfolioDashboardEndpoint, type PortfolioPerformancePeriod, portfoliosEndpoint } from './portfolios-contract'
+import { createAggregatePortfolioDashboardEndpoint, LEGACY_DASHBOARD_INCLUDE, type PortfolioPerformancePeriod, portfoliosEndpoint, readDashboard } from './portfolios-contract'
 import {
   conservativePortfolioQueryOptions,
   isAccessError,
@@ -28,7 +28,10 @@ export function usePortfolios(period: PortfolioPerformancePeriod = 'YTD', member
   })
   const dashboard = useQuery({
     queryKey: aggregatePortfolioDashboardKey(runtime.epochId, period, member),
-    queryFn: () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member)),
+    queryFn: () => readDashboard(
+      () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member)),
+      () => runtime.apiClient.read(createAggregatePortfolioDashboardEndpoint(period, member, LEGACY_DASHBOARD_INCLUDE)),
+    ),
     // Switching period or member keeps the previous figures on screen until the new ones land.
     placeholderData: keepPreviousData,
     ...conservativePortfolioQueryOptions,

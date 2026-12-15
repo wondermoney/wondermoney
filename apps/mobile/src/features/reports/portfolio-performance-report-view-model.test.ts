@@ -52,13 +52,21 @@ describe('portfolio-performance report view model', () => {
     expect(result.totals).toMatchObject({ netContributions: null, dividends: null, change: null, changePercent: null, startValue: 2000 })
   })
 
+  it('leaves the total end value unknown when a portfolio leaves out a holding with no current price', () => {
+    const result = mapPortfolioPerformanceReport({
+      data: [row({ portfolioKey: 'a', isComplete: true }), row({ portfolioKey: 'b', isComplete: false, endValue: 400, change: null, changePercent: null })],
+      generatedAt: '2026-08-11T00:00:00.000Z',
+    })
+    expect(result.totals).toMatchObject({ endValue: null, change: null, isComplete: false, startValue: 2000 })
+  })
+
   it('passes generatedAt through and returns an empty list with a zero aggregate for no rows', () => {
     const result = mapPortfolioPerformanceReport({ data: [], generatedAt: '2026-08-11T00:00:00.000Z' })
     expect(result).toEqual({
       rows: [],
       generatedAt: '2026-08-11T00:00:00.000Z',
       aggregateChange: 0,
-      totals: { startValue: 0, netContributions: 0, change: 0, changePercent: null, dividends: 0, endValue: 0 },
+      totals: { startValue: 0, netContributions: 0, change: 0, changePercent: null, dividends: 0, endValue: 0, isComplete: true },
       hasPeriodReturns: false,
     })
   })

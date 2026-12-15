@@ -67,6 +67,22 @@ export function countsAsSpending(
   );
 }
 
+type IncomeTreeCandidate = { isSystemCategory?: boolean; name?: string };
+
+/**
+ * Whether `category` is the built-in Income category or sits under it. Income
+ * always counts in the cash flow (the API ignores the "Counts as spending"
+ * flag there), so it has no switch.
+ */
+export function isIncomeCategory(
+  category: IncomeTreeCandidate | null | undefined,
+  parent?: IncomeTreeCandidate | null,
+): boolean {
+  const isIncomeRoot = (candidate: IncomeTreeCandidate | null | undefined) =>
+    candidate?.isSystemCategory === true && candidate.name === "INCOME";
+  return isIncomeRoot(category) || isIncomeRoot(parent);
+}
+
 export const getCategoryTranslationKey = (category: Category["name"]) => {
   return `categories.${category
     .replaceAll(", ", "-")

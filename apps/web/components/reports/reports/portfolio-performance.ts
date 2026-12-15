@@ -10,7 +10,10 @@ export interface PortfolioPerformanceTotals {
   change: number | null;
   changePercent: number | null;
   dividends: number | null;
+  /** Null too when a portfolio's end value leaves out a holding with no current price. */
   endValue: number | null;
+  /** False when any portfolio's end value leaves out a holding with no current price. */
+  isComplete: boolean;
 }
 
 /** Sums in cents so a column of 2-decimal amounts adds up exactly. */
@@ -34,6 +37,7 @@ export function totalPortfolioPerformance(
   const startValue = sumKnown(rows.map((row) => row.startValue));
   const netContributions = sumKnown(rows.map((row) => row.netContributions));
   const change = sumKnown(rows.map((row) => row.change));
+  const isComplete = rows.every((row) => row.isComplete !== false);
   const invested =
     startValue === null || netContributions === null
       ? null
@@ -47,7 +51,8 @@ export function totalPortfolioPerformance(
         ? Math.round((change / invested) * 10_000) / 100
         : null,
     dividends: sumKnown(rows.map((row) => row.dividends)),
-    endValue: sumKnown(rows.map((row) => row.endValue)),
+    endValue: isComplete ? sumKnown(rows.map((row) => row.endValue)) : null,
+    isComplete,
   };
 }
 

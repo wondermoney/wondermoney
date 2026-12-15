@@ -14,6 +14,9 @@ const mockUseInsights = jest.fn()
 const mockUseAccountMetrics = jest.fn()
 const mockUseRecentTransactions = jest.fn()
 let mockFileStorage = true
+const mockUseTransactions = jest.fn()
+const mockUseBalanceSeries = jest.fn()
+let mockAccountsState: unknown
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack, canGoBack: mockCanGoBack }),
@@ -39,9 +42,14 @@ jest.mock('@/features/installments/use-installment-plans', () => ({
   useInstallmentCommitments: installmentQuery({ commitments: [{ accountKey: 42, accountName: 'Card', currency: 'EUR', remainingAmount: 90, remainingCount: 9, activePlanCount: 1, nextInstallment: null }] }),
   useInstallmentSuggestions: installmentQuery({ suggestions: [] }),
 }))
-jest.mock('@/features/transactions/use-transactions', () => ({ useTransactions: () => ({ data: { transactions: [] }, isAccessTransition: false, isLoading: false, isRefreshing: false, isRefreshFailure: false, error: null, refetch: jest.fn() }) }))
+jest.mock('@/features/transactions/use-transactions', () => ({ useTransactions: (...args: unknown[]) => mockUseTransactions(...args) }))
+jest.mock('@/features/account-insights/use-balance-series', () => ({
+  useAccountsBalanceSeries: (...args: unknown[]) => mockUseBalanceSeries(...args),
+  useAccountBalanceSeries: (...args: unknown[]) => mockUseBalanceSeries(...args),
+}))
 jest.mock('./accounts-screen', () => ({
-  AccountsScreen: ({ onSelectAccount, onCreateAccount, onViewTransactions, onConnectBank, onCreateTransaction, onEditAccount, onImportTransactions }: { onSelectAccount: (id: number) => void; onCreateAccount: () => void; onViewTransactions: () => void; onConnectBank: () => void; onCreateTransaction: () => void; onEditAccount: (id: number) => void; onImportTransactions?: () => void }) => {
+  AccountsScreen: ({ state, onSelectAccount, onCreateAccount, onViewTransactions, onConnectBank, onCreateTransaction, onEditAccount, onImportTransactions }: { state: unknown; onSelectAccount: (id: number) => void; onCreateAccount: () => void; onViewTransactions: () => void; onConnectBank: () => void; onCreateTransaction: () => void; onEditAccount: (id: number) => void; onImportTransactions?: () => void }) => {
+    mockAccountsState = state
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     const item = (label: string, onPress: () => void) => <Native.Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}><Native.Text>{label}</Native.Text></Native.Pressable>
     return <>{[item('Account row', () => onSelectAccount(42)), item('Create', onCreateAccount), item('Transactions', onViewTransactions), item('Connect', onConnectBank), item('Add transaction', onCreateTransaction), item('Edit', () => onEditAccount(42)), ...(onImportTransactions ? [item('Import', onImportTransactions)] : [])]}</>
@@ -74,6 +82,25 @@ describe('accounts route adapters', () => {
     mockUseRecentTransactions.mockReturnValue({ ...resource({ transactions: [] }), isInvalidId: false })
     mockParams = {}
     mockFileStorage = true
+    mockUseTransactions.mockReset()
+    mockUseTransactions.mockReturnValue(resource({ transactions: [] }))
+    mockUseBalanceSeries.mockReset()
+    mockUseBalanceSeries.mockReturnValue(resource({ currencyCode: 'EUR', points: [], completeness: { currencyCode: 'EUR', isComplete: true, unconvertedAccounts: 0, unconvertedCurrencies: [] } }))
+    mockAccountsState = undefined
+  })
+
+  // Issue #1429: the line comes from the API in one request, with the accounts it left out.
+  it('charts the API\'s balance line for the period, and passes on the accounts it left out', async () => {
+    mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
+    const completeness = { currencyCode: 'EUR', isComplete: false, unconvertedAccounts: 1, unconvertedCurrencies: ['USD'] }
+    mockUseBalanceSeries.mockReturnValue({ data: { currencyCode: 'EUR', points: [{ date: '2026-12-13', balance: 11_200, dailyAmount: 0 }, { date: '2026-12-14', balance: 11_149, dailyAmount: 51 }], completeness }, isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() })
+    await render(<AccountsRoute />)
+
+    expect(mockUseBalanceSeries).toHaveBeenCalledWith(expect.objectContaining({ fromDate: expect.any(String), toDate: expect.any(String) }))
+    const insights = (mockAccountsState as { data: { insights: { balance: { status: string; data: readonly { balance: number }[] }; balanceCompleteness: unknown } } }).data.insights
+    expect(insights.balance.status).toBe('loaded')
+    expect(insights.balance.data.map((point) => point.balance)).toEqual([11_200, 11_149])
+    expect(insights.balanceCompleteness).toEqual(completeness)
   })
 
   it('pushes numeric account 42 from the list presentation', async () => {

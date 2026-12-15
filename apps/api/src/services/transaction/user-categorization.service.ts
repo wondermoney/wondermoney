@@ -4,6 +4,8 @@ import type { Appuser } from '@entity/Appuser';
 import { AppuserTransactionCategory, Source } from '@entity/AppuserTransactionCategory';
 import type { Category } from '@entity/Category';
 import type { Transaction } from '@entity/Transaction';
+import { Source as StatSource } from '@entity/TransactionCategoryStats';
+import type { TransactionMerchant } from '@entity/TransactionMerchant';
 import { stampTransactionEnrichmentOutcome } from '@service/transaction-enrichment/transaction-enrichment-outcome.service';
 import { markUserCategorized } from '@service/transaction/categorization-confidence';
 import { decrementMerchantCategoryStat, incrementMerchantCategoryStat, learnAppuserMerchantCategory } from '@service/transaction/merchant-category-stats.service';
@@ -14,8 +16,23 @@ export interface UserCategorizationInput {
   actor: Appuser;
   /** Already resolved through `findAssignableCategory`. */
   category: Category;
+  /**
+   * The transactions were created in this same change (an import), so they have no split to drop
+   * and no AI suggestion to close, and their merchants are left for the caller to teach once the
+   * whole change is written ({@link learnMerchantCategories}): a merchant learned part-way would
+   * categorize the change's other rows of that merchant.
+   */
+  freshRows?: boolean;
   /** Persisted transactions with `appuserTransactionCategories.categoryKey` and `transactionMerchantKey` loaded. */
   transactions: Transaction[];
+}
+
+/** One transaction a member categorized, as {@link learnMerchantCategories} reads it. */
+export interface MerchantCategoryChoice {
+  category: Category;
+  merchant: TransactionMerchant;
+  transactionDate?: Date | null;
+  transactionKey: number;
 }
 
 /**
@@ -30,13 +47,15 @@ export interface UserCategorizationInput {
  * - a split transaction stops being split: one category now covers its whole amount (a transaction
  *   shared in an expense group keeps its shares, all moved to the new category).
  *
+ * With `freshRows` only the first two apply (see {@link UserCategorizationInput.freshRows}).
+ *
  * Returns each transaction's previous category (`undefined` when it had none) by `transactionKey`,
  * so callers can write their audit entries.
  */
 export async function applyUserCategorization(em: EntityManager, input: UserCategorizationInput): Promise<Map<number, Category | undefined>> {
-  const { actor, category, transactions } = input;
+  const { actor, category, freshRows = false, transactions } = input;
   const previousCategories = new Map<number, Category | undefined>();
-  await removeSplitsBeforeCategorizing(em, transactions, actor.appuserKey, category);
+  if (!freshRows) await removeSplitsBeforeCategorizing(em, transactions, actor.appuserKey, category);
 
   for (const transaction of transactions) {
     const assignment = transaction.appuserTransactionCategories.getItems()[0];
@@ -58,7 +77,9 @@ export async function applyUserCategorization(em: EntityManager, input: UserCate
     em.persist(transaction);
   }
   await em.flush();
+  if (freshRows) return previousCategories;
 
+  const learned: MerchantCategoryChoice[] = [];
   for (const transaction of transactions) {
     await stampTransactionEnrichmentOutcome(em, transaction.transactionKey, category.categoryKey);
     const merchant = transaction.transactionMerchantKey;
@@ -67,9 +88,39 @@ export async function applyUserCategorization(em: EntityManager, input: UserCate
     // the per-user unique constraint (API-QB).
     const previous = previousCategories.get(transaction.transactionKey);
     if (previous) await decrementMerchantCategoryStat(em, merchant, previous, actor);
-    await incrementMerchantCategoryStat(em, merchant, category, actor);
-    await learnAppuserMerchantCategory(em, actor, merchant, category);
+    learned.push({ category, merchant, transactionDate: transaction.transactionDate, transactionKey: transaction.transactionKey });
   }
+  await learnMerchantCategories(em, actor, learned);
 
   return previousCategories;
+}
+
+/**
+ * Teach the actor's merchant statistics and learned mappings from transactions they categorized:
+ * one vote per transaction, written once per (merchant, category), and each merchant's learned
+ * category is that of its most recent transaction (by date, then the later-stored one), whatever
+ * order the choices come in. The rows are written in (merchant, category) order, so two changes
+ * teaching the same merchants at once take their row locks in the same order.
+ */
+export async function learnMerchantCategories(em: EntityManager, actor: Appuser, choices: readonly MerchantCategoryChoice[]): Promise<void> {
+  const votes = new Map<string, { category: Category; count: number; merchant: TransactionMerchant }>();
+  const latest = new Map<number, MerchantCategoryChoice>();
+  for (const choice of choices) {
+    const key = `${choice.merchant.transactionMerchantKey}:${choice.category.categoryKey}`;
+    const vote = votes.get(key) ?? { category: choice.category, count: 0, merchant: choice.merchant };
+    vote.count += 1;
+    votes.set(key, vote);
+    const current = latest.get(choice.merchant.transactionMerchantKey);
+    if (!current || isLater(choice, current)) latest.set(choice.merchant.transactionMerchantKey, choice);
+  }
+  const byMerchantThenCategory = (a: { category: Category; merchant: TransactionMerchant }, b: { category: Category; merchant: TransactionMerchant }) =>
+    a.merchant.transactionMerchantKey - b.merchant.transactionMerchantKey || a.category.categoryKey - b.category.categoryKey;
+  for (const { category, count, merchant } of [...votes.values()].sort(byMerchantThenCategory)) await incrementMerchantCategoryStat(em, merchant, category, actor, StatSource.USER, count);
+  for (const { category, merchant } of [...latest.values()].sort(byMerchantThenCategory)) await learnAppuserMerchantCategory(em, actor, merchant, category);
+}
+
+function isLater(choice: MerchantCategoryChoice, than: MerchantCategoryChoice): boolean {
+  const at = choice.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
+  const thanAt = than.transactionDate?.getTime() ?? Number.NEGATIVE_INFINITY;
+  return at === thanAt ? choice.transactionKey > than.transactionKey : at > thanAt;
 }

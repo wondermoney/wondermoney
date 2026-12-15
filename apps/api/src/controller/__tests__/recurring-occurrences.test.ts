@@ -12,6 +12,7 @@ import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
+import { TransactionType } from '@entity/TransactionType';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 import { BadRequestError } from '@utils/errors';
 
@@ -64,9 +65,19 @@ describe('GET /v1/recurring/occurrences', () => {
     const privateAccount = await addAccount(em, owner, { isPrivate: true, name: 'Owner private' });
     const currencyKey = owner.currency;
 
-    await addSeries(em, { account: shared, currencyKey, displayName: 'Shared rent', nextExpectedAt: day('2026-03-10'), tenantKey: owner.tenant });
+    const sharedSeries = await addSeries(em, { account: shared, currencyKey, displayName: 'Shared rent', nextExpectedAt: day('2026-03-10'), tenantKey: owner.tenant });
     await addSeries(em, { account: privateAccount, currencyKey, displayName: 'Private gym', nextExpectedAt: day('2026-03-12'), tenantKey: owner.tenant });
     await addSeries(em, { account: shared, currencyKey, displayName: 'Unconfirmed', nextExpectedAt: day('2026-03-14'), status: RecurringSeriesStatus.candidate, tenantKey: owner.tenant });
+    const privateCharge = await addTransaction(em, owner, { account: privateAccount, amount: -67, date: day('2026-03-10'), status: 'BOOKED' });
+    em.create(RecurringOccurrence, {
+      amount: 67,
+      currencyKey,
+      matchStatus: RecurringOccurrenceMatchStatus.matched,
+      occurrenceDate: day('2026-03-10'),
+      recurringSeriesKey: sharedSeries,
+      transactionKey: privateCharge,
+    }, { partial: true });
+    await em.flush();
 
     setTenantContext(DI.em, { appuserKey: partner.appuserKey, tenantKey: owner.tenant.tenantKey });
     const json = vi.fn();
@@ -77,7 +88,7 @@ describe('GET /v1/recurring/occurrences', () => {
 
     const body = json.mock.calls[0]?.[0] as { items: { name: string; status: string }[] };
     expect(body.items.map((item) => item.name)).toEqual(['Shared rent']);
-    expect(body.items[0]).toMatchObject({ status: 'overdue' });
+    expect(body.items[0]).toMatchObject({ expectedAmount: 20, status: 'overdue' });
   });
 
   it('returns a private account\'s series to its owner', async () => {
@@ -153,6 +164,46 @@ describe('GET /v1/recurring/occurrences', () => {
     expect(await readItems()).toEqual([expect.objectContaining({ expectedAmount: 20, status: 'overdue' })]);
     await em.nativeUpdate(Transaction, { transactionKey: payment.transactionKey }, { hidden: true, transactionStatusKey: owner.statuses.BOOKED });
     expect(await readItems()).toEqual([expect.objectContaining({ expectedAmount: 39.9, status: 'paid' })]);
+  });
+
+  it('uses the linked charge’s current amount and date, and reopens the bill if the charge becomes a transfer or credit', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const date = day('2026-03-10');
+    const reported = day('2026-02-02');
+    const series = await addSeries(em, { account: owner.account, currencyKey: owner.currency, displayName: 'Internet', nextExpectedAt: date, tenantKey: owner.tenant });
+    const payment = await addTransaction(em, owner, { amount: -39.9, date: reported, status: 'PENDING' });
+    const transfer = em.create(TransactionType, { displayName: 'Transfer out', name: 'TRANSFER_OUT' }, { partial: true });
+    em.create(RecurringOccurrence, {
+      amount: 39.9,
+      currencyKey: owner.currency,
+      matchStatus: RecurringOccurrenceMatchStatus.matched,
+      occurrenceDate: reported,
+      recurringSeriesKey: series,
+      transactionKey: payment,
+    }, { partial: true });
+    await em.flush();
+
+    setTenantContext(DI.em, { appuserKey: owner.appuser.appuserKey, tenantKey: owner.tenant.tenantKey });
+    const readItems = async () => {
+      const json = vi.fn();
+      await getRecurringOccurrences(
+        Object.assign(mockReq({ query: { from: '2026-03-01', to: '2026-03-31' } }), { appuser: owner.appuser, tenant: owner.tenant }),
+        mockRes({ json }),
+      );
+      return (json.mock.calls[0]?.[0] as { items: { date: Date; expectedAmount: number; status: string }[] }).items;
+    };
+
+    const key = { transactionKey: payment.transactionKey };
+    await em.nativeUpdate(Transaction, key, {
+      appuserSettlementAmount: -29.95, settlementAmount: -29.95, transactionDate: day('2026-03-12'), transactionStatusKey: owner.statuses.BOOKED,
+    });
+    expect(await readItems()).toEqual([expect.objectContaining({ date: day('2026-03-12'), expectedAmount: 29.95, status: 'paid' })]);
+    await em.nativeUpdate(Transaction, key, { transactionTypeKey: transfer });
+    expect(await readItems()).toEqual([expect.objectContaining({ date: day('2026-03-10'), status: 'overdue' })]);
+
+    await em.nativeUpdate(Transaction, key, { appuserSettlementAmount: 29.95, settlementAmount: 29.95, transactionTypeKey: null });
+    expect(await readItems()).toEqual([expect.objectContaining({ date: day('2026-03-10'), status: 'overdue' })]);
   });
 
   it('returns nothing when the household has no confirmed series', async () => {

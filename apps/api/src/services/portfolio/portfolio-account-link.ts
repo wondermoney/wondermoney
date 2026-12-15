@@ -86,11 +86,12 @@ export async function setPortfolioAccountLink(em: EntityManager, input: { link: 
   const { link, portfolio, tenantKey, viewerAppuserKey } = input;
   // A portfolio being created has no key yet, and no stored link.
   if (wrap(portfolio).isManaged()) {
-    // Read the stored link past every filter: the viewer's privacy filter may hide its account.
+    // Read the stored link past every filter: the viewer's privacy filter may hide its account. Its
+    // account is looked for in this household only: one elsewhere is held by nobody here.
     const rows = await em.getConnection().execute<{ linked_account_key: null | number }[]>('select "linked_account_key" from "portfolio" where "portfolio_key" = ?', [portfolio.portfolioKey]);
     const currentKey = rows[0]?.linked_account_key ?? null;
     if (currentKey != null && currentKey !== link?.accountId) {
-      const current = await em.findOne(Account, { accountKey: currentKey }, { fields: ['accountKey', 'accountOwnerAppuserKey', 'deletedAt', 'isPrivate'], filters: false });
+      const current = await em.findOne(Account, { accountKey: currentKey, tenantKey: { tenantKey } }, { fields: ['accountKey', 'accountOwnerAppuserKey', 'deletedAt', 'isPrivate'], filters: false });
       const ownerKey = current?.accountOwnerAppuserKey?.appuserKey;
       if (current && current.deletedAt == null && current.isPrivate && !canWrite(await accountAccessOf(em, current.accountKey, { appuserKey: viewerAppuserKey, tenantKey }))) {
         throw new PortfolioLinkHeldByMemberError(await memberDisplayName(em, ownerKey));

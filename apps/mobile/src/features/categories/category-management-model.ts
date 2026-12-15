@@ -1,12 +1,15 @@
-import type { CategoriesResponse, CategoryCreateWrite, CategoryDto, CategoryEditWrite } from './categories-contract'
+import { type CategoriesResponse, type CategoryCreateWrite, type CategoryDto, type CategoryEditWrite, isIncomeCategory } from './categories-contract'
 
-/** `parentCountsAsSpending`: false when the category sits under a main category that does not count. */
-export type VisibleCategory = Readonly<CategoryDto & { root: boolean; parentCountsAsSpending: boolean }>
+/**
+ * `parentCountsAsSpending`: false when the category sits under a main category that does not count.
+ * `alwaysCounts`: it is the built-in Income category or under it, so it has no switch.
+ */
+export type VisibleCategory = Readonly<CategoryDto & { root: boolean; parentCountsAsSpending: boolean; alwaysCounts: boolean }>
 
 function flattenCategories(response: CategoriesResponse): VisibleCategory[] {
   return response.categories.flatMap((root) => [
-    { ...root, root: true, parentCountsAsSpending: true },
-    ...root.childCategory.map((child) => ({ ...child, root: false, parentCountsAsSpending: root.countsAsSpending !== false })),
+    { ...root, root: true, parentCountsAsSpending: true, alwaysCounts: isIncomeCategory(root) },
+    ...root.childCategory.map((child) => ({ ...child, root: false, parentCountsAsSpending: root.countsAsSpending !== false, alwaysCounts: isIncomeCategory(child, root) })),
   ])
 }
 

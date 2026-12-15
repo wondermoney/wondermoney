@@ -146,8 +146,18 @@
         },
         "confidenceUnavailable": "indisponível",
         "reasonsUnavailable": "Sem razões apresentadas",
+        "reasons": {
+          "amount_match": "O valor coincide",
+          "amount_mismatch": "O valor é diferente",
+          "merchant_match": "Mesmo comerciante do empréstimo",
+          "date_match": "Perto do dia de pagamento",
+          "monthly_pattern": "Repete-se todos os meses",
+          "inflow_ineligible": "Entrada de dinheiro, não é um pagamento"
+        },
         "high": "alta",
         "medium": "média",
+        "manualAmount": "Introduz os montantes do extrato do empréstimo em {currency}.",
+        "abovePaymentAmount": "O pagamento total excede o montante registado pelo banco.",
         "totalPayment": "Pagamento total",
         "splitMismatch": "O capital, os juros e as comissões têm de somar o total do pagamento.",
         "saveAllocation": "Guardar alocação",

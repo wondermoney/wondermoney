@@ -3,6 +3,8 @@
  * pulling in date-fns — mobile has no existing dependency on it, and this is plain calendar
  * arithmetic in the device's local timezone, matching web's use of the browser's local timezone.
  */
+import { earliestReportRangeStart, isReportRangeAllowed, MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared/report-range'
+
 import { LocalDayRangeError, localDayRange } from '@/lib/dates/transaction-date'
 
 /** The named periods the picker offers; `custom` is the range the person picks instead. */
@@ -17,7 +19,8 @@ export const REPORT_DATE_PRESETS: readonly ReportDatePresetName[] = ['thisMonth'
 
 export const DEFAULT_REPORT_DATE_PRESET: ReportDatePresetName = 'last3Months'
 
-export const REPORT_ALL_TIME_START = new Date(2000, 0, 1)
+/** The longest custom range, in whole years, as the refusal words it. */
+export const REPORT_MAX_RANGE_YEARS = Math.floor(MAX_REPORT_RANGE_DAYS / 366)
 
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0)
 const endOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
@@ -49,15 +52,22 @@ export function reportPresetDateRange(preset: ReportDatePreset, now: Date = new 
       return { from: startOfDay(subMonths(now, 6)), to: endOfDay(now) }
     case 'last12Months':
       return { from: startOfDay(subMonths(now, 12)), to: endOfDay(now) }
-    case 'allTime':
-      return { from: REPORT_ALL_TIME_START, to: endOfDay(now) }
+    case 'allTime': {
+      // The longest range ending today that the API accepts (`MAX_REPORT_RANGE_DAYS`): from the
+      // start of the day `MAX_REPORT_RANGE_DAYS - 1` days ago to the end of today.
+      const to = endOfDay(now)
+      return { from: earliestReportRangeStart(to), to }
+    }
     default:
       return reportPresetDateRange(DEFAULT_REPORT_DATE_PRESET, now)
   }
 }
 
-/** Why a hand-picked range was refused: a field is empty, a day is not real, or the start is after the end. */
-export type ReportCustomRangeProblem = 'incomplete' | 'invalid' | 'order'
+/**
+ * Why a hand-picked range was refused: a field is empty, a day is not real, the start is after
+ * the end, or the range is longer than a report accepts (`MAX_REPORT_RANGE_DAYS`).
+ */
+export type ReportCustomRangeProblem = 'incomplete' | 'invalid' | 'order' | 'tooLong'
 
 export class ReportCustomRangeError extends Error {
   constructor(readonly problem: ReportCustomRangeProblem) {
@@ -69,16 +79,19 @@ export class ReportCustomRangeError extends Error {
 /**
  * The custom preset for two `YYYY-MM-DD` days, the same whole-local-day rule the transactions
  * screen applies ({@link localDayRange}): the start is the first instant of its day, the end the
- * last instant of its day. A start after the end is refused rather than silently swapped.
+ * last instant of its day. A start after the end is refused rather than silently swapped, and a
+ * range the API would refuse as too long is refused here, with its own message.
  */
 export function customReportDateRange(fromDay: string | null, toDay: string | null): ReportCustomDateRange {
   if (!fromDay || !toDay) throw new ReportCustomRangeError('incomplete')
+  let range: { fromDate: string; toDate: string }
   try {
-    const { fromDate, toDate } = localDayRange(fromDay, toDay)
-    return Object.freeze({ kind: 'custom', from: new Date(fromDate), to: new Date(toDate) })
+    range = localDayRange(fromDay, toDay)
   } catch (error) {
     throw new ReportCustomRangeError(error instanceof LocalDayRangeError && error.problem === 'order' ? 'order' : 'invalid')
   }
+  if (!isReportRangeAllowed(range.fromDate, range.toDate)) throw new ReportCustomRangeError('tooLong')
+  return Object.freeze({ kind: 'custom', from: new Date(range.fromDate), to: new Date(range.toDate) })
 }
 
 /**

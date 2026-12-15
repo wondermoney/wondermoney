@@ -25,6 +25,7 @@ import useEditCategory from "@/lib/api/category/useEditCategory";
 import {
   countsAsSpending as categoryCountsAsSpending,
   getCategoryTranslationKey,
+  isIncomeCategory,
 } from "@/lib/utils/categories";
 import { invalidateCategories } from "@/lib/utils/queryInvalidation";
 
@@ -119,6 +120,11 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
     return categories.find((c) => c.categoryKey === parentKey) ?? null;
   }, [categories, editingCategory, isEditing, watchedParentKey]);
   const parentExcludesSpending = !categoryCountsAsSpending(parentCategory);
+  // Income always counts in the cash flow, so it has no switch.
+  const isIncome = isIncomeCategory(
+    isEditing ? editingCategory : null,
+    parentCategory,
+  );
 
   // Categories are already flattened, so we can use them directly
   const allCategories = categories;
@@ -424,31 +430,33 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
             />
           </div>
 
-          <FormField
-            control={methods.control}
-            name="countsAsSpending"
-            render={({ field }) => (
-              <FormItem className="flex items-start gap-3">
-                <FormControl>
-                  <Switch
-                    checked={parentExcludesSpending ? false : field.value}
-                    onCheckedChange={field.onChange}
-                    disabled={parentExcludesSpending}
-                  />
-                </FormControl>
-                <div className="space-y-1">
-                  <FormLabel className="font-semibold">
-                    {t("counts-as-spending")}
-                  </FormLabel>
-                  <p className="text-muted-foreground text-sm">
-                    {parentExcludesSpending
-                      ? t("counts-as-spending-parent-off")
-                      : t("counts-as-spending-description")}
-                  </p>
-                </div>
-              </FormItem>
-            )}
-          />
+          {!isIncome && (
+            <FormField
+              control={methods.control}
+              name="countsAsSpending"
+              render={({ field }) => (
+                <FormItem className="flex items-start gap-3">
+                  <FormControl>
+                    <Switch
+                      checked={parentExcludesSpending ? false : field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={parentExcludesSpending}
+                    />
+                  </FormControl>
+                  <div className="space-y-1">
+                    <FormLabel className="font-semibold">
+                      {t("counts-as-spending")}
+                    </FormLabel>
+                    <p className="text-muted-foreground text-sm">
+                      {parentExcludesSpending
+                        ? t("counts-as-spending-parent-off")
+                        : t("counts-as-spending-description")}
+                    </p>
+                  </div>
+                </FormItem>
+              )}
+            />
+          )}
 
           <div className="flex gap-2 pt-2">
             <Button

@@ -10,4 +10,26 @@ describe('transaction query keys', () => {
     expect(transactionsKey(4, filters)).not.toEqual(transactionsKey(4, {}))
     expect(transactionsKey(4, { includeHidden: true })).not.toEqual(transactionsKey(4, {}))
   })
+
+  // Two lists with different filters never share an entry, or one would show the other's rows
+  // (two home insights for two categories, or a merchant search and the list without it).
+  it('differs for every filter the request sends', () => {
+    const variants = [
+      {},
+      { categoryIds: [7] },
+      { categoryIds: [8] },
+      { accountIds: [3] },
+      { transactionTypes: ['credit'] },
+      { merchantSearch: 'bakery' },
+      { direction: 'out' as const },
+      { excludeTransfers: true },
+      { excludeNonSpending: true },
+      { statuses: ['BOOKED' as const] },
+      { needsReview: true },
+      { limit: 500 as const },
+    ]
+    const keys = variants.map((filters) => JSON.stringify(transactionsKey(1, filters)))
+    expect(new Set(keys).size).toBe(variants.length)
+    expect(accountTransactionsKey(1, 4, { categoryIds: [7] })).not.toEqual(accountTransactionsKey(1, 4, { categoryIds: [8] }))
+  })
 })

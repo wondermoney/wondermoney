@@ -102,6 +102,8 @@ const transactionScopeQuery = {
   excludeTransfers: queryBoolean,
   memberCurrency: z.string().trim().regex(/^[A-Z]{3}$/, 'Currency codes are three capital letters').optional(),
   merchantKeys: csvIntList,
+  /** Part of a merchant's name; matched ignoring case and accents, as text (no wildcards). */
+  merchantSearch: z.string().trim().min(1).max(200).optional(),
   statuses: csvList.pipe(z.array(z.enum(['BOOKED', 'PENDING'])).optional()),
 };
 
@@ -125,7 +127,7 @@ const transactionListFilterFields = {
   unreviewedOnly: queryBoolean,
 };
 
-export const getTransactionsRequestSchema = z.object({ query: z.object({ ...transactionListFilterFields, cursor: z.string().trim().max(64).regex(/^\d+_\d+$/, 'Malformed cursor').optional(), includeEmptyAccounts: queryBoolean, limit: boundedLimit({ defaultValue: 100, max: 500 }).optional().default(100) }) });
+export const getTransactionsRequestSchema = z.object({ query: z.object({ ...transactionListFilterFields, cursor: z.string().trim().max(64).regex(/^(?:-?\d+|n)_\d+$/, 'Malformed cursor').optional(), includeEmptyAccounts: queryBoolean, limit: boundedLimit({ defaultValue: 100, max: 500 }).optional().default(100) }) });
 
 /** The most transactions one bulk change or delete may select, by ids or by filter. */
 export const BULK_TRANSACTION_LIMIT = 5000;
@@ -163,7 +165,7 @@ export const deleteTransactionsRequestSchema = z.object({
   body: z.object(bulkSelectionFields).refine(exactlyOneSelection, exactlyOneSelectionMessage),
 });
 export const deleteTransactionRequestSchema = z.object({ params: z.object({ transactionId: positiveIntId }) });
-export const getAccountTransactionsRequestSchema = z.object({ query: z.object({ ...transactionScopeQuery, accountId: positiveIntId.optional(), categoryKeys: csvCategoryList, confidence: z.enum(CategorizationConfidence).optional(), cursor: z.string().trim().max(64).regex(/^\d+_\d+$/, 'Malformed cursor').optional(), fromDate: validDate.optional(), includeHidden: z.union([z.boolean(), z.string()]).optional().transform((val) => (typeof val === 'undefined' ? undefined : typeof val === 'boolean' ? val : val.toLowerCase() === 'true')), limit: boundedLimit({ defaultValue: 100, max: 500 }).optional().default(100), tagKeys: csvIntList, timezone: viewerTimeZone, toDate: validDate.optional(), transactionTypes: csvList, unreviewedOnly: z.union([z.boolean(), z.string()]).optional().transform((val) => (typeof val === 'undefined' ? undefined : typeof val === 'boolean' ? val : val.toLowerCase() === 'true')) }) });
+export const getAccountTransactionsRequestSchema = z.object({ query: z.object({ ...transactionScopeQuery, accountId: positiveIntId.optional(), categoryKeys: csvCategoryList, confidence: z.enum(CategorizationConfidence).optional(), cursor: z.string().trim().max(64).regex(/^(?:-?\d+|n)_\d+$/, 'Malformed cursor').optional(), fromDate: validDate.optional(), includeHidden: z.union([z.boolean(), z.string()]).optional().transform((val) => (typeof val === 'undefined' ? undefined : typeof val === 'boolean' ? val : val.toLowerCase() === 'true')), limit: boundedLimit({ defaultValue: 100, max: 500 }).optional().default(100), tagKeys: csvIntList, timezone: viewerTimeZone, toDate: validDate.optional(), transactionTypes: csvList, unreviewedOnly: z.union([z.boolean(), z.string()]).optional().transform((val) => (typeof val === 'undefined' ? undefined : typeof val === 'boolean' ? val : val.toLowerCase() === 'true')) }) });
 export const getTransactionMerchantsRequestSchema = z.object({ query: z.object({ limit: boundedLimit({ defaultValue: 20, max: 50 }).optional().default(20), search: z.string().trim().max(200).optional().default('') }) });
 export const createOfflineAccountRequestSchema = z.object({ body: z.object({ accountTypeId: positiveIntId.optional(), currencyId: positiveIntId, currentBalance: z.preprocess((v) => (typeof v === 'string' ? Number(v) : v), z.number().max(999999999999)), financialInstitutionId: z.number().optional(), name: z.string().trim().min(1).max(100) }) });
 export const createTransactionRequestSchema = z.object({ body: z.object({ categoryId: z.string().nullable().optional().transform((val) => (val ? positiveIntId.parse(val) : undefined)), description: z.string().max(500).optional().transform((val) => (val ? val : undefined)), exchangeRate: z.string().optional().transform((val) => (val ? finiteAmount.parse(val) : undefined)), notes: z.string().max(1000).nullable().optional(), originalAmount: z.string().optional().transform((val) => (val ? finiteAmount.parse(val) : undefined)), originalCurrencyId: z.string().optional().transform((val) => (val ? positiveIntId.parse(val) : undefined)), settlementAmount: finiteAmount, settlementCurrencyId: positiveIntId, tagIds: tagIdList.optional(), transactionDate: validDate, transactionMerchantId: z.number().nullable().optional(), transactionMerchantName: z.string().max(200).nullable().optional().transform((val) => (val ? val : undefined)), transactionTypeId: positiveIntId }), params: z.object({ accountId: positiveIntId }) });
@@ -212,6 +214,10 @@ export const transactionOCRModelOutputSchema = z
 export const acceptTransactionOCRImportRequestSchema = z.object({ body: z.object({ accountId: positiveIntId, categoryIds: z.array(z.string()).nullable().optional().transform((val) => val?.map((v) => positiveIntId.parse(v))), description: z.string().max(500).optional().transform((val) => (val ? val : undefined)), exchangeRate: z.string().optional().transform((val) => (val ? finiteAmount.parse(val) : undefined)), originalAmount: z.string().optional().transform((val) => (val ? finiteAmount.parse(val) : undefined)), originalCurrencyId: z.string().optional().transform((val) => (val ? positiveIntId.parse(val) : undefined)), settlementAmount: z.string().transform((val) => finiteAmount.parse(val)), settlementCurrencyId: positiveIntId, transactionDate: validDate, transactionMerchantId: z.number().nullable().optional(), transactionMerchantName: z.string().max(200).nullable().optional().transform((val) => (val ? val : undefined)), transactionTypeId: positiveIntId }), params: z.object({ transactionOCRImportId: positiveIntId }) });
 export const rejectTransactionOcrImportRequestSchema = z.object({ params: z.object({ transactionOCRImportId: positiveIntId }) });
 export const getAccountsMetricsRequestSchema = z.object({ query: z.object({ fromDate: validDate.optional(), timezone: viewerTimeZone, toDate: validDate.optional() }) });
+/** A balance chart's period: whole days on the viewer's calendar, as two instants and the time zone. */
+const balanceSeriesQuery = { fromDate: validDate.optional(), timezone: viewerTimeZone, toDate: validDate.optional() };
+export const getBalanceSeriesRequestSchema = z.object({ query: z.object({ ...balanceSeriesQuery, accountKeys: csvIntList }) });
+export const getAccountBalanceSeriesRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }), query: z.object(balanceSeriesQuery) });
 export const getAccountMetricsRequestSchema = z.object({ params: z.object({ accountId: positiveIntId }), query: z.object({ fromDate: validDate.optional(), timezone: viewerTimeZone }) });
 /** Up to the end of today in any timezone: an opening date is when the account was opened, never later. */
 const openingBalanceDate = validDate.refine((value) => value.getTime() <= Date.now() + 86_400_000, { message: 'openingBalanceDate cannot be in the future' });

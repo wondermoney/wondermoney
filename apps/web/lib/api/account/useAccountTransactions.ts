@@ -1,4 +1,9 @@
-import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
@@ -14,6 +19,8 @@ export interface GetAccountTransactionsResponse {
   total?: number;
   limit?: number;
   hasMore?: boolean;
+  /** Pass back as `cursor` for the next page; absent or null on the last one. */
+  nextCursor?: null | string;
 }
 
 export interface GetAccountTransactionsRequest {
@@ -22,6 +29,8 @@ export interface GetAccountTransactionsRequest {
   toDate?: Date;
   accountId?: number | string;
   limit?: number;
+  /** The `nextCursor` of the page before; absent for the first page. */
+  cursor?: string;
   /**
    * Filtered server-side, not in the browser over the loaded page (which would filter only
    * whichever 100 rows came back). No `accountKeys`: this endpoint is already scoped to one
@@ -40,7 +49,7 @@ export async function getAccountTransactions(
   // The path accountId is authoritative; the api tolerates but does not need
   // a redundant ?accountId= query. Strip it from the request envelope so
   // the web doesn't send a value the server ignores.
-  const { accountId: _ignored, fromDate, toDate, ...rest } = params
+  const { accountId: _ignored, fromDate, toDate, ...rest } = params;
   // An empty array means "no filter", not "match nothing", so it is dropped.
   const list = (values?: string[]) =>
     values && values.length > 0 ? values.join(",") : undefined;
@@ -74,4 +83,48 @@ export default function useAccountTransactions<
     queryFn: () => getAccountTransactions(params),
     ...options,
   });
+}
+
+/**
+ * Every page of one account's transactions, the next one loaded on request. The endpoint
+ * answers 100 rows at a time; without this the account's list stopped at the first 100.
+ * Same shape as `useInfiniteTransactions`: the pages flattened into `transactions`, and
+ * `total` from the first page (the API counts only there). Keyed under
+ * `account-transactions`, so every invalidation of that key refreshes it.
+ */
+export function useInfiniteAccountTransactions(
+  params: GetAccountTransactionsRequest,
+  options?: {
+    enabled?: boolean;
+    initialData?: GetAccountTransactionsResponse;
+    initialDataUpdatedAt?: () => number;
+  },
+) {
+  const query = useInfiniteQuery({
+    queryKey: ["account-transactions", "infinite", params],
+    queryFn: ({ pageParam }: { pageParam?: string }) =>
+      getAccountTransactions({ ...params, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    // A nullish cursor (or an older API without one) means there is no next page.
+    getNextPageParam: (lastPage: GetAccountTransactionsResponse) =>
+      lastPage.nextCursor ?? undefined,
+    enabled: options?.enabled,
+    placeholderData: keepPreviousData,
+    initialData: options?.initialData
+      ? { pageParams: [undefined], pages: [options.initialData] }
+      : undefined,
+    initialDataUpdatedAt: options?.initialDataUpdatedAt,
+  });
+
+  const pages = query.data?.pages;
+  return {
+    ...query,
+    data: pages
+      ? {
+          hasMore: query.hasNextPage,
+          total: pages[0]?.total ?? undefined,
+          transactions: pages.flatMap((page) => page.transactions),
+        }
+      : undefined,
+  };
 }

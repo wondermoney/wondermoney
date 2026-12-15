@@ -2,7 +2,10 @@ import { endOfDay, startOfDay, subDays } from "date-fns";
 
 import { parseTransactionReportScope } from "@/lib/account/transaction-report-scope";
 import { getAccounts } from "@/lib/api/account/useAccounts";
-import { getTransactions } from "@/lib/api/account/useTransactions";
+import {
+  ANY_TRANSACTION_REQUEST,
+  getTransactions,
+} from "@/lib/api/account/useTransactions";
 import { getServerApi } from "@/lib/api/api-server";
 import { getConfigs } from "@/lib/api/configs/useConfigs";
 import { serverDataTimestamp } from "@/lib/query/server-seed";
@@ -28,14 +31,18 @@ export default async function AccountsTransactionsPage({
     to: endOfDay(new Date()),
   };
 
-  const [accountsData, transactionsData, configsData] = await Promise.all([
-    getAccounts(api),
-    getTransactions(
-      { fromDate: defaultDateRange.from, toDate: defaultDateRange.to },
-      api,
-    ),
-    getConfigs(api),
-  ]);
+  const [accountsData, transactionsData, anyTransactionsData, configsData] =
+    await Promise.all([
+      getAccounts(api),
+      getTransactions(
+        { fromDate: defaultDateRange.from, toDate: defaultDateRange.to },
+        api,
+      ),
+      // Whether the household has any transaction at all, whatever the date range or filters.
+      // Not worth failing the page over: the client asks again, and keeps the ledger meanwhile.
+      getTransactions(ANY_TRANSACTION_REQUEST, api).catch(() => undefined),
+      getConfigs(api),
+    ]);
 
   return (
     <AccountsTransactionsClient
@@ -45,6 +52,7 @@ export default async function AccountsTransactionsPage({
       serverRenderedAt={serverRenderedAt}
       initialAccountsData={accountsData}
       initialTransactionsData={transactionsData}
+      initialAnyTransactionsData={anyTransactionsData}
       initialConfigsData={configsData}
       defaultDateRange={defaultDateRange}
       reportScope={reportScope}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getAccountMetricsRequestSchema, getAccountsMetricsRequestSchema, getTransactionsRequestSchema, updateTransactionRequestSchema, updateTransactionsRequestSchema } from '../account';
+import { getAccountMetricsRequestSchema, getAccountsMetricsRequestSchema, getAccountTransactionsRequestSchema, getTransactionsRequestSchema, updateTransactionRequestSchema, updateTransactionsRequestSchema } from '../account';
 import { unlinkRequisitionRequestSchema } from '../banking';
 import { updateCategoryRequestSchema } from '../category';
 import { getQuoteRequestSchema, searchTickerRequestSchema } from '../financial-markets';
@@ -21,6 +21,34 @@ describe('account, portfolio, and financial market validators', () => {
   it('accepts portfolio transaction lookups with a limit', () => {
     expect(getPortfolioTransactionRequestSchema.parse({ params: { portfolioId: 1 }, query: { limit: 1 } }).query.limit).toBe(1);
     expect(getPortfoliosTransactionRequestSchema.parse({ query: { limit: 1 } }).query.limit).toBe(1);
+  });
+
+  it('reads portfolio transaction pages: default size, a cursor, and one or several tickers', () => {
+    const portfolio = (query: Record<string, unknown>) => getPortfolioTransactionRequestSchema.safeParse({ params: { portfolioId: 1 }, query });
+    expect(portfolio({}).data?.query).toEqual({ limit: 100 });
+    expect(portfolio({ cursor: '1767225600000_42', ticker: 'AAPL' }).data?.query).toMatchObject({ cursor: '1767225600000_42', ticker: ['AAPL'] });
+    // A trade before 1970 pages on a negative time.
+    expect(portfolio({ cursor: '-2208988800000_7' }).success).toBe(true);
+    expect(getPortfoliosTransactionRequestSchema.parse({ query: { ticker: 'AAPL,MSFT' } }).query.ticker).toEqual(['AAPL', 'MSFT']);
+    expect(getPortfoliosTransactionRequestSchema.parse({ query: { ticker: ['AAPL', 'MSFT'] } }).query.ticker).toEqual(['AAPL', 'MSFT']);
+    expect(portfolio({ cursor: 'next-page' }).success).toBe(false);
+    // Digits beyond what a Date can hold would make an invalid date: a 400, not a 500.
+    expect(portfolio({ cursor: '9000000000000000_1' }).success).toBe(false);
+    expect(portfolio({ cursor: '-9000000000000000_1' }).success).toBe(false);
+    expect(portfolio({ cursor: '8640000000000000_1' }).success).toBe(true);
+    expect(portfolio({ ticker: 'AAPL,MSFT!' }).success).toBe(false);
+  });
+
+  it('reads transaction list cursors: a dated row\'s, one before 1970, and an undated row\'s', () => {
+    const all = (cursor: string) => getTransactionsRequestSchema.safeParse({ query: { cursor } }).success;
+    const oneAccount = (cursor: string) => getAccountTransactionsRequestSchema.safeParse({ query: { cursor } }).success;
+    for (const read of [all, oneAccount]) {
+      expect(read('1767225600000_42')).toBe(true);
+      expect(read('-2208988800000_7')).toBe(true);
+      expect(read('n_5')).toBe(true);
+      expect(read('next-page')).toBe(false);
+      expect(read('-n_5')).toBe(false);
+    }
   });
 
   it('strips the retired portfolio mapping consent field', () => {

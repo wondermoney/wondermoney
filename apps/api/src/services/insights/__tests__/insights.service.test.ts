@@ -21,8 +21,7 @@ const transaction = (overrides: Partial<TransactionAggregationRow> = {}): Transa
   categoryOwnerAppuserKey: 7,
   categorySystem: false,
   effectiveAmount: '-100',
-  loanFeeAmount: null,
-  loanInterestAmount: null,
+  loanCostAmount: null,
   loanLinkDeleted: null,
   loanLinkedByAppuserKey: null,
   loanLinkKey: null,
@@ -73,14 +72,16 @@ const baselineRows = (amount = '-100') => [
 describe('InsightsService', () => {
   const hasActiveMembership = vi.fn();
   const loadBudgetAllocations = vi.fn();
+  const loadBudgetSpending = vi.fn();
   const loadTransactions = vi.fn();
-  const repository = { hasActiveMembership, loadBudgetAllocations, loadTransactions };
+  const repository = { hasActiveMembership, loadBudgetAllocations, loadBudgetSpending, loadTransactions };
   const service = new InsightsService(repository);
 
   beforeEach(() => {
     vi.clearAllMocks();
     hasActiveMembership.mockResolvedValue(true);
     loadBudgetAllocations.mockResolvedValue([]);
+    loadBudgetSpending.mockResolvedValue(new Map());
     loadTransactions.mockResolvedValue([]);
   });
 
@@ -112,6 +113,7 @@ describe('InsightsService', () => {
 
   it('fires a budget-pace insight from the allocations and current-month spend', async () => {
     loadBudgetAllocations.mockResolvedValue([allocation()]);
+    loadBudgetSpending.mockResolvedValue(new Map([[2, { complete: true, spent: 100 }]]));
     loadTransactions.mockResolvedValue([...baselineRows(), transaction({ effectiveAmount: '-100', transactionKey: 4 })]);
     const result = await service.getInsights({ appuserKey: 7, currency: 'EUR', now: new Date('2026-11-10T18:00:00Z'), tenantKey: 11 });
 
@@ -126,6 +128,7 @@ describe('InsightsService', () => {
     // November of a budget that starts on the 25th: 25 October to 24 November, 31 days.
     const november = { end: new Date('2026-11-25T00:00:00Z'), start: new Date('2026-10-25T00:00:00Z') };
     loadBudgetAllocations.mockResolvedValue([allocation({ period: november })]);
+    loadBudgetSpending.mockResolvedValue(new Map([[2, { complete: true, spent: 170 }]]));
     loadTransactions.mockResolvedValue([
       ...baselineRows(),
       // Before the budget month: not part of its pace.

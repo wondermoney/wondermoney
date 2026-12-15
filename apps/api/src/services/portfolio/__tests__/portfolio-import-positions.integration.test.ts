@@ -163,7 +163,7 @@ describe('positions import', () => {
 
       await buy(asset, '2025-01-02', 4, 150, FINANCIAL_TRANSACTION_TYPES.SELL);
 
-      await expect(portfolioHoldingsService.getRealizedGains(setup.appuser.appuserKey, setup.portfolio.portfolioKey, household.tenant.tenantKey)).resolves.toMatchObject({ totalCostBasisOfSold: 400, totalRealizedGains: 200 });
+      await expect(portfolioHoldingsService.getRealizedGains(setup.appuser, setup.portfolio.portfolioKey, household.tenant.tenantKey)).resolves.toMatchObject({ totalCostBasisOfSold: 400, totalRealizedGains: 200 });
       await expect(lotsOf(asset)).resolves.toMatchObject({ openQuantity: 6, realizedCostBasis: 400 });
     });
   });
@@ -298,6 +298,34 @@ describe('positions import', () => {
       expect(row).toMatchObject({ skipReason: EXISTING_TRADES_SKIP_REASON, status: PortfolioImportRowStatus.SKIPPED });
     });
 
+    it('includes every held-back row at once, and skips them all again', async () => {
+      await buy(msft, '2023-06-01', 1, 100);
+      const importSessionId = await startSession(csv);
+      await mapColumns(importSessionId, csv);
+
+      const included = await updatePositionRowInclusion({ allExistingTrades: true, appuser: setup.appuser, importSessionId, tenant: tenant() });
+      expect(included).toMatchObject({ status: PortfolioImportSessionStatus.READY_TO_IMPORT, summary: { existingTradeRows: 2, existingTradeSkippedRows: 0, readyRows: 2 } });
+
+      const skipped = await updatePositionRowInclusion({ allExistingTrades: false, appuser: setup.appuser, importSessionId, tenant: tenant() });
+      expect(skipped).toMatchObject({ summary: { canConfirm: false, existingTradeRows: 2, existingTradeSkippedRows: 2, readyRows: 0 } });
+
+      await updatePositionRowInclusion({ allExistingTrades: true, appuser: setup.appuser, importSessionId, tenant: tenant() });
+      await finalize(importSessionId);
+
+      await expect(lotsOf(aapl)).resolves.toMatchObject({ openQuantity: 12 });
+      await expect(lotsOf(msft)).resolves.toMatchObject({ openQuantity: 6 });
+    });
+
+    it('leaves a row with no existing trades alone when every held-back row is skipped', async () => {
+      const importSessionId = await startSession(csv);
+      await mapColumns(importSessionId, csv);
+
+      await updatePositionRowInclusion({ allExistingTrades: false, appuser: setup.appuser, importSessionId, tenant: tenant() });
+
+      const rows = await rowsOf(importSessionId);
+      expect(rows.map((row) => [row.normalizedJson?.['ticker'], row.status])).toEqual([['AAPL', PortfolioImportRowStatus.SKIPPED], ['MSFT', PortfolioImportRowStatus.READY]]);
+    });
+
     it('keeps the session open when every row is held back', async () => {
       const onlyAapl = csvOf(['Symbol', 'ISIN', 'Quantity', 'Average cost', 'Currency', 'Acquired'], [['AAPL', 'US0378331005', 10, 150, 'USD', '2024-01-02']]);
       const importSessionId = await startSession(onlyAapl);
@@ -403,6 +431,7 @@ describe('positions import', () => {
 
       await expect(portfolioImportSessionPreviewService.getPreview({ appuser: outsider, importSessionId, limit: 25, tenant: outsiderTenant })).rejects.toThrow(/not found/i);
       await expect(updatePositionRowInclusion({ appuser: outsider, importSessionId, rows: [{ include: true, rowId: 1 }], tenant: outsiderTenant })).rejects.toThrow(/not found/i);
+      await expect(updatePositionRowInclusion({ allExistingTrades: true, appuser: outsider, importSessionId, tenant: outsiderTenant })).rejects.toThrow(/not found/i);
       await expect(portfolioCsvColumnMappingService.confirmColumnMapping({ appuser: outsider, asOfDate: '2024-01-02', columnMapping: { currency: 'Currency', isin: 'ISIN', quantity: 'Quantity', unitPrice: 'Average cost' }, importSessionId, layout: {}, tenant: outsiderTenant, transformations: {} }, { getObjectSize: () => Promise.resolve(csv.length), getObjectText: () => Promise.resolve(csv) })).rejects.toThrow(/not found/i);
     });
 

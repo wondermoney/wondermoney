@@ -21,6 +21,7 @@ import { convertWithStatus, rateScope } from '@service/currency/exchange-rate';
 import { loadActiveMembers, transactionAttributionDto } from '@service/household/member-attribution';
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
 import { exceedsRepaymentLimit } from '@service/loan/loan-calculation.service';
+import { fundingSettlementAmount, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
 import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE } from '@service/reports/report-currency';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
@@ -37,6 +38,7 @@ import { transactionCreationService } from '@service/transaction/transaction-cre
 import { canEditTransactionDate, editTransactionDate } from '@service/transaction/transaction-date-edit.service';
 import { findManualDuplicate } from '@service/transaction/transaction-dedup.service';
 import { deleteTransactions as deleteTransactionRows } from '@service/transaction/transaction-deletion.service';
+import { historyVisibleTo } from '@service/transaction/transaction-history-visibility';
 import { listTransactions, toTransactionCategoryDtos } from '@service/transaction/transaction-list.service';
 import { updateTransactionNote } from '@service/transaction/transaction-note.service';
 import { getTransactionReviewSummary as getReviewSummary } from '@service/transaction/transaction-review-summary.service';
@@ -44,7 +46,7 @@ import { dashboardScope, transactionScopeWhere } from '@service/transaction/tran
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
-import { reconcileTransfers } from '@service/transaction/transfer-matching.service';
+import { reconcileTransfers, rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
 import { withAccountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ConflictError, ERROR_CODE, InternalServerError, NotFoundError, UnauthorizedError } from '@utils/errors';
@@ -148,7 +150,8 @@ export async function createTransaction(req: Request, res: Response, next: NextF
         accountKey: accountId,
         actorAppuserKey: authenticatedUser.appuserKey,
         actorType: TransactionAuditActorType.USER,
-        appuserKey: authenticatedUser.appuserKey,
+        // The row is the account owner's; the member who added it is the actor.
+        appuserKey: created.appuserKey?.appuserKey ?? authenticatedUser.appuserKey,
         changes: {
           flaggedAgainstTransactionKey: { from: null, to: duplicateMatch.existing.transactionKey },
           matchedOn: { from: null, to: duplicateMatch.matchedOn },
@@ -177,7 +180,7 @@ export async function getAccountTransactions(req: Request, res: Response) {
   // The path `accountId` is authoritative (route is `GET /:accountId/transaction`); the
   // `?accountId=` query is legacy and tolerated for rolling compatibility.
   const {
-    query: { categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, merchantKeys, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
+    query: { categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, merchantKeys, merchantSearch, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
   } = await zParse(getAccountTransactionsRequestSchema, req);
   const accountParam = req.params['accountId'];
   const accountKey = Number.parseInt(typeof accountParam === 'string' ? accountParam : '', 10);
@@ -185,7 +188,8 @@ export async function getAccountTransactions(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const page = await listTransactions({
     cursor,
-    filters: { categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, merchantKeys, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    filters: { categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    householdRole: req.householdRole,
     limit,
     scope: { accountKey },
     tenantKey: tenant.tenantKey,
@@ -263,8 +267,11 @@ export async function getCategorySpending(req: Request, res: Response, _next: Ne
   }));
 
   const limitedData = orderBy(transformedData, 'amount', 'desc').slice(0, limit);
+  // Every category's spending, the ones past `limit` included, so a client's shares are of the
+  // period's whole spending rather than of the rows it shows.
+  const totalSpending = transformedData.reduce((sum, entry) => addMoney(sum, entry.amount), 0);
 
-  return res.json({ categorySpending: limitedData, completeness: amounts.completeness() });
+  return res.json({ categorySpending: limitedData, completeness: amounts.completeness(), totalSpending });
 }
 
 export async function getTransactionHistory(req: Request, res: Response, next: NextFunction) {
@@ -307,8 +314,9 @@ export async function getTransactionHistory(req: Request, res: Response, next: N
   const ruleKeys = [...new Set(history.flatMap(ruleKeysOf))];
   const rules = ruleKeys.length > 0 ? await DI.em.find(Rule, { ruleKey: { $in: ruleKeys }, tenantKey: tenant }, { fields: ['name', 'ruleKey'] }) : [];
   const ruleNames = new Map(rules.map((rule) => [rule.ruleKey, rule.name]));
+  const visibleChanges = await historyVisibleTo(DI.em, history.map((entry) => entry.changes), accountActor(req));
   const transformedData = history.map((entry) => {
-    const picked = pick(entry, ['transactionAuditLogKey', 'eventType', 'actorType', 'actorAppuserKey.appuserKey', 'source', 'changes', 'createdAt']);
+    const picked = { ...pick(entry, ['transactionAuditLogKey', 'eventType', 'actorType', 'actorAppuserKey.appuserKey', 'source', 'createdAt']), changes: visibleChanges(entry.changes) };
     const named = ruleKeysOf(entry).flatMap((ruleKey) => {
       const name = ruleNames.get(ruleKey);
       return name === undefined ? [] : [{ name, ruleKey }];
@@ -344,12 +352,13 @@ export async function getTransactionMerchants(req: Request, res: Response) {
 
 export async function getTransactions(req: Request, res: Response) {
   const {
-    query: { accountKeys, categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, memberKeys, merchantKeys, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
+    query: { accountKeys, categoryKeys, confidence, cursor, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, limit, memberCurrency, memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly },
   } = await zParse(getTransactionsRequestSchema, req);
   const { tenant, user } = authedContext(req);
   const page = await listTransactions({
     cursor,
-    filters: { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    filters: { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly },
+    householdRole: req.householdRole,
     limit,
     scope: 'all-accounts',
     tenantKey: tenant.tenantKey,
@@ -361,7 +370,7 @@ export async function getTransactions(req: Request, res: Response) {
 /** The home's review status: the review inbox's count and the amount at stake. */
 export async function getTransactionReviewSummary(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
-  return res.json(await getReviewSummary({ tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey }));
+  return res.json(await getReviewSummary({ householdRole: req.householdRole, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey }));
 }
 
 export async function getTransactionTypes(_req: Request, res: Response) {
@@ -409,11 +418,23 @@ export async function updateTransaction(req: Request, res: Response, next: NextF
     throw new BadRequestError('Only manual transactions can change date');
   }
   try {
+    const previousDate = transaction.transactionDate;
     // A conflicting amount edit must also roll back any other fields in the request.
-    const result = body.updatedAmount === undefined
+    const applied = body.updatedAmount === undefined
       ? await applyTransactionUpdate(transaction, body, context)
       : await DI.em.transactional((em) => applyTransactionUpdate(transaction, body, context, em));
-    return res.json(result);
+    let updated = applied.transaction;
+    if (body.updatedAmount !== undefined || body.transactionDate !== undefined) {
+      // A new amount or date can make or break a transfer pair: match again over the row's old and
+      // new days, once the edit has committed. Best-effort: a failure is logged and the edit stands.
+      const matched = await rematchTransfersAfterEdit(DI.em, { dates: [previousDate, updated.transactionDate], tenantKey: context.tenant.tenantKey });
+      // Answer with the row as stored: the amount edit ran on its own unit of work, and matching
+      // on another, which may have changed the row's type.
+      if (body.updatedAmount !== undefined || (matched && matched.rowsChanged > 0)) {
+        updated = await rereadEditedTransaction(updated, context);
+      }
+    }
+    return res.json(await transactionUpdateResponse(updated, applied.ruleSuggestion, context));
   } catch (error) {
     if (error instanceof NotFoundError || error instanceof BadRequestError) { next(error); return; }
     throw error;
@@ -432,19 +453,33 @@ async function applyTransactionUpdate(
   if (updatedAmount !== undefined) {
     if (exceedsUneditedAmount(transaction, updatedAmount)) throw new BadRequestError('Amount cannot be greater than the original amount');
     const repayments = await em.find(
-      LoanRepaymentLink, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }, { fields: ['totalPaymentAmount'] },
+      LoanRepaymentLink, { deletedAt: null, tenantKey: tenant, transactionKey: transaction }, { fields: ['loanKey.currencyKey', 'totalPaymentAmount'], populate: ['loanKey'] },
     );
     if (repayments.length > 0) {
-      const allocated = repayments.reduce((total, repayment) => total.plus(repayment.totalPaymentAmount), big(0));
-      if (updatedAmount >= 0 || exceedsRepaymentLimit(allocated, Math.abs(updatedAmount))) {
+      const byCurrency = new Map<number, ReturnType<typeof big>>();
+      for (const repayment of repayments) {
+        const currency = repayment.loanKey.currencyKey.currencyKey;
+        byCurrency.set(currency, big(byCurrency.get(currency)).plus(repayment.totalPaymentAmount));
+      }
+      const underfunded = [...byCurrency].some(([currency, allocated]) => {
+        const maximum = repaymentPaymentMaximum(transaction, currency, updatedAmount);
+        return maximum !== null && exceedsRepaymentLimit(allocated, maximum);
+      });
+      if (fundingSettlementAmount(transaction, updatedAmount) >= 0 || underfunded) {
         throw new ConflictError('Adjust the loan repayment before changing this transaction amount', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
       }
     }
   }
   // "Mark as transfer" first: it validates everything it was given before changing anything.
   if (transactionType !== undefined || transferDestination !== undefined) {
-    const { typeChanged } = await retypeTransaction(em, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
-    await em.flush();
+    // One transaction for the re-type and its flush (an amount edit already runs in one): clearing a
+    // hidden destination writes the row directly, and must not stand without the type and audit entry.
+    const retype = async (tx: EntityManager) => {
+      const outcome = await retypeTransaction(tx, { actor: user, destination: transferDestination, tenant, transaction, typeName: transactionType });
+      await tx.flush();
+      return outcome;
+    };
+    const { typeChanged } = amountEditEm ? await retype(em) : await em.transactional(retype);
     // Let transfer matching look at the row again now: a row marked as a transfer may pair with its
     // other half, and one marked as not a transfer leaves its pair (its partner gets its type back).
     if (typeChanged) {
@@ -462,13 +497,20 @@ async function applyTransactionUpdate(
   if (categoryKey) {
     const category = await findAssignableCategory(em, tenant, categoryKey);
     if (!category) throw new NotFoundError('Category not found');
+    // Choosing a category is reviewing the transaction, as it is for many at once
+    // (`applyBulkTransactionChange`): it leaves the review inbox.
+    const wasReviewed = transaction.reviewed;
+    transaction.reviewed = true;
     const previousCategory = (await applyUserCategorization(em, { actor: user, category, transactions: [transaction] })).get(transaction.transactionKey);
     await TransactionAuditService.log(em, {
       accountKey: transaction.accountKey?.accountKey ?? null,
       actorAppuserKey: user.appuserKey,
       actorType: TransactionAuditActorType.USER,
       appuserKey: user.appuserKey,
-      changes: { categoryKey: { from: previousCategory?.categoryKey ?? null, to: category.categoryKey } },
+      changes: {
+        categoryKey: { from: previousCategory?.categoryKey ?? null, to: category.categoryKey },
+        ...(wasReviewed ? {} : { reviewed: { from: false, to: true } }),
+      },
       eventType: TransactionAuditEventType.CATEGORIZED,
       source: MANUAL_CATEGORIZATION_SOURCE.USER_EDIT,
       tenantKey: tenant.tenantKey,
@@ -477,6 +519,12 @@ async function applyTransactionUpdate(
     if (previousCategory?.categoryKey !== category.categoryKey) {
       ruleSuggestion = await suggestRuleAfterRecategorization(em, { appuserKey: user.appuserKey, category, tenantKey, transactionKeys: [transaction.transactionKey] });
     }
+    // A category in Income keeps a row out of a transfer pair, and one out of it lets the row pair:
+    // match again now, so the pair ends or forms with this edit rather than at the next sync.
+    // Best-effort: a failure is logged, and the saved category still stands.
+    const matched = await rematchTransfersAfterEdit(em, { dates: [transaction.transactionDate], tenantKey: tenant.tenantKey });
+    // Matching ran on its own unit of work: read the row again so the response shows its new type.
+    if (matched && matched.rowsChanged > 0) await em.refresh(transaction, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE });
   }
   // `null` (or an empty note) clears it.
   if (notes !== undefined) {
@@ -560,14 +608,9 @@ async function applyTransactionUpdate(
           },
           { flush: false },
         );
-
-        // Reflect the mutated values on the entity loaded by the outer request EM for the response.
-        transaction.editedSettlementAmount = lockedTransaction.editedSettlementAmount;
-        transaction.balance = lockedTransaction.balance;
-        transaction.appuserCurrencyBalance = lockedTransaction.appuserCurrencyBalance;
-        transaction.reviewed = lockedTransaction.reviewed;
       }
       if (transactionDate !== undefined) {
+        // Transfer matching runs once the edit has committed (`updateTransaction`).
         await editTransactionDate(em, {
           account,
           actorKey: user.appuserKey,
@@ -591,6 +634,50 @@ async function applyTransactionUpdate(
     await em.persist(transaction).flush();
   }
 
+  return { ruleSuggestion, transaction };
+}
+
+async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
+  const accountKey = transaction.accountKey?.accountKey;
+  if (accountKey == null) throw new NotFoundError('Account not found');
+  // Hold the account lock before locking its row, as balance maintenance does.
+  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
+  if (!account) throw new NotFoundError('Account not found');
+  const lockedTransaction = await em.findOne(Transaction, {
+    accountKey: account,
+    deletedAt: undefined,
+    tenantKey: tenant,
+    transactionKey: transaction.transactionKey,
+  }, {
+    filters: { [HIDDEN_FILTER]: false },
+    lockMode: LockMode.PESSIMISTIC_WRITE,
+    populate: UPDATE_TRANSACTION_POPULATE,
+    refresh: true,
+    strategy: LoadStrategy.SELECT_IN,
+  });
+  if (!lockedTransaction) throw new NotFoundError('Transaction not found');
+  return { account, transaction: lockedTransaction };
+}
+
+/**
+ * The edited row as stored, read again after the edit committed. The edit is saved either way, so
+ * a failed read is logged and answered with the row in hand; a row deleted since is not found.
+ */
+async function rereadEditedTransaction(transaction: Transaction, { tenant }: AuthedContext): Promise<Transaction> {
+  let stored: null | Transaction;
+  try {
+    stored = await DI.em.findOne(Transaction, { deletedAt: undefined, tenantKey: tenant, transactionKey: transaction.transactionKey }, { filters: { [HIDDEN_FILTER]: false }, populate: UPDATE_TRANSACTION_POPULATE, refresh: true });
+  } catch (error) { // no-excuse-ok: catch -- the edit has committed; answer with the row in hand
+    logger.warn({ error: error instanceof Error ? error.message : String(error), transactionKey: transaction.transactionKey }, 'Reading an edited transaction again failed');
+    return transaction;
+  }
+  if (!stored) throw new NotFoundError('Transaction not found');
+  return stored;
+}
+
+/** The edited transaction as `PATCH /v1/account/transaction/:transactionId` answers it, with the rule to offer. */
+async function transactionUpdateResponse(transaction: Transaction, ruleSuggestion: null | RuleSuggestion, { tenant, tenantKey, user }: AuthedContext) {
+  const em = DI.em;
   const transformedData = withAccountNameOrNull(pick(transaction, [
     'transactionKey',
     'transactionDate',
@@ -619,28 +706,6 @@ async function applyTransactionUpdate(
   return { ruleSuggestion, transaction: { ...transformedData, ...merchant, appuserTransactionCategories, attribution, transferDestination: transferDestinationOf(transaction, user.appuserKey, sharedAccountKeys) } };
 }
 
-async function lockTransactionForEdit(em: EntityManager, transaction: Transaction, tenant: AuthedContext['tenant']) {
-  const accountKey = transaction.accountKey?.accountKey;
-  if (accountKey == null) throw new NotFoundError('Account not found');
-  // Hold the account lock before locking its row, as balance maintenance does.
-  const account = await em.findOne(Account, { accountKey, deletedAt: undefined, tenantKey: tenant }, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
-  if (!account) throw new NotFoundError('Account not found');
-  const lockedTransaction = await em.findOne(Transaction, {
-    accountKey: account,
-    deletedAt: undefined,
-    tenantKey: tenant,
-    transactionKey: transaction.transactionKey,
-  }, {
-    filters: { [HIDDEN_FILTER]: false },
-    lockMode: LockMode.PESSIMISTIC_WRITE,
-    populate: UPDATE_TRANSACTION_POPULATE,
-    refresh: true,
-    strategy: LoadStrategy.SELECT_IN,
-  });
-  if (!lockedTransaction) throw new NotFoundError('Transaction not found');
-  return { account, transaction: lockedTransaction };
-}
-
 /** The transaction's category as a list row carries it; its parent is loaded for the household's spending flag. */
 async function categoryRowsOf(transaction: Transaction, tenantKey: number) {
   await DI.em.populate(transaction, ['appuserTransactionCategories.categoryKey.parentCategory']);
@@ -667,7 +732,7 @@ export async function updateTransactions(req: Request, res: Response, next: Next
   try {
     transactions = await loadTransactionSelection(
       DI.em,
-      { tenant, viewerAppuserKey: authenticatedUser.appuserKey },
+      { householdRole: req.householdRole, tenant, viewerAppuserKey: authenticatedUser.appuserKey },
       filter ? { filter } : { transactionIds: transactionIds ?? [] },
       { populate: BULK_CHANGE_POPULATE },
     );
@@ -712,7 +777,7 @@ export async function deleteTransactions(req: Request, res: Response) {
   const { body } = await zParse(deleteTransactionsRequestSchema, req);
   const { appuserKey, tenant } = authedContext(req);
   const selection = body.filter ? { filter: body.filter } : { transactionIds: body.transactionIds ?? [] };
-  const transactions = await writableSelection(req, await loadTransactionSelection(DI.em, { tenant, viewerAppuserKey: appuserKey }, selection, { populate: ['accountKey'] }), Boolean(body.filter));
+  const transactions = await writableSelection(req, await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, selection, { populate: ['accountKey'] }), Boolean(body.filter));
   const result = await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions);
   return res.json(result);
 }
@@ -723,7 +788,7 @@ export async function deleteTransaction(req: Request, res: Response) {
     params: { transactionId },
   } = await zParse(deleteTransactionRequestSchema, req);
   const { appuserKey, tenant } = authedContext(req);
-  const transactions = await loadTransactionSelection(DI.em, { tenant, viewerAppuserKey: appuserKey }, { transactionIds: [transactionId] }, { populate: ['accountKey'] });
+  const transactions = await loadTransactionSelection(DI.em, { householdRole: req.householdRole, tenant, viewerAppuserKey: appuserKey }, { transactionIds: [transactionId] }, { populate: ['accountKey'] });
   await deleteTransactionRows(DI.em, { appuserKey, tenantKey: tenant.tenantKey }, transactions);
   return res.sendStatus(204);
 }

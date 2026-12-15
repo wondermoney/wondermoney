@@ -1,3 +1,4 @@
+import { isReportRangeAllowed, MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared';
 import { z } from 'zod';
 
 import { MEMBER_FILTER_VALUE } from '@service/household/member-attribution';
@@ -38,10 +39,10 @@ const querySwitch = z
  * `MAX_HISTORICAL_PRICE_RANGE_DAYS`. Without it a caller can ask for
  * `0001-01-01`..`9999-12-31` and force a full-history aggregation per request; the `read`
  * rate-limit family (1200 / 15 min) is generous enough for one account to keep several of
- * those running continuously. Ten years covers every legitimate report a household can have
- * data for — WonderMoney has not existed for longer.
+ * those running continuously. The limit and the rule live in `@wondermoney/shared/report-range`
+ * because the web and mobile "All time" presets are the longest range this rule accepts.
  */
-export const MAX_REPORT_RANGE_DAYS = 10 * 366;
+export { MAX_REPORT_RANGE_DAYS };
 
 /**
  * Members' appuser keys, or `shared` for the household's joint money (`member-attribution.ts`); a
@@ -71,11 +72,7 @@ export const reportFiltersSchema = z.object({
   // Applied to the object above rather than to a separate wrapper so that tightening any field
   // (e.g. making `fromDate`/`toDate` mandatory) stays a one-line edit inside the same literal.
   .refine(
-    ({ fromDate, toDate }) => {
-      if (!fromDate || !toDate) return true;
-      const spanDays = (new Date(toDate).getTime() - new Date(fromDate).getTime()) / (1000 * 60 * 60 * 24);
-      return spanDays >= 0 && spanDays <= MAX_REPORT_RANGE_DAYS;
-    },
+    ({ fromDate, toDate }) => !fromDate || !toDate || isReportRangeAllowed(fromDate, toDate),
     { message: `Date range must be between 0 and ${MAX_REPORT_RANGE_DAYS} days`, path: ['toDate'] },
   );
 

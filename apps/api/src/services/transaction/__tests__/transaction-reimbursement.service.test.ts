@@ -6,6 +6,7 @@ vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di'))
 import { addAccount, addCategory, addMerchant, addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { Account } from '@entity/Account';
+import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
@@ -74,6 +75,37 @@ describe('reimbursement links', () => {
   }
 
   describe('the effect on totals', () => {
+    it.each([
+      { applied: 30, bank: 30, side: 'refund' },
+      { applied: 0, bank: -30, side: 'refund' },
+      { applied: 30, bank: -30, side: 'expense' },
+      { applied: 0, bank: 30, side: 'expense' },
+    ] as const)('uses the bank capacity when an edited $side settles for $bank', async ({ applied, bank, side }) => {
+      const { groceries, household } = await setup();
+      const actor = actorOf(household);
+      const expense = await addTransaction(db.em(), household, { amount: -50, category: groceries, date: JULY_10, status: 'BOOKED' });
+      const refund = await addTransaction(db.em(), household, { amount: 50, date: JULY_15, status: 'BOOKED' });
+      const { transactionReimbursementKey } = await linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 50, expenseTransactionKey: expense.transactionKey });
+      const changed = side === 'expense' ? expense : refund;
+      const anchor = side === 'expense' ? refund : expense;
+      // Sync preserves the edit used by the ledger and records the bank's new amount separately.
+      await db.em().nativeUpdate(Transaction, { transactionKey: changed.transactionKey }, {
+        editedSettlementAmount: side === 'expense' ? -50 : 50, originalAmount: bank, uneditedSettlementAmount: bank,
+      });
+
+      expect(await totals(household, [groceries])).toMatchObject({ budget: { Groceries: 50 - applied }, expenses: 50 - applied, income: 550 - applied });
+      for (const transaction of [expense, refund]) {
+        expect(await getTransactionReimbursements(db.em(), actor, transaction.transactionKey)).toMatchObject({
+          links: [expect.objectContaining({ amount: 50, appliedAmount: applied })], netAmount: 50 - applied,
+        });
+      }
+
+      await unlinkReimbursement(db.em(), actor, refund.transactionKey, transactionReimbursementKey);
+      const suggestions = await suggestReimbursementCounterparts(db.em(), actor, anchor.transactionKey, { limit: 10, search: changed.description ?? '' });
+      expect(suggestions.map(({ remainingAmount, transactionKey }) => [transactionKey, remainingAmount])).toEqual(applied ? [[changed.transactionKey, applied]] : []);
+      await expect(linkReimbursement(db.em(), actor, refund.transactionKey, { amount: 40, expenseTransactionKey: expense.transactionKey })).rejects.toMatchObject({ status: 400 });
+    });
+
     it.each([
       { amount: 30, applied: 30, changed: 'refund', expenses: 20, income: 500 },
       { amount: -30, applied: 30, changed: 'expense', expenses: 0, income: 520 },
@@ -177,7 +209,7 @@ describe('reimbursement links', () => {
       ];
       const detail = await getTransactionReimbursements(db.em(), actor, expense.transactionKey);
       expect(detail).toMatchObject({ linkedAmount: 50, links, remainingAmount: 0 });
-      const page = await listTransactions({ filters: {}, limit: 50, scope: 'all-accounts', tenantKey: actor.tenantKey, viewerAppuserKey: actor.appuserKey });
+      const page = await listTransactions({ filters: {}, householdRole: HouseholdRole.OWNER, limit: 50, scope: 'all-accounts', tenantKey: actor.tenantKey, viewerAppuserKey: actor.appuserKey });
       expect(page.transactions.find((row) => row.transactionKey === expense.transactionKey)).toMatchObject({ reimbursements: links });
       expect(await totals(household, [groceries])).toMatchObject({ budget: { Groceries: 30 }, expenses: 30 });
 
@@ -432,7 +464,7 @@ describe('reimbursement links', () => {
     const link = await linkReimbursement(db.em(), actorOf(household), refund.transactionKey, { amount: 20, expenseTransactionKey: expense.transactionKey });
 
     for (const viewer of [household.appuser.appuserKey, partner.appuserKey]) {
-      const page = await listTransactions({ filters: {}, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: viewer });
+      const page = await listTransactions({ filters: {}, householdRole: viewer === household.appuser.appuserKey ? HouseholdRole.OWNER : HouseholdRole.MEMBER, limit: 50, scope: 'all-accounts', tenantKey: household.tenant.tenantKey, viewerAppuserKey: viewer });
       const rows = new Map(page.transactions.map((row) => [row.transactionKey, row as { reimbursements?: { amount: number; expense: { transactionKey: number }; reimbursement: { transactionKey: number }; transactionReimbursementKey: number }[] }]));
       for (const side of [expense, refund]) {
         expect(rows.get(side.transactionKey)?.reimbursements).toEqual([expect.objectContaining({ amount: 20, expense: expect.objectContaining({ transactionKey: expense.transactionKey }), reimbursement: expect.objectContaining({ transactionKey: refund.transactionKey }), transactionReimbursementKey: link.transactionReimbursementKey })]);

@@ -829,10 +829,8 @@
     "customRangeDatePlaceholder": "YYYY-MM-DD",
     "customRangeApply": "Apply date range",
     "customRangeInvalid": "Enter a valid date range",
-    "loadedScope": "Filters apply only to the loaded server window, with up to {{limit}} requested",
-    "loadedFilters": "Filter loaded results",
-    "loadedFiltersNote": "These narrow the transactions already loaded",
-    "merchantFilter": "Filter loaded results by merchant",
+    "moreFilters": "More filters",
+    "merchantFilter": "Merchant",
     "merchantPlaceholder": "Merchant name",
     "allAccounts": "All accounts",
     "allCategories": "All categories",
@@ -860,7 +858,8 @@
       },
       "filtered": {
         "title": "No matching transactions",
-        "message": "Try a broader date range or clear the loaded-result filters."
+        "message": "Try a broader date range or clear the filters.",
+        "dateRangeMessage": "Try a broader date range."
       }
     },
     "emptyReview": "No transactions currently need review",
@@ -2064,6 +2063,7 @@
     "allocateLink": "Allocate candidate repayment",
     "allocateEdit": "Edit repayment allocation",
     "readOnlyClassification": "Notes and review classification are shown from the server but are not writable by this API.",
+    "manualAmount": "Enter the amounts from your loan statement in {{currency}}.",
     "suggestionNeedsReview": "The server marks this suggested allocation as needing review.",
     "serverNotes": "Server notes: {{notes}}",
     "serverNeedsReview": "This linked allocation is marked as needing review.",
@@ -2303,6 +2303,8 @@
       "settlements": "Settlements",
       "noSettlements": "No settlements yet.",
       "paid": "{{from}} paid {{to}}",
+      "adjustedSettlement": "{{from}} to {{to}}",
+      "recordedSettlement": "Recorded {{amount}}",
       "linked": "Linked",
       "deleteSettlement": "Delete",
       "deleteSettlementTitle": "Delete this settlement?",
@@ -3713,7 +3715,10 @@
       "general": "This transaction could not be changed."
     },
     "loading": "Loading portfolio activity",
-    "bounded": "Showing up to 50 newest results. This may not be the complete activity history",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "loadMoreError": "Could not load more activity. Try again",
+    "shownOfTotal": "Showing {{loaded}} of {{total}}",
     "empty": "No portfolio activity is available for this date range",
     "stale": "Could not refresh. Showing previously loaded activity",
     "stockSplit": "Stock split",
@@ -4915,7 +4920,11 @@
     "withCurrencies_one": "Some amounts are in different currencies: {{count}} transaction in {{currencies}} is left out of this total until an exchange rate is available.",
     "withCurrencies_other": "Some amounts are in different currencies: {{count}} transactions in {{currencies}} are left out of this total until an exchange rate is available.",
     "noCurrency_one": "Some amounts are in different currencies: {{count}} transaction is left out of this total until an exchange rate is available.",
-    "noCurrency_other": "Some amounts are in different currencies: {{count}} transactions are left out of this total until an exchange rate is available."
+    "noCurrency_other": "Some amounts are in different currencies: {{count}} transactions are left out of this total until an exchange rate is available.",
+    "accountsWithCurrencies_one": "{{count}} account in {{currencies}} is left out of this chart until an exchange rate is available.",
+    "accountsWithCurrencies_other": "{{count}} accounts in {{currencies}} are left out of this chart until an exchange rate is available.",
+    "accountsNoCurrency_one": "{{count}} account is left out of this chart until an exchange rate is available.",
+    "accountsNoCurrency_other": "{{count}} accounts are left out of this chart until an exchange rate is available."
   },
   "portfolioTickerSearch": {
     "placeholder": "e.g. AAPL",
@@ -4985,6 +4994,10 @@
     "activity": "Activity",
     "emptyActivity": "No transactions for this holding yet",
     "stockSplit": "Stock split",
+    "totalBought": "Total bought",
+    "totalSold": "Total sold",
+    "netInvested": "Net invested",
+    "dividendsReceived": "Dividends received",
     "error": {
       "title": "Could not load this holding",
       "message": "Check your connection and try again"
@@ -5078,7 +5091,8 @@
       "customRangeTo": "To",
       "customRangeApply": "Apply",
       "customRangeInvalid": "Enter a valid date range.",
-      "customRangeOrder": "The start date must not be after the end date."
+      "customRangeOrder": "The start date must not be after the end date.",
+      "customRangeTooLong": "A range can be at most {{years}} years long."
     },
     "budgetVsActual": {
       "title": "Budget vs actual",
@@ -5110,6 +5124,7 @@
       "portfolio": "Portfolio",
       "total": "Total",
       "notCombined": "Measured per portfolio",
+      "noCurrentPrice": "A holding has no current price",
       "daysWithoutSnapshot_one": "{{count}} day without a snapshot",
       "daysWithoutSnapshot_other": "{{count}} days without a snapshot"
     },
@@ -5332,6 +5347,7 @@
     "unrealizedGains": "Unrealized Gains",
     "realizedGains": "Realized Gains",
     "needsHistory": "Needs more history",
+    "noCurrentPrice": "A holding has no current price",
     "periodReturnUnavailable": "We need a period baseline before this can be shown.",
     "timeWeighted": "Time-weighted",
     "timeWeightedHelp": "How the investments did, whatever you put in or took out.",

@@ -1,0 +1,60 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, renderHook } from '@testing-library/react-native'
+import type { ReactNode } from 'react'
+
+import { invalidatedKeys, seedQueries } from '@/test/query-invalidation'
+
+import { useDeleteTransactions } from './use-delete-transactions'
+
+const mockWrite = jest.fn()
+jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ runtime: { epochId: 6, apiClient: { write: mockWrite } } }) }))
+
+// Everything creating a transaction refreshes (the account header, its forecast, net worth with its
+// history and member filter, budgets, recurring), plus the reports and home insights a deleted row
+// leaves, the goals reading balances, and a deleted repayment's loan and the asset it secures.
+const affected = [
+  ['transactions', 6, 'aggregate', {}], ['transactions', 6, 'account', 3, {}], ['transactions', 6, 'review-summary'],
+  ['accounts', 6], ['account', 6, 3], ['account', 6, 3, 'forecast', 30],
+  ['account-insights', 6, 'cashflow'], ['budgets', 'list', 6], ['budgets', 'month', 6, 1, 2026, 12],
+  ['recurring', 6, 'items'], ['recurring', 6, 'occurrences', '2026-12-01', '2026-12-31'],
+  ['net-worth', 6], ['net-worth', 6, 'history', 12], ['net-worth', 6, 'member', 'shared'],
+  ['reports', 6, 'cashflow'], ['insights', 6, 'current'],
+  ['goals', 6], ['goals', 'archived', 6], ['goal', 6, 4], ['goal-activity', 6, 4],
+  ['loans', 'list', 6], ['loans', 'overview', 6], ['loans', 'detail', 6, 2], ['loans', 'repayments', 6, 2], ['loans', 'projection', 6, 2],
+  ['manual-assets', 'list', 6], ['manual-assets', 'detail', 6, 5],
+]
+const unaffected = [['transactions', 5, 'aggregate', {}], ['loans', 'list', 5], ['manual-assets', 'list', 5], ['insights', 5, 'current'], ['categories', 6], ['rules', 'read', 6]]
+
+async function setup() {
+  const client = new QueryClient()
+  seedQueries(client, [...affected, ...unaffected])
+  mockWrite.mockImplementation(async (_endpoint, options) => {
+    expect(invalidatedKeys(client, affected)).toEqual([])
+    options.commit({ deleted: 1, skipped: [] })
+    return { deleted: 1, skipped: [] }
+  })
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  const hook = await renderHook(() => useDeleteTransactions(), { wrapper })
+  return { client, hook }
+}
+
+describe('useDeleteTransactions', () => {
+  beforeEach(() => mockWrite.mockReset())
+
+  it('refreshes everything a deleted row showed in, once one delete commits', async () => {
+    const { client, hook } = await setup()
+    await act(async () => { await hook.result.current.single.mutateAsync(42) })
+    expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ method: 'DELETE' }), expect.anything())
+    expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
+    await hook.unmount()
+    client.clear()
+  })
+
+  it('refreshes the same screens after a bulk delete', async () => {
+    const { client, hook } = await setup()
+    await act(async () => { await hook.result.current.bulk.mutateAsync({ transactionIds: [1, 2] }) })
+    expect(invalidatedKeys(client, [...affected, ...unaffected])).toEqual(affected)
+    await hook.unmount()
+    client.clear()
+  })
+})

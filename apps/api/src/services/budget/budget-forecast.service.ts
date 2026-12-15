@@ -6,6 +6,8 @@ import type { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import { rateScope } from '@service/currency/exchange-rate';
 import { expectedOccurrenceAmount, isExpectedRecurring } from '@service/recurring/recurring-expectation';
+import { buildRecurringSchedule } from '@service/recurring/recurring-schedule';
+import { loadRecurringScheduleOccurrences } from '@service/recurring/recurring-schedule.service';
 import { RecurringSeriesStatus } from '@service/recurring/recurring-types';
 import { loadDailyRates, type ReportCompleteness } from '@service/reports/report-currency';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
@@ -57,20 +59,22 @@ export interface ForecastOccurrence {
 /**
  * A budget's forecast for the current month and the `months - 1` after it.
  *
- * The current month's spending and carried amount are the ones its budget month shows (the same
- * spending query and rollover). Every month adds what the budget's expected recurring items
+ * The current month's spending through today and carried amount use the budget's spending query
+ * and rollover. Every month adds what the budget's expected recurring items
  * (`recurring-expectation.ts`) will take from today on: an item counts in a month when its category
  * has a row there and its account is one the month counts, and the category counts as spending.
+ * A cycle already matched to a visible payment through today is not projected again.
  * An item in another currency is converted at the latest rate known today; with no rate it is left
  * out and the months it falls in are marked incomplete. Income is the budget's planned income.
  *
  * The number of queries does not depend on `months`: rows come from the populated budget, and the
- * spending, rollover, recurring items, flags and rates are each read once.
+ * spending, rollover, recurring items and their payments, flags and rates are each read once.
  */
 export async function getBudgetForecast(em: EntityManager, input: BudgetForecastInput): Promise<BudgetForecast> {
   const { budget, tenantKey, viewerAppuserKey } = input;
   const currency = budget.currencyKey;
   const today = new Date(Date.UTC(input.now.getUTCFullYear(), input.now.getUTCMonth(), input.now.getUTCDate()));
+  const spentBefore = new Date(today.getTime() + 86_400_000);
   const asOf = isoDay(today);
   // Budget months, with the days the budget's start day gives them: the current one is the one today is in.
   const window = Array.from({ length: input.months }, (_, offset) => shiftBudgetMonth(budgetMonthOf(budget, today), offset));
@@ -96,6 +100,7 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
       ? null
       : getBudgetSpending({
           accountKeys: [...accountsOf(currentRows)],
+          before: spentBefore,
           currency,
           period: 'monthly',
           periodStartDay: budget.periodStartDay,
@@ -116,6 +121,13 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
     if (!isExpectedRecurring(item) || !flags.countsAsSpending(category)) return [];
     return [{ accountKey: account.accountKey, categoryKey: category.categoryKey, currencyCode: itemCurrency?.code ?? null, item, originalAmount }];
   });
+  const expectedSeries = expected.map(({ item }) => item);
+  const paid = await loadRecurringScheduleOccurrences(em, expectedSeries, { excludeHidden: true, from: today, to: today });
+  const expectedDates = new Map(expectedSeries.map((item) => [item.recurringSeriesKey, projectOccurrences(item, { from: today, to: windowEnd })]));
+  const upcoming = buildRecurringSchedule(expectedSeries, paid.filter((occurrence) => occurrence.date < spentBefore), {
+    expectedDates, from: today, to: windowEnd, today,
+  }).filter((entry) => entry.status === 'due' || entry.status === 'projected');
+  const upcomingBySeries = Map.groupBy(upcoming, (entry) => entry.seriesKey);
   const rateFor = await loadDailyRates(em, currency.code, expected.flatMap(({ currencyCode }) => (currencyCode ? [{ currencyCode, day: asOf }] : [])), rateScope(tenantKey));
   // Each valued in the budget's currency at the latest rate: null with no rate (or no currency), never 1.
   const valued = expected.map((entry) => {
@@ -138,14 +150,15 @@ export async function getBudgetForecast(em: EntityManager, input: BudgetForecast
     const categories = new Set(rows.map((row) => row.categoryKey.categoryKey));
     const monthStart = budgetPeriodRange(budget, month.year, month.month).start;
     const monthEnd = lastDayOf(month);
-    const from = monthStart < today ? today : monthStart;
 
     const projected = new Map<number, number[]>();
     const missing = new Set<number>();
     const occurrences: ForecastOccurrence[] = [];
     for (const { accountKey, amount, categoryKey, item } of valued) {
       if (!categories.has(categoryKey) || !accounts.has(accountKey)) continue;
-      const dates = projectOccurrences(item, { from, to: monthEnd });
+      const dates = (upcomingBySeries.get(item.recurringSeriesKey) ?? []).flatMap(({ date }) =>
+        date >= monthStart && date <= monthEnd ? [date] : [],
+      );
       if (dates.length === 0) continue;
       if (amount == null) {
         missing.add(categoryKey);

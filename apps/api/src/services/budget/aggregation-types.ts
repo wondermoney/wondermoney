@@ -1,5 +1,6 @@
 import type { InstantRange, LisbonBudgetPeriod, LisbonWeeklyPeriod } from './aggregation-periods';
 import type { BudgetMonth } from './budget-period';
+import type { BudgetRowSpending } from './spending';
 
 export interface AggregationDiagnostics {
   ambiguousCategoryAssignments: number;
@@ -67,6 +68,8 @@ export interface BudgetAllocationRow {
    * transactions in it count towards the row.
    */
   period: InstantRange;
+  /** The rollover depends on past spending that still needs a currency conversion. */
+  rolloverIncomplete?: boolean;
 }
 
 /**
@@ -175,6 +178,7 @@ export interface MonthlyStoryInsufficientResult {
 }
 
 export interface MonthlyStoryRecurringChange {
+  currencyCode?: string;
   displayName: string;
   kind: 'changed' | 'new';
   newAmount: string;
@@ -196,6 +200,7 @@ export interface TenantAggregationInput {
 export interface TenantAggregationRepository {
   hasActiveMembership(appuserKey: number, tenantKey: number): Promise<boolean>;
   loadBudgetAllocations(appuserKey: number, month: BudgetMonthSelector): Promise<BudgetAllocationRow[]>;
+  loadBudgetSpending(allocations: readonly BudgetAllocationRow[], scope: { appuserKey: number; before?: Date; tenantKey: number }): Promise<ReadonlyMap<number, BudgetRowSpending>>;
   loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange): Promise<TransactionAggregationRow[]>;
 }
 
@@ -222,8 +227,8 @@ export interface TransactionAggregationRow {
   effectiveAmount: null | string;
   /** This category line's share of `effectiveAmount` (the whole of it for an unsplit transaction). */
   lineAmount?: null | string;
-  loanFeeAmount: null | string;
-  loanInterestAmount: null | string;
+  /** Loan interest and fees in the recipient's currency, or null when the conversion is missing. */
+  loanCostAmount: null | string;
   loanLinkDeleted: boolean | null;
   loanLinkedByAppuserKey: null | number;
   loanLinkKey: null | number;

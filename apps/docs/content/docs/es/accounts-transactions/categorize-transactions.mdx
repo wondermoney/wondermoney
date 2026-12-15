@@ -12,9 +12,13 @@ La Bandeja de revisión (**Revisar transacciones** en la web) lista las transacc
 - **Necesita categoría** — transacciones que aún no tienen categoría, ordenadas primero por menor confianza para que las menos seguras aparezcan arriba.
 - **Categorías sugeridas** — transacciones que tienen una categoría sugerida que puedes aprobar o cambiar.
 
+La bandeja solo lista las transacciones que puedes cambiar. Las de una cuenta compartida contigo solo para ver quedan fuera de ella y del recuento de **Inicio**; un observador del hogar no tiene nada que revisar.
+
 Una fila puede mostrar un motivo breve de su estado: «Nuevo comercio — aún sin sugerencia», «Sin certeza — encaja en más de una categoría» o «Según cómo se suele categorizar esto». Cuando corriges una categoría tú mismo, la fila refleja tu propia edición.
 
 Las categorías sugeridas se agrupan por comercio. Elige **Aprobar** en una fila, aprueba el grupo de un comercio de una sola vez, o elige **Aprobar todas las sugerencias**.
+
+Una transacción dividida muestra sus líneas en lugar del selector de categoría. Cuando su línea más grande no tiene categoría, aparece en **Necesita categoría** con el botón **Aprobar**: apruébala para mantener las líneas como están, o abre **Editar** para cambiarlas.
 
 Los elementos que corriges se usan para aprender la correspondencia de ese comercio, de modo que la próxima transacción del mismo comercio sea más fácil de categorizar.
 
@@ -66,6 +70,8 @@ En la lista de transacciones, una transacción dividida muestra **Dividida** con
 
 Para cambiar una división, vuelve a abrir **Editar** y cambia las líneas. Para deshacerla, elige **Quitar división** y confirma: la transacción vuelve a tener una sola categoría, la de su línea más grande. Dar una sola categoría a una transacción dividida por otra vía, como la categorización en masa, también quita la división, así que WonderMoney te pregunta antes.
 
+Guardar una división marca la transacción como revisada, igual que elegir una categoría, así que sale de la Bandeja de revisión. Compartir una transacción en un grupo de gastos hace lo mismo.
+
 Si el importe de una transacción dividida cambia más tarde, por ejemplo cuando se liquida un pago pendiente, las líneas se ajustan al nuevo importe y la transacción queda marcada para revisión. El pago de un préstamo no se puede dividir, porque ya separa capital e intereses.
 
 ## Etiquetas
@@ -99,7 +105,7 @@ Mover dinero a un bróker, a un plan de pensiones o a una hucha de ahorro no es 
 
 Todos los hogares tienen la categoría del sistema **Inversiones y ahorros**, con **Inversiones** y **Ahorros** debajo. Por defecto, estas categorías no cuentan como gasto: las transacciones en ellas quedan fuera de los informes, los presupuestos y el flujo de caja de la página de inicio. No se mueve nada a ellas automáticamente; elige la categoría en las transacciones a las que corresponda, como con cualquier otra. En una transacción dividida, solo quedan fuera las partes en estas categorías.
 
-Todas las categorías, incluidas las del sistema, tienen el interruptor **Cuenta como gasto**. Está activado por defecto, salvo en Inversiones y ahorros. Desactívalo en una categoría, como una hucha de ahorro tuya, y sus transacciones también salen del gasto. Actívalo en Inversiones y ahorros si quieres que esas transacciones cuenten como gasto. Cambiar una categoría cambia también las categorías que tiene debajo, y una categoría dentro de otra que no cuenta como gasto tampoco cuenta.
+Todas las categorías, incluidas las del sistema, tienen el interruptor **Cuenta como gasto**, salvo **Ingresos** y las categorías que tiene debajo: los ingresos siempre cuentan en el flujo de caja, así que no tienen interruptor. El interruptor está activado por defecto, salvo en Inversiones y ahorros. Desactívalo en una categoría, como una hucha de ahorro tuya, y sus transacciones también salen del gasto. Actívalo en Inversiones y ahorros si quieres que esas transacciones cuenten como gasto. Cambiar una categoría cambia también las categorías que tiene debajo, y una categoría dentro de otra que no cuenta como gasto tampoco cuenta.
 
 El interruptor solo afecta a tu hogar: todas las personas del hogar ven el mismo ajuste y ningún otro hogar se ve afectado.
 
@@ -108,7 +114,9 @@ El interruptor solo afecta a tu hogar: todas las personas del hogar ven el mismo
 
 ### Marcar como transferencia
 
-WonderMoney reconoce una transferencia entre dos de tus cuentas cuando encuentra los dos lados: el dinero que sale de una cuenta y el mismo importe que llega a la otra, como mucho unos días después. Las dos filas quedan entonces fuera de los ingresos y del gasto. Un pago a un bróker, o a una cuenta que no has conectado, no tiene el otro lado, así que sigue siendo un pago hasta que lo marques.
+WonderMoney reconoce una transferencia entre dos de tus cuentas cuando encuentra los dos lados: el dinero que sale de una cuenta y el mismo importe que llega a la otra, como mucho unos días después. Las dos filas quedan entonces fuera de los ingresos y del gasto. Un pago a un bróker, o a una cuenta que no has conectado, no tiene el otro lado, así que sigue siendo un pago hasta que lo marques. Una transferencia que añades a mano, o desde un recibo, se empareja al momento con el otro lado, y WonderMoney vuelve a revisar al momento cuando corriges el importe o la fecha de una transacción.
+
+Una transacción en **Ingresos**, o en una categoría dentro de ella como **Salario**, nunca se convierte en una transferencia de esta forma, así que un salario sigue siendo un ingreso aunque el mismo importe salga de otra cuenta del hogar uno o dos días después. Lo mismo vale para una transacción dividida con una parte en Ingresos. La única excepción es una categoría que WonderMoney solo sugirió: cuando el otro lado es una transferencia que marcaste tú, los dos se emparejan. Las demás categorías, como **Ahorros** o una categoría **Transferencias** tuya, nunca impiden que se reconozca una transferencia. Cuando cambia una categoría, ya sea por ti o por una regla, WonderMoney revisa esas fechas de nuevo al momento: poner un lado de una transferencia en Ingresos separa el par, y las dos filas vuelven a ser ingresos o pagos.
 
 Entre dos cuentas en monedas distintas, los importes no coinciden. WonderMoney convierte el importe que salió al tipo de cambio de ese día y empareja los dos cuando el importe que llegó está a menos de un 2 por ciento de él, lo que cubre el margen de cambio y las comisiones del banco. Si no hay tipo de cambio para ese día, o hay dos coincidencias igual de probables, deja las dos filas como están y puedes marcar tú la transferencia. Solo empareja dos cuentas cuando las ven exactamente las mismas personas: nunca una cuenta compartida con una privada, ni dos cuentas privadas compartidas con personas distintas.
 

@@ -22,6 +22,7 @@ import { EmptyState, Section } from '@/components/ui/section'
 import { SelectTrigger } from '@/components/ui/select-trigger'
 import { OptionSheet } from '@/components/ui/sheet'
 import { Text } from '@/components/ui/text'
+import type { AccountsCompleteness } from '@/components/ui/unconverted-amounts-note'
 import type { AmountsCompleteness } from '@/lib/api/completeness'
 import { translateCategoryName } from '@/lib/formatters/category-name'
 import { useFormatMoney } from '@/lib/formatters/money-display'
@@ -54,7 +55,11 @@ export type AccountsInsights = Readonly<{
   categories: SectionState<readonly CategoryRow[]>
   /** Category spending left out for want of an exchange rate, when the API says so. */
   categoriesCompleteness?: AmountsCompleteness
+  /** The period's spending over every category, which each category's share is of; absent from an older API. */
+  categoriesTotal?: number
   balance: SectionState<readonly BalancePoint[]>
+  /** The accounts the balance line left out for want of an exchange rate. */
+  balanceCompleteness?: AccountsCompleteness
   transactions: SectionState<readonly TransactionViewModel[]>
   cashflow: SectionState<readonly CashflowRow[]>
 }>
@@ -360,13 +365,13 @@ export function AccountsScreen({
 
           {insights ? (
             <Section title={t('accountsOverview.spendingByCategory')} variant="open">
-              <SectionBody state={insights.categories} render={(rows) => <CategorySpendingList completeness={insights.categoriesCompleteness} currency={currency} locale={locale} rows={rows} />} />
+              <SectionBody state={insights.categories} render={(rows) => <CategorySpendingList completeness={insights.categoriesCompleteness} currency={currency} locale={locale} rows={rows} total={insights.categoriesTotal} />} />
             </Section>
           ) : null}
 
           {insights ? (
             <Section title={t('accountsOverview.balanceGrowth')} variant="open">
-              <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart locale={locale} points={points} testID="accounts-balance-chart" />} />
+              <SectionBody state={insights.balance} render={(points) => <BalanceGrowthChart completeness={insights.balanceCompleteness} locale={locale} points={points} testID="accounts-balance-chart" />} />
             </Section>
           ) : null}
 

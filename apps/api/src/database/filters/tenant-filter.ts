@@ -86,12 +86,12 @@ export const tenantOrGlobalCond = (args?: TenantFilterArgs): Dictionary =>
 
 /**
  * Who may see an account, as a condition on the account: it is shared with the household
- * (`isPrivate = false`), or the member owns it, or it is private and shared with them
- * (`AccountShare`). The same rule as `visibleAccountSql` (`services/account/account-access.ts`),
- * which the hand-written SQL paths use.
+ * (`isPrivate = false`), or the member owns it, or it is private and shared with them by a live
+ * `AccountShare` (a soft-deleted row grants nothing). The same rule as `visibleAccountSql`
+ * (`services/account/account-visibility-sql.ts`), which the hand-written SQL paths use.
  */
 export const visibleAccountCond = (appuserKey: number): Dictionary => ({
-  $or: [{ isPrivate: false }, { accountOwnerAppuserKey: appuserKey }, { shares: { $some: { appuserKey } } }],
+  $or: [{ isPrivate: false }, { accountOwnerAppuserKey: appuserKey }, { shares: { $some: { appuserKey, deletedAt: null } } }],
 });
 
 /**

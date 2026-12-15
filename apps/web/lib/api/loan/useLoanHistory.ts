@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
 import api from "../api";
-import { invalidateSecuredAssets } from "./secured-assets";
+import { loanKeys } from "./keys";
+import { invalidateAfterLoanChange } from "./loanInvalidation";
 import type {
   LoanAdjustment,
   LoanAdjustmentRequest,
@@ -24,7 +25,7 @@ export interface GetLoanRatePeriodsResponse {
 }
 
 export async function getLoanAdjustments(
-  loanId: number | string,
+  loanId: number,
   apiClient: AxiosInstance = api,
 ): Promise<GetLoanAdjustmentsResponse> {
   const { data } = await apiClient.get<GetLoanAdjustmentsResponse>(
@@ -34,7 +35,7 @@ export async function getLoanAdjustments(
 }
 
 export async function getLoanRatePeriods(
-  loanId: number | string,
+  loanId: number,
   apiClient: AxiosInstance = api,
 ): Promise<GetLoanRatePeriodsResponse> {
   const { data } = await apiClient.get<GetLoanRatePeriodsResponse>(
@@ -43,34 +44,27 @@ export async function getLoanRatePeriods(
   return data;
 }
 
-export function useLoanAdjustments(loanId: number | string) {
+export function useLoanAdjustments(loanId: number) {
   return useQuery({
-    queryKey: ["loan", loanId, "adjustments"],
+    queryKey: loanKeys.adjustments(loanId),
     queryFn: () => getLoanAdjustments(loanId),
   });
 }
 
-export function useLoanRatePeriods(loanId: number | string) {
+export function useLoanRatePeriods(loanId: number) {
   return useQuery({
-    queryKey: ["loan", loanId, "rate-periods"],
+    queryKey: loanKeys.ratePeriods(loanId),
     queryFn: () => getLoanRatePeriods(loanId),
   });
 }
 
 function useLoanHistoryMutations<Body>(
-  loanId: number | string,
+  loanId: number,
   resource: "adjustments" | "rate-periods",
 ) {
   const queryClient = useQueryClient();
-  // `["loan", id]` covers the loan, its schedule, projection and this list; the
-  // asset it is secured against shows its balance as debt.
-  const onSuccess = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["loan", loanId] }),
-      queryClient.invalidateQueries({ queryKey: ["loans"] }),
-      queryClient.invalidateQueries({ queryKey: ["net-worth"] }),
-      invalidateSecuredAssets(queryClient),
-    ]);
+  // `["loan", id]` covers the loan, its schedule, projection and this list.
+  const onSuccess = () => invalidateAfterLoanChange(queryClient, loanId);
   const path = `/v1/loan/${loanId}/${resource}`;
 
   return {
@@ -90,10 +84,10 @@ function useLoanHistoryMutations<Body>(
   };
 }
 
-export function useLoanAdjustmentMutations(loanId: number | string) {
+export function useLoanAdjustmentMutations(loanId: number) {
   return useLoanHistoryMutations<LoanAdjustmentRequest>(loanId, "adjustments");
 }
 
-export function useLoanRateMutations(loanId: number | string) {
+export function useLoanRateMutations(loanId: number) {
   return useLoanHistoryMutations<LoanRatePeriodRequest>(loanId, "rate-periods");
 }

@@ -9,6 +9,7 @@ import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
+import { TransactionType } from '@entity/TransactionType';
 import { RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchStatus, RecurringSeriesSource, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
 
 import { forecastBalances } from '../balance-forecast.service';
@@ -103,7 +104,7 @@ describe('forecastBalances', () => {
     expect(forecast.totals[0]!.projected).toEqual([]);
   });
 
-  it('puts a bill back in the forecast after its linked payment expires', async () => {
+  it('puts a bill back in the forecast after its linked payment expires or becomes a transfer', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
     const date = day('2026-03-04');
@@ -118,6 +119,11 @@ describe('forecastBalances', () => {
     expect(unpaid.accounts[0]?.projected).toEqual([expect.objectContaining({ amount: 100, date: '2026-03-06', name: 'Rent' })]);
     expect(unpaid.accounts[0]?.lowPoint).toEqual({ balance: 900, date: '2026-03-06' });
     expect(unpaid.total?.lowPoint).toEqual({ balance: 900, date: '2026-03-06' });
+
+    const transfer = em.create(TransactionType, { displayName: 'Transfer out', name: 'TRANSFER_OUT' }, { partial: true });
+    await em.flush();
+    await em.nativeUpdate(Transaction, { transactionKey: transaction.transactionKey }, { transactionStatusKey: household.statuses.BOOKED, transactionTypeKey: transfer });
+    expect((await forecast()).accounts[0]?.projected).toEqual(unpaid.accounts[0]?.projected);
   });
 
   it('keeps each account in its own currency and reports a total per currency', async () => {

@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 
 import { Account } from '@entity/Account';
 import { Transaction } from '@entity/Transaction';
+import { visibleAccountWhere } from '@service/account/account-access';
 import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { InternalServerError, NotFoundError } from '@utils/errors';
@@ -12,8 +13,9 @@ import { zParse } from '@validators/parser';
 import { DI } from '../../app.js';
 
 /**
- * Least-privilege recent-transactions summary for the mobile account
- * detail. Returns at most the five newest entries for one authorized account with an
+ * Least-privilege recent-transactions summary for the mobile account detail. Returns at most the
+ * five newest entries for one account the caller can see (their own, a shared one, or a private one
+ * shared with them; `services/account/account-access.ts`), whoever the rows are stored as, with an
  * explicit shape and NO ids, dirty descriptions, review state, logos, or editable
  * metadata. A persisted row also carries what its leading mark needs and nothing more:
  * its category's icon and colours (not the category's id or name) and whether it is one
@@ -63,13 +65,14 @@ export async function getRecentTransactions(req: Request, res: Response) {
     throw new InternalServerError('Authenticated user and tenant are required');
   }
 
-  // Single owner + tenant + active-row predicate. Missing, deleted, wrong-owner, and
-  // wrong-tenant accounts all resolve to the same generic not-found outcome.
+  // Tenant + visibility + active-row predicate: the rule the tenant filter applies to every account
+  // read, restated here. Missing, deleted, hidden and other-household accounts all resolve to the
+  // same generic not-found outcome.
   const account = await DI.em.findOne(
     Account,
     {
+      ...visibleAccountWhere(req.user.appuserKey),
       accountKey: accountId,
-      accountOwnerAppuserKey: req.user,
       deletedAt: undefined,
       tenantKey: req.tenant,
     },
@@ -82,9 +85,9 @@ export async function getRecentTransactions(req: Request, res: Response) {
   const transactions = await DI.em.find(
     Transaction,
     // A retracted (EXPIRED) row never moved money, so it is not recent activity.
+    // Every row of the account, whichever member it is stored as: seeing the account is what counts.
     excludeExpired({
       accountKey: account,
-      appuserKey: req.user,
       deletedAt: undefined,
     }),
     {

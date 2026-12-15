@@ -141,6 +141,7 @@
         "returnUnavailable": "Not enough history to measure",
         "notCombined": "Not combined across portfolios",
         "missingSnapshots": "{count, plural, one {# day without a snapshot, carried over} other {# days without a snapshot, carried over}}",
+        "noCurrentPrice": "A holding has no current price",
         "noData": {
           "title": "No portfolios to show",
           "description": "Add a portfolio to see its performance here."

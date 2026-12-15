@@ -188,8 +188,10 @@ function previousRepaymentDate(paymentDate: Date, dueDay?: number): Date {
 }
 
 /** Both the transaction amount and outstanding principal allow a one-cent difference. */
+export const REPAYMENT_LIMIT_TOLERANCE = '0.01';
+
 export function exceedsRepaymentLimit(amount: Big | number, limit: number): boolean {
-  return big(amount).gt(big(limit).plus('0.01'));
+  return big(amount).gt(big(limit).plus(REPAYMENT_LIMIT_TOLERANCE));
 }
 
 export function validateRepaymentAllocation(input: {

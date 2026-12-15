@@ -1,12 +1,10 @@
-import type { UseQueryResult } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { Button } from "@/components/ui/button";
 import { Timeline } from "@/components/ui/Timeline";
-import type {
-  GetGoalActivityResponse,
-  GoalActivity,
-} from "@/lib/api/goals/types";
+import type { GoalActivity } from "@/lib/api/goals/types";
+import type { GoalActivityPages } from "@/lib/api/goals/useGoalActivity";
 import { formatGoalDate } from "@/lib/goals/format";
 import { useFormatGoalCurrency } from "@/lib/goals/useFormatGoalCurrency";
 
@@ -24,29 +22,31 @@ function formatActivityAmount(
   );
 }
 
+/** The goal's activity, newest first; "Load more" reaches the entries past the first page. */
 export default function GoalActivityList({
-  activityQuery,
+  activity: activityPages,
   currencyCode,
 }: {
-  activityQuery: UseQueryResult<GetGoalActivityResponse, Error>;
+  activity: GoalActivityPages;
   currencyCode?: string;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
-  if (activityQuery.isLoading)
+  if (activityPages.isLoading)
     return (
       <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
         {t("goals.activity")}
       </section>
     );
-  if (activityQuery.isError)
+  // A failed later page keeps the entries already loaded.
+  if (activityPages.isError && activityPages.activities.length === 0)
     return (
       <section className="border-foreground text-muted-foreground border-t-2 pt-4 text-sm">
         {t("server-error")}
       </section>
     );
-  const activities = activityQuery.data?.activities ?? [];
+  const { activities } = activityPages;
   return (
     <section className="border-foreground space-y-4 border-t-2 pt-4">
       <h2 className="text-foreground text-lg font-semibold tracking-tight">
@@ -95,6 +95,16 @@ export default function GoalActivityList({
           {t("goals.activity-empty")}
         </p>
       )}
+      {activityPages.hasMore ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={activityPages.loadMore}
+          disabled={activityPages.isLoadingMore}
+        >
+          {activityPages.isLoadingMore ? t("loading") : t("load-more")}
+        </Button>
+      ) : null}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { type EntityManager, type Populate, QueryOrder } from '@mikro-orm/core';
 import type { z } from 'zod';
 
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import type { HouseholdRole } from '@entity/AppuserTenant';
 import type { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { BadRequestError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -14,6 +15,8 @@ export type TransactionListFilter = Omit<z.infer<typeof getTransactionsRequestSc
 
 /** Which transactions a bulk request acts on: a list of ids, or every row a list filter matches. */
 export interface SelectionViewer {
+  /** The member's household role, which `unreviewedOnly` reads as the list does. */
+  householdRole: HouseholdRole | undefined;
   tenant: Tenant;
   viewerAppuserKey: number;
 }
@@ -22,8 +25,8 @@ export type TransactionSelection = { filter: TransactionListFilter; transactionI
 
 /** The list's parsed filters as `buildTransactionWhere` takes them, named as `GET /v1/account/transaction` maps them. */
 export function toTransactionFilterInput(filter: TransactionListFilter): TransactionFilterInput {
-  const { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrency, memberKeys, merchantKeys, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly } = filter;
-  return { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly };
+  const { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrency, memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timezone, toDate, transactionTypes, unreviewedOnly } = filter;
+  return { accountKeys, categoryKeys, confidence, direction, excludeNonSpending, excludeTransfers, fromDate, includeHidden, memberCurrencyCode: memberCurrency, members: memberKeys, merchantKeys, merchantSearch, statuses, tagKeys, timeZone: timezone, toDate, transactionTypes, unreviewedOnly };
 }
 
 /**
@@ -48,19 +51,10 @@ export async function loadTransactionSelection<Hint extends string = never>(
   selection: TransactionSelection,
   options: { populate?: Populate<Transaction, Hint> } = {},
 ): Promise<Transaction[]> {
-  if (selection.transactionIds !== undefined) {
-    const transactionIds = [...new Set(selection.transactionIds)];
-    const transactions = await em.find(
-      Transaction,
-      { deletedAt: undefined, tenantKey: viewer.tenant, transactionKey: { $in: transactionIds } },
-      { filters: { [HIDDEN_FILTER]: false }, populate: options.populate },
-    );
-    if (transactions.length !== transactionIds.length) throw new NotFoundError('Transaction not found');
-    return transactions;
-  }
+  if (selection.transactionIds !== undefined) return loadTransactionsById(em, viewer, selection.transactionIds, options);
 
   const input = toTransactionFilterInput(selection.filter);
-  const where = buildTransactionWhere(input, { tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey });
+  const where = buildTransactionWhere(input, { householdRole: viewer.householdRole, tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.viewerAppuserKey });
   const transactions = await em.find(Transaction, where, {
     ...(input.includeHidden ? { filters: { [HIDDEN_FILTER]: false } } : {}),
     // One past the cap, so a selection that is too large is known without counting it first.
@@ -71,5 +65,26 @@ export async function loadTransactionSelection<Hint extends string = never>(
   if (transactions.length > BULK_TRANSACTION_LIMIT) {
     throw new BadRequestError(`The filter matches more than ${BULK_TRANSACTION_LIMIT} transactions; narrow it and try again`, ERROR_CODE.BULK_SELECTION_TOO_LARGE);
   }
+  return transactions;
+}
+
+/**
+ * The by-id half of {@link loadTransactionSelection}: each id must be a live row the member can see,
+ * or the whole request is a 404. Named rows need no household role: whether the member may change
+ * them is the caller's check (`assertTransactionsWritable`).
+ */
+export async function loadTransactionsById<Hint extends string = never>(
+  em: EntityManager,
+  viewer: Pick<SelectionViewer, 'tenant'>,
+  ids: readonly number[],
+  options: { populate?: Populate<Transaction, Hint> } = {},
+): Promise<Transaction[]> {
+  const transactionIds = [...new Set(ids)];
+  const transactions = await em.find(
+    Transaction,
+    { deletedAt: undefined, tenantKey: viewer.tenant, transactionKey: { $in: transactionIds } },
+    { filters: { [HIDDEN_FILTER]: false }, populate: options.populate },
+  );
+  if (transactions.length !== transactionIds.length) throw new NotFoundError('Transaction not found');
   return transactions;
 }

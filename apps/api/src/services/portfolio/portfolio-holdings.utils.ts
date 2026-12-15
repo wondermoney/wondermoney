@@ -2,6 +2,7 @@ import type { Big as BigType } from 'big.js';
 
 import { FINANCIAL_TRANSACTION_TYPES } from '@app/constants/financial-transaction-types';
 import { PortfolioCostBasisMethod } from '@app/constants/portfolio-cost-basis';
+import type { ReportCompleteness } from '@service/reports/report-currency';
 import { big } from '@utils/money';
 
 export interface CertificadoAforroHoldingDetail {
@@ -118,6 +119,14 @@ export interface PortfolioAsset {
 
 export interface PortfolioHolding extends PortfolioAsset {
   allocation: null | number;
+  /**
+   * The buys no rate converts into `currency` (the viewer's) that the open position's cost holds.
+   * When not whole, `unrealizedGains` is null and `averageBuyPrice` (still a number for older
+   * clients, mixing currencies) reads as unknown. Set by the holdings reads.
+   */
+  completeness?: ReportCompleteness;
+  /** The same for the trades the asset's sales' gains read: when not whole, `realizedGains` is null. */
+  realizedCompleteness?: ReportCompleteness;
   /** Populated only for Savings Certificate holdings — per-lot accrual detail for the web accrual panel. */
   certificadoAforroDetail?: CertificadoAforroHoldingDetail;
   currency: string;

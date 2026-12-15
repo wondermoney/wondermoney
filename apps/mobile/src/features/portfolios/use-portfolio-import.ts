@@ -21,7 +21,7 @@ import {
 } from './portfolio-import-contract'
 import { uploadPortfolioImportFile } from './portfolio-import-upload'
 import { createPortfolioHoldingsEndpoint } from './portfolios-contract'
-import { isPortfolioContentQueryForEpoch, portfolioHoldingsKey } from './query-keys'
+import { isPortfolioTradeAffectedQuery, portfolioHoldingsKey } from './query-keys'
 import { conservativePortfolioQueryOptions } from './query-state'
 
 export type PortfolioImportFailure = 'demo' | 'read-only' | 'access' | 'mfa' | 'cancelled' | 'network' | 'upload-failed' | 'unmapped-columns' | 'processing-failed' | 'general'
@@ -199,7 +199,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
       // `partial` committed some rows and failed others; the rows that failed ride along in
       // `rows.failed` for the result screen, and the imported ones must still refresh the portfolio.
       if (final.status === 'succeeded' || final.status === 'partial') {
-        void queryClient.invalidateQueries({ predicate: (query) => isPortfolioContentQueryForEpoch(query.queryKey, runtime.epochId) })
+        void queryClient.invalidateQueries({ predicate: (query) => isPortfolioTradeAffectedQuery(query.queryKey, runtime.epochId) })
         setState({ phase: 'succeeded', preview: final })
       } else {
         setState({ phase: 'failed', reason: 'processing-failed' })

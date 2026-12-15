@@ -12,7 +12,7 @@ import { EnableBankingCredential } from '@entity/EnableBankingCredential';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
-import service, { type BankSyncTransaction, buildStableId, enableBankingTransactionIdFor, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
+import service, { type BankSyncTransaction, buildStableId, enableBankingTransactionIdFor, stableIdentityOf, withStableIdOccurrences } from '@service/account/account-initial-sync-transaction.service';
 import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 
 /*
@@ -22,8 +22,9 @@ import { connectionRef as conn, providerFromClient } from '@service/bank-provide
  * the first keeps the bare hash, which is what every row stored before the suffix existed is keyed by.
  */
 
-// The hash the sync stored for `coffee` on account `acc-current` before occurrences existed. A
-// change to it would re-create every id-less row a user already has as a duplicate on the next sync.
+// The hash the sync stored for `coffee` on the account whose `uid` is `acc-current`, before occurrences
+// existed and before id-less rows were keyed on the account itself. Rows a user already has carry it;
+// a change to it would re-create every one of them as a duplicate on the next sync.
 const COFFEE_HASH = '08f4a334380525bcc08cc3af98156c3a42555f05164440437ebb0d45d8f86fc0';
 const COFFEE_ID = `enable_banking:${COFFEE_HASH}`;
 const ACCOUNT_ID = 'acc-current';
@@ -45,9 +46,13 @@ describe('stable ids of id-less rows', () => {
   });
 
   it('leaves the identity of rows that carry a provider id alone', () => {
-    const rows = withStableIdOccurrences(ACCOUNT_ID, [coffee({ entryReference: 'ref-1' }), coffee({ entryReference: 'ref-1' }), coffee({ transactionId: 'tx-1' }), coffee({ transactionId: 'tx-1' })]);
-    expect(rows.map((row) => enableBankingTransactionIdFor(ACCOUNT_ID, row))).toEqual(['ref-1', 'ref-1', 'tx-1', 'tx-1']);
+    const rows = withStableIdOccurrences(ACCOUNT_ID, [coffee({ entryReference: 'ref-1' }), coffee({ entryReference: 'ref-1' }), coffee({ transactionId: 'tx-1' }), coffee({ transactionId: 'tx-1' })], { prefix: 'nordigen' });
     expect(rows.map((row) => buildStableId(ACCOUNT_ID, row, 'nordigen'))).toEqual(['nordigen:ref-1', 'nordigen:ref-1', 'nordigen:tx-1', 'nordigen:tx-1']);
+  });
+
+  it('keys an Enable Banking row on its entry_reference only, numbering rows that carry just a transaction_id like id-less ones', () => {
+    const rows = withStableIdOccurrences(ACCOUNT_ID, [coffee({ entryReference: 'ref-1' }), coffee({ entryReference: 'ref-1' }), coffee({ transactionId: 'tx-1' }), coffee({ transactionId: 'tx-2' }), coffee({ entryReference: ' ', transactionId: '' })]);
+    expect(rows.map((row) => enableBankingTransactionIdFor(ACCOUNT_ID, row))).toEqual(['ref-1', 'ref-1', COFFEE_ID, `${COFFEE_ID}:1`, `${COFFEE_ID}:2`]);
   });
 });
 
@@ -55,6 +60,8 @@ describe('syncing identical id-less rows', () => {
   const db = useTestDatabase({ schema: 'migrations' });
   let testAppuserId = 0;
   let testTenantId = 0;
+  /** The id the sync stores `coffee` under on the linked account, keyed on the account. */
+  let coffeeId = '';
 
   async function linkedHousehold() {
     const em = db.em();
@@ -68,6 +75,7 @@ describe('syncing identical id-less rows', () => {
     household.account.accountId = ACCOUNT_ID;
     household.account.enableBankingConnectionKey = await em.findOneOrFail(EnableBankingConnection, { enableBankingConnectionKey: connection.enableBankingConnectionKey });
     await em.persist(household.account).flush();
+    coffeeId = buildStableId(stableIdentityOf(household.account, true).id, coffee(), 'enable_banking');
     return { connection, em, household };
   }
 
@@ -84,7 +92,7 @@ describe('syncing identical id-less rows', () => {
     const result = await sync(connection.enableBankingConnectionKey, { booked: [coffee(), coffee()] });
 
     expect(result).toMatchObject({ transactionsCreated: 2, transactionsSkipped: 0 });
-    expect((await storedRows()).map((row) => row.enableBankingTransactionId)).toEqual([COFFEE_ID, `${COFFEE_ID}:1`]);
+    expect((await storedRows()).map((row) => row.enableBankingTransactionId)).toEqual([coffeeId, `${coffeeId}:1`]);
   });
 
   it('creates nothing when the same identical rows are fetched again', async () => {
@@ -98,32 +106,44 @@ describe('syncing identical id-less rows', () => {
     expect((await storedRows()).map((row) => row.transactionKey)).toEqual(before);
   });
 
-  it('matches a row stored under the bare hash before occurrences existed instead of duplicating it', async () => {
+  it('matches a row stored under the bare hash of the account uid before occurrences existed instead of duplicating it', async () => {
     const { connection, em, household } = await linkedHousehold();
     const legacy = await addTransaction(em, household, { amount: -3.5, date: new Date('2026-07-05T00:00:00Z'), enableBankingTransactionId: COFFEE_ID, status: 'BOOKED' });
 
     const once = await sync(connection.enableBankingConnectionKey, { booked: [coffee()] });
     expect(once.transactionsCreated).toBe(0);
-    expect((await storedRows()).map((row) => [row.transactionKey, row.enableBankingTransactionId])).toEqual([[legacy.transactionKey, COFFEE_ID]]);
+    // Re-keyed in place to the hash keyed on the account.
+    expect((await storedRows()).map((row) => [row.transactionKey, row.enableBankingTransactionId])).toEqual([[legacy.transactionKey, coffeeId]]);
 
     // The bank also had a second, identical purchase that the bare hash collapsed into the first:
     // it is stored now, and the user's row keeps its identity.
     const twice = await sync(connection.enableBankingConnectionKey, { booked: [coffee(), coffee()] });
     expect(twice.transactionsCreated).toBe(1);
-    expect((await storedRows()).map((row) => [row.transactionKey === legacy.transactionKey, row.enableBankingTransactionId])).toEqual([[true, COFFEE_ID], [false, `${COFFEE_ID}:1`]]);
+    expect((await storedRows()).map((row) => [row.transactionKey === legacy.transactionKey, row.enableBankingTransactionId])).toEqual([[true, coffeeId], [false, `${coffeeId}:1`]]);
+  });
+
+  it('matches identical rows stored under the hash of the account uid, numbered as before', async () => {
+    const { connection, em, household } = await linkedHousehold();
+    const first = await addTransaction(em, household, { amount: -3.5, date: new Date('2026-07-05T00:00:00Z'), enableBankingTransactionId: COFFEE_ID, status: 'BOOKED' });
+    const second = await addTransaction(em, household, { amount: -3.5, date: new Date('2026-07-05T00:00:00Z'), enableBankingTransactionId: `${COFFEE_ID}:1`, status: 'BOOKED' });
+
+    const result = await sync(connection.enableBankingConnectionKey, { booked: [coffee(), coffee()] });
+
+    expect(result.transactionsCreated).toBe(0);
+    expect((await storedRows()).map((row) => [row.transactionKey, row.enableBankingTransactionId])).toEqual([[first.transactionKey, coffeeId], [second.transactionKey, `${coffeeId}:1`]]);
   });
 
   it('keeps a stored repeat the next fetch no longer reports, and audits it for review', async () => {
     const { connection } = await linkedHousehold();
     await sync(connection.enableBankingConnectionKey, { booked: [coffee(), coffee()] });
     const [, repeat] = await storedRows();
-    expect(repeat?.enableBankingTransactionId).toBe(`${COFFEE_ID}:1`);
+    expect(repeat?.enableBankingTransactionId).toBe(`${coffeeId}:1`);
 
     const result = await sync(connection.enableBankingConnectionKey, { booked: [coffee()] });
 
     expect(result.transactionsCreated).toBe(0);
     const rows = await storedRows();
-    expect(rows.map((row) => [row.enableBankingTransactionId, row.transactionStatusKey?.name])).toEqual([[COFFEE_ID, 'BOOKED'], [`${COFFEE_ID}:1`, 'BOOKED']]);
+    expect(rows.map((row) => [row.enableBankingTransactionId, row.transactionStatusKey?.name])).toEqual([[coffeeId, 'BOOKED'], [`${coffeeId}:1`, 'BOOKED']]);
     const audits = await db.em().find(TransactionAuditLog, { eventType: TransactionAuditEventType.DEDUP_SKIPPED, transactionKey: repeat }, { filters: false });
     expect(audits.some((audit) => audit.source === 'account-initial-sync:occurrence-missing')).toBe(true);
   });

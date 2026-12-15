@@ -25,12 +25,27 @@ export function visibleAccountSql(alias: string, appuserKey: number): string {
 }
 
 /**
+ * SQL: `appuserKey` may change the account aliased `alias` and its data: a shared account, their
+ * own, or a private one shared with them for `write`. The SQL twin of `writableAccountWhere` in
+ * `account-access.ts`, and like it silent on the household role: a household viewer changes no
+ * account, which the caller decides. The key is inlined, validated as an integer.
+ */
+export function writableAccountSql(alias: string, appuserKey: number): string {
+  const account = tableAlias(alias);
+  const member = integer(appuserKey, 'appuserKey');
+  return `(${account}."is_private" = false or ${account}."account_owner_appuser_key" = ${member} or exists (select 1 from "account_share" writable_share where writable_share."account_key" = ${account}."account_key" and writable_share."appuser_key" = ${member} and writable_share."access" = 'write' and writable_share."deleted_at" is null))`;
+}
+
+/**
  * SQL: who sees the account aliased `alias`, as one comparable text: `*` for a shared account, else
- * the sorted keys of its owner and the members it is shared with. Two accounts with the same text
- * are seen by exactly the same members, which is when a link between them (a transfer pair, a
- * reimbursement) may count without showing one account's money to someone who cannot see it.
+ * the sorted keys of its owner and the members it is shared with, each counted only while an active
+ * member of the account's household. Two accounts with the same text are seen by exactly the same
+ * members, which is when a link between them (a transfer pair, a reimbursement) may count without
+ * showing one account's money to someone who cannot see it. A member who left keeps their accounts
+ * and share rows (they come back on rejoining) but sees nothing meanwhile, so they are left out
+ * until they are active again.
  */
 export function accountAudienceSql(alias: string): string {
   const account = tableAlias(alias);
-  return `(case when ${account}."is_private" = false then '*' else coalesce((select string_agg(audience.member::text, ',' order by audience.member) from (select ${account}."account_owner_appuser_key" as member union select audience_share."appuser_key" from "account_share" audience_share where audience_share."account_key" = ${account}."account_key" and audience_share."deleted_at" is null) audience where audience.member is not null), '') end)`;
+  return `(case when ${account}."is_private" = false then '*' else coalesce((select string_agg(audience.member::text, ',' order by audience.member) from (select ${account}."account_owner_appuser_key" as member where exists (select 1 from "appuser_tenant" owner_membership where owner_membership."appuser_key" = ${account}."account_owner_appuser_key" and owner_membership."tenant_key" = ${account}."tenant_key" and owner_membership."record_active" = true and owner_membership."deleted_at" is null) union select audience_share."appuser_key" from "account_share" audience_share join "appuser_tenant" audience_membership on audience_membership."appuser_key" = audience_share."appuser_key" and audience_membership."tenant_key" = ${account}."tenant_key" and audience_membership."record_active" = true and audience_membership."deleted_at" is null where audience_share."account_key" = ${account}."account_key" and audience_share."deleted_at" is null) audience where audience.member is not null), '') end)`;
 }

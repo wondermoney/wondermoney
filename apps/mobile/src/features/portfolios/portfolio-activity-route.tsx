@@ -6,8 +6,8 @@ import { DEFAULT_RANGE_DAYS, presetRange } from '@/features/transactions/transac
 
 import { PortfolioActivityScreen, type PortfolioActivityViewState } from './portfolio-activity-screen'
 import { mapPortfolioActivity } from './portfolio-activity-view-model'
-import { parsePortfolioActivityFilters, parsePortfolioId, portfoliosEndpoint } from './portfolios-contract'
-import { portfoliosKey } from './query-keys'
+import { aggregatePortfolioHoldingsEndpoint, createPortfolioHoldingsEndpoint, parsePortfolioActivityFilters, parsePortfolioId, portfoliosEndpoint } from './portfolios-contract'
+import { aggregatePortfolioHoldingsKey, portfolioHoldingsKey, portfoliosKey } from './query-keys'
 import { usePortfolioResource } from './use-portfolio-resource'
 import { useDeletePortfolioTransaction } from './use-delete-portfolio-transaction'
 import { useEditPortfolioTransaction } from './use-edit-portfolio-transaction'
@@ -22,7 +22,9 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
   const filters = undated
     ? (params.range === 'all' ? {} : defaultRange)
     : parsePortfolioActivityFilters(params.fromDate, params.toDate)
-  const query = usePortfolioActivity(portfolioId, filters)
+  // The ticker filter is the API's, so it reaches activity not loaded yet.
+  const [ticker, setTicker] = useState<string | null>(null)
+  const query = usePortfolioActivity(portfolioId, filters, { ticker })
   const deleteMutation = useDeletePortfolioTransaction(typeof portfolioId === 'number' ? portfolioId : 0)
   const editMutation = useEditPortfolioTransaction(typeof portfolioId === 'number' ? portfolioId : 0)
   const router = useRouter()
@@ -32,13 +34,24 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
   const portfolioOptions = portfolios.state.status === 'loaded'
     ? portfolios.state.data.portfolios.map((portfolio) => ({ value: portfolio.portfolioKey, label: portfolio.name }))
     : []
+  // The filters offer every asset held and every portfolio, not only those on the loaded rows.
+  const holdings = usePortfolioResource(
+    (epoch) => (typeof portfolioId === 'number' ? portfolioHoldingsKey(epoch, portfolioId) : aggregatePortfolioHoldingsKey(epoch)),
+    () => (typeof portfolioId === 'number' ? createPortfolioHoldingsEndpoint(portfolioId) : aggregatePortfolioHoldingsEndpoint),
+    portfolioId !== null,
+  )
+  const filterChoices = {
+    tickers: holdings.state.status === 'loaded' ? holdings.state.data.holdings.map((holding) => holding.financialAssetSymbol) : [],
+    portfolios: portfolioOptions.map((option) => option.label),
+  }
   let state: PortfolioActivityViewState
   if (query.isInvalidRequest) state = { status: 'invalid-request' }
   else if (query.isAccessTransition) state = { status: 'access-transition' }
   else if (query.isInitialLoading) state = { status: 'loading' }
   else if (query.data) {
     const rows = mapPortfolioActivity(query.data.transactions)
-    state = query.isRateLimited ? { status: 'rate-limited-cached', rows, refreshing: query.isRefreshing } : query.isRefreshFailure ? { status: 'refresh-error', rows, refreshing: query.isRefreshing } : { status: 'loaded', rows, refreshing: query.isRefreshing }
+    const paging = { total: query.data.total, hasMore: query.hasMore, loadingMore: query.isLoadingMore, loadMoreError: query.isLoadMoreError }
+    state = query.isRateLimited ? { status: 'rate-limited-cached', rows, refreshing: query.isRefreshing, paging } : query.isRefreshFailure ? { status: 'refresh-error', rows, refreshing: query.isRefreshing, paging } : { status: 'loaded', rows, refreshing: query.isRefreshing, paging }
   } else if (query.isRateLimited) state = { status: 'rate-limited' }
   else if (query.isNotFound) state = { status: 'not-found' }
   else if (query.isInvalidResponse) state = { status: 'invalid-response' }
@@ -61,6 +74,10 @@ export function PortfolioActivityRoute({ aggregate }: { aggregate: boolean }) {
     onApplyFilters={applyFilters}
     onBack={goBack}
     onRefresh={query.refetch}
+    onLoadMore={query.loadMore}
+    ticker={ticker}
+    onTickerChange={setTicker}
+    filterChoices={filterChoices}
     onLogout={signOut}
     onDeleteTransaction={aggregate || typeof portfolioId !== 'number' ? undefined : async (transactionKey) => { await deleteMutation.mutateAsync(transactionKey) }}
     onEditTransaction={aggregate || typeof portfolioId !== 'number' ? undefined : async (transactionKey, draft) => { await editMutation.mutateAsync({ transactionId: transactionKey, draft }) }}

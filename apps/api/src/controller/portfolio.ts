@@ -21,6 +21,7 @@ import {
   getAssetPriceHistoryRequestSchema,
   getAssetPriceOverrideRequestSchema,
   getHoldingMarketDataRequestSchema,
+  getHoldingTotalsRequestSchema,
   getPortfolioAllocationRequestSchema,
   getPortfolioDashboardRequestSchema,
   getPortfolioHistoryStatusRequestSchema,
@@ -303,6 +304,38 @@ export async function getPortfolioHistoryStatus(req: Request, res: Response) {
   return res.status(200).json(status);
 }
 
+/**
+ * What one asset's trades add up to, in the caller's currency (`HoldingTotals`): in one of the
+ * household's portfolios, or across the portfolios the combined views cover. Another household's
+ * portfolio is a 404, as everywhere on this router.
+ */
+export async function getHoldingTotals(req: Request, res: Response) {
+  const { tenant, user } = authedContext(req);
+  const {
+    params: { financialAssetKey },
+    query: { memberKeys, portfolioId },
+  } = await zParse(getHoldingTotalsRequestSchema, req);
+  if (portfolioId != null) {
+    const portfolio = await DI.em.findOne(Portfolio, {
+      deletedAt: undefined,
+      portfolioKey: portfolioId,
+      tenantKey: { tenantKey: tenant.tenantKey },
+    });
+    if (!portfolio) throw new NotFoundError('Portfolio not found');
+  }
+  // One named portfolio is read even when excluded from the aggregate, as its holdings are; all of
+  // them together cover what the combined holdings cover. The member filter narrows either, as for
+  // realized gains: another member's portfolio filtered to you has no trades of yours.
+  let portfolios: number | number[] | undefined;
+  if (portfolioId == null) {
+    portfolios = await aggregatePortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
+  } else {
+    const members = await memberPortfolioKeys(DI.em, tenant.tenantKey, memberKeys);
+    portfolios = members === undefined ? portfolioId : members.filter((key) => key === portfolioId);
+  }
+  return res.json(await portfolioHoldingsService.getHoldingTotals(user, financialAssetKey, { portfolios, tenantKey: tenant.tenantKey }));
+}
+
 export async function getPortfolioHoldingLots(req: Request, res: Response) {
   const { tenant, user } = authedContext(req);
   const {
@@ -373,29 +406,23 @@ export async function getPortfoliosMetrics(req: Request, res: Response) {
   return res.json(await portfolioMetricsService.getPortfoliosMetrics(user, fromDate, tenant.tenantKey, memberKeys));
 }
 
+/** Every portfolio's transactions, a keyset page at a time (`listPortfolioTransactions`). */
 export async function getPortfoliosTransactions(req: Request, res: Response) {
   const { user } = authedContext(req);
   const {
-    query: { fromDate, limit, ticker, toDate },
+    query: { cursor, fromDate, limit, ticker, toDate },
   } = await zParse(getPortfoliosTransactionRequestSchema, req);
-  const transactions = await portfolioTransactionService.getPortfoliosTransactions(user, fromDate, toDate, ticker, limit);
-  return res.json({ transactions });
+  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { cursor, fromDate, limit, tickers: ticker, toDate }));
 }
 
+/** One portfolio's transactions, a keyset page at a time; another household's portfolio has none. */
 export async function getPortfolioTransactions(req: Request, res: Response) {
   const { user } = authedContext(req);
   const {
     params: { portfolioId },
-    query: { fromDate, limit, toDate },
+    query: { cursor, fromDate, limit, ticker, toDate },
   } = await zParse(getPortfolioTransactionRequestSchema, req);
-  const transactions = await portfolioTransactionService.getPortfolioTransactions(
-    user,
-    portfolioId,
-    fromDate,
-    toDate,
-    limit,
-  );
-  return res.json({ transactions });
+  return res.json(await portfolioTransactionService.listPortfolioTransactions(user, { cursor, fromDate, limit, portfolioId, tickers: ticker, toDate }));
 }
 
 /**

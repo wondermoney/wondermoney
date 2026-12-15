@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { parseMemberFilter } from '@service/household/member-attribution';
 import { portfolioCsvLayoutSchema, portfolioImportDerivedValuesSchema, portfolioImportFixedValuesSchema } from '@service/portfolio/portfolio-csv-column-mapping.schema';
 import { BEFORE_MIN_PORTFOLIO_DAY_MESSAGE, isOnOrAfterMinPortfolioDay } from '@service/portfolio/portfolio-date-bounds';
+import { parsePortfolioTransactionCursor } from '@service/portfolio/portfolio-transaction-cursor';
 import { tickerSymbolSchema } from '@validators/financial-markets';
 import { memberKeysFilter } from '@validators/reports';
 import { boundedLimit, finiteAmount, positiveIntId, validDate } from '@validators/shared';
@@ -155,11 +156,19 @@ export const confirmPortfolioImportSessionRequestSchema = z.object({
   params: z.object({ importSessionId: positiveIntId }),
 });
 
-/** Positions files: include or skip rows whose asset already has trades in the portfolio. */
+/**
+ * Positions files: include or skip rows whose asset already has trades in the portfolio, the
+ * listed ones or (`allExistingTrades`) every one of them in the session.
+ */
 export const updatePortfolioImportRowInclusionRequestSchema = z.object({
-  body: z.object({
-    rows: z.array(z.object({ include: z.boolean(), rowId: positiveIntId }).strict()).min(1).max(500),
-  }).strict(),
+  body: z.union([
+    z.object({
+      rows: z.array(z.object({ include: z.boolean(), rowId: positiveIntId }).strict()).min(1).max(500),
+    }).strict(),
+    z.object({
+      allExistingTrades: z.boolean(),
+    }).strict(),
+  ]),
   params: z.object({ importSessionId: positiveIntId }),
 });
 
@@ -216,24 +225,40 @@ export const getPortfolioRequestSchema = z.object({
   }),
 });
 
+/**
+ * One symbol, several comma-separated (`?ticker=AAPL,MSFT`) or repeated (`?ticker=AAPL&ticker=MSFT`);
+ * a row matches any of them. A symbol never holds a comma, so the list cannot split one.
+ */
+const tickerListSchema = z
+  .union([z.string(), z.array(z.string())])
+  .optional()
+  .transform((value) => (value === undefined ? [] : (Array.isArray(value) ? value : [value]).flatMap((entry) => entry.split(','))))
+  .pipe(z.array(tickerSymbolSchema).max(50))
+  .transform((tickers) => (tickers.length > 0 ? tickers : undefined))
+  .describe('Only these assets\' rows: one symbol, or several comma-separated or repeated (at most 50).');
+
+/**
+ * The portfolio transaction lists' query: a keyset page (`cursor` is a previous page's
+ * `nextCursor`), newest first, of at most `limit` real rows. A client that sends no cursor gets the
+ * first page, as before paging existed.
+ */
+const portfolioTransactionListQuery = {
+  cursor: z.string().trim().max(64).regex(/^-?\d+_\d+$/, 'Malformed cursor').refine((cursor) => parsePortfolioTransactionCursor(cursor) !== null, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
+  fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+  limit: boundedLimit({ defaultValue: 100, max: 1000 }),
+  ticker: tickerListSchema,
+  toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+};
+
 export const getPortfoliosTransactionRequestSchema = z.object({
-  query: z.object({
-    fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-    limit: boundedLimit({ defaultValue: 100, max: 1000 }).optional(),
-    ticker: tickerSymbolSchema.optional(),
-    toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-  }),
+  query: z.object(portfolioTransactionListQuery),
 });
 
 export const getPortfolioTransactionRequestSchema = z.object({
   params: z.object({
     portfolioId: positiveIntId,
   }),
-  query: z.object({
-    fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-    limit: boundedLimit({ defaultValue: 100, max: 1000 }).optional(),
-    toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
-  }),
+  query: z.object(portfolioTransactionListQuery),
 });
 
 export const getPortfolioHoldingsRequestSchema = z.object({
@@ -265,6 +290,21 @@ export const getRealizedGainsRequestSchema = z.object({
     memberKeys: portfolioMemberKeys,
     portfolioId: positiveIntId.optional(),
     year: z.string().regex(/^\d{4}$/, 'Year must be YYYY').transform(Number).optional(),
+  }),
+});
+
+/**
+ * A holding's totals: its trades in one portfolio, or in every portfolio the combined views cover
+ * (the household's, less those excluded from the aggregate). `memberKeys` narrows either to the
+ * portfolios those members own.
+ */
+export const getHoldingTotalsRequestSchema = z.object({
+  params: z.object({
+    financialAssetKey: positiveIntId,
+  }),
+  query: z.object({
+    memberKeys: portfolioMemberKeys,
+    portfolioId: positiveIntId.optional(),
   }),
 });
 
@@ -338,18 +378,20 @@ export const getPortfoliosMetricsRequestSchema = z.object({
 
 const periodSchema = z.enum(['1M', '3M', '6M', 'YTD', '1Y', 'ALL']).default('YTD');
 // Opt-in summary additions; see DashboardOptions in portfolio-dashboard.service.ts. One or more,
-// comma-separated: `include=feeConversion,periodReturns`.
-const DASHBOARD_INCLUDES = ['feeConversion', 'periodReturns'] as const;
+// comma-separated: `include=feeConversion,periodReturns,completeness`. A name this server does not
+// know is ignored, not refused: a newer client asks for fields an older server cannot send, and
+// must still get the rest of the dashboard.
 const dashboardIncludeSchema = z
   .string()
-  .regex(new RegExp(`^(${DASHBOARD_INCLUDES.join('|')})(,(${DASHBOARD_INCLUDES.join('|')}))*$`))
+  .max(200)
+  .regex(/^\w+(,\w+)*$/)
   .optional()
-  .describe('Opt-in summary fields, comma-separated: `feeConversion`, `periodReturns`.');
+  .describe('Opt-in summary fields, comma-separated: `completeness`, `feeConversion`, `periodReturns`. Unknown names are ignored.');
 
-/** The dashboard options an `include` query value asks for. */
-export function dashboardOptionsFrom(include: string | undefined): { includeFeeConversion: boolean; includePeriodReturns: boolean } {
+/** The dashboard options an `include` query value asks for; names it does not know are ignored. */
+export function dashboardOptionsFrom(include: string | undefined): { includeCompleteness: boolean; includeFeeConversion: boolean; includePeriodReturns: boolean } {
   const parts = new Set(include?.split(',') ?? []);
-  return { includeFeeConversion: parts.has('feeConversion'), includePeriodReturns: parts.has('periodReturns') };
+  return { includeCompleteness: parts.has('completeness'), includeFeeConversion: parts.has('feeConversion'), includePeriodReturns: parts.has('periodReturns') };
 }
 
 export const getAggregateDashboardRequestSchema = z.object({

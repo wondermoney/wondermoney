@@ -16,6 +16,7 @@ import { createEnableBankingClient, type EnableBankingClient } from '@service/en
 import { enableBankingCredentialService } from '@service/enable-banking/enable-banking-credential.service';
 import { enableBankingErrorOf, isEnableBankingCallFailure } from '@service/enable-banking/enable-banking-error';
 import { createInitialEnableBankingAccounts } from '@service/enable-banking/enable-banking-initial-accounts.service';
+import { resolveReconnectTarget } from '@service/enable-banking/enable-banking-reconnect-target';
 import { revokeDeletedEnableBankingSession } from '@service/enable-banking/enable-banking-revocation';
 import { createEnableBankingSyncAdapter } from '@service/enable-banking/enable-banking-sync-adapter';
 import { householdCan } from '@service/household/household-permissions';
@@ -237,6 +238,14 @@ export class EnableBankingProvider implements BankProvider {
   async startConnection(input: BankStartConnectionInput): Promise<BankStartConnectionResult> {
     const institutionRef = decodeEnableBankingInstitutionId(input.institutionId);
     if (!institutionRef) throw new BadRequestError('Invalid institution id');
+    // Checked before anything reaches Enable Banking: a connection the person may not Reconnect is a 404.
+    const reconnects = await resolveReconnectTarget(DI.em, {
+      appuserId: input.appuserId,
+      institution: institutionRef,
+      reconnectConnectionId: input.reconnectConnectionId,
+      returnTo: input.returnTo,
+      tenantId: input.tenantId,
+    });
 
     // The user's own credential wins; otherwise the instance one, when this household may use it.
     const resolved = await enableBankingCredentialService.resolveForNewLink(input.appuserId, input.tenantId);
@@ -283,6 +292,7 @@ export class EnableBankingProvider implements BankProvider {
       institutionRef.country,
       maxConsentValiditySeconds,
       input.returnTo === EnableBankingReturnTo.MOBILE ? EnableBankingReturnTo.MOBILE : null,
+      reconnects,
     );
 
     return { redirectUrl: authorization.url };

@@ -1,4 +1,4 @@
-import type { FilterQuery, RequiredEntityData } from '@mikro-orm/core';
+import { type FilterQuery, raw, type RequiredEntityData } from '@mikro-orm/core';
 import type { EntityManager } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/app';
@@ -10,6 +10,7 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { isDateOnlyTransactionDate } from '@service/transaction/transaction-date-range';
 import { excludeExpired } from '@service/transaction/transaction-status';
+import { notTransferSql } from '@service/transaction/transaction-type-sql';
 import { big, roundMoney, toNumber } from '@utils/money';
 
 import { classifyAmountType, detectCadence, inferRecurringSeriesType, normalizeRecurringMerchant, scoreRecurringCandidate } from './recurring-detection.utils';
@@ -165,12 +166,13 @@ export async function detectRecurringCandidatesForTenant(tenantKey: number, opti
     // is driven by the recent occurrences anyway.
     const lookbackStart = new Date(referenceDate);
     lookbackStart.setMonth(lookbackStart.getMonth() - RECURRING_DETECTION_LOOKBACK_MONTHS);
-    // An EXPIRED charge never happened, so it is no occurrence. A PENDING one is: its
-    // booking replaces it in place.
+    // A pending charge can book in place. Retracted charges and transfers cannot be bill payments.
     const transactions = await em.find(Transaction, excludeExpired({
       deletedAt: null,
+      [raw((alias: string) => `(${notTransferSql(alias)})`)]: true,
       tenantKey: getTenantRef(tenantKey, em),
       transactionDate: { $gte: lookbackStart },
+      transferCounterpartKey: null,
     }), {
       orderBy: { transactionDate: 'asc' },
       populate: ['transactionMerchantKey', 'accountKey', 'settlementCurrencyKey', 'appuserCurrencyKey'],

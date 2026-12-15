@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import type { BudgetAllocationRow } from '../aggregation-types';
 import {
-  accountKeysForAllocation,
   partitionByEligibility,
   suppressionReasonForBudget,
   uniqueAllocations,
@@ -126,20 +125,5 @@ describe('uniqueAllocations', () => {
     // Map preserves last-write-wins for duplicate keys; the second row replaces the first for
     // the same `budgetTemplateCategoryKey`. The third row has a unique key and surfaces as-is.
     expect(uniqueAllocations([first, second, third])).toEqual([second, third]);
-  });
-});
-
-describe('accountKeysForAllocation', () => {
-  it('returns deduplicated, ascending account keys for one allocation only', () => {
-    const rows = [
-      baseRow({ accountKey: 3, budgetTemplateCategoryKey: 10 }),
-      baseRow({ accountKey: 1, budgetTemplateCategoryKey: 10 }),
-      baseRow({ accountKey: 1, budgetTemplateCategoryKey: 10 }),
-      baseRow({ accountKey: 9, budgetTemplateCategoryKey: 11 }),
-    ];
-
-    expect(accountKeysForAllocation(rows, 10)).toEqual([1, 3]);
-    expect(accountKeysForAllocation(rows, 11)).toEqual([9]);
-    expect(accountKeysForAllocation(rows, 999)).toEqual([]);
   });
 });

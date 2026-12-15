@@ -98,6 +98,8 @@
       "title": "Liquidaciones",
       "empty": "Aún no hay liquidaciones.",
       "line": "{from} pagó a {to}",
+      "adjusted-line": "De {from} a {to}",
+      "recorded": "Importe registrado",
       "linked": "Vinculada a una transacción",
       "linked-hidden": "Vinculada a una transacción que no puedes ver",
       "delete": "Eliminar",

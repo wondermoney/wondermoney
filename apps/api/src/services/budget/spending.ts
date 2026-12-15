@@ -1,12 +1,15 @@
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { type Expression, type Kysely, sql, type SqlBool } from 'kysely';
 
 import { DI } from '@app/app';
 import { anyOf, type SqlDatabase, sqlQuery } from '@app/database/sql';
 import { rateScope } from '@service/currency/exchange-rate';
 import type { MemberFilter } from '@service/household/member-attribution';
+import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
 import { type TransactionScope, transactionScopeExpression } from '@service/transaction/transaction-scope';
+import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { buildEffectiveSpendingAmountSql } from '@utils/account-amounts';
 
 import { budgetPeriodRangeSql } from './budget-period';
@@ -29,6 +32,8 @@ export interface BudgetSpendingCategory {
 
 export interface BudgetSpendingInput {
   accountKeys: number[];
+  /** Count only dates before this instant, using the same budget date as the month bounds. */
+  before?: Date;
   /** The budget's currency: what its budgeted amounts are in, and what its spending is shown in. */
   currency: { code: string; currencyKey: number };
   /** Only what these members spent, or Shared (`member-attribution.ts`); absent: the household's. */
@@ -193,7 +198,7 @@ function buildRowSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetRowsInput, 
     .leftJoin(categoryLines(input), 'child_category.category_key', 'category_line.category_key')
     .leftJoin('transaction', (join) => join.on(budgetTransactionMatch(input)))
     .leftJoin('loan_repayment_link', (join) =>
-      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on('loan_repayment_link.deleted_at', 'is', null))
+      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on(sql<SqlBool>`${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))}`))
     .leftJoin(sql<{ currency_key: number; day: string; rate: number }>`(${rateRows})`.as('budget_rate'), (join) =>
       join.on(sql<SqlBool>`budget_rate.currency_key = "transaction".appuser_currency_key and budget_rate.day = ${sql.raw(transactionDaySql('"transaction"'))}`))
     .leftJoin('loan', 'loan.loan_key', 'loan_repayment_link.loan_key')
@@ -256,12 +261,13 @@ export function budgetScope(input: Pick<BudgetRowsInput, 'members' | 'tenantKey'
  */
 function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
   const range = budgetPeriodRangeSql('"budget_template_category"."year"', '"budget_template_category"."month"', input.periodStartDay);
-  const budgetDate = sql.raw(budgetDateSql('"transaction"'));
+  const budgetDate = sql.raw(budgetDateSql('transaction'));
   return sql<SqlBool>`"category_line"."transaction_key" = "transaction"."transaction_key"
     and "category_line"."counts_as_spending"
     and ${anyOf('transaction.account_key', input.accountKeys)}
     and ${budgetDate} >= ${sql.raw(range.start)}
     and ${budgetDate} < ${sql.raw(range.end)}
+    ${input.before ? sql`and ${budgetDate} < ${input.before}` : sql``}
     and ${transactionScopeExpression('transaction', budgetScope(input))}`;
 }
 
@@ -273,11 +279,12 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
  * Future installments are projections with no transaction, so no budget counts them.
  */
 export function budgetDateSql(transactionAlias: string): string {
-  return `(CASE WHEN ${transactionAlias}."installment_plan_key" IS NULL THEN ${transactionAlias}."transaction_date"
+  const transaction = `"${transactionAlias}"`;
+  return `(CASE WHEN ${transaction}."installment_plan_key" IS NULL OR NOT (${postedTransactionSql(transactionAlias)}) THEN ${transaction}."transaction_date"
     ELSE COALESCE((select installment_row."scheduled_date"::timestamp AT TIME ZONE 'UTC' from "installment" installment_row
-      where installment_row."installment_plan_key" = ${transactionAlias}."installment_plan_key"
-        and installment_row."installment_number" = ${transactionAlias}."installment_number"
-        and installment_row."deleted_at" is null), ${transactionAlias}."transaction_date") END)`;
+      where installment_row."installment_plan_key" = ${transaction}."installment_plan_key"
+        and installment_row."installment_number" = ${transaction}."installment_number"
+        and installment_row."deleted_at" is null), ${transaction}."transaction_date") END)`;
 }
 
 /**
@@ -314,13 +321,13 @@ export async function getBudgetSpending(input: BudgetSpendingInput): Promise<Bud
  * repayment's interest and fees need the loan currency's rate). A row the query does not return
  * (its category was deleted) spent nothing.
  */
-export async function getBudgetRowSpending(input: BudgetRowsInput): Promise<Map<number, BudgetRowSpending>> {
+export async function getBudgetRowSpending(input: BudgetRowsInput, em: EntityManager = DI.em): Promise<Map<number, BudgetRowSpending>> {
   const result = new Map<number, BudgetRowSpending>(input.templateKeys.map((key) => [key, { complete: true, spent: 0 }]));
   if (input.templateKeys.length === 0) return result;
-  const db = sqlQuery(DI.em);
+  const db = sqlQuery(em);
   const [foreignDays, repaymentDays, missing] = await Promise.all([foreignCurrencyDays(db, input, true), foreignLoanRepaymentDays(db, input, true), missingAmountCounts(db, input, true)]);
   const groups = [...foreignDays, ...repaymentDays];
-  const rateFor = await loadDailyRates(DI.em, input.currency.code, groups, rateScope(input.tenantKey));
+  const rateFor = await loadDailyRates(em, input.currency.code, groups, rateScope(input.tenantKey));
 
   const incomplete = new Set<number>(missing.map((row) => Number(row.templateKey)));
   // One row per currency and day: the spending query joins on them, so a repeat would double a row.
@@ -354,7 +361,7 @@ async function foreignLoanRepaymentDays(db: Kysely<SqlDatabase>, input: BudgetRo
   const templateKey = rowKey(byRow);
   const rows = await budgetRows(db, input)
     .innerJoin('loan_repayment_link', (join) =>
-      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on('loan_repayment_link.deleted_at', 'is', null))
+      join.onRef('loan_repayment_link.transaction_key', '=', 'transaction.transaction_key').on(sql<SqlBool>`${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))}`))
     .innerJoin('loan', 'loan.loan_key', 'loan_repayment_link.loan_key')
     .innerJoin('currency', 'currency.currency_key', 'loan.currency_key')
     .select([templateKey.as('templateKey'), 'loan.currency_key as currencyKey', 'currency.code as currencyCode', day.as('day'), sql<string>`count(distinct transaction.transaction_key)`.as('transactions')])
@@ -404,7 +411,7 @@ function rowKey(byRow: boolean) {
  */
 function matchedTransactions(db: Kysely<SqlDatabase>, input: BudgetRowsInput) {
   return budgetRows(db, input)
-    .where(sql<SqlBool>`not exists (select 1 from loan_repayment_link where loan_repayment_link.transaction_key = transaction.transaction_key and loan_repayment_link.deleted_at is null)`);
+    .where(sql<SqlBool>`not exists (select 1 from loan_repayment_link where loan_repayment_link.transaction_key = transaction.transaction_key and ${sql.raw(appliedRepaymentSql('loan_repayment_link', 'transaction'))})`);
 }
 
 /** The transactions the budget's rows count, with the same predicates as the spending query. */

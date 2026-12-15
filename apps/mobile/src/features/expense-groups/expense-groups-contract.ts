@@ -84,6 +84,7 @@ export const groupSettlementSchema = z.object({
   toMemberKey: positiveId,
   /** Positive, in `currencyCode`. */
   amount: money.positive(),
+  appliedAmount: money.nonnegative().optional(),
   currencyCode,
   settledOn: isoDay,
   notes: z.string().max(500).nullable(),

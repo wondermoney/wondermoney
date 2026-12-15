@@ -163,7 +163,8 @@ describe('createInitialEnableBankingAccounts', () => {
     };
     const em = createEm({ institution: { accountFinancialInstitutionKey: 1 } });
     em.count.mockResolvedValue(0);
-    em.find.mockResolvedValue([existingAccount]);
+    // The new uid names no account; the IBAN finds the one the old connection holds.
+    em.find.mockImplementation((_entity: unknown, where: Record<string, unknown>) => Promise.resolve(Object.hasOwn(where, 'accountId') ? [] : [existingAccount]));
     em.findOne.mockImplementation((entity: unknown) => {
       const name = (entity as { name?: string }).name;
       if (name === 'AccountFinancialInstitution') return Promise.resolve({ accountFinancialInstitutionKey: 1 });

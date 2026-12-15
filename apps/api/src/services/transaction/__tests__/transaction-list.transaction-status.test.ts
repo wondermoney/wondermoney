@@ -5,6 +5,8 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
+import { HouseholdRole } from '@entity/AppuserTenant';
+
 import { listTransactions } from '../transaction-list.service';
 
 /*
@@ -25,7 +27,7 @@ describe('transaction list and transaction status', () => {
     }
 
     for (const scope of ['all-accounts', { accountKey: household.account.accountKey }] as const) {
-      const page = await listTransactions({ filters: {}, limit: 50, scope, tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
+      const page = await listTransactions({ filters: {}, householdRole: HouseholdRole.OWNER, limit: 50, scope, tenantKey: household.tenant.tenantKey, viewerAppuserKey: household.appuser.appuserKey });
 
       expect(page.transactions.map((row) => row.transactionKey).sort()).toEqual([...kept].sort());
       expect(page.total).toBe(3);

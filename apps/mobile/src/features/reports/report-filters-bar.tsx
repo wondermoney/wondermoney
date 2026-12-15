@@ -16,6 +16,7 @@ import {
   formatReportDateRange,
   isCustomReportDatePreset,
   REPORT_DATE_PRESETS,
+  REPORT_MAX_RANGE_YEARS,
   ReportCustomRangeError,
   type ReportDatePreset,
   type ReportDatePresetName,
@@ -78,7 +79,11 @@ export function ReportFiltersBar({ preset, onSelectPreset, filterState, filterOp
       onSelectPreset(range)
     } catch (error) {
       const problem = error instanceof ReportCustomRangeError ? error.problem : 'invalid'
-      setCustomError(problem === 'order' ? t('reports.filters.customRangeOrder') : t('reports.filters.customRangeInvalid'))
+      setCustomError(
+        problem === 'order' ? t('reports.filters.customRangeOrder')
+        : problem === 'tooLong' ? t('reports.filters.customRangeTooLong', { years: REPORT_MAX_RANGE_YEARS })
+        : t('reports.filters.customRangeInvalid'),
+      )
     }
   }
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import React from "react";
 
@@ -32,27 +31,13 @@ const AccountDeleteModal: React.FC<AccountDeleteModalProps> = ({
 }) => {
   const t = useTranslations();
   const deleteAccountMutation = useDeleteAccount();
-  const qc = useQueryClient();
 
   const onDeleteAccount = () => {
     deleteAccountMutation.mutate(
       { accountKey },
       {
-        onSuccess: () => {
-          // accounts, accounts-metrics, accounts-transactions TODO: we should be able to just
-          // invalidate "accounts" since it invalidates the other two (start with), but for some
-          // reason its not working
-          qc.invalidateQueries({
-            queryKey: ["accounts"],
-          });
-          qc.invalidateQueries({
-            queryKey: ["accounts-transactions"],
-          });
-          qc.invalidateQueries({
-            queryKey: ["accounts-metrics"],
-          });
-          closeModal();
-        },
+        // The hook refreshes every list, chart and total the account was in.
+        onSuccess: () => closeModal(),
       },
     );
   };

@@ -47,12 +47,6 @@ export function cashAssetCurrency(symbol: string | null | undefined): string | n
 
 const decimal = (value: number | null | undefined): number | null => value ?? null
 
-/** Web's holding drill-down filters the same activity feed by ticker client-side rather than
- * calling a dedicated per-asset endpoint (none exists); this mirrors that. */
-export function filterPortfolioActivityByTicker(rows: readonly PortfolioActivityRow[], ticker: string): PortfolioActivityRow[] {
-  return rows.filter((row) => row.ticker === ticker)
-}
-
 export function mapPortfolioActivity(items: readonly PortfolioActivityItemDto[]): PortfolioActivityRow[] {
   return items.map((item, index) => {
     if (item.itemType === 'STOCK_SPLIT') return {

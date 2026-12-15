@@ -146,8 +146,18 @@
         },
         "confidenceUnavailable": "unavailable",
         "reasonsUnavailable": "No reasons provided",
+        "reasons": {
+          "amount_match": "Amount matches",
+          "amount_mismatch": "Amount differs",
+          "merchant_match": "Same merchant as the loan",
+          "date_match": "Near the payment day",
+          "monthly_pattern": "Repeats monthly",
+          "inflow_ineligible": "Money coming in, not a payment"
+        },
         "high": "high",
         "medium": "medium",
+        "manualAmount": "Enter the amounts from your loan statement in {currency}.",
+        "abovePaymentAmount": "Total payment exceeds the amount recorded by the bank.",
         "totalPayment": "Total payment",
         "splitMismatch": "Principal, interest and fees must add up to the total payment.",
         "saveAllocation": "Save allocation",

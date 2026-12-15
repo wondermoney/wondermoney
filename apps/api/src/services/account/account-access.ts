@@ -71,10 +71,11 @@ export function accountActor(req: Request): AccountActor {
 
 /**
  * MikroORM: the accounts `appuserKey` may change: shared ones, their own, and private ones shared
- * with them for `write`. Their household role is the caller's to check (a viewer changes none).
+ * with them for `write` by a live share. Their household role is the caller's to check (a viewer
+ * changes none). The SQL twin is `writableAccountSql`.
  */
 export function writableAccountWhere(appuserKey: number): { $or: FilterQuery<Account>[] } {
-  return { $or: [{ isPrivate: false }, { accountOwnerAppuserKey: appuserKey }, { shares: { $some: { access: AccountShareAccess.WRITE, appuserKey } } }] } as { $or: FilterQuery<Account>[] };
+  return { $or: [{ isPrivate: false }, { accountOwnerAppuserKey: appuserKey }, { shares: { $some: { access: AccountShareAccess.WRITE, appuserKey, deletedAt: null } } }] } as { $or: FilterQuery<Account>[] };
 }
 
 /** MikroORM: the accounts `appuserKey` may see (the tenant filter's own rule, for queries that turn it off). */
@@ -82,7 +83,7 @@ export function visibleAccountWhere(appuserKey: number): { $or: FilterQuery<Acco
   return visibleAccountCond(appuserKey) as { $or: FilterQuery<Account>[] };
 }
 
-/** The TypeScript twin of {@link accountAudienceSql}. */
+/** The TypeScript twin of {@link accountAudienceSql}; the caller passes `ownerAppuserKey` only for an active owner, and `sharedWith` holds the active members with a live share. */
 export function accountAudience(account: { isPrivate: boolean; ownerAppuserKey: null | number }, sharedWith: readonly number[]): string {
   if (!account.isPrivate) return '*';
   const members = new Set(sharedWith);

@@ -1,5 +1,4 @@
 "use client";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   Filter,
   Info,
@@ -37,7 +36,7 @@ import {
   isTransferType,
   transferDestinationName,
 } from "@/lib/account/transaction-transfer";
-import useEditTransaction from "@/lib/api/account/useEditTransaction";
+import { useEditTransactionCategory } from "@/lib/api/account/useEditTransaction";
 import {
   type Transaction,
   type TransactionListFilter,
@@ -120,6 +119,13 @@ import {
 interface AccountTransactionTableProps {
   transactions: Transaction[];
   categories: Category[];
+  /**
+   * Every account the account filter offers. The filter is applied by the server over the
+   * whole range, so the choices must not be only the accounts on the loaded rows.
+   */
+  accountChoices?: { accountKey: number; accountName: string | null }[];
+  /** Every transaction type (`TransactionType.name`) the type filter offers, for the same reason. */
+  transactionTypeChoices?: string[];
   showUnreviewedOnly?: boolean;
   showHiddenTransactions?: boolean;
   onShowHiddenTransactionsChange?: (value: boolean) => void;
@@ -198,6 +204,8 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
       transactionDateRange,
       setTransactionDateRange,
       withAccountFilter = true,
+      accountChoices,
+      transactionTypeChoices,
       withFilters = true,
       withPagination = true,
       paginationBoundsKnown = true,
@@ -470,25 +478,20 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         setResetPagination(true);
       }, []);
 
-      const queryClient = useQueryClient();
       const {
         mutate: editTransactionMutation,
         isPending: isPendingEditTransaction,
         variables: editTransactionVariables,
-      } = useEditTransaction();
+      } = useEditTransactionCategory();
       const offerRuleSuggestion = useRuleSuggestionPrompt();
       const onChangeCategory = useCallback(
         (transactionKey: number, categoryKey: string) => {
           editTransactionMutation(
             { transactionKey, categoryKey },
             {
-              onSuccess: async (response) => {
-                offerRuleSuggestion(response.data);
-                // we need this because of the category filter
-                await queryClient.invalidateQueries({
-                  queryKey: ["accounts-transactions"],
-                });
-              },
+              // The hook refetches the lists (the row may leave a category
+              // filter) and every total the category moves.
+              onSuccess: (response) => offerRuleSuggestion(response.data),
               onError: (error) => {
                 if (notifyIfRateLimited(error)) return;
                 if (isDemoReadOnlyError(error)) {
@@ -505,13 +508,7 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
             },
           );
         },
-        [
-          editTransactionMutation,
-          notifyIfRateLimited,
-          offerRuleSuggestion,
-          queryClient,
-          t,
-        ],
+        [editTransactionMutation, notifyIfRateLimited, offerRuleSuggestion, t],
       );
 
       const TransactionActionsMenu = useCallback(
@@ -1272,31 +1269,16 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
         return columns;
       }, [columnHelper, withSelectRow, withMultiSelectRow, columns, t]);
 
-      const transactionsCategories = useMemo(() => {
-        // Extract unique category keys from transactions
-        const usedCategoryKeys = new Set<number>();
-
-        // Add categories from transactions
-        transactions.forEach((transaction) => {
-          transaction.appuserTransactionCategories.forEach((category) => {
-            usedCategoryKeys.add(category.categoryKey);
-          });
-        });
-
-        // Get all categories (both parent and child) - excluding the artificial "Uncategorized"
-        const allCategories = getAllCategories(categories);
-
-        // Filter to only include categories that are used in transactions (excluding artificial "Uncategorized")
-        const filteredCategories = allCategories.filter((category) => {
-          // Skip the artificial "Uncategorized" category
-          if (category.name === "Uncategorized") {
-            return false;
-          }
-          return usedCategoryKeys.has(category.key);
-        });
-
-        return filteredCategories;
-      }, [transactions, categories]);
+      // Every category, not only those on the loaded rows: the filter is applied by the server
+      // over the whole range, so a category whose rows are on a later page must be choosable.
+      const transactionsCategories = useMemo(
+        () =>
+          getAllCategories(categories).filter(
+            // Skip the artificial "Uncategorized" category; it is offered below.
+            (category) => category.name !== "Uncategorized",
+          ),
+        [categories],
+      );
       const transactionsCategoryOptions = useMemo(() => {
         const categoryOptions = transactionsCategories
           .map((category) => ({
@@ -1307,22 +1289,14 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           }))
           .toSorted((a, b) => a.label.localeCompare(b.label));
 
-        // Check if there are any uncategorized transactions
-        const hasUncategorizedTransactions = transactions.some(
-          (transaction) =>
-            transaction.appuserTransactionCategories.length === 0,
-        );
-
-        // Add "Uncategorized" option if there are transactions without categories
-        if (hasUncategorizedTransactions) {
-          categoryOptions.unshift({
-            label: t("uncategorized"),
-            value: "__uncategorized__",
-          });
-        }
+        // Always offered: uncategorized rows may all be on pages not loaded yet.
+        categoryOptions.unshift({
+          label: t("uncategorized"),
+          value: "__uncategorized__",
+        });
 
         return categoryOptions;
-      }, [t, transactionsCategories, transactions]);
+      }, [t, transactionsCategories]);
       const tagOptions = useMemo(
         () =>
           (tagsData?.tags ?? []).map((tag) => ({
@@ -1350,28 +1324,31 @@ const AccountTransactionsTable: React.FC<AccountTransactionTableProps> =
           ),
         [transactions],
       );
+      // Every account when the page passes them, not only those on the loaded rows.
       const transactionsAccountsOptions = useMemo(
         () =>
-          uniqueAccounts.map((account) => ({
+          (accountChoices ?? uniqueAccounts).map((account) => ({
             label: account.accountName ?? t("unknown"),
             value: account.accountKey.toString(),
           })),
-        [uniqueAccounts, t],
+        [accountChoices, uniqueAccounts, t],
       );
       const transactionAccountDefaultOption = useMemo(
         () => (withAccountFilter ? undefined : transactionsAccountsOptions[0]),
         [withAccountFilter, transactionsAccountsOptions],
       );
 
+      // Every type when the page passes them, not only those on the loaded rows.
       const transactionTypes = useMemo(
-        () => [
-          ...new Set(
-            transactions
-              .filter((t) => t.transactionTypeKey)
-              .map((t) => t.transactionTypeKey!.name),
-          ),
-        ],
-        [transactions],
+        () =>
+          transactionTypeChoices ?? [
+            ...new Set(
+              transactions
+                .filter((t) => t.transactionTypeKey)
+                .map((t) => t.transactionTypeKey!.name),
+            ),
+          ],
+        [transactionTypeChoices, transactions],
       );
       const transactionTypesOptions = useMemo(
         () =>

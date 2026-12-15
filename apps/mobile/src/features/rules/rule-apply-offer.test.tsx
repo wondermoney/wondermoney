@@ -26,17 +26,17 @@ const rule = ruleSchema.parse({
   ownerAppuserKey: 2,
 })
 
-const renderOffer = async (onClose = jest.fn(), onApplied = jest.fn()) => {
+const renderOffer = async (onClose = jest.fn()) => {
   const i18n = await initMobileI18n('en')
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false, gcTime: 0 } } })
   const view = await render(
     <QueryClientProvider client={client}>
       <I18nextProvider i18n={i18n}>
-        <RuleApplyOffer onApplied={onApplied} onClose={onClose} rule={rule} />
+        <RuleApplyOffer onClose={onClose} rule={rule} />
       </I18nextProvider>
     </QueryClientProvider>,
   )
-  return { view, onClose, onApplied }
+  return { view, onClose, client }
 }
 
 describe('RuleApplyOffer', () => {
@@ -47,7 +47,8 @@ describe('RuleApplyOffer', () => {
       options.body.dryRun ? { changeCount: 3 } : { operationId: 'rule.apply:1' }
     ))
     mockRead.mockResolvedValue({ status: 'succeeded', progress: { changed: 3, processed: 10, total: 10 } })
-    const { view, onApplied } = await renderOffer()
+    const { view, client } = await renderOffer()
+    const invalidate = jest.spyOn(client, 'invalidateQueries')
 
     await waitFor(() => expect(view.getByText('3 existing transactions would change.')).toBeOnTheScreen())
     await fireEvent.press(view.getByRole('button', { name: 'Apply to 3 transactions' }))
@@ -55,7 +56,7 @@ describe('RuleApplyOffer', () => {
     await waitFor(() => expect(view.getByText('Done: 3 transactions changed')).toBeOnTheScreen())
     expect(mockWrite).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/rule/4/apply' }), expect.objectContaining({ body: { dryRun: false } }))
     expect(mockRead).toHaveBeenCalledWith(expect.objectContaining({ path: '/v1/operations/rule.apply%3A1' }))
-    expect(onApplied).toHaveBeenCalled()
+    expect(invalidate).toHaveBeenCalledWith({ predicate: expect.any(Function) })
   })
 
   it('stays out of the way when no existing transaction would change', async () => {

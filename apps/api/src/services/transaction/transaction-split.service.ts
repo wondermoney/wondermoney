@@ -16,6 +16,7 @@ import { markUserCategorized } from '@service/transaction/categorization-confide
 import { allocateProRata, categoryLinesOf, hasLiveSplits } from '@service/transaction/category-lines';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
+import { rematchTransfersAfterEdit } from '@service/transaction/transfer-matching.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
 import { big } from '@utils/money';
@@ -37,7 +38,10 @@ import { big } from '@utils/money';
  * transaction (they read the lines, `category-lines.ts`), but everything that shows "a category"
  * for a row (the mobile recent list, an older client) still shows a sensible one, and removing the
  * split leaves the transaction exactly there. Setting the lines does not teach the merchant's
- * learned category: a split says nothing about what the merchant usually is.
+ * learned category: a split says nothing about what the merchant usually is. It is categorizing
+ * the transaction by hand, though, as giving it one category is: the transaction is reviewed and
+ * leaves the review inbox, an uncategorized largest line or not (the same for shares in an
+ * expense group).
  *
  * ## When the amount changes later
  *
@@ -171,7 +175,7 @@ export function toSplitLineDtos(transaction: Transaction): SplitLineDto[] {
  * loan repayment. Sending the current lines again changes nothing.
  */
 export async function setTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number, lines: SplitLineInput[]): Promise<SplitTransactionDto> {
-  await em.transactional(async (txEm) => {
+  const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
     if (await txEm.count(LoanRepaymentLink, { deletedAt: null, transactionKey: transaction }) > 0) {
       throw new ConflictError('A loan repayment cannot be split', ERROR_CODE.TRANSACTION_HAS_LOAN_REPAYMENT);
@@ -181,7 +185,7 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
 
     const current = await liveSplits(txEm, transaction);
     assertNotGroupSplit(current);
-    if (sameLines(current, lines)) return;
+    if (sameLines(current, lines)) return null;
 
     const now = new Date();
     for (const line of current) line.deletedAt = now;
@@ -198,13 +202,16 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
 
     const largest = lines[largestIndex(lines.map((line) => line.amount))]!;
     const categoryChange = await mirrorAssignment(txEm, transaction, largest.categoryKey === null ? null : categories.get(largest.categoryKey)!, actor.appuserKey);
-    markUserCategorized(transaction);
     await audit(txEm, transaction, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-splits' }, {
       ...categoryChange,
+      ...categorizedByHand(transaction),
       splits: { from: current.map(auditLine), to: lines.map((line) => ({ amount: line.amount, categoryKey: line.categoryKey })) },
     });
     await txEm.flush();
+    return { date: transaction.transactionDate };
   });
+  // A line in Income keeps the row out of a transfer pair: match again over its dates.
+  if (changed) await rematchTransfersAfterEdit(em, { dates: [changed.date], tenantKey: actor.tenantKey });
   return loadSplitTransaction(em, actor, transactionKey);
 }
 
@@ -213,14 +220,17 @@ export async function setTransactionSplits(em: EntityManager, actor: Actor, tran
  * that is not split is returned unchanged. 404 when the member cannot see the transaction.
  */
 export async function removeTransactionSplits(em: EntityManager, actor: Actor, transactionKey: number): Promise<SplitTransactionDto> {
-  await em.transactional(async (txEm) => {
+  const changed = await em.transactional(async (txEm): Promise<null | { date: Date | undefined }> => {
     const transaction = await lockVisibleTransaction(txEm, actor, transactionKey);
     const current = await liveSplits(txEm, transaction);
-    if (current.length === 0) return;
+    if (current.length === 0) return null;
     assertNotGroupSplit(current);
     await unsplit(txEm, transaction, current, { actorAppuserKey: actor.appuserKey, actorType: TransactionAuditActorType.USER, source: 'transaction-splits-remove' });
     await txEm.flush();
+    return { date: transaction.transactionDate };
   });
+  // Its lines are gone, an Income one with them: match again over its dates.
+  if (changed) await rematchTransfersAfterEdit(em, { dates: [changed.date], tenantKey: actor.tenantKey });
   return loadSplitTransaction(em, actor, transactionKey);
 }
 
@@ -274,8 +284,7 @@ export async function writeGroupShareLines(em: EntityManager, transaction: Trans
   });
   const largest = shares[largestIndex(shares.map((share) => share.amount))]!;
   const categoryChange = await mirrorAssignment(em, transaction, largest.category, context.actorAppuserKey);
-  markUserCategorized(transaction);
-  await audit(em, transaction, context, { ...categoryChange, splits: { from: sortLines(current).map(auditLine), to: written.map(auditLine) } });
+  await audit(em, transaction, context, { ...categoryChange, ...categorizedByHand(transaction), splits: { from: sortLines(current).map(auditLine), to: written.map(auditLine) } });
 }
 
 /**
@@ -461,6 +470,18 @@ async function audit(em: EntityManager, transaction: Transaction, context: Audit
 function auditLine(line: TransactionSplit) {
   const member = line.expenseGroupMemberKey?.expenseGroupMemberKey;
   return { amount: line.amount, categoryKey: line.categoryKey?.categoryKey ?? null, ...(member === undefined ? {} : { expenseGroupMemberKey: member }) };
+}
+
+/**
+ * A person set the lines (a split, or shares in an expense group): they chose every line's
+ * category, so the transaction is categorized by hand and reviewed, as when they give it one
+ * category. Returns the audit change for `reviewed` when it moved.
+ */
+function categorizedByHand(transaction: Transaction): { reviewed?: { from: boolean; to: boolean } } {
+  markUserCategorized(transaction);
+  if (transaction.reviewed) return {};
+  transaction.reviewed = true;
+  return { reviewed: { from: false, to: true } };
 }
 
 async function mirrorAssignment(em: EntityManager, transaction: Transaction, category: Category | null, appuserKey: null | number): Promise<{ categoryKey?: { from: null | number; to: null | number } }> {

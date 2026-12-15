@@ -5,6 +5,7 @@ import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
 import type { Tenant } from '@entity/Tenant';
 import type { Transaction } from '@entity/Transaction';
 import { loadRateTable, type RateScope, type RateTable } from '@service/currency/exchange-rate';
+import { appliedLoanRepaymentWhere } from '@service/loan/loan-balance';
 import { big, Money } from '@utils/money';
 
 /**
@@ -37,6 +38,11 @@ export interface UnconvertedCount {
 export interface ReportResult<T> {
   completeness: ReportCompleteness;
   data: T;
+}
+
+/** Transaction keys stay inside the service so a composed report can deduplicate its omissions. */
+export interface TransactionReportResult<T> extends ReportResult<T> {
+  unconvertedTransactionKeys: ReadonlySet<number>;
 }
 
 /**
@@ -170,6 +176,10 @@ export class ReportCurrencyAmounts {
     };
   }
 
+  transactionReport<T>(data: T): TransactionReportResult<T> {
+    return { completeness: this.completeness(), data, unconvertedTransactionKeys: this.unconverted };
+  }
+
   /**
    * What the transaction adds to spending, as `calculateEffectiveSpendingAmount` reads it, in the
    * report's currency: its amount, or for a loan repayment its interest and fees (positive), which
@@ -261,7 +271,7 @@ export async function loadReportCurrencyAmounts(em: EntityManager, currencyCode:
 export async function loadLoanRepaymentLinks(em: EntityManager, tenant: Tenant, transactions: Transaction[]): Promise<Map<number, LoanRepaymentLink[]>> {
   const byTransaction = new Map<number, LoanRepaymentLink[]>();
   if (transactions.length === 0) return byTransaction;
-  const links = await em.find(LoanRepaymentLink, { deletedAt: undefined, tenantKey: tenant, transactionKey: { $in: transactions } }, { populate: ['loanKey.currencyKey'] });
+  const links = await em.find(LoanRepaymentLink, { ...appliedLoanRepaymentWhere(), tenantKey: tenant, transactionKey: { $in: transactions } }, { populate: ['loanKey.currencyKey'] });
   for (const link of links) {
     const transactionKey = link.transactionKey.transactionKey;
     const current = byTransaction.get(transactionKey);

@@ -8,7 +8,6 @@ import {
 import type { AxiosInstance } from "axios";
 
 import { invalidateTransactionSplits } from "@/lib/api/account/useTransactionSplits";
-import { invalidateSpendingTotals } from "@/lib/utils/queryInvalidation";
 
 import api from "../api";
 import type {
@@ -206,8 +205,8 @@ const invalidateGroup = (qc: QueryClient, groupId: number) =>
  */
 const invalidateTotalsFor = async (qc: QueryClient, transactionKey: number) => {
   await Promise.all([
+    // The transaction's history and every spending total.
     invalidateTransactionSplits(qc, transactionKey),
-    invalidateSpendingTotals(qc),
     qc.invalidateQueries({
       queryKey: ["expense-group-settlement-suggestions"],
     }),

@@ -69,3 +69,68 @@ test("privacy mode masks the quantity, since quantity × price is the value", ()
   // The asset itself stays identifiable.
   assert.match(text, /EXMPL/);
 });
+
+test("a holding whose cost has no exchange rate shows no average price or gain, and says why", () => {
+  const { container, getByRole } = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <WithPrivacyMode hidden={false}>
+        <PortfolioHoldingsTable
+          transactions={[
+            {
+              ...holding,
+              completeness: {
+                currencyCode: "EUR",
+                isComplete: false,
+                unconvertedCurrencies: ["GBP"],
+                unconvertedTransactions: 1,
+              },
+              realizedGains: null,
+              unrealizedGains: null,
+              unrealizedGainsPercentage: null,
+            },
+          ]}
+        />
+      </WithPrivacyMode>
+    </NextIntlClientProvider>,
+  );
+
+  const text = container.textContent ?? "";
+  assert.doesNotMatch(text, /41[.,]2/);
+  assert.doesNotMatch(
+    text,
+    new RegExp(messages["portfolio-holdings-gains-pending"]),
+  );
+  assert.match(getByRole("note").textContent ?? "", /GBP/);
+});
+
+test("a holding whose only unconverted trade was sold keeps its average price, and says why its realized gain is missing", () => {
+  const { container, getByRole } = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <WithPrivacyMode hidden={false}>
+        <PortfolioHoldingsTable
+          transactions={[
+            {
+              ...holding,
+              completeness: {
+                currencyCode: "EUR",
+                isComplete: true,
+                unconvertedCurrencies: [],
+                unconvertedTransactions: 0,
+              },
+              realizedCompleteness: {
+                currencyCode: "EUR",
+                isComplete: false,
+                unconvertedCurrencies: ["GBP"],
+                unconvertedTransactions: 1,
+              },
+              realizedGains: null,
+            },
+          ]}
+        />
+      </WithPrivacyMode>
+    </NextIntlClientProvider>,
+  );
+
+  assert.match(container.textContent ?? "", /41[.,]2/);
+  assert.match(getByRole("note").textContent ?? "", /GBP/);
+});

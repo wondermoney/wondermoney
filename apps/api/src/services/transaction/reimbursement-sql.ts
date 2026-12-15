@@ -2,6 +2,8 @@ import { groupTakenOffOfSql, groupTakenOffRowsSql } from '@service/expense-group
 
 import { accountAudienceSql } from '../account/account-visibility-sql';
 
+import { fundedSettlementAmountSql } from './funded-settlement';
+import { proportionalAllowanceSql } from './proportional-allowance-sql';
 import { notExpiredTransactionSql } from './transaction-status';
 import { notTransferSql } from './transaction-type-sql';
 
@@ -38,8 +40,8 @@ import { notTransferSql } from './transaction-type-sql';
 
 /** The filter is SQL supplied by a caller, with the reimbursement table aliased as `link`. */
 function countingLinksSql(filter: string): string {
-  const expense = '-coalesce(link_expense.edited_settlement_amount, link_expense.settlement_amount, 0)';
-  const refund = 'coalesce(link_refund.edited_settlement_amount, link_refund.settlement_amount, 0)';
+  const expense = `-${fundedSettlementAmountSql('link_expense')}`;
+  const refund = fundedSettlementAmountSql('link_refund');
   return `select link.transaction_reimbursement_key, link.expense_transaction_key, link.reimbursement_transaction_key, link.amount,
     ${expense} as expense_capacity, ${refund} as refund_capacity
     from "transaction_reimbursement" link
@@ -63,16 +65,7 @@ const TRANSACTION_COLUMN = { expense: 'expense_transaction_key', refund: 'reimbu
 type Side = keyof typeof TRANSACTION_COLUMN;
 
 function allowanceSql(side: Side): string {
-  const { capacity, through, total } = {
-    capacity: `saved.${side}_capacity`,
-    through: `saved.${side}_through`,
-    total: `saved.${side}_total`,
-  };
-  // Integer division gives the exact cumulative share in units of 0.0001. Differencing
-  // adjacent shares assigns the remainder without exceeding the side's settlement amount.
-  return `case when ${capacity} >= ${total} then saved.amount
-    else (div(${through} * ${capacity} * 10000, ${total})
-      - div((${through} - saved.amount) * ${capacity} * 10000, ${total})) * 0.0001 end`;
+  return proportionalAllowanceSql('saved.amount', `saved.${side}_capacity`, `saved.${side}_total`, `saved.${side}_through`);
 }
 
 function appliedAmountsSql(savedAllocationsSql: string): string {

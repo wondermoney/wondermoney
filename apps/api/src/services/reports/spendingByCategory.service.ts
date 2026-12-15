@@ -1,13 +1,13 @@
 import { DI } from '@app/database/di';
 import { Transaction } from '@entity/Transaction';
 import { rateScope } from '@service/currency/exchange-rate';
-import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
+import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { addMoney, sumMoney } from '@utils/money';
 
 import { reportPercentage, round2, toCsv } from './csv';
-import { isMoneyOut, loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type ReportResult } from './report-currency';
-import { buildTransactionWhere, lineMatchesCategoryKeys, type ReportServiceInput, transactionMatchesCategoryKeys } from './report-filters';
+import { isMoneyOut, loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
+import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 
 export interface SpendingByCategoryRow {
   categoryKey: string;
@@ -36,7 +36,7 @@ export function buildSpendingByCategoryCsv(rows: SpendingByCategoryRow[]): strin
   return toCsv(header, body);
 }
 
-export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<ReportResult<SpendingByCategoryRow[]>> {
+export async function getSpendingByCategoryReport(input: ReportServiceInput): Promise<TransactionReportResult<SpendingByCategoryRow[]>> {
   const { filters, tenant, user } = input;
 
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
@@ -45,20 +45,13 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   const repayments = await loadLoanRepaymentLinks(DI.em, tenant, transactions);
   const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), transactions, repayments);
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
-  const result = (data: SpendingByCategoryRow[]) => ({ completeness: amounts.completeness(), data });
-  if (transactions.length === 0) return result([]);
-
   const categoryKeys = filters.categoryKeys;
-  const expenseTransactions = transactions.filter(
-    (transaction) => isMoneyOut(transaction) && (categoryKeys === undefined || transactionMatchesCategoryKeys(transaction, categoryKeys)),
-  );
-  if (expenseTransactions.length === 0) return result([]);
 
   const byCategory = new Map<string, SpendingByCategoryRow>();
-  for (const transaction of expenseTransactions) {
+  for (const transaction of transactions) {
     // A row none of whose lines the total would count (only in categories that are not spending,
     // or outside the category filter) is neither added nor counted as left out.
-    if (!spendingLinesOf(transaction, null, spendingFlags).some((line) => lineMatchesCategoryKeys(line, categoryKeys))) continue;
+    if (!isMoneyOut(transaction) || reportSpendingLines(transaction, null, spendingFlags, categoryKeys).length === 0) continue;
     // In the viewer's currency (a loan repayment by its interest and fees, from the loan's
     // currency); a row with no converted amount, or no rate into the viewer's currency, is left out
     // and counted once (a split's lines share its one converted amount).
@@ -67,8 +60,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
     // Each line of a split counts in its own category (and as one entry there), like a separate
     // transaction; with a category filter, only the matching lines count. A line in a category that
     // is not spending (investments, savings) is left out.
-    for (const line of spendingLinesOf(transaction, effectiveAmount, spendingFlags)) {
-      if (!lineMatchesCategoryKeys(line, categoryKeys)) continue;
+    for (const line of reportSpendingLines(transaction, effectiveAmount, spendingFlags, categoryKeys)) {
       const lineAmount = Math.abs(line.amount ?? 0);
       const assignedCategory = line.category;
       const categoryKey = assignedCategory ? String(assignedCategory.categoryKey) : UNCATEGORIZED_KEY;
@@ -94,7 +86,7 @@ export async function getSpendingByCategoryReport(input: ReportServiceInput): Pr
   const grandTotal = sumMoney(rows.map((row) => row.totalAmount));
   rows.sort((a, b) => b.totalAmount - a.totalAmount);
 
-  return result(rows.map((row) => ({
+  return amounts.transactionReport(rows.map((row) => ({
     categoryKey: row.categoryKey,
     color: row.color,
     name: row.name,

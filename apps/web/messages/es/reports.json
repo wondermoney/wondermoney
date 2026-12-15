@@ -141,6 +141,7 @@
         "returnUnavailable": "No hay historial suficiente para medirla",
         "notCombined": "No se combina entre carteras",
         "missingSnapshots": "{count, plural, one {# día sin instantánea, valor mantenido} other {# días sin instantánea, valor mantenido}}",
+        "noCurrentPrice": "Una posición no tiene precio actual",
         "noData": {
           "title": "Sin carteras para mostrar",
           "description": "Añade una cartera para ver su rendimiento aquí."

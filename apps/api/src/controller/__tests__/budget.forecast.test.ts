@@ -15,6 +15,7 @@ import { BudgetTemplateIncome } from '@entity/BudgetTemplateIncome';
 import type { Category } from '@entity/Category';
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
+import { RecurringOccurrence } from '@entity/RecurringOccurrence';
 import { RecurringSeries } from '@entity/RecurringSeries';
 import budgetRoutes from '@route/budget';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus } from '@service/recurring/recurring-types';
@@ -86,6 +87,7 @@ describe('budget forecast', () => {
   it('starts at the current month with its actual spending, and gives later months none', async () => {
     const { budget, em, groceries, household } = await setup();
     await addTransaction(em, household, { amount: -120, category: groceries, date: on(2026, 11, 3), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -900, category: groceries, date: on(2026, 11, 20), status: 'BOOKED' });
 
     const body = await forecast(household, budget);
 
@@ -95,6 +97,20 @@ describe('budget forecast', () => {
     expect(body.months[0]).toMatchObject({ budgeted: 300, expectedSpend: 300, income: 2000, net: 1700, spent: 120 });
     expect(body.months[1]).toMatchObject({ budgeted: 300, spent: null });
     expect(body.basis.plannedIncome).toEqual([{ amount: 2000, name: 'Salary' }]);
+  });
+
+  it('does not project a recurring cycle again after the matched charge booked early', async () => {
+    const { budget, em, groceries, household } = await setup([{ amount: 20, year: 2026 }]);
+    const series = await addSeries(em, household, { amount: 45, category: groceries, name: 'Veg box', nextExpectedAt: on(2026, 11, 15) });
+    const charge = await addTransaction(em, household, { amount: -35, category: groceries, date: on(2026, 11, 8), status: 'BOOKED' });
+    // The saved occurrence still has the pending amount and its old date.
+    em.create(RecurringOccurrence, { amount: 45, occurrenceDate: on(2026, 10, 25), recurringSeriesKey: series, transactionKey: charge }, { partial: true });
+    await em.flush();
+
+    const { months } = await forecast(household, budget);
+
+    expect(months[0]).toMatchObject({ expectedSpend: 35, projectedSpend: 0, recurring: [], spent: 35 });
+    expect(months[1]).toMatchObject({ projectedSpend: 45, recurring: [expect.objectContaining({ date: '2026-12-15' })] });
   });
 
   it('reaches into next year with the budget copied from December', async () => {

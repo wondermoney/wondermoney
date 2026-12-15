@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createConnection = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-const em = vi.hoisted(() => ({ findOne: vi.fn(), findOneOrFail: vi.fn(), getRepository: vi.fn(() => ({ createConnection })), upsert: vi.fn() }));
+const em = vi.hoisted(() => ({ count: vi.fn(), find: vi.fn(), findOne: vi.fn(), findOneOrFail: vi.fn(), getReference: vi.fn((_entity: unknown, id: number) => ({ id })), getRepository: vi.fn(() => ({ createConnection })), upsert: vi.fn() }));
 const resolveForNewLink = vi.hoisted(() => vi.fn());
 const createEnableBankingClient = vi.hoisted(() => vi.fn());
 const listInstitutions = vi.hoisted(() => vi.fn());
@@ -38,6 +38,8 @@ describe('startBankConnection (Enable Banking)', () => {
   beforeEach(() => {
     createConnection.mockReset().mockResolvedValue(undefined);
     em.getRepository.mockReset().mockReturnValue({ createConnection });
+    em.find.mockReset().mockResolvedValue([]);
+    em.count.mockReset().mockResolvedValue(0);
     em.findOne.mockReset().mockResolvedValue({ tenantKey: 113 });
     em.findOneOrFail.mockReset().mockResolvedValue({ appuserKey: 1 });
     resolveForNewLink.mockReset().mockResolvedValue({ credential: decryptedCredential, entity: credentialEntity, source: 'user' });
@@ -138,6 +140,7 @@ describe('startBankConnection (Enable Banking)', () => {
       'PT',
       15_552_000,
       null,
+      null,
     );
     vi.useRealTimers();
   });
@@ -160,6 +163,7 @@ describe('startBankConnection (Enable Banking)', () => {
       'Bank A',
       'PT',
       7_776_000,
+      null,
       null,
     );
     expect(res.json).toHaveBeenCalledWith({ redirectUrl: 'https://bank.example/consent' });

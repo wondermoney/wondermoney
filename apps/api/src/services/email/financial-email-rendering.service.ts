@@ -113,12 +113,15 @@ export class FinancialEmailRenderingService {
       narrativeSentences: input.narrativeSentences,
       netWorthMetric: input.netWorth ? { formattedValue: formatMoney(input.netWorth.subject, input.currencyCode, locale), tone: input.netWorth.tone } : undefined,
       privacyUrl: privacyPolicyUrl(link),
-      recurringChanges: input.facts.recurringChanges.map((change) => ({
-        displayName: change.displayName,
-        formattedNewAmount: formatMoney(change.newAmount, input.currencyCode, locale),
-        formattedPreviousAmount: change.previousAmount ? formatMoney(change.previousAmount, input.currencyCode, locale) : undefined,
-        kind: change.kind,
-      })),
+      recurringChanges: input.facts.recurringChanges.map((change) => {
+        const currencyCode = change.currencyCode ?? input.currencyCode;
+        return {
+          displayName: change.displayName,
+          formattedNewAmount: formatMoney(change.newAmount, currencyCode, locale),
+          formattedPreviousAmount: change.previousAmount ? formatMoney(change.previousAmount, currencyCode, locale) : undefined,
+          kind: change.kind,
+        };
+      }),
       // `formattedBaseline` is only set when a baseline exists — `savingsRateBaseline` can be null
       // (baseline-period income was non-positive) even when the subject rate is present; omitting
       // the optional field avoids rendering a literal "null%".

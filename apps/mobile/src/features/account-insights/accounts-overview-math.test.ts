@@ -2,7 +2,7 @@ import { inTimeZone } from '@/test/time-zone'
 
 import { getAccountsTimeframeScope } from './accounts-timeframe'
 import { createAggregateMetricsEndpoint } from './insights-contract'
-import { buildBalanceSeries } from './balance-growth'
+import { toBalancePoints } from './balance-growth'
 import { summarizeMetrics } from './metrics-summary'
 import { metricFixture } from './test-fixtures'
 
@@ -61,12 +61,11 @@ describe('accounts overview math', () => {
     expect(summarizeMetrics([])).toBeNull()
   })
 
-  it('builds a balance line from each account’s latest balance per day', () => {
-    const points = buildBalanceSeries([
-      { id: 1, date: '2026-10-01T09:00:00.000Z', accountId: 1, amount: -10, convertedBalance: 90 },
-      { id: 2, date: '2026-10-01T12:00:00.000Z', accountId: 2, amount: 50, convertedBalance: 50 },
-      { id: 3, date: '2026-10-03T12:00:00.000Z', accountId: 1, amount: -40, convertedBalance: 50 },
-    ], '2026-09-01T00:00:00.000Z', Date.parse('2026-10-05T12:00:00.000Z'))
-    expect(points.map((point) => point.balance)).toEqual([100, 140, 100, 100])
+  it('puts each day of the API\'s balance line on that local day', () => {
+    const points = toBalancePoints([
+      { date: '2026-12-13', balance: 11_200, dailyAmount: 0 },
+      { date: '2026-12-14', balance: 11_149, dailyAmount: 51 },
+    ])
+    expect(points.map((point) => [new Date(point.x).getDate(), point.balance])).toEqual([[13, 11_200], [14, 11_149]])
   })
 })

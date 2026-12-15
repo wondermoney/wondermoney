@@ -218,4 +218,9 @@ export interface PortfolioPerformanceRow {
   moneyWeightedReturnAnnualized: boolean;
   /** `YYYY-MM-DD` days with no snapshot; the day before's value was carried over. */
   missingSnapshotDates: string[];
+  /**
+   * False when a holding has no current price, so the live end value leaves it
+   * out and the change and returns are null. Absent from older APIs.
+   */
+  isComplete?: boolean;
 }

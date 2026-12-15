@@ -11,7 +11,7 @@ import type { AppuserTenant } from '@entity/AppuserTenant';
 import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
-import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
+import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
@@ -40,8 +40,10 @@ import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enri
 import { balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
 import { applyCategorizationOutcome } from '@service/transaction/categorization-confidence';
+import { normalizeMerchantForMatch } from '@service/transaction/merchant-normalization';
 import { DEFAULT_PENDING_GRACE_DAYS, logDryRunExpirations, planPendingExpirations } from '@service/transaction/pending-expiry.service';
-import { getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
+import { counterpartyFromText, namedInText } from '@service/transaction/pending-posted-match.service';
+import { type BookedMatchable, getReconciliationMode, logDryRunPromotions, planPromotions } from '@service/transaction/pending-reconciliation.service';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { findExistingTransaction, findExistingTransactionWithProvenance } from '@service/transaction/transaction-dedup.service';
 import deterministicCategorizationService from '@service/transaction/transaction-deterministic-categorization.service';
@@ -220,12 +222,20 @@ class AccountInitialSyncTransactionService {
           if (servedDays !== undefined && input.maxFetchWindowDays === undefined) account.historyWindowDays = servedDays;
           log.info({ accountId: account.accountId, fetchedFrom: transactions.fetchedFrom, requisitionId }, 'Account initial sync fetched a shorter transaction history');
         }
-        const accountStableId = account.accountId ?? String(account.accountKey);
+        const identity = stableIdentityOf(account, enableBanking);
+        const accountStableId = identity.id;
+        const prefix = transactionIdentity.prefix;
+        // An `entry_reference` this fetch gives two different transactions identifies neither: those
+        // rows are keyed on their content instead. Logged by count only: the reference names a row.
+        const listed = enableBanking ? withoutReusedEntryReferences(accountStableId, { booked: transactions.booked ?? [], pending: transactions.pending ?? [], voided: transactions.voided ?? [] }, card) : { booked: transactions.booked ?? [], pending: transactions.pending ?? [], reused: 0, voided: transactions.voided ?? [] };
+        if (listed.reused > 0) log.warn({ accountId: account.accountId, entryReferencesReused: listed.reused, requisitionId }, 'Enable Banking sent one entry_reference for different transactions; keying them on their content');
         // Identical id-less rows are told apart by their position among their twins, counted per
         // list: a pending row and its booked version must not shift each other's identity.
-        const booked = withStableIdOccurrences(accountStableId, transactions.booked ?? [], { card });
-        const pending = withStableIdOccurrences(accountStableId, transactions.pending ?? [], { card });
-        const voided = withStableIdOccurrences(accountStableId, transactions.voided ?? [], { card });
+        const booked = withStableIdOccurrences(accountStableId, listed.booked, { card, prefix });
+        const pending = withStableIdOccurrences(accountStableId, listed.pending, { card, prefix });
+        const voided = withStableIdOccurrences(accountStableId, listed.voided, { card, prefix });
+        const listedPending = pendingNotListedAsBooked(accountStableId, pending, booked, transactionIdentity.prefix, { card });
+        const fetchContext = enableBanking ? await newFetchContext(em, account, identity, { booked, pending: listedPending, voided }, { card, metadataEnrichmentEnabled, tenantKey: tenant.tenantKey.tenantKey, unsettled: [txnStatusPending, txnStatusExpired].filter((status): status is TransactionStatus => status !== null), windowStart: windowStartOf(transactions.fetchedFrom, fetched.windowDays) }) : undefined;
         // A rejected or cancelled row is never ingested, and a stored copy (e.g. a legacy row stored
         // as booked) is retracted. Before promotions, so a voided pending can
         // never be promoted by an unrelated booked row of the same amount.
@@ -237,25 +247,25 @@ class AccountInitialSyncTransactionService {
           const seenPendingIdentities = new Set<string>();
           // An id-less Enable Banking pending is stored under its stable hash, so that hash is one
           // of its identities too; without it a pending still in the feed would expire after the grace window.
-          // A pending stored under the other hash (`otherSchemeStableId`) is still in the feed too.
-          for (const row of pending) { const tx = row as Partial<BankSyncTransaction>; for (const id of [tx.transactionId, tx.internalTransactionId, tx.entryReference, ...(enableBanking ? [buildStableId(accountStableId, row, transactionIdentity.prefix, { card }), otherSchemeStableId(accountStableId, row, transactionIdentity.prefix, { card })] : [])]) if (id) seenPendingIdentities.add(id); }
+          // A pending stored under the other hash (`otherSchemeStableId`), or under the hash of the
+          // account's previous identity (`previousStableIds`), is still in the feed too.
+          for (const row of pending) { const tx = row as Partial<BankSyncTransaction>; for (const id of [tx.transactionId, tx.internalTransactionId, tx.entryReference, ...(enableBanking ? [buildStableId(accountStableId, row, transactionIdentity.prefix, { card }), otherSchemeStableId(accountStableId, row, transactionIdentity.prefix, { card }), ...previousStableIds(identity, row, card)] : [])]) if (id) seenPendingIdentities.add(id); }
           if (reconciliationMode === 'apply') {
-            const promotedKeys = await this.applyPromotions(em, account, tenant, booked, { expired: txnStatusExpired, pending: txnStatusPending }, seenPendingIdentities, enableBanking);
+            const promotedKeys = await this.applyPromotions(em, account, tenant, booked, { booked: txnStatusBooked, expired: txnStatusExpired, pending: txnStatusPending }, seenPendingIdentities, enableBanking, fetchContext);
             if (txnStatusExpired) await this.applyExpirations(em, account, txnStatusPending, txnStatusExpired, seenPendingIdentities, promotedKeys);
           } else {
             const bookedMatchables = booked
-              .map((row) => { const tx = row as Partial<BankSyncTransaction>; return { counterparty: tx.creditorName ?? tx.debtorName ?? undefined, currencyCode: tx.transactionAmount?.currency ?? tx.currency ?? '', settlementAmount: Number(tx.transactionAmount?.amount ?? tx.amount), transactionDate: syncedTransactionDate(tx, { card }), ...(card ? { fallbackTransactionDate: legacyBookingFirstDate(tx) } : {}) }; })
+              .map((row) => bookedMatchableOf(row, card))
               .filter((matchable) => Number.isFinite(matchable.settlementAmount) && !Number.isNaN(matchable.transactionDate.getTime()));
             await logDryRunPromotions(em, { account, bookedRows: bookedMatchables, pendingStatus: txnStatusPending, tenant });
             await logDryRunExpirations(em, { account, pendingStatus: txnStatusPending, seenIdentities: seenPendingIdentities });
           }
         }
-        const listedPending = pendingNotListedAsBooked(accountStableId, pending, booked, transactionIdentity.prefix, { card });
         const rows: { pending: boolean; row: BankSyncTransaction }[] = [...listedPending.map((row) => ({ pending: true, row })), ...booked.map((row) => ({ pending: false, row }))];
         transactionsFetched += pending.length + booked.length;
         const accountTransactionsStart = createdTransactions.length;
         for (const item of rows) {
-          const mapped = await this.persistTransaction(em, account, tenant, item.row, item.pending, settledStatusByName, transactionTypes, metadataEnrichmentEnabled, enableBanking);
+          const mapped = await this.persistTransaction(em, account, tenant, item.row, item.pending, settledStatusByName, transactionTypes, metadataEnrichmentEnabled, enableBanking, fetchContext);
           accountCreated += mapped.created; accountSkipped += mapped.skipped; accountFailed += mapped.failed; accountNotStored ??= mapped.notStored; if (mapped.createdTransaction) createdTransactions.push(mapped.createdTransaction); if (mapped.created > 0 && mapped.tenantKey) affectedTenantKeys.add(mapped.tenantKey);
         }
         transactionsCategorized += await this.categorizeNewTransactions(em, tenant, createdTransactions.slice(accountTransactionsStart));
@@ -416,7 +426,6 @@ class AccountInitialSyncTransactionService {
   /** See `account-initial-sync-account.service.ts`'s identical-purpose `resolveSyncTarget`. */
   private buildGeneratedInternalTransactionId(row: BankSyncTransaction, card: boolean) { const transaction = row as Partial<BankSyncTransaction>; const amount = Number(transaction.transactionAmount?.amount ?? transaction.amount); const date = syncedTransactionDate(transaction, { card }); if (!Number.isFinite(amount) || Number.isNaN(date.getTime())) return undefined; try { return generateInternalTransactionId(date, amount); } catch { return undefined; } }
 
-  private buildTransactionMetadata(row: BankSyncTransaction, enabled: boolean) { const transaction = row as Partial<BankSyncTransaction>; const dirty = sanitizeDirty(transaction.remittanceInformationUnstructured ?? transaction.remittanceInformationStructured); if (!enabled) return { descriptionDirty: dirty }; const enrichment = enrichTransactionMetadata({ creditDebitIndicator: transaction.creditDebitIndicator, creditorName: transaction.creditorName, debtorName: transaction.debtorName, descriptionDirty: dirty, remittanceInformationStructured: transaction.remittanceInformationStructured, remittanceInformationUnstructured: transaction.remittanceInformationUnstructured }); return { description: enrichment.descriptionDirty, descriptionDirty: enrichment.descriptionDirty }; }
   private async categorizeIfEnabled(em: EntityManager, appuser: Appuser, transaction: Transaction) {
     // Categorization is on by default; the categorizer itself is the single enable/disable gate.
     try {
@@ -529,7 +538,7 @@ class AccountInitialSyncTransactionService {
   // know a row's position in the account's total order.
   // Leaving them out of `common` also means an in-place update never clobbers a good stored balance
   // with `undefined` if the rebuild later fails.
-  private async persistTransaction(em: EntityManager, account: Account, tenant: AppuserTenant, row: BankSyncTransaction, pending: boolean, statuses: Record<'BOOKED' | 'PENDING', null | TransactionStatus>, types: Map<string, TransactionType>, metadataEnrichmentEnabled: boolean, enableBanking = false): Promise<PersistOutcome> {
+  private async persistTransaction(em: EntityManager, account: Account, tenant: AppuserTenant, row: BankSyncTransaction, pending: boolean, statuses: Record<'BOOKED' | 'PENDING', null | TransactionStatus>, types: Map<string, TransactionType>, metadataEnrichmentEnabled: boolean, enableBanking = false, fetchContext?: FetchContext): Promise<PersistOutcome> {
     const tx = row as Partial<BankSyncTransaction>; const settlementCurrencyCode = tx.transactionAmount?.currency ?? tx.currency; if (!settlementCurrencyCode) return notStored('the row has no currency');
     const currency = await em.findOne(Currency, { code: settlementCurrencyCode }); if (!currency) return notStored(`unknown currency ${settlementCurrencyCode.slice(0, 8)}`);
     const status = pending ? statuses.PENDING : statuses.BOOKED; if (!status) return notStored(`no ${pending ? 'PENDING' : 'BOOKED'} transaction status`);
@@ -537,11 +546,12 @@ class AccountInitialSyncTransactionService {
     const settlementAmountRaw = tx.transactionAmount?.amount ?? tx.amount; const amount = Number(settlementAmountRaw); if (!Number.isFinite(amount)) return notStored('the amount is not a number');
     const card = isCardAccount(account);
     const date = syncedTransactionDate(tx, { card }); if (Number.isNaN(date.getTime())) return notStored('the row has no valid date');
-    const externalTransactionId = tx.transactionId;
+    const externalTransactionId = nonEmpty(tx.transactionId);
     // Enable Banking rows get their own `enableBankingTransactionId` column — the legacy
     // `nordigenInternalTransactionId` column and its dedup branch are untouched for these rows.
     // The id is the `entry_reference` when there is one; see `enableBankingTransactionIdFor`.
-    const accountId = account.accountId ?? String(account.accountKey);
+    const identity = stableIdentityOf(account, enableBanking);
+    const accountId = identity.id;
     const stableId = buildStableId(accountId, row, enableBanking ? 'enable_banking' : 'nordigen', { card });
     const nordigenInternalTransactionId = enableBanking ? undefined : (tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? stableId);
     const enableBankingTransactionId = enableBanking ? enableBankingTransactionIdFor(accountId, row, { card }) : undefined;
@@ -568,13 +578,31 @@ class AccountInitialSyncTransactionService {
     // An id-less row stored under its other hash (`otherSchemeStableId`) is found by that and re-keyed
     // in place by the write below, as a legacy `transaction_id` row is. That lookup sees deleted rows
     // too (`findDeletedOrLiveByOtherHash`): a deleted row is kept deleted below, never stored again.
+    //
+    // An Enable Banking row that no id finds is looked up by its content last (`findByContent`): a row
+    // stored under a `transaction_id` the bank has changed since, or under a hash of content the bank
+    // has moved (a pending re-dated on every fetch). See `FetchContext` for what that lookup may take.
     const otherHashId = otherSchemeStableId(accountId, row, 'nordigen', { card });
-    const existingMatch: null | { existing: Transaction; matchedOn: string } = enableBanking
-      ? await findEnableBankingTransaction(accountId, row, currency, card, (id) => findExistingTransaction(em, { accountKey: account, enableBankingTransactionId: id, internalTransactionId: generatedInternalTransactionId }, INCLUDE_HIDDEN), (id) => findDeletedOrLiveByOtherHash(em, account, { enableBankingTransactionId: id }))
+    // A pending listed next to the booked version that promoted its stored copy this sync is that
+    // stored copy, which is now the booked row: it is not stored again.
+    const promotedKey = pending && fetchContext ? [...contentIdsOf(identity, row, card), legacyEnableBankingTransactionIdFor(accountId, row, { card })].map((id) => fetchContext.promotedFrom.get(id)).find((key) => key !== undefined) : undefined;
+    if (promotedKey !== undefined && fetchContext && absorbPromoted(fetchContext, promotedKey)) return { created: 0, failed: 0, skipped: 1 };
+    // So is a pending an earlier sync promoted, which the bank still lists beside its booked version
+    // (`FetchContext.promotedEarlier`).
+    const earlierKey = pending && fetchContext ? contentIdsOf(identity, row, card).map((id) => fetchContext.promotedEarlier.get(id)).find((key) => key !== undefined) : undefined;
+    if (earlierKey !== undefined && fetchContext && absorbPromoted(fetchContext, earlierKey)) return { created: 0, failed: 0, skipped: 1 };
+    let existingMatch: null | { existing: Transaction; matchedOn: string } = enableBanking
+      ? await findEnableBankingTransaction(identity, row, currency, card, (id) => findExistingTransaction(em, { accountKey: account, enableBankingTransactionId: id, internalTransactionId: generatedInternalTransactionId }, INCLUDE_HIDDEN), (id) => findDeletedOrLiveByOtherHash(em, account, { enableBankingTransactionId: id }), fetchContext && fallbacksFor(em, fetchContext, { account, byTransactionId: true, card, currency, pending, row, status, tenantKey: tenant.tenantKey.tenantKey }))
       : await findExistingTransactionWithProvenance(em, { accountKey: account, externalTransactionId, internalTransactionId: generatedInternalTransactionId, nordigenInternalTransactionId }, INCLUDE_HIDDEN)
         ?? (otherHashId ? await findDeletedOrLiveByOtherHash(em, account, { nordigenInternalTransactionId: otherHashId }).then((found) => (found ? { existing: found, matchedOn: OTHER_HASH_MATCH } : null)) : null);
+    if (pending && existingMatch && fetchContext?.promoted.has(existingMatch.existing.transactionKey)) {
+      // The pending this sync promoted: the first such row the bank still lists is it, and is not
+      // stored again; another one is a transaction of its own.
+      if (absorbPromoted(fetchContext, existingMatch.existing.transactionKey)) return { created: 0, failed: 0, skipped: 1 };
+      existingMatch = null;
+    }
     const existing = existingMatch?.existing ?? null;
-    if (existing?.deletedAt && existingMatch?.matchedOn === OTHER_HASH_MATCH) {
+    if (existing?.deletedAt && (existingMatch?.matchedOn === OTHER_HASH_MATCH || existingMatch?.matchedOn === PREVIOUS_IDENTITY_MATCH || existingMatch?.matchedOn === CONTENT_MATCH || existingMatch?.matchedOn === TRANSACTION_ID_MATCH)) {
       // The user deleted it. A deleted row found under its own id stays deleted because the unique id
       // it holds refuses the insert; this one takes the id this sync gives it, still deleted, so that
       // holds on every later sync too.
@@ -583,6 +611,7 @@ class AccountInitialSyncTransactionService {
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
+      fetchContext?.claimed.add(existing.transactionKey);
       return { created: 0, failed: 0, skipped: 1 };
     }
     const appuser = tenant.appuserKey;
@@ -605,7 +634,7 @@ class AccountInitialSyncTransactionService {
     const appuserSettlementAmount = toAppuserCurrency(amount);
     const appuserCurrencyKey = appuser.currencyKey;
     const transactionMerchantKey = await this.resolveMerchant(em, tx);
-    const metadata = this.buildTransactionMetadata(row, metadataEnrichmentEnabled);
+    const metadata = transactionMetadataOf(row, metadataEnrichmentEnabled);
     const common: EntityData<Transaction> = { accountKey: account, appuserCurrencyExchangeRate: sameCurrency ? undefined : resolvedRate?.rate, appuserCurrencyKey, appuserSettlementAmount, fxStatus, ...metadata, enableBankingTransactionId, externalTransactionId, internalTransactionId, nordigenInternalTransactionId, originalAmount: Number.isFinite(originalAmount) ? originalAmount : amount, originalCurrencyKey: originalCurrencyKey ?? currency, settlementAmount: amount, settlementCurrencyKey: currency, settlementExchangeRate, tenantKey: tenant.tenantKey, transactionDate: date, transactionMerchantKey, transactionStatusKey: status, transactionTypeKey: type };
     if (existing && existingMatch) {
       // A stored row stays in its household: one of another household is never written, and an
@@ -633,7 +662,7 @@ class AccountInitialSyncTransactionService {
         actorType: TransactionAuditActorType.SYNC,
         appuserKey: getAppuserKey(tenant.appuserKey),
         changes: {
-          ...(existingMatch.matchedOn === LEGACY_MATCH || (enableBanking && existingMatch.matchedOn === OTHER_HASH_MATCH) ? { incomingEnableBankingTransactionId: { from: existing.enableBankingTransactionId ?? null, to: enableBankingTransactionId } } : {}),
+          ...(existingMatch.matchedOn === LEGACY_MATCH || existingMatch.matchedOn === CONTENT_MATCH || existingMatch.matchedOn === TRANSACTION_ID_MATCH || existingMatch.matchedOn === PREVIOUS_IDENTITY_MATCH || (enableBanking && existingMatch.matchedOn === OTHER_HASH_MATCH) ? { incomingEnableBankingTransactionId: { from: existing.enableBankingTransactionId ?? null, to: enableBankingTransactionId } } : {}),
           ...(!enableBanking && existingMatch.matchedOn === OTHER_HASH_MATCH ? { rekeyedNordigenInternalTransactionId: { from: existing.nordigenInternalTransactionId ?? null, to: nordigenInternalTransactionId } } : {}),
           incomingExternalTransactionId: { from: null, to: externalTransactionId },
           incomingInternalTransactionId: { from: null, to: generatedInternalTransactionId },
@@ -665,6 +694,7 @@ class AccountInitialSyncTransactionService {
       } catch (error) {
         return isDuplicate(error) ? { created: 0, failed: 0, skipped: 1 } : notStoredBy(error);
       }
+      fetchContext?.claimed.add(existing.transactionKey);
       // A split follows the bank's new amount: rescaled and back to the review inbox, or removed
       // when it can no longer be kept. An unchanged amount leaves it alone. Best-effort: the row is
       // stored either way, and every total shares the transaction's amount out by the lines'
@@ -677,7 +707,7 @@ class AccountInitialSyncTransactionService {
       return { created: 0, failed: 0, skipped: 0, tenantKey: existing.tenantKey?.tenantKey };
     }
     const transactionEntity = em.create(Transaction, { ...common, appuserKey: tenant.appuserKey }, { partial: true });
-    try { await em.persist(transactionEntity).flush(); return { created: 1, createdTransaction: transactionEntity, failed: 0, skipped: 0, tenantKey: transactionEntity.tenantKey?.tenantKey }; } catch (error) { if (isDuplicate(error)) return { created: 0, failed: 0, skipped: 1 }; return notStoredBy(error); }
+    try { await em.persist(transactionEntity).flush(); fetchContext?.claimed.add(transactionEntity.transactionKey); return { created: 1, createdTransaction: transactionEntity, failed: 0, skipped: 0, tenantKey: transactionEntity.tenantKey?.tenantKey }; } catch (error) { if (isDuplicate(error)) return { created: 0, failed: 0, skipped: 1 }; return notStoredBy(error); }
   }
   /**
    * A stored repeat of an id-less row (`<hash>:<n>`) that this fetch no longer reports: the fetch
@@ -687,10 +717,10 @@ class AccountInitialSyncTransactionService {
    * this fetch still reports is checked, so a row outside the fetch window is never flagged. Best-effort.
    */
   private async auditMissingOccurrences(em: EntityManager, account: Account, tenant: AppuserTenant, booked: BankSyncTransaction[], enableBanking: boolean, card: boolean): Promise<void> {
-    const accountId = account.accountId ?? String(account.accountKey);
+    const accountId = stableIdentityOf(account, enableBanking).id;
     const prefix = enableBanking ? 'enable_banking' : 'nordigen';
     const fetched = new Map<string, number>();
-    for (const row of booked) { if (hasProviderId(row)) continue; const hash = stableContentHash(accountId, row, card); fetched.set(hash, (fetched.get(hash) ?? 0) + 1); }
+    for (const row of booked) { if (hasProviderId(row, prefix)) continue; const hash = stableContentHash(accountId, row, card); fetched.set(hash, (fetched.get(hash) ?? 0) + 1); }
     if (fetched.size === 0) return;
     try {
       const column = enableBanking ? 'enableBankingTransactionId' : 'nordigenInternalTransactionId';
@@ -714,13 +744,13 @@ class AccountInitialSyncTransactionService {
    */
   private async applyVoids(em: EntityManager, account: Account, voided: BankSyncTransaction[], expiredStatus: TransactionStatus, enableBanking: boolean): Promise<void> {
     if (!enableBanking || voided.length === 0) return;
-    const accountId = account.accountId ?? String(account.accountKey);
+    const identity = stableIdentityOf(account, enableBanking);
     for (const row of voided) {
       try {
         const currencyCode = row.transactionAmount?.currency ?? row.currency;
         const currency = currencyCode ? await em.findOne(Currency, { code: currencyCode }) : null;
         if (!currency) continue;
-        const match = await findEnableBankingTransaction(accountId, row, currency, isCardAccount(account), (id) => em.findOne(Transaction, { accountKey: account, enableBankingTransactionId: id }, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionStatusKey'] }));
+        const match = await findEnableBankingTransaction(identity, row, currency, isCardAccount(account), (id) => em.findOne(Transaction, { accountKey: account, enableBankingTransactionId: id }, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionStatusKey'] }));
         const stored = match?.existing;
         if (!stored) continue;
         const from = stored.transactionStatusKey?.name;
@@ -747,10 +777,15 @@ class AccountInitialSyncTransactionService {
    * that booked row and is expired; one still in the feed is a separate transaction and is left alone.
    * Each promotion writes on its own and a failed write is undone in memory, so one failure never
    * stops the other promotions or leaves a change in the unit of work for every later flush to retry.
+   *
+   * A pending the bank sent without a creditor is stored under its remittance text, and its booked
+   * version may name the creditor: such a pending is marked (`counterpartyFromText`) so the planner
+   * compares the creditor with that text. A promoted pending is recorded on the fetch context, so the
+   * persist loop does not store it again while the bank still lists it beside its booked version.
    */
-  private async applyPromotions(em: EntityManager, account: Account, tenant: AppuserTenant, booked: BankSyncTransaction[], statuses: { expired: null | TransactionStatus; pending: TransactionStatus }, seenPendingIdentities: Set<string>, enableBanking = false): Promise<Set<number>> {
+  private async applyPromotions(em: EntityManager, account: Account, tenant: AppuserTenant, booked: BankSyncTransaction[], statuses: { booked: null | TransactionStatus; expired: null | TransactionStatus; pending: TransactionStatus }, seenPendingIdentities: Set<string>, enableBanking = false, fetchContext?: FetchContext): Promise<Set<number>> {
     const handled = new Set<number>();
-    const accountId = account.accountId ?? String(account.accountKey);
+    const accountId = stableIdentityOf(account, enableBanking).id;
     const card = isCardAccount(account);
     let plan: ReturnType<typeof planPromotions>; let pendingByKey: Map<number, Transaction>;
     try {
@@ -758,8 +793,8 @@ class AccountInitialSyncTransactionService {
       const storedPendings = await em.find(Transaction, { accountKey: account, deletedAt: undefined, transactionStatusKey: statuses.pending }, { filters: { [HIDDEN_FILTER]: false }, populate: ['settlementCurrencyKey', 'transactionMerchantKey'] });
       if (storedPendings.length === 0) return handled;
       // On a card, a pending an earlier sync stored may carry the booking-first date instead of the purchase.
-      const bookedMatchables = booked.map((row) => { const tx = row as Partial<BankSyncTransaction>; return { counterparty: tx.creditorName ?? tx.debtorName ?? undefined, currencyCode: tx.transactionAmount?.currency ?? tx.currency ?? '', settlementAmount: Number(tx.transactionAmount?.amount ?? tx.amount), transactionDate: syncedTransactionDate(tx, { card }), ...(card ? { fallbackTransactionDate: legacyBookingFirstDate(tx) } : {}) }; });
-      const pendingMatchables = storedPendings.map((pending) => ({ counterparty: pending.transactionMerchantKey?.name, currencyCode: pending.settlementCurrencyKey?.code ?? '', settlementAmount: pending.settlementAmount ?? 0, transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
+      const bookedMatchables = booked.map((row) => bookedMatchableOf(row, card));
+      const pendingMatchables = storedPendings.map((pending) => ({ counterparty: pending.transactionMerchantKey?.name, counterpartyFromText: counterpartyFromText(pending.transactionMerchantKey?.name, pending.descriptionDirty), currencyCode: pending.settlementCurrencyKey?.code ?? '', otherNames: [pending.descriptionDirty], settlementAmount: pending.settlementAmount ?? 0, transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
       plan = planPromotions(bookedMatchables, pendingMatchables);
       pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending promotion failed'); return handled; }
@@ -768,7 +803,7 @@ class AccountInitialSyncTransactionService {
       if (!pending || !row) continue;
       const tx = row as Partial<BankSyncTransaction>;
       try {
-        const alreadyStored = await this.findStoredBookedRow(em, account, row, enableBanking);
+        const alreadyStored = await this.findStoredBookedRow(em, account, row, enableBanking, fetchContext && statuses.booked ? { context: fetchContext, status: statuses.booked, tenantKey: tenant.tenantKey.tenantKey } : undefined);
         if (alreadyStored && alreadyStored.transactionKey !== pendingKey) {
           if (!statuses.expired || isStillPending(pending, seenPendingIdentities)) continue;
           await writeIsolated(em, pending, { transactionStatusKey: statuses.expired });
@@ -778,18 +813,25 @@ class AccountInitialSyncTransactionService {
         }
         // Promote into the provider-matching column only — see `persistTransaction`'s
         // identical column split.
+        const pendingId = pending.enableBankingTransactionId;
+        const bookedId = enableBankingTransactionIdFor(accountId, row, { card });
         await writeIsolated(em, pending, enableBanking
-          ? { enableBankingTransactionId: enableBankingTransactionIdFor(accountId, row, { card }) }
+          ? { enableBankingTransactionId: bookedId }
           : { nordigenInternalTransactionId: tx.internalTransactionId ?? tx.transactionId ?? tx.entryReference ?? buildStableId(accountId, row, 'nordigen', { card }) });
         handled.add(pendingKey);
+        fetchContext?.promoted.add(pendingKey);
+        if (pendingId) fetchContext?.promotedFrom.set(pendingId, pendingKey);
         const bookedAmount = Number(tx.transactionAmount?.amount ?? tx.amount);
         const changes: Record<string, { from: unknown; to: unknown }> = {
           amountDifference: { from: null, to: amountDifference },
           matchPass: { from: null, to: matchPass },
           transactionStatusKey: { from: 'PENDING', to: 'BOOKED' },
         };
+        // The id the pending was stored under, so a later sync knows it again while the bank still
+        // lists it beside its booked version (`earlierPromotionsOf`).
+        if (enableBanking && pendingId && pendingId !== bookedId) changes['incomingEnableBankingTransactionId'] = { from: pendingId, to: bookedId };
         if (matchPass === 'loose' && Number.isFinite(bookedAmount)) changes['settlementAmount'] = { from: pending.settlementAmount ?? 0, to: bookedAmount };
-        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(tenant.appuserKey), changes, eventType: TransactionAuditEventType.PENDING_PROMOTED, source: 'pending-reconciliation', tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: pendingKey });
+        await TransactionAuditService.log(em, { accountKey: account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: getAppuserKey(tenant.appuserKey), changes, eventType: TransactionAuditEventType.PENDING_PROMOTED, source: PROMOTION_SOURCE, tenantKey: pending.tenantKey?.tenantKey ?? 0, transactionKey: pendingKey });
       } catch (error) { logger.warn({ error: sanitizeError(error), transactionKey: pendingKey }, 'Pending promotion failed'); }
     }
     return handled;
@@ -799,9 +841,10 @@ class AccountInitialSyncTransactionService {
    * The stored row a booked feed row is, if the sync already holds it — looked up the way the
    * persist loop would find it, hidden rows included, since the unique provider id covers them too.
    */
-  private async findStoredBookedRow(em: EntityManager, account: Account, row: BankSyncTransaction, enableBanking: boolean): Promise<null | Transaction> {
+  private async findStoredBookedRow(em: EntityManager, account: Account, row: BankSyncTransaction, enableBanking: boolean, byContent?: { context: FetchContext; status: TransactionStatus; tenantKey: number }): Promise<null | Transaction> {
     const tx = row as Partial<BankSyncTransaction>;
-    const accountId = account.accountId ?? String(account.accountKey);
+    const identity = stableIdentityOf(account, enableBanking);
+    const accountId = identity.id;
     const options = { filters: { [HIDDEN_FILTER]: false } };
     const card = isCardAccount(account);
     if (!enableBanking) {
@@ -813,7 +856,8 @@ class AccountInitialSyncTransactionService {
     const currencyCode = tx.transactionAmount?.currency ?? tx.currency;
     const currency = currencyCode ? await em.findOne(Currency, { code: currencyCode }) : null;
     if (!currency) return lookup(enableBankingTransactionIdFor(accountId, row, { card }));
-    return (await findEnableBankingTransaction(accountId, row, currency, card, lookup))?.existing ?? null;
+    const fallbacks = byContent && fallbacksFor(em, byContent.context, { account, byTransactionId: false, card, currency, pending: false, row, status: byContent.status, tenantKey: byContent.tenantKey });
+    return (await findEnableBankingTransaction(identity, row, currency, card, lookup, lookup, fallbacks))?.existing ?? null;
   }
 
   /**
@@ -843,7 +887,7 @@ class AccountInitialSyncTransactionService {
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending expiry failed'); }
   }
 
-  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>) { const merchantName = sanitizeMerchantName(row.creditorName ?? row.debtorName ?? row.remittanceInformationStructured ?? row.remittanceInformationUnstructured ?? row.entryReference); if (!merchantName) return undefined; const existing = await em.findOne(TransactionMerchant, { name: merchantName }); if (existing) return existing; const merchant = em.create(TransactionMerchant, { name: merchantName }, { partial: true }); try { await em.persist(merchant).flush(); return merchant; } catch (error) { if (!isDuplicate(error)) throw error; const reloaded = await em.findOne(TransactionMerchant, { name: merchantName }); if (reloaded) return reloaded; throw error; } }
+  private async resolveMerchant(em: EntityManager, row: Partial<BankSyncTransaction>) { const merchantName = merchantNameOf(row); if (!merchantName) return undefined; const existing = await em.findOne(TransactionMerchant, { name: merchantName }); if (existing) return existing; const merchant = em.create(TransactionMerchant, { name: merchantName }, { partial: true }); try { await em.persist(merchant).flush(); return merchant; } catch (error) { if (!isDuplicate(error)) throw error; const reloaded = await em.findOne(TransactionMerchant, { name: merchantName }); if (reloaded) return reloaded; throw error; } }
   /**
    * Income unless matched. A credit is a DEPOSIT (income); transfer matching re-types it
    * TRANSFER_IN only when it pairs with the same amount leaving another account of the household.
@@ -851,6 +895,38 @@ class AccountInitialSyncTransactionService {
    * The type is no input to a row's identity (`buildStableId`, the generated internal id).
    */
   private resolveType(row: BankSyncTransaction, types: Map<string, TransactionType>) { const credit = (row.creditDebitIndicator ?? '').toLowerCase() === 'credit'; return credit ? types.get('DEPOSIT') ?? null : types.get('PAYMENT') ?? types.get('CARD_PAYMENT') ?? null; }
+}
+
+/**
+ * The account identity an id-less row's content hash is computed with (`id`), and the one rows stored
+ * earlier may be hashed with (`previous`), when they differ.
+ *
+ * Enable Banking gives an account a new `uid` with every session, so a hash of the `uid` would change
+ * with every reconnect, and the year of history the sync after it fetches would be stored a second
+ * time. Its id-less rows are hashed with the account's own key instead, which a reconnect keeps
+ * (`createInitialEnableBankingAccounts`). Rows stored before that were hashed with the `uid` the account
+ * had then: the one its first reconnect since replaced (`legacyStableIdAccountId`), or else its
+ * `accountId`. The sync looks a row up under that hash too (`previousStableIds`) and re-keys what it
+ * finds. Other providers' rows are hashed with `accountId`, as before.
+ */
+export interface StableIdentity { id: string; previous?: string }
+
+export function stableIdentityOf(account: Pick<Account, 'accountId' | 'accountKey' | 'legacyStableIdAccountId'>, enableBanking: boolean): StableIdentity {
+  if (!enableBanking) return { id: account.accountId ?? String(account.accountKey) };
+  const id = String(account.accountKey);
+  const previous = account.legacyStableIdAccountId ?? account.accountId;
+  return previous && previous !== id ? { id, previous } : { id };
+}
+
+/**
+ * The Enable Banking ids an id-less row may be stored under from its account's previous identity
+ * (`stableIdentityOf`): both its hashes (`buildStableId`, `otherSchemeStableId`), numbered as the
+ * current ones are. None for a row with an `entry_reference`, or an account without a previous identity.
+ */
+export function previousStableIds(identity: StableIdentity, row: BankSyncTransaction, card: boolean): string[] {
+  if (!identity.previous || hasProviderId(row, 'enable_banking')) return [];
+  const ids = [buildStableId(identity.previous, row, 'enable_banking', { card }), otherSchemeStableId(identity.previous, row, 'enable_banking', { card })];
+  return ids.filter((id): id is string => id !== undefined);
 }
 
 /**
@@ -864,7 +940,7 @@ class AccountInitialSyncTransactionService {
  * first keeps the bare hash: every id-less row stored before repeats were numbered is keyed by it and
  * keeps its identity. Exported for the status repair, which must find stored rows exactly as the sync does.
  */
-export function buildStableId(accountId: string, row: BankSyncTransaction, prefix: 'enable_banking' | 'nordigen' = 'nordigen', { card = false }: StableIdScheme = {}) { const transaction = row as Partial<BankSyncTransaction>; const preferred = providerIdOf(transaction); if (preferred) return `${prefix}:${preferred}`; return withOccurrence(prefix, stableContentHash(accountId, transaction, card), transaction.stableIdOccurrence); }
+export function buildStableId(accountId: string, row: BankSyncTransaction, prefix: StableIdPrefix = 'nordigen', { card = false }: StableIdScheme = {}) { const transaction = row as Partial<BankSyncTransaction>; const preferred = keyOf(transaction, prefix); if (preferred) return `${prefix}:${preferred}`; return withOccurrence(prefix, stableContentHash(accountId, transaction, card), transaction.stableIdOccurrence); }
 
 /**
  * The id an id-less row would carry under the other hash (`stableContentHash`): on a card account the
@@ -874,9 +950,9 @@ export function buildStableId(accountId: string, row: BankSyncTransaction, prefi
  * Undefined for a row with a provider id, or one whose two hashes are the same (a card row with no
  * purchase day).
  */
-export function otherSchemeStableId(accountId: string, row: BankSyncTransaction, prefix: 'enable_banking' | 'nordigen', { card = false }: StableIdScheme = {}): string | undefined {
+export function otherSchemeStableId(accountId: string, row: BankSyncTransaction, prefix: StableIdPrefix, { card = false }: StableIdScheme = {}): string | undefined {
   const transaction = row as Partial<BankSyncTransaction>;
-  if (hasProviderId(transaction)) return undefined;
+  if (hasProviderId(transaction, prefix)) return undefined;
   const hash = otherStableContentHash(accountId, transaction, card);
   return hash ? withOccurrence(prefix, hash, transaction.otherSchemeStableIdOccurrence) : undefined;
 }
@@ -886,16 +962,16 @@ export function otherSchemeStableId(accountId: string, row: BankSyncTransaction,
  * rows of identical content before it, under both hashes (`stableIdOccurrence` and
  * `otherSchemeStableIdOccurrence`). Identical rows are interchangeable, so which one gets which
  * number does not matter, and a later fetch of the same rows maps them onto the same ids. Rows with a
- * provider id are returned as they are.
+ * provider id (`keyOf`: for Enable Banking only an `entry_reference`) are returned as they are.
  */
-export function withStableIdOccurrences<T extends BankSyncTransaction>(accountId: string, rows: T[], { card = false }: StableIdScheme = {}): T[] {
+export function withStableIdOccurrences<T extends BankSyncTransaction>(accountId: string, rows: T[], { card = false, prefix = 'enable_banking' }: StableIdScheme & { prefix?: StableIdPrefix } = {}): T[] {
   // One count per hash, whichever role it plays: a card row without a purchase day is numbered under the
   // booking-dated hash it shares with the other card rows' other hash, so the booking-dated numbers are
   // exactly the ones that hash was always given, and no two rows claim one id.
   const seen = new Map<string, number>();
   const count = (hash: string) => { const occurrence = seen.get(hash) ?? 0; seen.set(hash, occurrence + 1); return occurrence; };
   return rows.map((row) => {
-    if (hasProviderId(row)) return row;
+    if (hasProviderId(row, prefix)) return row;
     const occurrence = count(stableContentHash(accountId, row, card));
     const other = otherStableContentHash(accountId, row, card);
     return other === undefined ? { ...row, stableIdOccurrence: occurrence } : { ...row, otherSchemeStableIdOccurrence: count(other), stableIdOccurrence: occurrence };
@@ -905,21 +981,35 @@ export function withStableIdOccurrences<T extends BankSyncTransaction>(accountId
 /**
  * The pending rows of a fetch the sync stores, in order. On a card an id-less pending row and its
  * booked version hash alike (the purchase day, not the booking, is hashed), so a pending row whose id
- * a booked row of the same fetch carries is that booked row: the booked one stands. Exported for the
+ * a booked row of the same fetch carries is that booked row: the booked one stands. So is an Enable
+ * Banking pending that carries a booked row's `transaction_id`, on any account. Exported for the
  * status repair, which must read a fetch as the sync does.
  */
-export function pendingNotListedAsBooked<T extends BankSyncTransaction>(accountId: string, pending: T[], booked: BankSyncTransaction[], prefix: 'enable_banking' | 'nordigen', { card = false }: StableIdScheme = {}): T[] {
-  if (!card) return pending;
-  const bookedIds = new Set(booked.filter((row) => !hasProviderId(row)).map((row) => buildStableId(accountId, row, prefix, { card })));
-  return pending.filter((row) => hasProviderId(row) || !bookedIds.has(buildStableId(accountId, row, prefix, { card })));
+export function pendingNotListedAsBooked<T extends BankSyncTransaction>(accountId: string, pending: T[], booked: BankSyncTransaction[], prefix: StableIdPrefix, { card = false }: StableIdScheme = {}): T[] {
+  // Enable Banking: a pending that carries the `transaction_id` of a booked row of the same fetch is
+  // that booked row's pending, which the bank still lists (`findByTransactionId` books it in place).
+  const bookedTransactionIds = prefix === 'enable_banking' ? new Set(booked.flatMap((row) => nonEmpty(row.transactionId) ?? [])) : new Set<string>();
+  const listed = bookedTransactionIds.size === 0 ? pending : pending.filter((row) => !bookedTransactionIds.has(nonEmpty(row.transactionId) ?? ''));
+  if (!card) return listed;
+  const bookedIds = new Set(booked.filter((row) => !hasProviderId(row, prefix)).map((row) => buildStableId(accountId, row, prefix, { card })));
+  return listed.filter((row) => hasProviderId(row, prefix) || !bookedIds.has(buildStableId(accountId, row, prefix, { card })));
 }
 
 /** Whether an id-less row is hashed as a card row (`stableContentHash`): `card` is `isCardAccount`. */
 export interface StableIdScheme { card?: boolean }
+/** Which provider's ids: `enable_banking` (`enableBankingTransactionId`) or `nordigen` (`nordigenInternalTransactionId`, SimpleFIN). */
+type StableIdPrefix = 'enable_banking' | 'nordigen';
 
-/** The provider id `buildStableId` prefers over the hash; a row without one is "id-less". */
-function hasProviderId(row: Partial<BankSyncTransaction>) { return Boolean(providerIdOf(row)); }
-function providerIdOf(row: Partial<BankSyncTransaction>) { return row.transactionId ?? row.internalTransactionId ?? row.entryReference; }
+/** Whether `buildStableId` keys the row on a provider id (`keyOf`) rather than a hash; a row without one is "id-less". */
+function hasProviderId(row: Partial<BankSyncTransaction>, prefix: StableIdPrefix) { return Boolean(keyOf(row, prefix)); }
+/**
+ * The provider id a row is keyed on instead of its content hash. For Enable Banking only the
+ * `entry_reference`: its `transaction_id` "may change if the list of transactions is retrieved
+ * again", so a row keyed on it would be stored again under the next one. Any id the provider sent
+ * otherwise. A blank id is no id.
+ */
+function keyOf(row: Partial<BankSyncTransaction>, prefix: StableIdPrefix) { return prefix === 'enable_banking' ? nonEmpty(row.entryReference) : providerIdOf(row); }
+function providerIdOf(row: Partial<BankSyncTransaction>) { return nonEmpty(row.transactionId) ?? nonEmpty(row.internalTransactionId) ?? nonEmpty(row.entryReference); }
 function withOccurrence(prefix: string, hash: string, occurrence = 0) { return occurrence > 0 ? `${prefix}:${hash}:${occurrence}` : `${prefix}:${hash}`; }
 
 /**
@@ -958,8 +1048,8 @@ function parseOccurrenceId(id: null | string | undefined, prefix: string): undef
 }
 
 /**
- * The `enableBankingTransactionId` the sync stores for a row: its `entry_reference`, otherwise what
- * the legacy id (`legacyEnableBankingTransactionIdFor`).
+ * The `enableBankingTransactionId` the sync stores for a row: its `entry_reference`, otherwise the
+ * hash of its content (`buildStableId`), never its `transaction_id`.
  *
  * Enable Banking documents `transaction_id` as "Identification used for fetching transaction
  * details. This value can not be used to uniquely identify transactions and may change if the list
@@ -969,26 +1059,45 @@ function parseOccurrenceId(id: null | string | undefined, prefix: string): undef
  * sessions" (https://enablebanking.com/docs/api/reference/#transaction). It is not globally unique,
  * which the `(account_key, enable_banking_transaction_id)` unique constraint already allows for.
  */
-export function enableBankingTransactionIdFor(accountId: string, row: BankSyncTransaction, scheme: StableIdScheme = {}): string { return nonEmpty(row.entryReference) ?? legacyEnableBankingTransactionIdFor(accountId, row, scheme); }
+export function enableBankingTransactionIdFor(accountId: string, row: BankSyncTransaction, scheme: StableIdScheme = {}): string { return nonEmpty(row.entryReference) ?? buildStableId(accountId, row, 'enable_banking', scheme); }
 
-/** The legacy id a row may be stored under: `transaction_id`, then `entry_reference`, then the stable hash. */
-export function legacyEnableBankingTransactionIdFor(accountId: string, row: BankSyncTransaction, scheme: StableIdScheme = {}): string { return row.transactionId ?? row.entryReference ?? buildStableId(accountId, row, 'enable_banking', scheme); }
+/** The id an earlier version stored a row under: `transaction_id`, then `entry_reference`, then the stable hash. Blank ids count as absent. */
+export function legacyEnableBankingTransactionIdFor(accountId: string, row: BankSyncTransaction, scheme: StableIdScheme = {}): string { return nonEmpty(row.transactionId) ?? nonEmpty(row.entryReference) ?? buildStableId(accountId, row, 'enable_banking', scheme); }
 
 const LEGACY_MATCH = 'legacyEnableBankingTransactionId';
+/** A stored row no id found, found by its content (`findByContent`). */
+const CONTENT_MATCH = 'content';
+/** A stored pending found by the `transaction_id` its booked version kept (`findByTransactionId`). */
+const TRANSACTION_ID_MATCH = 'pendingTransactionId';
 /** A stored id-less row found under its other hash (`otherSchemeStableId`). */
 const OTHER_HASH_MATCH = 'otherSchemeStableId';
+/** A stored id-less row found under the hash of its account's previous identity (`previousStableIds`). */
+const PREVIOUS_IDENTITY_MATCH = 'previousStableId';
 /** How far a row's date may move between fetches (a pending row booked later): the pending↔booked window. */
 const LEGACY_MATCH_WINDOW_DAYS = 5;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * The stored Enable Banking row `row` describes. It is looked up by `enableBankingTransactionIdFor`
- * first, then, for an id-less row, by its other hash (`otherSchemeStableId`). A legacy row sits under its `transaction_id` instead; it is looked up by that and
- * accepted only if it is the same transaction, because the provider may have handed the same
- * `transaction_id` to another transaction since. The caller writes the new id onto it, which re-keys it
- * in place: every row still in the fetch window migrates on its next sync, and nothing is created twice.
+ * The stored Enable Banking row `row` describes, looked up in this order:
+ *
+ * 1. by `enableBankingTransactionIdFor`, then, for a row without an `entry_reference`, by its other
+ *    hash (`otherSchemeStableId`), then by both hashes of the account's previous identity
+ *    (`previousStableIds`): the rows stored before id-less rows were hashed with the account's key;
+ * 2. a legacy row under its `transaction_id`, accepted only if it is the same transaction (currency,
+ *    amount, a date within the pending↔booked window) and, with `fallbacks`, free to take and inside
+ *    the fetched window: the provider may have handed that `transaction_id` to another transaction
+ *    since, and a row outside the window is never re-keyed, so it would be found again every sync.
+ *    With `fallbacks`, a legacy row of the row's status dated another day gives way to a closer row
+ *    by content (`findByContent`), when there is one: a positional id may name a lookalike;
+ * 3. with `fallbacks`, by its content (`findByContent`): a row whose `transaction_id` the bank changed;
+ * 4. with `fallbacks`, a pending stored under the same `transaction_id` (`findByTransactionId`): its
+ *    booked version, which the bank lists under the id it kept, with the amount it settled at.
+ *
+ * The caller writes the new id onto what it finds, which re-keys it in place: every row still in the
+ * fetch window migrates on its next sync, and nothing is created twice.
  */
-async function findEnableBankingTransaction(accountId: string, row: BankSyncTransaction, currency: Currency, card: boolean, lookup: (id: string) => Promise<null | Transaction>, lookupOtherHash = lookup): Promise<null | { existing: Transaction; matchedOn: 'enableBankingTransactionId' | typeof LEGACY_MATCH | typeof OTHER_HASH_MATCH }> {
+async function findEnableBankingTransaction(identity: StableIdentity, row: BankSyncTransaction, currency: Currency, card: boolean, lookup: (id: string) => Promise<null | Transaction>, lookupOtherHash = lookup, fallbacks?: Fallbacks): Promise<null | { existing: Transaction; matchedOn: 'enableBankingTransactionId' | typeof CONTENT_MATCH | typeof LEGACY_MATCH | typeof OTHER_HASH_MATCH | typeof PREVIOUS_IDENTITY_MATCH | typeof TRANSACTION_ID_MATCH }> {
+  const accountId = identity.id;
   const id = enableBankingTransactionIdFor(accountId, row, { card });
   const current = await lookup(id);
   if (current) return { existing: current, matchedOn: 'enableBankingTransactionId' };
@@ -997,10 +1106,25 @@ async function findEnableBankingTransaction(accountId: string, row: BankSyncTran
   const otherHashId = otherSchemeStableId(accountId, row, 'enable_banking', { card });
   const rehashed = otherHashId ? await lookupOtherHash(otherHashId) : null;
   if (rehashed) return { existing: rehashed, matchedOn: OTHER_HASH_MATCH };
+  // So does the hash of the same content under the account's previous identity.
+  // Within a sync, the stored rows under those ids were read for the whole fetch at once (`FetchContext`).
+  for (const previousId of previousStableIds(identity, row, card)) {
+    const previous = fallbacks ? fallbacks.byPreviousId(previousId) : await lookupOtherHash(previousId);
+    if (previous) return { existing: previous, matchedOn: PREVIOUS_IDENTITY_MATCH };
+  }
   const legacyId = legacyEnableBankingTransactionIdFor(accountId, row, { card });
-  if (legacyId === id) return null;
-  const legacy = await lookup(legacyId);
-  return legacy && isSameEnableBankingTransaction(legacy, row, currency, card) ? { existing: legacy, matchedOn: LEGACY_MATCH } : null;
+  const legacy = legacyId === id ? null : await lookup(legacyId);
+  if (legacy && (fallbacks?.mayTake(legacy) ?? true) && isSameEnableBankingTransaction(legacy, row, currency, card)) {
+    // A positional `transaction_id` (`p-0`, `p-1`) names another row once the list shifts, and a row of
+    // the same status dated another day may be its lookalike (the same coffee a day apart): the row
+    // closest by content wins, which is the legacy row itself when it is the closest.
+    const closer = fallbacks?.sameStatus(legacy) && !isDatedAs(legacy, row, card) ? await fallbacks.byContent() : null;
+    return closer && closer !== legacy ? { existing: closer, matchedOn: CONTENT_MATCH } : { existing: legacy, matchedOn: LEGACY_MATCH };
+  }
+  const byContent = await fallbacks?.byContent();
+  if (byContent) return { existing: byContent, matchedOn: CONTENT_MATCH };
+  const byTransactionId = await fallbacks?.byTransactionId();
+  return byTransactionId ? { existing: byTransactionId, matchedOn: TRANSACTION_ID_MATCH } : null;
 }
 
 /**
@@ -1033,14 +1157,356 @@ function isSameEnableBankingTransaction(stored: Transaction, row: BankSyncTransa
   return kept.some((value) => incoming.includes(value));
 }
 
+/** Whether a stored row is dated on a day the row may be dated by (`syncedTransactionDates`). */
+function isDatedAs(stored: Transaction, row: BankSyncTransaction, card: boolean): boolean {
+  if (!stored.transactionDate) return false;
+  const day = isoDate(new Date(stored.transactionDate));
+  return syncedTransactionDates(row, { card }).some((date) => !Number.isNaN(date.getTime()) && isoDate(date) === day);
+}
+
+/**
+ * What one account's fetch tells the lookups that run when no id finds a stored row (the legacy
+ * `transaction_id` and `findByContent`), so a row is never matched to a stored row that belongs to
+ * another transaction:
+ *
+ * - `fetchedIds`: every id this fetch's rows are stored under, the ones of the account's previous
+ *   identity included (`previousStableIds`). A stored row under one of them is that row's, so no other
+ *   row takes it, however alike they are (two coffees on two days).
+ * - `claimed`: rows this sync already updated or created. A row is never matched twice.
+ * - `promoted` and `promotedFrom`: pendings this sync promoted (by key, and by the id each held
+ *   before), so the pending row the bank still lists beside its booked version is not stored again.
+ *   Each promoted row stands for one listed pending only (`absorbed`): a second is a transaction of its own.
+ * - `promotedEarlier`: the same for pendings an earlier sync promoted (`earlierPromotionsOf`), by the
+ *   id each held before, to the row it became.
+ * - `windowStart`: the first day fetched. A stored row dated before it is one the bank no longer
+ *   lists, so a new transaction like it is not it.
+ * - `storedUnderPrevious`: the stored rows (hidden and deleted ones included) under an id of the
+ *   account's previous identity that one of this fetch's rows carries (`previousStableIds`), read in one
+ *   query, so a new row costs no extra lookup once every stored row is re-keyed.
+ * - `storedRows`: whether the account held any synced row when the sync began. Without one there is
+ *   nothing to find by content (every row this sync stores is claimed), so those queries are skipped.
+ * - `unsettled`: the statuses a booked row's pending may be stored with (PENDING, or EXPIRED once it
+ *   outlived its grace).
+ */
+interface FetchContext { absorbed: Set<number>; claimed: Set<number>; fetchedIds: Set<string>; namesOf: (row: BankSyncTransaction) => (string | undefined)[]; promoted: Set<number>; promotedEarlier: Map<string, number>; promotedFrom: Map<string, number>; storedRows: boolean; storedUnderPrevious: Map<string, Transaction>; unsettled: TransactionStatus[]; windowStart: Date }
+
+/** How many ids one `$in` lookup carries. */
+const ID_LOOKUP_CHUNK = 1000;
+
+async function newFetchContext(em: EntityManager, account: Account, identity: StableIdentity, lists: { booked: BankSyncTransaction[]; pending: BankSyncTransaction[]; voided: BankSyncTransaction[] }, input: { card: boolean; metadataEnrichmentEnabled: boolean; tenantKey: number; unsettled: TransactionStatus[]; windowStart: Date }): Promise<FetchContext> {
+  const rows = [...lists.booked, ...lists.pending, ...lists.voided];
+  const anyStored = await em.findOne(Transaction, { accountKey: account, enableBankingTransactionId: { $ne: null } }, { filters: { [HIDDEN_FILTER]: false } });
+  const previousIds = anyStored ? [...new Set(rows.flatMap((row) => previousStableIds(identity, row, input.card)))] : [];
+  const storedUnderPrevious = new Map<string, Transaction>();
+  for (let start = 0; start < previousIds.length; start += ID_LOOKUP_CHUNK) {
+    const found = await em.find(Transaction, { accountKey: account, enableBankingTransactionId: { $in: previousIds.slice(start, start + ID_LOOKUP_CHUNK) } }, { filters: { [HIDDEN_FILTER]: false } });
+    for (const stored of found) if (stored.enableBankingTransactionId) storedUnderPrevious.set(stored.enableBankingTransactionId, stored);
+  }
+  return {
+    absorbed: new Set(),
+    claimed: new Set(),
+    fetchedIds: new Set(rows.flatMap((row) => [enableBankingTransactionIdFor(identity.id, row, { card: input.card }), ...previousStableIds(identity, row, input.card)])),
+    namesOf: (row) => namesOfRow(row, input.metadataEnrichmentEnabled),
+    promoted: new Set(),
+    // Best-effort: without it a still-listed pending is stored again, as before, and later expires.
+    promotedEarlier: anyStored ? await earlierPromotionsOf(em, { account, identity, tenantKey: input.tenantKey, unsettled: input.unsettled }, lists, input.card).catch((error: unknown) => {
+      logger.warn({ error: sanitizeError(error) }, 'Reading earlier pending promotions failed');
+      return new Map<string, number>();
+    }) : new Map(),
+    promotedFrom: new Map(),
+    storedRows: anyStored !== null,
+    storedUnderPrevious,
+    unsettled: input.unsettled,
+    windowStart: input.windowStart,
+  };
+}
+
+/** The audit `source` of a promotion `applyPromotions` applied (not a dry run's). */
+const PROMOTION_SOURCE = 'pending-reconciliation';
+
+/**
+ * The ids an id-less row's content is stored under, or an Enable Banking row's `entry_reference`: its
+ * own (`enableBankingTransactionIdFor`), its other hash (`otherSchemeStableId`) and its account's
+ * previous identity's (`previousStableIds`). Never its `transaction_id`, which may name another
+ * transaction on the next fetch.
+ */
+function contentIdsOf(identity: StableIdentity, row: BankSyncTransaction, card: boolean): string[] {
+  const ids = [enableBankingTransactionIdFor(identity.id, row, { card }), otherSchemeStableId(identity.id, row, 'enable_banking', { card }), ...previousStableIds(identity, row, card)];
+  return ids.filter((id): id is string => id !== undefined);
+}
+
+/**
+ * The pendings of this fetch an earlier sync promoted, by the id each was stored under before (its
+ * `PENDING_PROMOTED` audit entry records it as `incomingEnableBankingTransactionId.from`), to the row it
+ * became: a pending listed beside its promoted row's booked version is the bank still listing that
+ * pending, which the sync does not store again. Read from the rows stored under this fetch's booked ids
+ * (in this household), then their promotions, so only a promoted row whose booked version the fetch
+ * lists counts, and only a promotion within the pending grace (`DEFAULT_PENDING_GRACE_DAYS`): a bank
+ * stops listing a booked row's pending within days. A former id another stored row holds again is that
+ * row's, and is left out.
+ *
+ * Limits: a pending whose content the bank has changed since (re-dated) hashes otherwise and is not
+ * found; promotions made before the former id was recorded are not found; and a second, identical
+ * purchase on the same day, pending while the first one's booked version is listed, hashes as the
+ * first one's pending did and waits until it books.
+ */
+async function earlierPromotionsOf(em: EntityManager, scope: { account: Account; identity: StableIdentity; tenantKey: number; unsettled: TransactionStatus[] }, lists: { booked: BankSyncTransaction[]; pending: BankSyncTransaction[] }, card: boolean): Promise<Map<string, number>> {
+  const earlier = new Map<string, number>();
+  const pendingIds = new Set(lists.pending.flatMap((row) => contentIdsOf(scope.identity, row, card)));
+  const bookedIds = [...new Set(lists.booked.flatMap((row) => contentIdsOf(scope.identity, row, card)))];
+  if (pendingIds.size === 0 || bookedIds.length === 0) return earlier;
+  const bookedRows: Transaction[] = [];
+  for (let start = 0; start < bookedIds.length; start += ID_LOOKUP_CHUNK) {
+    // Hidden and deleted rows too: a promoted row the user deleted is still the transaction its pending was.
+    const stored = await em.find(Transaction, { accountKey: scope.account, enableBankingTransactionId: { $in: bookedIds.slice(start, start + ID_LOOKUP_CHUNK) }, tenantKey: scope.tenantKey } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false } });
+    bookedRows.push(...stored);
+  }
+  const since = new Date(Date.now() - DEFAULT_PENDING_GRACE_DAYS * MS_PER_DAY);
+  for (let start = 0; start < bookedRows.length; start += ID_LOOKUP_CHUNK) {
+    const entries = await em.find(TransactionAuditLog, {
+      accountKey: scope.account,
+      createdAt: { $gte: since },
+      eventType: TransactionAuditEventType.PENDING_PROMOTED,
+      source: PROMOTION_SOURCE,
+      tenantKey: { tenantKey: scope.tenantKey },
+      transactionKey: { $in: bookedRows.slice(start, start + ID_LOOKUP_CHUNK) },
+    }, { fields: ['changes', 'transactionKey'] });
+    for (const entry of entries) {
+      const from = entry.changes?.['incomingEnableBankingTransactionId']?.from;
+      const key = primaryKeyOf(entry.transactionKey, 'transactionKey');
+      if (typeof from === 'string' && pendingIds.has(from) && key !== undefined) earlier.set(from, key);
+    }
+  }
+  if (earlier.size === 0) return earlier;
+  const heldAgain = await em.find(Transaction, { accountKey: scope.account, enableBankingTransactionId: { $in: [...earlier.keys()] } }, { filters: { [HIDDEN_FILTER]: false } });
+  for (const row of heldAgain) if (row.enableBankingTransactionId) earlier.delete(row.enableBankingTransactionId);
+  // So is one whose twin a stored pending holds under a later number (`<id>:<n>`): an identical
+  // purchase listed beside the leftover pending, which this fetch lists alone, so it reads as `<id>`.
+  if (earlier.size === 0 || scope.unsettled.length === 0) return earlier;
+  const twins = await em.find(Transaction, { $or: [...earlier.keys()].map((id) => ({ enableBankingTransactionId: { $like: `${escapeLike(id)}:%` } })), accountKey: scope.account, transactionStatusKey: { $in: scope.unsettled } }, { filters: { [HIDDEN_FILTER]: false } });
+  for (const twin of twins) {
+    const numbered = /^(.*):\d+$/.exec(twin.enableBankingTransactionId ?? '');
+    if (numbered?.[1]) earlier.delete(numbered[1]);
+  }
+  return earlier;
+}
+
+/** `value` matched literally inside a SQL `LIKE` pattern. */
+function escapeLike(value: string): string { return value.replace(/[\\%_]/g, (char) => `\\${char}`); }
+
+/** Whether a listed pending may stand for the promoted row `key`: the first one does, any later one is a transaction of its own. */
+function absorbPromoted(context: FetchContext, key: number): boolean {
+  if (context.absorbed.has(key)) return false;
+  context.absorbed.add(key);
+  return true;
+}
+
+/** The first day of the fetched window: the shorter one the bank served, or `windowDays` back from today. */
+function windowStartOf(fetchedFrom: string | undefined, windowDays: number): Date {
+  return new Date(`${fetchedFrom ?? dateOffset(new Date(), windowDays)}T00:00:00Z`);
+}
+
+/**
+ * The fetch's lists with every `entry_reference` that names two different transactions removed, and
+ * how many such references there were. Enable Banking documents the reference as unique per account,
+ * but a bank that reuses one would have the sync store only one of the rows (and flip between them
+ * from sync to sync); without it each row is keyed on its content. Rows are compared within one list:
+ * a pending and its booked version may share a reference and differ (the booking date), and are one
+ * transaction. A reference is removed from every list once one list shows it reused, so no row is
+ * still keyed on it.
+ */
+function withoutReusedEntryReferences<T extends BankSyncTransaction>(accountId: string, lists: { booked: T[]; pending: T[]; voided: T[] }, card: boolean): { booked: T[]; pending: T[]; reused: number; voided: T[] } {
+  const reused = new Set<string>();
+  for (const list of [lists.booked, lists.pending, lists.voided]) {
+    const contentOf = new Map<string, string>();
+    for (const row of list) {
+      const reference = nonEmpty(row.entryReference);
+      if (!reference) continue;
+      const content = stableContentHash(accountId, row, card);
+      const seen = contentOf.get(reference);
+      if (seen === undefined) contentOf.set(reference, content);
+      else if (seen !== content) reused.add(reference);
+    }
+  }
+  if (reused.size === 0) return { ...lists, reused: 0 };
+  const strip = (list: T[]) => list.map((row) => (reused.has(nonEmpty(row.entryReference) ?? '') ? { ...row, entryReference: undefined } : row));
+  return { booked: strip(lists.booked), pending: strip(lists.pending), reused: reused.size, voided: strip(lists.voided) };
+}
+
+/** The lookups `findEnableBankingTransaction` runs when no id of the row finds a stored one. */
+/** `byTransactionId`: whether the lookup may end with `findByTransactionId` (not for the promotion's already-stored check). */
+interface ContentLookup { account: Account; byTransactionId: boolean; card: boolean; currency: Currency; pending: boolean; row: BankSyncTransaction; status: null | TransactionStatus; tenantKey: number }
+
+interface Fallbacks { byContent: () => Promise<null | Transaction>; byPreviousId: (id: string) => null | Transaction; byTransactionId: () => Promise<null | Transaction>; mayTake: (stored: Transaction) => boolean; sameStatus: (stored: Transaction) => boolean }
+
+function fallbacksFor(em: EntityManager, context: FetchContext, lookup: ContentLookup): Fallbacks {
+  return {
+    byContent: () => findByContent(em, context, lookup),
+    // Still under that id: a row this sync re-keyed since (a promoted pending) no longer is.
+    byPreviousId: (id) => {
+      const stored = context.storedUnderPrevious.get(id);
+      return stored?.enableBankingTransactionId === id ? stored : null;
+    },
+    byTransactionId: () => (lookup.byTransactionId ? findByTransactionId(em, context, lookup) : Promise.resolve(null)),
+    mayTake: (stored) => isFree(context, stored, lookup.pending) && !before(stored, context.windowStart),
+    sameStatus: (stored) => lookup.status !== null && primaryKeyOf(stored.transactionStatusKey, 'transactionStatusKey') === lookup.status.transactionStatusKey,
+  };
+}
+
+/** Whether a stored row is dated before `day`, or not dated at all. */
+function before(stored: Transaction, day: Date): boolean { return !stored.transactionDate || new Date(stored.transactionDate).getTime() < day.getTime(); }
+
+/**
+ * Whether a lookup that matched no id may take `stored`: not a row this sync already matched, and
+ * not one stored under an id another row of this fetch carries. A pending may take the pending this
+ * sync promoted (which now carries its booked version's id): it is that row, and is then skipped.
+ */
+function isFree(context: FetchContext, stored: Transaction, pending: boolean): boolean {
+  if (context.claimed.has(stored.transactionKey)) return false;
+  return !context.fetchedIds.has(stored.enableBankingTransactionId ?? '') || (pending && context.promoted.has(stored.transactionKey) && !context.absorbed.has(stored.transactionKey));
+}
+
+/**
+ * The stored row that is this transaction by its content, when no id found one. A synced row of the
+ * household on this account, hidden and deleted rows included (as the other-hash lookup), with:
+ *
+ * - the same status (a pending becomes booked only through `applyPromotions`), settlement currency and
+ *   signed amount (the bank's, or a user's edit of it);
+ * - the same counterparty or description (`namesAgree`);
+ * - a date within the pending↔booked window of the row's, and not before the fetched window;
+ * - free to take (`isFree`).
+ *
+ * Of several, the closest in date, then the oldest: such rows are copies of one transaction that
+ * earlier syncs stored under each `transaction_id` the bank gave it.
+ */
+async function findByContent(em: EntityManager, context: FetchContext, lookup: ContentLookup): Promise<null | Transaction> {
+  const { account, card, currency, pending, row, status, tenantKey } = lookup;
+  const amount = Number(row.transactionAmount?.amount ?? row.amount);
+  const window = lookupWindow(context, row, card);
+  if (!status || !context.storedRows || !Number.isFinite(amount) || !window) return null;
+  const candidates = await em.find(Transaction, {
+    accountKey: account,
+    enableBankingTransactionId: { $ne: null },
+    settlementCurrencyKey: currency,
+    tenantKey,
+    transactionDate: { $gte: window.from, $lte: window.to },
+    transactionStatusKey: status,
+  } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
+  const target = roundMoney(amount, 2);
+  const names = context.namesOf(row);
+  return closestOf(candidates.filter((stored) => isFree(context, stored, pending)
+    && [stored.originalAmount, stored.settlementAmount, stored.uneditedSettlementAmount].some((value) => value != null && roundMoney(toNumber(value), 2) === target)
+    && namesAgree([stored.transactionMerchantKey?.name, stored.descriptionDirty], names)), window.dates);
+}
+
+/**
+ * The pending (or expired pending) a row's `transaction_id` names, for a bank that keeps that id from
+ * pending to booked: the booked row's content hash differs from its pending's (the dates are hashed)
+ * and it may settle at another amount (a fuel pre-authorisation), so neither the id nor the content
+ * finds it. Stored under that `transaction_id` (`externalTransactionId`, or the key an earlier version
+ * gave it), hidden and deleted rows included, with the same direction of money, the same merchant or
+ * description (`namesAgree`), a date within the pending↔booked window and not before the fetched
+ * window, and free to take. The amount is not compared: the id, the date and the merchant are what
+ * the bank kept. The names are, because a bank whose `transaction_id` moves may hand a cancelled
+ * pending's id to another transaction. A pending the bank sent without a creditor is stored under its
+ * remittance text (`counterpartyFromText`), and its booked version may name the creditor and word the
+ * text otherwise: such a pending agrees with a row that settles at most at the pending's amount and
+ * whose other party (`partyOf`) is named in that text (`namedInText`), as the promotion planner
+ * compares them.
+ */
+async function findByTransactionId(em: EntityManager, context: FetchContext, lookup: ContentLookup): Promise<null | Transaction> {
+  const { account, card, currency, pending, row, tenantKey } = lookup;
+  const transactionId = nonEmpty(row.transactionId);
+  const amount = Number(row.transactionAmount?.amount ?? row.amount);
+  const window = lookupWindow(context, row, card);
+  if (!transactionId || !context.storedRows || context.unsettled.length === 0 || !Number.isFinite(amount) || !window) return null;
+  const candidates = await em.find(Transaction, {
+    $or: [{ externalTransactionId: transactionId }, { enableBankingTransactionId: transactionId }],
+    accountKey: account,
+    settlementCurrencyKey: currency,
+    tenantKey,
+    transactionDate: { $gte: window.from, $lte: window.to },
+    transactionStatusKey: { $in: context.unsettled },
+  } as FilterQuery<Transaction>, { filters: { [HIDDEN_FILTER]: false }, populate: ['transactionMerchantKey'] });
+  const names = context.namesOf(row);
+  const party = partyOf(row);
+  const target = Math.abs(roundMoney(amount, 2));
+  const agrees = (stored: Transaction) => {
+    const storedNames = [stored.transactionMerchantKey?.name, stored.descriptionDirty];
+    if (namesAgree(storedNames, names)) return true;
+    // A pending named by its text settles at most at its authorised amount (a fuel pre-authorisation).
+    const authorised = stored.uneditedSettlementAmount ?? stored.settlementAmount;
+    return authorised != null && target <= Math.abs(roundMoney(toNumber(authorised), 2))
+      && counterpartyFromText(stored.transactionMerchantKey?.name, stored.descriptionDirty) && namedInText(party, storedNames);
+  };
+  return closestOf(candidates.filter((stored) => isFree(context, stored, pending)
+    && Math.sign(toNumber(stored.originalAmount ?? stored.settlementAmount ?? 0)) === Math.sign(amount)
+    && agrees(stored)), window.dates);
+}
+
+/** The days a stored row of `row` may be dated: the pending↔booked window around its dates, not before the fetched window. */
+function lookupWindow(context: FetchContext, row: BankSyncTransaction, card: boolean): undefined | { dates: number[]; from: Date; to: Date } {
+  const dates = syncedTransactionDates(row, { card }).map((date) => date.getTime()).filter(Number.isFinite);
+  if (dates.length === 0) return undefined;
+  const window = LEGACY_MATCH_WINDOW_DAYS * MS_PER_DAY;
+  const from = Math.max(context.windowStart.getTime(), Math.min(...dates) - window);
+  const to = Math.max(...dates) + window;
+  return from > to ? undefined : { dates, from: new Date(from), to: new Date(to) };
+}
+
+/** Of `candidates`, the closest in date to any of `dates`, then the oldest. */
+function closestOf(candidates: Transaction[], dates: number[]): null | Transaction {
+  const distance = (stored: Transaction) => Math.min(...dates.map((date) => Math.abs(new Date(stored.transactionDate ?? 0).getTime() - date)));
+  return [...candidates].sort((a, b) => distance(a) - distance(b) || a.transactionKey - b.transactionKey)[0] ?? null;
+}
+
+/**
+ * Whether two rows name the same counterparty: some name of one (its merchant, its description)
+ * matches some name of the other once normalised. Two rows with no name at all agree; a row with a
+ * name and one without do not.
+ */
+function namesAgree(left: (null | string | undefined)[], right: (null | string | undefined)[]): boolean {
+  const normalised = (names: (null | string | undefined)[]) => names.flatMap((name) => (name?.trim() ? [normalizeMerchantForMatch(name)] : [])).filter(Boolean);
+  const a = normalised(left); const b = normalised(right);
+  if (a.length === 0 || b.length === 0) return a.length === b.length;
+  return a.some((name) => b.includes(name));
+}
+
+/** The other party of a row: the creditor of a debit, the debtor of a credit, else whichever the row names. */
+function partyOf(row: BankSyncTransaction): string | undefined {
+  const direction = row.creditDebitIndicator?.toLowerCase();
+  if (direction === 'debit') return row.creditorName;
+  if (direction === 'credit') return row.debtorName;
+  return row.creditorName ?? row.debtorName;
+}
+
+/** The merchant name a synced row is stored under (`resolveMerchant`). */
+function merchantNameOf(row: Partial<BankSyncTransaction>): string | undefined { return sanitizeMerchantName(row.creditorName ?? row.debtorName ?? row.remittanceInformationStructured ?? row.remittanceInformationUnstructured ?? row.entryReference); }
+
+/** The names a synced row is stored under: its merchant and its description. */
+function namesOfRow(row: BankSyncTransaction, metadataEnrichmentEnabled: boolean): (string | undefined)[] { return [merchantNameOf(row), transactionMetadataOf(row, metadataEnrichmentEnabled).descriptionDirty]; }
+
+/**
+ * A booked row as the pending↔booked planner compares it: its counterparty is the bank's creditor or
+ * debtor, a party's name, never text. A pending stored under its remittance text is matched against
+ * it by `counterpartyFromText` on the pending's side.
+ */
+function bookedMatchableOf(row: BankSyncTransaction, card: boolean): BookedMatchable {
+  const tx = row as Partial<BankSyncTransaction>;
+  return { counterparty: tx.creditorName ?? tx.debtorName ?? undefined, currencyCode: tx.transactionAmount?.currency ?? tx.currency ?? '', settlementAmount: Number(tx.transactionAmount?.amount ?? tx.amount), transactionDate: syncedTransactionDate(tx, { card }), ...(card ? { fallbackTransactionDate: legacyBookingFirstDate(tx) } : {}) };
+}
+
+/** The description columns of a synced row. */
+function transactionMetadataOf(row: BankSyncTransaction, enabled: boolean) { const transaction = row as Partial<BankSyncTransaction>; const dirty = sanitizeDirty(transaction.remittanceInformationUnstructured ?? transaction.remittanceInformationStructured); if (!enabled) return { descriptionDirty: dirty }; const enrichment = enrichTransactionMetadata({ creditDebitIndicator: transaction.creditDebitIndicator, creditorName: transaction.creditorName, debtorName: transaction.debtorName, descriptionDirty: dirty, remittanceInformationStructured: transaction.remittanceInformationStructured, remittanceInformationUnstructured: transaction.remittanceInformationUnstructured }); return { description: enrichment.descriptionDirty, descriptionDirty: enrichment.descriptionDirty }; }
+
 /** The window, in days back from today (as `dateOffset` counts them), that began on `fetchedFrom`. */
 function dateOffset(date: Date, days: number) { const copy = new Date(date); copy.setDate(copy.getDate() - days); return isoDate(copy); }
 
 function getAppuserKey(appuserKey?: unknown): number { if (typeof appuserKey === 'number') return appuserKey; if (appuserKey && typeof appuserKey === 'object' && typeof (appuserKey as { appuserKey?: unknown }).appuserKey === 'number') return (appuserKey as { appuserKey: number }).appuserKey; return 0; }
 function isDuplicate(error: unknown) { if (error instanceof UniqueConstraintViolationException) return true; if (error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string' && DUPLICATE_ERROR_CODES.has((error as { code: string }).code)) return true; if (error instanceof Error && /unique|duplicate/i.test(error.message)) return true; return false; }
 
-/** A reference's primary key: a number as is, or a loaded or unloaded `Tenant`'s `tenantKey`. */
-function primaryKeyOf(value: unknown): number | undefined { if (typeof value === 'number') return value; const key = (value as null | { tenantKey?: unknown })?.tenantKey; return typeof key === 'number' ? key : undefined; }
+/** A reference's primary key: a number as is, or a loaded or unloaded entity's `name` key (a `Tenant`'s `tenantKey` by default). */
+function primaryKeyOf(value: unknown, name: 'tenantKey' | 'transactionKey' | 'transactionStatusKey' = 'tenantKey'): number | undefined { if (typeof value === 'number') return value; const key = (value as null | Record<string, unknown>)?.[name]; return typeof key === 'number' ? key : undefined; }
 function windowDaysFrom(fetchedFrom: string): number | undefined {
   const days = Math.round((Date.parse(isoDate(new Date())) - Date.parse(fetchedFrom)) / 86_400_000);
   return Number.isInteger(days) && days > 0 ? days : undefined;

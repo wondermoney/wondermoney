@@ -12,6 +12,8 @@ import {
   createColumnHelper,
   type Row,
 } from "@/components/ui/Table/features";
+import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
+import { combineCompleteness } from "@/lib/api/completeness";
 import { PortfolioHolding } from "@/lib/api/portfolio/usePortfoliosHoldings";
 import { useFormatQuantity } from "@/lib/privacy/useFormatQuantity";
 import { cn } from "@/lib/utils";
@@ -33,6 +35,10 @@ import { StalePriceMarker, SymbolUnrecognisedMarker } from "./StalePriceMarker";
 // "waiting", since nothing is on its way.
 const NOT_VALUED = "—";
 
+/** A trade no exchange rate converts leaves the holding's cost, and so its gains, unknown. */
+const costIsUnknown = (holding: PortfolioHolding) =>
+  holding.completeness?.isComplete === false;
+
 // Gains are a delta against cost, so they keep their colour — but through
 // the shared helper rather than a third private copy of the same ternary.
 const getFinancialColor = getDeltaClassName;
@@ -40,10 +46,12 @@ const getFinancialColor = getDeltaClassName;
 interface PortfolioHoldingsTableProps {
   transactions: PortfolioHolding[];
   portfolioId?: string;
+  /** The overview's member filter, for the combined view's holding totals. */
+  memberKeys?: readonly string[];
 }
 
 const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
-  React.memo(({ transactions, portfolioId }) => {
+  React.memo(({ transactions, portfolioId, memberKeys }) => {
     const t = useTranslations();
     const formatPercentage = useFormatPercentage();
     const formatCurrency = useFormatCurrency();
@@ -69,6 +77,20 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
     const readinessNote = missingPricing
       ? t("portfolio-holdings-partial-note")
       : null;
+    // Trades no exchange rate converts leave those holdings' cost or realized
+    // gain unknown. One per holding, the open position's first, so a trade in
+    // both is not counted twice.
+    const costCompleteness = useMemo(
+      () =>
+        combineCompleteness(
+          transactions.map((transaction) =>
+            transaction.completeness?.isComplete === false
+              ? transaction.completeness
+              : (transaction.realizedCompleteness ?? transaction.completeness),
+          ),
+        ),
+      [transactions],
+    );
 
     const [
       isPortfolioTransactionDetailsModalOpen,
@@ -165,7 +187,8 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             if (gains == null)
               return (
                 <CellNumeric className="text-muted-foreground inline-block min-w-44 pr-4 text-right whitespace-nowrap">
-                  {info.row.original.symbolUnrecognised
+                  {info.row.original.symbolUnrecognised ||
+                  costIsUnknown(info.row.original)
                     ? NOT_VALUED
                     : t("portfolio-holdings-gains-pending")}
                 </CellNumeric>
@@ -249,7 +272,11 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
           ),
           cell: (info) =>
             info.row.original.financialAssetType.toLowerCase() ===
-            "cash" ? null : (
+            "cash" ? null : costIsUnknown(info.row.original) ? (
+              <CellNumeric className="text-muted-foreground min-w-[7.5rem] text-right">
+                {NOT_VALUED}
+              </CellNumeric>
+            ) : (
               <CellNumeric className="min-w-[7.5rem] text-right">
                 <Amount
                   value={info.getValue()}
@@ -327,6 +354,14 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
             </p>
           </div>
         ) : null}
+        {costCompleteness?.isComplete === false ? (
+          <div className="border-border border-b px-5 py-3">
+            <UnconvertedAmountsNotice
+              completeness={costCompleteness}
+              className="text-xs leading-5"
+            />
+          </div>
+        ) : null}
         <Table
           columns={columns}
           data={transactions}
@@ -342,6 +377,7 @@ const PortfolioHoldingsTable: React.FC<PortfolioHoldingsTableProps> =
           closeModal={onClosePortfolioTransactionDetailsModal}
           holding={selectedHolding}
           portfolioId={portfolioId}
+          memberKeys={memberKeys}
         />
       </div>
     );

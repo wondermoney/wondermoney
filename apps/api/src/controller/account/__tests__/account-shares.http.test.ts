@@ -125,4 +125,29 @@ describe('account shares', () => {
     expect((await listed(other))['Member private']).toBe('write');
     expect((await listed(owner.appuser))['Member private']).toBeUndefined();
   });
+
+  it('deletes a removed share\'s row outright', async () => {
+    const { member, memberPrivate, other, owner } = await household();
+    await addShare(db.em(), owner, memberPrivate, other, 'write');
+
+    expect((await http.as(member).put(`/v1/account/${memberPrivate.accountKey}/shares`).send({ isPrivate: true, shares: [] })).status).toBe(200);
+    await expect(db.em().count(AccountShare, {}, { filters: false })).resolves.toBe(0);
+    expect((await listed(other))['Member private']).toBeUndefined();
+  });
+
+  it('grants nothing through a soft-deleted share, and revives its row when the member is shared again', async () => {
+    const { member, memberPrivate, other, owner } = await household();
+    const share = await addShare(db.em(), owner, memberPrivate, other, 'read');
+    await db.em().nativeUpdate(AccountShare, { accountShareKey: share.accountShareKey }, { deletedAt: new Date() });
+
+    expect((await listed(other))['Member private']).toBeUndefined();
+    expect((await http.as(other).get(`/v1/account/${memberPrivate.accountKey}`)).status).toBe(404);
+    const before = await http.as(member).get(`/v1/account/${memberPrivate.accountKey}/shares`);
+    expect((before.body.members as { access: string; appuserKey: number; share: null | string }[]).find((row) => row.appuserKey === other.appuserKey)).toMatchObject({ access: 'hidden', share: null });
+
+    expect((await http.as(member).put(`/v1/account/${memberPrivate.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'write', appuserKey: other.appuserKey }] })).status).toBe(200);
+    const rows = await db.em().fork().find(AccountShare, {}, { filters: false });
+    expect(rows.map((row) => ({ access: row.access, deletedAt: row.deletedAt ?? null, key: row.accountShareKey }))).toEqual([{ access: 'write', deletedAt: null, key: share.accountShareKey }]);
+    expect((await listed(other))['Member private']).toBe('write');
+  });
 });

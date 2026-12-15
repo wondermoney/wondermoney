@@ -98,6 +98,8 @@
       "title": "Acertos",
       "empty": "Ainda não há acertos.",
       "line": "{from} pagou a {to}",
+      "adjusted-line": "De {from} para {to}",
+      "recorded": "Montante registado",
       "linked": "Associado a uma transação",
       "linked-hidden": "Associado a uma transação que não consegues ver",
       "delete": "Eliminar",

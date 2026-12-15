@@ -1,4 +1,4 @@
-import { filterPortfolioActivityByTicker, mapPortfolioActivity, mapPortfolioDividendIncome, sentenceCaseKey } from './portfolio-activity-view-model'
+import { mapPortfolioActivity, mapPortfolioDividendIncome, sentenceCaseKey } from './portfolio-activity-view-model'
 import { portfolioActivityResponseSchema } from './portfolios-contract'
 
 const completeSplit = {
@@ -65,16 +65,6 @@ describe('portfolio activity view model stock splits', () => {
   it('never invents unitPrice or notes on a stock split', () => {
     const rows = mapPortfolioActivity(portfolioActivityResponseSchema.parse({ transactions: [completeSplit] }).transactions)
     expect(rows[0]).toMatchObject({ unitPrice: null, notes: null })
-  })
-
-  it('filters rows down to a single ticker for holding drill-down', () => {
-    const response = portfolioActivityResponseSchema.parse({ transactions: [
-      { financialAssetKey: { financialAssetKey: 8, name: 'Apple', symbol: 'AAPL' }, portfolioKey: { name: 'Broker', portfolioKey: 3 }, quantity: 1, settlementAmount: 100, transactionDate: '2026-07-20T00:00:00.000Z', transactionKey: 1 },
-      { financialAssetKey: { financialAssetKey: 9, name: 'Fund', symbol: 'FND' }, portfolioKey: { name: 'Broker', portfolioKey: 3 }, quantity: 1, settlementAmount: 50, transactionDate: '2026-07-21T00:00:00.000Z', transactionKey: 2 },
-    ] })
-    const rows = mapPortfolioActivity(response.transactions)
-    expect(filterPortfolioActivityByTicker(rows, 'AAPL')).toEqual([expect.objectContaining({ transactionKey: 1 })])
-    expect(filterPortfolioActivityByTicker(rows, 'MISSING')).toEqual([])
   })
 })
 

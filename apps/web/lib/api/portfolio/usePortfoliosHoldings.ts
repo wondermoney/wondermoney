@@ -1,6 +1,8 @@
 import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 import type { AxiosInstance } from "axios";
 
+import type { AmountsCompleteness } from "@/lib/api/completeness";
+
 import api from "../api";
 import {
   portfolioMembersKey,
@@ -17,11 +19,23 @@ export interface PortfolioHolding {
   financialAssetLogoUrl?: string;
   financialAssetEsgScore?: number;
   quantity: number;
+  /** Reads as unknown when `completeness.isComplete` is false. */
   averageBuyPrice: number;
   allocation: number | null;
   currency: string;
   unrealizedGains: number | null;
   unrealizedGainsPercentage: number | null;
+  /**
+   * The buys the open position holds that no exchange rate converts into
+   * `currency`. When not whole, the unrealized gain is null and the average
+   * buy price is unknown. Absent from older API versions.
+   */
+  completeness?: AmountsCompleteness;
+  /**
+   * The same for the trades the asset's sales' gains read: when not whole,
+   * `realizedGains` is null. Absent from older API versions.
+   */
+  realizedCompleteness?: AmountsCompleteness;
   /**
    * Lifetime realized gain of the asset (its sales' proceeds less the cost
    * they relieved), in `currency`. Null for an invalid holding; absent from

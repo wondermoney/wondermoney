@@ -3,10 +3,12 @@ import type { QBFilterQuery } from '@mikro-orm/postgresql';
 
 import { DI } from '@app/database/di';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
+import type { HouseholdRole } from '@entity/AppuserTenant';
 import { CategorizationConfidence, Transaction } from '@entity/Transaction';
 import type { MemberFilter } from '@service/household/member-attribution';
 import type { ReportCompleteness } from '@service/reports/report-currency';
 
+import { normalizeMerchantName } from './merchant-normalization';
 import { type TransactionScope, transactionScopeWhere, type TransactionStatusName } from './transaction-scope';
 import { getTransactionTotals } from './transaction-totals';
 
@@ -59,6 +61,8 @@ export interface TransactionFilterInput {
   members?: MemberFilter;
   /** Merchant keys; a transaction matches when it has one of them. */
   merchantKeys?: number[];
+  /** Part of a merchant's name: a row matches when its merchant's name contains it, ignoring case and accents. */
+  merchantSearch?: string;
   /** Only these statuses; absent means every status but EXPIRED, legacy rows with none included. */
   statuses?: TransactionStatusName[];
   /** Tag keys; a transaction matches when it carries any of them. Empty/absent means no tag filter. */
@@ -68,12 +72,15 @@ export interface TransactionFilterInput {
   toDate?: Date;
   /** `TransactionType.name` values, e.g. `credit` / `debit`. */
   transactionTypes?: string[];
+  /** The review inbox: rows not yet reviewed that the viewer may change (`TransactionScope.writableOnly`). */
   unreviewedOnly?: boolean;
 }
 
 /** Who is looking: the household and the member, whose currency the summed amount is in. */
 export interface TransactionViewer {
   currency: { code: string; currencyKey: number };
+  /** The member's household role (`req.householdRole`): a viewer has nothing to review. */
+  householdRole: HouseholdRole | undefined;
   tenantKey: number;
   viewerAppuserKey: number;
 }
@@ -83,8 +90,8 @@ export interface TransactionViewer {
  * table carries no status, so an EXPIRED row would read as money that moved and land in the review
  * inbox: it is neither listed nor counted. Pending and status-less rows stay.
  */
-export function buildTransactionWhere(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'tenantKey' | 'viewerAppuserKey'>): FilterQuery<Transaction> {
-  const { categoryKeys, confidence, tagKeys, transactionTypes, unreviewedOnly } = filters;
+export function buildTransactionWhere(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'householdRole' | 'tenantKey' | 'viewerAppuserKey'>): FilterQuery<Transaction> {
+  const { categoryKeys, confidence, merchantSearch, tagKeys, transactionTypes, unreviewedOnly } = filters;
 
   return {
     ...transactionScopeWhere(listScope(filters, viewer)),
@@ -95,10 +102,11 @@ export function buildTransactionWhere(filters: TransactionFilterInput, viewer: P
       : {}),
     ...buildCategoryWhere(categoryKeys),
     ...buildTagWhere(tagKeys),
+    ...buildMerchantSearchWhere(merchantSearch),
   };
 }
 
-export function listScope(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
+export function listScope(filters: TransactionFilterInput, viewer: Pick<TransactionViewer, 'householdRole' | 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
   return {
     accountKeys: filters.accountKeys,
     dateRange: { from: filters.fromDate, timeZone: filters.timeZone, to: filters.toDate },
@@ -112,7 +120,22 @@ export function listScope(filters: TransactionFilterInput, viewer: Pick<Transact
     statuses: filters.statuses && filters.statuses.length > 0 ? filters.statuses : 'not-expired',
     tenantKey: viewer.tenantKey,
     viewerAppuserKey: viewer.viewerAppuserKey,
+    viewerHouseholdRole: viewer.householdRole,
+    // What is left to review is what the member can change: a row they may only view is not theirs to review.
+    writableOnly: filters.unreviewedOnly === true,
   };
+}
+
+/**
+ * Rows whose merchant's name contains `search`, compared as the merchant search compares them
+ * (`normalizeMerchantName`: no case, no accents). The text is matched literally: `%`, `_` and
+ * `\` are escaped, so a search never acts as a pattern.
+ */
+function buildMerchantSearchWhere(search: string | undefined): Record<string, unknown> {
+  const normalized = search ? normalizeMerchantName(search) : '';
+  if (!normalized) return {};
+  const literal = normalized.replace(/[\\%_]/g, (character) => `\\${character}`);
+  return { transactionMerchantKey: { normalizedName: { $like: `%${literal}%` } } };
 }
 
 /** Whether the request asked for a report's scope rather than the table's default one. */

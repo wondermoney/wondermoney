@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import api from "../api";
-import { getPortfolioTransactionMutationInvalidationKeys } from "./portfolioInvalidation";
+import { invalidateAfterPortfolioTransaction } from "./portfolioInvalidation";
 
 interface UpdateTransactionRequest {
   portfolioId: number;
@@ -27,11 +27,7 @@ const useUpdatePortfolioTransaction = () => {
   return useMutation({
     mutationFn: ({ portfolioId, transactionId, body }: UpdateTransactionRequest) =>
       api.put(`/v1/portfolio/${portfolioId}/transaction/${transactionId}`, body),
-    onSuccess: (_data, variables) => {
-      for (const queryKey of getPortfolioTransactionMutationInvalidationKeys(variables.portfolioId)) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-    },
+    onSuccess: () => invalidateAfterPortfolioTransaction(queryClient),
   });
 };
 

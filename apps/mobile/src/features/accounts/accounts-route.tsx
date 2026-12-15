@@ -5,11 +5,12 @@ import { useProductRuntime } from '@/components/providers/product-runtime-provid
 import { ApiError } from '@/lib/api/errors'
 import { useConfirmedFeature } from '@/lib/server/use-instance'
 import { DEFAULT_ACCOUNTS_TIMEFRAME, getAccountsTimeframeScope, type AccountsTimeframe } from '@/features/account-insights/accounts-timeframe'
-import { buildBalanceSeries } from '@/features/account-insights/balance-growth'
+import { toBalancePoints } from '@/features/account-insights/balance-growth'
 import { mapCashflow, mapCategorySpending } from '@/features/account-insights/insights-view-model'
 import type { MetricsSectionState } from '@/features/account-insights/metrics-stats'
 import { summarizeMetrics } from '@/features/account-insights/metrics-summary'
 import { useAccountInsights } from '@/features/account-insights/use-account-insights'
+import { useAccountsBalanceSeries } from '@/features/account-insights/use-balance-series'
 import { useHouseholdMembers } from '@/features/household/use-household-members'
 import { mapTransactions } from '@/features/transactions/transactions-view-model'
 import { useTransactions } from '@/features/transactions/use-transactions'
@@ -40,13 +41,15 @@ export function AccountsRoute() {
   const insights = useAccountInsights(scope, 6)
   const transactionFilters = useMemo(() => ({ fromDate: scope.fromDate, toDate: scope.toDate }), [scope])
   const transactions = useTransactions(transactionFilters)
+  // The Balance growth line over the period, summed by the API in one request.
+  const balanceSeries = useAccountsBalanceSeries(scope)
   const { signOut } = useProductRuntime()
   const members = useHouseholdMembers()
   const router = useRouter()
   let state: AccountsViewState
 
   // Only the accounts list gates the page; each insight section loads and fails on its own.
-  const insightQueries = [insights.metrics, insights.cashflow, insights.categories, transactions]
+  const insightQueries = [insights.metrics, insights.cashflow, insights.categories, transactions, balanceSeries]
   if (query.isAccessTransition || insightQueries.some((item) => item.isAccessTransition)) state = { status: 'access-transition' }
   else if (query.isLoading) state = { status: 'loading' }
   else if (query.data) {
@@ -62,11 +65,11 @@ export function AccountsRoute() {
         metrics,
         categories: section(insights.categories, (data) => mapCategorySpending(data.categorySpending, 6)),
         categoriesCompleteness: insights.categories.data?.completeness,
+        categoriesTotal: insights.categories.data?.totalSpending,
         cashflow: section(insights.cashflow, (data) => mapCashflow(data.cashflow, currency)),
         transactions: mappedTransactions,
-        balance: mappedTransactions.status === 'loaded'
-          ? { status: 'loaded', data: buildBalanceSeries(mappedTransactions.data, scope.fromDate) }
-          : mappedTransactions,
+        balance: section(balanceSeries, (data) => toBalancePoints(data.points)),
+        balanceCompleteness: balanceSeries.data?.completeness,
       } satisfies AccountsInsights,
     }
     const refreshing = query.isRefreshing || insightQueries.some((item) => item.isRefreshing)

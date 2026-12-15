@@ -55,7 +55,11 @@ export interface Transaction extends FxFields {
   appuserSettlementAmount: number | null;
   appuserCurrencyKey: { code: SupportedCurrencyCodes };
   balance: number;
-  appuserCurrencyBalance: number;
+  /**
+   * The account's balance after this row, in the viewer's currency. Null on a pending row, which
+   * is not in the balance chain until it books.
+   */
+  appuserCurrencyBalance: number | null;
   appuserTransactionCategories: Category[];
   /**
    * The household tags on the row, by name. Optional because an older API does
@@ -262,6 +266,16 @@ export function transactionSelectionFilter(
     ),
   );
 }
+
+/**
+ * Whether there is any transaction at all, whatever the date range or filters: one row, hidden
+ * ones included. Read the answer with `hasRealTransaction`, since an empty manual account lists a
+ * synthetic opening balance that is no transaction. A plain module, so a server page can send it.
+ */
+export const ANY_TRANSACTION_REQUEST: GetTransactionRequest = {
+  includeHidden: true,
+  limit: 1,
+};
 
 export async function getTransactions(
   params: GetTransactionRequest = {},

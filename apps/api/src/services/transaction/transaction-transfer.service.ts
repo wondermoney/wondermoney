@@ -5,7 +5,7 @@ import type { Appuser } from '@entity/Appuser';
 import { Goal } from '@entity/Goal';
 import { Portfolio } from '@entity/Portfolio';
 import type { Tenant } from '@entity/Tenant';
-import type { Transaction } from '@entity/Transaction';
+import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import { TransactionType } from '@entity/TransactionType';
 import { isAccountVisibleTo, visibleAccountWhere } from '@service/account/account-access';
@@ -83,7 +83,7 @@ export async function retypeTransaction(em: EntityManager, input: RetypeInput): 
     if (!allowed.includes(input.typeName)) throw new BadRequestError(amount < 0 ? 'Money out can only be a payment or an outgoing transfer' : 'Money in can only be a deposit or an incoming transfer');
   }
 
-  const destinationBefore = destinationRef(transaction);
+  const destinationBefore = await storedDestination(em, transaction, tenant);
   let destinationAfter = nextType === 'TRANSFER_OUT' ? destinationBefore : null;
   let destinationEntity: Account | Goal | null | Portfolio = null;
   if (input.destination !== undefined && input.destination !== null) {
@@ -104,6 +104,11 @@ export async function retypeTransaction(em: EntityManager, input: RetypeInput): 
     changes['transactionTypeKey'] = { from: currentType, to: nextType };
   }
   if (!sameDestination(destinationBefore, destinationAfter)) {
+    // An account destination the actor cannot see was never loaded, so the flush would not see it
+    // go: clear the column itself, in the caller's transaction when there is one.
+    if (destinationBefore?.type === 'account' && !transaction.transferDestinationAccountKey) {
+      await em.nativeUpdate(Transaction, { tenantKey: tenant, transactionKey: transaction.transactionKey }, { transferDestinationAccountKey: null }, { filters: false });
+    }
     transaction.transferDestinationAccountKey = destinationAfter?.type === 'account' ? (destinationEntity as Account | null) ?? transaction.transferDestinationAccountKey : undefined;
     transaction.transferDestinationPortfolioKey = destinationAfter?.type === 'portfolio' ? (destinationEntity as null | Portfolio) ?? transaction.transferDestinationPortfolioKey : undefined;
     transaction.transferDestinationGoalKey = destinationAfter?.type === 'goal' ? (destinationEntity as Goal | null) ?? transaction.transferDestinationGoalKey : undefined;
@@ -152,15 +157,27 @@ function accountDestinationName(account: Account): string {
   return institution.displayName?.trim() ?? '';
 }
 
-function destinationRef(transaction: Transaction): null | TransferDestinationInput {
-  if (transaction.transferDestinationAccountKey) return { key: transaction.transferDestinationAccountKey.accountKey, type: 'account' };
-  if (transaction.transferDestinationPortfolioKey) return { key: transaction.transferDestinationPortfolioKey.portfolioKey, type: 'portfolio' };
-  if (transaction.transferDestinationGoalKey) return { key: transaction.transferDestinationGoalKey.goalKey, type: 'goal' };
-  return null;
-}
-
 function sameDestination(a: null | TransferDestinationInput, b: null | TransferDestinationInput): boolean {
   return a?.type === b?.type && a?.key === b?.key;
+}
+
+/**
+ * The row's destination as stored, read from the row with its household stated: under the tenant
+ * filter MikroORM empties the loaded reference to an account the actor cannot see, and the row
+ * would look as if it had none, so a change of type would leave the account behind.
+ */
+async function storedDestination(em: EntityManager, transaction: Transaction, tenant: Tenant): Promise<null | TransferDestinationInput> {
+  const rows = (await em.getConnection().execute(
+    'select "transfer_destination_account_key" as account, "transfer_destination_portfolio_key" as portfolio, "transfer_destination_goal_key" as goal from "transaction" where "transaction_key" = ? and "tenant_key" = ?',
+    [transaction.transactionKey, tenant.tenantKey],
+    'all',
+    em.getTransactionContext(),
+  )) as { account: null | number; goal: null | number; portfolio: null | number }[];
+  const row = rows[0];
+  if (row?.account != null) return { key: row.account, type: 'account' };
+  if (row?.portfolio != null) return { key: row.portfolio, type: 'portfolio' };
+  if (row?.goal != null) return { key: row.goal, type: 'goal' };
+  return null;
 }
 
 /** A live destination in the household that the actor may see; 404 otherwise. */

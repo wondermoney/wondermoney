@@ -14,6 +14,11 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
 
 import type { Transaction } from "@/lib/api/account/useTransactions";
+import {
+  inScreenOrder,
+  screensRefetchedBy,
+  SPENDING_SCREENS,
+} from "@/lib/query/refetch-test-utils";
 
 import enCommon from "../../messages/en/common.json";
 import enTransactions from "../../messages/en/transactions.json";
@@ -106,10 +111,11 @@ const row = (transactionKey: number, overrides: Partial<Transaction> = {}) =>
 function renderControl(
   transactions: Transaction[],
   selectAllMatching?: SelectAllMatching,
+  client = new QueryClient(),
 ) {
   const onResetSelection = vi.fn();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <NextIntlClientProvider
         locale="en"
         messages={{ ...enCommon, ...enTransactions }}
@@ -152,6 +158,24 @@ test("adds a tag to every selected row", async () => {
     transactionIds: ["11", "12"],
     addTagIds: [2],
   });
+});
+
+test("a bulk change refreshes cash flow, category spending, net worth, budgets, reports and the review count", async () => {
+  const user = userEvent.setup();
+  state.edit.mockResolvedValue(undefined);
+
+  const { refetched, twice } = await screensRefetchedBy(async (client) => {
+    renderControl([row(11), row(12)], undefined, client);
+    await user.click(screen.getByRole("button", { name: "Hide" }));
+    await waitFor(() => assert.equal(state.toast.success.mock.calls.length, 1));
+  });
+
+  assert.deepEqual(state.edit.mock.calls[0]?.[0], {
+    transactionIds: ["11", "12"],
+    hidden: true,
+  });
+  assert.deepEqual(twice, []);
+  assert.deepEqual(refetched, inScreenOrder(SPENDING_SCREENS));
 });
 
 test("offers to remove only the tags a selected row carries", async () => {

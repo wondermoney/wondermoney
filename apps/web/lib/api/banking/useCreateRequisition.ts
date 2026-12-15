@@ -10,14 +10,18 @@ export interface GetCreateRequisitionResponse {
 /**
  * Starts a bank link: `POST /v1/banking/bank/:bankId/start` creates a pending connection in the
  * household and answers the bank's consent URL. A write, so household viewers are refused (403
- * `household_read_only`).
+ * `household_read_only`). `reconnectConnectionId` is the connection the person pressed Reconnect on,
+ * or null for a new connection: the API takes an account the bank sends without an IBAN by its name
+ * only from that connection, and refuses (404) one the person may not reconnect.
  */
 export async function getCreateRequisition(
   bankId: string,
+  reconnectConnectionId: null | number = null,
   apiClient: AxiosInstance = api,
 ): Promise<GetCreateRequisitionResponse> {
   const { data } = await apiClient.post<GetCreateRequisitionResponse>(
     `/v1/banking/bank/${bankId}/start`,
+    { reconnectConnectionId },
   );
   return data;
 }
@@ -31,14 +35,20 @@ export async function getCreateRequisition(
  */
 export default function useCreateRequisition<R = GetCreateRequisitionResponse>(
   bankId: string,
-  options?: Omit<
+  {
+    reconnectConnectionId = null,
+    ...options
+  }: Omit<
     UseQueryOptions<GetCreateRequisitionResponse, Error, R>,
     "queryKey" | "queryFn"
-  >,
+  > & {
+    /** The connection the person pressed Reconnect on; null (the default) for a new connection. */
+    reconnectConnectionId?: null | number;
+  } = {},
 ) {
   return useQuery({
-    queryKey: ["createRequisition", bankId],
-    queryFn: () => getCreateRequisition(bankId),
+    queryKey: ["createRequisition", bankId, reconnectConnectionId],
+    queryFn: () => getCreateRequisition(bankId, reconnectConnectionId),
     gcTime: 0,
     refetchOnMount: false,
     refetchOnReconnect: false,

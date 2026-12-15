@@ -5,6 +5,7 @@ import { RULE_SUGGESTION_POLICY } from '@service/rules/rule-suggestion-pattern';
 import {
   createOfflineAccountRequestSchema,
   createTransactionRequestSchema,
+  getAccountBalanceSeriesRequestSchema,
   getAccountMetricsRequestSchema,
   getAccountRequestSchema,
   getAccountOwnershipRequestSchema,
@@ -13,6 +14,7 @@ import {
   getAccountsForecastRequestSchema,
   getAccountsMetricsRequestSchema,
   getAccountTransactionsRequestSchema,
+  getBalanceSeriesRequestSchema,
   getCategorySpendingRequestSchema,
   getCreditCardStatementDetailRequestSchema,
   getCreditCardStatementsRequestSchema,
@@ -79,6 +81,7 @@ import {
   getAssetPriceHistoryRequestSchema,
   getAssetPriceOverrideRequestSchema,
   getHoldingMarketDataRequestSchema,
+  getHoldingTotalsRequestSchema,
   getPortfolioAllocationRequestSchema,
   getPortfolioDashboardRequestSchema,
   getPortfolioHistoryStatusRequestSchema,
@@ -111,6 +114,7 @@ import {
   assistantConsentSchema,
   assistantProposalSchema,
   attachmentSchema,
+  balanceSeriesSchema,
   budgetCreatedSchema,
   budgetAccountSchema,
   budgetIncomeSchema,
@@ -128,6 +132,7 @@ import {
   currencyRatesSchema,
   currencySchema,
   dividendIncomeSchema,
+  holdingTotalsSchema,
   financialInstitutionSchema,
   forecastSchema,
   debtStrategySchema,
@@ -172,7 +177,7 @@ import {
   portfolioCalendarSchema,
   portfolioDashboardSchema,
   portfolioSchema,
-  portfolioTransactionSchema,
+  portfolioTransactionPageSchema,
   realizedGainsSchema,
   recurringInstallmentSchema,
   recurringOccurrenceSchema,
@@ -328,6 +333,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: getAccountOwnershipRequestSchema,
     response: accountOwnershipSchema,
   },
+  'GET /v1/account/:accountId/balance-series': {
+    tag: 'Accounts',
+    summary: 'Get one account’s daily balance',
+    description: 'As `GET /v1/account/balance-series`, for one account. 404 for an account the caller cannot see.',
+    request: getAccountBalanceSeriesRequestSchema,
+    response: balanceSeriesSchema,
+  },
   'GET /v1/account/:accountId/metrics': {
     tag: 'Accounts',
     summary: 'Get one account’s balance metrics',
@@ -337,7 +349,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/account/:accountId/recent-transactions': {
     tag: 'Accounts',
     summary: 'List an account’s recent transactions',
-    description: 'At most the five newest rows of an account the caller owns, without keys: what an account summary shows. A manual account with no transaction yet answers one opening-balance row. Read full rows from `GET /v1/account/{accountId}/transaction`.',
+    description: 'At most the five newest rows of an account the caller can see (their own, a shared one, or a private one shared with them), whoever the rows are stored as, without keys: what an account summary shows. A manual account with no transaction yet answers one opening-balance row. Read full rows from `GET /v1/account/{accountId}/transaction`.',
     request: getRecentTransactionsRequestSchema,
     response: listResponse('RecentTransactionList', 'transactions', recentTransactionSchema),
   },
@@ -363,6 +375,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     tag: 'Accounts',
     summary: 'List account types',
     response: listResponse('AccountTypeList', 'accountTypes', accountTypeSchema),
+  },
+  'GET /v1/account/balance-series': {
+    tag: 'Accounts',
+    summary: 'Get the household’s daily balance',
+    description: 'One point per day of the period on the caller’s calendar (`timezone`), never past today: the balances of the accounts the caller can see, summed in their currency from the stored running balances, and today’s point on the balances the accounts list shows. Without `fromDate` it starts on the first day an account has a transaction. An account no exchange rate converts is left out of every point and counted in `completeness`.',
+    request: getBalanceSeriesRequestSchema,
+    response: balanceSeriesSchema,
   },
   'GET /v1/account/cashflow': {
     tag: 'Accounts',
@@ -879,8 +898,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/transactions': {
     tag: 'Portfolio',
     summary: 'List portfolio transactions across portfolios',
+    description: 'Keyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.',
     request: getPortfoliosTransactionRequestSchema,
-    response: listResponse('PortfolioTransactionList', 'transactions', portfolioTransactionSchema),
+    response: portfolioTransactionPageSchema,
   },
   'GET /v1/portfolio/holdings': {
     tag: 'Portfolio',
@@ -934,6 +954,13 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
     request: getHoldingMarketDataRequestSchema,
     response: z.object({ valuation: z.record(z.string(), z.unknown()) }).passthrough(),
   },
+  'GET /v1/portfolio/holding/:financialAssetKey/totals': {
+    tag: 'Portfolio',
+    summary: 'Get what a holding’s trades add up to',
+    description: 'Bought, sold, dividends and net invested in the caller’s currency, each trade converted at the rate of its day; a trade with no rate is left out and counted in `completeness`. One portfolio with `portfolioId`, else every portfolio the combined views cover; `memberKeys` narrows either to the portfolios those members own.',
+    request: getHoldingTotalsRequestSchema,
+    response: holdingTotalsSchema,
+  },
   'GET /v1/portfolio/holding/:financialAssetKey/prices': {
     tag: 'Portfolio',
     summary: 'List a security’s daily prices, with the household’s manual prices',
@@ -985,8 +1012,9 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'GET /v1/portfolio/:portfolioId/transactions': {
     tag: 'Portfolio',
     summary: 'List a portfolio’s transactions',
+    description: 'Keyset-paginated, newest first. Pass `nextCursor` back as `cursor` to fetch the next page.',
     request: getPortfolioTransactionRequestSchema,
-    response: listResponse('PortfolioTransactionList', 'transactions', portfolioTransactionSchema),
+    response: portfolioTransactionPageSchema,
   },
   'GET /v1/portfolio/:portfolioId/holdings': {
     tag: 'Portfolio',

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PortfolioAccountLinkInput } from "@/lib/portfolio/account-link";
 
 import api from "../api";
-import { getPortfolioCreateInvalidationKeys } from "./portfolioInvalidation";
+import { invalidateAfterPortfolioCreate } from "./portfolioInvalidation";
 
 interface CreatePortfolioRequest {
   name: string;
@@ -29,11 +29,9 @@ const useCreatePortfolio = () => {
         broker,
         ...(accountLink ? { accountLink } : {}),
       }),
-    onSuccess: () => {
-      for (const queryKey of getPortfolioCreateInvalidationKeys()) {
-        queryClient.invalidateQueries({ queryKey });
-      }
-    },
+    // Returned, so `mutateAsync` resolves once the list holds the new
+    // portfolio and the caller need not refetch it again.
+    onSuccess: () => invalidateAfterPortfolioCreate(queryClient),
   });
 };
 
