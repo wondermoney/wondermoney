@@ -241,6 +241,73 @@ describe('rule export and import', () => {
   });
 
   describe('importing', () => {
+    it('round-trips rules that match uncategorized transactions', async () => {
+      const source = await seedHousehold(db.em());
+      const target = await seedHousehold(db.em());
+      const conditions = [{ field: 'category', operator: 'in', values: ['uncategorized'] }];
+      await createRule(source.appuser, { ...netflixRule, conditions });
+
+      const imported = await importAs(target.appuser, await exportAs(source.appuser), { dryRun: false });
+
+      expect(imported.body).toMatchObject({ imported: 1, unresolved: [] });
+      expect((await exportAs(target.appuser)).rules[0]?.conditions).toEqual(conditions);
+    });
+
+    it('creates one custom category for differently capitalized references to the same name', async () => {
+      const household = await seedHousehold(db.em());
+      const file = {
+        format: RULE_EXPORT_FORMAT,
+        rules: ['Music', 'MUSIC'].map((name, index) => ({
+          ...netflixRule, actions: [{ category: { name }, type: 'set_category' }], name: `Music rule ${index}`,
+        })),
+        version: RULE_EXPORT_VERSION,
+      };
+
+      const imported = await importAs(household.appuser, file, { createCategories: true, dryRun: false });
+
+      expect(imported.body).toMatchObject({ categoriesToCreate: ['Music'], imported: 2 });
+      expect(await db.em().count(Category, { tenantKey: household.tenant })).toBe(1);
+      const [first, second] = (await liveRules()).filter((rule) => rule.tenantKey.tenantKey === household.tenant.tenantKey);
+      expect(first?.actions).toEqual(second?.actions);
+    });
+
+    it('does not create a category for a rule with no resolvable condition', async () => {
+      const household = await seedHousehold(db.em());
+      const file = {
+        format: RULE_EXPORT_FORMAT,
+        rules: [{
+          actions: [{ category: { name: 'Never used' }, type: 'set_category' }],
+          conditions: [{ field: 'account', operator: 'in', values: ['Missing account'] }],
+          name: 'Unresolvable',
+        }],
+        version: RULE_EXPORT_VERSION,
+      };
+
+      const imported = await importAs(household.appuser, file, { createCategories: true, dryRun: false });
+
+      expect(imported.body).toMatchObject({ categoriesToCreate: [], imported: 0 });
+      expect(await db.em().count(Category, { name: 'Never used', tenantKey: household.tenant })).toBe(0);
+    });
+
+    it('leaves an imported rule inactive when two writable accounts share its account name', async () => {
+      const household = await seedHousehold(db.em());
+      await addAccount(db.em(), household, { name: 'Savings' });
+      await addAccount(db.em(), household, { name: 'Savings' });
+      const file = {
+        format: RULE_EXPORT_FORMAT,
+        rules: [{
+          ...netflixRule,
+          conditions: [...netflixRule.conditions, { field: 'account', operator: 'in', values: ['Savings'] }],
+        }],
+        version: RULE_EXPORT_VERSION,
+      };
+
+      const imported = await importAs(household.appuser, file, { dryRun: false });
+
+      expect(imported.body).toMatchObject({ creates: [{ active: false, name: 'Netflix' }], imported: 1, unresolved: [{ kind: 'account', reference: 'Savings' }] });
+      expect((await exportAs(household.appuser)).rules[0]?.conditions).toEqual(netflixRule.conditions);
+    });
+
     it('creates the missing custom categories when confirmed', async () => {
       const household = await seedHousehold(db.em());
       const file = {

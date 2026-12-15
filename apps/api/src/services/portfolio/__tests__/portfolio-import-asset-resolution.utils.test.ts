@@ -155,6 +155,13 @@ describe('portfolio import asset resolution utils', () => {
     ).toEqual({ confidence: 0.1, rejectedReason: 'currency_mismatch' });
   });
 
+  it('recognizes a broker asset name with different case and spacing', () => {
+    expect(scorePortfolioImportAssetCandidate(
+      { brokerAssetName: '  ACME   CORPORATION ' },
+      { name: 'Acme Corporation' },
+    )).toEqual({ confidence: 0.5 });
+  });
+
   it('flags exchange mismatches when ticker matches', () => {
     expect(
       scorePortfolioImportAssetCandidate(
