@@ -69,6 +69,10 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  * What the app rebuilds after an override change is queued by the caller from the outcome: a
  * re-conversion of every restored exchange-rate pair, and a full snapshot rebuild of every restored
  * portfolio (which covers every price override's day).
+ *
+ * Transfer pairs are written as exported. Accounts other members saw apart are now all the restoring
+ * member's, so the caller queues transfer matching over the household once the restore commits
+ * (`queueTransferMatchingAfterAudienceChange`).
  */
 export interface RestoreDeps {
   now?: () => Date;

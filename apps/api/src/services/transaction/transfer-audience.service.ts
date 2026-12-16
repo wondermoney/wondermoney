@@ -11,8 +11,8 @@ import { reconcileTransfers, type TransferReconciliationResult } from './transfe
  * Transfer pairs after a change of who sees an account ("After a change of who sees an account" in
  * `transfer-matching.service.ts`). A pair may only join two accounts seen by the same members, so
  * every such change (an account's shares, its switch between private and shared, a member leaving,
- * being removed, deleting their account or rejoining) queues matching for the household once it has
- * committed.
+ * being removed, deleting their account or rejoining, and a data restore, which makes every restored
+ * account the restoring member's) queues matching for the household once it has committed.
  */
 
 /**

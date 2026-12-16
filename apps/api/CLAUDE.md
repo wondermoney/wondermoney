@@ -272,7 +272,7 @@ Every integration is optional and fails closed: unconfigured, its feature report
   caller that writes rows and then matches in the same transaction takes it first
   (`lockTransferMatching`). A change of who sees an account (its shares, its private/shared
   switch, a member who owns or has a share in it leaving, being removed, deleting their account
-  or rejoining) queues `transfer.audience-change` once it commits
+  or rejoining, a data restore) queues `transfer.audience-change` once it commits
   (`transfer-audience.service.ts`): one job per household, matching its whole history. An
   account no active member sees pairs with nothing. Any new path that changes who sees an
   account calls `queueTransferMatchingAfterAudienceChange` after its commit.
