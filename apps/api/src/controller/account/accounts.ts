@@ -30,7 +30,7 @@ import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-s
 import { getAccountOwnership, setAccountOwnership } from '@service/household/account-ownership';
 import { accountAttributionDto, loadActiveMembers } from '@service/household/member-attribution';
 import { isBankLinkedAccount } from '@service/transaction/balance-chain.service';
-import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
+import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull } from '@utils/account-name';
 import { BadRequestError, ERROR_CODE, ForbiddenError, InternalServerError, NotFoundError } from '@utils/errors';
 
@@ -439,57 +439,48 @@ function accountRequisitionId(account: Account): string | undefined {
  * used to flag accounts as `error` in the DTO. Empty set on any failure so staleness degrades to
  * a recency-only signal rather than breaking the accounts list.
  */
-export async function updateAccount(req: Request, res: Response, next: NextFunction) {
+export async function updateAccount(req: Request, res: Response) {
   const user = authedUser(req);
   const {
     body: { accountName, isJoint, isPrivate, openingBalance, openingBalanceDate },
     params: { accountId },
   } = await zParse(updateAccountRequestSchema, req);
-  const account = await DI.em.findOne(Account, {
-    accountKey: accountId,
-    deletedAt: undefined,
-  });
-  if (!account) {
-    next(new NotFoundError(`Account not found: ${accountId}`));
-    return;
-  }
-  if (accountName !== undefined) {
-    account.accountName = accountName;
-  }
-  let privacyChangedFor: null | number = null;
-  if (isPrivate !== undefined) {
-    // The account owner or the household owner controls whether it is private (hidden from the
-    // members it is not shared with). Other members may rename a shared account but not change
-    // who sees it. `PUT /v1/account/:accountId/shares` is the full control.
-    const actor = accountActor(req);
-    if (await setAccountPrivacy(DI.em, account, actor, isPrivate)) privacyChangedFor = actor.tenantKey;
-  }
-  if (isJoint !== undefined) {
-    // Joint is the owner's to say, like privacy: it moves the account's money from them to Shared
-    // in every report and member filter (`member-attribution.ts`). It changes nobody's access.
-    const ownerAppuserKey = (account.accountOwnerAppuserKey as unknown as undefined | { appuserKey: number })?.appuserKey;
-    if (ownerAppuserKey !== user.appuserKey) {
-      next(new ForbiddenError('Only the account owner can mark it as joint.', ERROR_CODE.ACCOUNT_OWNER_REQUIRED));
-      return;
-    }
-    account.isJoint = isJoint;
-  }
   const opensDifferently = openingBalance !== undefined || openingBalanceDate !== undefined;
-  if (opensDifferently) {
-    // A synced account's balance is the bank's, whichever provider links it (a SimpleFIN account
-    // has only its bank connection); only a manual or CSV account opens on a figure the person typed.
-    if (isBankLinkedAccount(account)) {
-      next(new BadRequestError('Only a manual account has an opening balance to edit', ERROR_CODE.OPENING_BALANCE_MANUAL_ONLY));
-      return;
+  // One transaction: a refused part of the request changes nothing, and a change of who sees the
+  // account commits together with the record that matches the household's transfers again.
+  const account = await DI.em.transactional(async (tx) => {
+    const found = await tx.findOne(Account, { accountKey: accountId, deletedAt: undefined });
+    if (!found) throw new NotFoundError(`Account not found: ${accountId}`);
+    if (accountName !== undefined) found.accountName = accountName;
+    let privacyChangedFor: null | number = null;
+    if (isPrivate !== undefined) {
+      // The account owner or the household owner controls whether it is private (hidden from the
+      // members it is not shared with). Other members may rename a shared account but not change
+      // who sees it. `PUT /v1/account/:accountId/shares` is the full control.
+      const actor = accountActor(req);
+      if (await setAccountPrivacy(tx, found, actor, isPrivate)) privacyChangedFor = actor.tenantKey;
     }
-    if (openingBalance !== undefined) account.openingBalance = openingBalance;
-    if (openingBalanceDate !== undefined) account.openingBalanceDate = openingBalanceDate;
-  }
-  await DI.em.persist(account).flush();
-  // Made private: members who no longer see it stop serving it from their bank connection.
-  if (isPrivate === true) await releaseAccountsFromLostAccess(DI.em, [account.accountKey]);
-  // Who sees the account changed: the household's transfer pairs are matched again, now that it is saved.
-  if (privacyChangedFor !== null) await queueTransferMatchingAfterAudienceChange(req.enqueue, { tenantKey: privacyChangedFor });
+    if (isJoint !== undefined) {
+      // Joint is the owner's to say, like privacy: it moves the account's money from them to Shared
+      // in every report and member filter (`member-attribution.ts`). It changes nobody's access.
+      const ownerAppuserKey = (found.accountOwnerAppuserKey as unknown as undefined | { appuserKey: number })?.appuserKey;
+      if (ownerAppuserKey !== user.appuserKey) throw new ForbiddenError('Only the account owner can mark it as joint.', ERROR_CODE.ACCOUNT_OWNER_REQUIRED);
+      found.isJoint = isJoint;
+    }
+    if (opensDifferently) {
+      // A synced account's balance is the bank's, whichever provider links it (a SimpleFIN account
+      // has only its bank connection); only a manual or CSV account opens on a figure the person typed.
+      if (isBankLinkedAccount(found)) throw new BadRequestError('Only a manual account has an opening balance to edit', ERROR_CODE.OPENING_BALANCE_MANUAL_ONLY);
+      if (openingBalance !== undefined) found.openingBalance = openingBalance;
+      if (openingBalanceDate !== undefined) found.openingBalanceDate = openingBalanceDate;
+    }
+    await tx.persist(found).flush();
+    // Made private: members who no longer see it stop serving it from their bank connection.
+    if (isPrivate === true) await releaseAccountsFromLostAccess(tx, [found.accountKey]);
+    // Who sees the account changed: the household's transfer pairs are matched again once this commits.
+    if (privacyChangedFor !== null) await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: privacyChangedFor });
+    return found;
+  });
   if (!opensDifferently) return res.sendStatus(200);
   // The new opening balance only reaches the running balances through a rebuild, so this one is
   // not rate-limited. Committed first: a run that starts from here on reads it.
@@ -514,7 +505,7 @@ export async function putAccountSharesController(req: Request, res: Response) {
     body,
     params: { accountId },
   } = await zParse(putAccountSharesRequestSchema, req);
-  return res.json(await setAccountShares(DI.em, accountId, accountActor(req), body, { enqueue: req.enqueue }));
+  return res.json(await setAccountShares(DI.em, accountId, accountActor(req), body));
 }
 
 /** `GET /v1/account/:accountId/ownership`: each member's share of the account in net worth (404 when the caller cannot see it). */

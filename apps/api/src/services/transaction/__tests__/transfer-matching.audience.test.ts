@@ -9,11 +9,11 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
-import { TRANSFER_AUDIENCE_CHANGE_QUEUE } from '@app/jobs/transfer-audience-change.queue';
-import { handleTransferAudienceChangeJob } from '@app/jobs/transfer-audience-change.worker';
-import type { Account } from '@entity/Account';
+import { Account } from '@entity/Account';
+import { AccountShare } from '@entity/AccountShare';
 import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
@@ -24,36 +24,42 @@ import householdRoutes from '@route/household';
 import { deleteWonderMoneyAccount } from '@service/account/account-deletion.service';
 import type { Enqueue } from '@service/queue/enqueue';
 
+import { recordTransferMatchingAfterAudienceChange } from '../transfer-audience.service';
+import { retryPendingTransferMatches } from '../transfer-matching-retry.service';
 import { reconcileTransfers } from '../transfer-matching.service';
 
 /*
  * A transfer pair may only join two accounts the same members can see. Who sees an account changes
  * when its shares change, when it switches between private and shared, and when a member who owns
- * it or has a share leaves, is removed, deletes their account or comes back. Each of those queues
- * matching for the accounts it touched, after it commits: a pair that no longer qualifies
- * dissolves and one that now does forms, without waiting for the next sync.
+ * it or has a share leaves, is removed, deletes their account or comes back. Each of those records,
+ * in its own transaction, that the household is to be matched again, and the scheduled worker's next
+ * tick does it: a pair that no longer qualifies dissolves and one that now does forms, without
+ * waiting for the next sync. pg-boss refuses every job here, so nothing depends on it.
  */
 describe('transfer pairs after a change of who sees an account', () => {
   const db = useTestDatabase();
   useRequestContextEm(db);
-  const queued: { data: unknown; queue: string }[] = [];
   const enqueue: Enqueue = {
-    send: (queue, data) => { queued.push({ data, queue }); return Promise.resolve('job'); },
-    sendAfter: (queue, data) => { queued.push({ data, queue }); return Promise.resolve('job'); },
+    send: () => Promise.reject(new Error('pg-boss is down')),
+    sendAfter: () => Promise.reject(new Error('pg-boss is down')),
   };
   const accounts = tenantHttp('/v1/account', accountRoutes, { enqueue });
   const household = tenantHttp('/v1/household', householdRoutes, { enqueue });
   const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
   let sequence = 0;
 
-  /** Work every job the requests queued, as the worker would. */
+  /** One tick of the scheduled `transfer.match` worker, which must find matching to do. */
   async function drain() {
-    const jobs = queued.splice(0);
-    expect(jobs.length).toBeGreaterThan(0);
-    for (const [index, job] of jobs.entries()) {
-      expect(job.queue).toBe(TRANSFER_AUDIENCE_CHANGE_QUEUE);
-      await handleTransferAudienceChangeJob({ data: job.data, id: `job-${index}` }, { em: db.em() });
-    }
+    const result = await retryPendingTransferMatches(db.em());
+    expect(result.completed).toBeGreaterThan(0);
+    expect(result.failed).toBe(0);
+    return result;
+  }
+
+  /** The household's whole-history matching waiting in the outbox. */
+  async function waiting(target: Household): Promise<number> {
+    const queued = await db.em().fork().find(BackgroundOperation, { operationType: 'transfer.match', status: BackgroundOperationStatus.QUEUED, tenantKey: target.tenant }, { filters: false });
+    return queued.filter((operation) => operation.progress?.['wholeHistory'] === true).length;
   }
 
   async function type(name: string): Promise<TransactionType> {
@@ -65,7 +71,6 @@ describe('transfer pairs after a change of who sees an account', () => {
 
   /** A household of an owner and a partner, with the transfer types. */
   async function twoMembers() {
-    queued.length = 0;
     const em = db.em();
     const seeded = await seedHousehold(em);
     const partner = await addPartner(em, seeded);
@@ -150,13 +155,13 @@ describe('transfer pairs after a change of who sees an account', () => {
       expect(await stored(ctx.intoC)).toEqual([unpaired('DEPOSIT')]);
     });
 
-    it('queues nothing when only the access of a share changes, since the same members see the account', async () => {
+    it('records nothing when only the access of a share changes, since the same members see the account', async () => {
       const ctx = await ownersPrivateAccounts({ aSharedWithPartner: true });
 
       const response = await accounts.as(ctx.owner).put(`/v1/account/${ctx.a.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'write', appuserKey: ctx.partner.appuserKey }] });
 
       expect(response.status).toBe(200);
-      expect(queued).toEqual([]);
+      expect(await waiting(ctx.household)).toBe(0);
     });
   });
 
@@ -191,6 +196,22 @@ describe('transfer pairs after a change of who sees an account', () => {
       await drain();
 
       expect(await stored(ctx.out, ctx.into)).toEqual([unpaired('PAYMENT'), unpaired('DEPOSIT')]);
+    });
+
+    it('changes nothing, and records nothing, when another part of the same request is refused', async () => {
+      // The partner's private account, shared with the owner. The household owner may make it shared,
+      // but only its own owner may mark it joint, so the request is refused as a whole.
+      const ctx = await twoMembers();
+      const partners = await addAccount(db.em(), ctx.household, { isPrivate: true, name: "Partner's", owner: ctx.partner });
+      await addShare(db.em(), ctx.household, partners, ctx.owner);
+
+      const response = await accounts.as(ctx.owner).patch(`/v1/account/${partners.accountKey}`).send({ isJoint: true, isPrivate: false });
+
+      expect(response.status).toBe(403);
+      const fresh = db.em().fork();
+      expect(await fresh.findOneOrFail(Account, { accountKey: partners.accountKey }, { filters: false })).toMatchObject({ isJoint: false, isPrivate: true });
+      expect(await fresh.count(AccountShare, { accountKey: partners, deletedAt: null }, { filters: false })).toBe(1);
+      expect(await waiting(ctx.household)).toBe(0);
     });
   });
 
@@ -233,7 +254,7 @@ describe('transfer pairs after a change of who sees an account', () => {
       const ctx = await seenApartWhilePartnerIsIn();
       const partner = await db.em().findOneOrFail(Appuser, { appuserKey: ctx.partner.appuserKey }, { filters: false });
 
-      await deleteWonderMoneyAccount(partner, { adminEmail: vi.fn(), authAdmin: { deleteUser: vi.fn() }, confirmationEmail: vi.fn(), enqueue, sentry: { captureException: vi.fn() } });
+      await deleteWonderMoneyAccount(partner, { adminEmail: vi.fn(), authAdmin: { deleteUser: vi.fn() }, confirmationEmail: vi.fn(), sentry: { captureException: vi.fn() } });
       await drain();
 
       expect(await stored(ctx.out, ctx.into)).toEqual(paired(ctx.out, ctx.into));
@@ -320,14 +341,44 @@ describe('transfer pairs after a change of who sees an account', () => {
       expect(await stored(earlierOut, earlierIn)).toEqual(paired(earlierOut, earlierIn));
     });
 
-    it('queues one job for the household however many of its accounts or members a burst of changes touches', async () => {
+    it('matches the household once however many of its accounts or members a burst of changes touches', async () => {
       const ctx = await ownersPrivateAccounts();
+      await matchAll(ctx.household);
 
       await accounts.as(ctx.owner).put(`/v1/account/${ctx.a.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'read', appuserKey: ctx.partner.appuserKey }] });
       await accounts.as(ctx.owner).put(`/v1/account/${ctx.b.accountKey}/shares`).send({ isPrivate: false, shares: [] });
       await household.as(ctx.partner).delete(`/v1/household/members/${ctx.partner.appuserKey}`);
+      expect(await waiting(ctx.household)).toBe(3);
 
-      expect(queued.map((job) => job.data)).toEqual(Array.from({ length: 3 }, () => ({ tenantKey: ctx.household.tenant.tenantKey })));
+      expect(await drain()).toEqual({ completed: 1, failed: 0 });
+      expect(await waiting(ctx.household)).toBe(0);
+      expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 0, failed: 0 });
+    });
+
+    it('records nothing for a change that rolls back, and refuses to record outside a transaction', async () => {
+      const ctx = await twoMembers();
+      const change = { tenantKey: ctx.household.tenant.tenantKey };
+
+      await expect(db.em().fork().transactional(async (tx) => {
+        await recordTransferMatchingAfterAudienceChange(tx, change);
+        throw new Error('the change failed');
+      })).rejects.toThrow('the change failed');
+      await expect(recordTransferMatchingAfterAudienceChange(db.em().fork(), change)).rejects.toThrow();
+
+      expect(await waiting(ctx.household)).toBe(0);
+    });
+
+    it('matches each household that changed in its own run, and only its own rows', async () => {
+      const first = await ownersPrivateAccounts();
+      await matchAll(first.household);
+      const second = await ownersPrivateAccounts();
+      await matchAll(second.household);
+
+      await accounts.as(first.owner).put(`/v1/account/${first.a.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'read', appuserKey: first.partner.appuserKey }] });
+      await accounts.as(second.owner).put(`/v1/account/${second.a.accountKey}/shares`).send({ isPrivate: true, shares: [{ access: 'read', appuserKey: second.partner.appuserKey }] });
+
+      expect(await drain()).toEqual({ completed: 2, failed: 0 });
+      for (const ctx of [first, second]) expect(await stored(ctx.out, ctx.intoC)).toEqual(paired(ctx.out, ctx.intoC));
     });
   });
 });

@@ -8,7 +8,6 @@ import accountInitialSyncEnqueueService from '@service/account/account-initial-s
 import { recordAccountCreated, requestPlatform } from '@service/analytics/service-events.service';
 import { bankConnectionFor, decideExistingAccountOffer, listExistingAccountOffers } from '@service/enable-banking/existing-account-offer.service';
 import { answerReconnectCardQuestion, listReconnectCardQuestions } from '@service/enable-banking/reconnect-card-question.service';
-import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { InternalServerError } from '@utils/errors';
 import logger from '@utils/logger';
 import { answerReconnectCardQuestionRequestSchema, decideExistingAccountOfferRequestSchema } from '@validators/banking';
@@ -54,9 +53,6 @@ export async function decideExistingAccountOfferHandler(req: Request, res: Respo
   // The owner hears that someone new sees their private account, once the share committed. A failed
   // enqueue is logged: the share stands, and the owner sees it in the account's sharing.
   if (result.grantedShareKey !== undefined) {
-    // Someone new sees the account: transfer pairs, which join only accounts seen by the same
-    // members, are matched again for the household.
-    await queueTransferMatchingAfterAudienceChange(req.enqueue, { tenantKey });
     await enqueueAccountShareNotice({ accountShareKey: result.grantedShareKey }, { enqueue: req.enqueue }).catch((error: unknown) => {
       logger.warn({ accountShareKey: result.grantedShareKey, errorMessage: error instanceof Error ? error.message : undefined }, 'Could not queue the account share notice');
     });

@@ -9,6 +9,7 @@ import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/
 import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
 import { Tenant } from '@entity/Tenant';
 import type { AccountActor } from '@service/account/account-access';
+import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountNameOrNull, bankAccountName } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { ConflictError, ERROR_CODE, NotFoundError } from '@utils/errors';
@@ -145,6 +146,9 @@ export async function decideExistingAccountOffer(em: EntityManager, offerId: num
     const granted = await grantRead(tx, account, actor);
     tx.remove(offer);
     await tx.flush();
+    // Someone new sees the account: transfer pairs, which join only accounts seen by the same
+    // members, are matched again for the household once this commits.
+    if (granted) await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: actor.tenantKey });
     const served = await serveAccountFrom(tx, account, connection, offer.accountId);
     const bankConnectionKey = served.outcome === 'moved' ? connection.bankConnectionKey?.bankConnectionKey : undefined;
     return {

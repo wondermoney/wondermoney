@@ -23,13 +23,11 @@ describe('deleteCurrentUserAccount', () => {
     const sendStatus = vi.fn();
     const res = { sendStatus } as unknown as Response;
     const user = { appuserKey: 123 } as unknown as Request['user'];
-    const enqueue = { send: vi.fn(), sendAfter: vi.fn() };
-    const req = { enqueue, user } as unknown as Request;
+    const req = { user } as unknown as Request;
 
     await deleteCurrentUserAccount(req, res);
 
-    // With the request's queue, for the transfer matching the person's leaving calls for.
-    expect(mocks.deleteWonderMoneyAccount).toHaveBeenCalledWith(user, { enqueue });
+    expect(mocks.deleteWonderMoneyAccount).toHaveBeenCalledWith(user);
     expect(sendStatus).toHaveBeenCalledWith(204);
   });
 });

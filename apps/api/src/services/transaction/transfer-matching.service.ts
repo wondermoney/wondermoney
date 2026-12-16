@@ -1,10 +1,7 @@
-import { randomUUID } from 'node:crypto';
-
 import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
 import { ADVISORY_LOCK_NAMESPACE } from '@app/database/advisory-locks';
 import { HIDDEN_FILTER } from '@app/database/filters/tenant-filter';
-import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { Currency } from '@entity/Currency';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
@@ -18,6 +15,7 @@ import { big, roundMoney, toNumber } from '@utils/money';
 
 import { isIncomeCategorySql } from './category-spending';
 import { TransactionAuditService } from './transaction-audit.service';
+import { recordTransferMatchOutbox } from './transfer-match-outbox';
 
 /**
  * Income unless matched.
@@ -143,9 +141,11 @@ import { TransactionAuditService } from './transaction-audit.service';
  * Whether two accounts may pair depends on who sees each one, so a change of that (an account's
  * shares, its switch between private and shared, a member who owns or has a share in it leaving,
  * being removed, deleting their account or rejoining) can end stored pairs and allow new ones.
- * Each such change queues a `transfer.audience-change` job for the household once it has committed
- * (`transfer-audience.service.ts`), which runs matching over the household's whole history. One job
- * per household: a burst of changes collapses into one run going and one waiting.
+ * Each such change records a whole-history entry for the household in the transfer-matching outbox,
+ * inside its own transaction (`transfer-audience.service.ts`), and the scheduled `transfer.match`
+ * worker runs matching over the household's whole history within a minute or so. One run per
+ * household: it takes in every entry of the household queued before it started, so a burst of
+ * changes is one run.
  *
  * ## One run at a time
  *
@@ -486,15 +486,9 @@ export async function rematchTransfersAfterEdit(em: EntityManager, input: { date
  */
 async function queueTransferRematch(em: EntityManager, tenantKey: number, dates: readonly Date[]): Promise<void> {
   try {
-    await em.fork({ clear: true, keepTransactionContext: true }).transactional((pending) => withEditLockTimeout(pending, async () => {
-      pending.create(BackgroundOperation, {
-        attemptCount: 0, correlationId: `transfer.match:${randomUUID()}`, operationType: 'transfer.match',
-        progress: { days: [...new Set(dates.map((date) => Math.floor(date.getTime() / MS_PER_DAY)))] },
-        queuedAt: new Date(), queueProvider: 'transfer-match-outbox', resourceId: `tenant:${tenantKey}`,
-        retryable: true, status: BackgroundOperationStatus.QUEUED, tenantKey: getRef(pending, Tenant, tenantKey),
-      }, { partial: true });
-      await pending.flush();
-    }));
+    await em.fork({ clear: true, keepTransactionContext: true }).transactional((pending) => withEditLockTimeout(pending, () => recordTransferMatchOutbox(pending, tenantKey, {
+      days: [...new Set(dates.map((date) => Math.floor(date.getTime() / MS_PER_DAY)))],
+    })));
   } catch (error) {
     logger.error({ error, tenantKey }, 'Could not record deferred transfer matching');
   }

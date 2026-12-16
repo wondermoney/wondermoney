@@ -17,9 +17,8 @@ import type { AccountDeletedConfirmationInput, RenderedEmailOutcome } from '@ser
 import { isEmailConfigured } from '@service/email/email-transport';
 import { retireEnableBankingCredentialsOf } from '@service/enable-banking/enable-banking-credential.service';
 import { defaultRetentionStorage, type RetentionStorage } from '@service/privacy/retention-storage';
-import type { Enqueue } from '@service/queue/enqueue';
 import { isStorageKeyAttached } from '@service/transaction/attachment-storage-key';
-import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
+import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import logger from '@utils/logger';
 
 import { lockHouseholdsOf, revokeBankConnectionsOf, revokePendingInvites, tearDownHouseholdOnOwnerDeletion } from '../household/household-membership.service';
@@ -55,8 +54,6 @@ interface Deps {
   adminEmail?: AccountDeletedEmailSender;
   authAdmin?: { deleteUser: (userId: string) => Promise<void> };
   confirmationEmail?: (data: AccountDeletedConfirmation) => Promise<RenderedEmailOutcome>;
-  /** Queues transfer matching in each household the person leaves, since who sees their private accounts and shares there changed. */
-  enqueue?: Enqueue;
   /** Where the files of the person's unconfirmed attachment uploads are removed from. */
   fileStorage?: RetentionStorage;
   now?: Date;
@@ -95,8 +92,6 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
   const requisitions: NordigenRequisition[] = [];
   const assistantConsents: AssistantConsent[] = [];
   const sentEmails: SentEmail[] = [];
-  /** The households the person leaves as a member: not one they own, which the deletion dissolves. */
-  const householdsLeft: number[] = [];
 
   const externalUserId = appuser.externalUserId;
   const originalEmailAddress = appuser.emailAddress;
@@ -120,7 +115,8 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     await recordAccountDeleted(txEm, appuser.appuserKey);
     const tenantMemberships = await txEm.find(AppuserTenant, { appuserKey: appuser });
     // A household's owner holds its one `owner` membership; the households they own are dissolved below.
-    householdsLeft.push(...new Set(tenantMemberships.filter((membership) => membership.recordActive && membership.deletedAt == null && membership.role !== HouseholdRole.OWNER).map((membership) => membership.tenantKey.tenantKey)));
+    /** The households the person leaves as a member: not one they own, which the deletion dissolves. */
+    const householdsLeft = new Set(tenantMemberships.filter((membership) => membership.recordActive && membership.deletedAt == null && membership.role !== HouseholdRole.OWNER).map((membership) => membership.tenantKey.tenantKey));
     const foundRequisitions = await txEm.find(NordigenRequisition, { appuserKey: appuser });
     const foundAssistantConsents = await txEm.find(AssistantConsent, { appuserKey: appuser });
     await txEm.nativeDelete(EmailNotificationPreference, { appuserKey: appuser });
@@ -196,13 +192,13 @@ export async function deleteWonderMoneyAccount(appuser: Account, deps: Deps = {}
     }
 
     await txEm.flush();
+    // They no longer count among who sees the private accounts they own or have a share in there:
+    // each household's transfer pairs are matched again once this commits.
+    for (const tenantKey of householdsLeft) await recordTransferMatchingAfterAudienceChange(txEm, { tenantKey });
     return { alreadyDeleted: false, ...(toConfirm ? { confirmation: toConfirm } : {}) };
   });
   if (outcome.alreadyDeleted) return;
   const { confirmation } = outcome;
-  // They no longer count among who sees the private accounts they own or have a share in there: each
-  // household's transfer pairs are matched again.
-  for (const tenantKey of householdsLeft) await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey });
 
   if (externalUserId) {
     await bestEffort(() => authAdmin.deleteUser(externalUserId), 'Failed to delete better-auth user', sentry);

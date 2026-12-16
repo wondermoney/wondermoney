@@ -4,26 +4,34 @@ import { BackgroundOperation, BackgroundOperationStatus } from '@entity/Backgrou
 import { TransactionAuditActorType } from '@entity/TransactionAuditLog';
 import logger from '@utils/logger';
 
+import { TRANSFER_MATCH_OPERATION, TRANSFER_MATCH_OUTBOX_PROVIDER } from './transfer-match-outbox';
 import { reconcileTransfers } from './transfer-matching.service';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
- * Drain the edit outbox and catch up terminal rule runs' committed batches. Each operation and
- * its matching commit together: a crash or a failed match leaves the days pending. SKIP LOCKED
- * permits overlapping deliveries without holding a claim after a worker dies. The custom outbox
- * provider keeps pg-boss operation recovery from treating these scheduled items as missing jobs.
+ * Drain the transfer-matching outbox (`transfer-match-outbox.ts`) and catch up terminal rule runs'
+ * committed batches. Each operation and its matching commit together: a crash or a failed match
+ * leaves it pending. SKIP LOCKED permits overlapping deliveries without holding a claim after a
+ * worker dies. The custom outbox provider keeps pg-boss operation recovery from treating these
+ * scheduled items as missing jobs.
+ *
+ * A whole-history entry (a change of who sees an account) matches the household's whole history
+ * and completes with it every other outbox entry of the household it could lock before matching
+ * read anything: those were committed before the run's reads, so the run saw their changes. An entry
+ * committed later stays queued for the next tick, so a burst of changes is one run, and a change
+ * made during a run is never marked done by it.
  */
 export async function retryPendingTransferMatches(em: EntityManager, limit = 50): Promise<{ completed: number; failed: number }> {
   // System worker scan across households; every subsequent match is scoped to the stored tenant.
   const candidates = await em.getConnection().execute<{ background_operation_key: number }[]>(
     `select background_operation_key from background_operation
       where deleted_at is null and tenant_key is not null and (
-        (operation_type = 'transfer.match' and queue_provider = 'transfer-match-outbox' and status = 'queued')
+        (operation_type = ? and queue_provider = ? and status = 'queued')
         or (operation_type = 'rule.apply' and status in ('failed', 'needs_action', 'stale')
             and progress -> 'recategorizedDays' is not null
             and coalesce(progress ->> 'transferMatchingDone', 'false') <> 'true'))
-      order by updated_at, background_operation_key limit ?`, [limit], 'all',
+      order by updated_at, background_operation_key limit ?`, [TRANSFER_MATCH_OPERATION, TRANSFER_MATCH_OUTBOX_PROVIDER, limit], 'all',
   );
   const summary = { completed: 0, failed: 0 };
   for (const candidate of candidates) {
@@ -42,21 +50,26 @@ export async function retryPendingTransferMatches(em: EntityManager, limit = 50)
         } else if (operation.status !== BackgroundOperationStatus.QUEUED) return false;
         const tenantKey = operation.tenantKey?.tenantKey;
         if (tenantKey === undefined) return false;
-        const days = operation.progress?.[ruleRun ? 'recategorizedDays' : 'days'];
-        if (!Array.isArray(days) || !days.every((day): day is number => typeof day === 'number' && Number.isSafeInteger(day))) throw new Error('Transfer matching operation has invalid days');
+        const wholeHistory = !ruleRun && operation.progress?.['wholeHistory'] === true;
+        const days = wholeHistory ? null : operation.progress?.[ruleRun ? 'recategorizedDays' : 'days'];
+        if (days !== null && (!Array.isArray(days) || !days.every((day): day is number => typeof day === 'number' && Number.isSafeInteger(day)))) throw new Error('Transfer matching operation has invalid days');
         // A busy household cannot hold up the whole sweep. On timeout this transaction rolls back,
         // leaving its days for the next tick, and the next household can still proceed.
         await tx.getConnection().execute("select set_config('lock_timeout', '250ms', true)", [], 'all', tx.getTransactionContext());
-        if (days.length > 0) await reconcileTransfers(tx, {
+        // Before matching reads: an entry locked here committed before the run's reads, so the run covers it.
+        const absorbed = wholeHistory ? await lockQueuedOutboxEntries(tx, tenantKey, operation.backgroundOperationKey) : [];
+        if (days === null || days.length > 0) await reconcileTransfers(tx, {
           actorType: TransactionAuditActorType.SYSTEM, apply: true,
-          ranges: days.map((day) => ({ from: new Date(day * MS_PER_DAY), to: new Date(day * MS_PER_DAY) })),
+          ...(days === null ? {} : { ranges: days.map((day) => ({ from: new Date(day * MS_PER_DAY), to: new Date(day * MS_PER_DAY) })) }),
           source: 'transfer-matching', tenantKey,
         });
-        operation.progress = { ...operation.progress, transferMatchingDone: true };
-        if (!ruleRun) {
-          operation.status = BackgroundOperationStatus.SUCCEEDED;
-          operation.finishedAt = new Date();
-          operation.retryable = false;
+        const finishedAt = new Date();
+        for (const done of [operation, ...absorbed]) {
+          done.progress = { ...done.progress, transferMatchingDone: true };
+          if (ruleRun) continue;
+          done.status = BackgroundOperationStatus.SUCCEEDED;
+          done.finishedAt = finishedAt;
+          done.retryable = false;
         }
         return true;
       });
@@ -69,4 +82,19 @@ export async function retryPendingTransferMatches(em: EntityManager, limit = 50)
     }
   }
   return summary;
+}
+
+/**
+ * The household's other queued outbox entries, locked for this transaction. SKIP LOCKED: an entry
+ * another delivery is running stays its own.
+ */
+async function lockQueuedOutboxEntries(tx: EntityManager, tenantKey: number, except: number): Promise<BackgroundOperation[]> {
+  const rows = await tx.getConnection().execute<{ background_operation_key: number }[]>(
+    `select background_operation_key from background_operation
+      where tenant_key = ? and operation_type = ? and queue_provider = ? and status = 'queued'
+        and deleted_at is null and background_operation_key <> ?
+      for update skip locked`, [tenantKey, TRANSFER_MATCH_OPERATION, TRANSFER_MATCH_OUTBOX_PROVIDER, except], 'all', tx.getTransactionContext(),
+  );
+  if (rows.length === 0) return [];
+  return tx.find(BackgroundOperation, { backgroundOperationKey: { $in: rows.map((row: { background_operation_key: number }) => row.background_operation_key) } }, { filters: false });
 }

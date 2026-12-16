@@ -9,17 +9,24 @@ const gate = vi.hoisted(() => {
   let arrived = 0;
   let open: () => void = () => undefined;
   let opened = Promise.resolve();
+  let firstArrived: () => void = () => undefined;
+  let reached = Promise.resolve();
   return {
     active: false,
     async meet() {
       arrived += 1;
+      firstArrived();
       if (arrived >= 2) open();
       await Promise.race([opened, new Promise((resolve) => setTimeout(resolve, 1500))]);
     },
+    /** Resolves once a held run has read the rows; `release` lets it go on. */
+    get reached() { return reached; },
+    release() { open(); },
     /** Hold the runs that start from now on. */
     start() {
       arrived = 0;
       opened = new Promise<void>((resolve) => { open = resolve; });
+      reached = new Promise<void>((resolve) => { firstArrived = resolve; });
       this.active = true;
     },
   };
@@ -46,7 +53,7 @@ import { TransactionAuditActorType, TransactionAuditLog } from '@entity/Transact
 import { TransactionType } from '@entity/TransactionType';
 import { applyProposal, createProposal } from '@service/assistant-proposal/assistant-proposal.service';
 
-import { rematchTransfersAfterAudienceChange } from '../transfer-audience.service';
+import { recordTransferMatchingAfterAudienceChange, rematchTransfersAfterAudienceChange } from '../transfer-audience.service';
 import { retryPendingTransferMatches } from '../transfer-matching-retry.service';
 import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
 
@@ -141,6 +148,31 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
 
     expect(results.map((result) => result.pairsMatched).sort()).toEqual([0, 1]);
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+    expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
+  });
+
+  it('leaves a change of who sees an account made during a household run queued for the next tick, and completes those recorded before it', async () => {
+    const { into, out, tenantKey } = await transferHalves();
+    const record = () => db.em().fork().transactional((tx) => recordTransferMatchingAfterAudienceChange(tx, { tenantKey }));
+    const whole = async () => (await db.em().fork().find(BackgroundOperation, { operationType: 'transfer.match', tenantKey: { tenantKey } }, { filters: false, orderBy: { backgroundOperationKey: 'asc' } })).map((operation) => operation.status);
+    await record();
+    await record();
+
+    gate.start();
+    const draining = retryPendingTransferMatches(db.em());
+    try {
+      await gate.reached;
+      // Committed while the run is reading the household: the run may not have seen it.
+      await record();
+    } finally { gate.release(); }
+    const first = await draining.finally(() => { gate.active = false; });
+
+    expect(first).toEqual({ completed: 1, failed: 0 });
+    expect(await whole()).toEqual([BackgroundOperationStatus.SUCCEEDED, BackgroundOperationStatus.SUCCEEDED, BackgroundOperationStatus.QUEUED]);
+    expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+
+    expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 1, failed: 0 });
+    expect(await whole()).toEqual([BackgroundOperationStatus.SUCCEEDED, BackgroundOperationStatus.SUCCEEDED, BackgroundOperationStatus.SUCCEEDED]);
     expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
   });
 

@@ -10,8 +10,7 @@ import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { HouseholdInvite, HouseholdInviteStatus } from '@entity/HouseholdInvite';
 import { Tenant } from '@entity/Tenant';
 import { sendRenderedEmail } from '@service/email/email';
-import type { Enqueue } from '@service/queue/enqueue';
-import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
+import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { accountLocale, copyLocale } from '@utils/account-language';
 import { FRONTEND_URL } from '@utils/constants';
 import { BadRequestError, ConflictError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
@@ -343,11 +342,11 @@ export async function householdHoldsMoneyData(em: EntityManager, tenantKey: numb
  * is merged), and not by the owner of a household that has other members. Their old membership
  * ends, their bank connections there are revoked and, if they owned it, its pending invites are
  * revoked; whatever else they set up there (budgets, categories, rules) stays behind with the
- * empty household. They join with the invite's role, under the same seat rule as a signup. Once it
- * has committed, the household's transfer matching is queued: someone rejoining counts again among
- * who sees the private accounts they own or have a share in there.
+ * empty household. They join with the invite's role, under the same seat rule as a signup. The
+ * household's transfers are matched again once it has committed (recorded in the same transaction):
+ * someone rejoining counts again among who sees the private accounts they own or have a share in there.
  */
-export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuser, currentTenant: Tenant, token: string, deps: { enqueue?: Enqueue } = {}): Promise<Tenant> {
+export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuser, currentTenant: Tenant, token: string): Promise<Tenant> {
   const invite = await validateInviteForEmail(em, token, user.emailAddress);
   const targetKey = invite.tenantKey.tenantKey;
   if (targetKey === currentTenant.tenantKey) {
@@ -379,10 +378,10 @@ export async function acceptInviteAsExistingUser(em: EntityManager, user: Appuse
     await revokePendingInvites(tx, ownerKeyOf(source) === user.appuserKey ? { tenant: source } : { sentBy: user.appuserKey, tenant: source });
     tx.create(AppuserTenant, { appuserKey: user, recordActive: true, role: invite.role, tenantKey: target }, { partial: true });
     await tx.flush();
+    // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
+    // again among who sees those, so the household's transfer pairs are matched again once this commits.
+    await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: target.tenantKey });
     return target;
   });
-  // Someone coming back finds the shares and accounts they left (`account-access.ts`): they count
-  // again among who sees those, so the household's transfer pairs are matched again.
-  await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey: joined.tenantKey });
   return joined;
 }

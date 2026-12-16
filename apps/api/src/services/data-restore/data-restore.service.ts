@@ -12,7 +12,6 @@ import { OperationSecretService } from '@service/operations/operation-secret.ser
 import { requestPortfolioSnapshotRebuild } from '@service/portfolio/portfolio-snapshot-rebuild.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import s3Service from '@service/storage/s3';
-import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { BadRequestError, ConflictError, ERROR_CODE, FeatureDisabledError, ForbiddenError, NotFoundError, TooManyRequestsError } from '@utils/errors';
 import logger from '@utils/logger';
 
@@ -31,11 +30,12 @@ import { readRestoreArchive, RestoreError, type RestoreErrorCode, type RestoreEr
  *              records what it would write and any warnings. A wrong password or a bad file comes
  *              back as `invalid`, and validate can be asked again (with another password).
  *   commit     `POST /:id/commit`, once validated: a worker job runs the same restore for real, in
- *              one database transaction, then queues transfer matching over the household's whole
- *              history (every restored account is now the restoring member's, so rows kept apart by
- *              who saw them may pair), balance re-conversion (and that of each restored
- *              exchange-rate override's pair) and full portfolio snapshot rebuilds, which also take
- *              in the restored price overrides. The uploaded file is deleted once it ends either way.
+ *              one database transaction, which also records transfer matching over the household's
+ *              whole history for the `transfer.match` worker (every restored account is now the
+ *              restoring member's, so rows kept apart by who saw them may pair), then queues balance
+ *              re-conversion (and that of each restored exchange-rate override's pair) and full
+ *              portfolio snapshot rebuilds, which also take in the restored price overrides. The
+ *              uploaded file is deleted once it ends either way.
  *
  * Who and where: only the household's owner, only into their own household, and only while it holds
  * no accounts, portfolios, budgets, goals, loans or manual assets (checked at every step, and again under a lock
@@ -379,9 +379,6 @@ export class DataRestoreService {
 
   private async afterRestore(correlationId: string, target: RestoreTarget, outcome: Awaited<ReturnType<typeof restoreHousehold>>): Promise<void> {
     await this.deleteUpload(correlationId).catch((error: unknown) => { logger.warn({ correlationId, error }, 'Restored file could not be deleted'); });
-    // Every restored account is now the restoring member's and none keeps its shares: a change of
-    // who sees each of them, so the household's transfers are matched again (best-effort, logged).
-    await queueTransferMatchingAfterAudienceChange(this.deps.enqueue, { tenantKey: target.tenantKey });
     const enqueue = this.deps.enqueue;
     if (!enqueue) return;
     try {

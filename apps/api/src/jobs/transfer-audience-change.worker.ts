@@ -7,10 +7,10 @@ import { rematchTransfersAfterAudienceChange } from '@service/transaction/transf
 import logger from '@utils/logger';
 
 /**
- * Work one `transfer.audience-change` job: matching over the household's whole history after a change of who
- * sees one of its accounts (`services/transaction/transfer-audience.service.ts`). A payload that is
- * not one is dropped, never retried; a failed run is thrown, so pg-boss retries it (the run rolls
- * back as a whole).
+ * Work one `transfer.audience-change` job, queued by an earlier release (`transfer-audience-change.queue.ts`):
+ * matching over the household's whole history after a change of who sees one of its accounts. A
+ * payload that is not one is dropped, never retried; a failed run is thrown, so pg-boss retries it
+ * (the run rolls back as a whole).
  */
 export async function handleTransferAudienceChangeJob(
   job: { data?: unknown; id: string },
