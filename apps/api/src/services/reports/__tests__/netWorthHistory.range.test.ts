@@ -61,6 +61,27 @@ describe('net worth history report range', () => {
     expect(rows).toHaveLength(monthsBetween(from, now) + 1);
   });
 
+  it('starts "All time" at the month the household began tracking, not ten years of zeros before it', async () => {
+    const began = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 12, 15));
+    const seeded = await householdSince(began);
+
+    const rows = await report(seeded, { fromDate: earliestReportRangeStart(now).toISOString(), toDate: now.toISOString() });
+
+    expect(rows[0]?.date.slice(0, 7)).toBe(monthKey(began));
+    expect(rows).toHaveLength(13);
+    for (const row of rows) expect(row.netWorth).toBe(1000);
+  });
+
+  it('starts a range that begins inside the history where it was asked to', async () => {
+    const seeded = await householdSince(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 12, 15)));
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, 1));
+
+    const rows = await report(seeded, { fromDate: from.toISOString(), toDate: now.toISOString() });
+
+    expect(rows[0]?.date.slice(0, 7)).toBe(monthKey(from));
+    expect(rows).toHaveLength(7);
+  });
+
   it('covers a past range ending before today', async () => {
     const seeded = await householdSince(new Date(Date.UTC(now.getUTCFullYear() - 5, 0, 1)));
     const from = new Date(Date.UTC(now.getUTCFullYear() - 4, 0, 1));

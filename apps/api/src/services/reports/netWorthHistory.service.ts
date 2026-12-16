@@ -54,6 +54,8 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
     members: parseMemberFilter(input.filters.memberKeys),
     // Every month from the range's first to its last, however long the range.
     months: fromMonthKey === null ? DEFAULT_HISTORY_MONTHS : monthsThrough(fromMonthKey, toDate),
+    // Not months of zeros before the household tracked anything, however far back the range goes.
+    startAtFirstItem: true,
     toDate,
   });
 
@@ -65,16 +67,16 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
   return { currencyCode: summary.currencyCode, data: closingPointPerMonth(periodPoints).map(summarizeClosingPoint) };
 }
 
-/**
- * The calendar months from `fromMonthKey` (`YYYY-MM`) through the month the history ends in, both
- * included: `toDate`'s, or this one's when it is absent or later (the history stops at today).
- * The history's monthly points run in UTC months, so the end's month is read in UTC.
- */
 function monthStartOf(date: string): Date {
   const parsed = new Date(`${date}T00:00:00.000Z`);
   return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), 1));
 }
 
+/**
+ * The calendar months from `fromMonthKey` (`YYYY-MM`) through the month the history ends in, both
+ * included: `toDate`'s, or this one's when it is absent or later (the history stops at today).
+ * The history's monthly points run in UTC months, so the end's month is read in UTC.
+ */
 function monthsThrough(fromMonthKey: string, toDate: Date | undefined): number {
   const now = new Date();
   const end = toDate && toDate.getTime() < now.getTime() ? toDate : now;

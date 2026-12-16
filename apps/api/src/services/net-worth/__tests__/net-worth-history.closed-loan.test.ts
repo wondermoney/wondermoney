@@ -1,12 +1,13 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { describe, expect, it } from 'vitest';
 
-import { addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addPartner, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Currency } from '@entity/Currency';
 import { ExchangeRate } from '@entity/ExchangeRate';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { singleMemberFilter } from '@service/household/member-attribution';
 import { LoanAllocationSource, LoanPaymentFrequency, LoanRateType, LoanStatus, LoanType } from '@service/loan/loan-types';
 import { getNetWorthHistoryReport } from '@service/reports/netWorthHistory.service';
 
@@ -135,5 +136,39 @@ describe('net worth history with closed and paid-off loans', () => {
     expect(loansOn(endOfMonthAgo(9))).toBe(0);
     for (const months of [8, 5, 1]) expect(loansOn(endOfMonthAgo(months))).toBe(8000);
     expect(history.points.at(-1)).toMatchObject({ isComplete: true, loansTotal: 8000 });
+  });
+
+  it('counts a reopened loan as an active one again, after its last recorded repayment too', async () => {
+    const em = db.em();
+    const seeded = await household(em);
+    const loan = addLoan(em, seeded, { currency: seeded.currency, openedMonthsAgo: 8, status: LoanStatus.CLOSED });
+    await em.flush();
+    await repay(em, seeded, loan, { amount: 4000, date: monthsAgo(4) });
+    loan.status = LoanStatus.ACTIVE;
+    await em.flush();
+
+    const history = await new NetWorthService().getNetWorthHistory(seeded.appuser, { months: 12 });
+    const loansOn = (date: string) => history.points.find((point) => point.date === date)?.loansTotal;
+
+    expect(loansOn(endOfMonthAgo(5))).toBe(10_000);
+    expect(loansOn(endOfMonthAgo(4))).toBe(6000);
+    expect(loansOn(endOfMonthAgo(1))).toBe(6000);
+    expect(history.points.at(-1)).toMatchObject({ isComplete: true, loansTotal: 6000 });
+  });
+
+  it('leaves the viewer\'s closed loan out of another member\'s history', async () => {
+    const em = db.em();
+    const seeded = await household(em);
+    const partner = await addPartner(em, seeded);
+    const loan = addLoan(em, seeded, { currency: seeded.currency, openedMonthsAgo: 8, status: LoanStatus.CLOSED });
+    await em.flush();
+    await repay(em, seeded, loan, { amount: 4000, date: monthsAgo(2) });
+    const service = new NetWorthService();
+
+    const theirs = await service.getNetWorthHistory(seeded.appuser, { members: singleMemberFilter(partner.appuserKey), months: 12 });
+    const mine = await service.getNetWorthHistory(seeded.appuser, { members: singleMemberFilter(seeded.appuser.appuserKey), months: 12 });
+
+    for (const point of theirs.points) expect(point.loansTotal).toBe(0);
+    expect(mine.points.find((point) => point.date === endOfMonthAgo(4))?.loansTotal).toBe(10_000);
   });
 });

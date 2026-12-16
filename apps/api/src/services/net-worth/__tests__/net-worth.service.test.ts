@@ -368,9 +368,9 @@ describe('buildNetWorthSummaryFromSourceRows', () => {
 
   it('caps monthly point generation at the longest report range and defaults to 6', () => {
     expect(clampHistoryMonths()).toBe(6);
-    // "All time" is ten years: every month it touches, and no more than eleven years of them.
+    // "All time" is ten years (3660 days): every calendar month it can touch, and no more.
     expect(clampHistoryMonths(121)).toBe(121);
-    expect(clampHistoryMonths(10_000)).toBeLessThanOrEqual(132);
+    expect(clampHistoryMonths(10_000)).toBe(132);
     expect(buildMonthlyHistoryPointDates(6, new Date('2026-07-15T12:00:00Z')).map((d) => d.toISOString().slice(0, 10))).toEqual([
       '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-15',
     ]);
