@@ -201,7 +201,8 @@ describe('budget suggestions', () => {
     const stranger = await seedHousehold(em);
     for (const [year, month] of [[2025, 11], [2025, 12], [2026, 1]] as const) {
       await addTransaction(em, household, { amount: -100, category: groceries, date: on(year, month), status: 'BOOKED' });
-      await addTransaction(em, stranger, { amount: -5000, category: groceries, date: on(year, month), status: 'BOOKED' });
+      // Another household's row on the very account key and category the budget links.
+      await addTransaction(em, stranger, { account: household.account, amount: -5000, appuser: stranger.appuser, category: groceries, date: on(year, month), status: 'BOOKED' });
     }
 
     const body = await suggestions(household, budget.budgetKey, 'year=2026&month=2&months=3');

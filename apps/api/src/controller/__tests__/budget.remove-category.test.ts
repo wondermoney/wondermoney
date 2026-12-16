@@ -155,6 +155,47 @@ describe('adding a removed category back to a budget', () => {
     expect([groceries, rent, gifts].map((category) => months(category.categoryKey))).toEqual([12, 12, 12]);
   });
 
+  it.each([
+    ['on 2 January', '2027-01-02T09:00:00Z', 1],
+    ['on 26 December with months starting on the 25th', '2026-12-26T09:00:00Z', 25],
+  ])('refuses a category December carries into a year not started yet (%s), and changes nothing', async (_when, iso, periodStartDay) => {
+    const { budget, groceries, household } = await setUp(periodStartDay);
+    today(iso);
+
+    const response = await http.as(household.appuser).post(`/v1/budget/${budget.budgetKey}/category`).send({ amountBudgeted: 80, categoryKey: groceries.categoryKey });
+
+    expect(response.status).toBe(400);
+    const rows = await groceryMonths(budget.budgetKey, groceries.categoryKey);
+    expect(rows.filter((row) => row.year === 2026).map((row) => Number(row.amountBudgeted))).toEqual(Array(12).fill(100));
+    expect(rows.filter((row) => Number(row.amountBudgeted) === 80)).toEqual([]);
+  });
+
+  it('leaves the months between its removal and this month empty', async () => {
+    // Removed from March on; added back in July: March to June stay as they were, without a plan.
+    const { budget, groceries, household } = await setUp();
+    today('2026-03-10T12:00:00Z');
+    await http.as(household.appuser).delete(`/v1/budget/${budget.budgetKey}/category/${groceries.categoryKey}?deletePreviousMonths=false`).expect(200);
+    today('2026-07-20T12:00:00Z');
+
+    await http.as(household.appuser).post(`/v1/budget/${budget.budgetKey}/category`).send({ amountBudgeted: 80, categoryKey: groceries.categoryKey }).expect(201);
+
+    const rows = await groceryMonths(budget.budgetKey, groceries.categoryKey);
+    expect(rows.map((row) => [row.month, Number(row.amountBudgeted)])).toEqual([
+      [1, 100], [2, 100],
+      ...[7, 8, 9, 10, 11, 12].map((month) => [month, 80]),
+    ]);
+  });
+
+  it('adds a category new to this year to all of its months', async () => {
+    const { budget, groceries, household } = await setUp();
+    await http.as(household.appuser).delete(`/v1/budget/${budget.budgetKey}/category/${groceries.categoryKey}?deletePreviousMonths=true`).expect(200);
+
+    await http.as(household.appuser).post(`/v1/budget/${budget.budgetKey}/category`).send({ amountBudgeted: 80, categoryKey: groceries.categoryKey }).expect(201);
+
+    const rows = await groceryMonths(budget.budgetKey, groceries.categoryKey);
+    expect(rows.map((row) => Number(row.amountBudgeted))).toEqual(Array(12).fill(80));
+  });
+
   it('refuses a category the budget still plans from this month on, and changes nothing', async () => {
     const { budget, groceries, household } = await setUp();
 

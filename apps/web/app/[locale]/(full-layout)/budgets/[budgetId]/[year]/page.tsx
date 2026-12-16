@@ -29,23 +29,26 @@ export default async function BudgetYearPage({ params }: PageProps) {
   const api = await getServerApi(locale);
   // Year to date runs through December of a past year and through the current
   // budget month (its start day decides which) of this year; a year that has
-  // not started has none.
-  const { budget } = await getBudget(budgetKey, api);
-  const toDateMonth = budgetYearToDateMonth(
-    yearNum,
-    budget.periodStartDay,
-    new Date(),
-  );
+  // not started has none. The budget's start day is read beside the year, and
+  // the year to date asked for as soon as it is known.
+  const yearToDate = getBudget(budgetKey, api).then(({ budget }) => {
+    const toDateMonth = budgetYearToDateMonth(
+      yearNum,
+      budget.periodStartDay,
+      new Date(),
+    );
+    return toDateMonth === null
+      ? null
+      : getBudgetTemplateByYearUntilMonth(
+          { budgetKey, year: yearNum, currentMonth: toDateMonth },
+          api,
+        );
+  });
 
   const [budgetCategoriesData, budgetCategoriesUntilNowData] =
     await Promise.all([
       getBudgetTemplateByYear({ budgetKey, year: yearNum }, api),
-      toDateMonth === null
-        ? null
-        : getBudgetTemplateByYearUntilMonth(
-            { budgetKey, year: yearNum, currentMonth: toDateMonth },
-            api,
-          ),
+      yearToDate,
     ]);
 
   return (

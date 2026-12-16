@@ -1,4 +1,4 @@
-import { PopulateHint, QueryOrder } from '@mikro-orm/core';
+import { PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
@@ -48,11 +48,12 @@ import {
 import { zParse } from '@validators/parser';
 
 /**
- * Adds a category to a budget from the budget month today is in (its start day decides which):
- * every month of that month's year, and of any later year the budget already has (next year
- * exists from 1 December), in which the category has no row. A category removed from this month on
- * comes back in those months, and the months before keep what they had. A category the budget
- * still plans in this month or a later one is refused.
+ * Adds a category to a budget from the budget month today is in (its start day decides which). In
+ * a year the category has no row in, every month gets one; in a year it has rows in (it was removed
+ * from a month on), only its missing months from this month on: the months before keep what they
+ * had, and stay empty where it was removed. That is this month's year and any later year the
+ * budget already has (next year exists from 1 December). A category the budget still plans in
+ * this month or a later one is refused.
  */
 export async function addBudgetCategory(req: Request, res: Response, next: NextFunction) {
   const { tenant } = authedContext(req);
@@ -77,18 +78,10 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
     next(new NotFoundError('Category not found')); return;
   }
 
+  // A year the yearly extension has not reached yet starts from December first: December may
+  // already plan the category for it, and a row added here must not stand for the whole year and
+  // keep the budget's other categories out of it.
   const current = budgetMonthOf(budget, new Date());
-  const planned = await DI.em.count(BudgetTemplateCategory, {
-    $or: [{ month: { $gte: current.month }, year: current.year }, { year: { $gt: current.year } }],
-    budgetKey: budget,
-    categoryKey: category,
-  });
-  if (planned > 0) {
-    next(new BadRequestError('Category is already in the budget from this month on')); return;
-  }
-
-  // A year the yearly extension has not reached yet starts from December first, so a row added
-  // here does not stand for the whole year and keep the budget's other categories out of it.
   await ensureBudgetYear(DI.em, { budgetKey: budget.budgetKey, tenantKey: tenant.tenantKey, year: current.year });
 
   const rows = await DI.em.find(
@@ -96,13 +89,19 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
     { budgetKey: budget, year: { $gte: current.year } },
     { fields: ['year', 'month', 'categoryKey'] },
   );
+  const isFromCurrent = (year: number, month: number) => year > current.year || (year === current.year && month >= current.month);
+  const categoryRows = rows.filter((row) => row.categoryKey.categoryKey === category.categoryKey);
+  if (categoryRows.some((row) => isFromCurrent(row.year, row.month))) {
+    next(new BadRequestError(CATEGORY_ALREADY_PLANNED)); return;
+  }
+  const yearsWithCategory = new Set(categoryRows.map((row) => row.year));
   const years = [...new Set([current.year, ...rows.map((row) => row.year)])].sort((a, b) => a - b);
-  const stored = new Set(rows.filter((row) => row.categoryKey.categoryKey === category.categoryKey).map((row) => `${row.year}-${row.month}`));
   const monthAccounts = await budgetMonthAccounts(budget);
   const budgetTemplateCategories = [];
   for (const year of years) {
     for (let month = 1; month <= 12; month++) {
-      if (stored.has(`${year}-${month}`)) continue;
+      // The category has no row from this month on (checked above), so only earlier months can hold one.
+      if (yearsWithCategory.has(year) && !isFromCurrent(year, month)) continue;
       const budgetTemplateCategory = new BudgetTemplateCategory();
       budgetTemplateCategory.budgetKey = budget;
       budgetTemplateCategory.categoryKey = category;
@@ -115,9 +114,19 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
     }
   }
 
-  await DI.em.persist(budgetTemplateCategories).flush();
+  try {
+    await DI.em.persist(budgetTemplateCategories).flush();
+  } catch (error) {
+    // Another request added the category between the check and this insert.
+    if (error instanceof UniqueConstraintViolationException) {
+      next(new BadRequestError(CATEGORY_ALREADY_PLANNED)); return;
+    }
+    throw error;
+  }
   return res.sendStatus(StatusCodes.CREATED);
 }
+
+const CATEGORY_ALREADY_PLANNED = 'Category is already in the budget from this month on';
 
 /**
  * Adds incomes to an existing budget; an income that names one of its incomes replaces that one
