@@ -230,7 +230,8 @@ describe('account initial sync transaction service', () => {
     });
 
     it("gives a row whose description the person never wrote the bank's description", async () => {
-      const updated = await syncAgain(stored({ merchantEditedByUser: true, transactionId: 'tx-description-bank' }));
+      // Still the bank's earlier text, as the sync wrote it: nobody else set it.
+      const updated = await syncAgain(stored({ description: 'COMPRA 4321', merchantEditedByUser: true, transactionId: 'tx-description-bank' }));
       expect(updated['description']).toBe(bankDescription);
     });
   });

@@ -17,7 +17,7 @@ vi.mock('@service/rules/rule-engine', async (importOriginal) => {
   };
 });
 
-import { addAccount, addMerchant, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import type { Account } from '@entity/Account';
@@ -313,22 +313,56 @@ describe('rules on new transactions', () => {
         expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix'], ['b-2', 'BOOKED', 'Netflix']]);
       });
 
-      it('compares a renamed pending by its stored merchant when the one before the rule is not the household\'s', async () => {
+      it('compares a pending no sync has refreshed since the bank\'s name was kept by its stored merchant', async () => {
         const { connection, owner } = await syncedHousehold();
         await addRule(owner, owner.appuser, renameNetflix, [nflx]);
         await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
-        // As a row stored while merchants were shared between households could record it.
-        const neighbour = await seedHousehold(db.em());
-        const theirs = await addMerchant(db.em(), neighbour, 'Pingo Doce');
+        // As a row stored by a version that did not keep the bank's name.
+        await db.em().nativeUpdate(Transaction, { enableBankingEntryReference: 'p-1' }, { bankMerchantName: null });
+
+        // Its booked version goes by that name; another shop's charge of the same amount is not it.
+        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'Pingo Doce'), bookingDate: '2026-07-12' }, { ...debit('b-2', 'Netflix'), bookingDate: '2026-07-12' }] })).resolves.toMatchObject({ transactionsCreated: 1 });
+
+        expect(await rowsByStatus()).toEqual([['b-2', 'BOOKED', 'Netflix'], ['b-1', 'BOOKED', 'Pingo Doce']]);
+      });
+
+      it('promotes a renamed pending the bank re-sent under another creditor to the booked version that carries it', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
+        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NETFLIX INTERNATIONAL BV')] });
+        expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix']]);
+
+        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'NETFLIX INTERNATIONAL BV'), bookingDate: '2026-07-12' }] })).resolves.toMatchObject({ transactionsCreated: 0 });
+
+        expect(await rowsByStatus()).toEqual([['b-1', 'BOOKED', 'Netflix']]);
+        expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+      });
+
+      it('promotes a pending row a person renamed to its booked version, matching on the bank\'s own name', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
+        const [pendingRow] = await storedRows();
         const em = db.em();
-        const [entry] = await em.find(TransactionAuditLog, { source: 'rule' }, { filters: false });
-        entry!.changes = { ...entry!.changes, transactionMerchantKey: { from: theirs.transactionMerchantKey, to: entry!.changes!['transactionMerchantKey']!.to } };
+        const chosen = em.create(TransactionMerchant, { name: 'Family plan', normalizedName: 'family plan', tenantKey: owner.tenant }, { partial: true });
         await em.flush();
+        await em.nativeUpdate(Transaction, { transactionKey: pendingRow!.transactionKey }, { merchantEditedByUser: true, transactionMerchantKey: chosen });
 
-        // Another shop's charge of the same amount is not the renamed pending's booked version.
-        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'Pingo Doce'), bookingDate: '2026-07-12' }] }, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] })).resolves.toMatchObject({ transactionsCreated: 1 });
+        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'NFLX DIGITAL'), bookingDate: '2026-07-12' }] })).resolves.toMatchObject({ transactionsCreated: 0 });
 
-        expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix'], ['b-1', 'BOOKED', 'Pingo Doce']]);
+        expect(await rowsByStatus()).toEqual([['b-1', 'BOOKED', 'Family plan']]);
+      });
+
+      it('keeps a rule\'s merchant when the bank renames the row, and creates no merchant for the bank\'s new name', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        await sync(connection, { 'acc-current': [debit('n-1', 'NFLX DIGITAL')] });
+
+        await sync(connection, { 'acc-current': [debit('n-1', 'NETFLIX INTERNATIONAL BV')] });
+
+        expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+        expect((await storedRows())[0]).toMatchObject({ bankMerchantName: 'NETFLIX INTERNATIONAL BV', descriptionDirty: 'NETFLIX INTERNATIONAL BV' });
+        expect(await db.em().count(TransactionMerchant, { name: 'NETFLIX INTERNATIONAL BV' }, { filters: false })).toBe(0);
       });
     });
 

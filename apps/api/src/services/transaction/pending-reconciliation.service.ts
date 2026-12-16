@@ -28,7 +28,6 @@ import type { AppuserTenant } from '@entity/AppuserTenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import type { TransactionStatus } from '@entity/TransactionStatus';
-import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import logger from '@utils/logger';
 
 import { counterpartyFromText, findPendingMatchInPass, type MatchableTransaction, type MatchOptions, type PendingMatchPass } from './pending-posted-match.service';
@@ -49,6 +48,16 @@ export interface PlannedPromotion {
 }
 
 export type ReconciliationMode = 'apply' | 'dry_run' | 'off';
+
+/**
+ * The name the bank gave a stored row, as pending↔booked matching compares it with an incoming row:
+ * the one its latest sync recorded (`bankMerchantName`), so a row a rule or a person renamed is still
+ * matched by the bank's name, and the bank's current one when it re-sent the row under another
+ * creditor. A row no sync has refreshed since that name was kept goes by its stored merchant.
+ */
+export function bankMerchantNameOf(transaction: Pick<Transaction, 'bankMerchantName' | 'transactionMerchantKey'>): string | undefined {
+  return transaction.bankMerchantName ?? transaction.transactionMerchantKey?.name;
+}
 
 /**
  * Resolve the rollout mode. Defaults to `apply` (live) so reconciliation runs on deploy; set the
@@ -139,7 +148,7 @@ function planOnDates(
  */
 export async function logDryRunPromotions(
   em: EntityManager,
-  params: { account: Account; bookedRows: BookedMatchable[]; options?: MatchOptions; pendingStatus: TransactionStatus; ruleWritten?: () => Promise<Map<number, RuleWrittenFields>>; tenant: AppuserTenant },
+  params: { account: Account; bookedRows: BookedMatchable[]; options?: MatchOptions; pendingStatus: TransactionStatus; tenant: AppuserTenant },
 ): Promise<PlannedPromotion[]> {
   try {
     const pendings = await em.find(
@@ -151,12 +160,9 @@ export async function logDryRunPromotions(
     if (pendings.length === 0) return [];
 
     // The bank's own names, as the live path (`applyPromotions`) compares them.
-    const tenantKey = params.tenant.tenantKey.tenantKey;
-    const written = await (params.ruleWritten?.() ?? ruleWrittenFieldsOnAccount(em, tenantKey, params.account.accountKey));
-    const bankNameOf = await bankMerchantNames(em, tenantKey, written, pendings);
     const matchablePendings = pendings.map((pending) => ({
-      counterparty: bankNameOf(pending),
-      counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty),
+      counterparty: bankMerchantNameOf(pending),
+      counterpartyFromText: counterpartyFromText(bankMerchantNameOf(pending), pending.descriptionDirty),
       currencyCode: pending.settlementCurrencyKey?.code ?? '',
       otherNames: [pending.descriptionDirty],
       settlementAmount: pending.settlementAmount ?? 0,

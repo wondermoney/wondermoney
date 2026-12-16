@@ -745,4 +745,41 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
       ]);
     });
   });
+
+  describe('a row a person renamed', () => {
+    /** The person gives the account's only row a merchant of their own. */
+    async function renameByPerson(account: Account, name: string) {
+      const em = db.em().fork();
+      const [row] = await em.find(Transaction, { accountKey: account }, { filters: false });
+      if (!row) throw new Error('no row stored');
+      row.transactionMerchantKey = em.create(TransactionMerchant, { name, normalizedName: name.toLowerCase(), tenantKey: row.tenantKey }, { partial: true });
+      row.merchantEditedByUser = true;
+      await em.flush();
+    }
+
+    it('keeps a renamed pending as one row when the bank re-sends it under a new transaction_id and other text', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ remittance_information: ['CARD 4321 PURCHASE'], transaction_id: 'p-0' })]);
+      await renameByPerson(bank.account, 'Weekly shop');
+
+      const result = await sync(bank, [pendingPurchase({ remittance_information: ['PAGAMENTO CARTAO 4321'], transaction_id: 'p-1' })]);
+
+      expect(result.transactionsCreated).toBe(0);
+      expect((await described(bank.account)).map(({ merchant, status }) => ({ merchant, status }))).toEqual([{ merchant: 'Weekly shop', status: 'PENDING' }]);
+    });
+
+    it('books a renamed pending in place when the bank keeps its transaction_id, settles lower and words it otherwise', async () => {
+      const bank = await linkedBank();
+      await sync(bank, [pendingPurchase({ creditor: { name: 'GALP' }, remittance_information: ['PRE-AUTH 4321'], transaction_amount: { amount: '100.00', currency: 'EUR' }, transaction_id: 'g-1' })]);
+      const [pending] = await described(bank.account);
+      await renameByPerson(bank.account, 'Car fuel');
+
+      const result = await sync(bank, [bookedPurchase({ creditor: { name: 'GALP' }, remittance_information: ['POS 4321 SETTLED'], transaction_amount: { amount: '63.50', currency: 'EUR' }, transaction_id: 'g-1' })]);
+
+      expect(result.transactionsCreated).toBe(0);
+      expect((await described(bank.account)).map(({ amount, key, merchant, status }) => ({ amount, key, merchant, status }))).toEqual([
+        { amount: -63.5, key: pending?.key, merchant: 'Car fuel', status: 'BOOKED' },
+      ]);
+    });
+  });
 });
