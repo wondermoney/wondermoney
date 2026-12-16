@@ -4,39 +4,43 @@ import { useTranslation } from 'react-i18next'
 import { BudgetYearScreen, type BudgetYearViewState } from './budget-year-screen'
 import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
 import { budgetYearToDateMonth, mapBudgetYear } from './budgets-view-model'
+import { useBudgetDetail } from './use-budget-detail'
 import { useBudgetYear, useBudgetYearToDate } from './use-budget-year'
 
 export function BudgetYearRoute() {
   const params = useLocalSearchParams<{ budgetId?: string | string[]; year?: string | string[] }>()
   const budgetId = parseBudgetId(params.budgetId)
   const year = parseBudgetPeriodPart(params.year)
-  // Past years compare through December; a year that has not started has no year to date, and
-  // its query stays idle (a null month never makes a request).
-  const toDateMonth = year === null ? null : budgetYearToDateMonth(year)
+  // Past years compare through December, this year through the current budget month (the
+  // budget's start day decides which, as on web); a year that has not started has no year to
+  // date. The year response has no start day, so the budget's settings are read first: until
+  // they arrive, and for a year that has not started, the month is null and its query idle.
+  const detail = useBudgetDetail(budgetId)
   const full = useBudgetYear(budgetId, year)
+  const toDateMonth = year === null || !detail.data ? null : budgetYearToDateMonth(year, detail.data.budget.periodStartDay)
   const toDate = useBudgetYearToDate(budgetId, year, toDateMonth)
   const hasToDate = toDateMonth !== null
   const router = useRouter()
   const { t } = useTranslation()
 
   let state: BudgetYearViewState
-  if (full.isInvalidRoute || (hasToDate && toDate.isInvalidRoute)) state = { status: 'invalid-route' }
-  else if (full.isAccessTransition || (hasToDate && toDate.isAccessTransition)) state = { status: 'access-transition' }
-  else if (full.isLoading || (hasToDate && toDate.isLoading)) state = { status: 'loading' }
-  else if (full.data && (!hasToDate || toDate.data) && year !== null) {
+  if (full.isInvalidRoute || detail.isInvalidRoute || (hasToDate && toDate.isInvalidRoute)) state = { status: 'invalid-route' }
+  else if (full.isAccessTransition || detail.isAccessTransition || (hasToDate && toDate.isAccessTransition)) state = { status: 'access-transition' }
+  else if (full.isLoading || detail.isLoading || (hasToDate && toDate.isLoading)) state = { status: 'loading' }
+  else if (full.data && detail.data && (!hasToDate || toDate.data) && year !== null) {
     state = {
-      status: full.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
+      status: full.isRefreshFailure || detail.isRefreshFailure || (hasToDate && toDate.isRefreshFailure) ? 'refresh-error' : 'loaded',
       year: mapBudgetYear(full.data.budget, t, year),
       toDate: hasToDate && toDate.data ? mapBudgetYear(toDate.data.budget, t, year) : null,
-      refreshing: full.isRefreshing || (hasToDate && toDate.isRefreshing),
+      refreshing: full.isRefreshing || detail.isRefreshing || (hasToDate && toDate.isRefreshing),
     }
-  } else if (full.isNotFound || (hasToDate && toDate.isNotFound)) state = { status: 'not-found' }
+  } else if (full.isNotFound || detail.isNotFound || (hasToDate && toDate.isNotFound)) state = { status: 'not-found' }
   else state = { status: 'error' }
 
   return <BudgetYearScreen
     state={state}
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
-    onRetry={async () => { await Promise.all([full.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
+    onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
     // Web's layout keeps the selected month (the current one) when switching back to Month.
     onViewMonth={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(new Date().getMonth() + 1) } }) }}
