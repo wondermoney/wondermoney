@@ -5,17 +5,19 @@ vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }))
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
 
 import { addBudget } from '@app/__tests__/__helpers__/budget-fixtures';
-import { addAccount, addCategory, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addCategory, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
+import { getBudgetTemplateByYearAndMonth } from '@controller/budget';
 import type { Appuser } from '@entity/Appuser';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
 import { type AiToolContext, type AiToolName, executeAiTool } from '@service/ai-tools/ai-tool-types';
 import { AI_TOOL_DEFINITIONS } from '@service/ai-tools/ai-tools.service';
 import { getBudgetSpending } from '@service/budget/spending';
+import { Recurrency } from '@utils/budget';
 
 /*
  * The assistant, the MCP server and the ChatGPT plugin read spending through these tools. They count
@@ -189,5 +191,100 @@ describe('the assistant tools read the household\'s spending as the app shows it
       expect(await runTool('get_cashflow_summary', { period: 'current_month' }, home, member)).toMatchObject({ inflow: 1000, net: 900, outflow: 100 });
       expect(await appReading(home, member)).toEqual({ budgetSpent: 100, expenses: 100, income: 1000, spending: 100 });
     }
+  });
+
+  /** The budget page's month for the member: each subcategory row's available amount (its plan and what rollover carried in) and spending. */
+  async function budgetPage(home: Household, member: Appuser, budgetKey: number, month: number) {
+    let body: Record<string, unknown> = {};
+    const res = { json: (payload: Record<string, unknown>) => { body = payload; return res; }, status: () => res } as unknown as Response;
+    DI.em = db.em();
+    await getBudgetTemplateByYearAndMonth({ body: {}, headers: {}, params: { budgetKey: String(budgetKey), month: String(month), year: '2026' }, query: {}, tenant: home.tenant, user: member } as unknown as Request, res, () => undefined);
+    const rows = ((body['budget'] as { categories: { category_amount: number | string; category_available: number; child_category_name: null | string }[] }).categories).filter((row) => row.child_category_name !== null);
+    const available = rows.reduce((sum, row) => sum + row.category_available, 0);
+    const spent = rows.reduce((sum, row) => sum + Number(row.category_amount), 0);
+    return { available, remaining: available - spent, spent };
+  }
+
+  it('budgets a quarterly or yearly row by its monthly share and adds what rollover carried in, as the budget page does', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const partner = await addPartner(em, home);
+    const bills = await addCategory(em, home, 'Bills');
+    const groceries = await addCategory(em, home, 'Groceries', await addCategory(em, home, 'Food'));
+    const insurance = await addCategory(em, home, 'Insurance', bills);
+    const water = await addCategory(em, home, 'Water', bills);
+    const { budget } = await addBudget(em, home, {
+      lines: [
+        { accounts: [home.account], amount: 500, category: groceries, months: [6, 7], rolloverEnabled: true, year: 2026 },
+        { accounts: [home.account], amount: 1200, category: insurance, months: [6, 7], recurrency: Recurrency.ANNUALLY, year: 2026 },
+        { accounts: [home.account], amount: 300, category: water, months: [6, 7], recurrency: Recurrency.QUARTERLY, year: 2026 },
+      ],
+    });
+    // June leaves 400 of groceries unspent, which rolls into July.
+    await addTransaction(em, home, { amount: -100, appuser: partner, category: groceries, date: new Date('2026-06-10T00:00:00Z'), status: 'BOOKED' });
+    await addTransaction(em, home, { amount: -150, appuser: partner, category: groceries, date: july, status: 'BOOKED' });
+
+    // July: plans of 500 + 1200 / 12 + 300 / 3, and 400 carried in.
+    expect(await runTool('get_budget_status', { period: 'current_month' }, home, home.appuser)).toMatchObject({ budgeted: 700, remaining: 950, rolledOver: 400, spent: 150 });
+    expect(await budgetPage(home, home.appuser, budget.budgetKey, 7)).toEqual({ available: 1100, remaining: 950, spent: 150 });
+    expect(await runTool('get_budget_status', { period: 'previous_month' }, home, partner)).toMatchObject({ budgeted: 700, remaining: 600, rolledOver: 0, spent: 100 });
+    expect(await budgetPage(home, partner, budget.budgetKey, 6)).toEqual({ available: 700, remaining: 600, spent: 100 });
+    const comparison = (await runTool('compare_budget_periods', {}, home, partner))['comparison'];
+    expect(comparison).toEqual([
+      expect.objectContaining({ budgeted: 700, period: 'current_month', remaining: 950, rolledOver: 400 }),
+      expect.objectContaining({ budgeted: 700, period: 'previous_month', remaining: 600, rolledOver: 0 }),
+    ]);
+  });
+
+  it('keeps categories that share a name apart, and apart from uncategorized spending', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const food = await addCategory(em, home, 'Food');
+    const house = await addCategory(em, home, 'House');
+    const foodOther = await addCategory(em, home, 'Other', food);
+    const houseOther = await addCategory(em, home, 'Other', house);
+    const named = await addCategory(em, home, 'Uncategorized', food);
+    await addTransaction(em, home, { amount: -10, category: foodOther, date: july, status: 'BOOKED' });
+    await addTransaction(em, home, { amount: -20, category: houseOther, date: july, status: 'BOOKED' });
+    await addTransaction(em, home, { amount: -30, category: named, date: july, status: 'BOOKED' });
+    await addTransaction(em, home, { amount: -40, date: july, status: 'BOOKED' });
+
+    const { categories } = await runTool('get_spending_by_category', { period: 'current_month' }, home, home.appuser) as { categories: unknown[] };
+    expect(categories).toEqual([
+      { amount: 40, category: 'Uncategorized', categoryId: null, parent: null },
+      { amount: 30, category: 'Uncategorized', categoryId: named.categoryKey, parent: 'Food' },
+      { amount: 20, category: 'Other', categoryId: houseOther.categoryKey, parent: 'House' },
+      { amount: 10, category: 'Other', categoryId: foodOther.categoryKey, parent: 'Food' },
+    ]);
+  });
+
+  it('names a partner\'s row it cannot convert for want of a rate, on every figure, as the app counts it', async () => {
+    const em = db.em();
+    const home = await seedHousehold(em);
+    const dollars = await currencyFor(em, 'USD');
+    const partner = await addPartner(em, home, { currency: dollars });
+    const groceries = await addCategory(em, home, 'Groceries', await addCategory(em, home, 'Food'));
+    await addBudget(em, home, { lines: [{ accounts: [home.account], amount: 500, category: groceries, months: [7], year: 2026 }] });
+    await addTransaction(em, home, { amount: -100, category: groceries, date: july, status: 'BOOKED' });
+    // Stored in the partner's dollars, and no dollar rate is stored.
+    await addTransaction(em, home, { amount: -50, appuser: partner, category: groceries, currency: dollars, date: july, status: 'BOOKED' });
+
+    const unconverted = async (name: AiToolName, input: unknown) => (await runTool(name, input, home, home.appuser))['unconvertedTransactions'];
+    expect({
+      budget: await unconverted('get_budget_status', { period: 'current_month' }),
+      cashflow: await unconverted('get_cashflow_summary', { period: 'current_month' }),
+      spending: await unconverted('get_spending_by_category', { period: 'current_month' }),
+      trend: await unconverted('get_spending_trend', {}),
+    }).toEqual({ budget: 1, cashflow: 1, spending: 1, trend: 1 });
+    expect(await runTool('get_spending_by_category', { period: 'current_month' }, home, home.appuser)).toMatchObject({ categories: [{ amount: 100, category: 'Groceries' }] });
+
+    const rows = await db.em().fork().find(BudgetTemplateCategory, { budgetKey: { tenantKey: home.tenant }, month: 7, year: 2026 }, { filters: false });
+    const page = await getBudgetSpending({ accountKeys: [home.account.accountKey], currency: { code: 'EUR', currencyKey: home.currency.currencyKey }, period: 'monthly', periodStartDay: 1, templateKeys: rows.map((row) => row.budgetTemplateCategoryKey), tenantKey: home.tenant.tenantKey, viewerAppuserKey: home.appuser.appuserKey });
+    const completeness = (body: Record<string, unknown>) => (body['completeness'] as { unconvertedTransactions: number }).unconvertedTransactions;
+    expect({
+      budget: page.completeness.unconvertedTransactions,
+      cashflow: completeness(await callHandler(getAccountsCashflow, home, home.appuser)),
+      spending: completeness(await callHandler(getCategorySpending, home, home.appuser)),
+    }).toEqual({ budget: 1, cashflow: 1, spending: 1 });
   });
 });

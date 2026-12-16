@@ -57,7 +57,7 @@ describe('assistant tools and transaction status', () => {
 
     const result = await toolsFor(household)('get_spending_by_category').execute({ period: 'current_month' }, {});
 
-    expect(result.data['categories']).toEqual([{ amount: 30, category: 'Groceries' }]);
+    expect(result.data['categories']).toEqual([expect.objectContaining({ amount: 30, category: 'Groceries' })]);
   });
 
   it('leaves expired rows out of budget status spending', async () => {

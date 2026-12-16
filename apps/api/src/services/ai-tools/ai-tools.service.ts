@@ -9,6 +9,7 @@ import { Category } from '@entity/Category';
 import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { type BudgetMonth, budgetMonthOf, type BudgetPeriodSettings, shiftBudgetMonth } from '@service/budget/budget-period';
+import { getMonthRollover, monthlyPlan, rolloverRowsOf } from '@service/budget/budget-rollover.service';
 import { budgetVisibilityOf, HOUSEHOLD_BUDGETS_FIRST } from '@service/budget/budget-visibility';
 import { measureBudgetRows } from '@service/budget/spending';
 import { MikroOrmTenantAggregationRepository } from '@service/budget/tenant-aggregation.repository';
@@ -118,14 +119,14 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
       );
     }, () => emptyResult({ accounts: [], currency: context.currency, total: 0 }, 'account_balances'))),
 
-  defineTool('get_budget_status', 'Budget totals for one period: budgeted, spent, remaining and whether it is on track, in the budget currency. Use for "how is my budget doing?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
+  defineTool('get_budget_status', 'Budget totals for one period, as the budget page shows them, in the budget currency: budgeted (each row\'s monthly share of its plan), rolledOver (what rollover carried into the period\'s first month), spent, and remaining (budgeted plus rolledOver less spent). Use for "how is my budget doing?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
       const status = await budgetStatusFor(viewer, input.period);
       return result(
-        { budgeted: status.budgeted, currency: status.currency, remaining: status.remaining, spent: status.spent, status: status.status, unconvertedTransactions: status.unconvertedTransactions },
+        { budgeted: status.budgeted, currency: status.currency, remaining: status.remaining, rolledOver: status.rolledOver, spent: status.spent, status: status.status, unconvertedTransactions: status.unconvertedTransactions },
         { granularity: 'budget_status', period: status.period, recordCount: status.recordCount },
       );
-    }, () => emptyResult({ budgeted: 0, currency: context.currency, remaining: 0, spent: 0, status: 'no_tenant_access', unconvertedTransactions: 0 }, 'budget_status', input.period))),
+    }, () => emptyResult({ budgeted: 0, currency: context.currency, remaining: 0, rolledOver: 0, spent: 0, status: 'no_tenant_access', unconvertedTransactions: 0 }, 'budget_status', input.period))),
 
   defineTool('get_cashflow_summary', 'Money in, money out and the net for one period, as the home cash flow shows them, in the base currency: transfers between own accounts and money moved to categories that are not spending (investments and savings) are left out, and a loan repayment counts only its interest and fees. Use for "did I save money this month?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
@@ -256,18 +257,20 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
       );
     }, () => emptyResult({ currency: context.currency, recurringPayments: [] }, 'recurring_payments', 'next_30_days'))),
 
-  defineTool('get_spending_by_category', 'Spending per category for one period, largest first, uncategorized spending included, in the base currency; the household\'s spending the person can see, whoever recorded it. Use for "where does my money go?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
+  defineTool('get_spending_by_category', 'Spending per category for one period, largest first, uncategorized spending included (categoryId null), in the base currency, each with its category id and parent category; the household\'s spending the person can see, whoever recorded it. Use for "where does my money go?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
       const resolved = AiToolPeriodService.resolve(input.period);
       const { completeness, lines } = await loadViewerSpendingLines(DI.em, { scope: viewerScope(viewer, resolved), tenant: viewer.tenant, viewer: viewer.appuser });
-      const totalsByCategory = new Map<string, number>();
+      // By category, not by name: two subcategories called "Other", or a category someone named
+      // "Uncategorized", stay apart. `categoryId` is what search_transactions takes.
+      const totalsByCategory = new Map<null | number, { amount: number; category: string; categoryId: null | number; parent: null | string }>();
       for (const line of lines) {
-        const categoryName = line.category?.name ?? UNCATEGORIZED;
-        totalsByCategory.set(categoryName, addMoney(totalsByCategory.get(categoryName) ?? 0, line.amount));
+        const categoryId = line.category?.categoryKey ?? null;
+        const entry = totalsByCategory.get(categoryId) ?? { amount: 0, category: line.category?.name ?? UNCATEGORIZED, categoryId, parent: line.category?.parentCategory?.name ?? null };
+        entry.amount = addMoney(entry.amount, line.amount);
+        totalsByCategory.set(categoryId, entry);
       }
-      const categories = Array.from(totalsByCategory.entries())
-        .map(([category, amount]) => ({ amount, category }))
-        .sort((a, b) => b.amount - a.amount);
+      const categories = [...totalsByCategory.values()].sort((a, b) => b.amount - a.amount);
       return result(
         { categories, currency: baseCurrency(viewer, context), unconvertedTransactions: completeness.unconvertedTransactions },
         { granularity: 'category_totals', period: resolved.key, recordCount: lines.length },
@@ -412,6 +415,8 @@ interface BudgetStatus {
   period: string;
   recordCount: number;
   remaining: number;
+  /** What rollover carried into the period's first month, as the budget page adds it there. */
+  rolledOver: number;
   spent: number;
   status: 'active' | 'empty' | 'no_budget' | 'no_tenant_access';
   /** Transactions left out of `spent` because no rate converts them into the budget's currency. */
@@ -423,7 +428,9 @@ interface BudgetStatus {
  * `period`, as the budget page shows each month: budgeted is the months' plans, spent what the
  * budget page counts for them (`measureBudgetRows`): each row's category, on the accounts its
  * month links, in the budget's own month and currency, of the rows the viewer may see, whoever
- * created them. Rollover is not added.
+ * created them. Budgeted is each row's monthly share of its plan, and remaining adds what rollover
+ * carried into the period's first month, as that month on the budget page does. Over several months
+ * the carry within the period is already in budgeted less spent.
  */
 async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promise<BudgetStatus> {
   const now = new Date();
@@ -431,25 +438,52 @@ async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promi
   const currency = viewer.appuser.currencyKey.code || 'EUR';
   const budget = await DI.em.findOne(Budget, { deletedAt: undefined }, { orderBy: HOUSEHOLD_BUDGETS_FIRST, populate: ['currencyKey'] });
   if (!budget) {
-    return { budgeted: 0, currency, period: resolved.key, recordCount: 0, remaining: 0, spent: 0, status: 'no_budget', unconvertedTransactions: 0 };
+    return { budgeted: 0, currency, period: resolved.key, recordCount: 0, remaining: 0, rolledOver: 0, spent: 0, status: 'no_budget', unconvertedTransactions: 0 };
   }
+  const months = budgetMonths(budget, resolved, now);
   const budgetRows = await DI.em.find(BudgetTemplateCategory, {
-    $or: budgetMonths(budget, resolved, now),
+    $or: months,
     budgetKey: budget,
     categoryKey: { deletedAt: undefined },
   }, { populate: ['accounts'] });
-  const budgeted = sumMoney(budgetRows.map((row) => toNumber(row.amountBudgeted)));
+  // Each row's monthly share: a yearly 1200 is 100 a month, as the budget page shows it.
+  const budgeted = sumMoney(budgetRows.map((row) => monthlyPlan(toNumber(row.amountBudgeted), row.recurrency)));
   const { spent, unconvertedTransactions } = await budgetMonthsSpending(viewer, budget, budgetRows);
+  const [firstMonth] = months;
+  const rolledOver = firstMonth ? await rolledOverInto(viewer, budget, firstMonth, budgetRows) : 0;
   return {
     budgeted,
     currency: budget.currencyKey.code || currency,
     period: resolved.key,
     recordCount: budgetRows.length,
-    remaining: subtractMoney(budgeted, spent),
+    remaining: subtractMoney(addMoney(budgeted, rolledOver), spent),
+    rolledOver,
     spent,
     status: budgetRows.length ? 'active' : 'empty',
     unconvertedTransactions,
   };
+}
+
+/**
+ * What rollover carried into `month`, added over its rows with rollover on: the carry the budget
+ * page adds to each of those rows (`getMonthRollover`), walked back over the budget's earlier
+ * months. Nothing when no row of the month has rollover on.
+ */
+async function rolledOverInto(viewer: AiToolViewer, budget: Budget, month: BudgetMonth, rows: BudgetTemplateCategory[]): Promise<number> {
+  const carrying = rows.filter((row) => row.rolloverEnabled && row.year === month.year && row.month === month.month);
+  if (carrying.length === 0) return 0;
+  const allRows = await DI.em.find(BudgetTemplateCategory, { budgetKey: budget }, { populate: ['accounts'] });
+  const rollover = await getMonthRollover({
+    carryOverspend: budget.rolloverCarriesOverspend,
+    currency: { code: budget.currencyKey.code, currencyKey: budget.currencyKey.currencyKey },
+    month: month.month,
+    periodStartDay: budget.periodStartDay,
+    rows: rolloverRowsOf(allRows),
+    tenantKey: viewer.tenant.tenantKey,
+    viewerAppuserKey: viewer.appuser.appuserKey,
+    year: month.year,
+  });
+  return sumMoney(carrying.map((row) => rollover.get(row.categoryKey.categoryKey)?.rolledOver ?? 0));
 }
 
 /**
@@ -473,6 +507,15 @@ async function budgetMonthsSpending(viewer: AiToolViewer, budget: Budget, rows: 
   };
 }
 
+function categoryNameOf(transaction: Transaction): null | string {
+  const category = transaction.appuserTransactionCategories.getItems()[0]?.categoryKey;
+  return category?.name ?? null;
+}
+
+function endOfDay(date: string): Date {
+  return new Date(`${date}T23:59:59.999Z`);
+}
+
 async function findScopedTransactions(viewer: AiToolViewer, period: { end: Date; start: Date }, options: { withCategories?: boolean } = {}) {
   // EXPIRED rows never moved money; PENDING still counts, as it always has here.
   return DI.em.find(Transaction, excludeExpired({
@@ -489,15 +532,6 @@ async function findScopedTransactions(viewer: AiToolViewer, period: { end: Date;
  * too, never an expired or hidden row or a transfer between own accounts, and never a row wholly in
  * categories that are not spending.
  */
-function categoryNameOf(transaction: Transaction): null | string {
-  const category = transaction.appuserTransactionCategories.getItems()[0]?.categoryKey;
-  return category?.name ?? null;
-}
-
-function endOfDay(date: string): Date {
-  return new Date(`${date}T23:59:59.999Z`);
-}
-
 function viewerScope(viewer: AiToolViewer, period: { end: Date; start: Date }) {
   return dashboardScope({ dateRange: { from: period.start, to: period.end }, tenantKey: viewer.tenant.tenantKey, viewerAppuserKey: viewer.appuser.appuserKey });
 }

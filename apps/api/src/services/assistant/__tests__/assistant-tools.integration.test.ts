@@ -128,12 +128,12 @@ describe('AssistantToolsService integration shape', () => {
   });
 
   it('reports spending by category in the base currency', async () => {
-    mocked.services.spendingLines.mockResolvedValueOnce({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [{ amount: 40, category: { name: 'Groceries' }, transaction: {} }] });
+    mocked.services.spendingLines.mockResolvedValueOnce({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [{ amount: 40, category: { categoryKey: 7, name: 'Groceries', parentCategory: { name: 'Food' } }, transaction: {} }] });
 
     const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
     const result = await (tools.get_spending_by_category as unknown as AnyTool).execute({ period: 'current_month' }, {});
 
-    expect(result.data).toEqual({ categories: [{ amount: 40, category: 'Groceries' }], currency: 'EUR', unconvertedTransactions: 0 });
+    expect(result.data).toEqual({ categories: [{ amount: 40, category: 'Groceries', categoryId: 7, parent: 'Food' }], currency: 'EUR', unconvertedTransactions: 0 });
   });
 
   it('reports budget status in the budget\'s own currency', async () => {
