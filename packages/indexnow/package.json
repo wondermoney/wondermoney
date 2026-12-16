@@ -1,0 +1,26 @@
+{
+  "name": "@wondermoney/indexnow",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The IndexNow key route and build-time submit step shared by the landing and docs sites",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "^26.6.6",
+    "eslint": "10.16.0",
+    "globals": "^17.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

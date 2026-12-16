@@ -93,6 +93,12 @@ the table; the web and mobile `pt-form-of-address` tests enforce it.
 **Docs MDX** reads `<word>` as a JSX tag, so a placeholder goes in inline code: `` `<name>` ``.
 Only the docs build catches it; type-check and lint pass. en, pt and es pages stay in step.
 
+**Docs sitemap dates.** After adding, editing, moving or deleting docs pages (or the docs legal
+or home pages), run `pnpm --filter @wondermoney/docs lastmod` and commit
+`apps/docs/content/lastmod.json`. The pre-commit hook does it for added and edited pages unless
+hooks are skipped (`--no-verify`); a commit that only deletes a page needs the command. The docs
+lint fails while the manifest is stale.
+
 **IP addresses** outside loopback, private (RFC 1918) and documentation (RFC 5737) ranges fail
 the leak check. Examples use `192.0.2.x`, `198.51.100.x` or `203.0.113.x`. A test that needs a
 public address builds it at runtime: `[34, 120, 0, 10].join('.')`. A false positive gets an

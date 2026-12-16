@@ -65,6 +65,7 @@ const PACKAGES = {
   'apps/mobile': { tests: 'jest', lint: 'files', node: 'apps/mobile/.nvmrc' },
   'apps/web': { tests: 'vitest', lint: 'files', lintArgs: ['--max-warnings=0'] },
   'packages/react-email': { tests: 'script', library: true },
+  'packages/indexnow': { tests: 'vitest', lint: 'files' },
   'packages/shared': { tests: 'vitest', lint: 'files', library: true },
 };
 

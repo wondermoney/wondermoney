@@ -24,7 +24,8 @@ it exports.
 - `lib/rule-presets/`: reviewed `wondermoney-rules` files per country.
   `apps/docs/scripts/rule-presets.mjs` writes them into the Rules docs page, and the docs lint
   fails when that page is stale: after changing a preset, run
-  `pnpm --filter @wondermoney/docs rule-presets`.
+  `pnpm --filter @wondermoney/docs rule-presets`, then `pnpm --filter @wondermoney/docs lastmod`
+  to re-date the page in the docs sitemap.
 - `lib/services/eodhd/`: the EODHD client. It has no cache; the API caches responses.
 - `lib/analytics/`: the product analytics event catalogue every surface is typed by; its
   `README.md` has the rules. `docs/analytics-events.md` is generated from it and the tests fail

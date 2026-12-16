@@ -27,7 +27,8 @@
 #   3.9 GB to 0.6-1.2 GB. The build command sets pnpm_config_verify_deps_before_run=false, or the
 #   first `pnpm run` sees node_modules differ from the workspace's settings and reinstalls the
 #   whole workspace hoisted. Docs runs `pnpm build` directly instead of Vercel's default
-#   `turbo run build`: it depends on no other workspace package.
+#   `turbo run build`: its one workspace dependency, packages/indexnow, is TypeScript source with
+#   no build step (docs passes that path here too, so a change to it rebuilds the docs).
 set -uo pipefail
 
 if [ "${1:-}" = "--always-build-production" ]; then

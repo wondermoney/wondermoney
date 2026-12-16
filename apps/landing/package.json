@@ -19,6 +19,7 @@
     "server": "node dist/server/entry.mjs"
   },
   "dependencies": {
+    "@wondermoney/indexnow": "workspace:*",
     "@wondermoney/shared": "workspace:*",
     "@astrojs/check": "^0.9.12",
     "@astrojs/react": "^7.1.4",
