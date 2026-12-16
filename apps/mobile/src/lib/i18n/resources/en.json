@@ -2739,7 +2739,7 @@
     "unnamedAccount": "Unnamed account",
     "noAccounts": "No account context available",
     "accountsNote": "Read-only context from this budget month. It may not be exhaustive and cannot be changed here.",
-    "accountsEditableNote": "These accounts feed this budget across every month.",
+    "accountsEditableNote": "A change to these accounts applies from the current month on.",
     "manageAccounts": "Manage linked accounts",
     "edit": "Edit budget details",
     "addCategory": "Add existing category",
@@ -2977,7 +2977,7 @@
   },
   "budgetAccounts": {
     "title": "Linked accounts",
-    "helper": "Choose which accounts feed this budget. This applies to every month of this budget.",
+    "helper": "Choose which accounts feed this budget. This applies from the current month on; earlier months keep their accounts.",
     "back": "Back to budget",
     "loading": "Loading accounts",
     "errorTitle": "Could not load accounts",

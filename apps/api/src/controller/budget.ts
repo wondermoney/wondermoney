@@ -817,6 +817,11 @@ export async function removeCategoryFromBudget(req: Request, res: Response, next
   return res.sendStatus(StatusCodes.OK);
 }
 
+/**
+ * The budget's account picker. The accounts change from the current budget month on; the months
+ * before it keep the accounts they counted, so their spending and what they roll over stay as they
+ * were. A closed account can stay selected where it already counts, but is never added.
+ */
 export async function updateBudgetAccounts(req: Request, res: Response, next: NextFunction) {
   const { appuserKey, tenantKey } = authedContext(req);
   const {
@@ -830,7 +835,6 @@ export async function updateBudgetAccounts(req: Request, res: Response, next: Ne
   const accounts = await DI.em.find(Account, {
     ...visibleAccountWhere(appuserKey),
     accountKey: { $in: accountKeys },
-    closed: false,
     deletedAt: undefined,
     tenantKey: { tenantKey },
   });
@@ -849,33 +853,30 @@ export async function updateBudgetAccounts(req: Request, res: Response, next: Ne
     next(new BadRequestError(PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET)); return;
   }
 
+  const current = budgetMonthOf(budget, new Date());
   const budgetTemplateCategories = await DI.em.find(
     BudgetTemplateCategory,
     {
+      $or: [{ month: { $gte: current.month }, year: current.year }, { year: { $gt: current.year } }],
       budgetKey: budget,
     },
     { populate: ['accounts'] },
   );
   if (budgetTemplateCategories.length === 0) {
-    next(new BadRequestError('No budget templates for this year')); return;
+    next(new BadRequestError('The budget has no months from the current one on')); return;
   }
 
-  const persistList = [];
+  const counted = new Set(budgetTemplateCategories.flatMap((row) => row.accounts.getItems().map((account) => account.accountKey)));
+  if (accounts.some((account) => account.closed && !counted.has(account.accountKey))) {
+    next(new BadRequestError("One or more accounts don't exist or you don't own them")); return;
+  }
+
   for (const budgetTemplateCategory of budgetTemplateCategories) {
-    const currentBudgetTemplateCategoryAccounts = budgetTemplateCategory.accounts.getItems();
-
-    const accountsToRemove = currentBudgetTemplateCategoryAccounts.filter(
-      (account) => !accountKeys.includes(account.accountKey),
-    );
-    budgetTemplateCategory.accounts.remove(accountsToRemove);
-
-    const newAccountsToAdd = accounts.filter(
-      (account) => !currentBudgetTemplateCategoryAccounts.some((a) => a.accountKey === account.accountKey),
-    );
-    budgetTemplateCategory.accounts.add(newAccountsToAdd);
-    persistList.push(budgetTemplateCategory);
+    const linked = budgetTemplateCategory.accounts.getItems();
+    budgetTemplateCategory.accounts.remove(linked.filter((account) => !accountKeys.includes(account.accountKey)));
+    budgetTemplateCategory.accounts.add(accounts.filter((account) => !linked.some((a) => a.accountKey === account.accountKey)));
   }
-  await DI.em.persist(persistList).flush();
+  await DI.em.flush();
   return res.sendStatus(StatusCodes.OK);
 }
 
