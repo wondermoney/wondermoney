@@ -47,6 +47,7 @@ describe('getNetWorthHistoryReport', () => {
 
     expect(mocks.getNetWorthHistory).toHaveBeenCalledWith({ appuserKey: 71 }, expect.objectContaining({ granularity: 'monthly', months: 12 }));
     expect(res.json).toHaveBeenCalledWith({
+      currencyCode: 'EUR',
       data: [
         { breakdown: { assets: 1000, liabilities: 0 }, date: '2026-06-01T00:00:00.000Z', netWorth: 1000 },
         { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', netWorth: 1500 },
@@ -85,6 +86,6 @@ describe('getNetWorthHistoryReport', () => {
     const res = makeResponse();
     await getNetWorthHistoryReport(makeRequest(), res);
 
-    expect(res.json).toHaveBeenCalledWith({ data: [], filters: expect.any(Object), generatedAt: expect.any(String) });
+    expect(res.json).toHaveBeenCalledWith({ currencyCode: 'EUR', data: [], filters: expect.any(Object), generatedAt: expect.any(String) });
   });
 });

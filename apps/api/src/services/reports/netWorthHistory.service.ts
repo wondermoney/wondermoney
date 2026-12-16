@@ -28,7 +28,17 @@ export function buildNetWorthHistoryCsv(rows: NetWorthHistoryRow[]): string {
   return toCsv(header, body);
 }
 
+/** The report's points with the currency every amount in them is in: the viewer's. */
+export interface NetWorthHistoryReport {
+  currencyCode: string;
+  data: NetWorthHistoryRow[];
+}
+
 export async function getNetWorthHistoryReport(input: ReportServiceInput): Promise<NetWorthHistoryRow[]> {
+  return (await getNetWorthHistoryReportWithCurrency(input)).data;
+}
+
+export async function getNetWorthHistoryReportWithCurrency(input: ReportServiceInput): Promise<NetWorthHistoryReport> {
   const summary = await netWorthService.getNetWorthHistory(input.user, {
     granularity: 'monthly',
     members: parseMemberFilter(input.filters.memberKeys),
@@ -50,7 +60,7 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
     // Both keys are zero-padded `YYYY-MM`, so string ordering is chronological.
     .filter((point) => fromMonthKey === null || point.date.slice(0, 7) >= fromMonthKey);
 
-  return closingPointPerMonth(periodPoints).map(summarizeClosingPoint);
+  return { currencyCode: summary.currencyCode, data: closingPointPerMonth(periodPoints).map(summarizeClosingPoint) };
 }
 
 function monthStartOf(date: string): Date {

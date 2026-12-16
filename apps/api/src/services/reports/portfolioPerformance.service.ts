@@ -104,11 +104,25 @@ export function buildPortfolioPerformanceCsv(rows: PortfolioPerformanceRow[]): s
   return toCsv(CSV_HEADER, body);
 }
 
+/** The report's rows with the currency every amount in them is in: the viewer's. */
+export interface PortfolioPerformanceReport {
+  currencyCode: string;
+  data: PortfolioPerformanceRow[];
+}
+
 export async function getPortfolioPerformanceReport(input: ReportServiceInput, now: Date = new Date()): Promise<PortfolioPerformanceRow[]> {
+  return (await getPortfolioPerformanceReportWithCurrency(input, now)).data;
+}
+
+export async function getPortfolioPerformanceReportWithCurrency(input: ReportServiceInput, now: Date = new Date()): Promise<PortfolioPerformanceReport> {
   const { tenant, user } = input;
   const { fromDate, toDate } = resolvePeriod(input, now);
   const endIsLive = toDate.getTime() >= now.getTime();
-  const currency = user.currencyKey.code || 'EUR';
+  // The request's appuser holds its currency as an unloaded reference: read before it is loaded,
+  // the code was undefined and a dollar viewer's portfolios were valued in euros.
+  if (!user.currencyKey.code) await DI.em.populate(user, ['currencyKey']);
+  const currency = user.currencyKey.code;
+  if (!currency) throw new Error('Appuser currency relation did not resolve to a currency code');
 
   // Portfolios belong to the household: every one of the tenant's, never another tenant's. A member
   // filter keeps the portfolios those members own; one whose owner left is Shared (`member-attribution.ts`).
@@ -117,7 +131,7 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
     { deletedAt: undefined, tenantKey: { tenantKey: tenant.tenantKey } },
     { orderBy: { name: 'ASC' } },
   ), parseMemberFilter(input.filters.memberKeys));
-  if (portfolios.length === 0) return [];
+  if (portfolios.length === 0) return { currencyCode: currency, data: [] };
 
   const portfolioKeys = portfolios.map((portfolio) => portfolio.portfolioKey);
   const liveValues = endIsLive ? await portfolioHoldingsService.getPortfolioValues(user, portfolioKeys, tenant.tenantKey) : null;
@@ -165,7 +179,7 @@ export async function getPortfolioPerformanceReport(input: ReportServiceInput, n
       timeWeightedReturn: isComplete ? returns.timeWeighted : null,
     });
   }
-  return rows;
+  return { currencyCode: currency, data: rows };
 }
 
 function resolvePeriod(input: ReportServiceInput, now: Date): { fromDate: Date; toDate: Date } {

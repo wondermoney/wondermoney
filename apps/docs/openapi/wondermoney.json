@@ -6934,6 +6934,10 @@
             ],
             "additionalProperties": {}
           },
+          "currencyCode": {
+            "type": "string",
+            "description": "The currency every amount is in, sent by the net worth history and portfolio performance reports; the others name it in `completeness.currencyCode`."
+          },
           "data": {},
           "filters": {
             "type": "object",

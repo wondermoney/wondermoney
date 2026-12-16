@@ -1156,6 +1156,7 @@ export const recurringOccurrenceSchema = open('RecurringOccurrence', {
 
 export const reportSchema = open('Report', {
   completeness: z.record(z.string(), z.unknown()).nullable().optional(),
+  currencyCode: z.string().optional().openapi({ description: 'The currency every amount is in, sent by the net worth history and portfolio performance reports; the others name it in `completeness.currencyCode`.' }),
   data: z.unknown(),
   filters: z.record(z.string(), z.unknown()),
   generatedAt: dateTime,
