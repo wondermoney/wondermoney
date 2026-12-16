@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import { themeTokens, type Palette } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -9,12 +9,23 @@ import { Icon } from '@/components/ui/icon'
 
 import type { ReportFilterOption } from './report-filter-options'
 
+export type ReportPickerSearch = Readonly<{
+  value: string
+  onChange: (query: string) => void
+  selectedOptions: readonly ReportFilterOption[]
+  onSelectionChange: (selected: readonly string[]) => void
+  isLoading: boolean
+  isError: boolean
+  onRetry: () => void
+}>
+
 export type ReportMultiSelectPickerProps = Readonly<{
   label: string
   options: readonly ReportFilterOption[]
   selected: readonly string[]
   onChange: (selected: readonly string[]) => void
   palette: Palette
+  remoteSearch?: ReportPickerSearch
 }>
 
 const MAX_VISIBLE_RESULTS = 50
@@ -23,24 +34,30 @@ const MAX_VISIBLE_RESULTS = 50
  * (checkbox rows, toggling membership in `selected` rather than replacing a single value). Used
  * for the reports account/category/merchant filters — each list can run from a handful of entries
  * to hundreds of merchants. */
-export function ReportMultiSelectPicker({ label, options, selected, onChange, palette }: ReportMultiSelectPickerProps) {
+export function ReportMultiSelectPicker({ label, options, selected, onChange, palette, remoteSearch }: ReportMultiSelectPickerProps) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const [query, setQuery] = useState('')
+  const [localQuery, setLocalQuery] = useState('')
+  const query = remoteSearch?.value ?? localQuery
   const selectedSet = useMemo(() => new Set(selected), [selected])
 
   const filtered = useMemo(() => {
     const trimmed = query.trim().toLowerCase()
-    const matches = trimmed === '' ? options : options.filter((option) => option.label.toLowerCase().includes(trimmed))
-    return matches.slice(0, MAX_VISIBLE_RESULTS)
-  }, [options, query])
+    const matches = remoteSearch || trimmed === '' ? options : options.filter((option) => option.label.toLowerCase().includes(trimmed))
+    if (!remoteSearch) return matches.slice(0, MAX_VISIBLE_RESULTS)
+    const picked = remoteSearch.selectedOptions.filter((option) => selectedSet.has(option.id) && (trimmed === '' || option.label.toLowerCase().includes(trimmed)))
+    const pickedIds = new Set(picked.map((option) => option.id))
+    return [...picked, ...matches.filter((option) => !pickedIds.has(option.id)).slice(0, MAX_VISIBLE_RESULTS)]
+  }, [options, query, selectedSet, remoteSearch])
 
   const summary = selected.length === 0
     ? t('reports.filters.placeholderAny')
     : t('reports.filters.selectedCount', { count: selected.length })
 
   const toggle = (id: string) => {
-    onChange(selectedSet.has(id) ? selected.filter((value) => value !== id) : [...selected, id])
+    const next = selectedSet.has(id) ? selected.filter((value) => value !== id) : [...selected, id]
+    remoteSearch?.onSelectionChange(next)
+    onChange(next)
   }
 
   return (
@@ -60,37 +77,44 @@ export function ReportMultiSelectPicker({ label, options, selected, onChange, pa
       {expanded ? (
         <View style={[styles.panel, { borderColor: palette.border, backgroundColor: palette.card }]}>
           {selected.length > 0 ? (
-            <Pressable accessibilityRole="button" onPress={() => onChange([])} style={styles.clearRow}>
+            <Pressable accessibilityRole="button" onPress={() => { remoteSearch?.onSelectionChange([]); onChange([]) }} style={styles.clearRow}>
               <Text allowFontScaling style={[styles.clearLabel, { color: palette.primary }]}>{t('reports.filters.clearAll')}</Text>
             </Pressable>
           ) : null}
           <TextInput
             accessibilityLabel={t('reports.filters.searchPlaceholder', { label })}
-            onChangeText={setQuery}
+            onChangeText={(value) => { if (remoteSearch) remoteSearch.onChange(value); else setLocalQuery(value) }}
+            maxLength={remoteSearch ? 200 : undefined}
             placeholder={t('reports.filters.searchPlaceholder', { label })}
             placeholderTextColor={palette.mutedForeground}
             style={[styles.search, { color: palette.foreground, borderColor: palette.border }]}
             value={query}
           />
-          <FlatList
-            data={filtered}
-            keyExtractor={(item) => item.id}
-            style={styles.list}
-            keyboardShouldPersistTaps="handled"
-            renderItem={({ item }) => (
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={item.label}
-                accessibilityState={{ checked: selectedSet.has(item.id) }}
-                onPress={() => toggle(item.id)}
-                style={styles.optionRow}
-              >
-                <View style={[styles.checkbox, { borderColor: palette.primary }, selectedSet.has(item.id) && { backgroundColor: palette.primary }]} />
-                <Text allowFontScaling style={[styles.optionLabel, { color: palette.foreground }]}>{item.label}</Text>
+          {remoteSearch?.isLoading ? <ActivityIndicator accessibilityLabel={t('loading')} color={palette.mutedForeground} /> : remoteSearch?.isError ? (
+            <View>
+              <Text accessibilityRole="alert" allowFontScaling style={[styles.empty, { color: palette.mutedForeground }]}>{t('common.unavailable')}</Text>
+              <Pressable accessibilityRole="button" onPress={remoteSearch.onRetry} style={styles.clearRow}>
+                <Text allowFontScaling style={[styles.clearLabel, { color: palette.primary }]}>{t('common.retry')}</Text>
               </Pressable>
-            )}
-            ListEmptyComponent={<Text allowFontScaling style={[styles.empty, { color: palette.mutedForeground }]}>{t('reports.filters.noResults')}</Text>}
-          />
+            </View>
+          ) : (
+            <ScrollView style={styles.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+              {filtered.map((item) => (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={item.label}
+                  accessibilityState={{ checked: selectedSet.has(item.id) }}
+                  onPress={() => toggle(item.id)}
+                  style={styles.optionRow}
+                >
+                  <View style={[styles.checkbox, { borderColor: palette.primary }, selectedSet.has(item.id) && { backgroundColor: palette.primary }]} />
+                  <Text allowFontScaling style={[styles.optionLabel, { color: palette.foreground }]}>{item.label}</Text>
+                </Pressable>
+              ))}
+              {filtered.length === 0 ? <Text allowFontScaling style={[styles.empty, { color: palette.mutedForeground }]}>{t('reports.filters.noResults')}</Text> : null}
+            </ScrollView>
+          )}
         </View>
       ) : null}
     </View>

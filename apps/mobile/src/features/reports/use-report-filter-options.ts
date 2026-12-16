@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
@@ -8,15 +8,17 @@ import { useHouseholdMembers } from '@/features/household/use-household-members'
 
 import { deriveAvailableCurrencies, mapAccountFilterOptions, mapCategoryFilterOptions, mapMerchantFilterOptions, type ReportFilterOption } from './report-filter-options'
 import { useReportMerchants } from './use-report-merchants'
+import type { ReportPickerSearch } from './report-multi-select-picker'
 
 /** Bundles the four filter-option data sources the report filter panel needs. Each is
  * independently loaded (no blocking on one another) and simply renders empty until ready — the
- * panel itself is a supplementary refinement, not core report content, so there's no dedicated
- * loading/error state here. */
+ * panel itself is a supplementary refinement, not core report content. Merchants search on the
+ * server so the picker can reach names beyond the first page. */
 export type ReportFilterOptions = Readonly<{
   accounts: readonly ReportFilterOption[]
   categories: readonly ReportFilterOption[]
   merchants: readonly ReportFilterOption[]
+  merchantSearch?: ReportPickerSearch
   currencies: readonly string[]
   /** The household, for the member filter; absent reads as one member (no filter shown). */
   members?: HouseholdMembersModel
@@ -26,7 +28,11 @@ export function useReportFilterOptions(): ReportFilterOptions {
   const { t } = useTranslation()
   const accountsQuery = useAccounts()
   const categoriesQuery = useCategories()
-  const merchantsQuery = useReportMerchants()
+  const [merchantTerm, setMerchantTerm] = useState('')
+  // The filter sheet unmounts on dismissal. Keep selected labels beside its search state so
+  // reopening can still show and remove a merchant outside the currently returned page.
+  const [selectedMerchants, setSelectedMerchants] = useState<readonly ReportFilterOption[]>([])
+  const merchantsQuery = useReportMerchants(merchantTerm)
   // The member filter shows only in a household of more than one.
   const members = useHouseholdMembers()
 
@@ -47,5 +53,18 @@ export function useReportFilterOptions(): ReportFilterOptions {
     [accountsQuery.data],
   )
 
-  return { accounts, categories, merchants, currencies, members }
+  return {
+    accounts, categories, merchants, currencies, members,
+    merchantSearch: {
+      value: merchantTerm,
+      onChange: setMerchantTerm,
+      selectedOptions: selectedMerchants,
+      onSelectionChange: (selected) => {
+        setSelectedMerchants((previous) => [...new Map([...previous, ...merchants].map((option) => [option.id, option])).values()].filter((option) => selected.includes(option.id)))
+      },
+      isLoading: merchantsQuery.isSearching,
+      isError: merchantsQuery.isError,
+      onRetry: () => { void merchantsQuery.refetch() },
+    },
+  }
 }

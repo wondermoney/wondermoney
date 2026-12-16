@@ -17,8 +17,8 @@ export const transactionMerchantsResponseSchema = z.object({
 
 export type TransactionMerchant = z.infer<typeof transactionMerchantSchema>
 
-export const transactionMerchantsEndpoint = readEndpoint({
+export const transactionMerchantsEndpoint = (search = '') => readEndpoint({
   method: 'GET',
-  path: '/v1/account/transaction-merchants',
+  path: `/v1/account/transaction-merchants?${new URLSearchParams({ limit: '50', search })}`,
   schema: transactionMerchantsResponseSchema,
 })
