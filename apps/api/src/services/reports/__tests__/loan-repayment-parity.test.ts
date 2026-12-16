@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('../../../app.js', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { addCategory, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addCategory, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
@@ -14,6 +14,7 @@ import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import type { Category } from '@entity/Category';
 import { Loan } from '@entity/Loan';
 import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
+import { Transaction } from '@entity/Transaction';
 import { AssistantToolsService } from '@service/assistant/assistant-tools.service';
 import { classifyTransactions, createDiagnostics } from '@service/budget/aggregation-classifier';
 import { getBudgetSpending } from '@service/budget/spending';
@@ -170,5 +171,21 @@ describe('a linked loan repayment counts the same on every screen', () => {
       const expected = Object.fromEntries(Object.keys(reading).map((key) => [key, EXPECTED[variant][key as keyof Reading]]));
       expect(reading).toEqual(expected);
     });
+  });
+
+  it('tells the assistant how many repayments it left out for want of a rate', async () => {
+    const s = await scenario('unlinked');
+    const em = db.em();
+    const payment = await em.findOneOrFail(Transaction, { appuserSettlementAmount: -500, tenantKey: s.household.tenant }, { filters: false });
+    const loan = em.create(Loan, { currencyKey: await currencyFor(em, 'USD'), name: 'Dollar mortgage', openingBalanceDate: new Date('2020-01-01'), openingPrincipalBalance: 200_000, ownerAppuserKey: s.household.appuser, paymentFrequency: LoanPaymentFrequency.MONTHLY, rateType: LoanRateType.FIXED, status: LoanStatus.ACTIVE, tenantKey: s.household.tenant, type: LoanType.MORTGAGE }, { partial: true });
+    em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 5, interestAmount: 25, linkedByAppuserKey: s.household.appuser, loanKey: loan, paymentDate: day(5), principalAmount: 470, tenantKey: s.household.tenant, totalPaymentAmount: 500, transactionKey: payment }, { partial: true });
+    await em.flush();
+
+    // No dollar rate: only the groceries count, and the repayment is named as left out.
+    const period = { period: 'previous_month' };
+    expect(await askAssistant(s, 'get_cashflow_summary', period)).toMatchObject({ outflow: 100, unconvertedTransactions: 1 });
+    expect(await askAssistant(s, 'get_spending_by_category', period)).toMatchObject({ categories: [{ amount: 100, category: 'Groceries' }], unconvertedTransactions: 1 });
+    expect(await askAssistant(s, 'get_spending_trend', {})).toMatchObject({ trend: [{ amount: 100, month: monthKey }], unconvertedTransactions: 1 });
+    expect(await askAssistant(s, 'get_budget_status', period)).toMatchObject({ spent: 100, unconvertedTransactions: 1 });
   });
 });

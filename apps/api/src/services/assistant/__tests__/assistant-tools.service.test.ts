@@ -119,7 +119,7 @@ describe('AssistantToolsService', () => {
     const result = await (tools.get_cashflow_summary as unknown as CashflowTool).execute({ period: 'current_month' }, {});
 
     expect(JSON.stringify(result)).not.toContain('conversation-secret');
-    expect(result).toEqual({ data: { currency: 'EUR', inflow: 0, net: 0, outflow: 0 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 0, source: 'database' } });
+    expect(result).toEqual({ data: { currency: 'EUR', inflow: 0, net: 0, outflow: 0, unconvertedTransactions: 0 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 0, source: 'database' } });
   });
 
   it('logs tool execution with safe summary metadata', async () => {

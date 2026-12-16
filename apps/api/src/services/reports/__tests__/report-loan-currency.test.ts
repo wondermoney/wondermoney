@@ -316,6 +316,47 @@ describe('reports: loan repayment costs and unconverted currencies', () => {
       expect((await homeCashflow(household, household.appuser))).toEqual({ cashflow: [expect.objectContaining({ expenses: 35 })], completeness: expect.objectContaining({ isComplete: true }) });
       expect(await listTotal(household, household.appuser)).toMatchObject({ completeness: { isComplete: true }, count: 1, moneyOut: 35 });
     });
+
+    /** One euro payment repaying a euro loan and loans in `currencies`, 10 of interest on each. */
+    async function paymentForSeveralLoans(currencies: string[]) {
+      const { addLoan, em, eur, household, repay } = await mixedHousehold({ withRates: false });
+      const payment = await repay({ account: household.account, amount: -600, appuser: household.appuser, currency: eur, day: 6, fee: 0, interest: 10, loan: await addLoan(household.appuser, eur) });
+      for (const code of currencies) {
+        em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 0, interestAmount: 10, linkedByAppuserKey: household.appuser, loanKey: await addLoan(household.appuser, await currencyFor(em, code)), paymentDate: july(6), principalAmount: 190, tenantKey: household.tenant, totalPaymentAmount: 200, transactionKey: payment }, { partial: true });
+      }
+      await em.flush();
+      await addTransaction(em, household, { amount: -10, date: july(9), status: 'BOOKED' });
+      await populateCurrency(household.appuser);
+      return household;
+    }
+
+    it.each([
+      { currencies: ['USD'], unconvertedCurrencies: ['USD'] },
+      { currencies: ['USD', 'GBP'], unconvertedCurrencies: ['GBP', 'USD'] },
+    ])('leaves a payment out whole and counts it once when a loan in $currencies has no rate', async ({ currencies, unconvertedCurrencies }) => {
+      const household = await paymentForSeveralLoans(currencies);
+
+      // Only the other expense: not the euro loan's interest without the rest of the payment.
+      const leftOut = { currencyCode: 'EUR', isComplete: false, unconvertedCurrencies, unconvertedTransactions: 1 };
+      const report = await cashflowReport(household, household.appuser);
+      expect(report.data).toEqual([expect.objectContaining({ expenses: 10 })]);
+      expect(report.completeness).toEqual(leftOut);
+      expect(await homeCashflow(household, household.appuser)).toEqual({ cashflow: [expect.objectContaining({ expenses: 10 })], completeness: leftOut });
+      expect(await listTotal(household, household.appuser)).toMatchObject({ completeness: leftOut, count: 2, moneyOut: 10 });
+    });
+
+    it('adds every part of a payment repaying loans in several currencies once they all convert', async () => {
+      const { addLoan, em, eur, household, repay, usd } = await mixedHousehold();
+      const payment = await repay({ account: household.account, amount: -600, appuser: household.appuser, currency: eur, day: 6, fee: 0, interest: 10, loan: await addLoan(household.appuser, eur) });
+      em.create(LoanRepaymentLink, { allocationSource: LoanAllocationSource.MANUAL, feeAmount: 5, interestAmount: 20, linkedByAppuserKey: household.appuser, loanKey: await addLoan(household.appuser, usd), paymentDate: july(6), principalAmount: 175, tenantKey: household.tenant, totalPaymentAmount: 200, transactionKey: payment }, { partial: true });
+      await em.flush();
+      await populateCurrency(household.appuser);
+
+      // 10 EUR + 25 USD at 0.8.
+      expect((await cashflowReport(household, household.appuser)).data).toEqual([expect.objectContaining({ expenses: 30 })]);
+      expect((await homeCashflow(household, household.appuser)).cashflow).toEqual([expect.objectContaining({ expenses: 30 })]);
+      expect(await listTotal(household, household.appuser)).toMatchObject({ completeness: { isComplete: true }, count: 1, moneyOut: 30 });
+    });
   });
 
   describe('budget vs actual', () => {

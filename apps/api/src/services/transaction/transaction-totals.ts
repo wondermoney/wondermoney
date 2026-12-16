@@ -78,8 +78,11 @@ interface TotalGroup {
   day: null | string;
   missing: boolean;
   month: null | string;
-  /** Rows summed; a payment linked to loans in two currencies is one row per currency. */
-  parts: number | string;
+  /**
+   * The key of a payment linked to loans in more than one currency, whose parts are grouped on
+   * their own: it is left out whole, and counted once, when any part has no rate. Null otherwise.
+   */
+  payment: null | number | string;
   transactions: number | string;
 }
 
@@ -101,7 +104,7 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
        sum(case when kept.amount > 0 then kept.amount else 0 end) as "amountIn",
        sum(case when kept.amount < 0 then -kept.amount else 0 end) as "amountOut",
        count(*) filter (where ${source.firstPart}) as transactions,
-       count(*) as parts
+       ${source.payment} as payment
      from "transaction" t
      left join ${reimbursedAmountsSql(tenantKey)} reimbursed on reimbursed.transaction_key = t.transaction_key
      ${source.join}
@@ -109,35 +112,62 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
      left join "currency" member_currency on member_currency.currency_key = t.appuser_currency_key
      left join "currency" settlement_currency on settlement_currency.currency_key = t.settlement_currency_key
      where ${rows.sql}${query.byMonth ? ' and t.transaction_date is not null' : ''}
-     group by 1, 2, 3, 4
+     group by 1, 2, 3, 4, 8
      order by 1 desc`,
     params,
   );
 
-  const unconverted: UnconvertedCount[] = groups.filter((group: TotalGroup) => group.missing).map((group: TotalGroup) => ({ currencyCode: group.currencyCode, transactions: group.parts }));
+  const unconverted: UnconvertedCount[] = groups.filter((group: TotalGroup) => group.missing);
   const converted = groups.filter((group: TotalGroup) => !group.missing);
   const rateFor = await loadDailyRates(em, currency.code, converted, rateScope(tenantKey));
   // Insertion order keeps the query's newest-month-first order.
   const totals = new Map<string, { in: Big; out: Big }>();
+  const add = (group: TotalGroup, rate: number) => {
+    const key = group.month ?? '';
+    const total = totals.get(key) ?? { in: big(0), out: big(0) };
+    totals.set(key, { in: total.in.plus(big(group.amountIn ?? 0).times(big(rate))), out: total.out.plus(big(group.amountOut ?? 0).times(big(rate))) });
+  };
+  const payments = new Map<string, TotalGroup[]>();
+  /** Every currency of a payment left out whole, beside the one its count is filed under. */
+  const alsoUnconverted: string[] = [];
   let count = 0;
   for (const group of groups) {
     count += Number(group.transactions);
     const key = group.month ?? '';
-    const total = totals.get(key) ?? { in: big(0), out: big(0) };
-    totals.set(key, total);
+    if (!totals.has(key)) totals.set(key, { in: big(0), out: big(0) });
     if (group.missing) continue;
+    if (group.payment != null) {
+      const parts = payments.get(String(group.payment)) ?? [];
+      parts.push(group);
+      payments.set(String(group.payment), parts);
+      continue;
+    }
     const rate = rateFor(group);
     if (rate == null) {
       // No rate converts this member's currency on that day: the month keeps its other rows.
-      unconverted.push({ currencyCode: group.currencyCode, transactions: group.parts });
+      unconverted.push({ currencyCode: group.currencyCode, transactions: group.transactions });
       continue;
     }
-    totals.set(key, { in: total.in.plus(big(group.amountIn ?? 0).times(big(rate))), out: total.out.plus(big(group.amountOut ?? 0).times(big(rate))) });
+    add(group, rate);
+  }
+  // A payment repaying loans in several currencies counts only when every part converts, as
+  // `ReportCurrencyAmounts.spendingAmountOf` reads it; otherwise it is left out once.
+  for (const parts of payments.values()) {
+    const rates = parts.map((part) => rateFor(part));
+    const unconvertedParts = parts.filter((_part, index) => rates[index] == null);
+    if (unconvertedParts.length > 0) {
+      const [first, ...others] = unconvertedParts.map((part) => part.currencyCode);
+      unconverted.push({ currencyCode: first ?? null, transactions: 1 });
+      alsoUnconverted.push(...others.flatMap((code) => (code ? [code] : [])));
+      continue;
+    }
+    for (const [index, part] of parts.entries()) add(part, rates[index] ?? 1);
   }
   if (!query.byMonth && totals.size === 0) totals.set('', { in: big(0), out: big(0) });
 
+  const completeness = completenessFromCounts(currency.code, unconverted);
   return {
-    completeness: completenessFromCounts(currency.code, unconverted),
+    completeness: { ...completeness, unconvertedCurrencies: [...new Set([...(completeness.unconvertedCurrencies ?? []), ...alsoUnconverted])].sort() },
     count,
     months: new Map([...totals.entries()].map(([key, total]) => [key, { amount: toNumber(total.in.minus(total.out)), moneyIn: toNumber(total.in), moneyOut: toNumber(total.out) }])),
   };
@@ -150,13 +180,14 @@ export async function getTransactionTotals(em: EntityManager, query: Transaction
  * in it). With `loanCosts`, a payment with applied loan repayment links (`repayment`) adds instead
  * minus the interest and fees of its links, one part per loan currency: its own converted amount
  * is not read, so it is never missing, and it needs a rate when the loan's currency is not the
- * total's. Only its first part counts as a transaction.
+ * total's. Only its first part counts as a transaction, and a payment with parts in several
+ * currencies is named (`payment`) so that it is converted, or left out, whole.
  */
 function rowSourceSql(currencyKey: number, loanCosts: boolean) {
   const memberAmount = amountInCurrencySql('t', currencyKey);
   const memberNeedsRate = needsRateSql('t', currencyKey);
   if (!loanCosts) {
-    return { amount: memberAmount, currencyCode: 'member_currency.code', firstPart: 'true', join: '', missing: 't.appuser_settlement_amount is null', needsRate: memberNeedsRate };
+    return { amount: memberAmount, currencyCode: 'member_currency.code', firstPart: 'true', join: '', missing: 't.appuser_settlement_amount is null', needsRate: memberNeedsRate, payment: 'null::int' };
   }
   const isRepayment = 'repayment.currency_key is not null';
   return {
@@ -166,7 +197,8 @@ function rowSourceSql(currencyKey: number, loanCosts: boolean) {
     join: `left join lateral (
        select loan.currency_key, loan_currency.code as currency_code,
          sum(coalesce(link.interest_amount, 0) + coalesce(link.fee_amount, 0)) as cost,
-         row_number() over (order by loan.currency_key) = 1 as first_part
+         row_number() over (order by loan.currency_key) = 1 as first_part,
+         count(*) over () > 1 as several_currencies
        from "loan_repayment_link" link
        join "loan" loan on loan.loan_key = link.loan_key and loan.tenant_key = link.tenant_key
        join "currency" loan_currency on loan_currency.currency_key = loan.currency_key
@@ -175,6 +207,7 @@ function rowSourceSql(currencyKey: number, loanCosts: boolean) {
      ) repayment on true`,
     missing: `(not (${isRepayment}) and t.appuser_settlement_amount is null)`,
     needsRate: `(case when ${isRepayment} then repayment.currency_key <> ${currencyKeySql(currencyKey)} else ${memberNeedsRate} end)`,
+    payment: '(case when repayment.several_currencies then t.transaction_key end)',
   };
 }
 
