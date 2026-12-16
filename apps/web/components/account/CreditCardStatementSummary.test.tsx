@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -7,6 +8,8 @@ import commonMessages from "../../messages/en/common.json";
 import CreditCardStatementSummary from "./CreditCardStatementSummary";
 
 const statements = vi.hoisted(() => ({
+  failure: false,
+  refetch: vi.fn(),
   data: {
     statements: [
       {
@@ -25,10 +28,16 @@ const statements = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api/account/useCreditCardStatements", () => ({
-  default: () => statements,
+  default: () => statements.failure
+    ? { isError: true, isLoading: false, error: new Error("Offline"), refetch: statements.refetch }
+    : statements,
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  statements.failure = false;
+  statements.refetch.mockClear();
+});
 
 const settings = {
   statementCloseDay: 31,
@@ -59,6 +68,15 @@ describe("the credit card statement summary", () => {
     expect(screen.getByText(/Feb 10, 2026/)).toBeTruthy();
     expect(screen.getByText("Available credit")).toBeTruthy();
     expect(screen.getByText("800.00")).toBeTruthy();
+  });
+
+  test("offers a retry when the statement request fails", async () => {
+    statements.failure = true;
+    renderSummary(settings);
+
+    expect(screen.queryByText(commonMessages["credit-card-no-statement"])).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: commonMessages["try-again"] }));
+    expect(statements.refetch).toHaveBeenCalledOnce();
   });
 
   test("renders nothing for an account that is not a card", () => {

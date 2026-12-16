@@ -48,7 +48,7 @@ async function renderScreen(overrides: Partial<TransactionImportReviewScreenProp
     ...overrides,
   }
   const view = await render(<I18nextProvider i18n={i18n}><TransactionImportReviewScreen {...props} /></I18nextProvider>)
-  return { view, props }
+  return { view, props, i18n }
 }
 
 describe('TransactionImportReviewScreen', () => {
@@ -172,6 +172,29 @@ describe('TransactionImportReviewScreen', () => {
     await fireEvent.press(view.getByRole('radio', { name: 'Daily account' }))
     await fireEvent.press(mapping.getByRole('button', { name: 'Save accounts' }))
     expect(onSaveMapping).toHaveBeenCalledWith({ Checking: 7, Savings: 8 })
+  })
+
+  it('fills suggestions when accounts arrive and keeps choices made before a refresh', async () => {
+    const sources = [{ label: 'Checking', rowCount: 3 }, { label: 'Savings', rowCount: 1 }]
+    const accounts = [{ id: 7, name: 'Daily account' }, { id: 8, name: 'Reserve' }]
+    const onSaveMapping = jest.fn()
+    const { view, props, i18n } = await renderScreen({
+      stage: { kind: 'review', needsMapping: true },
+      canCommit: false,
+      mapping: { sources, accounts: [], initial: {} },
+      onSaveMapping,
+    })
+    const save = () => view.getByRole('button', { name: 'Save accounts' })
+    expect(save()).toBeDisabled()
+
+    await view.rerender(<I18nextProvider i18n={i18n}><TransactionImportReviewScreen {...props} mapping={{ sources, accounts, initial: { Checking: 7, Savings: 8 } }} /></I18nextProvider>)
+    expect(save()).toBeEnabled()
+    await fireEvent.press(view.getByRole('button', { name: /^Checking \(3 rows\),/ }))
+    await fireEvent.press(view.getByRole('radio', { name: 'Reserve' }))
+
+    await view.rerender(<I18nextProvider i18n={i18n}><TransactionImportReviewScreen {...props} mapping={{ sources, accounts, initial: { Checking: 7, Savings: 7 } }} /></I18nextProvider>)
+    await fireEvent.press(save())
+    expect(onSaveMapping).toHaveBeenCalledWith({ Checking: 8, Savings: 7 })
   })
 
   it('asks which order a QIF file\'s dates are in', async () => {
