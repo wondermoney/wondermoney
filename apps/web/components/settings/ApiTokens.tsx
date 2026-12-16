@@ -26,6 +26,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
+import DataLoadError from "../ui/DataLoadError";
 import { Input } from "../ui/input";
 import { Label } from "../ui/Label";
 import {
@@ -68,7 +69,7 @@ export default function ApiTokens() {
   const t = useTranslations("apiTokens");
   const locale = useLocale();
   const id = useId();
-  const { data: tokens = [], isLoading } = useApiTokens();
+  const { data: tokens, error, isError, isLoading, refetch } = useApiTokens();
   const create = useCreateApiToken();
   const revoke = useRevokeApiToken();
 
@@ -318,7 +319,9 @@ export default function ApiTokens() {
         <div className="md:col-span-2">
           {isLoading ? (
             <Text variant="mutedText">{t("loading")}</Text>
-          ) : tokens.length === 0 ? (
+          ) : isError && !tokens ? (
+            <DataLoadError error={error} onRetry={() => void refetch()} />
+          ) : !tokens?.length ? (
             <Text variant="mutedText">{t("empty")}</Text>
           ) : (
             <ul className="divide-border divide-y">

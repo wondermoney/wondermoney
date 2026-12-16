@@ -34,7 +34,7 @@ const baseLoanSchema = z.object({
   annualInterestRateBps: z.coerce.number().int().min(0).max(10_000).refine(Number.isSafeInteger).optional(),
   currencyKey: positiveIntId,
   firstPaymentDate: loanDateSchema.optional(),
-  includeInNetWorth: booleanLike.optional().default(true),
+  includeInNetWorth: booleanLike.optional(),
   maturityDate: loanDateSchema.optional(),
   name: z.string().min(1).max(255),
   notes: z.string().max(10_000).optional(),

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { LoanDetail, LoanRepayment } from "@/lib/api/loan/types";
 
+import common from "../../messages/en/common.json";
 import messages from "../../messages/en/loans.json";
 import RepaymentCandidateDrawer from "./RepaymentCandidateDrawer";
 
@@ -125,6 +126,25 @@ it("flags a one-cent difference between the split and total before saving", asyn
     ),
   ).toBeTruthy();
   expect(mocks.update).not.toHaveBeenCalled();
+});
+
+it("offers a retry when repayment candidates fail to load", () => {
+  const refetch = vi.fn();
+  mocks.candidates.mockReturnValue({
+    error: new Error("Offline"),
+    isError: true,
+    isLoading: false,
+    refetch,
+  });
+  render(
+    <NextIntlClientProvider locale="en" messages={{ ...common, ...messages }}>
+      <RepaymentCandidateDrawer loan={loan} onOpenChange={vi.fn()} open />
+    </NextIntlClientProvider>,
+  );
+
+  expect(screen.queryByText(messages.loans.detail.repayments.noCandidates)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: common["try-again"] }));
+  expect(refetch).toHaveBeenCalledOnce();
 });
 
 it("prefills the suggested allocation and shows its review status", () => {

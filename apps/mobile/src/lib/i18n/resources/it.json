@@ -5554,7 +5554,8 @@
     "directionIn": "In entrata",
     "save": "Salva",
     "saving": "Salvataggio…",
-    "delete": "Elimina modello"
+    "delete": "Elimina modello",
+    "writeError": "Impossibile salvare le modifiche al modello. Riprova."
   },
   "creditCardStatement": {
     "title": "Estratto conto attuale",

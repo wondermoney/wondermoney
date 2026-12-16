@@ -5554,7 +5554,8 @@
     "directionIn": "Dinero que entra",
     "save": "Guardar",
     "saving": "Guardando…",
-    "delete": "Eliminar plantilla"
+    "delete": "Eliminar plantilla",
+    "writeError": "No se pudieron guardar los cambios en la plantilla. Inténtalo de nuevo."
   },
   "creditCardStatement": {
     "title": "Extracto actual",

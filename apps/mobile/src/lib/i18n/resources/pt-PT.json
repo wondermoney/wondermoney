@@ -5554,7 +5554,8 @@
     "directionIn": "Dinheiro a entrar",
     "save": "Guardar",
     "saving": "A guardar…",
-    "delete": "Eliminar modelo"
+    "delete": "Eliminar modelo",
+    "writeError": "Não foi possível guardar as alterações ao modelo. Tenta novamente."
   },
   "creditCardStatement": {
     "title": "Extrato atual",
