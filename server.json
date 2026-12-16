@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "money.wonder/wondermoney",
+  "title": "WonderMoney",
+  "description": "Free, open-source personal finance: bank sync, envelope budgets, goals, investments and net worth.",
+  "version": "1.31.2",
+  "websiteUrl": "https://wonder.money",
+  "repository": {
+    "url": "https://github.com/wondermoney/wondermoney",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://app.wonder.money/wondermoney-icon.png",
+      "mimeType": "image/png",
+      "sizes": ["256x256"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.wonder.money/v1/mcp"
+    }
+  ]
+}
