@@ -253,16 +253,32 @@ export const linkableBudgetAccounts = <Account extends Readonly<{ isPrivate: boo
   visibility === 'personal' ? [...accounts] : accounts.filter((account) => !account.isPrivate)
 )
 
+/** A budget month: `month` 1 to 12 of `year`. */
+export type BudgetMonth = Readonly<{ year: number; month: number }>
+
 /**
- * The last month the "Year to date" comparison covers for a budget year, read in the device's
- * calendar: every month of a past year, the months through the current one in the current year,
- * and none of a year that has not started (`null`: there is no year to date to show).
+ * The budget month `date` is in, as the API reads it (`budget-period.ts`) and web's `budgetMonthOf`:
+ * the month of its UTC day, or the next one from the budget's start day on. With start day 25,
+ * 25 November is in December. A server without month start days (`undefined`) means the 1st.
  */
-export function budgetYearToDateMonth(year: number, today: Date = new Date()): number | null {
-  const currentYear = today.getFullYear()
-  if (year < currentYear) return 12
-  if (year > currentYear) return null
-  return today.getMonth() + 1
+export function budgetMonthOf(periodStartDay: number | undefined, date: Date): BudgetMonth {
+  const startDay = periodStartDay ?? 1
+  const shift = startDay > 1 && date.getUTCDate() >= startDay ? 1 : 0
+  const index = date.getUTCFullYear() * 12 + date.getUTCMonth() + shift
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 }
+}
+
+/**
+ * The last month the "Year to date" comparison of budget year `year` covers, the rule web's
+ * `budgetYearToDateMonth` follows: every month of a past year, the months through the current
+ * budget month (its start day decides which) in the current year, and none of a year that has not
+ * started (`null`: there is no year to date to show).
+ */
+export function budgetYearToDateMonth(year: number, periodStartDay: number | undefined, today: Date = new Date()): number | null {
+  const current = budgetMonthOf(periodStartDay, today)
+  if (year < current.year) return 12
+  if (year > current.year) return null
+  return current.month
 }
 
 export function adjacentBudgetPeriod(year: number, month: number, direction: -1 | 1) {
