@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
-import { budgetPeriodLabel as label, budgetYearToDateMonth } from "./period";
+import {
+  budgetPeriodLabel as label,
+  budgetYearToDateMonth,
+  budgetYearViewMonth,
+} from "./period";
 
 // Intl puts thin and narrow spaces around the dash; compare the words.
 const budgetPeriodLabel = (...args: Parameters<typeof label>) =>
@@ -91,4 +95,39 @@ test("year to date reads the current month from the budget's start day", () => {
   const christmas = new Date("2026-12-25T12:00:00Z");
   assert.equal(budgetYearToDateMonth(2026, 25, christmas), 12);
   assert.equal(budgetYearToDateMonth(2027, 25, christmas), 1);
+});
+
+test("the year page opens the current budget month, which the start day decides", () => {
+  assert.equal(
+    budgetYearViewMonth(2026, 25, new Date("2026-11-24T12:00:00Z")),
+    11,
+  );
+  assert.equal(
+    budgetYearViewMonth(2026, 25, new Date("2026-11-25T12:00:00Z")),
+    12,
+  );
+  assert.equal(
+    budgetYearViewMonth(2026, 1, new Date("2026-11-25T12:00:00Z")),
+    11,
+  );
+  assert.equal(
+    budgetYearViewMonth(2026, undefined, new Date("2026-11-25T12:00:00Z")),
+    11,
+  );
+  // From 25 December the current budget month is January of next year.
+  assert.equal(
+    budgetYearViewMonth(2027, 25, new Date("2026-12-25T12:00:00Z")),
+    1,
+  );
+});
+
+test("the year page keeps today's calendar month for any other year", () => {
+  const november25 = new Date("2026-11-25T12:00:00Z");
+  assert.equal(budgetYearViewMonth(2025, 25, november25), 11);
+  assert.equal(budgetYearViewMonth(2028, 25, november25), 11);
+  // On 25 December 2026 is a past budget year.
+  assert.equal(
+    budgetYearViewMonth(2026, 25, new Date("2026-12-25T12:00:00Z")),
+    12,
+  );
 });
