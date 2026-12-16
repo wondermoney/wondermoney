@@ -143,7 +143,7 @@ describe('NetWorthService history: today is the live net worth', () => {
     emMocks.populate.mockResolvedValue(undefined);
     const account = { accountKey: 6, accountName: 'Conta Ordenado', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 289923.86, createdAt: aYearAgo, currencyKey: { code: 'EUR' } };
     const portfolio = { createdAt: aYearAgo, name: 'Long-term', portfolioKey: 7, portfolioOwnerAppuserKey: { currencyKey: { code: 'EUR' } } };
-    const loan = { currencyKey: { code: 'EUR' }, loanKey: 7, name: 'Crédito habitação', openingBalanceDate: aYearAgo, openingPrincipalBalance: 168382.33 };
+    const loan = { currencyKey: { code: 'EUR' }, loanKey: 7, name: 'Crédito habitação', openingBalanceDate: aYearAgo, openingPrincipalBalance: 168382.33, status: 'ACTIVE' };
     const snapshots = [
       // Last month's close, and yesterday's snapshot, which misses today's buy.
       { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 14286.16, portfolioKey: { portfolioKey: 7 }, portfolioSnapshotKey: 1, snapshotDate: lastMonthEnd },

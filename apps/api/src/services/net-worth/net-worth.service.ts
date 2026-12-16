@@ -269,7 +269,9 @@ export class NetWorthService {
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
       prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates),
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
-      loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : [], throughDate),
+      // Every recorded event, not only those through the last point: a closed loan counts up to its
+      // last one (`countsAt`), which can fall after the window.
+      loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : []),
     ]);
     // A running balance is in the account owner's currency and an opening balance in the
     // account's own; each is converted into the viewer's at the point's rate. A portfolio
@@ -616,11 +618,23 @@ interface HistoryBalanceConverter {
   runningBalance(account: Account, balance: null | number | undefined, pointDate: Date): null | number;
 }
 
+/**
+ * The loans' total at one point, each converted at the rate in force on its day. An active loan
+ * counts from its opening on. A closed or paid-off one has no date it closed, so it counts from
+ * its opening through the day of its last recorded repayment or adjustment, and nothing after;
+ * with nothing recorded, nothing at all.
+ */
 function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances, rates: RateTable): [null | number, boolean] {
   let total = 0;
   const asOfDate = endOfHistoryDay(pointDate);
+  const countsAt = (loan: Loan) => {
+    if (loan.openingBalanceDate > asOfDate) return false;
+    if (loan.status === LoanStatus.ACTIVE) return true;
+    const lastEvent = loanBalances.lastRecordedEventDate(loan);
+    return lastEvent != null && startOfUtcDay(pointDate).getTime() <= lastEvent.getTime();
+  };
   for (const loan of loans) {
-    if (loan.openingBalanceDate > asOfDate) continue;
+    if (!countsAt(loan)) continue;
     const balance = loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates);
     if (balance == null) return [null, false];
     total = addMoney(total, balance);
