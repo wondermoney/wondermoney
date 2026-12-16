@@ -42,7 +42,7 @@ describe('createPostHogAnalyticsClient', () => {
     createPostHogAnalyticsClient({ apiKey: 'phc_key' })
 
     expect(mockConstructor).toHaveBeenCalledWith('phc_key', {
-      host: 'https://eu.posthog.com',
+      host: 'https://e.wonder.money',
       captureAppLifecycleEvents: false,
       enableSessionReplay: false,
       disableSurveys: true,

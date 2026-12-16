@@ -38,8 +38,12 @@ import {
   toAnalyticsEnvironment,
 } from '@wondermoney/shared/analytics'
 
-/** Fixed by decision, not configuration: this app's only approved ingest host. */
-export const POSTHOG_HOST = 'https://eu.posthog.com'
+/**
+ * Fixed by decision, not configuration: this app's only approved ingest host, wonder.money's
+ * reverse proxy to PostHog's EU cloud (`apps/posthog-proxy`), so DNS blockers that match
+ * posthog.com do not drop the app's events.
+ */
+export const POSTHOG_HOST = 'https://e.wonder.money'
 
 /**
  * The closed list of route identifiers for `feature_screen_viewed`, kept in the event catalogue

@@ -9,6 +9,7 @@ import {
   isDocsAnalyticsBuild,
   POSTHOG_HOST,
   POSTHOG_KEY,
+  POSTHOG_UI_HOST,
   prepareDocsEvent,
   readAnalyticsChoice,
   writeAnalyticsChoice,
@@ -55,6 +56,7 @@ export function applyDocsAnalyticsChoice(enabled: boolean): void {
       if (!readAnalyticsChoice(storage())) return;
       posthog.init(POSTHOG_KEY, {
         api_host: POSTHOG_HOST,
+        ui_host: POSTHOG_UI_HOST,
         // Next.js routes client-side, so a page view per history change.
         capture_pageview: 'history_change',
         capture_pageleave: false,

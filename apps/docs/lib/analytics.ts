@@ -15,7 +15,12 @@
 
 export const POSTHOG_KEY =
   process.env.NEXT_PUBLIC_POSTHOG_KEY || 'phc_KlDfjBgreGCfTKJnwwP5W9I2PEGJsboIKFoedyTHGg4';
-export const POSTHOG_HOST = 'https://eu.posthog.com';
+/**
+ * wonder.money's reverse proxy to PostHog's EU cloud (`apps/posthog-proxy`), so blockers that
+ * match posthog.com do not drop these page views.
+ */
+export const POSTHOG_HOST = 'https://e.wonder.money';
+export const POSTHOG_UI_HOST = 'https://eu.posthog.com';
 
 /** The visitor's choice: `off` once they turned analytics off; anything else (nothing stored) is on. */
 export const DOCS_ANALYTICS_CHOICE_KEY = 'wondermoney.docs.analytics.v1';

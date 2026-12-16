@@ -3,7 +3,7 @@
 // NEXT_PUBLIC_ENABLE_ANALYTICS=1 (what a production build implies) and no
 // NEXT_PUBLIC_GTM_ID or NEXT_PUBLIC_POSTHOG_KEY, so only the missing keys keep
 // the trackers off.
-const TRACKER_HOSTS = /googletagmanager\.com|posthog\.com/;
+const TRACKER_HOSTS = /googletagmanager\.com|posthog\.com|e\.wonder\.money/;
 
 describe("Self-hosted defaults", () => {
   it("loads no analytics or tag manager without keys", () => {
