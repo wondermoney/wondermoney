@@ -1,0 +1,36 @@
+---
+title: WonderMoney 1.31.2
+description: Closing an account no longer changes your past budgets, bank sync keeps the merchant and description you set, and forty smaller corrections across imports, recurring bills, investments and the app.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.2)
+
+## Upgrading
+
+Nothing to do: no migrations and no new or changed settings.
+
+## Fixes
+
+- **Budgets:**
+  - closing an account no longer erases its spending from the budget months it counted in, or inflates their rollover, and budget alerts keep working for those months;
+  - two category groups with the same name no longer show each other's plans;
+  - the budget wizard's income preview uses the same frequency it saves.
+- **Bank sync:** a merchant or description you set is no longer replaced by the bank's. SimpleFIN keeps the readable transactions and balances when one date is unusable, sync alerts also cover connections without a consent expiry date, and a new connection gets its full time to report its status.
+- **Imports:** QIF, Actual and YNAB files are no longer misdated by an impossible date, a CAMT.053 row with a broken amount is flagged as an amount error, UTF-16 OFX and QFX files are read, an import keeps its total when some rows fail, and a large asset review is sent in parts.
+- **Recurring bills:** schedules that started long ago keep their rhythm, biweekly payments are matched the same way whatever range you look at, and the bills calendar counts payments when an amount is unknown.
+- **Investments:** quotes show when the provider observed them and keep a usable price, price history keeps its valid rows, and activity lists keep older stock splits and stop at the last real row.
+- **Goals** keep their deadline when you change something else, and dates stay on the day you saved.
+- **Loans and assets:** a paid-off loan in another currency counts as no debt when there is no exchange rate, the debt payoff chart rounds like the projection, and an asset's history marks the day its growth rule starts.
+- **Other:** receipts whose name has two dots in a row upload, the backup download link is refreshed when you download, and a phone that registered again for notifications is no longer unregistered by an old failure.
+
+## Privacy
+
+- The website, these docs and the hosted app send their usage analytics through `e.wonder.money`, which forwards them unchanged to PostHog in the European Union, so blockers that block PostHog by name no longer drop them. The [privacy policy](/about/privacy-policy) says so. A self-hosted web app still sends straight to PostHog, and only when you set a key.
+
+## Mobile app
+
+- The iOS and Android app 1.0.19 is on its way to the stores. Besides these fixes, **Accounts** refreshes after midnight and when you come back to it, changing the ledger's dates keeps your other filters, expense groups refuse a percentage where an amount is needed, and loan forms accept up to 1,200 months.
+
+## Thanks to
+
+- @nip10
