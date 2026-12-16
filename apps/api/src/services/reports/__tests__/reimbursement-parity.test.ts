@@ -8,6 +8,7 @@ import { addAccount, addCategory, addTransaction, currencyFor, type Household, s
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
+import { Account } from '@entity/Account';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
@@ -76,6 +77,9 @@ describe('a linked reimbursement counts like the net expense', () => {
     const em = db.em();
     const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
     const templates = budgeted.map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: category, month: 7, year: 2026 }, { partial: true }));
+    // The budget links every account of the household, as the wizard links every account it can.
+    const accounts = await em.find(Account, { tenantKey: household.tenant }, { filters: false });
+    for (const template of templates) template.accounts.add(accounts);
     await em.flush();
     return templates.map((template) => template.budgetTemplateCategoryKey);
   }
@@ -221,9 +225,9 @@ describe('a linked reimbursement counts like the net expense', () => {
 
   it('in the monthly email, budget alert and insights aggregation', async () => {
     const { linked, net } = await both(async (scenario) => {
-      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') });
+      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') }, 'UTC');
       const byCategory = new Map<string, number>();
-      for (const line of classifyTransactions(rows, scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, createDiagnostics())) {
+      for (const line of classifyTransactions(rows, scenario.household.tenant.tenantKey, createDiagnostics())) {
         byCategory.set(line.categoryName, Number(line.amount.plus(byCategory.get(line.categoryName) ?? 0).toFixed(4)));
       }
       return Object.fromEntries(byCategory);

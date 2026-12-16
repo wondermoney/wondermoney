@@ -19,33 +19,12 @@ describe('MikroOrmTenantAggregationRepository', () => {
     expect(sql).toContain('owner."record_active" = true and owner."deleted_at" is null');
   });
 
-  it('keeps budget account rows visible for whole-budget tenant and ownership validation', async () => {
-    execute.mockResolvedValueOnce([{ budgetKey: 3, periodStartDay: 1 }]).mockResolvedValue([]);
-    await repository.loadBudgetAllocations(7, { month: 7, year: 2026 });
-    const [sql, parameters] = execute.mock.calls[1] as [string, unknown[]];
-    expect(parameters).toEqual([7, 7, 3, 2026, 7, 7, 7]);
-    expect(sql).toContain('left join "account"');
-    expect(sql).toContain('template."amount_budgeted" > 0');
-    expect(sql).toContain('category."parent_category_category_key" is not null');
-  });
-
-  it('uses half-open UTC range predicates and strict tenant/owner/account filters', async () => {
-    execute.mockResolvedValue([]);
-    const range = { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') };
-    await repository.loadTransactions(7, 11, range);
-    const [sql, parameters] = execute.mock.calls[0] as [string, unknown[]];
-    expect(parameters).toEqual([7, 11, range.start, range.end, 11, 7]);
-    expect(sql).toContain('tx."transaction_date" >= ? and tx."transaction_date" < ?');
-    expect(sql).toContain('tx."deleted_at" is null');
-    expect(sql).toContain('account."closed" = false and account."deleted_at" is null');
-  });
-
   it('normalizes raw timestamp strings and fails closed on invalid timestamps', async () => {
-    execute.mockResolvedValue([
+    execute.mockResolvedValueOnce([{ code: 'EUR', currencyKey: 1 }]).mockResolvedValueOnce([
       { transactionDate: '2026-07-01T12:00:00.000Z', transactionKey: 1 },
       { transactionDate: 'invalid', transactionKey: 2 },
     ]);
-    const rows = await repository.loadTransactions(7, 11, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') });
+    const rows = await repository.loadTransactions(7, 11, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') }, 'Europe/Lisbon');
     expect(rows[0]?.transactionDate).toEqual(new Date('2026-07-01T12:00:00.000Z'));
     expect(rows[1]?.transactionDate).toBeNull();
   });

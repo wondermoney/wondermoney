@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 
 import Big from 'big.js';
-import { formatInTimeZone } from 'date-fns-tz';
 
 import { floorMoney, money } from '@service/budget/aggregation-classifier';
 import type { CategorizedTransaction } from '@service/budget/aggregation-classifier';
 import { availableForAllocation } from '@service/budget/budget-spending-projection';
 import { uniqueAllocations } from '@service/budget/tenant-budget-eligibility';
+import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
 
 import { INSIGHTS } from './insights.constants';
 import type {
@@ -213,8 +213,9 @@ function average(values: readonly Big[]): Big {
   return values.reduce((sum, value) => sum.plus(value), new Big(0)).div(values.length);
 }
 
+/** The day of the month a transaction falls on in `timeZone`; a bank booking on its own date (`transaction-date-range.ts`). */
 function dayOfMonth(date: Date, timeZone: string = LISBON_TIME_ZONE): number {
-  return Number(formatInTimeZone(date, timeZone, 'd'));
+  return Number(transactionCalendarDay(date, timeZone).slice(8));
 }
 
 function severityRank(severity: InsightSeverity): number {

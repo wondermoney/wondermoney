@@ -1,40 +1,47 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
 
-import type { InstantRange } from '@service/budget/aggregation-periods';
-import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
-
-/** The transaction types the story leaves out (`classifyTransactions`). */
-const TRANSFER_TYPES = ['TRANSFER_IN', 'TRANSFER_OUT'] as const;
+import { type InstantRange, LISBON_TIME_ZONE } from '@service/budget/aggregation-periods';
+import { calendarDateRange } from '@service/transaction/transaction-date-range';
+import { transactionScopeSql } from '@service/transaction/transaction-scope';
 
 /**
- * The households among `tenantKeys` in which this person had activity in the story's month, read
- * the way the story reads it (`MikroOrmTenantAggregationRepository.loadTransactions` and
- * `classifyTransactions`): a visible transaction of theirs in that household, not deleted or expired
- * and not a transfer, dated inside `range`, on an account of that household they own that is open and
- * not deleted. The monthly story goes only where there is such a household: someone with nothing
- * of their own that month, or only transfers, gets no email rather than one saying there was nothing.
+ * The households among `tenantKeys` in which this person's story has something to tell for the
+ * story's month, read the way the story reads it (`MikroOrmTenantAggregationRepository.loadTransactions`
+ * and `classifyTransactions`): a transaction they can see in that household (`transaction-scope.ts`:
+ * theirs or another member's, on an account they see, closed since or not), not hidden, deleted,
+ * expired or a transfer, on a day of `range` in Lisbon. The monthly story goes only where there is
+ * such a household: someone whose month had nothing, or only transfers, gets no email rather than
+ * one saying there was nothing.
  *
- * Raw SQL bypasses the tenant filter, so the household is named on both the transaction and the
- * account, and the person on both too: another household's rows, or another member's, can neither
- * make one of these active nor hide it. No row leaves this query, only household keys.
+ * Only households the person is an active member of count: raw SQL bypasses the tenant filter, and
+ * the visibility rule alone would let them see another household's shared accounts. No row leaves
+ * this query, only household keys.
  */
 export async function householdsWithStoryActivity(em: EntityManager, appuserKey: number, tenantKeys: readonly number[], range: InstantRange): Promise<number[]> {
   if (tenantKeys.length === 0) return [];
-  const placeholders = tenantKeys.map(() => '?').join(', ');
+  const days = calendarDateRange(range, LISBON_TIME_ZONE);
+  const checks = tenantKeys.map((tenantKey) => {
+    const scope = transactionScopeSql('tx', {
+      dateRange: days,
+      includeHidden: false,
+      includeNonSpending: true,
+      includeTransfers: false,
+      statuses: 'not-expired',
+      tenantKey,
+      viewerAppuserKey: appuserKey,
+    });
+    return {
+      params: [tenantKey, appuserKey, tenantKey, ...scope.params],
+      sql: `select ?::int as "tenantKey"
+       where exists (select 1 from "appuser_tenant" membership
+         where membership."appuser_key" = ? and membership."tenant_key" = ?
+           and membership."record_active" = true and membership."deleted_at" is null)
+         and exists (select 1 from "transaction" tx where ${scope.sql})`,
+    };
+  });
   const rows = await em.getConnection().execute<{ tenantKey: number }[]>(
-    `select distinct tx."tenant_key" as "tenantKey"
-     from "transaction" tx
-     join "account" account on account."account_key" = tx."account_key"
-     left join "transaction_type" transaction_type on transaction_type."transaction_type_key" = tx."transaction_type_key"
-     where tx."appuser_key" = ? and tx."tenant_key" in (${placeholders})
-       and tx."deleted_at" is null and tx."hidden" = false
-       and tx."transaction_date" >= ? and tx."transaction_date" < ?
-       and ${notExpiredTransactionSql('tx')}
-       and coalesce(transaction_type."name", '') not in (?, ?)
-       and account."tenant_key" = tx."tenant_key" and account."account_owner_appuser_key" = ?
-       and account."closed" = false and account."deleted_at" is null
-     order by tx."tenant_key"`,
-    [appuserKey, ...tenantKeys, range.start, range.end, ...TRANSFER_TYPES, appuserKey],
+    `select "tenantKey" from (${checks.map((check) => check.sql).join(' union all ')}) active order by "tenantKey"`,
+    checks.flatMap((check) => check.params),
   );
   return rows.map((row) => row.tenantKey);
 }

@@ -50,7 +50,7 @@ describe('budget and monthly story aggregates and transaction status', () => {
       if (status !== 'EXPIRED') kept.push(transaction.transactionKey);
     }
 
-    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(household.appuser.appuserKey, household.tenant.tenantKey, JULY);
+    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(household.appuser.appuserKey, household.tenant.tenantKey, JULY, 'UTC');
 
     expect(rows.map((row) => row.transactionKey).sort()).toEqual(kept.sort());
   });

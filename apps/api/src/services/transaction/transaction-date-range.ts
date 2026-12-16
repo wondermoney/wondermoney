@@ -62,6 +62,24 @@ export function transactionCalendarDay(date: Date, timeZone: string): string {
   return isDateOnlyTransactionDate(date) ? date.toISOString().slice(0, 10) : formatInTimeZone(date, timeZone, 'yyyy-MM-dd');
 }
 
+/**
+ * Whether a transaction dated `date` is in `range`, by the rule above: the JavaScript twin of
+ * {@link transactionDateRangeSql}, for rows a query already loaded and a caller buckets by period.
+ */
+export function isInTransactionDateRange(date: Date, range: TransactionDateRange): boolean {
+  const { lower, upper } = boundsOf(range);
+  const bound = (value: Bound) => (isDateOnlyTransactionDate(date) ? value.day : value.instant);
+  return (!lower || date >= bound(lower)) && (!upper || date <= bound(upper));
+}
+
+/**
+ * The half-open range of instants `[start, end)` (a period's first instant and the next period's)
+ * as the whole days it covers on the calendar of `timeZone`.
+ */
+export function calendarDateRange(range: { end: Date; start: Date }, timeZone: string): TransactionDateRange {
+  return { from: range.start, timeZone, to: new Date(range.end.getTime() - 1) };
+}
+
 function boundsOf(range: TransactionDateRange): Bounds {
   return {
     ...(range.from && { lower: { day: dayOf(range.from, range.timeZone), instant: range.from } }),

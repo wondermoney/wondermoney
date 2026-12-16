@@ -62,8 +62,6 @@ describe('categories that do not count as spending', () => {
     // Off on the parent only: the child inherits it.
     investments.countsAsSpending = false;
     const broker = await addCategory(em, household, 'Broker', investments);
-    // The monthly emails count a member's own categories.
-    for (const category of [shopping, groceries, investments, broker]) category.appuserKey = household.appuser;
     await em.flush();
 
     const savings = await addAccount(em, household, { name: 'Savings' });
@@ -83,6 +81,7 @@ describe('categories that do not count as spending', () => {
 
     const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
     const templates = [groceries, broker].map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: category, month: 7, year: 2026 }, { partial: true }));
+    for (const template of templates) template.accounts.add(household.account, savings);
     await em.flush();
     return { accountKeys: [household.account.accountKey, savings.accountKey], broker, groceries, household, templateKeys: templates.map((template) => template.budgetTemplateCategoryKey) };
   }
@@ -144,9 +143,9 @@ describe('categories that do not count as spending', () => {
 
   it('in the monthly email and budget alert aggregation', async () => {
     const s = await scenario();
-    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(s.household.appuser.appuserKey, s.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') });
+    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(s.household.appuser.appuserKey, s.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') }, 'UTC');
     const byCategory = new Map<string, number>();
-    for (const line of classifyTransactions(rows, s.household.appuser.appuserKey, s.household.tenant.tenantKey, createDiagnostics())) {
+    for (const line of classifyTransactions(rows, s.household.tenant.tenantKey, createDiagnostics())) {
       byCategory.set(line.categoryName, Number(line.amount.plus(byCategory.get(line.categoryName) ?? 0).toFixed(4)));
     }
 
@@ -202,6 +201,7 @@ describe('a household\'s choice for a built-in category', () => {
       await addTransaction(em, h, { amount: -200, category: savings, date: JULY_10, status: 'BOOKED' });
       const budget = em.create(Budget, { appuserKey: h.appuser, currencyKey: h.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: h.tenant }, { partial: true });
       const templates = [groceries, savings].map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: category, month: 7, year: 2026 }, { partial: true }));
+      for (const template of templates) template.accounts.add(h.account);
       await em.flush();
       return { household: h, templateKeys: templates.map((template) => template.budgetTemplateCategoryKey) };
     };

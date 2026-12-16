@@ -6,11 +6,11 @@ import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { rateScope } from '@service/currency/exchange-rate';
 import { transactionAttributionSql } from '@service/household/member-attribution';
 import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
-import { loadDailyRates, transactionDaySql } from '@service/reports/report-currency';
+import { amountInCurrencySql, loadDailyRates, needsRateSql, transactionDaySql } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
 import { netOfReimbursementsSql, reimbursedAmountsSql } from '@service/transaction/reimbursement-sql';
-import { notExpiredTransactionSql } from '@service/transaction/transaction-status';
-import { buildEffectiveAmountSql } from '@utils/account-amounts';
+import { calendarDateRange } from '@service/transaction/transaction-date-range';
+import { transactionScopeSql } from '@service/transaction/transaction-scope';
 import { Money } from '@utils/money';
 
 import { money } from './aggregation-classifier';
@@ -25,8 +25,9 @@ import { uniqueAllocations } from './tenant-budget-eligibility';
 type StoredAggregationRow = Omit<TransactionAggregationRow, 'loanCostAmount' | 'transactionDate'> & {
   loanCost: null | string;
   loanCurrencyCode: null | string;
+  memberCurrencyCode: null | string;
+  needsRate: boolean;
   rateDay: null | string;
-  recipientCurrencyCode: string;
   transactionDate: Date | null | string;
 };
 
@@ -53,18 +54,20 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
   }
 
   /**
-   * The member's budget rows of one budget month per budget (`selector`), each with the days that
-   * month covers. The member's own budgets only (those they created), and never a personal budget
-   * of someone else: a personal budget reaches its owner alone. Each row with rollover on carries `amountAvailable`: its budget plus last month's
-   * rollover.
+   * The rows of one budget month per budget (`selector`) of every budget of the household the
+   * member sees, whoever created it: the household's, and their own personal ones, never another
+   * member's personal budget (`budget-visibility.ts`). Each row carries the days that month covers,
+   * and with rollover on `amountAvailable`: its budget plus last month's rollover. Only the rows the
+   * budget page shows: a subcategory with no live subcategories of its own, of this household or a
+   * system one.
    */
-  async loadBudgetAllocations(appuserKey: number, selector: BudgetMonthSelector): Promise<BudgetAllocationRow[]> {
+  async loadBudgetAllocations(appuserKey: number, tenantKey: number, selector: BudgetMonthSelector): Promise<BudgetAllocationRow[]> {
     const budgets = await this.em.getConnection().execute<{ budgetKey: number; periodStartDay: number }[]>(
       `select budget."budget_key" as "budgetKey", budget."period_start_day" as "periodStartDay"
-       from "budget" budget where budget."appuser_key" = ? and budget."deleted_at" is null
+       from "budget" budget where budget."tenant_key" = ? and budget."deleted_at" is null
          and (budget."owner_appuser_key" is null or budget."owner_appuser_key" = ?)
        order by budget."budget_key"`,
-      [appuserKey, appuserKey],
+      [tenantKey, appuserKey],
     );
     const months = budgets.map((budget) => ({ ...budget, ...('day' in selector ? budgetMonthOf(budget, selector.day) : selector) }));
     if (months.length === 0) return [];
@@ -77,13 +80,9 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
          template."amount_budgeted"::text as "amountBudgeted",
          template."recurrency",
          category."category_key" as "categoryKey", category."name" as "categoryName",
-         category."owner_appuser_key" as "categoryOwnerAppuserKey", category."is_system_category" as "categorySystem",
          parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName",
-         parent."owner_appuser_key" as "parentCategoryOwnerAppuserKey", parent."is_system_category" as "parentCategorySystem",
          currency."code" as "currencyCode", account."account_key" as "accountKey",
-         account."tenant_key" as "accountTenantKey",
-         account."account_owner_appuser_key" as "accountOwnerAppuserKey",
-         account."closed" as "accountClosed", (account."deleted_at" is not null) as "accountDeleted"
+         account."tenant_key" as "accountTenantKey", (account."deleted_at" is not null) as "accountDeleted"
        from "budget" budget
        join "budget_template_category" template on template."budget_key" = budget."budget_key"
        join "category" category on category."category_key" = template."category_key"
@@ -92,16 +91,16 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
        left join "budget_template_category_accounts" pivot
          on pivot."budget_template_category_budget_template_category_key" = template."budget_template_category_key"
        left join "account" account on account."account_key" = pivot."account_account_key"
-       where budget."appuser_key" = ? and budget."deleted_at" is null
+       where budget."tenant_key" = ? and budget."deleted_at" is null
          and (budget."owner_appuser_key" is null or budget."owner_appuser_key" = ?)
          and (budget."budget_key", template."year", template."month") in (${months.map(() => '(?, ?, ?)').join(', ')})
          and (template."amount_budgeted" > 0 or template."rollover_enabled")
          and category."deleted_at" is null and category."parent_category_category_key" is not null and parent."deleted_at" is null
          and not exists (select 1 from "category" child where child."parent_category_category_key" = category."category_key" and child."deleted_at" is null)
-         and (category."is_system_category" = true or category."owner_appuser_key" = ?)
-         and (parent."is_system_category" = true or parent."owner_appuser_key" = ?)
+         and (category."tenant_key" = ? or category."tenant_key" is null)
+         and (parent."tenant_key" = ? or parent."tenant_key" is null)
        order by budget."budget_key", template."budget_template_category_key", account."account_key"`,
-      [appuserKey, appuserKey, ...months.flatMap((budget) => [budget.budgetKey, budget.year, budget.month]), appuserKey, appuserKey],
+      [tenantKey, appuserKey, ...months.flatMap((budget) => [budget.budgetKey, budget.year, budget.month]), tenantKey, tenantKey],
     );
     const rollover = new Map<number, RolloverMonthResult>();
     for (const budget of months) {
@@ -126,7 +125,6 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
       $or: [...groups.values()].map(([row]) => ({
         budgetKey: {
           $or: [{ ownerAppuserKey: null }, { ownerAppuserKey: { appuserKey } }],
-          appuserKey: { appuserKey },
           budgetKey: row!.budgetKey,
           deletedAt: undefined,
           tenantKey: { tenantKey },
@@ -151,73 +149,95 @@ export class MikroOrmTenantAggregationRepository implements TenantAggregationRep
     return new Map(results.flatMap((result) => [...result]));
   }
 
-  async loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange): Promise<TransactionAggregationRow[]> {
+  /**
+   * The category lines of every transaction the member sees in the household on the days of `range`
+   * (on the calendar of `timeZone`), whoever made or categorized it: the reports' rows
+   * (`transaction-scope.ts`: the household, the accounts the member sees, never a hidden, deleted or
+   * EXPIRED row). Transfers are kept for the classifier to count and leave out. Amounts are in the
+   * member's currency, as a report shows them: a row settled in it at its settlement amount, any
+   * other at the rate of its day, and a loan repayment's interest and fees likewise from the loan's
+   * currency; with no rate the amount is null.
+   */
+  async loadTransactions(appuserKey: number, tenantKey: number, range: InstantRange, timeZone: string): Promise<TransactionAggregationRow[]> {
+    const [viewer] = await this.em.getConnection().execute<{ code: string; currencyKey: number }[]>(
+      `select currency."currency_key" as "currencyKey", currency."code" as "code"
+       from "appuser" viewer join "currency" currency on currency."currency_key" = viewer."currency_key"
+       where viewer."appuser_key" = ?`,
+      [appuserKey],
+    );
+    if (!viewer) return [];
+    const scope = transactionScopeSql('tx', {
+      dateRange: calendarDateRange(range, timeZone),
+      includeHidden: false,
+      includeNonSpending: true,
+      includeTransfers: true,
+      statuses: 'not-expired',
+      tenantKey,
+      viewerAppuserKey: appuserKey,
+    });
     const rows = await this.em.getConnection().execute<StoredAggregationRow[]>(
       `select
          tx."transaction_key" as "transactionKey", tx."transaction_date" as "transactionDate",
-         tx."appuser_key" as "appuserKey", tx."tenant_key" as "tenantKey",
-         transaction_type."name" as "transactionType",
-         -- The user-currency amount: an edit writes its converted value here, while
-         -- edited_settlement_amount is in the account's currency. Net of reimbursement links,
-         -- as the category lines are (category-lines.ts).
-         ${netOfReimbursementsSql('tx', buildEffectiveAmountSql('tx'), 'reimbursed.reimbursed_amount')}::text as "effectiveAmount",
+         tx."tenant_key" as "tenantKey", transaction_type."name" as "transactionType",
+         -- The amount as a total in the member's currency reads it before any rate (the settlement
+         -- amount when settled in it), net of reimbursement links as the category lines are
+         -- (category-lines.ts). "needsRate": it is in another member's currency.
+         ${netOfReimbursementsSql('tx', amountInCurrencySql('tx', viewer.currencyKey), 'reimbursed.reimbursed_amount')}::text as "effectiveAmount",
+         ${needsRateSql('tx', viewer.currencyKey)} as "needsRate", member_currency."code" as "memberCurrencyCode",
          account."account_key" as "accountKey", account."tenant_key" as "accountTenantKey",
-         account."account_owner_appuser_key" as "accountOwnerAppuserKey", account."closed" as "accountClosed",
          (account."deleted_at" is not null) as "accountDeleted",
          ${transactionAttributionSql('tx', 'account', tenantKey)} as "attribution",
          -- One row per category line: a split transaction's lines, or an unsplit one's assignment.
          line."appuser_transaction_category_key" as "assignmentKey", line."transaction_split_key" as "splitKey",
-         line."appuser_settlement_amount"::text as "lineAmount",
-         line."appuser_key" as "assignmentAppuserKey", false as "assignmentDeleted",
+         line."appuser_settlement_amount"::text as "lineAmount", false as "assignmentDeleted",
          line."counts_as_spending" as "countsAsSpending",
          category."category_key" as "categoryKey", category."name" as "categoryName",
-         category."owner_appuser_key" as "categoryOwnerAppuserKey", (category."deleted_at" is not null) as "categoryDeleted",
-         category."is_system_category" as "categorySystem",
-         exists (select 1 from "category" child where child."parent_category_category_key" = category."category_key" and child."deleted_at" is null) as "categoryHasActiveChildren",
+         (category."deleted_at" is not null) as "categoryDeleted",
          parent."category_key" as "parentCategoryKey", parent."name" as "parentCategoryName",
          (parent."deleted_at" is not null) as "parentCategoryDeleted",
-         parent."owner_appuser_key" as "parentCategoryOwnerAppuserKey", parent."is_system_category" as "parentCategorySystem",
          loan."loan_repayment_link_key" as "loanLinkKey", loan."tenant_key" as "loanLinkTenantKey",
-         loan."linked_by_appuser_key" as "loanLinkedByAppuserKey", (loan."deleted_at" is not null) as "loanLinkDeleted",
-         (loan."interest_amount" + loan."fee_amount")::text as "loanCost",
-         loan_currency."code" as "loanCurrencyCode", recipient_currency."code" as "recipientCurrencyCode",
+         (loan."deleted_at" is not null) as "loanLinkDeleted",
+         (loan."interest_amount" + loan."fee_amount")::text as "loanCost", loan_currency."code" as "loanCurrencyCode",
          ${transactionDaySql('tx')} as "rateDay"
        from "transaction" tx
        join "account" account on account."account_key" = tx."account_key"
-       join "appuser" recipient on recipient."appuser_key" = tx."appuser_key"
-       join "currency" recipient_currency on recipient_currency."currency_key" = recipient."currency_key"
+       left join "currency" member_currency on member_currency."currency_key" = tx."appuser_currency_key"
        left join "transaction_type" transaction_type on transaction_type."transaction_type_key" = tx."transaction_type_key"
        left join ${reimbursedAmountsSql(tenantKey)} reimbursed on reimbursed.transaction_key = tx."transaction_key"
-       left join ${categoryLinesSql(tenantKey)} line on line."transaction_key" = tx."transaction_key"
+       left join ${categoryLinesSql(tenantKey, { amountInCurrencyKey: viewer.currencyKey })} line on line."transaction_key" = tx."transaction_key"
        left join "category" category on category."category_key" = line."category_key"
+         and (category."tenant_key" = ? or category."tenant_key" is null)
        left join "category" parent on parent."category_key" = category."parent_category_category_key"
+         and (parent."tenant_key" = ? or parent."tenant_key" is null)
        left join "loan_repayment_link" loan on loan."transaction_key" = tx."transaction_key" and ${appliedRepaymentSql('loan', 'tx')}
        left join "loan" loan_definition on loan_definition."loan_key" = loan."loan_key" and loan_definition."tenant_key" = tx."tenant_key"
        left join "currency" loan_currency on loan_currency."currency_key" = loan_definition."currency_key"
-       where tx."appuser_key" = ? and tx."tenant_key" = ?
-         and tx."transaction_date" >= ? and tx."transaction_date" < ?
-         and tx."deleted_at" is null and tx."hidden" = false
-         -- An EXPIRED row never settled (a dropped pending, or a rejected/cancelled bank row
-         -- retracted by the sync), so it is no spending. PENDING still counts: it is money committed.
-         and ${notExpiredTransactionSql('tx')}
-         and account."tenant_key" = ? and account."account_owner_appuser_key" = ?
-         and account."closed" = false and account."deleted_at" is null
+       where ${scope.sql}
        order by tx."transaction_key", line."appuser_transaction_category_key", line."transaction_split_key", loan."loan_repayment_link_key"`,
-      [appuserKey, tenantKey, range.start, range.end, tenantKey, appuserKey],
+      [tenantKey, tenantKey, ...scope.params],
     );
     if (rows.length === 0) return [];
-    const targetCurrency = rows[0]!.recipientCurrencyCode;
-    const rates = await loadDailyRates(this.em, targetCurrency, rows.flatMap((row) =>
-      row.loanCost != null && !row.loanLinkDeleted && row.loanLinkTenantKey === tenantKey && row.loanLinkedByAppuserKey === appuserKey
-        ? [{ currencyCode: row.loanCurrencyCode, day: row.rateDay }]
-        : [],
-    ), rateScope(tenantKey));
-    return rows.map(({ loanCost, loanCurrencyCode, rateDay, recipientCurrencyCode: _recipientCurrencyCode, ...row }) => {
-      const rate = loanCurrencyCode == null ? null : rates({ currencyCode: loanCurrencyCode, day: rateDay });
-      const loanCostAmount = loanCost == null || loanCurrencyCode == null || rate == null
+    const countedLoanCost = (row: StoredAggregationRow) => row.loanCost != null && !row.loanLinkDeleted && row.loanLinkTenantKey === tenantKey;
+    const rates = await loadDailyRates(this.em, viewer.code, rows.flatMap((row) => [
+      ...(row.needsRate ? [{ currencyCode: row.memberCurrencyCode, day: row.rateDay }] : []),
+      ...(countedLoanCost(row) ? [{ currencyCode: row.loanCurrencyCode, day: row.rateDay }] : []),
+    ]), rateScope(tenantKey));
+    return rows.map(({ loanCost, loanCurrencyCode, memberCurrencyCode, needsRate, rateDay, ...row }) => {
+      const rate = needsRate ? rates({ currencyCode: memberCurrencyCode, day: rateDay }) : 1;
+      // A row that needs no rate is read in the viewer's currency already (`amountInCurrencySql`).
+      const from = needsRate && memberCurrencyCode != null ? memberCurrencyCode : viewer.code;
+      const inViewerCurrency = (amount: null | string | undefined) => (amount == null || rate == null ? null : money(Money.convert(Money.of(amount, from), { rate, to: viewer.code }).amount));
+      const loanRate = loanCurrencyCode == null ? null : rates({ currencyCode: loanCurrencyCode, day: rateDay });
+      const loanCostAmount = loanCost == null || loanCurrencyCode == null || loanRate == null
         ? null
-        : Money.convert(Money.of(loanCost, loanCurrencyCode), { rate, to: targetCurrency }).amount.toString();
-      return { ...row, loanCostAmount, transactionDate: normalizeTransactionDate(row.transactionDate) };
+        : Money.convert(Money.of(loanCost, loanCurrencyCode), { rate: loanRate, to: viewer.code }).amount.toString();
+      return {
+        ...row,
+        effectiveAmount: inViewerCurrency(row.effectiveAmount),
+        lineAmount: inViewerCurrency(row.lineAmount),
+        loanCostAmount,
+        transactionDate: normalizeTransactionDate(row.transactionDate),
+      };
     });
   }
 }

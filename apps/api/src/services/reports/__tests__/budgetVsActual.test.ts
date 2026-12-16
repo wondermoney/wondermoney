@@ -15,6 +15,10 @@ vi.mock('@service/transaction/category-spending', async (importOriginal) => {
 vi.mock('@app/database/di', () => ({
   DI: { em: { find: mocks.find } },
 }));
+// What each budget row spent is the budget page's query (`spending.ts`); these cases are about the months budgeted.
+vi.mock('@service/budget/spending', () => ({
+  measureBudgetRows: ({ templateKeys }: { templateKeys: number[] }) => Promise.resolve({ spent: new Map(templateKeys.map((key) => [key, 0])), unconverted: [] }),
+}));
 
 import { buildBudgetVsActualCsv, getBudgetVsActualReport } from '../budgetVsActual.service';
 import { REPORT_DEFAULT_TIME_ZONE } from '../report-months';
@@ -37,7 +41,7 @@ describe('buildBudgetVsActualCsv', () => {
  * unpadded (so it had to stay unpadded on both sides to match at all).
  */
 describe('getBudgetVsActualReport covered months', () => {
-  const CATEGORY = { bgColor: '#f3f3f3', categoryKey: 10, name: 'Food' };
+  const CATEGORY = { bgColor: '#f3f3f3', categoryKey: 10, name: 'Food', parentCategory: { categoryKey: 1 } };
 
   const makeInput = (overrides: Partial<ReportFilters> = {}): ReportServiceInput =>
     ({
@@ -52,17 +56,17 @@ describe('getBudgetVsActualReport covered months', () => {
   };
   /** As {@link givenTemplatesFor}, for a budget whose months start on `periodStartDay`; a third number is that month's amount. */
   const givenBudget = (periodStartDay: number, ...months: ([number, number, number] | [number, number])[]) => {
-    const templates = months.map(([year, month, amount]) => ({
-      accounts: { getItems: () => [] },
+    const templates = months.map(([year, month, amount], index) => ({
+      accounts: { getItems: () => [{ accountKey: 5 }] },
       amountBudgeted: amount ?? 100,
+      budgetTemplateCategoryKey: index + 1,
       categoryKey: CATEGORY,
       month,
       year,
     }));
     mocks.find
       .mockResolvedValueOnce([{ budgetKey: 1, currencyKey: { code: 'EUR' }, periodStartDay }]) // budgets
-      .mockResolvedValueOnce(templates) // templates
-      .mockResolvedValueOnce([]); // transactions
+      .mockResolvedValueOnce(templates); // templates
   };
 
   beforeEach(() => {

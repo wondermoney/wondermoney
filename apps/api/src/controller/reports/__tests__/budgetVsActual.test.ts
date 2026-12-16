@@ -3,16 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
-import { LoanRepaymentLink } from '@entity/LoanRepaymentLink';
-import { Transaction } from '@entity/Transaction';
 
-const mocks = vi.hoisted(() => ({ find: vi.fn() }));
+const mocks = vi.hoisted(() => ({ find: vi.fn(), spent: new Map<number, number>() }));
 
 vi.mock('@app/database/di', () => ({
   DI: { em: { find: mocks.find } },
 }));
 vi.mock('@validators/parser', () => ({
   zParse: vi.fn((_schema: unknown, req: unknown) => Promise.resolve(req)),
+}));
+// Each budget row's spending is the budget page's query (`spending.ts`), keyed by row.
+vi.mock('@service/budget/spending', () => ({
+  measureBudgetRows: ({ templateKeys }: { templateKeys: number[] }) =>
+    Promise.resolve({ spent: new Map(templateKeys.map((key) => [key, mocks.spent.get(key) ?? 0])), unconverted: [] }),
 }));
 
 import { getBudgetVsActualReport } from '../budgetVsActual';
@@ -22,26 +25,20 @@ const makeRequest = (query: Record<string, unknown> = {}) =>
 
 const makeResponse = () => ({ json: vi.fn() }) as unknown as Response;
 
+let nextTemplateKey = 1;
 const makeTemplate = (overrides: Record<string, unknown> = {}) => ({
-  accounts: { getItems: () => [] },
+  accounts: { getItems: () => [{ accountKey: 5 }] },
   amountBudgeted: 100,
   budgetKey: { budgetKey: 1 },
-  categoryKey: { bgColor: '#f3f3f3', categoryKey: 10, name: 'Food' },
+  budgetTemplateCategoryKey: nextTemplateKey++,
+  categoryKey: { bgColor: '#f3f3f3', categoryKey: 10, name: 'Food', parentCategory: { categoryKey: 1 } },
   month: 1,
   year: 2026,
   ...overrides,
 });
 
-const makeTransaction = (overrides: Record<string, unknown> = {}) => ({
-  appuserSettlementAmount: -100,
-  appuserTransactionCategories: { getItems: () => [{ categoryKey: { categoryKey: 10, name: 'Food' } }] },
-  transactionDate: new Date('2026-01-15T00:00:00.000Z'),
-  transactionKey: 1,
-  ...overrides,
-});
-
 const foodTemplates = [1, 2, 3].map((month) =>
-  makeTemplate({ amountBudgeted: 100, categoryKey: { bgColor: '#f3f3f3', categoryKey: 10, name: 'Food' }, month }),
+  makeTemplate({ amountBudgeted: 100, month }),
 );
 
 describe('getBudgetVsActualReport', () => {
@@ -50,35 +47,24 @@ describe('getBudgetVsActualReport', () => {
     mocks.find.mockImplementation((entity: unknown) => {
       if (entity === Budget) return Promise.resolve([{ budgetKey: 1, currencyKey: { code: 'EUR' }, periodStartDay: 1 }]);
       if (entity === BudgetTemplateCategory) return Promise.resolve(foodTemplates);
-      if (entity === Transaction) return Promise.resolve([]);
-      if (entity === LoanRepaymentLink) return Promise.resolve([]);
       return Promise.resolve([]);
     });
+    mocks.spent.clear();
   });
 
-  it('compares monthly budgeted amounts against actual spend per category', async () => {
+  it('compares monthly budgeted amounts against each row\'s spending per category', async () => {
     const transportTemplates = [1, 2, 3].map((month) =>
-      makeTemplate({ amountBudgeted: 50, categoryKey: { bgColor: '#eeeeee', categoryKey: 20, name: 'Transport' }, month }),
+      makeTemplate({ amountBudgeted: 50, categoryKey: { bgColor: '#eeeeee', categoryKey: 20, name: 'Transport', parentCategory: { categoryKey: 2 } }, month }),
     );
     mocks.find.mockImplementation((entity: unknown) => {
       if (entity === Budget) return Promise.resolve([{ budgetKey: 1, currencyKey: { code: 'EUR' }, periodStartDay: 1 }]);
       if (entity === BudgetTemplateCategory) return Promise.resolve([...foodTemplates, ...transportTemplates]);
-      if (entity === Transaction) {
-        return Promise.resolve([
-          makeTransaction({ appuserSettlementAmount: -250, transactionKey: 1 }),
-          makeTransaction({ appuserSettlementAmount: -50, transactionDate: new Date('2026-02-10T00:00:00.000Z'), transactionKey: 2 }),
-          makeTransaction({
-            appuserSettlementAmount: -75,
-            appuserTransactionCategories: {
-              getItems: () => [{ categoryKey: { categoryKey: 21, name: 'Bus', parentCategory: { categoryKey: 20 } } }],
-            },
-            transactionDate: new Date('2026-03-10T00:00:00.000Z'),
-            transactionKey: 3,
-          }),
-        ]);
-      }
       return Promise.resolve([]);
     });
+    // January's and February's food rows, and March's transport row.
+    const [january, february] = foodTemplates.map((template) => template.budgetTemplateCategoryKey);
+    const march = transportTemplates.at(-1)?.budgetTemplateCategoryKey;
+    for (const [key, amount] of [[january, 250], [february, 50], [march, 75]] as const) if (key !== undefined) mocks.spent.set(key, amount);
 
     const res = makeResponse();
     await getBudgetVsActualReport(
