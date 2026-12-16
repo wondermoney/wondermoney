@@ -229,7 +229,7 @@ describe('budget screens', () => {
     const manage = jest.fn()
     const editable = await renderWithI18n(<BudgetMonthScreen state={{ status: 'loaded', budget: value, hasPrevious: true, hasNext: true }} onManageAccounts={manage} onBack={jest.fn()} onRetry={jest.fn()} onPrevious={jest.fn()} onNext={jest.fn()} />)
     expect(editable.queryByText(/cannot be changed here/)).not.toBeOnTheScreen()
-    expect(editable.getByText(/feed this budget across every month/)).toBeOnTheScreen()
+    expect(editable.getByText(/applies from the current month on/)).toBeOnTheScreen()
     await fireEvent.press(editable.getByRole('button', { name: 'Account linked' }))
     expect(manage).toHaveBeenCalledTimes(1)
   })
