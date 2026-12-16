@@ -20,7 +20,8 @@ interface BudgetYearClientProps {
   budgetKey: number;
   year: number;
   budgetCategoriesData: GetBudgetTemplateByYearResponse;
-  budgetCategoriesUntilNowData: GetBudgetTemplateByYearUntilMonthResponse;
+  /** Null for a year that has not started: it has no year to date. */
+  budgetCategoriesUntilNowData: GetBudgetTemplateByYearUntilMonthResponse | null;
 }
 
 export default function BudgetYearClient({
@@ -86,12 +87,18 @@ export default function BudgetYearClient({
     : undefined;
 
   const overviewData = useMemo(() => {
-    if (
-      !isTotalsDataReady ||
-      totalPlannedToDate === undefined ||
-      totalSpentToDate === undefined
-    )
-      return;
+    if (!isTotalsDataReady) return;
+
+    const fullYear = {
+      name: t("full-year"),
+      spent: totalSpent,
+      budgeted: totalPlanned,
+      remaining: totalPlanned - totalSpent,
+      remainingPercentage: (totalPlanned - totalSpent) / totalPlanned,
+    };
+    // A year that has not started has no year to date.
+    if (totalPlannedToDate === undefined || totalSpentToDate === undefined)
+      return [fullYear];
 
     return [
       {
@@ -102,13 +109,7 @@ export default function BudgetYearClient({
         remainingPercentage:
           (totalPlannedToDate - totalSpentToDate) / totalPlannedToDate,
       },
-      {
-        name: t("full-year"),
-        spent: totalSpent,
-        budgeted: totalPlanned,
-        remaining: totalPlanned - totalSpent,
-        remainingPercentage: (totalPlanned - totalSpent) / totalPlanned,
-      },
+      fullYear,
     ];
   }, [
     isTotalsDataReady,
