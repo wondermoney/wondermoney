@@ -53,6 +53,9 @@ export type BudgetVsActualScreenProps = BudgetVsActualBodyProps & {
  * Actual, Variance, % Used) that scrolls sideways at phone width, most-used
  * first. An over-budget row takes a faint destructive wash and "Over budget"
  * in destructive text beside the name — the word carries the state.
+ *
+ * It counts what the budget counts (pending payments in, transfers out), so its
+ * filter sheet has no pending or transfer checkbox.
  */
 export function BudgetVsActualBody({ state, currencyCode, exportState, onExport, onRefresh }: BudgetVsActualBodyProps) {
   const formatMoney = useFormatMoney()
@@ -132,7 +135,7 @@ export function BudgetVsActualScreen({ state, preset, currencyCode, filterState,
   if (state.status === 'access-transition') return null
   return (
     <ReportStandalonePage
-      controls={<ReportFiltersBar filterOptions={filterOptions} filterState={filterState} onSelectPreset={onSelectPreset} preset={preset} />}
+      controls={<ReportFiltersBar filterOptions={filterOptions} filterState={filterState} onSelectPreset={onSelectPreset} preset={preset} statusToggles={false} />}
       onBack={onBack}
       onRefresh={onRefresh}
       refreshing={Boolean(state.status === 'loaded' && state.refreshing)}

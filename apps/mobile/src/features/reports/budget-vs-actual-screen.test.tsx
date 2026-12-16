@@ -56,6 +56,16 @@ describe('BudgetVsActualScreen', () => {
     expect(view.getByRole('button', { name: 'Filters' })).toBeTruthy()
   })
 
+  it('offers no pending or transfer switch, which this report does not follow', async () => {
+    const view = await renderWithI18n(
+      { state: { status: 'loaded', report }, preset: 'last3Months', currencyCode: 'EUR', onSelectPreset: jest.fn(), onRefresh: jest.fn(), onBack: jest.fn() },
+    )
+    await fireEvent.press(view.getByRole('button', { name: 'Filters' }))
+    expect(view.getByRole('button', { name: /^Accounts,/ })).toBeTruthy()
+    expect(view.queryByRole('switch', { name: 'Include pending transactions' })).toBeNull()
+    expect(view.queryByRole('switch', { name: 'Include transfers' })).toBeNull()
+  })
+
   it('shows the export button and triggers onExport on press', async () => {
     const i18n = await initMobileI18n('en')
     const filterStateHook = await renderHook(() => useReportFilters())

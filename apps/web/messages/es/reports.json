@@ -104,7 +104,7 @@
       },
       "budgetVsActual": {
         "title": "Presupuesto vs realizado",
-        "subtitle": "Cómo acompañó tu gasto al presupuesto.",
+        "subtitle": "Cómo acompañó tu gasto al presupuesto, contado como en el presupuesto: con los pagos pendientes y sin las transferencias.",
         "budgeted": "Presupuestado",
         "actual": "Realizado",
         "variance": "Desviación",
