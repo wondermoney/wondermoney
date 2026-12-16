@@ -62,3 +62,22 @@ test("points sharing a month collapse to the month's last value", () => {
     ],
   );
 });
+
+test("a range longer than a year keeps a point and a distinct label for every month", () => {
+  // Two years and a month, as a 24-month custom range returns it.
+  const dates = Array.from(
+    { length: 25 },
+    (_, index) => new Date(Date.UTC(2024, 11 + index, 1)).toISOString(),
+  );
+  const points = monthlyNetWorthPoints(
+    dates.map((date, index) => ({ date, netWorth: index })),
+  );
+
+  assert.equal(points.length, 25);
+  const labels = netWorthAxisLabels(
+    points.map((point) => point.date),
+    "en-GB",
+  );
+  assert.equal(new Set(labels).size, 25);
+  assert.match(labels[0], /^Dec\W*24$/u);
+});

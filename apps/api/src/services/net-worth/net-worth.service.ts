@@ -1,3 +1,4 @@
+import { MAX_REPORT_RANGE_DAYS } from '@wondermoney/shared';
 import { sql } from 'kysely';
 
 import { DI } from '@app/database/di';
@@ -238,7 +239,12 @@ export class NetWorthService {
     };
   }
 
-  async getNetWorthHistory(appuser: Appuser, options?: NetWorthOptions & { granularity?: NetWorthHistoryGranularity; months?: number; toDate?: Date }): Promise<NetWorthHistorySummary> {
+  /**
+   * `startAtFirstItem` drops the points before the first account, portfolio, manual asset or loan
+   * counted existed: before it every subtotal is a trivially complete zero, so a long range would
+   * open on months of a net worth of nothing.
+   */
+  async getNetWorthHistory(appuser: Appuser, options?: NetWorthOptions & { granularity?: NetWorthHistoryGranularity; months?: number; startAtFirstItem?: boolean; toDate?: Date }): Promise<NetWorthHistorySummary> {
     const currencyCode = await this.resolveCurrencyCode(appuser);
     const appuserTenant = await DI.em.getRepository(AppuserTenant).getAppuserTenantByAppuser(appuser);
     if (!appuserTenant) throw new Error("User doesn't have AppuserTenant");
@@ -260,7 +266,10 @@ export class NetWorthService {
     const manualAssets = allManualAssets.filter(({ asset }) => selection.owner(asset.ownerAppuserKey as OwnerRef));
     const loans = selection.loans ? allLoans : [];
 
-    const pointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey: appuserTenant.tenantKey, toDate });
+    const allPointDates = await buildHistoryPointDates({ accounts, appuser, basePoints, manualAssets, tenantKey: appuserTenant.tenantKey, toDate });
+    // With nothing tracked at all, only the last point is left.
+    const firstPoint = options?.startAtFirstItem ? startOfUtcDay(firstTrackedDate({ accounts, loans, manualAssets, portfolios }) ?? toDate) : undefined;
+    const pointDates = firstPoint ? allPointDates.filter((pointDate) => pointDate.getTime() >= firstPoint.getTime()) : allPointDates;
 
     const historicalPoints = pointDates.filter((pointDate) => !isCurrentHistoryPoint(pointDate, today));
     const throughDate = endOfHistoryDay(historicalPoints.at(-1) ?? toDate);
@@ -268,7 +277,9 @@ export class NetWorthService {
     const [prefetchedBalances, snapshotsByPoint, loanBalances] = await Promise.all([
       prefetchAccountBalancesByPoint(accounts, appuserTenant.tenantKey, pointDates),
       loadPortfolioSnapshotsByPoint(portfolios, historicalPoints),
-      loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : [], throughDate),
+      // Every recorded event, not only those through the last point: a closed loan counts up to its
+      // last one (`countsAt`), which can fall after the window.
+      loadLoanBalances(DI.em, historicalPoints.length > 0 ? historicalLoans : []),
     ]);
     // A running balance is in the account owner's currency and an opening balance in the
     // account's own; each is converted into the viewer's at the point's rate. A portfolio
@@ -384,8 +395,14 @@ export function calculateHistoryReadiness(points: Pick<NetWorthHistoryPoint, 'to
   return 'empty';
 }
 
+/**
+ * The most months a history covers: every calendar month the longest report range ("All time",
+ * `MAX_REPORT_RANGE_DAYS`) can touch. The `/net-worth/history` route caps its own `months` lower.
+ */
+export const MAX_HISTORY_MONTHS = Math.ceil(MAX_REPORT_RANGE_DAYS / 28) + 1;
+
 export function clampHistoryMonths(months?: number): number {
-  return clamp(months ?? 6, 2, 12);
+  return clamp(months ?? 6, 2, MAX_HISTORY_MONTHS);
 }
 
 async function memberSelection(tenantKey: number, viewerAppuserKey: number, members: MemberFilter | undefined, accounts: readonly Account[]): Promise<MemberSelection> {
@@ -609,11 +626,23 @@ interface HistoryBalanceConverter {
   runningBalance(account: Account, balance: null | number | undefined, pointDate: Date): null | number;
 }
 
+/**
+ * The loans' total at one point, each converted at the rate in force on its day. An active loan
+ * counts from its opening on. A closed or paid-off one has no date it closed, so it counts from
+ * its opening through the day of its last recorded repayment or adjustment, and nothing after;
+ * with nothing recorded, nothing at all.
+ */
 function calculateLoansHistoryTotal(loans: Loan[], currencyCode: string, pointDate: Date, loanBalances: LoanBalances, rates: RateTable): [null | number, boolean] {
   let total = 0;
   const asOfDate = endOfHistoryDay(pointDate);
+  const countsAt = (loan: Loan) => {
+    if (loan.openingBalanceDate > asOfDate) return false;
+    if (loan.status === LoanStatus.ACTIVE) return true;
+    const lastEvent = loanBalances.lastRecordedEventDate(loan);
+    return lastEvent != null && startOfUtcDay(pointDate).getTime() <= lastEvent.getTime();
+  };
   for (const loan of loans) {
-    if (loan.openingBalanceDate > asOfDate) continue;
+    if (!countsAt(loan)) continue;
     const balance = loanBalanceIn(loan, currencyCode, asOfDate, loanBalances, rates);
     if (balance == null) return [null, false];
     total = addMoney(total, balance);
@@ -672,6 +701,17 @@ function calculatePortfoliosHistoryTotal(portfolios: Portfolio[], toViewer: Hist
 
 function clamp(value: number, min: number, max: number) { return Math.min(max, Math.max(min, value)); }
 function endOfUtcMonth(date: Date) { return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)); }
+
+/** When the first of these began to count in the history: an account or portfolio from when it was added, a manual asset from its first valuation, a loan from its opening. */
+function firstTrackedDate(items: { accounts: Account[]; loans: Loan[]; manualAssets: LoadedManualAsset[]; portfolios: Portfolio[] }): Date | undefined {
+  const dates = [
+    ...items.accounts.map((account) => account.createdAt),
+    ...items.portfolios.map((portfolio) => portfolio.createdAt),
+    ...items.manualAssets.flatMap((loaded) => loaded.valuations.map((valuation) => new Date(valuation.valuationDate))),
+    ...items.loans.map((loan) => loan.openingBalanceDate),
+  ];
+  return dates.length === 0 ? undefined : minDate(dates);
+}
 
 function formatUtcDate(date: Date) { return date.toISOString().slice(0, 10); }
 
