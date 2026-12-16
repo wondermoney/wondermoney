@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ getReport: vi.fn() }));
 
 vi.mock('@service/reports/portfolioPerformance.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@service/reports/portfolioPerformance.service')>()),
-  getPortfolioPerformanceReportWithCurrency: mocks.getReport,
+  getPortfolioPerformanceReport: mocks.getReport,
 }));
 vi.mock('@validators/parser', () => ({
   zParse: vi.fn((_schema: unknown, req: unknown) => Promise.resolve(req)),

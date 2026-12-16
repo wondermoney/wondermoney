@@ -66,7 +66,7 @@ oracleProperty<ClosingPoint, NetWorthHistoryRow[]>({
       }],
     });
     try {
-      const rows = await getNetWorthHistoryReport(input);
+      const { data: rows } = await getNetWorthHistoryReport(input);
       // The report's JSON representation writes either sign of zero as zero.
       observe('monthly row', rows.map((row) => ({
         ...row,

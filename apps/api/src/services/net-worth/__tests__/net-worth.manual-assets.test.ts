@@ -323,7 +323,7 @@ describe('net worth with manually valued assets', () => {
       const seeded = await household();
       await addAsset(db.em(), seeded, { valuationDate: monthsAgo(3, 10), value: 200_000 });
 
-      const rows = await getNetWorthHistoryReport({ filters: {}, tenant: seeded.tenant, user: seeded.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
+      const { data: rows } = await getNetWorthHistoryReport({ filters: {}, tenant: seeded.tenant, user: seeded.appuser } as Parameters<typeof getNetWorthHistoryReport>[0]);
 
       expect(rows.at(-1)).toMatchObject({ breakdown: { assets: 201_000, liabilities: 0 }, netWorth: 201_000 });
     });

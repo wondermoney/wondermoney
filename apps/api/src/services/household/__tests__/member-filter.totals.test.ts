@@ -280,7 +280,7 @@ describe('the member filter, in every total', () => {
         }, { partial: true });
       }
       await em.flush();
-      const names = async (part?: string) => (await getPortfolioPerformanceReport(reportInput(part), new Date('2026-11-13T12:00:00Z'))).map((row) => row.name).toSorted();
+      const names = async (part?: string) => (await getPortfolioPerformanceReport(reportInput(part), new Date('2026-11-13T12:00:00Z'))).data.map((row) => row.name).toSorted();
 
       expect(await Promise.all(parts().map(names))).toEqual([['Owner shares'], ['Partner shares'], [], ['Former member shares']]);
       expect(await names()).toEqual(['Former member shares', 'Owner shares', 'Partner shares']);

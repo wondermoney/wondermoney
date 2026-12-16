@@ -13,6 +13,7 @@ import {
   periodFlowsSince,
   periodReturnSeries,
   periodReturnsOf,
+  resolveViewerCurrency,
   snapshotSeriesInViewerCurrency,
   utcDay,
 } from '@service/portfolio/portfolio-period-performance';
@@ -110,19 +111,13 @@ export interface PortfolioPerformanceReport {
   data: PortfolioPerformanceRow[];
 }
 
-export async function getPortfolioPerformanceReport(input: ReportServiceInput, now: Date = new Date()): Promise<PortfolioPerformanceRow[]> {
-  return (await getPortfolioPerformanceReportWithCurrency(input, now)).data;
-}
-
-export async function getPortfolioPerformanceReportWithCurrency(input: ReportServiceInput, now: Date = new Date()): Promise<PortfolioPerformanceReport> {
+export async function getPortfolioPerformanceReport(input: ReportServiceInput, now: Date = new Date()): Promise<PortfolioPerformanceReport> {
   const { tenant, user } = input;
   const { fromDate, toDate } = resolvePeriod(input, now);
   const endIsLive = toDate.getTime() >= now.getTime();
-  // The request's appuser holds its currency as an unloaded reference: read before it is loaded,
+  // The request's appuser holds its currency as an unloaded reference: read before it was loaded,
   // the code was undefined and a dollar viewer's portfolios were valued in euros.
-  if (!user.currencyKey.code) await DI.em.populate(user, ['currencyKey']);
-  const currency = user.currencyKey.code;
-  if (!currency) throw new Error('Appuser currency relation did not resolve to a currency code');
+  const currency = await resolveViewerCurrency(user);
 
   // Portfolios belong to the household: every one of the tenant's, never another tenant's. A member
   // filter keeps the portfolios those members own; one whose owner left is Shared (`member-attribution.ts`).

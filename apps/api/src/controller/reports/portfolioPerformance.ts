@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { sendCsv } from '@service/reports/csv';
 import {
   buildPortfolioPerformanceCsv,
-  getPortfolioPerformanceReportWithCurrency as getPortfolioPerformanceReportData,
+  getPortfolioPerformanceReport as getPortfolioPerformanceReportData,
 } from '@service/reports/portfolioPerformance.service';
 import { zParse } from '@validators/parser';
 import { reportsQuerySchema } from '@validators/reports';

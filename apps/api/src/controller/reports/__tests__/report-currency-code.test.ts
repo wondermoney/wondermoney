@@ -6,7 +6,7 @@ vi.mock('@service/auth/better-auth', async () => (await import('@app/__tests__/_
 
 import { addAccount, addPartner, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
-import { seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
+import { addExchangeRate, seedPortfolio } from '@app/__tests__/__helpers__/portfolio-fixtures';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { PortfolioSnapshot } from '@entity/PortfolioSnapshot';
 import reportRoutes from '@route/reports';
@@ -34,8 +34,14 @@ describe('the currency a report names', () => {
     const owner = await seedHousehold(em);
     const { portfolio, usd } = await seedPortfolio(em, owner);
     const eur = owner.currency;
-    em.create(PortfolioSnapshot, { appuserCurrencyKey: eur, appuserCurrencyTotalValue: 1000, currencyKey: eur, portfolioKey: portfolio, snapshotDate: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1)), totalValue: 1000 }, { partial: true });
+    // The owner's euro portfolio: 10 000 EUR when August opens, 12 000 EUR when September closes.
+    for (const [day, value] of [['2026-07-31', 10_000], ['2026-09-30', 12_000]] as const) {
+      em.create(PortfolioSnapshot, { appuserCurrencyKey: eur, appuserCurrencyTotalValue: value, currencyKey: eur, portfolioKey: portfolio, snapshotDate: new Date(`${day}T00:00:00Z`), totalValue: value }, { partial: true });
+    }
     await em.flush();
+    // 1 EUR = 1.25 USD from July, 1.5 USD from September.
+    await addExchangeRate(em, eur, usd, '2026-07-01', 1.25);
+    await addExchangeRate(em, eur, usd, '2026-09-01', 1.5);
     const partner = await addPartner(em, owner, { currency: usd });
     await addAccount(em, owner, { balance: 500, currency: usd, name: 'Checking', owner: partner });
     return { owner: owner.appuser, partner };
@@ -68,11 +74,17 @@ describe('the currency a report names', () => {
   });
 
   it('values portfolio performance in the viewer\'s currency, as its rows say', async () => {
-    const { partner } = await household();
+    const { owner, partner } = await household();
+    const closedPeriod = 'fromDate=2026-08-01T00:00:00Z&toDate=2026-09-30T23:59:59Z&timezone=UTC';
 
-    const response = await reports.as(partner).get(`/v1/reports/portfolio-performance?${period}`);
+    const asOwner = await reports.as(owner).get(`/v1/reports/portfolio-performance?${closedPeriod}`);
+    const asPartner = await reports.as(partner).get(`/v1/reports/portfolio-performance?${closedPeriod}`);
 
-    expect(response.status).toBe(200);
-    expect(response.body.data).toEqual([expect.objectContaining({ currency: 'USD', name: 'Shares' })]);
+    expect(asOwner.status).toBe(200);
+    expect(asOwner.body.data).toEqual([expect.objectContaining({ currency: 'EUR', endValue: 12_000, name: 'Shares', startValue: 10_000 })]);
+    // Start 10 000 EUR at 1.25, end 12 000 EUR at 1.5: dollars, not the euro figures relabelled.
+    expect(asPartner.status).toBe(200);
+    expect(asPartner.body).toMatchObject({ currencyCode: 'USD' });
+    expect(asPartner.body.data).toEqual([expect.objectContaining({ currency: 'USD', endValue: 18_000, name: 'Shares', startValue: 12_500 })]);
   });
 });

@@ -17,28 +17,26 @@ export interface NetWorthHistoryRow {
 
 const HISTORY_MONTHS = 12;
 
-export function buildNetWorthHistoryCsv(rows: NetWorthHistoryRow[]): string {
-  const header = ['date', 'netWorth', 'assets', 'liabilities'];
-  const body = rows.map((row) => [
-    row.date,
-    row.netWorth.toFixed(2),
-    row.breakdown.assets.toFixed(2),
-    row.breakdown.liabilities.toFixed(2),
-  ]);
-  return toCsv(header, body);
-}
-
 /** The report's points with the currency every amount in them is in: the viewer's. */
 export interface NetWorthHistoryReport {
   currencyCode: string;
   data: NetWorthHistoryRow[];
 }
 
-export async function getNetWorthHistoryReport(input: ReportServiceInput): Promise<NetWorthHistoryRow[]> {
-  return (await getNetWorthHistoryReportWithCurrency(input)).data;
+/** One row per month; `currency` names the currency of its amounts, the viewer's, as the JSON report's `currencyCode` does. */
+export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryReport): string {
+  const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency'];
+  const body = data.map((row) => [
+    row.date,
+    row.netWorth.toFixed(2),
+    row.breakdown.assets.toFixed(2),
+    row.breakdown.liabilities.toFixed(2),
+    currencyCode,
+  ]);
+  return toCsv(header, body);
 }
 
-export async function getNetWorthHistoryReportWithCurrency(input: ReportServiceInput): Promise<NetWorthHistoryReport> {
+export async function getNetWorthHistoryReport(input: ReportServiceInput): Promise<NetWorthHistoryReport> {
   const summary = await netWorthService.getNetWorthHistory(input.user, {
     granularity: 'monthly',
     members: parseMemberFilter(input.filters.memberKeys),
