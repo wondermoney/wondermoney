@@ -12,6 +12,7 @@ import { buildInstallmentSchedule } from '@service/installment/installment-sched
 import { ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
+import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
 import type { AssetRef, DataFileName, DataRows } from './restore-format';
 import { type ParsedExport, RestoreError } from './restore-reader';
@@ -71,8 +72,8 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  * portfolio (which covers every price override's day).
  *
  * Transfer pairs are written as exported. Accounts other members saw apart are now all the restoring
- * member's, so the caller queues transfer matching over the household once the restore commits
- * (`queueTransferMatchingAfterAudienceChange`).
+ * member's, so the restore records transfer matching over the household in its own transaction
+ * (`recordTransferMatchingAfterAudienceChange`), which the `transfer.match` worker runs once it commits.
  */
 export interface RestoreDeps {
   now?: () => Date;
@@ -161,6 +162,9 @@ export async function restoreHousehold(em: EntityManager, target: RestoreTarget,
       await assertHouseholdEmpty(db, target.tenantKey);
       const outcome = await new HouseholdRestore(db, target, parsed, deps, catalogued, options.dryRun).run();
       if (options.dryRun) throw new DryRunRollback(outcome);
+      // Every restored account is now the restoring member's and none keeps its shares: a change of
+      // who sees each of them, so the household's transfers are matched again once this commits.
+      await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: target.tenantKey });
       return outcome;
     });
   } catch (error) {

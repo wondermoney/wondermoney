@@ -27,19 +27,21 @@ vi.mock('@service/account/account-access', async (importOriginal) => ({
 // Who stops serving a joint account after a privacy change is tested through the real database (bank-link-existing-account.http.test.ts).
 vi.mock('@service/enable-banking/account-standby.service', () => ({ releaseAccountsFromLostAccess: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@service/household/member-attribution', async (original) => ({ ...(await original<object>()), loadActiveMembers: vi.fn().mockResolvedValue(new Map()) }));
-vi.mock('../../../app.js', () => ({
-  DI: {
-    em: {
-      find: mocks.find,
-      findOne: mocks.findOne,
-      getRepository: () => ({
-        getAppuserTenantByAppuser: mocks.getAppuserTenantByAppuser,
-        getUserById: mocks.getUserById,
-      }),
-      persist: mocks.persist,
-    },
-  },
-}));
+// Matching after a change of who sees an account is tested through the real database (transfer-matching.audience.test.ts).
+vi.mock('@service/transaction/transfer-audience.service', () => ({ recordTransferMatchingAfterAudienceChange: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('../../../app.js', () => {
+  const em = {
+    find: mocks.find,
+    findOne: mocks.findOne,
+    getRepository: () => ({
+      getAppuserTenantByAppuser: mocks.getAppuserTenantByAppuser,
+      getUserById: mocks.getUserById,
+    }),
+    persist: mocks.persist,
+    transactional: <T>(run: (tx: unknown) => Promise<T>) => run(em),
+  };
+  return { DI: { em } };
+});
 
 import { createOfflineAccount, getAccount, getAccounts, getAccountTypes, mapAccountSummary, updateAccount } from '../accounts';
 
@@ -582,29 +584,23 @@ describe('updateAccount privacy', () => {
   it('lets the account owner make it private', async () => {
     const account = { accountName: 'Cash', accountOwnerAppuserKey: { appuserKey: 1 }, isPrivate: false };
     mocks.findOne.mockResolvedValue(account);
-    const next = vi.fn();
     const sendStatus = vi.fn();
 
     await updateAccount(
       { body: { isPrivate: true }, params: { accountId: '5' }, user: { appuserKey: 1 } } as unknown as Request,
       { sendStatus } as unknown as Response,
-      next,
     );
 
     expect(account.isPrivate).toBe(true);
-    expect(next).not.toHaveBeenCalled();
     expect(sendStatus).toHaveBeenCalledWith(200);
   });
 
   it('forbids a non-owner from changing privacy', async () => {
     const account = { accountName: 'Cash', accountOwnerAppuserKey: { appuserKey: 1 }, isPrivate: false };
     mocks.findOne.mockResolvedValue(account);
-    const next = vi.fn();
-
     await expect(updateAccount(
       { body: { isPrivate: true }, params: { accountId: '5' }, user: { appuserKey: 2 } } as unknown as Request,
       { sendStatus: vi.fn() } as unknown as Response,
-      next,
     )).rejects.toBeInstanceOf(ForbiddenError);
     expect(account.isPrivate).toBe(false);
   });

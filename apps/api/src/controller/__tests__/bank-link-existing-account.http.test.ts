@@ -52,6 +52,7 @@ import { AccountShare, AccountShareAccess } from '@entity/AccountShare';
 import { AccountStandbyConnection } from '@entity/AccountStandbyConnection';
 import type { Appuser } from '@entity/Appuser';
 import { AppuserTenant } from '@entity/AppuserTenant';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { BankConnection, BankConnectionStatus } from '@entity/BankConnection';
 import { EnableBankingConnection, EnableBankingConnectionStatus } from '@entity/EnableBankingConnection';
 import { ExistingAccountOffer } from '@entity/ExistingAccountOffer';
@@ -167,6 +168,11 @@ describe('linking a bank account another member already linked', () => {
     db.em().fork().find(Account, { accountNumber: iban, deletedAt: null, tenantKey: household.tenant }, { filters: false, orderBy: { accountKey: 'asc' }, populate: ['accountOwnerAppuserKey', 'enableBankingConnectionKey'] });
   const accessOf = (household: Household, who: Appuser, account: Account) =>
     accountAccessOf(db.em().fork(), account.accountKey, { appuserKey: who.appuserKey, tenantKey: household.tenant.tenantKey });
+  /** Matching over the household's whole history waiting in the transfer-matching outbox. */
+  const wholeHistoryRematches = async (household: Household) => {
+    const queued = await db.em().fork().find(BackgroundOperation, { operationType: 'transfer.match', status: BackgroundOperationStatus.QUEUED, tenantKey: household.tenant }, { filters: false });
+    return queued.filter((operation) => operation.progress?.['wholeHistory'] === true).length;
+  };
   const standbysOf = (account: Account) =>
     db.em().fork().find(AccountStandbyConnection, { accountKey: account }, { filters: false, orderBy: { accountStandbyConnectionKey: 'asc' } });
   /** The bank connections the scheduled sync would fetch now. */
@@ -233,9 +239,9 @@ describe('linking a bank account another member already linked', () => {
     const [share] = await db.em().fork().find(AccountShare, { accountKey: existing }, { filters: false });
     // Someone new sees it: the household's transfer pairs are matched again, and its owner is told,
     // once, about this share and no other.
-    expect(sent.map((job) => job.queue).sort()).toEqual(['account-share.notice', 'transfer.audience-change']);
+    expect(sent.map((job) => job.queue)).toEqual(['account-share.notice']);
     expect(sent.find((job) => job.queue === 'account-share.notice')?.payload).toEqual({ accountShareKey: share?.accountShareKey });
-    expect(sent.find((job) => job.queue === 'transfer.audience-change')?.payload).toMatchObject({ tenantKey: household.tenant.tenantKey });
+    expect(await wholeHistoryRematches(household)).toBe(1);
     expect(await offersOf(partner)).toEqual([]);
     // The owner's connection is live, so the account keeps syncing through it; the partner's
     // connection is kept and stands by for it.
@@ -402,7 +408,8 @@ describe('linking a bank account another member already linked', () => {
     expect(await db.em().fork().count(AccountShare, { accountKey: existing }, { filters: false })).toBe(0);
     expect(await accessOf(household, partner, existing)).toBe('write');
     // Nobody gained access: nobody is told, and nothing is matched again.
-    expect(sent.filter((job) => job.queue === 'account-share.notice' || job.queue === 'transfer.audience-change')).toEqual([]);
+    expect(sent.filter((job) => job.queue === 'account-share.notice')).toEqual([]);
+    expect(await wholeHistoryRematches(household)).toBe(0);
   });
 
   it('never lowers a share the member already has', async () => {

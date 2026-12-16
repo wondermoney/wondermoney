@@ -11,14 +11,14 @@ import { addAccount, addPartner, addShare, addTransaction, currencyFor, type Hou
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { allRowCounts, emptyHousehold, exportBytes, householdRowCounts, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
 import { DI } from '@app/database/di';
-import { TRANSFER_AUDIENCE_CHANGE_QUEUE } from '@app/jobs/transfer-audience-change.queue';
-import { handleTransferAudienceChangeJob } from '@app/jobs/transfer-audience-change.worker';
 import type { Account } from '@entity/Account';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
 import { TransactionType } from '@entity/TransactionType';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import type { RecoveryTransport } from '@service/queue/recovery-transport';
+import { retryPendingTransferMatches } from '@service/transaction/transfer-matching-retry.service';
 import logger from '@utils/logger';
 
 import { type DataRestoreDeps, DataRestoreService, type RestoreStorage } from '../data-restore.service';
@@ -30,6 +30,12 @@ import { type DataRestoreDeps, DataRestoreService, type RestoreStorage } from '.
  */
 describe('data restore service', () => {
   const db = useTestDatabase();
+
+  /** The households whose whole-history transfer matching waits in the outbox. */
+  async function rematchesWaiting(): Promise<number[]> {
+    const queued = await db.em().fork().find(BackgroundOperation, { operationType: 'transfer.match', status: BackgroundOperationStatus.QUEUED }, { filters: false, orderBy: { backgroundOperationKey: 'asc' } });
+    return queued.filter((operation) => operation.progress?.['wholeHistory'] === true).map((operation) => operation.tenantKey!.tenantKey);
+  }
 
   const START = new Date('2026-11-09T10:00:00Z');
   const MINUTE = 60 * 1000;
@@ -173,7 +179,7 @@ describe('data restore service', () => {
       const restore = await started(ctx, target, bytes);
       await ctx.service().validate(target, restore.id, {});
       await ctx.runJob(restore.id);
-      expect(ctx.sent.filter((entry) => entry.queue === TRANSFER_AUDIENCE_CHANGE_QUEUE)).toEqual([]);
+      expect(await rematchesWaiting()).toEqual([]);
       await ctx.service().commit(target, restore.id);
       await expect(ctx.runJob(restore.id)).resolves.toBe(true);
     }
@@ -197,11 +203,11 @@ describe('data restore service', () => {
 
       await restoreInto(ctx, scopeOf(target), bytes);
 
-      const jobs = ctx.sent.filter((entry) => entry.queue === TRANSFER_AUDIENCE_CHANGE_QUEUE);
-      expect(jobs.map((entry) => entry.data)).toEqual([{ tenantKey: target.tenant.tenantKey }]);
+      expect(await rematchesWaiting()).toEqual([target.tenant.tenantKey]);
       expect(await counterparts(target.tenant.tenantKey)).toEqual({ [exported.into]: null, [exported.out]: null });
 
-      for (const [index, job] of jobs.entries()) await handleTransferAudienceChangeJob({ data: job.data, id: `audience-${index}` }, { em: db.em() });
+      // One tick of the scheduled transfer.match worker.
+      expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 1, failed: 0 });
 
       expect(await counterparts(target.tenant.tenantKey)).toEqual({ [exported.into]: exported.out, [exported.out]: exported.into });
       expect(await counterparts(owner.tenant.tenantKey)).toEqual({ [exported.into]: null, [exported.out]: null });
@@ -312,7 +318,7 @@ describe('data restore service', () => {
 
       await expect(ctx.service().get(target.appuser.appuserKey, restore.id)).resolves.toMatchObject({ error: { code: 'household_not_empty' }, status: 'failed' });
       expect(await allRowCounts(db.em())).toEqual(before);
-      expect(ctx.sent.filter((entry) => entry.queue === TRANSFER_AUDIENCE_CHANGE_QUEUE)).toEqual([]);
+      expect(await rematchesWaiting()).toEqual([]);
     });
 
     it("lets only the household's owner restore", async () => {

@@ -6,8 +6,7 @@ import { Appuser } from '@entity/Appuser';
 import { AppuserTenant, HouseholdRole } from '@entity/AppuserTenant';
 import { Tenant } from '@entity/Tenant';
 import { releaseAccountsFromLostAccess } from '@service/enable-banking/account-standby.service';
-import type { Enqueue } from '@service/queue/enqueue';
-import { queueTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
+import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 import { getRef } from '@utils/em-helpers';
 import { BadRequestError, ERROR_CODE, ForbiddenError, NotFoundError } from '@utils/errors';
 
@@ -96,9 +95,9 @@ async function describe(em: EntityManager, account: Account, actor: AccountActor
  * shares, everyone can edit. Private: its owner and the members listed. Each member listed must be
  * an active member other than the account's owner.
  */
-export async function setAccountShares(em: EntityManager, accountKey: number, actor: AccountActor, input: AccountSharesInput, deps: { enqueue?: Enqueue } = {}): Promise<AccountSharesDto> {
+export async function setAccountShares(em: EntityManager, accountKey: number, actor: AccountActor, input: AccountSharesInput): Promise<AccountSharesDto> {
   if (!input.isPrivate && input.shares.length > 0) throw new BadRequestError('A shared account takes no shares', ERROR_CODE.ACCOUNT_SHARE_INVALID);
-  const { audienceChanged, described } = await em.transactional(async (tx) => {
+  return em.transactional(async (tx) => {
     const account = await visibleAccount(tx, accountKey, actor);
     if (!canManageShares(account, actor)) {
       throw new ForbiddenError('Only the account owner or the household owner can change who sees this account.', ERROR_CODE.ACCOUNT_SHARE_MANAGER_REQUIRED);
@@ -134,19 +133,20 @@ export async function setAccountShares(em: EntityManager, accountKey: number, ac
     // A member who no longer sees it stops serving it from their bank connection (a joint account
     // both linked): its standby rows go, and it leaves their connection if it syncs through it.
     await releaseAccountsFromLostAccess(tx, [account.accountKey]);
+    // A transfer pair joins only accounts seen by the same members: the household is matched again
+    // once this commits.
+    if (audienceChanged) await recordTransferMatchingAfterAudienceChange(tx, { tenantKey: actor.tenantKey });
     // Described as it now stands, even when the caller (a household owner) just hid it from themselves.
-    return { audienceChanged, described: await describe(tx, account, actor) };
+    return describe(tx, account, actor);
   });
-  // A transfer pair joins only accounts seen by the same members: match the household again.
-  if (audienceChanged) await queueTransferMatchingAfterAudienceChange(deps.enqueue, { tenantKey: actor.tenantKey });
-  return described;
 }
 
 /**
  * The old privacy switch (`PATCH /v1/account/:accountId { isPrivate }`), kept for older app builds:
  * private with no shares (owner only), or shared with the household. Same permission as the shares.
- * Returns whether it changed: the caller saves the account, then queues transfer matching for it
- * (`queueTransferMatchingAfterAudienceChange`), as a change of who sees it.
+ * Returns whether it changed: the caller saves the account and records transfer matching for the
+ * household (`recordTransferMatchingAfterAudienceChange`), as a change of who sees it, in the same
+ * transaction as this.
  */
 export async function setAccountPrivacy(em: EntityManager, account: Account, actor: AccountActor, isPrivate: boolean): Promise<boolean> {
   if (account.isPrivate === isPrivate) return false;
