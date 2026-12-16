@@ -26,7 +26,7 @@ export function PortfolioPerformanceReportRoute() {
   }, [filterState.filters, memberFilter])
   const query = usePortfolioPerformanceReport(filters)
   const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('portfolio-performance', filters, new Date().toISOString().slice(0, 10))
+  const { state: exportState, exportCsv } = useReportExport('portfolio-performance', filters)
 
   let state: PortfolioPerformanceReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

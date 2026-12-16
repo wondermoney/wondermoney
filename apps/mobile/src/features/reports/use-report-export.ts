@@ -7,10 +7,7 @@ import { createReportCsvEndpoint, type ReportFilters, type ReportSlug } from './
 
 export type ReportExportState = Readonly<{ status: 'idle' | 'exporting' | 'error' }>
 
-/** `today` (yyyy-MM-dd) is passed in by the caller rather than computed here — matches web's
- * `reports/<slug>-${format(new Date(), "yyyy-MM-dd")}` filename convention, kept as a plain
- * argument so this hook stays trivially testable without mocking the clock. */
-export function useReportExport(slug: ReportSlug, filters: ReportFilters, today: string) {
+export function useReportExport(slug: ReportSlug, filters: ReportFilters) {
   const { runtime } = useProductRuntime()
   if (!runtime) throw new Error('useReportExport requires an authenticated runtime')
   const [state, setState] = useState<ReportExportState>({ status: 'idle' })
@@ -21,15 +18,18 @@ export function useReportExport(slug: ReportSlug, filters: ReportFilters, today:
     exporting.current = true
     setState({ status: 'exporting' })
     try {
+      const now = new Date()
+      const month = String(now.getMonth() + 1).padStart(2, '0')
+      const day = String(now.getDate()).padStart(2, '0')
       const csv = await runtime.apiClient.readRaw(createReportCsvEndpoint(slug, filters))
-      await shareReportCsv(csv, `${slug}-${today}.csv`)
+      await shareReportCsv(csv, `${slug}-${now.getFullYear()}-${month}-${day}.csv`)
       setState({ status: 'idle' })
     } catch {
       setState({ status: 'error' })
     } finally {
       exporting.current = false
     }
-  }, [runtime, slug, filters, today])
+  }, [runtime, slug, filters])
 
   return { state, exportCsv }
 }

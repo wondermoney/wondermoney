@@ -73,10 +73,7 @@ export function NetWorthHistoryReport() {
 
   const trend = useMemo(() => {
     const points = data?.data ? monthlyNetWorthPoints(data.data) : undefined;
-    // No earlier month to compare against: no delta and no ratio.
-    if (!points || points.length < 2) {
-      return { delta: 0, percent: undefined };
-    }
+    if (!points || points.length < 2) return null;
     return periodTrend(
       points[points.length - 1].netWorth,
       points[points.length - 2].netWorth,
@@ -96,10 +93,9 @@ export function NetWorthHistoryReport() {
             filename={filename}
             format="blob"
           />
-          <ReportTrendIndicator
-            value={trend.delta}
-            percentage={trend.percent}
-          />
+          {trend ? (
+            <ReportTrendIndicator value={trend.delta} percentage={trend.percent} />
+          ) : null}
         </>
       }
       data-testid="net-worth-history-report"

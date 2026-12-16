@@ -20,7 +20,6 @@ export function MonthComparisonReportRoute() {
   const { state: exportState, exportCsv } = useReportExport(
     'month-comparison',
     { ...filterState.filters, base: months.base, compare: months.compare },
-    new Date().toISOString().slice(0, 10),
   )
 
   let state: MonthComparisonReportViewState

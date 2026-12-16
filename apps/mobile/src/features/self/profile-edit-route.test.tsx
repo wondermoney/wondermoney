@@ -19,6 +19,7 @@ jest.mock('expo-router', () => ({
   usePreventRemove: (preventRemove: boolean, onPrevented?: (options: { data: { action: object }; repeat: () => void }) => void) => mockUsePreventRemove(preventRemove, onPrevented),
 }))
 jest.mock('./use-self-resource', () => ({ useProfile: () => mockProfile() }))
+jest.mock('@/components/providers/product-runtime-provider', () => ({ useProductRuntime: () => ({ signOut: jest.fn() }) }))
 jest.mock('./use-update-profile', () => {
   const actual = jest.requireActual('./use-update-profile')
   return { ...actual, useUpdateProfile: () => ({ mutateAsync: mockMutateAsync, isPending: mockPending }) }
@@ -42,6 +43,16 @@ describe('ProfileEditRoute', () => {
     mockProfile.mockReturnValue({ data: undefined, isLoading: true })
     const view = await renderRoute()
     expect(view.getByLabelText('Loading your profile')).toBeOnTheScreen()
+  })
+
+  it('offers to retry when the profile cannot be loaded', async () => {
+    const refetch = jest.fn()
+    mockProfile.mockReturnValue({ data: undefined, isLoading: false, error: new ApiError('network'), refetch })
+    const view = await renderRoute()
+    expect(view.getByText('Could not load profile')).toBeOnTheScreen()
+    expect(view.queryByLabelText('Loading your profile')).toBeNull()
+    await fireEvent.press(view.getByRole('button', { name: /retry|try again/i }))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 
   it('prefills from the loaded profile and returns to the profile after a saved change', async () => {

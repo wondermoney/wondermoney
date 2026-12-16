@@ -5,6 +5,7 @@ import {
   earliestReportRangeStart,
   isReportRangeAllowed,
   MAX_REPORT_RANGE_DAYS,
+  previousReportRange,
 } from '../lib/report-range';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -84,5 +85,27 @@ describe('clampReportRange', () => {
   it('leaves an inverted range for the caller to refuse', () => {
     const from = new Date(2027, 0, 1);
     expect(clampReportRange({ from, to })).toEqual({ from, to });
+  });
+});
+
+describe('previousReportRange', () => {
+  inTimeZone('Europe/Lisbon');
+
+  it('starts on the previous local day even when the selected day has 23 hours', () => {
+    const from = new Date(2026, 2, 29);
+    const to = endOfDay(from);
+    expect(previousReportRange(from, to)).toEqual({
+      from: new Date(2026, 2, 28),
+      to: endOfDay(new Date(2026, 2, 28)),
+    });
+  });
+
+  it('keeps the previous period within the API limit when the clock shift gives it an extra hour', () => {
+    const to = endOfDay(new Date(2026, 5, 1));
+    const from = earliestReportRangeStart(to);
+    const previous = previousReportRange(from, to);
+    expect(previous.to.getTime()).toBe(from.getTime() - 1);
+    expect(previous.from).toEqual(earliestReportRangeStart(previous.to));
+    expect(isReportRangeAllowed(previous.from, previous.to)).toBe(true);
   });
 });

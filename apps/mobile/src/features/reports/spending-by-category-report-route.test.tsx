@@ -15,8 +15,8 @@ const responseData = {
   filters: {},
 }
 
-let mockQuery: { data?: unknown; isLoading: boolean; isFetching: boolean; isAccessTransition: boolean; error: unknown; refetch: jest.Mock; priorData?: unknown; priorReady: boolean } = {
-  data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined, priorReady: true,
+let mockQuery: { data?: unknown; isLoading: boolean; isFetching: boolean; isAccessTransition: boolean; error: unknown; refetch: jest.Mock; priorData?: unknown } = {
+  data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined,
 }
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
@@ -36,12 +36,18 @@ describe('SpendingByCategoryReportRoute', () => {
   beforeEach(() => {
     mockReplace.mockReset()
     mockRefetch.mockReset()
-    mockQuery = { data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined, priorReady: true }
+    mockQuery = { data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined }
   })
 
   it('maps a loaded response into the screen', async () => {
     const view = await renderRoute()
     expect(view.getByLabelText('Groceries, €150.00')).toBeTruthy()
+  })
+
+  it('does not imply a trend when the comparison query has finished without data', async () => {
+    const view = await renderRoute()
+    expect(view.getByLabelText('Groceries, €150.00')).toBeTruthy()
+    expect(view.queryByText('vs. prior period')).toBeNull()
   })
 
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {

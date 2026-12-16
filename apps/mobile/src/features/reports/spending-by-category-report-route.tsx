@@ -18,7 +18,7 @@ export function SpendingByCategoryReportRoute() {
   const filterOptions = useReportFilterOptions()
   const query = useSpendingByCategoryReport(filterState.filters)
   const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('spending-by-category', filterState.filters, new Date().toISOString().slice(0, 10))
+  const { state: exportState, exportCsv } = useReportExport('spending-by-category', filterState.filters)
 
   let state: SpendingByCategoryReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
@@ -27,7 +27,7 @@ export function SpendingByCategoryReportRoute() {
     state = {
       status: 'loaded',
       report: mapSpendingByCategoryReport(query.data, query.priorData, t('reports.other')),
-      trendReady: query.priorReady,
+      trendReady: query.priorData !== undefined,
       completeness: query.data.completeness,
       refreshing: query.isFetching,
     }

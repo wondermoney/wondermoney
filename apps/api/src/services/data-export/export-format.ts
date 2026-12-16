@@ -98,8 +98,9 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * (wondermoney/wondermoney#1481). A restore reuses such a merchant only when the household's own
  * transactions use it, and otherwise creates the household's own.
  * 1.15 adds recurring detection scores and version to `data/recurring-series.json`.
+ * 1.16 writes the effective settlement amount to `csv/transactions.csv`, including edits.
  */
-export const EXPORT_FORMAT_VERSION = '1.15';
+export const EXPORT_FORMAT_VERSION = '1.16';
 
 export interface ExportManifest {
   appVersion: string;

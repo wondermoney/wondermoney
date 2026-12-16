@@ -37,9 +37,10 @@ import { Heading, Text } from "../ui/Typography";
  */
 export default function CalendarFeed() {
   const t = useTranslations("calendarFeed");
+  const tCommon = useTranslations();
   const locale = useLocale();
   const id = useId();
-  const { data: token, isLoading } = useCalendarFeedToken();
+  const { data: token, isLoading, isFetching, isError, refetch } = useCalendarFeedToken();
   const reset = useResetCalendarFeedToken();
   const revoke = useRevokeCalendarFeedToken();
 
@@ -134,6 +135,13 @@ export default function CalendarFeed() {
 
           {isLoading ? (
             <Text variant="mutedText">{t("loading")}</Text>
+          ) : isError && !token && !createdToken ? (
+            <div className="flex flex-col items-start gap-3" role="alert">
+              <Text variant="mutedText">{tCommon("error-loading-data")}</Text>
+              <Button type="button" variant="outline" loading={isFetching} onClick={() => void refetch()}>
+                {tCommon("retry")}
+              </Button>
+            </div>
           ) : token && !createdToken ? (
             <div className="flex flex-col gap-3">
               <Text className="font-medium">{t("active-title")}</Text>

@@ -16,7 +16,7 @@ export function BudgetVsActualRoute() {
   const filterOptions = useReportFilterOptions()
   const query = useBudgetVsActualReport(filterState.filters)
   const viewerCurrency = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('budget-vs-actual', filterState.filters, new Date().toISOString().slice(0, 10))
+  const { state: exportState, exportCsv } = useReportExport('budget-vs-actual', filterState.filters)
 
   // The budgeted amounts are in the budget's currency, and so is the actual spending the API sends.
   const currencyCode = query.data?.completeness?.currencyCode ?? viewerCurrency

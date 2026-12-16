@@ -16,7 +16,7 @@ export function CashflowReportRoute() {
   const filterOptions = useReportFilterOptions()
   const query = useCashflowReport(filterState.filters)
   const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('cashflow', filterState.filters, new Date().toISOString().slice(0, 10))
+  const { state: exportState, exportCsv } = useReportExport('cashflow', filterState.filters)
 
   let state: CashflowReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
