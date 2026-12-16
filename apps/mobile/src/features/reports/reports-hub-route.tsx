@@ -40,24 +40,23 @@ export function ReportsHubRoute() {
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
   const currencyCode = useReportsCurrency()
-  const today = new Date().toISOString().slice(0, 10)
   const { filters } = filterState
 
   const sankeyQuery = useSankeyReport(filters)
-  const sankeyExport = useReportExport('sankey', filters, today)
+  const sankeyExport = useReportExport('sankey', filters)
   const cashflowQuery = useCashflowReport(filters)
-  const cashflowExport = useReportExport('cashflow', filters, today)
+  const cashflowExport = useReportExport('cashflow', filters)
   const spendingQuery = useSpendingByCategoryReport(filters)
-  const spendingExport = useReportExport('spending-by-category', filters, today)
+  const spendingExport = useReportExport('spending-by-category', filters)
   const comparisonMonths = useMonthComparisonMonths()
   const comparisonQuery = useMonthComparisonReport(filters, comparisonMonths)
-  const comparisonExport = useReportExport('month-comparison', { ...filters, base: comparisonMonths.base, compare: comparisonMonths.compare }, today)
+  const comparisonExport = useReportExport('month-comparison', { ...filters, base: comparisonMonths.base, compare: comparisonMonths.compare })
   const netWorthQuery = useNetWorthHistoryReport(filters)
-  const netWorthExport = useReportExport('net-worth-history', filters, today)
+  const netWorthExport = useReportExport('net-worth-history', filters)
   const budgetQuery = useBudgetVsActualReport(filters)
-  const budgetExport = useReportExport('budget-vs-actual', filters, today)
+  const budgetExport = useReportExport('budget-vs-actual', filters)
   const portfolioQuery = usePortfolioPerformanceReport(filters)
-  const portfolioExport = useReportExport('portfolio-performance', filters, today)
+  const portfolioExport = useReportExport('portfolio-performance', filters)
 
   let sankeyState: SankeyReportViewState
   if (sankeyQuery.isAccessTransition) sankeyState = { status: 'access-transition' }
@@ -80,7 +79,7 @@ export function ReportsHubRoute() {
     spendingState = {
       status: 'loaded',
       report: mapSpendingByCategoryReport(spendingQuery.data, spendingQuery.priorData, t('reports.other')),
-      trendReady: spendingQuery.priorReady,
+      trendReady: spendingQuery.priorData !== undefined,
       completeness: spendingQuery.data.completeness,
       refreshing: spendingQuery.isFetching,
     }

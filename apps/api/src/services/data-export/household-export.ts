@@ -1344,7 +1344,7 @@ class HouseholdExport {
           merchantNames.get(Number(row['transaction_merchant_key'])) ?? null,
           labels.categories.get(key) ?? null,
           labels.tags.get(key) ?? null,
-          dec(row['settlement_amount']),
+          dec(row['edited_settlement_amount'] ?? row['settlement_amount']),
           str(row['settlement_currency']),
           dec(row['original_amount']),
           str(row['original_currency']),

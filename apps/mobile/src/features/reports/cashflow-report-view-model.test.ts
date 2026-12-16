@@ -17,6 +17,17 @@ describe('cashflow report view model', () => {
     expect(result.trailingNetAverage).toBe(200)
   })
 
+  it('leaves a gap between reported months and preserves a recorded zero', () => {
+    const result = mapCashflowReport({ data: [point('2026-05-01', 100, 100), point('2026-07-01', 200, 0)] })
+    expect(result.months.map((month) => month.slice(0, 7))).toEqual(['2026-05', '2026-06', '2026-07'])
+    expect(result.points).toEqual([
+      { x: 0, income: 100, expenses: 100, net: 0 },
+      { x: 1, income: null, expenses: null, net: null },
+      { x: 2, income: 200, expenses: 0, net: 200 },
+    ])
+    expect(result.trailingNetAverage).toBe(100)
+  })
+
   it('averages across fewer than 3 months when that is all there is', () => {
     const result = mapCashflowReport({ data: [point('2026-07-01', 1000, 800)] })
     expect(result.trailingNetAverage).toBe(200)

@@ -16,7 +16,7 @@ export function SankeyReportRoute() {
   const filterOptions = useReportFilterOptions()
   const query = useSankeyReport(filterState.filters)
   const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('sankey', filterState.filters, new Date().toISOString().slice(0, 10))
+  const { state: exportState, exportCsv } = useReportExport('sankey', filterState.filters)
 
   let state: SankeyReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

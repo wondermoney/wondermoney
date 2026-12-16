@@ -16,7 +16,7 @@ export function NetWorthHistoryReportRoute() {
   const filterOptions = useReportFilterOptions()
   const query = useNetWorthHistoryReport(filterState.filters)
   const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('net-worth-history', filterState.filters, new Date().toISOString().slice(0, 10))
+  const { state: exportState, exportCsv } = useReportExport('net-worth-history', filterState.filters)
 
   let state: NetWorthHistoryReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

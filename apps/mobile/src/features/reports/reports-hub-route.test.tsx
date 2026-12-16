@@ -10,6 +10,7 @@ import { ReportsHubRoute } from './reports-hub-route'
 jest.mock('victory-native', () => ({
   CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown; value: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [], value: [] } }),
   Line: () => null,
+  Scatter: () => null,
 }))
 
 const mockReplace = jest.fn()
@@ -18,13 +19,13 @@ jest.mock('./use-report-filter-options', () => ({ useReportFilterOptions: () => 
 jest.mock('./use-reports-currency', () => ({ useReportsCurrency: () => 'EUR' }))
 jest.mock('./use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
 
-type MockQuery = { data?: unknown; priorData?: unknown; priorReady?: boolean; isLoading: boolean; isFetching: boolean; isAccessTransition: boolean; error: unknown; refetch: jest.Mock }
+type MockQuery = { data?: unknown; priorData?: unknown; isLoading: boolean; isFetching: boolean; isAccessTransition: boolean; error: unknown; refetch: jest.Mock }
 
 const idleQuery = (): MockQuery => ({ data: undefined, isLoading: true, isFetching: false, isAccessTransition: false, error: null, refetch: jest.fn() })
 
 let mockSankeyQuery = idleQuery()
 let mockCashflowQuery = idleQuery()
-let mockSpendingQuery: MockQuery = { ...idleQuery(), priorData: undefined, priorReady: false }
+let mockSpendingQuery: MockQuery = { ...idleQuery(), priorData: undefined }
 let mockNetWorthQuery = idleQuery()
 let mockBudgetQuery = idleQuery()
 let mockPortfolioQuery = idleQuery()
@@ -51,7 +52,7 @@ describe('ReportsHubRoute', () => {
     mockReplace.mockReset()
     mockSankeyQuery = idleQuery()
     mockCashflowQuery = idleQuery()
-    mockSpendingQuery = { ...idleQuery(), priorData: undefined, priorReady: false }
+    mockSpendingQuery = { ...idleQuery(), priorData: undefined }
     mockNetWorthQuery = idleQuery()
     mockBudgetQuery = idleQuery()
     mockPortfolioQuery = idleQuery()

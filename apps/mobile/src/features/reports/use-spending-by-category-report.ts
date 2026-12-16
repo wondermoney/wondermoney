@@ -40,6 +40,5 @@ export function useSpendingByCategoryReport(filters: ReportFilters) {
     isAccessTransition: isAccessError(current.error),
     isInvalidResponse: isInvalidResponse(current.error),
     priorData: prior.isSuccess ? prior.data : undefined,
-    priorReady: !prior.isLoading,
   }
 }

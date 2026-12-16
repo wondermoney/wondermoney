@@ -522,6 +522,20 @@ describe('household export', () => {
       expect(row[7]).toBe('-42.5');
     });
 
+    it('uses the edited amount in the spreadsheet and preserves both amounts in the backup', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const transaction = await addTransaction(em, owner, { amount: -42.5, date: new Date('2026-07-11T12:00:00Z'), status: 'BOOKED' });
+      transaction.editedSettlementAmount = 0;
+      await em.flush();
+
+      const archive = await exportFor(scopeOf(owner));
+
+      expect(archive.data['transactions']).toEqual([expect.objectContaining({ editedSettlementAmount: '0', settlementAmount: '-42.5' })]);
+      const csvRows = archive.csv['transactions']?.trim().split('\n');
+      expect(csvRows?.[1]?.split(',')[7]).toBe('0');
+    });
+
     it('writes portfolio transactions with assets by symbol and holdings from the portfolio service', async () => {
       const em = db.em();
       const owner = await seedHousehold(em);

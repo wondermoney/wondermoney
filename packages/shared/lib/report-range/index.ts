@@ -56,3 +56,28 @@ export function clampReportRange(range: Readonly<{ from: Date; to: Date }>): { f
   }
   return { from: earliestReportRangeStart(range.to), to: range.to };
 }
+
+function localDayStart(date: Date, offset = 0): Date {
+  const start = new Date(date);
+  start.setDate(date.getDate() + offset);
+  start.setHours(0, 0, 0, 0);
+  return start;
+}
+
+function localCalendarDayNumber(date: Date): number {
+  const day = new Date(0);
+  day.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
+  return day.getTime() / DAY_MS;
+}
+
+/** The preceding inclusive range. Whole local days stay whole across clock changes. */
+export function previousReportRange(from: Date, to: Date): { from: Date; to: Date } {
+  const fromTime = from.getTime();
+  const toTime = to.getTime();
+  const priorTo = new Date(fromTime - 1);
+  if (fromTime === localDayStart(from).getTime() && toTime === localDayStart(to, 1).getTime() - 1) {
+    const days = localCalendarDayNumber(to) - localCalendarDayNumber(from) + 1;
+    return clampReportRange({ from: localDayStart(from, -days), to: priorTo });
+  }
+  return { from: new Date(fromTime - (toTime - fromTime + 1)), to: priorTo };
+}

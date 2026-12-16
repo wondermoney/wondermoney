@@ -18,14 +18,15 @@ describe('portfolio-performance report view model', () => {
   it('sorts rows by absolute change descending, regardless of sign, with unknown changes last', () => {
     const result = mapPortfolioPerformanceReport({
       data: [
-        row({ portfolioKey: 'small', change: 5 }),
+        row({ portfolioKey: 'small', change: 0.5 }),
         row({ portfolioKey: 'unknown', change: null }),
+        row({ portfolioKey: 'unchanged', change: 0 }),
         row({ portfolioKey: 'bigLoss', change: -200 }),
         row({ portfolioKey: 'medium', change: 50 }),
       ],
       generatedAt: '2026-08-11T00:00:00.000Z',
     })
-    expect(result.rows.map((r) => r.portfolioKey)).toEqual(['bigLoss', 'medium', 'small', 'unknown'])
+    expect(result.rows.map((r) => r.portfolioKey)).toEqual(['bigLoss', 'medium', 'small', 'unchanged', 'unknown'])
   })
 
   it('sums the change across portfolios exactly, since amounts are already in one shared currency server-side', () => {

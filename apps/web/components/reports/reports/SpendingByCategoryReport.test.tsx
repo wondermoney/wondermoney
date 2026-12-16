@@ -5,7 +5,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, test, vi } from "vitest";
 
-import type { ReportResponse, SpendingByCategoryRow } from "@/lib/api/reports/types";
+import type { ReportFilters, ReportResponse, SpendingByCategoryRow } from "@/lib/api/reports/types";
 
 import commonMessages from "../../../messages/en/common.json";
 import reportsMessages from "../../../messages/en/reports.json";
@@ -13,27 +13,24 @@ import { SpendingByCategoryReport } from "./SpendingByCategoryReport";
 
 const state = vi.hoisted(() => ({
   response: undefined as ReportResponse<SpendingByCategoryRow[]> | undefined,
+  prior: undefined as ReportResponse<SpendingByCategoryRow[]> | undefined,
+  dates: { fromDate: "2026-07-01T00:00:00.000Z", toDate: "2026-07-31T23:59:59.000Z" },
+  request: vi.fn(),
 }));
 
 vi.mock("@/lib/api/reports/spendingByCategory", () => ({
-  default: () => ({
-    data: state.response,
-    error: null,
-    isPending: false,
-    refetch: () => {},
-  }),
+  default: (filters: ReportFilters) => {
+    state.request(filters);
+    const data = filters.fromDate === state.dates.fromDate ? state.response : state.prior;
+    return { data, isSuccess: !!data, error: null, isPending: false, refetch: () => {} };
+  },
   getSpendingByCategory: vi.fn(),
 }));
 vi.mock("@/lib/api/category/useCategories", () => ({
   default: () => ({ data: { categories: [] } }),
 }));
 vi.mock("@/components/reports/filters/useReportFilters", () => ({
-  useReportFilters: () => ({
-    filters: {
-      fromDate: "2026-07-01T00:00:00.000Z",
-      toDate: "2026-07-31T23:59:59.000Z",
-    },
-  }),
+  useReportFilters: () => ({ filters: state.dates }),
 }));
 vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
   useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
@@ -42,6 +39,7 @@ vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
 vi.mock("@/components/ui/charts", () => ({ BarChartBase: () => null }));
 
 const messages = { ...commonMessages, ...reportsMessages };
+const defaultDates = state.dates;
 
 const groceries: SpendingByCategoryRow = {
   categoryKey: "10",
@@ -80,6 +78,9 @@ function renderReport() {
 afterEach(() => {
   cleanup();
   state.response = undefined;
+  state.prior = undefined;
+  state.dates = defaultDates;
+  state.request.mockClear();
 });
 
 test("the report says how many expenses its totals leave out", () => {
@@ -111,6 +112,34 @@ test("a complete report shows no note", () => {
   renderReport();
 
   assert.equal(screen.queryByRole("note"), null);
+});
+
+test("shows the amount but waits for a successful comparison before showing a trend", () => {
+  state.response = respond([groceries], 0);
+  const { rerender } = renderReport();
+  assert.match(screen.getByRole("link", { name: /See the transactions behind this total/ }).textContent ?? "", /€276\.00/);
+  assert.equal(screen.queryByText("vs. prior period"), null);
+
+  state.prior = respond([{ ...groceries, totalAmount: 138 }], 0);
+  rerender(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <SpendingByCategoryReport />
+    </NextIntlClientProvider>,
+  );
+  assert.ok(screen.getByLabelText("vs. prior period +100%"));
+});
+
+test("requests a separate whole day when the selected period is one day", () => {
+  state.dates = {
+    fromDate: new Date(2026, 2, 29).toISOString(),
+    toDate: new Date(2026, 2, 29, 23, 59, 59, 999).toISOString(),
+  };
+  renderReport();
+
+  assert.ok(state.request.mock.calls.some(([filters]) =>
+    filters.fromDate === new Date(2026, 2, 28).toISOString() &&
+    filters.toDate === new Date(2026, 2, 28, 23, 59, 59, 999).toISOString(),
+  ));
 });
 
 test("the total opens the list of the money out it adds up", () => {

@@ -61,7 +61,8 @@ export function sortByAbsoluteChangeDesc(
   a: PortfolioPerformanceRow,
   b: PortfolioPerformanceRow,
 ): number {
-  return Math.abs(b.change ?? -1) - Math.abs(a.change ?? -1);
+  return (b.change === null ? -1 : Math.abs(b.change)) -
+    (a.change === null ? -1 : Math.abs(a.change));
 }
 
 /**
