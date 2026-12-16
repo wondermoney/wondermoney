@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, test, vi } from "vitest";
+import { afterEach, describe, test, vi } from "vitest";
 
 import commonMessages from "../../../../../../messages/en/common.json";
 import BudgetLayout from "../layout";
@@ -19,6 +19,12 @@ type Created = { accountKey: number } | null;
 
 const h = vi.hoisted(() => ({
   push: vi.fn(),
+  params: { budgetId: "4", year: "2026", month: "1" } as {
+    budgetId: string;
+    year: string;
+    month?: string;
+  },
+  periodStartDay: undefined as number | undefined,
   offline: null as null | {
     isOpen: boolean;
     onSuccess?: (account: Created) => void | Promise<void>;
@@ -26,7 +32,7 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ budgetId: "4", year: "2026", month: "1" }),
+  useParams: () => h.params,
 }));
 vi.mock("@/i18n/navigation", () => ({
   usePathname: () => "/budgets/4/2026/1",
@@ -41,7 +47,13 @@ vi.mock("@/lib/account/useBankConnectionResult", () => ({
 }));
 vi.mock("@/lib/api/budget/useBudget", () => ({
   default: () => ({
-    data: { budget: { name: "Household budget", isPrivate: false } },
+    data: {
+      budget: {
+        name: "Household budget",
+        isPrivate: false,
+        periodStartDay: h.periodStartDay,
+      },
+    },
     isLoading: false,
   }),
 }));
@@ -90,18 +102,25 @@ vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   h.push.mockReset();
   h.offline = null;
+  h.params = { budgetId: "4", year: "2026", month: "1" };
+  h.periodStartDay = undefined;
 });
 
-async function addManualAccount() {
-  render(
+function renderLayout() {
+  return render(
     <NextIntlClientProvider locale="en" messages={commonMessages}>
       <BudgetLayout>
         <div />
       </BudgetLayout>
     </NextIntlClientProvider>,
   );
+}
+
+async function addManualAccount() {
+  renderLayout();
   await userEvent.click(screen.getByRole("button", { name: "Manual account" }));
   assert.equal(h.offline?.isOpen, true);
 }
@@ -118,4 +137,58 @@ test("budget account picker: an account the list cannot single out leaves the bu
 
   await act(() => h.offline!.onSuccess!(null));
   assert.deepEqual(h.push.mock.calls, []);
+});
+
+/*
+ * Landing on the year page, the switch back to Month opens the current budget month: with a
+ * budget whose months start on the 25th, December from 25 November on. Coming from a month page,
+ * it opens that month.
+ */
+describe("budget year page: the month the switch to Month opens", () => {
+  function onYearPage(year: string, periodStartDay: number, today: string) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(today));
+    h.params = { budgetId: "4", year };
+    h.periodStartDay = periodStartDay;
+  }
+
+  async function switchToMonth() {
+    await userEvent.click(screen.getByRole("tab", { name: "Month" }));
+    return h.push.mock.calls.at(-1)?.[0];
+  }
+
+  test("from the budget's start day on, the next budget month", async () => {
+    onYearPage("2026", 25, "2026-11-25T12:00:00Z");
+    renderLayout();
+    assert.equal(await switchToMonth(), "/budgets/4/2026/12");
+  });
+
+  test("before the budget's start day, the calendar month", async () => {
+    onYearPage("2026", 25, "2026-11-24T12:00:00Z");
+    renderLayout();
+    assert.equal(await switchToMonth(), "/budgets/4/2026/11");
+  });
+
+  test("on a past year, today's calendar month of that year", async () => {
+    onYearPage("2025", 25, "2026-11-25T12:00:00Z");
+    renderLayout();
+    assert.equal(await switchToMonth(), "/budgets/4/2025/11");
+  });
+
+  test("coming from a month page, the month it showed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
+    h.periodStartDay = 25;
+    h.params = { budgetId: "4", year: "2026", month: "3" };
+    const view = renderLayout();
+    h.params = { budgetId: "4", year: "2026" };
+    view.rerender(
+      <NextIntlClientProvider locale="en" messages={commonMessages}>
+        <BudgetLayout>
+          <div />
+        </BudgetLayout>
+      </NextIntlClientProvider>,
+    );
+    assert.equal(await switchToMonth(), "/budgets/4/2026/3");
+  });
 });

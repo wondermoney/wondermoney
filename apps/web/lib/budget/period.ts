@@ -71,3 +71,19 @@ export function budgetYearToDateMonth(
   if (year > current.year) return null;
   return current.month;
 }
+
+/**
+ * The month the year page of budget year `year` keeps selected, for its switch
+ * back to Month, when no month page chose one: the current budget month (its
+ * start day decides which, so with start day 25 it is December from 25
+ * November on) when `year` is the year that month is in, and today's calendar
+ * month for any other year.
+ */
+export function budgetYearViewMonth(
+  year: number,
+  periodStartDay: number | undefined,
+  today: Date = new Date(),
+): number {
+  const current = budgetMonthOf(periodStartDay, today);
+  return year === current.year ? current.month : today.getMonth() + 1;
+}
