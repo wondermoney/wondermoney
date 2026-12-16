@@ -17,7 +17,7 @@ vi.mock('@service/rules/rule-engine', async (importOriginal) => {
   };
 });
 
-import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addMerchant, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { DI } from '@app/database/di';
 import type { Account } from '@entity/Account';
@@ -285,6 +285,50 @@ describe('rules on new transactions', () => {
 
         const rows = await db.em().find(Transaction, {}, { filters: false, populate: ['transactionMerchantKey', 'transactionStatusKey'] });
         expect(rows.map((row) => [row.transactionKey, row.transactionStatusKey?.name, row.transactionMerchantKey?.name, row.description])).toEqual([[pendingRow!.transactionKey, 'BOOKED', 'Netflix', 'Netflix subscription']]);
+      });
+
+      const rowsByStatus = async () => (await db.em().find(Transaction, {}, { filters: false, orderBy: { transactionKey: 'ASC' }, populate: ['transactionMerchantKey', 'transactionStatusKey'] })).map((row) => [row.enableBankingEntryReference, row.transactionStatusKey?.name, row.transactionMerchantKey?.name]);
+
+      it('keeps a renamed pending row as it is when the bank lists it again, still pending', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        const pendingFeed = { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] };
+        await sync(connection, {}, pendingFeed);
+
+        await expect(sync(connection, {}, pendingFeed)).resolves.toMatchObject({ transactionsCreated: 0 });
+
+        expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix']]);
+        expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+      });
+
+      it('promotes the pending whose bank name the booked row carries, when rules gave two pendings the same name', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, [{ merchantName: 'Netflix', type: 'set_merchant' }], [nflx]);
+        await addRule(owner, owner.appuser, [{ merchantName: 'Netflix', type: 'set_merchant' }], [{ field: 'merchant', operator: 'contains', value: 'netflix.com' }]);
+        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL'), debit('p-2', 'NETFLIX.COM')] });
+        expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix'], ['p-2', 'PENDING', 'Netflix']]);
+
+        await expect(sync(connection, { 'acc-current': [{ ...debit('b-2', 'NETFLIX.COM'), bookingDate: '2026-07-12' }] }, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] })).resolves.toMatchObject({ transactionsCreated: 0 });
+
+        expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix'], ['b-2', 'BOOKED', 'Netflix']]);
+      });
+
+      it('compares a renamed pending by its stored merchant when the one before the rule is not the household\'s', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
+        // As a row stored while merchants were shared between households could record it.
+        const neighbour = await seedHousehold(db.em());
+        const theirs = await addMerchant(db.em(), neighbour, 'Pingo Doce');
+        const em = db.em();
+        const [entry] = await em.find(TransactionAuditLog, { source: 'rule' }, { filters: false });
+        entry!.changes = { ...entry!.changes, transactionMerchantKey: { from: theirs.transactionMerchantKey, to: entry!.changes!['transactionMerchantKey']!.to } };
+        await em.flush();
+
+        // Another shop's charge of the same amount is not the renamed pending's booked version.
+        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'Pingo Doce'), bookingDate: '2026-07-12' }] }, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] })).resolves.toMatchObject({ transactionsCreated: 1 });
+
+        expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix'], ['b-1', 'BOOKED', 'Pingo Doce']]);
       });
     });
 

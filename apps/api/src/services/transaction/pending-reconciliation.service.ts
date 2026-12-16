@@ -28,6 +28,7 @@ import type { AppuserTenant } from '@entity/AppuserTenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
 import type { TransactionStatus } from '@entity/TransactionStatus';
+import { bankMerchantNames, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import logger from '@utils/logger';
 
 import { counterpartyFromText, findPendingMatchInPass, type MatchableTransaction, type MatchOptions, type PendingMatchPass } from './pending-posted-match.service';
@@ -138,7 +139,7 @@ function planOnDates(
  */
 export async function logDryRunPromotions(
   em: EntityManager,
-  params: { account: Account; bookedRows: BookedMatchable[]; options?: MatchOptions; pendingStatus: TransactionStatus; tenant: AppuserTenant },
+  params: { account: Account; bookedRows: BookedMatchable[]; options?: MatchOptions; pendingStatus: TransactionStatus; ruleWritten?: () => Promise<Map<number, RuleWrittenFields>>; tenant: AppuserTenant },
 ): Promise<PlannedPromotion[]> {
   try {
     const pendings = await em.find(
@@ -149,9 +150,13 @@ export async function logDryRunPromotions(
     );
     if (pendings.length === 0) return [];
 
+    // The bank's own names, as the live path (`applyPromotions`) compares them.
+    const tenantKey = params.tenant.tenantKey.tenantKey;
+    const written = await (params.ruleWritten?.() ?? ruleWrittenFieldsOnAccount(em, tenantKey, params.account.accountKey));
+    const bankNameOf = await bankMerchantNames(em, tenantKey, written, pendings);
     const matchablePendings = pendings.map((pending) => ({
-      counterparty: pending.transactionMerchantKey?.name,
-      counterpartyFromText: counterpartyFromText(pending.transactionMerchantKey?.name, pending.descriptionDirty),
+      counterparty: bankNameOf(pending),
+      counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty),
       currencyCode: pending.settlementCurrencyKey?.code ?? '',
       otherNames: [pending.descriptionDirty],
       settlementAmount: pending.settlementAmount ?? 0,

@@ -1,6 +1,8 @@
-import type { EntityManager } from '@mikro-orm/core';
+import type { EntityManager, FilterQuery } from '@mikro-orm/core';
 
+import type { Transaction } from '@entity/Transaction';
 import { TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
 
 /** The audit `source` of every change a household rule writes (`rule-application.service.ts`). */
 export const RULE_AUDIT_SOURCE = 'rule';
@@ -19,24 +21,27 @@ export interface RuleWrittenFields {
 }
 
 /**
- * Which of these transactions' merchant and description a household rule wrote, read from the
- * rules' own audit entries (one per changed transaction, naming each field it wrote with its old
- * and new value). A transaction no rule changed is absent from the map.
+ * Which merchants and descriptions a household rule wrote on the transactions of one account, by
+ * transaction key, read from the rules' own audit entries (one per changed transaction, naming each
+ * field it wrote with its old and new value). A transaction no rule changed is absent from the map.
+ * One query for the account, so bank sync reads it once per account it syncs.
  *
  * Bank sync keeps what a rule wrote, as it keeps what a person wrote (`merchantEditedByUser`),
  * since a rule runs on a row only when it is created or in a rule run. Unlike a person's edit, a
  * rule's is no flag the rules read, so a later rule run may still change it.
  *
- * Scoped to the household by its key, so it holds in the worker, where no tenant filter applies.
+ * Scoped to the household and the account by their keys, so it holds in the worker, where no tenant
+ * filter applies; hidden and deleted transactions count, as the sync refreshes them too.
  */
-export async function ruleWrittenFields(em: EntityManager, tenantKey: number, transactionKeys: number[]): Promise<Map<number, RuleWrittenFields>> {
+export async function ruleWrittenFieldsOnAccount(em: EntityManager, tenantKey: number, accountKey: number): Promise<Map<number, RuleWrittenFields>> {
+  const where = {
+    $or: [{ changes: { transactionMerchantKey: { $ne: null } } }, { changes: { description: { $ne: null } } }],
+    source: RULE_AUDIT_SOURCE,
+    tenantKey: { tenantKey },
+    transactionKey: { accountKey: { accountKey }, tenantKey: { tenantKey } },
+  } as FilterQuery<TransactionAuditLog>;
+  const entries = await em.find(TransactionAuditLog, where, { disableIdentityMap: true, fields: ['changes', 'transactionKey'], filters: false, orderBy: { transactionAuditLogKey: 'asc' } });
   const written = new Map<number, RuleWrittenFields>();
-  if (transactionKeys.length === 0) return written;
-  const entries = await em.find(
-    TransactionAuditLog,
-    { source: RULE_AUDIT_SOURCE, tenantKey: { tenantKey }, transactionKey: { transactionKey: { $in: [...new Set(transactionKeys)] } } },
-    { disableIdentityMap: true, fields: ['changes', 'transactionKey'], orderBy: { transactionAuditLogKey: 'asc' } },
-  );
   for (const entry of entries) {
     const changes = entry.changes ?? {};
     const merchant = changes['transactionMerchantKey'];
@@ -51,4 +56,26 @@ export async function ruleWrittenFields(em: EntityManager, tenantKey: number, tr
     written.set(transactionKey, fields);
   }
   return written;
+}
+
+/**
+ * The bank's own name for each of these transactions, as pending↔booked matching compares it with
+ * a booked row's creditor: its merchant, or, when a household rule renamed it, the household's
+ * merchant it had before (which the bank's booked version still goes by). When that earlier
+ * merchant is not known (the row had none, or it is not the household's), the stored merchant
+ * stands, so a rename never leaves a row matched on its amount alone.
+ */
+export async function bankMerchantNames(em: EntityManager, tenantKey: number, written: Map<number, RuleWrittenFields>, transactions: Transaction[]): Promise<(transaction: Transaction) => string | undefined> {
+  const bankKeys = [...new Set(transactions.flatMap((transaction) => {
+    const before = written.get(transaction.transactionKey)?.merchantBeforeRules;
+    return before == null ? [] : [before];
+  }))];
+  // A merchant merged away or deleted since is still the name the bank used.
+  const bankMerchants = bankKeys.length === 0 ? [] : await em.find(TransactionMerchant, { tenantKey: { tenantKey }, transactionMerchantKey: { $in: bankKeys } }, { filters: false });
+  const names = new Map(bankMerchants.map((merchant) => [merchant.transactionMerchantKey, merchant.name]));
+  return (transaction) => {
+    const stored = transaction.transactionMerchantKey?.name;
+    const before = written.get(transaction.transactionKey)?.merchantBeforeRules;
+    return (before == null ? undefined : names.get(before)) ?? stored;
+  };
 }
