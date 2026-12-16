@@ -34,7 +34,7 @@ export type SankeyReportViewState =
 
 export type SankeyReportBodyProps = {
   state: SankeyReportViewState
-  currencyCode: string
+  currencyCode: string | null
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>

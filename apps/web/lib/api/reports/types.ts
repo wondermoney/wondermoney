@@ -53,9 +53,16 @@ export interface ReportResponse<T> {
   /**
    * Whether every row could be valued in the viewer's currency. Rows in a
    * currency with no exchange rate are left out of `data` and counted here.
-   * Sent by the spending, cash flow, Sankey and budget reports.
+   * Sent by the spending, cash flow, month comparison, Sankey and budget
+   * reports; its `currencyCode` is the currency their amounts are in.
    */
   completeness?: AmountsCompleteness;
+  /**
+   * The currency every amount is in, for the reports that send no
+   * `completeness`: net worth history and portfolio performance. Read either
+   * through `reportCurrencyCode`.
+   */
+  currencyCode?: string;
   data: T;
   generatedAt: string;
   filters: ReportFilters;

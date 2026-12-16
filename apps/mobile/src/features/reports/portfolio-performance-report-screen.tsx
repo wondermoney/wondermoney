@@ -35,7 +35,7 @@ export type PortfolioPerformanceReportViewState =
 
 export type PortfolioPerformanceReportBodyProps = {
   state: PortfolioPerformanceReportViewState
-  currencyCode: string
+  currencyCode: string | null
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>

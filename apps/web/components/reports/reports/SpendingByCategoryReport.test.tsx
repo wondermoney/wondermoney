@@ -32,9 +32,6 @@ vi.mock("@/lib/api/category/useCategories", () => ({
 vi.mock("@/components/reports/filters/useReportFilters", () => ({
   useReportFilters: () => ({ filters: state.dates }),
 }));
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
-}));
 // The chart itself is not under test, and Recharts needs layout jsdom lacks.
 vi.mock("@/components/ui/charts", () => ({ BarChartBase: () => null }));
 
@@ -54,10 +51,11 @@ const groceries: SpendingByCategoryRow = {
 function respond(
   data: SpendingByCategoryRow[],
   unconvertedTransactions: number,
+  currencyCode = "EUR",
 ): ReportResponse<SpendingByCategoryRow[]> {
   return {
     completeness: {
-      currencyCode: "EUR",
+      currencyCode,
       isComplete: unconvertedTransactions === 0,
       unconvertedTransactions,
     },
@@ -158,4 +156,15 @@ test("the total opens the list of the money out it adds up", () => {
   assert.equal(url.searchParams.get("direction"), "out");
   assert.equal(url.searchParams.get("excludeTransfers"), "true");
   assert.equal(url.searchParams.get("excludeNonSpending"), "true");
+});
+
+test("amounts carry the currency the report names, not the household's first account's", () => {
+  // A dollar viewer in a household whose first account belongs to a member who keeps euros.
+  state.response = respond([groceries], 0, "USD");
+
+  renderReport();
+
+  const text = screen.getByTestId("spending-by-category-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
 });

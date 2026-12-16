@@ -12,6 +12,7 @@ import { mapNetWorthHistoryReport } from './net-worth-history-report-view-model'
 import type { NetWorthHistoryReportViewState } from './net-worth-history-report-screen'
 import { mapPortfolioPerformanceReport } from './portfolio-performance-report-view-model'
 import type { PortfolioPerformanceReportViewState } from './portfolio-performance-report-screen'
+import { reportCurrencyCode } from './report-currency'
 import { ReportsHubScreen } from './reports-hub-screen'
 import { mapSankeyReport } from './sankey-report-view-model'
 import type { SankeyReportViewState } from './sankey-report-screen'
@@ -25,7 +26,6 @@ import { usePortfolioPerformanceReport } from './use-portfolio-performance-repor
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 import { useSankeyReport } from './use-sankey-report'
 import { useSpendingByCategoryReport } from './use-spending-by-category-report'
 
@@ -39,7 +39,6 @@ export function ReportsHubRoute() {
   const { t } = useTranslation()
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
-  const currencyCode = useReportsCurrency()
   const { filters } = filterState
 
   const sankeyQuery = useSankeyReport(filters)
@@ -132,13 +131,13 @@ export function ReportsHubRoute() {
       onSelectPreset={filterState.selectPreset}
       refreshing={refreshing}
       onRefreshAll={refreshAll}
-      sankey={{ state: sankeyState, currencyCode, exportState: sankeyExport.state, onExport: sankeyExport.exportCsv, onRefresh: async () => { await sankeyQuery.refetch() } }}
-      cashflow={{ state: cashflowState, currencyCode, exportState: cashflowExport.state, onExport: cashflowExport.exportCsv, onRefresh: async () => { await cashflowQuery.refetch() } }}
-      spendingByCategory={{ state: spendingState, currencyCode, exportState: spendingExport.state, onExport: spendingExport.exportCsv, onRefresh: async () => { await spendingQuery.refetch() } }}
-      monthComparison={{ state: comparisonState, currencyCode, months: comparisonMonths, exportState: comparisonExport.state, onExport: comparisonExport.exportCsv, onRefresh: async () => { await comparisonQuery.refetch() } }}
-      netWorthHistory={{ state: netWorthState, currencyCode, exportState: netWorthExport.state, onExport: netWorthExport.exportCsv, onRefresh: async () => { await netWorthQuery.refetch() } }}
-      budgetVsActual={{ state: budgetState, currencyCode, exportState: budgetExport.state, onExport: budgetExport.exportCsv, onRefresh: async () => { await budgetQuery.refetch() } }}
-      portfolioPerformance={{ state: portfolioState, currencyCode, exportState: portfolioExport.state, onExport: portfolioExport.exportCsv, onRefresh: async () => { await portfolioQuery.refetch() } }}
+      sankey={{ state: sankeyState, currencyCode: reportCurrencyCode(sankeyQuery.data), exportState: sankeyExport.state, onExport: sankeyExport.exportCsv, onRefresh: async () => { await sankeyQuery.refetch() } }}
+      cashflow={{ state: cashflowState, currencyCode: reportCurrencyCode(cashflowQuery.data), exportState: cashflowExport.state, onExport: cashflowExport.exportCsv, onRefresh: async () => { await cashflowQuery.refetch() } }}
+      spendingByCategory={{ state: spendingState, currencyCode: reportCurrencyCode(spendingQuery.data), exportState: spendingExport.state, onExport: spendingExport.exportCsv, onRefresh: async () => { await spendingQuery.refetch() } }}
+      monthComparison={{ state: comparisonState, currencyCode: reportCurrencyCode(comparisonQuery.data), months: comparisonMonths, exportState: comparisonExport.state, onExport: comparisonExport.exportCsv, onRefresh: async () => { await comparisonQuery.refetch() } }}
+      netWorthHistory={{ state: netWorthState, currencyCode: reportCurrencyCode(netWorthQuery.data), exportState: netWorthExport.state, onExport: netWorthExport.exportCsv, onRefresh: async () => { await netWorthQuery.refetch() } }}
+      budgetVsActual={{ state: budgetState, currencyCode: reportCurrencyCode(budgetQuery.data), exportState: budgetExport.state, onExport: budgetExport.exportCsv, onRefresh: async () => { await budgetQuery.refetch() } }}
+      portfolioPerformance={{ state: portfolioState, currencyCode: reportCurrencyCode(portfolioQuery.data) ?? portfolioQuery.data?.data[0]?.currency ?? null, exportState: portfolioExport.state, onExport: portfolioExport.exportCsv, onRefresh: async () => { await portfolioQuery.refetch() } }}
     />
   )
 }

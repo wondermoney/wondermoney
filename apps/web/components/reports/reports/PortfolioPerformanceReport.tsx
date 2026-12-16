@@ -21,7 +21,6 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import {
   SimpleTable,
   TableBody,
@@ -33,6 +32,7 @@ import {
 import usePortfolioPerformance, {
   getPortfolioPerformance,
 } from "@/lib/api/reports/portfolioPerformance";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import { cn } from "@/lib/utils";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
@@ -49,7 +49,7 @@ function OptionalAmount({
   unknownLabel,
 }: {
   value: number | null;
-  currencyKey: string;
+  currencyKey?: string;
   unknownLabel: string;
 }) {
   if (value === null) {
@@ -70,7 +70,7 @@ function ChangeCell({
 }: {
   change: number | null;
   changePercent: number | null;
-  currencyKey: string;
+  currencyKey?: string;
   unknownLabel: string;
 }) {
   if (change === null) {
@@ -154,7 +154,7 @@ export function PortfolioPerformanceReport() {
     [reportFilters],
   );
   const { data, isLoading, error, refetch } = usePortfolioPerformance(filters);
-  const { currencyKey } = useReportsCurrency();
+  const currencyKey = reportCurrencyCode(data);
 
   const rows = data?.data ?? [];
   const sortedRows = [...rows].sort(sortByAbsoluteChangeDesc);

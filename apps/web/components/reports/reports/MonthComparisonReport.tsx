@@ -22,7 +22,6 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
@@ -44,6 +43,7 @@ import useCategories from "@/lib/api/category/useCategories";
 import useMonthComparison, {
   getMonthComparison,
 } from "@/lib/api/reports/monthComparison";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import type { MonthComparisonCategoryRow } from "@/lib/api/reports/types";
 import { cn } from "@/lib/utils";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
@@ -60,7 +60,6 @@ export function MonthComparisonReport() {
   const tCommon = useTranslations("reports.common");
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
-  const { currencyKey } = useReportsCurrency();
   const formatPercentage = useFormatPercentage();
   const formatAmountText = useFormatCurrency();
   const locale = useLocale();
@@ -78,6 +77,7 @@ export function MonthComparisonReport() {
     base,
     compare,
   });
+  const currencyKey = reportCurrencyCode(data);
   const { data: categoriesData } = useCategories();
 
   const categoryByKey = useMemo(

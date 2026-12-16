@@ -15,12 +15,12 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
 import useNetWorthHistory, {
   getNetWorthHistory,
 } from "@/lib/api/reports/netWorthHistory";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import {
   monthlyNetWorthPoints,
   netWorthAxisLabels,
@@ -34,8 +34,8 @@ export function NetWorthHistoryReport() {
   const { filters } = useReportFilters();
   const locale = useLocale();
   const formatAmountText = useFormatCurrency();
-  const { currencyKey } = useReportsCurrency();
   const { data, isPending, error, refetch } = useNetWorthHistory(filters);
+  const currencyKey = reportCurrencyCode(data);
 
   const filename = useMemo(
     () => `reports/net-worth-history-${format(new Date(), "yyyy-MM-dd")}`,

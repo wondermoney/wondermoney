@@ -36,7 +36,7 @@ export type SpendingByCategoryReportViewState =
 
 export type SpendingByCategoryReportBodyProps = {
   state: SpendingByCategoryReportViewState
-  currencyCode: string
+  currencyCode: string | null
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>

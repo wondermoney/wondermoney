@@ -20,7 +20,6 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
 import { Link } from "@/components/ui/Link";
@@ -30,6 +29,7 @@ import {
   transactionReportScopeHref,
 } from "@/lib/account/transaction-report-scope";
 import useCategories from "@/lib/api/category/useCategories";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSpendingByCategory, {
   getSpendingByCategory,
 } from "@/lib/api/reports/spendingByCategory";
@@ -68,10 +68,10 @@ export function SpendingByCategoryReport() {
   const { filters } = useReportFilters();
   const locale = useLocale();
   const formatAmountText = useFormatCurrency();
-  const { currencyKey } = useReportsCurrency();
   const shouldReduceMotion = useReducedMotion();
 
   const { data, isPending, isPlaceholderData, error, refetch } = useSpendingByCategory(filters);
+  const currencyKey = reportCurrencyCode(data);
   const priorFilters = useMemo(() => getPriorFilters(filters), [filters]);
   const { data: priorData, isSuccess: priorSucceeded } = useSpendingByCategory(priorFilters, {
     placeholderData: undefined,

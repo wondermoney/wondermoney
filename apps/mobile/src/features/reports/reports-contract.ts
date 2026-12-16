@@ -58,7 +58,9 @@ const reportFiltersEchoSchema = z.object({
 
 /**
  * `completeness` names the currency the amounts are in and counts the rows left out of the totals
- * for want of an exchange rate. The spending, cash flow, flow and budget reports send it.
+ * for want of an exchange rate. The spending, cash flow, month comparison, flow and budget reports
+ * send it. Net worth history and portfolio performance name their currency in `currencyCode`
+ * instead; older APIs do not. Read either through `reportCurrencyCode`.
  */
 function reportResponseSchema<T extends z.ZodTypeAny>(dataSchema: T) {
   return z.object({
@@ -66,6 +68,7 @@ function reportResponseSchema<T extends z.ZodTypeAny>(dataSchema: T) {
     generatedAt: z.string(),
     filters: reportFiltersEchoSchema,
     completeness: amountsCompletenessSchema.optional(),
+    currencyCode: z.string().optional(),
   })
 }
 

@@ -4,11 +4,11 @@ import { ApiError } from '@/lib/api/errors'
 
 import { mapMonthComparisonReport } from './month-comparison-report-view-model'
 import { MonthComparisonReportScreen, type MonthComparisonReportViewState } from './month-comparison-report-screen'
+import { reportCurrencyCode } from './report-currency'
 import { useMonthComparisonMonths, useMonthComparisonReport } from './use-month-comparison-report'
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 
 export function MonthComparisonReportRoute() {
   const router = useRouter()
@@ -16,7 +16,7 @@ export function MonthComparisonReportRoute() {
   const filterOptions = useReportFilterOptions()
   const months = useMonthComparisonMonths()
   const query = useMonthComparisonReport(filterState.filters, months)
-  const currencyCode = useReportsCurrency()
+  const currencyCode = reportCurrencyCode(query.data)
   const { state: exportState, exportCsv } = useReportExport(
     'month-comparison',
     { ...filterState.filters, base: months.base, compare: months.compare },

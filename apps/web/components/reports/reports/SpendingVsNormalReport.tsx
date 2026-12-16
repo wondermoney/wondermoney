@@ -19,7 +19,6 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
@@ -43,6 +42,7 @@ import {
   transactionReportScopeHref,
 } from "@/lib/account/transaction-report-scope";
 import useCategories from "@/lib/api/category/useCategories";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSpendingVsNormal from "@/lib/api/reports/spendingVsNormal";
 import type { SpendingVsNormalRow } from "@/lib/api/reports/types";
 import {
@@ -74,7 +74,6 @@ export function SpendingVsNormalReport() {
   const tCommon = useTranslations("reports.common");
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
-  const { currencyKey } = useReportsCurrency();
   const formatPercentage = useFormatPercentage();
   const formatAmountForScreenReader = useFormatCurrencyForScreenReader();
   const locale = useLocale();
@@ -88,6 +87,7 @@ export function SpendingVsNormalReport() {
     ...filters,
     month,
   });
+  const currencyKey = reportCurrencyCode(data);
   const { data: categoriesData } = useCategories();
 
   const categoryByKey = useMemo(

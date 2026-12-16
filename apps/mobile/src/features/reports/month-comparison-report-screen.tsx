@@ -46,7 +46,7 @@ export type MonthComparisonMonthsState = Readonly<{
 
 export type MonthComparisonReportBodyProps = {
   state: MonthComparisonReportViewState
-  currencyCode: string
+  currencyCode: string | null
   months: MonthComparisonMonthsState
   exportState: ReportExportState
   onExport: () => void | Promise<void>

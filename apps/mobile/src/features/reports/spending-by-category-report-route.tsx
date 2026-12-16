@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { reportCurrencyCode } from './report-currency'
 import { mapSpendingByCategoryReport } from './spending-by-category-report-view-model'
 import { SpendingByCategoryReportScreen, type SpendingByCategoryReportViewState } from './spending-by-category-report-screen'
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 import { useSpendingByCategoryReport } from './use-spending-by-category-report'
 
 export function SpendingByCategoryReportRoute() {
@@ -17,7 +17,7 @@ export function SpendingByCategoryReportRoute() {
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
   const query = useSpendingByCategoryReport(filterState.filters)
-  const currencyCode = useReportsCurrency()
+  const currencyCode = reportCurrencyCode(query.data)
   const { state: exportState, exportCsv } = useReportExport('spending-by-category', filterState.filters)
 
   let state: SpendingByCategoryReportViewState

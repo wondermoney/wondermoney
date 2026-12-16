@@ -22,7 +22,8 @@ export type SankeyChartProps = {
   height?: number;
   className?: string;
   locale: string;
-  currencyKey: string;
+  /** The currency the response names; undefined only from an API that names none. */
+  currencyKey?: string;
 };
 
 const NODE_WIDTH = 20;

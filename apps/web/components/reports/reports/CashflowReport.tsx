@@ -16,7 +16,6 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   ComposedAreaBarChartBase,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/charts";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
 import useCashflow, { getCashflow } from "@/lib/api/reports/cashflow";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import {
   buildCashflowSeries,
   type CashflowSeriesPoint,
@@ -39,10 +39,10 @@ export function CashflowReport() {
   const { filters } = useReportFilters();
   const locale = useLocale();
   const formatAmountText = useFormatCurrency();
-  const { currencyKey } = useReportsCurrency();
   const shouldReduceMotion = useReducedMotion();
 
   const { data, isPending, error, refetch } = useCashflow(filters);
+  const currencyKey = reportCurrencyCode(data);
 
   // The series is rebuilt against the selected period rather than plotted as
   // returned: the API emits a row only for months that have transactions, so

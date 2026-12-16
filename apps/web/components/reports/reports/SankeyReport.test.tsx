@@ -13,6 +13,7 @@ import { SankeyReport } from "./SankeyReport";
 
 const state = vi.hoisted(() => ({
   response: undefined as ReportResponse<SankeyData> | undefined,
+  chartCurrency: undefined as string | undefined,
 }));
 
 vi.mock("@/lib/api/reports/sankey", () => ({
@@ -27,8 +28,20 @@ vi.mock("@/lib/api/reports/sankey", () => ({
 vi.mock("@/lib/api/configs/useConfigs", () => ({
   default: () => ({ data: { categories: [] } }),
 }));
+// The household's first account belongs to a member who keeps euros.
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [] } }),
+  default: () => ({
+    data: {
+      accounts: [
+        {
+          accountKey: 1,
+          accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+          currencyKey: { code: "EUR" },
+          name: "Joint",
+        },
+      ],
+    },
+  }),
 }));
 vi.mock("@/components/reports/filters/useReportFilters", () => ({
   useReportFilters: () => ({
@@ -38,12 +51,12 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
     },
   }),
 }));
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
-}));
 // The chart itself is not under test, and its layout needs a real DOM.
 vi.mock("@/components/reports/sankey/SankeyChart", () => ({
-  SankeyChart: () => null,
+  SankeyChart: ({ currencyKey }: { currencyKey?: string }) => {
+    state.chartCurrency = currencyKey;
+    return null;
+  },
 }));
 
 const messages = { ...commonMessages, ...reportsMessages };
@@ -59,10 +72,11 @@ const salaryToGroceries: SankeyData = {
 function respond(
   data: SankeyData,
   unconvertedTransactions: number,
+  currencyCode = "EUR",
 ): ReportResponse<SankeyData> {
   return {
     completeness: {
-      currencyCode: "EUR",
+      currencyCode,
       isComplete: unconvertedTransactions === 0,
       unconvertedTransactions,
     },
@@ -83,6 +97,7 @@ function renderReport() {
 afterEach(() => {
   cleanup();
   state.response = undefined;
+  state.chartCurrency = undefined;
 });
 
 test("the Sankey report says how many transactions its flows leave out", () => {
@@ -103,4 +118,12 @@ test("a complete Sankey report shows no note", () => {
   renderReport();
 
   assert.equal(screen.queryByRole("note"), null);
+});
+
+test("the flows carry the currency the report names, not the household's first account's", () => {
+  state.response = respond(salaryToGroceries, 0, "USD");
+
+  renderReport();
+
+  assert.equal(state.chartCurrency, "USD");
 });
