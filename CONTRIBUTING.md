@@ -284,6 +284,14 @@ writes them follows these steps.
    Once a Railway template or PikaPods listing exists, coordinate its image update too;
    a repository change alone does not update a provider's template. Publish and check the
    images before changing any provider template to use them.
+   Set `version` in [`server.json`](server.json), the MCP Registry entry, to the same release:
+   CI's "API extras" job fails while it differs from the tags in `render.yaml`
+   (`pnpm --filter @wondermoney/api mcp-registry:check`).
+8. **Publish to the MCP Registry** once that pull request has merged, from a checkout of
+   `develop`: `mcp-publisher validate`, `mcp-publisher login http --domain wonder.money`, then
+   `mcp-publisher publish` ([docs/mcp-directories.md](docs/mcp-directories.md)). It needs the
+   maintainer's private key, so it is a manual step; the registry refuses to publish a version
+   twice.
 
 ## Leak check
 

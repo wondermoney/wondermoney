@@ -42,11 +42,20 @@ hold the commands. This skill is the order, the gates and the report.
 7. **Follow-up pull request** against `develop`, once the images are published:
    - the "What's new" page in en, pt and es, listed first in each `whats-new/meta.json`
      (`CONTRIBUTING.md`, "Release notes", step 6);
-   - the three image tags in `render.yaml` set to the new version.
+   - the three image tags in `render.yaml` set to the new version;
+   - `version` in `server.json` (the MCP Registry entry) set to the same version, which
+     `mcp-registry:check` holds equal to `render.yaml`'s tags.
 
    Verify it with `pnpm verify:changed`, and merge it when green.
 
-8. **Mobile**, when `apps/mobile` changed since the version in the stores:
+8. **MCP Registry**, once that pull request has merged: the maintainer publishes `server.json`
+   from `develop` (`docs/mcp-directories.md`, "Publish (each release)"). It signs in with a
+   private key that only the maintainer holds, so ask them to run it and never ask for the key.
+   Check the listing afterwards:
+   `curl -s 'https://registry.modelcontextprotocol.io/v0/servers?search=money.wonder'` shows the
+   new version.
+
+9. **Mobile**, when `apps/mobile` changed since the version in the stores:
    - build and submit both platforms as `apps/mobile/README.md` sets out, under Node 24;
    - the stores' "what's new" text is the changelog's ✨, 🛠, 🐛 and 📱 lines that apply to
      mobile, in each store language;
@@ -56,7 +65,7 @@ hold the commands. This skill is the order, the gates and the report.
    `eas build:list --limit 4 --non-interactive --json` shows build state. Store review takes
    hours to days, so report the submission and move on.
 
-9. **Report in sync.** One row per surface, with the version or commit it carries and its
+10. **Report in sync.** One row per surface, with the version or commit it carries and its
    state:
 
    | Surface | Carries | State |
@@ -68,6 +77,7 @@ hold the commands. This skill is the order, the gates and the report.
    | Images and Helm chart | `X.Y.Z` | published |
    | `render.yaml` | `X.Y.Z` | merged to `develop` |
    | "What's new" page | `vX-Y-Z` | merged to `develop`, live after the next release |
+   | MCP Registry | `server.json` `X.Y.Z` | published by the maintainer, or waiting for them |
    | iOS | app version, build | submitted, in review or live |
    | Android | app version, build | submitted, in review or live at 100% |
 

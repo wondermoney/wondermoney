@@ -86,8 +86,8 @@ the `release` skill's.
    - **During**: merge with a merge commit; the workflows that will run and what a healthy run
      looks like; migrations applied at API start.
    - **After**: what to open and try, one check per changed surface; one-off scripts to run;
-     the tag, release notes, `render.yaml` and "What's new" page; the mobile build and store
-     submission when mobile changed.
+     the tag, release notes, `render.yaml`, `server.json` and "What's new" page; the MCP
+     Registry publish (maintainer); the mobile build and store submission when mobile changed.
 
 8. **Write the prepared section** into the pull request body. `release-pr.yml` rewrites the
    body on every push to `develop` and keeps whatever sits between the two markers, so the
