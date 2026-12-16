@@ -115,7 +115,7 @@ export default function GoalEditDialog({
           (value) => !value.trim() || money(value) > 0,
           t("invalid-amount"),
         ),
-      name: z.string().min(1, t("invalid-name")),
+      name: z.string().trim().min(1, t("invalid-name")).max(100, t("invalid-name")),
       priority: z.union([z.literal(0), z.literal(1), z.literal(2)]),
       targetAmount: z.string(),
       targetDate: z

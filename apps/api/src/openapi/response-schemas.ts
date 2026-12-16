@@ -422,6 +422,7 @@ export const transactionSchema = open('Transaction', {
     principalAmount: money,
     spendingAmount: money.openapi({ description: 'Interest plus fees: the part that counts as spending.' }),
   }).optional().openapi({ description: 'How the payment splits between the loans it repays; absent when it repays none.' }),
+  notes: nullableString.optional().openapi({ description: 'The transaction note, as set by a member. Absent on an opening-balance row.' }),
   recurringSeries: z.object({
     amountType: z.enum(['fixed', 'variable']),
     displayName: z.string(),

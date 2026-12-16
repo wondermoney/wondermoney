@@ -1,8 +1,5 @@
 import type { RecurringAgendaEntry } from './recurring-view-model'
 
-/** Days in a month grid: six weeks, so the range always covers a whole month's cells. */
-export const CALENDAR_CELL_COUNT = 42
-
 const MONTH_PATTERN = /^(\d{4})-(\d{2})$/
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -22,14 +19,11 @@ export function shiftMonth(month: string, delta: number): string {
   return monthKey(new Date(year, monthIndex + delta, 1))
 }
 
-/** The first and last day of the month grid, as the API takes them. */
+/** The first and last day listed in the selected month of the agenda. */
 export function calendarRange(month: string): Readonly<{ from: string; to: string }> {
   const [year, monthIndex] = monthParts(month)
-  const first = new Date(year, monthIndex, 1)
-  // getDay(): Sunday is 0. Shift so Monday is 0.
-  const leading = (first.getDay() + 6) % 7
-  const start = new Date(year, monthIndex, 1 - leading)
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + CALENDAR_CELL_COUNT - 1)
+  const start = new Date(year, monthIndex, 1)
+  const end = new Date(year, monthIndex + 1, 0)
   return Object.freeze({ from: dayKey(start), to: dayKey(end) })
 }
 

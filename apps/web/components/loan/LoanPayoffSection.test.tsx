@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LoanDetail } from "@/lib/api/loan/types";
 
+import commonMessages from "../../messages/en/common.json";
 import loansMessages from "../../messages/en/loans.json";
 import LoanPayoffSection from "./LoanPayoffSection";
 
@@ -67,7 +68,7 @@ const loan: LoanDetail = {
 
 function renderSection() {
   return render(
-    <NextIntlClientProvider locale="en" messages={loansMessages}>
+    <NextIntlClientProvider locale="en" messages={{ ...commonMessages, ...loansMessages }}>
       <LoanPayoffSection loan={loan} />
     </NextIntlClientProvider>,
   );
@@ -97,5 +98,17 @@ describe("LoanPayoffSection", () => {
     expect(screen.getByText("4 months")).toBeTruthy();
     expect(screen.getByText("40.00")).toBeTruthy();
     expect(screen.getByTestId("payoff-chart").getAttribute("data-points")).toBe("9");
+  });
+
+  it("explains an invalid extra payment without passing off the contract result as its projection", () => {
+    renderSection();
+    const extra = screen.getByLabelText("Extra monthly payment");
+    fireEvent.change(extra, { target: { value: "-100" } });
+
+    expect(screen.getByRole("alert").textContent).toBe(commonMessages["invalid-amount"]);
+    expect(screen.queryByTestId("payoff-chart")).toBeNull();
+
+    fireEvent.change(extra, { target: { value: "" } });
+    expect(screen.getByText("Sep 15, 2027")).toBeTruthy();
   });
 });

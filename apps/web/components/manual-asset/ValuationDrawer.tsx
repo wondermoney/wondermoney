@@ -72,7 +72,7 @@ export default function ValuationDrawer({
   const defaultValues = useMemo<FormInput>(
     () => ({
       value: valuation?.value ?? asset.value ?? "",
-      date: valuation?.date ?? dayString(new Date()),
+      date: valuation?.date ?? "",
       note: valuation?.note ?? "",
     }),
     [asset.value, valuation],
@@ -86,7 +86,7 @@ export default function ValuationDrawer({
     defaultValues,
   });
   useEffect(() => {
-    if (open) form.reset(defaultValues);
+    if (open) form.reset({ ...defaultValues, date: defaultValues.date || dayString(new Date()) });
   }, [open, defaultValues, form]);
 
   const submit = async (values: FormValues) => {

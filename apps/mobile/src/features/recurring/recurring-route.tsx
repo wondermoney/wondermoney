@@ -96,7 +96,7 @@ export function RecurringRoute() {
     onBack={() => router.replace('/accounts')}
     onAddAccount={() => router.push('/accounts/create')}
     onRefresh={async () => {
-      const [, itemResult, summaryResult, occurrenceResult] = await Promise.all([accounts.refetch(), items.refetch(), summary.refetch(), occurrences.refetch()])
+      const [, itemResult, summaryResult, occurrenceResult] = await Promise.all([accounts.refetch(), items.refetch(), summary.refetch(), occurrences.refetch(), categories.refetch()])
       if (!itemResult.isError && !summaryResult.isError && !occurrenceResult.isError) setScanNeedsRefresh(false)
     }}
     categories={categoryOptions}

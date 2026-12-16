@@ -20,13 +20,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("renames a goal while keeping a deadline that has passed", async () => {
+function renderGoalEditor() {
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
-  const user = userEvent.setup();
   render(
     <NextIntlClientProvider
       locale="en"
@@ -46,6 +45,11 @@ test("renames a goal while keeping a deadline that has passed", async () => {
       />
     </NextIntlClientProvider>,
   );
+}
+
+test("renames a goal while keeping a deadline that has passed", async () => {
+  const user = userEvent.setup();
+  renderGoalEditor();
   const name = screen.getByDisplayValue("Old name");
   await user.clear(name);
   await user.type(name, "New name");
@@ -54,4 +58,16 @@ test("renames a goal while keeping a deadline that has passed", async () => {
     expect(update.mock.calls[0]?.[0]).toMatchObject({ name: "New name" });
     expect(update.mock.calls[0]?.[0]).not.toHaveProperty("targetDate");
   });
+});
+
+test("refuses a name containing only spaces before sending the edit", async () => {
+  const user = userEvent.setup();
+  renderGoalEditor();
+  const name = screen.getByDisplayValue("Old name");
+  await user.clear(name);
+  await user.type(name, "   ");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+
+  expect(update).not.toHaveBeenCalled();
+  expect(screen.getByText(commonMessages["invalid-name"])).toBeTruthy();
 });

@@ -51,6 +51,18 @@ describe('RecurringRoute', () => {
     const view = await render(<RecurringRoute />)
     expect(view.getByText('refresh-error')).toBeOnTheScreen()
   })
+  it('retries categories when refreshing an agenda whose category picker is unavailable', async () => {
+    const refetch = jest.fn().mockResolvedValue({ isError: false })
+    const success = { ...base, refetch: jest.fn().mockResolvedValue({ isError: false }) }
+    mockCategories.mockReturnValue({ ...base, refetch, isError: true, data: undefined })
+    mockAccounts.mockReturnValue({ ...success, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
+    mockItems.mockReturnValue({ ...success, data: { items: [] } })
+    mockSummary.mockReturnValue({ ...success, data: recurringSummaryFixture })
+    await render(<RecurringRoute />)
+    expect(mockScreenProps.categoriesUnavailable).toBe(true)
+    await act(async () => { await (mockScreenProps.onRefresh as () => Promise<void>)() })
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
   it('keeps demo, category ownership, network, and cancellation outcomes distinct', async () => {
     mockAccounts.mockReturnValue({ ...base, data: { accounts: [{ accountKey: 2, accountName: 'Daily account' }] } })
     mockItems.mockReturnValue({ ...base, data: { items: [] } })

@@ -7865,6 +7865,13 @@
             ],
             "description": "How the payment splits between the loans it repays; absent when it repays none."
           },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The transaction note, as set by a member. Absent on an opening-balance row."
+          },
           "recurringSeries": {
             "type": [
               "object",

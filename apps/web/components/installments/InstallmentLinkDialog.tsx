@@ -119,7 +119,7 @@ function LinkDialogBody({
       }),
     [search.data, installment, showAllAmounts, includePositivePayments],
   );
-  const chosenKey = candidates.some(
+  const chosenKey = !search.isError && candidates.some(
     (candidate) => String(candidate.row.transactionKey) === chosen,
   )
     ? chosen
@@ -198,9 +198,14 @@ function LinkDialogBody({
             {t("installments.link-searching")}
           </div>
         ) : search.isError ? (
-          <p className="text-destructive-text text-sm" role="alert">
-            {t("installments.link-load-failed")}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-destructive-text text-sm" role="alert">
+              {t("installments.link-load-failed")}
+            </p>
+            <Button type="button" size="sm" variant="outline" loading={search.isFetching} onClick={() => void search.refetch()}>
+              {t("retry")}
+            </Button>
+          </div>
         ) : candidates.length === 0 ? (
           <div className="flex flex-col gap-1 text-sm">
             <p className="text-foreground">

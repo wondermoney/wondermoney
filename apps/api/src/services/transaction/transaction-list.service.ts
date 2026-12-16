@@ -245,6 +245,7 @@ function pickTransactionRow(transaction: Transaction, spendingFlags: CategorySpe
       ...transaction,
       appuserTransactionCategories: toTransactionCategoryDtos(transaction, spendingFlags),
       // The merchant with its website and the logo to show (`merchant-logo.ts`); absent without one.
+      notes: transaction.notes ?? null,
       transactionMerchantKey: transaction.transactionMerchantKey ? toMerchantDto(transaction.transactionMerchantKey) : undefined,
     },
     [
@@ -257,6 +258,7 @@ function pickTransactionRow(transaction: Transaction, spendingFlags: CategorySpe
       'accountKey.currencyKey.code',
       'description',
       'descriptionDirty',
+      'notes',
       'settlementAmount',
       'editedSettlementAmount',
       'settlementCurrencyKey.code',
