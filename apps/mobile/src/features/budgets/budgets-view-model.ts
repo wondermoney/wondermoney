@@ -281,6 +281,16 @@ export function budgetYearToDateMonth(year: number, periodStartDay: number | und
   return current.month
 }
 
+/**
+ * The month "View month" on budget year `year` opens: the current budget month (its start day
+ * decides which, so with start day 25 it is December from 25 November on) when `year` is the year
+ * that month is in, and today's calendar month of `year` for any other year.
+ */
+export function budgetYearViewMonth(year: number, periodStartDay: number | undefined, today: Date = new Date()): number {
+  const current = budgetMonthOf(periodStartDay, today)
+  return year === current.year ? current.month : today.getMonth() + 1
+}
+
 export function adjacentBudgetPeriod(year: number, month: number, direction: -1 | 1) {
   if (direction === -1 && month === 1) return { year: year - 1, month: 12 }
   if (direction === 1 && month === 12) return { year: year + 1, month: 1 }

@@ -1,7 +1,7 @@
 import { initMobileI18n } from '@/lib/i18n'
 
 import { budgetCategoryRowSchema, budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
-import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
+import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, budgetYearViewMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
 import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
 const child = (
@@ -191,6 +191,23 @@ describe('budgetMonthOf', () => {
     expect(budgetMonthOf(25, new Date('2026-11-24T23:59:59Z'))).toEqual({ year: 2026, month: 11 })
     expect(budgetMonthOf(25, new Date('2026-11-25T00:00:00Z'))).toEqual({ year: 2026, month: 12 })
     expect(budgetMonthOf(25, new Date('2026-12-25T00:00:00Z'))).toEqual({ year: 2027, month: 1 })
+  })
+})
+
+describe('budgetYearViewMonth', () => {
+  it("opens the current budget month in the year it is in, which the budget's start day decides", () => {
+    expect(budgetYearViewMonth(2026, 25, new Date('2026-11-24T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2026, 25, new Date('2026-11-25T12:00:00Z'))).toBe(12)
+    expect(budgetYearViewMonth(2026, 1, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2026, undefined, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2027, 25, new Date('2026-12-25T12:00:00Z'))).toBe(1)
+  })
+
+  it("keeps today's calendar month for any other year", () => {
+    expect(budgetYearViewMonth(2025, 25, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2028, 25, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    // On 25 December the current budget month is January 2027: 2026 is then a past year.
+    expect(budgetYearViewMonth(2026, 25, new Date('2026-12-25T12:00:00Z'))).toBe(12)
   })
 })
 

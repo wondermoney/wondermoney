@@ -7,6 +7,7 @@ const mockReplace = jest.fn()
 const mockUseBudgetYear = jest.fn()
 const mockUseBudgetYearToDate = jest.fn()
 const mockUseBudgetDetail = jest.fn()
+let mockOnViewMonth: (() => void) | undefined
 
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => mockParams, useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-budget-year', () => ({
@@ -17,7 +18,8 @@ jest.mock('./use-budget-detail', () => ({
   useBudgetDetail: (...args: unknown[]) => mockUseBudgetDetail(...args),
 }))
 jest.mock('./budget-year-screen', () => ({
-  BudgetYearScreen: ({ state }: { state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } } } }) => {
+  BudgetYearScreen: ({ state, onViewMonth }: { state: { status: string; year?: { year: number }; toDate?: { totals: { planned: number } } }; onViewMonth?: () => void }) => {
+    mockOnViewMonth = onViewMonth
     const Native = jest.requireActual<typeof import('react-native')>('react-native')
     return <Native.Text>{`${state.status}:${state.year?.year ?? '-'}:${state.toDate?.totals.planned ?? '-'}`}</Native.Text>
   },
@@ -38,12 +40,39 @@ describe('BudgetYearRoute', () => {
     mockParams = { budgetId: '7', year: String(thisYear) }
     mockUseBudgetDetail.mockReset().mockReturnValue(detailWithStartDay(1))
     mockReplace.mockReset()
+    mockOnViewMonth = undefined
     mockUseBudgetYear.mockReset().mockReturnValue({ data: yearBudget, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
     mockUseBudgetYearToDate.mockReset().mockReturnValue({ data: toDateBudget, isInvalidRoute: false, isAccessTransition: false, isLoading: false, isNotFound: false, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn() })
   })
 
   afterEach(() => {
     jest.useRealTimers()
+  })
+
+  const monthRoute = (year: number, month: number) => ({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: '7', year: String(year), month: String(month) } })
+
+  it("opens the current budget month from \"View month\", which the budget's start day decides", async () => {
+    mockUseBudgetDetail.mockReturnValue(detailWithStartDay(25))
+    jest.setSystemTime(new Date('2026-11-24T12:00:00Z'))
+    const before = await render(<BudgetYearRoute />)
+    mockOnViewMonth?.()
+    expect(mockReplace).toHaveBeenLastCalledWith(monthRoute(thisYear, 11))
+    await before.unmount()
+
+    // From 25 November a budget whose months start on the 25th is in December.
+    jest.setSystemTime(new Date('2026-11-25T12:00:00Z'))
+    await render(<BudgetYearRoute />)
+    mockOnViewMonth?.()
+    expect(mockReplace).toHaveBeenLastCalledWith(monthRoute(thisYear, 12))
+  })
+
+  it('opens the same calendar month of a past year from "View month", as before', async () => {
+    mockParams = { budgetId: '7', year: String(thisYear - 1) }
+    mockUseBudgetDetail.mockReturnValue(detailWithStartDay(25))
+    jest.setSystemTime(new Date('2026-11-25T12:00:00Z'))
+    await render(<BudgetYearRoute />)
+    mockOnViewMonth?.()
+    expect(mockReplace).toHaveBeenCalledWith(monthRoute(thisYear - 1, 11))
   })
 
   it('maps both the full year and year-to-date data by the validated route year', async () => {
