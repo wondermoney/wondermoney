@@ -18,8 +18,8 @@ import netWorthService from '@service/net-worth/net-worth.service';
 import portfolioDashboardService from '@service/portfolio/portfolio-dashboard.service';
 import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.service';
 import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
-import { loadViewerCurrencyAmounts } from '@service/reports/report-currency';
-import { CATEGORY_LINE_POPULATE, netOfReimbursements, spendingLinesOf } from '@service/transaction/category-lines';
+import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts } from '@service/reports/report-currency';
+import { CATEGORY_LINE_POPULATE, type CategoryLine, netOfReimbursements, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { excludeExpired } from '@service/transaction/transaction-status';
 import { getEffectiveAppuserAmount } from '@utils/account-amounts';
@@ -112,19 +112,21 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
     withViewer(context, async (viewer) => {
       const status = await budgetStatusFor(viewer, input.period);
       return result(
-        { budgeted: status.budgeted, currency: status.currency, remaining: status.remaining, spent: status.spent, status: status.status },
+        { budgeted: status.budgeted, currency: status.currency, remaining: status.remaining, spent: status.spent, status: status.status, unconvertedTransactions: status.unconvertedTransactions },
         { granularity: 'budget_status', period: status.period, recordCount: status.recordCount },
       );
-    }, () => emptyResult({ budgeted: 0, currency: context.currency, remaining: 0, spent: 0, status: 'no_tenant_access' }, 'budget_status', input.period))),
+    }, () => emptyResult({ budgeted: 0, currency: context.currency, remaining: 0, spent: 0, status: 'no_tenant_access', unconvertedTransactions: 0 }, 'budget_status', input.period))),
 
   defineTool('get_cashflow_summary', 'Money in, money out and the net for one period, transfers between own accounts left out, in the base currency. Use for "did I save money this month?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
       const resolved = AiToolPeriodService.resolve(input.period);
       const transactions = (await findScopedTransactions(viewer, resolved)).filter((transaction) => !isTransfer(transaction));
+      const spending = await loadSpendingAmounts(viewer, transactions);
       const totals = transactions.reduce(
         (acc, transaction) => {
-          // Net of reimbursement links, as every total reads it (`category-lines.ts`).
-          const amount = netOfReimbursements(transaction, getEffectiveAmount(transaction)) ?? 0;
+          // Net of reimbursement links, as every total reads it (`category-lines.ts`). A repayment no
+          // rate converts adds nothing and is counted in `unconvertedTransactions`.
+          const amount = netOfReimbursements(transaction, spending.amountOf(transaction)) ?? 0;
           if (amount > 0) acc.inflow += amount;
           if (amount < 0) acc.outflow += Math.abs(amount);
           acc.net += amount;
@@ -133,10 +135,10 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
         { inflow: 0, net: 0, outflow: 0 },
       );
       return result(
-        { currency: baseCurrency(viewer, context), ...totals },
+        { currency: baseCurrency(viewer, context), ...totals, unconvertedTransactions: spending.unconvertedTransactions() },
         { granularity: resolved.granularity, period: resolved.key, recordCount: transactions.length },
       );
-    }, () => emptyResult({ currency: context.currency, inflow: 0, net: 0, outflow: 0 }, 'month', input.period))),
+    }, () => emptyResult({ currency: context.currency, inflow: 0, net: 0, outflow: 0, unconvertedTransactions: 0 }, 'month', input.period))),
 
   defineTool('get_goal_progress_summary', 'Each savings or debt-payoff goal: target, amount available, progress percent and status. Use for questions about goals. No parameters are needed.', z.object({ period: periodSchema.optional() }), async (_input, context) =>
     withViewer(context, async (viewer) => {
@@ -252,7 +254,8 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
   defineTool('get_spending_by_category', 'Spending per category for one period, largest first, in the base currency. Use for "where does my money go?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
       const resolved = AiToolPeriodService.resolve(input.period);
-      const categoryLinks = (await findOwnSpendingLines(viewer, resolved)).filter((line) => line.category !== null);
+      const { lines, unconvertedTransactions } = await findOwnSpendingLines(viewer, resolved);
+      const categoryLinks = lines.filter((line) => line.category !== null);
       const totalsByCategory = new Map<string, number>();
       for (const line of categoryLinks) {
         if (!line.category) continue;
@@ -263,10 +266,10 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
         .map(([category, amount]) => ({ amount, category }))
         .sort((a, b) => b.amount - a.amount);
       return result(
-        { categories, currency: baseCurrency(viewer, context) },
+        { categories, currency: baseCurrency(viewer, context), unconvertedTransactions },
         { granularity: 'category_totals', period: resolved.key, recordCount: categoryLinks.length },
       );
-    }, () => emptyResult({ categories: [], currency: context.currency }, 'category_totals', input.period))),
+    }, () => emptyResult({ categories: [], currency: context.currency, unconvertedTransactions: 0 }, 'category_totals', input.period))),
 
   defineTool('get_spending_trend', 'Total spending per month for the last six months, in the base currency. Use for trends over time. No parameters are needed.', z.object({ period: periodSchema.optional() }), async (_input, context) =>
     withViewer(context, async (viewer) => {
@@ -274,11 +277,12 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
       const resolved = { end: endOfMonth(now), granularity: 'month' as const, key: 'last_6_months' as const, start: startOfMonth(subMonths(now, 5)) };
       const transactions = await findOwnSpendingTransactions(viewer, resolved);
       const spendingFlags = await loadCategorySpendingFlags(DI.em, viewer.tenant.tenantKey);
+      const spending = await loadSpendingAmounts(viewer, transactions);
       const totals = new Map<string, number>();
       for (const transaction of transactions) {
         if (!transaction.transactionDate) continue;
-        const amount = getEffectiveAmount(transaction);
-        if (amount >= 0) continue;
+        const amount = spending.amountOf(transaction);
+        if (amount === null || amount >= 0) continue;
         const month = format(transaction.transactionDate, 'yyyy-MM');
         for (const line of spendingLinesOf(transaction, amount, spendingFlags)) {
           if (!line.category) continue;
@@ -289,10 +293,10 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([month, amount]) => ({ amount, month }));
       return result(
-        { currency: baseCurrency(viewer, context), trend },
+        { currency: baseCurrency(viewer, context), trend, unconvertedTransactions: spending.unconvertedTransactions() },
         { granularity: 'month', period: 'last_6_months', recordCount: trend.length },
       );
-    }, () => emptyResult({ currency: context.currency, trend: [] }, 'month', 'last_6_months'))),
+    }, () => emptyResult({ currency: context.currency, trend: [], unconvertedTransactions: 0 }, 'month', 'last_6_months'))),
 
   defineTool('list_accounts', 'Every account the person can see: id, name, type, currency, balance and whether it is closed. Use to find an account id for search_transactions. No parameters.', z.object({}), async (_input, context) =>
     withViewer(context, async (viewer) => {
@@ -413,6 +417,8 @@ interface BudgetStatus {
   remaining: number;
   spent: number;
   status: 'active' | 'empty' | 'no_budget' | 'no_tenant_access';
+  /** Loan repayments left out of `spent` because no rate converts their interest and fees. */
+  unconvertedTransactions: number;
 }
 
 async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promise<BudgetStatus> {
@@ -421,7 +427,7 @@ async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promi
   const currency = viewer.appuser.currencyKey.code || 'EUR';
   const budget = await DI.em.findOne(Budget, { deletedAt: undefined }, { orderBy: HOUSEHOLD_BUDGETS_FIRST, populate: ['currencyKey'] });
   if (!budget) {
-    return { budgeted: 0, currency, period: resolved.key, recordCount: 0, remaining: 0, spent: 0, status: 'no_budget' };
+    return { budgeted: 0, currency, period: resolved.key, recordCount: 0, remaining: 0, spent: 0, status: 'no_budget', unconvertedTransactions: 0 };
   }
   const window = budgetWindow(budget, resolved, now);
   const budgetRows = await DI.em.find(BudgetTemplateCategory, {
@@ -432,7 +438,7 @@ async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promi
   const budgeted = budgetRows.reduce((sum, row) => sum + toNumber(row.amountBudgeted), 0);
   const budgetCategories = budgetRows.map((row) => row.categoryKey);
   const budgetCategoryKeys = new Set(budgetCategories.map((category) => category.categoryKey));
-  const spendingLines = budgetCategories.length ? await findOwnSpendingLines(viewer, window) : [];
+  const { lines: spendingLines, unconvertedTransactions } = budgetCategories.length ? await findOwnSpendingLines(viewer, window) : { lines: [], unconvertedTransactions: 0 };
   const spent = spendingLines.reduce((sum, line) => (line.category && budgetCategoryKeys.has(line.category.categoryKey) ? sum + Math.abs(line.amount ?? 0) : sum), 0);
   return {
     budgeted,
@@ -442,6 +448,7 @@ async function budgetStatusFor(viewer: AiToolViewer, period: PeriodInput): Promi
     remaining: budgeted - spent,
     spent,
     status: budgetRows.length ? 'active' : 'empty',
+    unconvertedTransactions,
   };
 }
 
@@ -480,18 +487,41 @@ function endOfDay(date: string): Date {
   return new Date(`${date}T23:59:59.999Z`);
 }
 
-async function findOwnSpendingLines(viewer: AiToolViewer, period: { end: Date; start: Date }) {
+async function findOwnSpendingLines(viewer: AiToolViewer, period: { end: Date; start: Date }): Promise<{ lines: CategoryLine[]; unconvertedTransactions: number }> {
   const transactions = await findOwnSpendingTransactions(viewer, period);
   const spendingFlags = await loadCategorySpendingFlags(DI.em, viewer.tenant.tenantKey);
-  return transactions.flatMap((transaction) => {
+  const spending = await loadSpendingAmounts(viewer, transactions);
+  const lines = transactions.flatMap((transaction) => {
     if (isTransfer(transaction)) return [];
-    const amount = getEffectiveAmount(transaction);
-    return amount < 0 ? spendingLinesOf(transaction, amount, spendingFlags) : [];
+    const amount = spending.amountOf(transaction);
+    return amount !== null && amount < 0 ? spendingLinesOf(transaction, amount, spendingFlags) : [];
   });
+  return { lines, unconvertedTransactions: spending.unconvertedTransactions() };
 }
 
 function getEffectiveAmount(transaction: TransactionLike): number {
   return toNumber(getEffectiveAppuserAmount(transaction));
+}
+
+/**
+ * What each of `transactions` adds to spending: its amount, or for a payment linked to a loan
+ * minus its interest and fees, converted from the loan's currency into the viewer's at the rate of
+ * its date (null when there is none). The principal pays down a debt, so it is not spending, as
+ * every report reads it (`ReportCurrencyAmounts.spendingAmountOf`). `unconvertedTransactions`
+ * counts the repayments read so far that no rate converted, each once.
+ */
+async function loadSpendingAmounts(viewer: AiToolViewer, transactions: Transaction[]): Promise<{ amountOf: (transaction: Transaction) => null | number; unconvertedTransactions: () => number }> {
+  const repayments = await loadLoanRepaymentLinks(DI.em, viewer.tenant, transactions);
+  if (repayments.size === 0) return { amountOf: getEffectiveAmount, unconvertedTransactions: () => 0 };
+  const linked = transactions.filter((transaction) => repayments.has(transaction.transactionKey));
+  const amounts = await loadViewerCurrencyAmounts(DI.em, viewer.appuser, rateScope(viewer.tenant), linked, repayments);
+  return {
+    amountOf: (transaction) => {
+      const links = repayments.get(transaction.transactionKey);
+      return links ? amounts.spendingAmountOf(transaction, links) : getEffectiveAmount(transaction);
+    },
+    unconvertedTransactions: () => amounts.completeness().unconvertedTransactions,
+  };
 }
 
 /**

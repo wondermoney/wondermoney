@@ -202,7 +202,10 @@ export function buildTagWhere(tagKeys: readonly number[] | undefined): Record<st
 
 /** The list's total: how many rows match, and what they add up to. */
 export interface TransactionListTotal {
-  /** In the viewer's currency, to 4 decimals; only the lines the scope counts (`excludeNonSpending`, a category filter). */
+  /**
+   * In the viewer's currency, to 4 decimals; only the lines the scope counts (`excludeNonSpending`, a
+   * category filter). With `excludeNonSpending`, a loan repayment adds only its interest and fees.
+   */
   amount: number;
   completeness: ReportCompleteness;
   count: number;
@@ -224,7 +227,8 @@ export interface TransactionListTotal {
  * why it is applied as an option and not only in the `where`.
  *
  * The amount is summed like the dashboard's cash flow (`transaction-totals.ts`): a split row adds
- * only its lines in the filtered categories, and with `excludeNonSpending` only its spending lines.
+ * only its lines in the filtered categories, and with `excludeNonSpending` only its spending lines,
+ * and a loan repayment only its interest and fees, as the report the list is opened from counts it.
  */
 export async function getTransactionTotal(filters: TransactionFilterInput, viewer: TransactionViewer): Promise<TransactionListTotal> {
   const listed = DI.em.createQueryBuilder(Transaction, 'listed').select('listed.transactionKey').where(buildTransactionWhere(filters, viewer) as QBFilterQuery<Transaction, 'listed'>);

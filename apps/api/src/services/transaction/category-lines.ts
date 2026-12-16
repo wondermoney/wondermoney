@@ -233,13 +233,17 @@ export function hasLineInCategories(transaction: Transaction, categoryKeys: Iter
  * Either way the amount is net of the transaction's reimbursements (`netOfReimbursementsSql`), as
  * {@link spendingLinesOf} reads it.
  *
+ * With `amountSql`, the lines share out that amount instead: an expression over the transaction
+ * aliased `t`, which may name columns of the enclosing query (a correlated subquery reading one
+ * transaction's lines, such as a loan repayment's interest and fees).
+ *
  * Scoped to `tenantKey`, which is inlined (validated as an integer) so the fragment can be used
  * from both Kysely and raw SQL. Callers still apply their own transaction conditions (tenant,
  * privacy, status, dates) through their join to `transaction`.
  */
-export function categoryLinesSql(tenantKey: number, options: { amountInCurrencyKey?: number } = {}): string {
+export function categoryLinesSql(tenantKey: number, options: { amountInCurrencyKey?: number; amountSql?: string } = {}): string {
   if (!Number.isSafeInteger(tenantKey)) throw new TypeError('tenantKey must be an integer');
-  const gross = options.amountInCurrencyKey === undefined ? 't.appuser_settlement_amount' : amountInCurrencySql('t', options.amountInCurrencyKey);
+  const gross = options.amountSql ?? (options.amountInCurrencyKey === undefined ? 't.appuser_settlement_amount' : amountInCurrencySql('t', options.amountInCurrencyKey));
   const base = netOfReimbursementsSql('t', gross, 'line_reimbursed.reimbursed_amount');
   const reimbursed = `left join ${reimbursedAmountsSql(tenantKey)} line_reimbursed on line_reimbursed.transaction_key = t.transaction_key`;
   const shares = `

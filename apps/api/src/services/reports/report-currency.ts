@@ -181,25 +181,30 @@ export class ReportCurrencyAmounts {
   }
 
   /**
-   * What the transaction adds to spending, as `calculateEffectiveSpendingAmount` reads it, in the
-   * report's currency: its amount, or for a loan repayment its interest and fees (positive), which
-   * are in the loan's currency and converted at the rate of the transaction's date. The payment's
-   * own converted amount is not needed then. Null (and counted) when no rate converts it.
+   * What the transaction adds to spending, signed like its amount (negative is money out), in the
+   * report's currency: its amount, or for a loan repayment minus its interest and fees, which are
+   * in the loan's currency and converted at the rate of the transaction's date. The principal pays
+   * down a debt and is not spending. The payment's own converted amount is not needed then. Null
+   * (and counted once) when any of its links has no rate. Pass the applied links only
+   * ({@link loadLoanRepaymentLinks}): a suspended link leaves the payment ordinary spending.
    */
   spendingAmountOf(transaction: ReportTransaction, repayments: readonly ReportLoanRepayment[]): null | number {
     if (repayments.length === 0) return this.amountOf(transaction);
     const costs: Money[] = [];
+    let complete = true;
     for (const repayment of repayments) {
       const loanCurrency = repayment.loanKey.currencyKey.code;
       const cost = Money.of(big(repayment.interestAmount).plus(repayment.feeAmount), loanCurrency ?? this.currencyCode);
       const converted = loanCurrency && transaction.transactionDate ? this.convert(cost, transaction.transactionDate) : null;
-      if (!converted) {
-        this.leaveOut(transaction, loanCurrency ?? null);
-        return null;
+      if (converted) {
+        costs.push(converted);
+        continue;
       }
-      costs.push(converted);
+      // The whole payment is left out, counted once, naming every currency no rate converts.
+      this.leaveOut(transaction, loanCurrency ?? null);
+      complete = false;
     }
-    return Money.toNumber(Money.sum(costs, this.currencyCode));
+    return complete ? -Money.toNumber(Money.sum(costs, this.currencyCode)) : null;
   }
 
   private convert(amount: Money, date: Date): Money | null {
