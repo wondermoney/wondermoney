@@ -13,13 +13,14 @@ import DataExport from "./DataExport";
 
 const state = vi.hoisted(() => ({
   latest: null as DataExportItem | null,
+  refetch: vi.fn(),
   start: vi.fn(),
 }));
 
 vi.mock("@/lib/api/user/useDataExport", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/user/useDataExport")>()),
   downloadStreamedDataExport: vi.fn(),
-  useLatestDataExport: () => ({ data: state.latest }),
+  useLatestDataExport: () => ({ data: state.latest, refetch: state.refetch }),
   useRefreshDataExports: () => () => Promise.resolve(),
   useStartDataExport: () => ({ mutateAsync: state.start, isPending: false }),
 }));
@@ -27,6 +28,7 @@ vi.mock("@/lib/api/user/useDataExport", async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   state.start.mockReset();
+  state.refetch.mockReset();
   state.latest = null;
 });
 
@@ -54,7 +56,9 @@ async function protectWith(password: string, confirmation = password) {
   const user = userEvent.setup();
   renderExport();
   await user.click(
-    screen.getByRole("checkbox", { name: enCommon["privacy-data-export-protect"] }),
+    screen.getByRole("checkbox", {
+      name: enCommon["privacy-data-export-protect"],
+    }),
   );
   await user.type(
     screen.getByLabelText(enCommon["privacy-data-export-password"]),
@@ -101,7 +105,10 @@ test("refuses a password shorter than 16 characters before asking the API", asyn
 });
 
 test("refuses passwords that do not match before asking the API", async () => {
-  await protectWith("correct horse battery staple", "correct horse battery stapel");
+  await protectWith(
+    "correct horse battery staple",
+    "correct horse battery stapel",
+  );
 
   screen.getByText(enCommon["privacy-data-export-password-mismatch"]);
   assert.equal(state.start.mock.calls.length, 0);
@@ -113,4 +120,30 @@ test("says when the export being prepared is password protected", () => {
   renderExport();
 
   screen.getByText(enCommon["privacy-data-export-protected"]);
+});
+
+test("downloads a stored export using a fresh link for the same file", async () => {
+  const cachedUrl = "https://files.example.test/archive.zip?signature=cached";
+  const newUrl = "https://files.example.test/archive.zip?signature=fresh";
+  const opened: string[] = [];
+  const click = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(function (this: HTMLAnchorElement) {
+      opened.push(this.href);
+    });
+  state.latest = { ...queued, downloadUrl: cachedUrl, status: "ready" };
+  state.refetch.mockResolvedValue({
+    data: { ...state.latest, downloadUrl: newUrl },
+  });
+  const user = userEvent.setup();
+  renderExport();
+
+  try {
+    await user.click(
+      screen.getByText(enCommon["privacy-data-export-download"]),
+    );
+    await waitFor(() => assert.deepEqual(opened, [newUrl]));
+  } finally {
+    click.mockRestore();
+  }
 });

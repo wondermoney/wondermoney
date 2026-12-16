@@ -74,7 +74,7 @@ export function importStage(session: TransactionImportSessionDto): TransactionIm
       return { kind: 'review', needsMapping: session.status === 'needs_mapping' }
     case 'importing': {
       const imported = session.counts.imported
-      return { kind: 'importing', stalled: session.canRetry, imported, total: imported + session.decisions.import }
+      return { kind: 'importing', stalled: session.canRetry, imported, total: imported + session.counts.failed + session.decisions.import }
     }
     case 'failed':
       // A file that could not be read ends the session with a code; a commit whose rows failed does not.

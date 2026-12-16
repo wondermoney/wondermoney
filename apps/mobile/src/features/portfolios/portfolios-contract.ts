@@ -504,7 +504,7 @@ const explicitDateSchema = z.iso.datetime()
 export function parsePortfolioActivityFilters(fromDate: unknown, toDate: unknown): PortfolioActivityFilters | null {
   if (Array.isArray(fromDate) || Array.isArray(toDate)) return null
   const result = z.object({ fromDate: explicitDateSchema.optional(), toDate: explicitDateSchema.optional() }).safeParse({ fromDate, toDate })
-  if (!result.success || (result.data.fromDate && result.data.toDate && result.data.fromDate > result.data.toDate)) return null
+  if (!result.success || (result.data.fromDate && result.data.toDate && Date.parse(result.data.fromDate) > Date.parse(result.data.toDate))) return null
   return result.data
 }
 
@@ -520,7 +520,7 @@ export type PortfolioActivityPage = Readonly<{ cursor?: string; ticker?: string;
 
 function portfolioActivityPath(portfolioId: number | null, filters: PortfolioActivityFilters = {}, page: PortfolioActivityPage = {}): string {
   if (portfolioId !== null && !isValidPortfolioId(portfolioId)) throw new Error('A positive safe portfolio id is required.')
-  if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) throw new Error('The from date must not be after the to date.')
+  if (filters.fromDate && filters.toDate && Date.parse(filters.fromDate) > Date.parse(filters.toDate)) throw new Error('The from date must not be after the to date.')
   const params = new URLSearchParams({ limit: String(PORTFOLIO_ACTIVITY_PAGE_SIZE) })
   if (filters.fromDate !== undefined) params.set('fromDate', explicitDateSchema.parse(filters.fromDate))
   if (filters.toDate !== undefined) params.set('toDate', explicitDateSchema.parse(filters.toDate))

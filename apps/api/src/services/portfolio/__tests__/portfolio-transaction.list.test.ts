@@ -130,6 +130,7 @@ describe('portfolio transaction list paging', () => {
     const pages = await allPages({ limit: 1, portfolioId: setup.portfolio.portfolioKey });
     const rows = pages.flatMap((page) => page.transactions);
 
+    expect(pages).toHaveLength(3);
     expect(pages[0]?.total).toBe(4);
     expect(keysOf(rows.filter((row) => !('itemType' in row)))).toEqual([dated.transactionKey, second.transactionKey, first.transactionKey]);
     expect(rows.filter((row) => 'itemType' in row)).toHaveLength(1);
@@ -137,14 +138,27 @@ describe('portfolio transaction list paging', () => {
     expect(keysOf(singlePage.transactions)).toEqual(keysOf(rows));
   });
 
-  it('answers an exactly full last page with a cursor, then an empty page with none', async () => {
+  it('ends an exactly full last page without offering an empty next page', async () => {
     await trades([{ date: '2026-03-01T10:00:00Z' }, { date: '2026-03-02T10:00:00Z' }]);
     asMember(viewer, household.tenant.tenantKey);
 
     const pages = await allPages({ limit: 2, portfolioId: setup.portfolio.portfolioKey });
 
-    expect(pages.map((page) => page.transactions.length)).toEqual([2, 0]);
-    expect(pages[1]?.nextCursor).toBeNull();
+    expect(pages.map((page) => page.transactions.length)).toEqual([2]);
+    expect(pages[0]?.nextCursor).toBeNull();
+  });
+
+  it('keeps older splits on a full final page even when their buys are filtered out', async () => {
+    const scoped = { asset: setup.asset, owner: setup.appuser, portfolio: setup.portfolio, tenant: household.tenant };
+    trade(setup.em, { ...scoped, date: '2026-01-03T10:00:00Z' });
+    const sale = trade(setup.em, { ...scoped, date: '2026-03-03T10:00:00Z', quantity: -1, type: FINANCIAL_TRANSACTION_TYPES.SELL });
+    setup.em.create(FinancialAssetStockAdjustment, { adjustmentType: 'SPLIT', date: new Date('2026-02-01'), denominator: 1, financialAssetKey: setup.asset, name: randomUUID(), numerator: 2 }, { partial: true });
+    await setup.em.flush();
+    asMember(viewer, household.tenant.tenantKey);
+
+    const page = await portfolioTransactionService.listPortfolioTransactions(viewer, { limit: 1, types: ['SELL', 'STOCK_SPLIT'] });
+
+    expect(page).toMatchObject({ nextCursor: null, total: 2, transactions: [{ transactionKey: sale.transactionKey }, { itemType: 'STOCK_SPLIT' }] });
   });
 
   it('reads a cursor no date can hold as the first page, total included, rather than failing', async () => {
@@ -293,7 +307,7 @@ describe('portfolio transaction list paging', () => {
     const loadedTrades = await Promise.all(find.mock.calls.flatMap(([entity], index) => entity === FinancialTransaction ? [find.mock.results[index]?.value as Promise<FinancialTransaction[]>] : []));
     find.mockRestore();
     expect(first.total).toBe(1002); // 1001 real rows and the first split, before the sale closed it.
-    expect(loadedTrades.flat()).toHaveLength(1);
+    expect(loadedTrades.flat()).toHaveLength(2); // One visible trade and its lookahead.
     expect(first.transactions).toHaveLength(1);
     const second = await portfolioTransactionService.listPortfolioTransactions(viewer, { cursor: first.nextCursor ?? undefined, limit: 1 });
     expect(second.transactions.filter((row) => 'itemType' in row)).toHaveLength(1);
@@ -322,7 +336,7 @@ describe('portfolio transaction list paging', () => {
     // Observe rows crossing the database boundary, not the shape/order of queries.
     const loadedTrades = await Promise.all(find.mock.calls.flatMap(([entity], index) => entity === FinancialTransaction ? [find.mock.results[index]?.value as Promise<FinancialTransaction[]>] : []));
     find.mockRestore();
-    expect(loadedTrades.flat()).toHaveLength(2);
+    expect(loadedTrades.flat()).toHaveLength(3); // Two visible trades and their lookahead.
     expect(second.transactions).toHaveLength(2);
   });
 

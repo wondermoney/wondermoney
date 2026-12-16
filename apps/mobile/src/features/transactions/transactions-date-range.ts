@@ -19,8 +19,8 @@ export function presetRange(days: number, now = new Date()): Readonly<{ fromDate
 
 /** Which preset the current filters are, if any: `all` for no date, `custom` for anything else. */
 export function presetFor(filters: TransactionFilters, now = new Date()): RangePreset | 'all' | 'custom' {
-  if (!filters.fromDate) return 'all'
-  if (!filters.toDate) return 'custom'
+  if (!filters.fromDate && !filters.toDate) return 'all'
+  if (!filters.fromDate || !filters.toDate) return 'custom'
   for (const days of RANGE_PRESETS) {
     const range = presetRange(days, now)
     if (range.fromDate === filters.fromDate && range.toDate === filters.toDate) return days
@@ -30,7 +30,7 @@ export function presetFor(filters: TransactionFilters, now = new Date()): RangeP
 
 /** "Sep 6, 2026 – Nov 5, 2026", web's `DatePickerRange` trigger. `null` when no date bounds the list. */
 export function formatRange(filters: TransactionFilters, locale: string): string | null {
-  if (!filters.fromDate) return null
+  if (!filters.fromDate && !filters.toDate) return null
   const format = (value: string) => {
     try {
       return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(value))
@@ -38,7 +38,9 @@ export function formatRange(filters: TransactionFilters, locale: string): string
       return value.slice(0, 10)
     }
   }
-  return filters.toDate ? `${format(filters.fromDate)} – ${format(filters.toDate)}` : `${format(filters.fromDate)} –`
+  const from = filters.fromDate ? format(filters.fromDate) : ''
+  const to = filters.toDate ? format(filters.toDate) : ''
+  return `${from} – ${to}`.trim()
 }
 
 /**

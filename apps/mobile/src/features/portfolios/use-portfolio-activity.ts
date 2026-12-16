@@ -42,15 +42,16 @@ export function usePortfolioActivity(
     ? { transactions: pages.flatMap((page) => page.transactions), total: pages[0]?.total ?? null, assets: pages[0]?.assets }
     : undefined, [pages])
   const hasData = data !== undefined
-  const suppressData = isAccessError(query.error) || isInvalidResponse(query.error) || isNotFound(query.error)
   const loadMoreFailed = query.isFetchNextPageError && !isRateLimited(query.error)
+  const invalidList = isInvalidResponse(query.error) && !loadMoreFailed
+  const suppressData = isAccessError(query.error) || invalidList || isNotFound(query.error)
   return {
     data: hasData && !suppressData ? data : undefined,
     hasMore: query.hasNextPage,
     isAccessTransition: isAccessError(query.error),
     isInitialLoading: enabled && !hasData && query.error === null,
     isInvalidRequest: !validRequest,
-    isInvalidResponse: isInvalidResponse(query.error),
+    isInvalidResponse: invalidList,
     isLoadingMore: query.isFetchingNextPage,
     // A failed "Load more" keeps every loaded row; it is not a failed refresh.
     isLoadMoreError: hasData && loadMoreFailed,

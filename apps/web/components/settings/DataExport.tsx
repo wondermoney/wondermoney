@@ -24,8 +24,7 @@ import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/Label";
 import { Text } from "../ui/Typography";
 
-function saveBlob(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
+function downloadFile(url: string, fileName: string) {
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
@@ -33,12 +32,14 @@ function saveBlob(blob: Blob, fileName: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
 }
 
 type PasswordProblem = "too-short" | "mismatch" | null;
 
-function passwordProblem(password: string, confirmation: string): PasswordProblem {
+function passwordProblem(
+  password: string,
+  confirmation: string,
+): PasswordProblem {
   if (dataExportPasswordLength(password) < DATA_EXPORT_PASSWORD_MIN_LENGTH) {
     return "too-short";
   }
@@ -58,7 +59,7 @@ export default function DataExport() {
   const t = useTranslations();
   const locale = useLocale();
   const id = useId();
-  const { data: latest } = useLatestDataExport();
+  const { data: latest, refetch } = useLatestDataExport();
   const start = useStartDataExport();
   const refresh = useRefreshDataExports();
   const [isDownloading, setIsDownloading] = useState(false);
@@ -76,12 +77,38 @@ export default function DataExport() {
   const downloadStreamed = async (dataExport: DataExportItem) => {
     setIsDownloading(true);
     try {
-      saveBlob(await downloadStreamedDataExport(dataExport.id), dataExport.fileName);
+      const url = URL.createObjectURL(
+        await downloadStreamedDataExport(dataExport.id),
+      );
+      try {
+        downloadFile(url, dataExport.fileName);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     } catch {
       toast.error(t("privacy-data-export-failed"));
     } finally {
       setIsDownloading(false);
       void refresh();
+    }
+  };
+
+  const downloadStored = async (id: string) => {
+    setIsDownloading(true);
+    try {
+      // The archive can outlive the signed URL from the last read.
+      const { data: current } = await refetch({ throwOnError: true });
+      if (
+        current?.id === id &&
+        current.status === "ready" &&
+        current.downloadUrl
+      ) {
+        downloadFile(current.downloadUrl, current.fileName);
+      }
+    } catch {
+      toast.error(t("privacy-data-export-failed"));
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -92,9 +119,7 @@ export default function DataExport() {
       if (found) return;
     }
     try {
-      const dataExport = await start.mutateAsync(
-        protect ? { password } : {},
-      );
+      const dataExport = await start.mutateAsync(protect ? { password } : {});
       clearPassword();
       setProtect(false);
       if (dataExport.delivery === "stream" && dataExport.status === "ready") {
@@ -129,10 +154,13 @@ export default function DataExport() {
     <div className="flex w-full max-w-md flex-col items-start gap-3">
       {ready && latest.delivery === "storage" && latest.downloadUrl ? (
         <>
-          <Button asChild variant="default">
-            <a href={latest.downloadUrl} download={latest.fileName}>
-              {t("privacy-data-export-download")}
-            </a>
+          <Button
+            type="button"
+            variant="default"
+            loading={isDownloading}
+            onClick={() => void downloadStored(latest.id)}
+          >
+            {t("privacy-data-export-download")}
           </Button>
           {latest.expiresAt ? (
             <Text variant="mutedText">

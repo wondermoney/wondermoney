@@ -53,3 +53,14 @@ test("recognizes valid explicit decisions only", () => {
   assert.equal(hasUserDecisionForAssetReviewGroup(groups[0] as never, { action: "skip_group", skipReason: "" }), false);
   assert.equal(hasUserDecisionForAssetReviewGroup(groups[0] as never, { action: "skip_group", skipReason: "duplicate" }), true);
 });
+
+test("requires a fresh choice when a saved candidate disappears from the preview", () => {
+  const decisions = {
+    1: { action: "use_candidate", candidateId: 99 },
+    2: { action: "use_external_symbol", symbol: "IWDA.AS" },
+  } as const;
+  assert.deepEqual(getPendingAssetReviewGroupIds(groups as never, decisions), [1]);
+  assert.deepEqual(buildPortfolioImportAssetReviewDecisionsPayload(groups as never, decisions), [
+    { action: "use_external_symbol", groupId: 2, symbol: "IWDA.AS" },
+  ]);
+});

@@ -85,6 +85,7 @@ jest.mock('@/components/providers/app-lock-provider', () => ({
 let mockFileStorage = true
 let mockLatestExport: null | { id: string; status: string; delivery: string; downloadUrl: string | null; expiresAt: string | null; fileName: string } = null
 const mockStartExport = jest.fn()
+const mockRefetchExport = jest.fn()
 const mockOpenURL = jest.fn()
 const mockOpenBrowserAsync = jest.fn()
 // A ready export's link as the API's S3 client signs it, on the storage's public host.
@@ -112,7 +113,7 @@ jest.mock('./use-data-export', () => {
   const actual = jest.requireActual('./use-data-export')
   return {
     ...actual,
-    useLatestDataExport: () => ({ data: mockLatestExport }),
+    useLatestDataExport: () => ({ data: mockLatestExport, refetch: mockRefetchExport }),
     useStartDataExport: () => ({ mutateAsync: mockStartExport, isPending: false }),
   }
 })
@@ -159,6 +160,7 @@ describe('SecurityRoute', () => {
     mockPasskeysEnabled.mockReset(); mockAddPasskey.mockReset(); mockDeletePasskey.mockReset()
     mockLatestExport = null
     mockStartExport.mockReset()
+    mockRefetchExport.mockReset().mockImplementation(async () => ({ data: mockLatestExport }))
     mockOpenURL.mockReset()
     mockOpenBrowserAsync.mockReset()
   })
@@ -284,6 +286,17 @@ describe('SecurityRoute', () => {
       const view = await renderRoute()
       await fireEvent.press(view.getByRole('button', { name: 'Download export' }))
       expect(mockOpenURL).toHaveBeenCalledWith(EXPORT_LINK)
+    })
+
+    it('renews the download link when the ready export has been sitting on screen', async () => {
+      const newLink = EXPORT_LINK.replace('Signature=abc123', 'Signature=def456')
+      mockLatestExport = { id: 'e1', status: 'ready', delivery: 'storage', downloadUrl: EXPORT_LINK, expiresAt: '2026-11-09T10:00:00.000Z', fileName: 'wondermoney-export.zip' }
+      mockRefetchExport.mockResolvedValue({ data: { ...mockLatestExport, downloadUrl: newLink } })
+      mockOpenURL.mockResolvedValue(true)
+      const view = await renderRoute()
+      await fireEvent.press(view.getByRole('button', { name: 'Download export' }))
+      await waitFor(() => expect(mockOpenURL).toHaveBeenCalledWith(newLink))
+      expect(mockOpenURL).toHaveBeenCalledTimes(1)
     })
 
     it('opens a refused export link in the in-app browser, and shows its address when that fails too', async () => {
