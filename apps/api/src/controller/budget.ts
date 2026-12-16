@@ -47,7 +47,15 @@ import {
 } from '@validators/budget';
 import { zParse } from '@validators/parser';
 
+/**
+ * Adds a category to a budget from the budget month today is in (its start day decides which):
+ * every month of that month's year, and of any later year the budget already has (next year
+ * exists from 1 December), in which the category has no row. A category removed from this month on
+ * comes back in those months, and the months before keep what they had. A category the budget
+ * still plans in this month or a later one is refused.
+ */
 export async function addBudgetCategory(req: Request, res: Response, next: NextFunction) {
+  const { tenant } = authedContext(req);
   const {
     body: { amountBudgeted, categoryKey, recurrency },
     params: { budgetKey },
@@ -69,32 +77,32 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
     next(new NotFoundError('Category not found')); return;
   }
 
-  const currentYear = new Date().getFullYear();
-
-  // Check if budget template already has this category for any month in the current year
-  const existingCategory = await DI.em.findOne(BudgetTemplateCategory, {
+  const current = budgetMonthOf(budget, new Date());
+  const planned = await DI.em.count(BudgetTemplateCategory, {
+    $or: [{ month: { $gte: current.month }, year: current.year }, { year: { $gt: current.year } }],
     budgetKey: budget,
     categoryKey: category,
-    year: currentYear,
   });
-  if (existingCategory) {
-    next(new BadRequestError('Category already exists in the budget template for this year')); return;
+  if (planned > 0) {
+    next(new BadRequestError('Category is already in the budget from this month on')); return;
   }
 
-  // Rows for all 12 months of this year, and of any later year the budget already has (next
-  // year exists from 1 December), unless the category is already in that year.
-  const laterYearRows = await DI.em.find(
+  // A year the yearly extension has not reached yet starts from December first, so a row added
+  // here does not stand for the whole year and keep the budget's other categories out of it.
+  await ensureBudgetYear(DI.em, { budgetKey: budget.budgetKey, tenantKey: tenant.tenantKey, year: current.year });
+
+  const rows = await DI.em.find(
     BudgetTemplateCategory,
-    { budgetKey: budget, year: { $gt: currentYear } },
-    { fields: ['year', 'categoryKey'] },
+    { budgetKey: budget, year: { $gte: current.year } },
+    { fields: ['year', 'month', 'categoryKey'] },
   );
-  const laterYears = [...new Set(laterYearRows.map((row) => row.year))].filter(
-    (year) => !laterYearRows.some((row) => row.year === year && row.categoryKey.categoryKey === category.categoryKey),
-  );
+  const years = [...new Set([current.year, ...rows.map((row) => row.year)])].sort((a, b) => a - b);
+  const stored = new Set(rows.filter((row) => row.categoryKey.categoryKey === category.categoryKey).map((row) => `${row.year}-${row.month}`));
   const monthAccounts = await budgetMonthAccounts(budget);
   const budgetTemplateCategories = [];
-  for (const year of [currentYear, ...laterYears]) {
+  for (const year of years) {
     for (let month = 1; month <= 12; month++) {
+      if (stored.has(`${year}-${month}`)) continue;
       const budgetTemplateCategory = new BudgetTemplateCategory();
       budgetTemplateCategory.budgetKey = budget;
       budgetTemplateCategory.categoryKey = category;

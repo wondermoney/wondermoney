@@ -35,7 +35,7 @@ export interface SuggestBudgetAmountsInput {
 /**
  * Suggested monthly limits from the household's own spending. The window is the `months` complete
  * budget months before `targetMonth` (each with the days its start day gives it), so a partial
- * current month never counts. Spending is the
+ * current month never counts, including the months before the budget existed. Spending is the
  * budget's spending in the budget's currency: transfers, loan principal and goal funding are left
  * out, refunds net against their month, and a partner's private accounts stay hidden.
  */
@@ -61,24 +61,22 @@ export async function suggestBudgetAmounts(
     tenantKey: { tenantKey: input.tenantKey },
   })).map((account) => account.accountKey);
 
-  const categories = await budgetCategories(em, input.budgetKey, input.targetMonth);
+  const { categories, templateKeys } = await budgetCategories(em, input.budgetKey, input.targetMonth);
   const currency = { code: budget.currencyKey.code, currencyKey: budget.currencyKey.currencyKey };
   const months: BudgetSuggestionMonth[] = [];
 
-  for (let back = 1; back <= input.months; back += 1) {
+  // Every month of the window counts by its dates, whether or not the budget has rows for it: the
+  // target month's categories are measured in each one, so a budget started this year still
+  // suggests from the years of spending before it.
+  for (let back = 1; back <= input.months && templateKeys.length > 0; back += 1) {
     const period = priorMonth(input.targetMonth, back);
-    const rows = await em.find(
-      BudgetTemplateCategory,
-      { budgetKey: { budgetKey: input.budgetKey }, month: period.month, year: period.year },
-      { fields: ['budgetTemplateCategoryKey'] },
-    );
-    if (rows.length === 0) continue;
     const { categories: spending } = await getBudgetSpending({
       accountKeys,
       currency,
+      month: period,
       period: 'monthly',
       periodStartDay: budget.periodStartDay,
-      templateKeys: rows.map((row) => row.budgetTemplateCategoryKey),
+      templateKeys,
       tenantKey: input.tenantKey,
       viewerAppuserKey: input.viewerAppuserKey,
     });
@@ -99,25 +97,27 @@ export async function suggestBudgetAmounts(
   };
 }
 
-/** The budget's leaf categories for the target month, in a stable order. */
+/** The budget's leaf categories for the target month, in a stable order, and the month's rows that plan them. */
 async function budgetCategories(
   em: EntityManager,
   budgetKey: number,
   targetMonth: { month: number; year: number },
-): Promise<BudgetSuggestionCategory[]> {
+): Promise<{ categories: BudgetSuggestionCategory[]; templateKeys: number[] }> {
   const rows = await em.find(
     BudgetTemplateCategory,
     { budgetKey: { budgetKey }, month: targetMonth.month, year: targetMonth.year },
     { populate: ['categoryKey', 'categoryKey.parentCategory'] },
   );
   const seen = new Map<number, string>();
+  const templateKeys: number[] = [];
   for (const row of rows) {
     const category = row.categoryKey;
     // A parent category has no parent of its own; the budget plans leaf categories.
     if (category.parentCategory == null) continue;
     seen.set(category.categoryKey, category.name);
+    templateKeys.push(row.budgetTemplateCategoryKey);
   }
-  return [...seen].map(([categoryKey, categoryName]) => ({ categoryKey, categoryName }));
+  return { categories: [...seen].map(([categoryKey, categoryName]) => ({ categoryKey, categoryName })), templateKeys };
 }
 
 /** The month `back` complete months before `target`, crossing years. */

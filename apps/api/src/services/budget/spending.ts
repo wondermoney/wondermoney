@@ -14,7 +14,7 @@ import { type TransactionScope, transactionScopeExpression } from '@service/tran
 import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { buildEffectiveSpendingAmountSql } from '@utils/account-amounts';
 
-import { budgetPeriodRangeSql } from './budget-period';
+import { type BudgetMonth, budgetPeriodRangeSql } from './budget-period';
 
 export interface BudgetSpendingCategory {
   category_amount: number;
@@ -43,6 +43,12 @@ export interface BudgetSpendingInput {
   filter?: BudgetRowFilter;
   /** Only what these members spent, or Shared (`member-attribution.ts`); absent: the household's. */
   members?: MemberFilter;
+  /**
+   * Measure every row in this budget month instead of its own: a month's spending in the rows'
+   * categories whether or not the budget has rows for that month (suggestions read the months
+   * before the budget existed).
+   */
+  month?: BudgetMonth;
   period: 'annual' | 'monthly';
   /** The budget's `periodStartDay`: which days each row's month covers (`budget-period.ts`). */
   periodStartDay: number;
@@ -284,7 +290,7 @@ export function budgetScope(input: Pick<BudgetRowsInput, 'filter' | 'members' | 
 /**
  * The transactions a budget row counts: in the budget's scope ({@link budgetScope}), with a category
  * line in the row's category that counts as spending, on one of the budget's accounts, in the
- * row's budget month. Joins `transaction` to `category_line` and `budget_template_category`.
+ * row's budget month (or `input.month`). Joins `transaction` to `category_line` and `budget_template_category`.
  *
 * The month's days are the budget's (`budgetPeriodRange`, from its start day), of the UTC
  * calendar, stated rather than left to the session's time zone, so a bank booking (stored at UTC
@@ -292,7 +298,9 @@ export function budgetScope(input: Pick<BudgetRowsInput, 'filter' | 'members' | 
  * installment is dated by its schedule ({@link budgetDateSql}).
  */
 function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
-  const range = budgetPeriodRangeSql('"budget_template_category"."year"', '"budget_template_category"."month"', input.periodStartDay);
+  const range = input.month
+    ? budgetPeriodRangeSql(sqlInteger(input.month.year), sqlInteger(input.month.month), input.periodStartDay)
+    : budgetPeriodRangeSql('"budget_template_category"."year"', '"budget_template_category"."month"', input.periodStartDay);
   const budgetDate = sql.raw(budgetDateSql('transaction'));
   const { dateRange, tagKeys } = input.filter ?? {};
   return sql<SqlBool>`"category_line"."transaction_key" = "transaction"."transaction_key"
@@ -305,6 +313,12 @@ function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
     ${tagKeys?.length ? sql`and exists (select 1 from "transaction_tag" budget_tag where budget_tag."transaction_key" = "transaction"."transaction_key"
       and budget_tag."tenant_key" = ${input.tenantKey} and ${anyOf('budget_tag.tag_key', tagKeys)})` : sql``}
     and ${transactionScopeExpression('transaction', budgetScope(input))}`;
+}
+
+/** An integer as an SQL literal, refusing anything else, so it can be inlined. */
+function sqlInteger(value: number): string {
+  if (!Number.isSafeInteger(value)) throw new TypeError(`Not an integer: ${String(value)}`);
+  return String(value);
 }
 
 /**
