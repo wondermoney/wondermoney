@@ -12,6 +12,11 @@ interface WatchlistResponse {
   symbols: string[];
 }
 
+interface LegacyWatchlist {
+  state?: { symbols?: unknown };
+  version?: number;
+}
+
 const WATCHLIST_QUERY_KEY = ["financial-markets", "watchlist"] as const;
 
 // The pre-server watchlist lived only in this localStorage key (Zustand persist).
@@ -68,16 +73,18 @@ export function useToggleWatchlist() {
   });
 }
 
-let localWatchlistMigrationStarted = false;
+let localWatchlistMigrationInFlight = false;
 
 // One-time import of the pre-server (localStorage-only) watchlist so existing
 // users don't lose the symbols they had before the server-backed store.
 function useMigrateLocalWatchlist() {
   const queryClient = useQueryClient();
   useEffect(() => {
-    if (localWatchlistMigrationStarted || typeof window === "undefined") return;
-    localWatchlistMigrationStarted = true;
-    void migrateLocalWatchlist(queryClient);
+    if (localWatchlistMigrationInFlight || typeof window === "undefined") return;
+    localWatchlistMigrationInFlight = true;
+    void migrateLocalWatchlist(queryClient)
+      .catch(() => undefined)
+      .finally(() => { localWatchlistMigrationInFlight = false; });
   }, [queryClient]);
 }
 
@@ -85,26 +92,34 @@ async function migrateLocalWatchlist(queryClient: QueryClient): Promise<void> {
   const raw = window.localStorage.getItem(LEGACY_WATCHLIST_STORAGE_KEY);
   if (!raw) return;
 
-  let symbols: string[] = [];
+  let saved: LegacyWatchlist | null = null;
   try {
-    const parsed = JSON.parse(raw) as { state?: { symbols?: unknown } };
-    if (Array.isArray(parsed.state?.symbols)) {
-      symbols = parsed.state.symbols.filter(
-        (symbol): symbol is string => typeof symbol === "string",
-      );
-    }
+    saved = JSON.parse(raw) as LegacyWatchlist | null;
   } catch {
-    // Corrupt legacy value — drop it below and move on.
+    // Discard an unreadable legacy value.
   }
+  const found = saved?.state?.symbols;
+  const symbols = Array.isArray(found)
+    ? [...new Set(found.filter((symbol): symbol is string => typeof symbol === "string"))]
+    : [];
 
-  // Remove the legacy key first so a partial/failed import never re-runs on reload.
-  window.localStorage.removeItem(LEGACY_WATCHLIST_STORAGE_KEY);
-  if (symbols.length === 0) return;
-
-  await Promise.allSettled(
+  const results = await Promise.allSettled(
     symbols.map((symbol) =>
       api.put(`/v1/financial-markets/watchlist/${encodeURIComponent(symbol)}`),
     ),
   );
-  await queryClient.invalidateQueries({ queryKey: WATCHLIST_QUERY_KEY });
+  const remaining = symbols.filter((_, index) => results[index]?.status === "rejected");
+  if (window.localStorage.getItem(LEGACY_WATCHLIST_STORAGE_KEY) === raw) {
+    if (remaining.length) {
+      window.localStorage.setItem(LEGACY_WATCHLIST_STORAGE_KEY, JSON.stringify({
+        ...saved,
+        state: { ...saved?.state, symbols: remaining },
+      }));
+    } else {
+      window.localStorage.removeItem(LEGACY_WATCHLIST_STORAGE_KEY);
+    }
+  }
+  if (remaining.length < symbols.length) {
+    await queryClient.invalidateQueries({ queryKey: WATCHLIST_QUERY_KEY });
+  }
 }

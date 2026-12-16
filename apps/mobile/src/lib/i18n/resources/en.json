@@ -5554,7 +5554,8 @@
     "directionIn": "Money in",
     "save": "Save",
     "saving": "Saving…",
-    "delete": "Delete template"
+    "delete": "Delete template",
+    "writeError": "Could not save your changes to the template. Try again."
   },
   "creditCardStatement": {
     "title": "Current statement",

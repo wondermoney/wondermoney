@@ -16,10 +16,17 @@ const state = vi.hoisted(() => ({
   tokens: [] as ApiToken[],
   create: vi.fn(),
   revoke: vi.fn(),
+  refetch: vi.fn(),
+  failed: false,
 }));
 
 vi.mock("@/lib/api/user/useApiTokens", () => ({
-  useApiTokens: () => ({ data: state.tokens, isLoading: false }),
+  useApiTokens: () => ({
+    data: state.failed ? undefined : state.tokens,
+    isError: state.failed,
+    isLoading: false,
+    refetch: state.refetch,
+  }),
   useCreateApiToken: () => ({ isPending: false, mutateAsync: state.create }),
   useRevokeApiToken: () => ({ isPending: false, mutateAsync: state.revoke }),
 }));
@@ -39,6 +46,8 @@ afterEach(() => {
   cleanup();
   state.create.mockReset();
   state.revoke.mockReset();
+  state.refetch.mockClear();
+  state.failed = false;
 });
 
 function renderTokens(tokens: ApiToken[] = []) {
@@ -91,6 +100,15 @@ test("lists a token by prefix and revokes it after confirmation", async () => {
 
   await waitFor(() => assert.equal(state.revoke.mock.calls.length, 1));
   assert.equal(state.revoke.mock.calls[0]?.[0], 7);
+});
+
+test("offers to reload a failed token list", async () => {
+  state.failed = true;
+  renderTokens();
+
+  assert.ok(!screen.queryByText(enApiTokens.apiTokens.empty));
+  await userEvent.click(screen.getByRole("button", { name: enCommon["try-again"] }));
+  assert.equal(state.refetch.mock.calls.length, 1);
 });
 
 test("shows a revoked token without offering revoke again", () => {

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageShell } from "@/components/layout/PageShell";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Spinner } from "@/components/ui/Spinner";
 import { Text } from "@/components/ui/Typography";
 import { Link } from "@/i18n/navigation";
@@ -119,7 +120,7 @@ function WatchlistRow({ symbol }: { symbol: string }) {
 export default function FinancialMarketsWatchlist() {
   const t = useTranslations();
   const tNav = useTranslations("navigation");
-  const { data: symbols = [], isLoading } = useWatchlist();
+  const { data: symbols, error, isError, isLoading, refetch } = useWatchlist();
 
   return (
     <PageShell>
@@ -132,7 +133,9 @@ export default function FinancialMarketsWatchlist() {
         <div className="flex min-h-[200px] items-center justify-center">
           <Spinner />
         </div>
-      ) : symbols.length === 0 ? (
+      ) : isError && !symbols ? (
+        <DataLoadError error={error} onRetry={() => void refetch()} />
+      ) : !symbols?.length ? (
         <section className="border-foreground flex flex-col items-start gap-3 border-t-2 pt-6">
           <Text className="text-foreground font-medium">
             {t("financial-markets-watchlist-empty-title")}

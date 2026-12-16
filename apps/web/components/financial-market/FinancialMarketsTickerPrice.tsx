@@ -1,6 +1,6 @@
 "use client";
 
-import { format, getDayOfYear, subDays } from "date-fns";
+import { format, startOfYear, subDays } from "date-fns";
 import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState } from "react";
 
@@ -25,7 +25,7 @@ const timeframes: ChartTimeframeT[] = [
   { label: "1m", valueInDays: 30 },
   { label: "3m", valueInDays: 90 },
   { label: "1y", valueInDays: 365 },
-  { label: "YTD", valueInDays: Math.max(5, getDayOfYear(new Date()) - 1) },
+  { label: "YTD", valueInDays: null },
   { label: "All", valueInDays: null },
 ];
 interface FinancialMarketsTickerPriceProps {
@@ -40,13 +40,13 @@ const FinancialMarketsTickerPrice: React.FC<
   const { formatChartDate } = useChartFormatters();
   const formatCurrency = useFormatCurrency();
   const [timeframe, setTimeframe] = useState(timeframes[4]);
-  const timeframeFormatted = useMemo(
-    () =>
-      timeframe.valueInDays
-        ? format(subDays(new Date(), timeframe.valueInDays), "yyyy-MM-dd")
-        : undefined,
-    [timeframe.valueInDays],
-  );
+  const today = new Date();
+  const from = timeframe.label === "YTD"
+    ? startOfYear(today)
+    : timeframe.valueInDays === null
+      ? undefined
+      : subDays(today, timeframe.valueInDays);
+  const timeframeFormatted = from && format(from, "yyyy-MM-dd");
 
   const { data, isError: isHistoryError } = useTickerHistoryPrice(
     ticker,
