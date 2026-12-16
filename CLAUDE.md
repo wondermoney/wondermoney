@@ -12,6 +12,7 @@ Free, open-source, self-hostable personal finance. One pnpm workspace with Turbo
 | `apps/posthog-proxy` | Reverse proxy to PostHog EU (e.wonder.money) | Not a workspace package: a Vercel project that is only `vercel.json` |
 | `packages/shared` | EODHD client, CSV/broker parsers | Private workspace package, `build:lib` |
 | `packages/react-email` | Email templates the API renders | Private workspace package, `build:lib` |
+| `packages/indexnow` | IndexNow key route and build-time submit step | Private workspace package, TypeScript source with no build; landing and docs use it |
 | `integrations/chatgpt-plugin` | The ChatGPT plugin package (OpenAI's plugin directory) | Not a workspace package; `pnpm --filter @wondermoney/api chatgpt-plugin:check` checks it |
 
 Each app and package has its own agent guide (`CLAUDE.md` in `apps/api`, `AGENTS.md`
