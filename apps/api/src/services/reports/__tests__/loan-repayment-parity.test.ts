@@ -82,6 +82,7 @@ describe('a linked loan repayment counts the same on every screen', () => {
     }
     const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
     const templates = [groceries, mortgage].map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 1000, budgetKey: budget, categoryKey: category, month: monthStart.getUTCMonth() + 1, year: monthStart.getUTCFullYear() }, { partial: true }));
+    for (const template of templates) template.accounts.add(household.account);
     await em.flush();
     return { groceries, household, mortgage, templateKeys: templates.map((template) => template.budgetTemplateCategoryKey) };
   }
@@ -142,8 +143,9 @@ describe('a linked loan repayment counts the same on every screen', () => {
     ['transaction list total behind a report', async (s) => ({ expenses: (await getTransactionTotal(listFiltersForReport(reportInput(s).filters), viewer(s))).moneyOut })],
     ['transaction list total behind a report on the mortgage', async (s) => ({ mortgage: (await getTransactionTotal(listFiltersForReport(reportInput(s, { categoryKeys: [String(s.mortgage.categoryKey)] }).filters), viewer(s))).moneyOut })],
     ['monthly email and insights aggregation', async (s) => {
-      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(s.household.appuser.appuserKey, s.household.tenant.tenantKey, { end: new Date(RANGE.toDate), start: monthStart });
-      const lines = classifyTransactions(rows, s.household.appuser.appuserKey, s.household.tenant.tenantKey, createDiagnostics());
+      const { appuser, tenant } = s.household;
+      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(appuser.appuserKey, tenant.tenantKey, { end: new Date(RANGE.toDate), start: monthStart }, RANGE.timezone);
+      const lines = classifyTransactions(rows, tenant.tenantKey, createDiagnostics());
       return { mortgage: lines.filter((line) => line.categoryName === 'Mortgage').reduce((sum, line) => sum + line.amount.toNumber(), 0) };
     }],
     ['assistant spending by category', async (s) => {
