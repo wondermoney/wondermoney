@@ -1,0 +1,36 @@
+---
+title: WonderMoney 1.31.2
+description: Fechar uma conta já não altera os teus orçamentos passados, a sincronização bancária mantém o comerciante e a descrição que definiste, e quarenta correções mais pequenas nas importações, contas recorrentes, investimentos e na app.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.2)
+
+## Atualizar
+
+Nada a fazer: sem migrações e sem definições novas nem alteradas.
+
+## Correções
+
+- **Orçamentos:**
+  - fechar uma conta já não apaga os seus gastos dos meses do orçamento em que contaram, nem inflaciona o saldo transitado, e os alertas do orçamento continuam a funcionar nesses meses;
+  - dois grupos de categorias com o mesmo nome já não mostram os planos um do outro;
+  - a pré-visualização do rendimento no assistente de orçamento usa a mesma frequência que guarda.
+- **Sincronização bancária:** o comerciante ou a descrição que definiste já não são substituídos pelos do banco. O SimpleFIN mantém as transações e os saldos legíveis quando uma data não serve, os alertas de sincronização também cobrem ligações sem data de fim de consentimento, e uma ligação nova tem todo o tempo para indicar o seu estado.
+- **Importações:** os ficheiros QIF, Actual e YNAB já não ficam com datas erradas por causa de uma data impossível, uma linha CAMT.053 com um montante estragado é assinalada como erro de montante, os ficheiros OFX e QFX em UTF-16 são lidos, uma importação mantém o total quando algumas linhas falham, e uma revisão grande de ativos é enviada por partes.
+- **Contas recorrentes:** os calendários que começaram há muito tempo mantêm o ritmo, os pagamentos quinzenais são associados da mesma forma em qualquer período que vejas, e o calendário de contas conta os pagamentos quando um montante é desconhecido.
+- **Investimentos:** as cotações mostram quando o fornecedor as observou e mantêm um preço utilizável, o histórico de preços mantém as linhas válidas, e as listas de atividade mantêm os desdobramentos de ações mais antigos e param na última linha real.
+- **Objetivos** mantêm o prazo quando alteras outra coisa, e as datas ficam no dia que guardaste.
+- **Empréstimos e ativos:** um empréstimo já pago noutra moeda conta como zero dívida quando não há taxa de câmbio, o gráfico de amortização arredonda como a projeção, e o histórico de um ativo marca o dia em que começa a sua regra de crescimento.
+- **Outros:** os recibos com dois pontos seguidos no nome são carregados, a ligação para descarregar a cópia de segurança é renovada quando a descarregas, e um telemóvel que se registou de novo para notificações já não é removido por uma falha antiga.
+
+## Privacidade
+
+- O site, esta documentação e a app alojada enviam as estatísticas de utilização através de `e.wonder.money`, que as encaminha sem alterações para o PostHog na União Europeia, para que os bloqueadores que bloqueiam o PostHog pelo nome já não as descartem. A [política de privacidade](/pt/about/privacy-policy) explica isto. Uma app web em alojamento próprio continua a enviar diretamente para o PostHog, e só se definires uma chave.
+
+## Aplicação móvel
+
+- A app para iOS e Android 1.0.19 está a caminho das lojas. Além destas correções, **Contas** atualiza depois da meia-noite e quando voltas a ela, mudar as datas do registo mantém os teus outros filtros, os grupos de despesas recusam uma percentagem onde é preciso um montante, e os formulários de empréstimo aceitam até 1200 meses.
+
+## Agradecimentos
+
+- @nip10
