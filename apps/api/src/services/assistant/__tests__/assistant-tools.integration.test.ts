@@ -41,7 +41,7 @@ vi.mock('@service/goal/goal.service', () => ({
   },
 }));
 vi.mock('@service/recurring/recurring-schedule.service', () => ({ loadRecurringSchedule: mocked.services.recurringSchedule }));
-vi.mock('@service/reports/report-currency', () => ({ loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
+vi.mock('@service/reports/report-currency', () => ({ loadLoanRepaymentLinks: () => Promise.resolve(new Map()), loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
 
 import { AssistantToolsService } from '../assistant-tools.service';
 
@@ -93,7 +93,7 @@ describe('AssistantToolsService integration shape', () => {
     expect(JSON.stringify(result)).not.toContain('tenantKey');
     expect(JSON.stringify(result)).not.toContain('appuserKey');
     expect(JSON.stringify(result)).not.toContain('conversationId');
-    expect(result).toEqual({ data: { currency: 'EUR', inflow: 120, net: -30, outflow: 150 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 2, source: 'database' } });
+    expect(result).toEqual({ data: { currency: 'EUR', inflow: 120, net: -30, outflow: 150, unconvertedTransactions: 0 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 2, source: 'database' } });
   });
 
   it('does not mix non-user-currency fallback amounts into cashflow totals', async () => {
@@ -105,7 +105,7 @@ describe('AssistantToolsService integration shape', () => {
     const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
     const result = await (tools.get_cashflow_summary as unknown as CashflowTool).execute({ period: 'current_month' }, {});
 
-    expect(result.data).toEqual({ currency: 'EUR', inflow: 0, net: -50, outflow: 50 });
+    expect(result.data).toEqual({ currency: 'EUR', inflow: 0, net: -50, outflow: 50, unconvertedTransactions: 0 });
   });
 
   it('answers no_tenant_access when the caller has no household access', async () => {
@@ -142,7 +142,7 @@ describe('AssistantToolsService integration shape', () => {
     const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
     const result = await (tools.get_spending_by_category as unknown as AnyTool).execute({ period: 'current_month' }, {});
 
-    expect(result.data).toEqual({ categories: [{ amount: 40, category: 'Groceries' }], currency: 'EUR' });
+    expect(result.data).toEqual({ categories: [{ amount: 40, category: 'Groceries' }], currency: 'EUR', unconvertedTransactions: 0 });
   });
 
   it('reports budget status in the budget\'s own currency', async () => {
