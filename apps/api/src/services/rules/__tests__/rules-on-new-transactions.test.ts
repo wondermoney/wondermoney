@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 vi.mock('@service/recurring/post-transaction-ingestion-detection.service', () => ({ triggerRecurringDetectionAfterTransactionIngestion: vi.fn().mockResolvedValue(undefined) }));
@@ -38,6 +38,7 @@ import { TransactionType } from '@entity/TransactionType';
 import syncService, { type BankSyncTransaction } from '@service/account/account-initial-sync-transaction.service';
 import { connectionRef as conn, providerFromClient } from '@service/bank-providers/__tests__/helpers';
 import type { Enqueue } from '@service/queue/enqueue';
+import { applyRulesToTransactions } from '@service/rules/rule-application.service';
 import type { RuleAction, RuleCondition } from '@service/rules/rule-schema';
 import { TransactionImportService, type TransactionImportStorage } from '@service/transaction-import/transaction-import.service';
 import { applyUserCategorization } from '@service/transaction/user-categorization.service';
@@ -46,9 +47,10 @@ import { applyUserCategorization } from '@service/transaction/user-categorizatio
  * A household's rules run on every transaction that arrives by bank sync or file import, before
  * learned categorization: a rule's category wins over a learned merchant mapping, and a
  * transaction a rule categorized is never sent to AI enrichment. Rules run once, when the row is
- * created: a re-sync never re-applies them, so it cannot undo what the user changed since. A
- * rule acts only on transactions its owner can see, and a failing rule never fails the sync or
- * import that brought the transactions in.
+ * created: a re-sync never re-applies them, so it cannot undo what the user changed since, and it
+ * keeps the merchant and description a rule set instead of the bank's. A rule acts only on
+ * transactions its owner can see, and a failing rule never fails the sync or import that brought
+ * the transactions in.
  */
 describe('rules on new transactions', () => {
   const db = useTestDatabase();
@@ -114,8 +116,8 @@ describe('rules on new transactions', () => {
 
     const debit = (entryReference: string, creditorName: string, amount = '12.99'): BankSyncTransaction => ({ bookingDate: '2026-07-10', creditDebitIndicator: 'debit', creditorName, entryReference, remittanceInformationUnstructured: creditorName, transactionAmount: { amount: `-${amount}`, currency: 'EUR' } });
 
-    function sync(connection: EnableBankingConnection, feed: Record<string, BankSyncTransaction[]>) {
-      const client = { account: (accountId: string) => ({ getTransactions: () => Promise.resolve({ transactions: { booked: feed[accountId] ?? [], pending: [] } }) }) };
+    function sync(connection: EnableBankingConnection, feed: Record<string, BankSyncTransaction[]>, pendingFeed: Record<string, BankSyncTransaction[]> = {}) {
+      const client = { account: (accountId: string) => ({ getTransactions: () => Promise.resolve({ transactions: { booked: feed[accountId] ?? [], pending: pendingFeed[accountId] ?? [] } }) }) };
       return syncService.syncTransactionsForRequisition({ connection: conn(connection.enableBankingConnectionKey, { appuserId: connection.appuserKey.appuserKey, tenantId: connection.tenantKey?.tenantKey }), fetchWindowDays: 3650 }, { em: db.em(), provider: providerFromClient(client) });
     }
 
@@ -194,6 +196,96 @@ describe('rules on new transactions', () => {
       expect(await categoryOf(row!)).toEqual([expect.objectContaining({ categoryKey: expect.objectContaining({ categoryKey: chosen.categoryKey }) })]);
       expect((await storedRows())[0]).toMatchObject({ notes: null });
       expect(await ruleAudits(row!)).toHaveLength(1);
+    });
+
+    describe('when the bank re-sends a row', () => {
+      // The bank's description is written on every sync only with metadata enrichment on.
+      let enrichment: string | undefined;
+      beforeEach(() => { enrichment = process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED']; process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED'] = 'true'; });
+      afterEach(() => { if (enrichment === undefined) delete process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED']; else process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED'] = enrichment; });
+
+      const nflx: RuleCondition = { field: 'merchant', operator: 'contains', value: 'nflx' };
+      const renameNetflix: RuleAction[] = [{ merchantName: 'Netflix', type: 'set_merchant' }, { type: 'set_description', value: 'Netflix subscription' }];
+      const namesOf = async () => (await storedRows()).map((row) => [row.transactionMerchantKey?.name ?? null, row.description ?? null]);
+
+      it('keeps the merchant and description a rule set', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        const feed = { 'acc-current': [debit('n-1', 'NFLX DIGITAL')] };
+        await sync(connection, feed);
+        expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+
+        await expect(sync(connection, feed)).resolves.toMatchObject({ transactionsCreated: 0 });
+
+        expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+        // The bank's own text still refreshes.
+        expect((await storedRows())[0]).toMatchObject({ descriptionDirty: 'NFLX DIGITAL' });
+      });
+
+      it('keeps only what the rule set: a field no rule wrote follows the bank', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, [{ merchantName: 'Netflix', type: 'set_merchant' }], [nflx]);
+        await sync(connection, { 'acc-current': [debit('n-1', 'NFLX DIGITAL')] });
+
+        await sync(connection, { 'acc-current': [debit('n-1', 'NFLX DIGITAL', '12.99')].map((row) => ({ ...row, remittanceInformationUnstructured: 'NFLX DIGITAL MONTHLY' })) });
+
+        expect(await namesOf()).toEqual([['Netflix', 'NFLX DIGITAL MONTHLY']]);
+      });
+
+      it('gives a row no rule touched the bank\'s new merchant and description', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        await sync(connection, { 'acc-current': [debit('n-1', 'NFLX DIGITAL'), debit('s-1', 'SPOTIFY P1234', '9.99')] });
+
+        await sync(connection, { 'acc-current': [debit('n-1', 'NFLX DIGITAL'), debit('s-1', 'Spotify AB', '9.99')] });
+
+        expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription'], ['Spotify AB', 'Spotify AB']]);
+      });
+
+      it('lets a later rule run change what an earlier rule set, and keeps that through the next sync', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        const feed = { 'acc-current': [debit('n-1', 'NFLX DIGITAL')] };
+        await sync(connection, feed);
+        const [row] = await storedRows();
+        await addRule(owner, owner.appuser, [{ merchantName: 'Netflix International', type: 'set_merchant' }], [{ field: 'merchant', operator: 'equals', value: 'Netflix' }]);
+
+        await applyRulesToTransactions(db.em(), owner.tenant.tenantKey, [row!.transactionKey]);
+        expect(await namesOf()).toEqual([['Netflix International', 'Netflix subscription']]);
+
+        await sync(connection, feed);
+        expect(await namesOf()).toEqual([['Netflix International', 'Netflix subscription']]);
+      });
+
+      it('keeps a merchant and description a person set over a rule\'s, through rule runs and syncs', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [{ field: 'direction', operator: 'is', value: 'out' }]);
+        const feed = { 'acc-current': [debit('n-1', 'NFLX DIGITAL')] };
+        await sync(connection, feed);
+        const [row] = await storedRows();
+        const em = db.em();
+        const chosen = em.create(TransactionMerchant, { name: 'Family plan', normalizedName: 'family plan', tenantKey: owner.tenant }, { partial: true });
+        await em.flush();
+        await em.nativeUpdate(Transaction, { transactionKey: row!.transactionKey }, { description: 'Shared with Ana', descriptionEditedByUser: true, merchantEditedByUser: true, transactionMerchantKey: chosen });
+
+        await applyRulesToTransactions(db.em(), owner.tenant.tenantKey, [row!.transactionKey]);
+        await sync(connection, feed);
+
+        expect(await namesOf()).toEqual([['Family plan', 'Shared with Ana']]);
+      });
+
+      it('promotes a pending row a rule renamed to its booked version, matching on the bank\'s own name', async () => {
+        const { connection, owner } = await syncedHousehold();
+        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
+        const [pendingRow] = await storedRows();
+        expect(pendingRow).toMatchObject({ transactionMerchantKey: expect.objectContaining({ name: 'Netflix' }) });
+
+        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'NFLX DIGITAL'), bookingDate: '2026-07-12' }] })).resolves.toMatchObject({ transactionsCreated: 0 });
+
+        const rows = await db.em().find(Transaction, {}, { filters: false, populate: ['transactionMerchantKey', 'transactionStatusKey'] });
+        expect(rows.map((row) => [row.transactionKey, row.transactionStatusKey?.name, row.transactionMerchantKey?.name, row.description])).toEqual([[pendingRow!.transactionKey, 'BOOKED', 'Netflix', 'Netflix subscription']]);
+      });
     });
 
     it('runs the rules on every new row of a sync, and on the rows a later sync brings', async () => {

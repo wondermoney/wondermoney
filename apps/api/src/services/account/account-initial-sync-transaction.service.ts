@@ -12,6 +12,7 @@ import { BankConnectionStatus } from '@entity/BankConnection';
 import { Currency } from '@entity/Currency';
 import { FxStatus, Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType, TransactionAuditLog } from '@entity/TransactionAuditLog';
+import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionStatus } from '@entity/TransactionStatus';
 import { TransactionType } from '@entity/TransactionType';
 import { BankConnectionNotFoundError, type BankReportedErrorCode, ConsentExpiredError } from '@service/bank-providers/errors';
@@ -35,6 +36,7 @@ import backgroundOperationService from '@service/operations/background-operation
 import type { Enqueue } from '@service/queue/enqueue';
 import { triggerRecurringDetectionAfterTransactionIngestion } from '@service/recurring/post-transaction-ingestion-detection.service';
 import { applyRulesToNewTransactions } from '@service/rules/rule-application.service';
+import { ruleWrittenFields } from '@service/rules/rule-written-fields';
 import { enqueueTransactionEnrichmentForTenant } from '@service/transaction-enrichment/transaction-enrichment-enqueue.service';
 import { balancesDiffer, deriveChainWithoutProviderBalance, derivedBalanceFromChain, recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
 import { applyBayesCategorization, prepareBayesCategorization } from '@service/transaction/bayes-categorization.service';
@@ -704,9 +706,16 @@ class AccountInitialSyncTransactionService {
       // must not undo a pair, or a type a user set.
       delete common.transactionTypeKey;
       // A merchant or description a person set outlives re-syncs, as it outlives rules
-      // (`toTransactionFacts`). The bank's text still refreshes `descriptionDirty`.
+      // (`toTransactionFacts`), and so does one a household rule set: rules run on a row only when
+      // it is created or in a rule run, so the bank's value would undo them for good. The bank's
+      // text still refreshes `descriptionDirty`.
       if (existing.merchantEditedByUser) delete common.transactionMerchantKey;
       if (existing.descriptionEditedByUser) delete common.description;
+      if (replacesMerchantOrDescription(existing, common)) {
+        const byRule = (await ruleWrittenFields(em, tenant.tenantKey.tenantKey, [existing.transactionKey])).get(existing.transactionKey);
+        if (byRule?.merchant) delete common.transactionMerchantKey;
+        if (byRule?.description) delete common.description;
+      }
       const previousId = existing.enableBankingTransactionId;
       Object.assign(existing as unknown as Record<string, unknown>, common);
       try {
@@ -785,6 +794,24 @@ class AccountInitialSyncTransactionService {
   }
 
   /**
+   * The bank's own name for each stored pending, as the pending↔booked planner compares it with the
+   * booked row's creditor: its merchant, or, when a household rule renamed it, the merchant it had
+   * before (`ruleWrittenFields`), which the bank's booked version still goes by.
+   */
+  private async bankMerchantNames(em: EntityManager, tenantKey: number, pendings: Transaction[]): Promise<(pending: Transaction) => string | undefined> {
+    const byRule = await ruleWrittenFields(em, tenantKey, pendings.map((pending) => pending.transactionKey));
+    const bankKeys = [...byRule.values()].flatMap((fields) => (fields.merchantBeforeRules == null ? [] : [fields.merchantBeforeRules]));
+    // A merchant merged away since is still the name the bank used.
+    const bankMerchants = bankKeys.length === 0 ? [] : await em.find(TransactionMerchant, { tenantKey: { tenantKey }, transactionMerchantKey: { $in: bankKeys } }, { filters: false });
+    const names = new Map(bankMerchants.map((merchant) => [merchant.transactionMerchantKey, merchant.name]));
+    return (pending) => {
+      const fields = byRule.get(pending.transactionKey);
+      if (!fields?.merchant) return pending.transactionMerchantKey?.name;
+      return fields.merchantBeforeRules == null ? undefined : names.get(fields.merchantBeforeRules);
+    };
+  }
+
+  /**
    * Promote matched pending rows in place. For each booked row that uniquely matches a stored
    * pending (exact amount/currency/counterparty, ±5d, then a looser amount/merchant pass when no
    * exact match exists), set that pending's provider id to the booked row's, so the subsequent
@@ -815,7 +842,8 @@ class AccountInitialSyncTransactionService {
       if (storedPendings.length === 0) return handled;
       // On a card, a pending an earlier sync stored may carry the booking-first date instead of the purchase.
       const bookedMatchables = booked.map((row) => bookedMatchableOf(row, card));
-      const pendingMatchables = storedPendings.map((pending) => ({ counterparty: pending.transactionMerchantKey?.name, counterpartyFromText: counterpartyFromText(pending.transactionMerchantKey?.name, pending.descriptionDirty), currencyCode: pending.settlementCurrencyKey?.code ?? '', otherNames: [pending.descriptionDirty], settlementAmount: pending.settlementAmount ?? 0, transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
+      const bankNameOf = await this.bankMerchantNames(em, tenant.tenantKey.tenantKey, storedPendings);
+      const pendingMatchables = storedPendings.map((pending) => ({ counterparty: bankNameOf(pending), counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty), currencyCode: pending.settlementCurrencyKey?.code ?? '', otherNames: [pending.descriptionDirty], settlementAmount: pending.settlementAmount ?? 0, transactionDate: pending.transactionDate ?? new Date(0), transactionKey: pending.transactionKey }));
       plan = planPromotions(bookedMatchables, pendingMatchables);
       pendingByKey = new Map(storedPendings.map((pending) => [pending.transactionKey, pending]));
     } catch (error) { logger.warn({ error: sanitizeError(error) }, 'Pending promotion failed'); return handled; }
@@ -1621,8 +1649,13 @@ function dateOffset(date: Date, days: number) { const copy = new Date(date); cop
 function getAppuserKey(appuserKey?: unknown): number { if (typeof appuserKey === 'number') return appuserKey; if (appuserKey && typeof appuserKey === 'object' && typeof (appuserKey as { appuserKey?: unknown }).appuserKey === 'number') return (appuserKey as { appuserKey: number }).appuserKey; return 0; }
 function isDuplicate(error: unknown) { if (error instanceof UniqueConstraintViolationException) return true; if (error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string' && DUPLICATE_ERROR_CODES.has((error as { code: string }).code)) return true; if (error instanceof Error && /unique|duplicate/i.test(error.message)) return true; return false; }
 
+/** Whether this sync would give a stored row another merchant or description: only then does it matter who set them. */
+function replacesMerchantOrDescription(existing: Transaction, incoming: EntityData<Transaction>): boolean {
+  if ('transactionMerchantKey' in incoming && primaryKeyOf(incoming.transactionMerchantKey, 'transactionMerchantKey') !== primaryKeyOf(existing.transactionMerchantKey, 'transactionMerchantKey')) return true;
+  return 'description' in incoming && (incoming.description ?? null) !== (existing.description ?? null);
+}
 /** A reference's primary key: a number as is, or a loaded or unloaded entity's `name` key (a `Tenant`'s `tenantKey` by default). */
-function primaryKeyOf(value: unknown, name: 'tenantKey' | 'transactionKey' | 'transactionStatusKey' = 'tenantKey'): number | undefined { if (typeof value === 'number') return value; const key = (value as null | Record<string, unknown>)?.[name]; return typeof key === 'number' ? key : undefined; }
+function primaryKeyOf(value: unknown, name: 'tenantKey' | 'transactionKey' | 'transactionMerchantKey' | 'transactionStatusKey' = 'tenantKey'): number | undefined { if (typeof value === 'number') return value; const key = (value as null | Record<string, unknown>)?.[name]; return typeof key === 'number' ? key : undefined; }
 function windowDaysFrom(fetchedFrom: string): number | undefined {
   const days = Math.round((Date.parse(isoDate(new Date())) - Date.parse(fetchedFrom)) / 86_400_000);
   return Number.isInteger(days) && days > 0 ? days : undefined;

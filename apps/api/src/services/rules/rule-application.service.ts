@@ -25,6 +25,7 @@ import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 import { type EvaluableRule, evaluateRules, hasChanges, type PlannedChanges, type RuleEvaluation, type TransactionFacts } from './rule-engine';
 import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from './rule-schema';
+import { RULE_AUDIT_SOURCE } from './rule-written-fields';
 
 /**
  * The edge around the pure rules engine: load a household's rules and transactions, evaluate,
@@ -337,7 +338,7 @@ class ChangeWriter {
         appuserKey,
         changes: { ...changes, ruleKeys: { from: null, to: ruleKeys } },
         eventType: written.category ? TransactionAuditEventType.CATEGORIZED : TransactionAuditEventType.SYSTEM_EDIT,
-        source: 'rule',
+        source: RULE_AUDIT_SOURCE,
         tenantKey: this.tenantKey,
         transactionKey: transaction.transactionKey,
       },
