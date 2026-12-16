@@ -12,6 +12,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import budgetRoutes from '@route/budget';
 import reportRoutes from '@route/reports';
+import { budgetMonthOf } from '@service/budget/budget-period';
 
 /*
  * A personal budget is its owner's alone. Every other member of the household, the household's
@@ -301,8 +302,13 @@ describe('personal budgets', () => {
     expect((await as.patch(`/v1/budget/${setup.shared.budget.budgetKey}/${sharedTemplate!.budgetTemplateCategoryKey}`).send({ accountKeys: [ownPrivate.accountKey] })).status).toBe(400);
     expect((await as.patch(`/v1/budget/${setup.shared.budget.budgetKey}/accounts`).send({ accountKeys: [setup.home.account.accountKey] })).status).toBe(200);
 
+    // The picker changes the months from the current one on; the months before keep what they linked.
+    const current = budgetMonthOf(setup.personal.budget, new Date());
+    const fromCurrent = (row: { month: number; year: number }) => row.year > current.year || (row.year === current.year && row.month >= current.month);
     const personalRows = await budgetRows(db.em(), setup.personal.budget.budgetKey);
-    expect(personalRows.every((row) => row.accounts.getItems().map((account) => account.accountKey).sort((a, b) => a - b).join() === [ownPrivate.accountKey, setup.home.account.accountKey].sort((a, b) => a - b).join())).toBe(true);
+    expect(personalRows.some(fromCurrent)).toBe(true);
+    expect(personalRows.filter(fromCurrent).every((row) => row.accounts.getItems().map((account) => account.accountKey).sort((a, b) => a - b).join() === [ownPrivate.accountKey, setup.home.account.accountKey].sort((a, b) => a - b).join())).toBe(true);
+    expect(personalRows.filter((row) => !fromCurrent(row)).every((row) => row.accounts.length === 0)).toBe(true);
     const sharedRows = await budgetRows(db.em(), setup.shared.budget.budgetKey);
     expect(sharedRows.every((row) => row.accounts.getItems().every((account) => account.accountKey === setup.home.account.accountKey))).toBe(true);
   });
