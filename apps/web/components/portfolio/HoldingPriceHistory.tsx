@@ -55,7 +55,7 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
   const [open, setOpen] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [date, setDate] = useState(utcToday);
-  const [price, setPrice] = useState("");
+  const [priceDraft, setPriceDraft] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [demoBlocked, setDemoBlocked] = useState(false);
@@ -69,9 +69,14 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
   const manualPoints = points.filter((point) => point.source === "manual");
   const providerNames = useMemo(() => getMarketPriceProviderNames(points), [points]);
   const listFormatter = useMemo(() => new Intl.ListFormat(locale, { style: "long", type: "conjunction" }), [locale]);
-  const editing = manualDates.has(date);
+  const dayOverride = day.data?.override;
+  const editing = dayOverride === undefined ? manualDates.has(date) : dayOverride !== null;
+  const savedPrice = dayOverride === undefined
+    ? manualPoints.find((point) => point.date === date)?.price
+    : dayOverride?.price;
+  const price = priceDraft ?? (savedPrice === undefined ? "" : String(savedPrice));
   // Until the member types a note, show the one saved for the day.
-  const noteValue = note ?? day.data?.override?.note ?? "";
+  const noteValue = note ?? dayOverride?.note ?? "";
   const priceNumber = parsePositivePrice(price);
   const canSave = validDate && priceNumber !== null && currency !== null && !demoBlocked;
   // Prices are for calendar days, so they are formatted in UTC, never shifted by the viewer's zone.
@@ -85,13 +90,11 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
 
   function selectDate(nextDate: string) {
     setDate(nextDate);
-    const existing = points.find((point) => point.date === nextDate && point.source === "manual");
-    if (existing) setPrice(String(existing.price));
+    setPriceDraft(null);
     setNote(null);
   }
 
   function openForm(nextDate = utcToday()) {
-    setPrice("");
     selectDate(nextDate);
     setError("");
     setDemoBlocked(false);
@@ -222,7 +225,7 @@ export function HoldingPriceHistory({ holding, enabled }: Props) {
                 min="0"
                 step="any"
                 value={price}
-                onChange={(event) => setPrice(event.target.value)}
+                onChange={(event) => setPriceDraft(event.target.value)}
                 aria-invalid={Boolean(price) && priceNumber === null}
                 required
               />

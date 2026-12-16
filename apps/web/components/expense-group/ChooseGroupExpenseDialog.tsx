@@ -73,6 +73,11 @@ export function ChooseGroupExpenseDialog({
               error={query.error}
               onRetry={() => void query.refetch()}
             />
+          ) : accounts.isError && !accounts.data ? (
+            <DataLoadError
+              error={accounts.error}
+              onRetry={() => void accounts.refetch()}
+            />
           ) : query.isPending || accounts.isPending ? (
             <p role="status">{tRoot("loading")}</p>
           ) : (

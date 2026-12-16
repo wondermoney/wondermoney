@@ -100,6 +100,16 @@ test("edits a manual price, keeping its saved note", async () => {
   assert.deepEqual(state.save.mock.calls[0]?.[0], { currency: "USD", date: "2026-01-02", financialAssetKey: 7, note: "manual note", price: 14.75 });
 });
 
+test("clears the previous day's price when changing to a date without an override", () => {
+  mount();
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-01-03" } });
+
+  assert.equal((screen.getByLabelText("Price (USD)") as HTMLInputElement).value, "");
+  assert.equal((screen.getByRole("button", { name: "Save price" }) as HTMLButtonElement).disabled, true);
+  assert.equal(state.save.mock.calls.length, 0);
+});
+
 test("removes a manual price only after confirming", async () => {
   state.remove.mockResolvedValue(undefined);
   mount();

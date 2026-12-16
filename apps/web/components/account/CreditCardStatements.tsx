@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Badge } from "@/components/ui/badge";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Section } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import useCreditCardStatements, {
@@ -16,10 +17,12 @@ import useCreditCardStatements, {
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 function formatStatementDate(value: string, locale: string): string {
-  // The API sends a calendar day; noon UTC keeps it on the same day in every timezone.
-  const date = new Date(`${value}T12:00:00.000Z`);
+  const date = new Date(`${value}T00:00:00Z`);
   if (!Number.isFinite(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
 }
 
 const STATUS_VARIANT: Record<
@@ -74,7 +77,8 @@ export default function CreditCardStatements({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const { data, isLoading } = useCreditCardStatements({ accountKey });
+  const { data, error, isError, isLoading, refetch } =
+    useCreditCardStatements({ accountKey });
 
   const statements = useMemo(() => data?.statements ?? [], [data?.statements]);
   const [selectedEnd, setSelectedEnd] = useState<string | null>(null);
@@ -97,6 +101,8 @@ export default function CreditCardStatements({
         <div className="flex h-24 items-center justify-center">
           <Spinner />
         </div>
+      ) : isError && !data ? (
+        <DataLoadError error={error} onRetry={() => void refetch()} />
       ) : statements.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           {t("credit-card-no-statement")}
@@ -151,9 +157,11 @@ export default function CreditCardStatements({
                   <Spinner />
                 </div>
               ) : detail.isError || !detail.data ? (
-                <p className="text-muted-foreground text-sm">
-                  {t("credit-card-statement-transactions-error")}
-                </p>
+                <DataLoadError
+                  title={t("credit-card-statement-transactions-error")}
+                  error={detail.error}
+                  onRetry={() => void detail.refetch()}
+                />
               ) : detail.data.statement.transactions.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
                   {t("credit-card-statement-transactions-empty")}

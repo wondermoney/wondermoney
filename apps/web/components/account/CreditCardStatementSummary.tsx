@@ -4,6 +4,7 @@ import { CalendarClock, CreditCard, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Section } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatCard, StatCardGrid } from "@/components/ui/StatCard";
@@ -14,10 +15,12 @@ import useCreditCardStatements, {
 import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 function formatStatementDate(value: string, locale: string): string {
-  // The API sends a calendar day; noon UTC keeps it on the same day in every timezone.
-  const date = new Date(`${value}T12:00:00.000Z`);
+  const date = new Date(`${value}T00:00:00Z`);
   if (!Number.isFinite(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(date);
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(date);
 }
 
 /**
@@ -36,10 +39,8 @@ export default function CreditCardStatementSummary({
   const t = useTranslations();
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
-  const { data, isLoading } = useCreditCardStatements(
-    { accountKey },
-    { enabled: Boolean(creditCard) },
-  );
+  const { data, error, isError, isLoading, refetch } =
+    useCreditCardStatements({ accountKey }, { enabled: Boolean(creditCard) });
 
   const current: CreditCardStatement | null = useMemo(() => {
     const statements = data?.statements ?? [];
@@ -54,6 +55,8 @@ export default function CreditCardStatementSummary({
         <div className="flex h-24 items-center justify-center">
           <Spinner />
         </div>
+      ) : isError && !data ? (
+        <DataLoadError error={error} onRetry={() => void refetch()} />
       ) : current ? (
         <StatCardGrid>
           <StatCard

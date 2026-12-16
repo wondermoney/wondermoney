@@ -23,10 +23,9 @@ export type CreditCardStatementState =
   | { status: 'loaded'; statement: CreditCardStatementDto; statements: CreditCardStatementDto[]; creditLimit: number | null }
 
 function formatStatementDate(value: string, locale: string): string {
-  // The API sends a calendar day; noon UTC keeps it on the same day in every timezone.
-  const date = new Date(`${value}T12:00:00.000Z`)
+  const date = new Date(`${value}T00:00:00Z`)
   if (!Number.isFinite(date.getTime())) return value
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date)
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(date)
 }
 
 /**

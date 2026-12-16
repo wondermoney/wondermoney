@@ -18,10 +18,19 @@ const state = vi.hoisted(() => ({
   statements: [] as unknown[],
   details: {} as Record<string, unknown>,
   detailRequests: [] as (string | null)[],
+  listFailure: false,
+  detailFailure: false,
+  retryList: vi.fn(),
+  retryDetail: vi.fn(),
 }));
 
 vi.mock("@/lib/api/account/useCreditCardStatements", () => ({
-  default: () => ({ data: { statements: state.statements }, isLoading: false }),
+  default: () => ({
+    data: state.listFailure ? undefined : { statements: state.statements },
+    isError: state.listFailure,
+    isLoading: false,
+    refetch: state.retryList,
+  }),
   useCreditCardStatementDetail: ({
     statementDate,
   }: {
@@ -31,8 +40,9 @@ vi.mock("@/lib/api/account/useCreditCardStatements", () => ({
     const statement = statementDate ? state.details[statementDate] : undefined;
     return {
       data: statement ? { statement } : undefined,
-      isError: false,
+      isError: state.detailFailure,
       isLoading: false,
+      refetch: state.retryDetail,
     };
   },
 }));
@@ -42,6 +52,10 @@ afterEach(() => {
   state.statements = [];
   state.details = {};
   state.detailRequests = [];
+  state.listFailure = false;
+  state.detailFailure = false;
+  state.retryList.mockClear();
+  state.retryDetail.mockClear();
 });
 
 const statement = (
@@ -124,7 +138,28 @@ describe("credit card statements tab", () => {
       screen.getByText(enMessages["credit-card-statement-status-open"]),
     ).toBeTruthy();
     expect(screen.getByText("Groceries")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Feb 28, 2026" })).toBeTruthy();
     expect(state.detailRequests.at(-1)).toBe("2026-02-28");
+  });
+
+  test("offers to retry the statement list when it failed to load", async () => {
+    state.listFailure = true;
+    renderStatements();
+
+    expect(screen.queryByText(enMessages["credit-card-no-statement"])).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: enMessages["try-again"] }));
+    expect(state.retryList).toHaveBeenCalledOnce();
+  });
+
+  test("retries the selected statement's transactions without refetching the list", async () => {
+    state.statements = [statement("2026-02-28", { isCurrent: true })];
+    state.detailFailure = true;
+    renderStatements();
+
+    expect(screen.getByText(enMessages["credit-card-statement-transactions-error"])).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: enMessages["try-again"] }));
+    expect(state.retryDetail).toHaveBeenCalledOnce();
+    expect(state.retryList).not.toHaveBeenCalled();
   });
 
   test("selecting another statement loads its transactions", async () => {

@@ -7,12 +7,12 @@ const MAX_PEOPLE = 50;
 
 const name = z.string().trim().min(1).max(100);
 /** Kept for the household's own reference; nothing is ever sent to it. Empty means none. */
-const email = z.union([z.literal(''), z.email().max(254)]).nullable().optional().transform((value) => (value ? value : null));
+const email = z.union([z.literal(''), z.email().max(254)]).nullable().transform((value) => value || null);
 const currencyCode = z.string().trim().regex(/^[a-z]{3}$/i, 'Currency must be a three-letter code').transform((value) => value.toUpperCase());
 const groupParams = z.object({ groupId: positiveIntId });
 
 const memberInput = z.object({
-  email,
+  email: email.optional().transform((value) => value ?? null),
   /** The household member this person is; leave out for someone outside the household. Fixed once added. */
   householdMemberId: positiveIntId.nullable().optional(),
   /** Optional for a household member (their name is used). */
@@ -43,7 +43,7 @@ const memberParams = z.object({ groupId: positiveIntId, memberId: positiveIntId 
 
 /** `PATCH /v1/expense-groups/:groupId/members/:memberId`: whether the person is of the household cannot change. */
 export const updateExpenseGroupMemberRequestSchema = z.object({
-  body: z.object({ email, name: name.optional() }),
+  body: z.object({ email: email.optional(), name: name.optional() }),
   params: memberParams,
 });
 
@@ -85,7 +85,7 @@ export const recordSettlementRequestSchema = z.object({
     fromMemberId: positiveIntId,
     notes: z.string().trim().max(500).nullable().optional().transform((value) => (value ? value : null)),
     /** The day the money changed hands. */
-    settledOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'A date as YYYY-MM-DD').refine((value) => Number.isFinite(Date.parse(`${value}T00:00:00Z`)), 'Invalid date'),
+    settledOn: z.iso.date().refine((value) => !value.startsWith('0000-'), 'Invalid date'),
     toMemberId: positiveIntId,
     /** The household transaction that moved the money, if any. */
     transactionId: positiveIntId.nullable().optional(),
