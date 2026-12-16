@@ -16,6 +16,7 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
   ComposedAreaBarChartBase,
@@ -30,7 +31,6 @@ import {
   findPartialMonth,
   getTrailingNetAverage,
 } from "@/lib/reports/cashflow-series";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 export function CashflowReport() {
   const t = useTranslations("reports.reports.cashflow");
@@ -38,7 +38,7 @@ export function CashflowReport() {
   const tCommon = useTranslations("reports.common");
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
+  const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
   const { data, isPending, error, refetch } = useCashflow(filters);

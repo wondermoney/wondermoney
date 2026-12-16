@@ -15,7 +15,7 @@ import reportsMessages from "../../../messages/en/reports.json";
 import { PortfolioPerformanceReport } from "./PortfolioPerformanceReport";
 
 const state = vi.hoisted(() => ({
-  currencyCode: "EUR",
+  currencyCode: "EUR" as string | undefined,
   rows: [] as PortfolioPerformanceRow[],
 }));
 
@@ -209,6 +209,17 @@ test("the household total does not invent a combined rate", () => {
 test("amounts carry the currency the report names, not the household's first account's", () => {
   // A dollar viewer in a household whose first account belongs to a member who keeps euros.
   state.currencyCode = "USD";
+  state.rows = [row({ currency: "USD" })];
+
+  renderReport();
+
+  const text = screen.getByTestId("portfolio-performance-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
+});
+
+test("an older API that names the currency only on each row labels amounts with it", () => {
+  state.currencyCode = undefined;
   state.rows = [row({ currency: "USD" })];
 
   renderReport();

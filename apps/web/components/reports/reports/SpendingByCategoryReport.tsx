@@ -20,6 +20,7 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
 import { Link } from "@/components/ui/Link";
@@ -40,7 +41,6 @@ import {
   getCategoryTranslationKey,
 } from "@/lib/utils/categories";
 import { resolveCategoryColor } from "@/lib/utils/categoryColor";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 const TOP_CATEGORY_COUNT = 12;
 // `hsl(var(--muted-foreground))` — but this project's tokens are complete
@@ -67,7 +67,7 @@ export function SpendingByCategoryReport() {
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
+  const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
   const { data, isPending, isPlaceholderData, error, refetch } = useSpendingByCategory(filters);

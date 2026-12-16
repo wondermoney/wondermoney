@@ -13,6 +13,7 @@ import { NetWorthHistoryReport } from "./NetWorthHistoryReport";
 
 const state = vi.hoisted(() => ({
   response: undefined as ReportResponse<NetWorthPoint[]> | undefined,
+  yFormatter: undefined as ((value: number) => string) | undefined,
 }));
 
 vi.mock("@/lib/api/reports/netWorthHistory", () => ({
@@ -47,7 +48,10 @@ vi.mock("@/lib/api/account/useAccounts", () => ({
 }));
 // The chart itself is not under test, and Recharts needs layout jsdom lacks.
 vi.mock("@/components/ui/charts/area-line-chart-base", () => ({
-  AreaLineChartBase: () => null,
+  AreaLineChartBase: ({ yFormatter }: { yFormatter: (value: number) => string }) => {
+    state.yFormatter = yFormatter;
+    return null;
+  },
 }));
 
 const messages = { ...commonMessages, ...reportsMessages };
@@ -76,6 +80,7 @@ function renderReport() {
 afterEach(() => {
   cleanup();
   state.response = undefined;
+  state.yFormatter = undefined;
 });
 
 test("amounts carry the currency the report names, not the household's first account's", () => {
@@ -92,6 +97,7 @@ test("amounts carry the currency the report names, not the household's first acc
   const text = screen.getByTestId("net-worth-history-report").textContent ?? "";
   assert.match(text, /\$1,700/);
   assert.doesNotMatch(text, /€/);
+  assert.equal(state.yFormatter?.(1500), "$2K");
 });
 
 test("an answer that names no currency says the currency is unknown rather than guessing one", () => {
@@ -106,6 +112,8 @@ test("an answer that names no currency says the currency is unknown rather than 
   const text = screen.getByTestId("net-worth-history-report").textContent ?? "";
   assert.match(text, new RegExp(reportsMessages.reports.common.currencyUnknown));
   assert.doesNotMatch(text, /€|\$/);
+  // The chart's axis shows the plain figure, never the formatter's euro default.
+  assert.equal(state.yFormatter?.(1500), "2K");
 });
 
 const june: NetWorthPoint = { date: "2026-06-01T00:00:00.000Z", netWorth: 0, breakdown: { assets: 50, liabilities: 50 } };

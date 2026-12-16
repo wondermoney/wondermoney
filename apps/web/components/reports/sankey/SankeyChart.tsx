@@ -4,10 +4,10 @@ import { Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import { Amount } from "@/components/ui/Amount";
 import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
 import { cn } from "@/lib/utils";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import {
   computeSankeyLayout,
@@ -327,7 +327,7 @@ export function SankeyChart({
   currencyKey,
 }: SankeyChartProps) {
   const t = useTranslations("reports.reports.sankey");
-  const formatMoney = useFormatCurrency();
+  const formatMoney = useFormatReportAmount();
   const formatValue = (value: number) => formatMoney(value, currencyKey);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const width = useContainerWidth(containerRef);
@@ -638,7 +638,7 @@ export function SankeyChart({
                     {/* The SVG labels above must be strings, so this file keeps a
                         local string formatter. This is real DOM, though, so the
                         currency can recede here as it does everywhere else. */}
-                    <Amount value={link.value} currency={currencyKey} />
+                    <Amount value={link.value} currency={currencyKey ?? null} />
                   </td>
                 </tr>
               ))}

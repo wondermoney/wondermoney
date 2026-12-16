@@ -19,6 +19,7 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
+import { useFormatReportAmountForScreenReader } from "@/components/reports/primitives/useFormatReportAmount";
 import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
 import type { ChartConfig } from "@/components/ui/chart";
 import {
@@ -53,7 +54,6 @@ import {
 } from "@/lib/reports/spending-vs-normal";
 import { cn } from "@/lib/utils";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import { useFormatCurrencyForScreenReader } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 interface TreemapTile extends TreemapTileDatum {
@@ -75,7 +75,7 @@ export function SpendingVsNormalReport() {
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
   const formatPercentage = useFormatPercentage();
-  const formatAmountForScreenReader = useFormatCurrencyForScreenReader();
+  const formatAmountForScreenReader = useFormatReportAmountForScreenReader();
   const locale = useLocale();
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();

@@ -22,6 +22,7 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import CategoryIcon, { categoryIconStyle } from "@/components/ui/CategoryIcon";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
@@ -47,7 +48,6 @@ import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import type { MonthComparisonCategoryRow } from "@/lib/api/reports/types";
 import { cn } from "@/lib/utils";
 import { getCategoryTranslationKey } from "@/lib/utils/categories";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 
 /** The chart shows the largest changes; the table below lists every category. */
@@ -61,7 +61,7 @@ export function MonthComparisonReport() {
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
   const formatPercentage = useFormatPercentage();
-  const formatAmountText = useFormatCurrency();
+  const formatAmountText = useFormatReportAmount();
   const locale = useLocale();
   const shouldReduceMotion = useReducedMotion();
 

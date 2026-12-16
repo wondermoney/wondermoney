@@ -15,6 +15,7 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
 import useNetWorthHistory, {
@@ -26,14 +27,13 @@ import {
   netWorthAxisLabels,
 } from "@/lib/reports/net-worth-labels";
 import { periodTrend } from "@/lib/reports/period-trend";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 export function NetWorthHistoryReport() {
   const t = useTranslations("reports.reports.netWorthHistory");
   const tCommon = useTranslations("reports.common");
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
+  const formatAmountText = useFormatReportAmount();
   const { data, isPending, error, refetch } = useNetWorthHistory(filters);
   const currencyKey = reportCurrencyCode(data);
 

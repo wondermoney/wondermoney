@@ -154,7 +154,8 @@ export function PortfolioPerformanceReport() {
     [reportFilters],
   );
   const { data, isLoading, error, refetch } = usePortfolioPerformance(filters);
-  const currencyKey = reportCurrencyCode(data);
+  // An older API names the currency only on each row, which is the viewer's on every one.
+  const currencyKey = reportCurrencyCode(data) ?? data?.data[0]?.currency;
 
   const rows = data?.data ?? [];
   const sortedRows = [...rows].sort(sortByAbsoluteChangeDesc);
