@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { BudgetYearScreen, type BudgetYearViewState } from './budget-year-screen'
 import { parseBudgetId, parseBudgetPeriodPart } from './budgets-contract'
-import { budgetYearToDateMonth, mapBudgetYear } from './budgets-view-model'
+import { budgetYearToDateMonth, budgetYearViewMonth, mapBudgetYear } from './budgets-view-model'
 import { useBudgetDetail } from './use-budget-detail'
 import { useBudgetYear, useBudgetYearToDate } from './use-budget-year'
 
@@ -42,7 +42,13 @@ export function BudgetYearRoute() {
     onBack={() => { if (router.canGoBack()) router.back(); else router.replace('/budgets') }}
     onRetry={async () => { await Promise.all([full.refetch(), detail.refetch(), hasToDate ? toDate.refetch() : undefined]) }}
     onManageAccounts={() => { if (budgetId !== null) router.push({ pathname: '/budgets/[budgetId]/accounts', params: { budgetId: String(budgetId) } }) }}
-    // Web's layout keeps the selected month (the current one) when switching back to Month.
-    onViewMonth={() => { if (budgetId !== null && year !== null) router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(new Date().getMonth() + 1) } }) }}
+    // Web's layout keeps the selected month (the current one) when switching back to Month. The
+    // current one is the budget month, which the start day decides; the switch shows only once
+    // the budget's settings have loaded.
+    onViewMonth={() => {
+      if (budgetId === null || year === null) return
+      const month = budgetYearViewMonth(year, detail.data?.budget.periodStartDay)
+      router.replace({ pathname: '/budgets/[budgetId]/[year]/[month]', params: { budgetId: String(budgetId), year: String(year), month: String(month) } })
+    }}
   />
 }
