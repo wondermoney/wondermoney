@@ -44,6 +44,7 @@ describe("public claims alignment", () => {
       .toEqual(["claim"]);
     expect(scanContent("src/components/landing/FeaturePortfolio.tsx", "Track crypto")[0].classification).toBe("claim");
     expect(scanContent("llms-en.txt", "- [Crypto tax](https://wonder.money/en/tools/portugal-crypto-capital-gains-calculator): Estimate crypto gains").every(({ classification }) => classification === "not-claim")).toBe(true);
+    expect(scanContent("llms-en.txt", "- [Crypto tax](https://wonder.money/en/tools/portugal-crypto-capital-gains-calculator.md): Estimate crypto gains").every(({ classification }) => classification === "not-claim")).toBe(true);
     expect(scanContent("llms-en.txt", "- [Crypto tracking](https://wonder.money/en/features/portfolio): Track crypto").every(({ classification }) => classification === "claim")).toBe(true);
     expect(scanContent("src/lib/routes.ts", 'en: "portugal-crypto-capital-gains-calculator"')[0].classification).toBe("not-claim");
     expect(scanContent("src/locales/en/common.json", JSON.stringify({ tools: { cryptoTax: { title: "Real-time crypto tax" } } })).map(({ rule, classification }) => [rule, classification]))

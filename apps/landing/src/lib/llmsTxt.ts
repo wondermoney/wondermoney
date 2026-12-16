@@ -3,10 +3,13 @@
  * the site's home, feature, comparison (with the budgeting apps roundup), tool and guide pages with
  * one line each, for AI assistants that read and cite the site. Built at build time from the route map and the same copy the pages show, so
  * a page is listed exactly when it is built, and the copy goes through the claims and offer
- * checks with the rest of the catalogue (`llms.*` in the locale files).
+ * checks with the rest of the catalogue (`llms.*` in the locale files). Each page is linked by its
+ * Markdown copy (`<page>.md`, `pageMarkdown.ts`), which says what the page says without its markup;
+ * `/llms-full.txt` holds those copies in one file.
  */
 import { COMPARISON_ROUTE_IDS, getComparison } from "./comparisons"
 import { FEATURE_MENU } from "./featureMenu"
+import { llmsFullTxtPath, markdownPath } from "./markdownCopies"
 import { SUPPORTED_LANGS, type Lang } from "./i18nLocale"
 import { GITHUB_URL, selfHostingDocsUrl } from "./openSource"
 import { toLocalizedPath, toToolsHubPath } from "./routes"
@@ -38,6 +41,8 @@ export function llmsTxtPath(locale?: Lang): string {
 const oneLine = (text: string) => text.replace(/\s+/gu, " ").trim()
 const link = (name: string, url: string, description?: string) =>
 	`- [${oneLine(name)}](${url})${description ? `: ${oneLine(description)}` : ""}`
+/** A page of this site, by its Markdown copy. */
+const copyOf = (path: string) => `${SITE_URL}${markdownPath(path)}`
 
 /** The locale's llms.txt. `guides` are the learn guides built in that locale (none in some). */
 export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): string {
@@ -48,7 +53,7 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 		[
 			t("llms.sections.start"),
 			[
-				link(t("llms.links.home"), `${SITE_URL}/${locale}`, t("homepage.metaDescription")),
+				link(t("llms.links.home"), copyOf(`/${locale}`), t("homepage.metaDescription")),
 				link(t("llms.links.webApp"), WEB_APP_URL, t("llms.links.webAppDescription")),
 				link(t("llms.links.appStore"), APP_STORE_URL, t("llms.links.appStoreDescription")),
 				link(t("llms.links.googlePlay"), PLAY_STORE_URL, t("llms.links.googlePlayDescription")),
@@ -57,7 +62,7 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 		[
 			t("llms.sections.features"),
 			FEATURE_MENU.map(({ routeId, key }) =>
-				link(t(`header.nav.${key}.name`), `${SITE_URL}${toLocalizedPath(routeId, locale)}`, t(`header.nav.${key}.description`)),
+				link(t(`header.nav.${key}.name`), copyOf(toLocalizedPath(routeId, locale)), t(`header.nav.${key}.description`)),
 			),
 		],
 		[
@@ -65,27 +70,27 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 			[
 				link(
 					t("lp.bestBudgetingApps.heroTitle"),
-					`${SITE_URL}${toLocalizedPath("pageBestBudgetingApps", locale)}`,
+					copyOf(toLocalizedPath("pageBestBudgetingApps", locale)),
 					t("lp.bestBudgetingApps.metaDescription"),
 				),
 				...COMPARISON_ROUTE_IDS.map((routeId) => {
 					const { ns } = getComparison(routeId)
-					return link(t(`lp.${ns}.heroTitle`), `${SITE_URL}${toLocalizedPath(routeId, locale)}`, t(`lp.${ns}.metaDescription`))
+					return link(t(`lp.${ns}.heroTitle`), copyOf(toLocalizedPath(routeId, locale)), t(`lp.${ns}.metaDescription`))
 				}),
 			],
 		],
 		[
 			t("llms.sections.tools"),
 			[
-				link(t("tools.hub.title"), `${SITE_URL}${toToolsHubPath(locale)}`, t("tools.hub.description")),
+				link(t("tools.hub.title"), copyOf(toToolsHubPath(locale)), t("tools.hub.description")),
 				...TOOLS_IN_DISPLAY_ORDER.map(({ routeId, key }) =>
-					link(t(`tools.${key}.title`), `${SITE_URL}${toLocalizedPath(routeId, locale)}`, t(`tools.${key}.description`)),
+					link(t(`tools.${key}.title`), copyOf(toLocalizedPath(routeId, locale)), t(`tools.${key}.description`)),
 				),
 			],
 		],
 		[
 			t("llms.sections.guides"),
-			guides.map(({ slug, title, excerpt }) => link(title, `${SITE_URL}/${locale}/learn/${slug}`, excerpt)),
+			guides.map(({ slug, title, excerpt }) => link(title, copyOf(`/${locale}/learn/${slug}`), excerpt)),
 		],
 		[
 			t("llms.sections.more"),
@@ -93,6 +98,7 @@ export function buildLlmsTxt(locale: Lang, guides: ReadonlyArray<LlmsGuide>): st
 				link(t("llms.links.docs"), `https://docs.wonder.money/${docsLang}/docs`, t("llms.links.docsDescription")),
 				link(t("llms.links.selfHosting"), selfHostingDocsUrl(locale), t("llms.links.selfHostingDescription")),
 				link(t("llms.links.source"), GITHUB_URL, t("llms.links.sourceDescription")),
+				link("llms-full.txt", `${SITE_URL}${llmsFullTxtPath(locale)}`),
 				...SUPPORTED_LANGS.filter((other) => other !== locale).map((other) =>
 					link(`llms.txt (${LANGUAGE_NAMES[other]})`, `${SITE_URL}${llmsTxtPath(other)}`),
 				),

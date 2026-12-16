@@ -113,7 +113,7 @@ export function scanContent(file, content) {
       const context = content.slice(lineStart, lineEnd === -1 ? content.length : lineEnd);
       const calculatorCopy = calculatorRange && match.index >= calculatorRange[0] && match.index < calculatorRange[1];
       const calculatorRoute = file === "src/lib/routes.ts" && /"(?:portugal-crypto-capital-gains-calculator|krypto-gewinnsteuer-rechner-portugal|calcolatore-imposte-crypto-portogallo|crypto-tax)"/.test(context);
-      const calculatorListing = /^llms-(?:en|pt|es|fr|de|it)\.txt$/.test(file) && /^- \[[^\]\n]+\]\(https:\/\/wonder\.money\/(?:en\/tools\/portugal-crypto-capital-gains-calculator|pt\/tools\/simulador-imposto-criptoativos|es\/tools\/calculadora-impuestos-criptoactivos-portugal|fr\/tools\/calculateur-impot-cryptoactifs-portugal|de\/tools\/krypto-gewinnsteuer-rechner-portugal|it\/tools\/calcolatore-imposte-crypto-portogallo)\): /.test(context);
+      const calculatorListing = /^llms-(?:en|pt|es|fr|de|it)\.txt$/.test(file) && /^- \[[^\]\n]+\]\(https:\/\/wonder\.money\/(?:en\/tools\/portugal-crypto-capital-gains-calculator|pt\/tools\/simulador-imposto-criptoativos|es\/tools\/calculadora-impuestos-criptoactivos-portugal|fr\/tools\/calculateur-impot-cryptoactifs-portugal|de\/tools\/krypto-gewinnsteuer-rechner-portugal|it\/tools\/calcolatore-imposte-crypto-portogallo)(?:\.md)?\): /.test(context);
       const competitorCell = competitorCellRules.has(rule)
         && competitorCells.some(({ start, end }) => match.index >= start && match.index < end);
       const classification = (rule === "crypto positioning" && (calculatorCopy || calculatorRoute || calculatorListing)) || competitorCell

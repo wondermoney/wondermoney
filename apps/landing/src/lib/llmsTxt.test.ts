@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { scanContent } from "../../scripts/claims-alignment.mjs"
 import { buildLlmsTxt, llmsTxtPath, type LlmsGuide } from "./llmsTxt"
+import { llmsFullTxtPath, markdownPath } from "./markdownCopies"
 import { getComparisonStaticPaths, getFeatureStaticPaths } from "./pageStaticPaths"
 import { SUPPORTED_LANGS, toLocalizedPath, toToolsHubPath } from "./routes"
 import { TOOLS_IN_DISPLAY_ORDER } from "./toolsCatalog"
@@ -23,10 +24,10 @@ describe("llms.txt", () => {
 		})
 
 		it("lists the home page, every feature, comparison and tool page, the budgeting apps roundup and the guides, and only those of the site", () => {
-			const sitePaths = links(text)
+			const siteUrls = links(text)
 				.map(({ url }) => url)
 				.filter((url) => url.startsWith(`${SITE}/`))
-				.map((url) => new URL(url).pathname)
+			const sitePaths = siteUrls.map((url) => new URL(url).pathname.replace(/\.md$/u, ""))
 			const pages = [
 				`/${locale}`,
 				...getFeatureStaticPaths(locale).map(({ props }) => toLocalizedPath(props.routeId, locale)),
@@ -39,13 +40,22 @@ describe("llms.txt", () => {
 			const otherLlmsFiles = SUPPORTED_LANGS.filter((other) => other !== locale).map((other) => llmsTxtPath(other))
 
 			expect(new Set(sitePaths).size).toBe(sitePaths.length)
-			expect([...sitePaths].sort()).toEqual([...pages, ...otherLlmsFiles].sort())
+			expect([...sitePaths].sort()).toEqual([...pages, ...otherLlmsFiles, llmsFullTxtPath(locale)].sort())
+		})
+
+		it("links every page by its Markdown copy", () => {
+			const pageUrls = links(text)
+				.map(({ url }) => url)
+				.filter((url) => url.startsWith(`${SITE}/`) && !url.endsWith(".txt"))
+			expect(pageUrls.length).toBeGreaterThan(20)
+			for (const url of pageUrls) expect(url).toBe(`${SITE}${markdownPath(new URL(url).pathname.replace(/\.md$/u, ""))}`)
+			expect(pageUrls).toContain(`${SITE}/${locale}.md`)
 		})
 
 		it("gives every link a one-line description", () => {
 			for (const { name, url, description } of links(text)) {
 				expect(name.trim()).not.toBe("")
-				if (!url.endsWith("/llms.txt")) expect(description?.trim()).toBeTruthy()
+				if (!url.endsWith(".txt")) expect(description?.trim()).toBeTruthy()
 			}
 			expect(text).toContain("A first budget in four steps.")
 		})

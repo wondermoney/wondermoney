@@ -2,6 +2,7 @@
 import { toOgLocale } from "../../lib/ogLocale";
 import { DEFAULT_OG_IMAGE, OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH } from "@/lib/og/ogImages";
 import type { Lang } from "@/lib/i18nLocale";
+import { MARKDOWN_SITE_URL, markdownPath } from "@/lib/markdownCopies";
 
 interface Props {
   title: string;
@@ -43,6 +44,13 @@ const ownOgImage = !effectiveOgImage.startsWith("http");
 const resolvedOgImage = effectiveOgImage.startsWith("http") ? effectiveOgImage : `${SITE_URL}${effectiveOgImage}`;
 const resolvedCanonicalUrl = canonicalUrl ?? Astro.url.href;
 const ogLocale = toOgLocale(locale);
+// The page's Markdown copy, written after the build (`scripts/build-markdown-copies.mjs`) for every
+// page search engines may index; a page kept out of search has none.
+const canonicalPath = new URL(resolvedCanonicalUrl).pathname;
+const markdownCopyUrl =
+  !noindex && !noindexFollow && resolvedCanonicalUrl.startsWith(`${MARKDOWN_SITE_URL}/`) && canonicalPath !== "/"
+    ? `${MARKDOWN_SITE_URL}${markdownPath(canonicalPath)}`
+    : undefined;
 // Bing Webmaster Tools' site-verification code, from the build's environment (Vercel, the landing
 // project; docs/ai-referral-measurement.md). Without it the tag is left out.
 const bingSiteVerification = process.env.BING_SITE_VERIFICATION?.trim();
@@ -52,6 +60,7 @@ const bingSiteVerification = process.env.BING_SITE_VERIFICATION?.trim();
 <meta name="description" content={description} />
 <link rel="canonical" href={resolvedCanonicalUrl} />
 {alternateLinks.map((link) => <link rel="alternate" hreflang={link.hrefLang} href={link.href} />)}
+{markdownCopyUrl && <link rel="alternate" type="text/markdown" href={markdownCopyUrl} />}
 {noindexFollow && <meta name="robots" content="noindex, follow" />}
 {!noindexFollow && noindex && <meta name="robots" content="noindex, nofollow" />}
 {bingSiteVerification && <meta name="msvalidate.01" content={bingSiteVerification} />}
