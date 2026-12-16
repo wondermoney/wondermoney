@@ -91,7 +91,7 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
   const laterYears = [...new Set(laterYearRows.map((row) => row.year))].filter(
     (year) => !laterYearRows.some((row) => row.year === year && row.categoryKey.categoryKey === category.categoryKey),
   );
-  const monthAccounts = await budgetMonthAccounts(budget.budgetKey);
+  const monthAccounts = await budgetMonthAccounts(budget);
   const budgetTemplateCategories = [];
   for (const year of [currentYear, ...laterYears]) {
     for (let month = 1; month <= 12; month++) {
@@ -973,12 +973,12 @@ const PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET = 'A private account can only be linke
  *
  * The links are read whole, as a new year copies December's (`budget-year.service.ts`): the
  * request's privacy filter would hide a partner's private account and drop its link. The budget
- * itself was found through that filter, so it is the household's.
+ * itself was found through that filter, and the rows are read within its household.
  */
-async function budgetMonthAccounts(budgetKey: number): Promise<(year: number, month: number) => Account[]> {
+async function budgetMonthAccounts(budget: Budget): Promise<(year: number, month: number) => Account[]> {
   const rows = await DI.em.find(
     BudgetTemplateCategory,
-    { budgetKey: { budgetKey } },
+    { budgetKey: { budgetKey: budget.budgetKey, tenantKey: budget.tenantKey } },
     { filters: { [TENANT_FILTER]: false }, orderBy: [{ year: QueryOrder.DESC }, { month: QueryOrder.DESC }], populate: ['accounts'] },
   );
   const byMonth = new Map<string, Map<number, Account>>();

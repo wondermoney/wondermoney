@@ -8,6 +8,7 @@ import { addAccount, addCategory, addTransaction, currencyFor, type Household, s
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { getAccountsCashflow } from '@controller/account/cashflow';
 import { getCategorySpending } from '@controller/account/transactions';
+import { Account } from '@entity/Account';
 import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
@@ -76,6 +77,9 @@ describe('a linked reimbursement counts like the net expense', () => {
     const em = db.em();
     const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
     const templates = budgeted.map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: category, month: 7, year: 2026 }, { partial: true }));
+    // The budget links every account of the household, as the wizard links every account it can.
+    const accounts = await em.find(Account, { tenantKey: household.tenant }, { filters: false });
+    for (const template of templates) template.accounts.add(accounts);
     await em.flush();
     return templates.map((template) => template.budgetTemplateCategoryKey);
   }

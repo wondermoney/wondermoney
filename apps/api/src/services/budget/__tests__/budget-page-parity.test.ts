@@ -63,8 +63,11 @@ describe('budget alerts, emails and the budget vs actual report agree with the b
     return row;
   }
 
-  const report = (household: Household, range?: { from: string; to: string }) => getBudgetVsActualReport({
-    filters: { includePending: false, includeTransfers: false, timezone: 'UTC', ...(range && { fromDate: range.from, toDate: range.to }) },
+  const report = (household: Household, range?: { from: string; timezone?: string; to: string }, accountKeys?: number[]) => getBudgetVsActualReport({
+    filters: {
+      accountKeys: accountKeys?.map(String), includePending: false, includeTransfers: false,
+      timezone: range?.timezone ?? 'UTC', ...(range && { fromDate: range.from, toDate: range.to }),
+    },
     tenant: household.tenant,
     user: household.appuser,
   });
@@ -129,5 +132,28 @@ describe('budget alerts, emails and the budget vs actual report agree with the b
     expect(await budgetMonth(household, budget, 'Groceries')).toMatchObject({ category_amount: 90 });
     expect((await report(household, { from: utcDay('2026-11-01'), to: '2026-11-30T23:59:59.999Z' })).data).toMatchObject([{ actual: 90, budgeted: 200 }]);
     expect((await report(household)).data).toMatchObject([{ actual: 90, budgeted: 200 }]);
+  });
+  it('reports a month as its budget page shows it to a viewer east of UTC', async () => {
+    const { em, groceries, household } = await setup();
+    const { budget } = await addBudget(em, household, { lines: [{ accounts: [household.account], amount: 200, category: groceries, months: [7, 8], year: 2026 }] });
+    // 1 August 00:30 in Lisbon, but 31 July on the UTC calendar a budget month runs on.
+    await addTransaction(em, household, { amount: -10, category: groceries, date: new Date('2026-07-31T23:30:00Z'), status: 'BOOKED' });
+    const lisbon = (from: string, to: string) => report(household, { from, timezone: 'Europe/Lisbon', to });
+
+    expect(await budgetMonth(household, budget, 'Groceries', 2026, 7)).toMatchObject({ category_amount: 10 });
+    expect(await budgetMonth(household, budget, 'Groceries', 2026, 8)).toMatchObject({ category_amount: 0 });
+    expect((await lisbon('2026-06-30T23:00:00.000Z', '2026-07-31T22:59:59.999Z')).data).toMatchObject([{ actual: 10 }]);
+    expect((await lisbon('2026-07-31T23:00:00.000Z', '2026-08-31T22:59:59.999Z')).data).toMatchObject([{ actual: 0 }]);
+  });
+
+  it('reports nothing spent in a month that links no account, as its budget page does', async () => {
+    const { em, groceries, household } = await setup();
+    const { budget } = await addBudget(em, household, { lines: [{ amount: 200, category: groceries, year: 2026 }] });
+    await addTransaction(em, household, { amount: -60, category: groceries, date: new Date('2026-11-05T12:00:00Z'), status: 'BOOKED' });
+    const november = { from: utcDay('2026-11-01'), to: '2026-11-30T23:59:59.999Z' };
+
+    expect(await budgetMonth(household, budget, 'Groceries')).toMatchObject({ category_amount: 0 });
+    expect((await report(household, november)).data).toMatchObject([{ actual: 0, budgeted: 200 }]);
+    expect((await report(household, november, [household.account.accountKey])).data).toMatchObject([{ actual: 0, budgeted: 200 }]);
   });
 });

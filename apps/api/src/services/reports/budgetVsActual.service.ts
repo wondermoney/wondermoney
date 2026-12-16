@@ -1,7 +1,6 @@
 import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
 import { DI } from '@app/database/di';
-import { Account } from '@entity/Account';
 import { Budget } from '@entity/Budget';
 import { BudgetTemplateCategory } from '@entity/BudgetTemplateCategory';
 import { type BudgetMonth, budgetMonthOf, budgetPeriodRange, type BudgetPeriodSettings, shiftBudgetMonth } from '@service/budget/budget-period';
@@ -17,6 +16,8 @@ import { completenessFromCounts, loadReportCurrencyAmounts, loadViewerCurrencyAm
 import type { ReportServiceInput } from './report-filters';
 import { resolveReportTimeZone } from './report-months';
 
+const DAY_MS = 86_400_000;
+
 export interface BudgetVsActualRow {
   actual: number;
   budgeted: number;
@@ -27,17 +28,6 @@ export interface BudgetVsActualRow {
   variance: number;
 }
 
-/**
- * The budget page's figures for the budget months a period touches, per category: each month's
- * monthly plan (a quarterly or yearly amount spread over the year, `monthlyPlan`) and what the
- * month spent, measured by the budget page's own query (`measureBudgetRows` in `spending.ts`):
- * refunds taken off, pending payments counted, hidden rows and transfers left out, an installment
- * in its schedule's month, on the accounts that month links.
- *
- * The report's filters narrow that: the period, accounts (within those the month links), members,
- * merchants, member currency, tags and categories. Its pending and transfer switches do not apply:
- * a budget's spending is what the budget counts.
- */
 export function buildBudgetVsActualCsv(rows: BudgetVsActualRow[]): string {
   const header = ['categoryKey', 'name', 'color', 'budgeted', 'actual', 'variance', 'percentUsed'];
   const body = rows.map((row) => [
@@ -52,6 +42,22 @@ export function buildBudgetVsActualCsv(rows: BudgetVsActualRow[]): string {
   return toCsv(header, body);
 }
 
+/**
+ * The budget page's figures for the budget months a period touches, per category: each month's
+ * monthly plan (a quarterly or yearly amount spread over the year, `monthlyPlan`) and what the
+ * month spent, measured by the budget page's own query (`measureBudgetRows` in `spending.ts`):
+ * refunds taken off, pending payments counted, hidden rows and transfers left out, an installment
+ * in its schedule's month, on the accounts that month links.
+ *
+ * The report's filters narrow that: the period, accounts (within those the month links), members,
+ * merchants, member currency, tags and categories. Its pending and transfer switches do not apply:
+ * a budget's spending is what the budget counts. A month that links no account spent nothing, as
+ * on the budget page.
+ *
+ * Budget months run on UTC calendar days (`budgetTransactionMatch`). The period's first and last
+ * days are the viewer's, and are applied as those same calendar days, so a month read on its own
+ * shows what its budget page shows whatever the viewer's time zone.
+ */
 export async function getBudgetVsActualReport(input: ReportServiceInput): Promise<ReportResult<BudgetVsActualRow[]>> {
   const { filters, tenant, user } = input;
 
@@ -94,27 +100,24 @@ export async function getBudgetVsActualReport(input: ReportServiceInput): Promis
   const selectedCategories = filters.categoryKeys ? new Set(filters.categoryKeys.map(Number)) : null;
   const rows = selectedCategories ? shown.filter((template) => selectedCategories.has(template.categoryKey.categoryKey)) : shown;
 
-  // A month's accounts, within those the report selects. A budget that links none is read on
-  // every account the viewer sees (the scope in `spending.ts` keeps out the ones they do not).
+  // A month's accounts, within those the report selects; a month that links none counts nothing.
   const selectedAccounts = filters.accountKeys?.length ? new Set(filters.accountKeys.map(Number)) : null;
-  let everyAccount: number[] | undefined;
-  const accountsOf = async (month: string): Promise<number[]> => {
+  const accountsOf = (month: string): number[] => {
     const linked = [...(linkedByMonth.get(month) ?? [])];
-    if (linked.length > 0) return selectedAccounts ? linked.filter((key) => selectedAccounts.has(key)) : linked;
-    if (selectedAccounts) return [...selectedAccounts];
-    everyAccount ??= (await DI.em.find(Account, { deletedAt: null, tenantKey: tenant }, { fields: ['accountKey'] })).map((account) => account.accountKey);
-    return everyAccount;
+    return selectedAccounts ? linked.filter((key) => selectedAccounts.has(key)) : linked;
   };
   // Months with the same accounts are measured together.
   const groups = new Map<string, { accountKeys: number[]; templateKeys: number[] }>();
   for (const template of rows) {
-    const accountKeys = (await accountsOf(monthKey(template.year, template.month))).toSorted((left, right) => left - right);
+    const accountKeys = accountsOf(monthKey(template.year, template.month)).toSorted((left, right) => left - right);
+    if (accountKeys.length === 0) continue;
     const group = groups.get(accountKeys.join(',')) ?? { accountKeys, templateKeys: [] };
     group.templateKeys.push(template.budgetTemplateCategoryKey);
     groups.set(accountKeys.join(','), group);
   }
   const filter: BudgetRowFilter = {
-    dateRange: { from: fromDate, timeZone, to: toDate },
+    // The viewer's first and last days, as the UTC calendar days a budget month is made of.
+    dateRange: { from: calendarDay(fromDate, timeZone), timeZone: 'UTC', to: new Date(calendarDay(toDate, timeZone).getTime() + DAY_MS - 1) },
     memberCurrencyCode: filters.currencyKey,
     merchantKeys: filters.merchantKeys?.map(Number),
     tagKeys: filters.tagKeys?.map(Number),

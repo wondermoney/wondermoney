@@ -40,6 +40,7 @@ describe('budget vs actual transaction scope', () => {
     const now = new Date();
     const month = budgetMonthOf(budget, now);
     const template = em.create(BudgetTemplateCategory, { ...month, amountBudgeted: 200, budgetKey: budget, categoryKey: category }, { partial: true });
+    template.accounts.add(household.account);
     await em.flush();
     return { category, em, food, household, now, range: budgetPeriodRange(budget, month.year, month.month), template };
   }
@@ -47,13 +48,15 @@ describe('budget vs actual transaction scope', () => {
   it('uses the same current budget period for actual spending when dates are omitted', async () => {
     const { category, em, household, now, range } = await setUp();
     await addTransaction(em, household, { amount: -17, category, date: range.start, status: 'BOOKED' });
-    await addTransaction(em, household, { amount: -8, category, date: new Date('2026-08-19T23:30:00Z'), status: 'BOOKED' });
+    // 15 August 00:30 in Lisbon, but 14 August on the UTC calendar a budget month runs on: the
+    // previous month's, on the budget page and so in the report.
+    await addTransaction(em, household, { amount: -8, category, date: new Date('2026-08-14T23:30:00Z'), status: 'BOOKED' });
     await addTransaction(em, household, { amount: -90, category, date: new Date(range.start.getTime() - 86_400_000), status: 'BOOKED' });
     await addTransaction(em, household, { amount: -64, category, date: new Date(now.getTime() + 86_400_000), status: 'BOOKED' });
 
     const result = await getBudgetVsActualReport({ filters, tenant: household.tenant, user: household.appuser });
 
-    expect(result.data).toMatchObject([{ actual: 25, budgeted: 200 }]);
+    expect(result.data).toMatchObject([{ actual: 17, budgeted: 200 }]);
   });
 
   it('uses the monthly plan for a quarterly allocation', async () => {
@@ -90,7 +93,7 @@ describe('budget vs actual transaction scope', () => {
     const { category, em, household, range, template } = await setUp();
     const second = await addAccount(em, household, { name: 'Second tracked account' });
     const outside = await addAccount(em, household, { name: 'Untracked account' });
-    template.accounts.add(household.account, second);
+    template.accounts.add(second);
     await em.flush();
     await addTransaction(em, household, { amount: -39, category, date: range.start, status: 'BOOKED' });
     await addTransaction(em, household, { account: second, amount: -17, category, date: range.start, status: 'BOOKED' });
