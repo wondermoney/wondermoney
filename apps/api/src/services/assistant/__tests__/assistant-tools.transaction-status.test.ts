@@ -27,7 +27,8 @@ describe('assistant tools and transaction status', () => {
   async function seedSpending() {
     const em = db.em();
     const household = await seedHousehold(em);
-    const groceries = await addCategory(em, household, 'Groceries');
+    // A subcategory, as a budget row's category is.
+    const groceries = await addCategory(em, household, 'Groceries', await addCategory(em, household, 'Food'));
     for (const status of ONE_OF_EACH_STATUS) {
       await addTransaction(em, household, { amount: -10, category: groceries, date: inThisMonth(), status });
     }
@@ -63,7 +64,7 @@ describe('assistant tools and transaction status', () => {
     const { em, groceries, household } = await seedSpending();
     const now = inThisMonth();
     const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
-    em.create(BudgetTemplateCategory, { amountBudgeted: 100, budgetKey: budget, categoryKey: groceries, month: now.getMonth() + 1, year: now.getFullYear() }, { partial: true });
+    em.create(BudgetTemplateCategory, { amountBudgeted: 100, budgetKey: budget, categoryKey: groceries, month: now.getMonth() + 1, year: now.getFullYear() }, { partial: true }).accounts.add(household.account);
     await em.flush();
 
     const result = await toolsFor(household)('get_budget_status').execute({ period: 'current_month' }, {});

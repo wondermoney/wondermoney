@@ -236,7 +236,8 @@ describe('a split transaction counts like separate transactions', () => {
     });
 
     expect(split).toEqual(separate);
-    expect(split).toEqual([['Groceries', 78.2716], ['Homeware', 52.4073]]);
+    // The uncategorized line counts, as in the spending by category report.
+    expect(split).toEqual([['Groceries', 78.2716], ['Homeware', 52.4073], ['Uncategorized', 15]]);
   });
 
   it('never counts the lines of a transaction the budget must not count', async () => {

@@ -22,10 +22,9 @@ import { loadActiveMembers, transactionAttributionDto } from '@service/household
 import { linkPostedInstallments } from '@service/installment/installment-plan.service';
 import { exceedsRepaymentLimit } from '@service/loan/loan-calculation.service';
 import { fundingSettlementAmount, repaymentPaymentMaximum } from '@service/loan/loan-repayment-validity';
-import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE } from '@service/reports/report-currency';
+import { loadViewerSpendingLines } from '@service/reports/spending-lines';
 import { type RuleSuggestion, suggestRuleAfterRecategorization } from '@service/rules/rule-suggestion.service';
 import { recalculateChainFromAccountBalance } from '@service/transaction/balance-chain.service';
-import { CATEGORY_LINE_POPULATE, spendingLinesOf } from '@service/transaction/category-lines';
 import { loadCategorySpendingFlags } from '@service/transaction/category-spending';
 import { findAssignableCategory } from '@service/transaction/household-category';
 import { toMerchantDto } from '@service/transaction/merchant-logo';
@@ -42,7 +41,7 @@ import { historyVisibleTo } from '@service/transaction/transaction-history-visib
 import { listTransactions, toTransactionCategoryDtos } from '@service/transaction/transaction-list.service';
 import { updateTransactionNote } from '@service/transaction/transaction-note.service';
 import { getTransactionReviewSummary as getReviewSummary } from '@service/transaction/transaction-review-summary.service';
-import { dashboardScope, transactionScopeWhere } from '@service/transaction/transaction-scope';
+import { dashboardScope } from '@service/transaction/transaction-scope';
 import { loadTransactionSelection } from '@service/transaction/transaction-selection.service';
 import { reconcileSplitsWithAmount } from '@service/transaction/transaction-split.service';
 import { retypeTransaction, TRANSFER_DESTINATION_POPULATE, transferDestinationOf } from '@service/transaction/transaction-transfer.service';
@@ -206,19 +205,11 @@ export async function getCategorySpending(req: Request, res: Response, _next: Ne
 
   // The dashboard's rows (`dashboardScope`), money out only: pending counts, EXPIRED rows
   // never moved money, a transfer between own accounts is not spending, and a row wholly in
-  // categories that are not spending is left out. A row with no converted amount is read by the
-  // sign of its own amount, so it is counted as left out below.
+  // categories that are not spending is left out (`spending-lines.ts`). The assistant's spending
+  // tools read the same lines.
   const scope = dashboardScope({ dateRange: { from: fromDate ?? startOfMonth(new Date()), timeZone: timezone, to: toDate }, members: memberKeys, tenantKey: tenant.tenantKey, viewerAppuserKey: user.appuserKey });
-  const expenseTransactions = await DI.em.find(Transaction, transactionScopeWhere({ ...scope, direction: 'out' }), {
-    populate: [...CATEGORY_LINE_POPULATE, ...REPORT_CURRENCY_POPULATE],
-  });
-  const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
-  const repayments = await loadLoanRepaymentLinks(DI.em, tenant, expenseTransactions);
-  // Members keep their own currencies: every amount, and a loan repayment's interest and fees (in
-  // the loan's currency), is converted into the viewer's at the rate of the transaction's date. A
-  // row with no rate is left out and counted in `completeness`, never added at face value.
-  const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), expenseTransactions, repayments);
-  const viewerCurrency = amounts.currencyCode;
+  const spending = await loadViewerSpendingLines(DI.em, { scope, tenant, viewer: user });
+  const viewerCurrency = spending.currencyCode;
   // Keyed by top-level category name. Every expense adds to its top-level entry, whether it sits
   // on that category directly or on one of its children.
   const categorySpending: CategorySpending = {};
@@ -232,15 +223,8 @@ export async function getCategorySpending(req: Request, res: Response, _next: Ne
     textColor: category.textColor,
   });
   const uncategorized: CategoryDisplay = { bgColor: '#000000', categoryKey: -1, icon: undefined, isSystemCategory: true, textColor: '#FFFFFF' };
-  // Each line of a split transaction counts in its own category, like a separate transaction; a line
-  // in a category that is not spending (investments, savings) is left out.
-  const lines = expenseTransactions.flatMap((transaction) => {
-    // A row none of whose lines counts as spending is neither added nor counted as left out.
-    if (spendingLinesOf(transaction, null, spendingFlags).length === 0) return [];
-    const spending = amounts.spendingAmountOf(transaction, repayments.get(transaction.transactionKey) ?? []);
-    if (spending === null) return [];
-    return spendingLinesOf(transaction, spending, spendingFlags).map((line) => ({ amount: Math.abs(line.amount ?? 0), category: line.category ?? undefined, currency: viewerCurrency }));
-  });
+  // Each line of a split transaction counts in its own category, like a separate transaction.
+  const lines = spending.lines.map((line) => ({ amount: line.amount, category: line.category ?? undefined, currency: viewerCurrency }));
   for (const { amount, category: trxCategory, currency } of lines) {
     const parentCategory = trxCategory?.parentCategory ?? undefined;
     const topLevel = parentCategory ?? trxCategory;
@@ -271,7 +255,7 @@ export async function getCategorySpending(req: Request, res: Response, _next: Ne
   // period's whole spending rather than of the rows it shows.
   const totalSpending = transformedData.reduce((sum, entry) => addMoney(sum, entry.amount), 0);
 
-  return res.json({ categorySpending: limitedData, completeness: amounts.completeness(), totalSpending });
+  return res.json({ categorySpending: limitedData, completeness: spending.completeness, totalSpending });
 }
 
 export async function getTransactionHistory(req: Request, res: Response, next: NextFunction) {
