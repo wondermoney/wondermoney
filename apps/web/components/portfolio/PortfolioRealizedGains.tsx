@@ -45,7 +45,7 @@ interface PortfolioRealizedGainsProps {
  * What each sale made or lost, filtered by (UTC) tax year, with a CSV of the
  * same list. Proceeds are net of the sale's fee and the cost basis is what the
  * portfolio's method relieved, so the sales add up to the dashboard's realized
- * gains. Renders nothing until the portfolio has a sale.
+ * gains.
  */
 export default function PortfolioRealizedGains({
   portfolioId,
@@ -67,16 +67,18 @@ export default function PortfolioRealizedGains({
     [lifetime.data],
   );
 
-  // Nothing sold yet (or the read failed): the section stays out of the way.
   if (
-    !lifetime.data ||
-    lifetime.data.byYear.length + lifetime.data.disposals.length === 0
+    lifetime.data
+      ? lifetime.data.byYear.length + lifetime.data.disposals.length === 0
+      : !lifetime.isError
   ) {
     return null;
   }
 
   const data = query.data;
-  const currency = data?.currencyCode ?? lifetime.data.currencyCode;
+  const loadFailed = query.isError || (!lifetime.data && lifetime.isError);
+  const retry = query.isError ? query.refetch : lifetime.refetch;
+  const currency = data?.currencyCode ?? lifetime.data?.currencyCode;
   const disposals = data?.disposals ?? [];
   const showPortfolio = portfolioId == null;
   const hasFeeWarning = disposals.some(
@@ -127,15 +129,24 @@ export default function PortfolioRealizedGains({
               </Button>
             ))}
           </div>
-          <ExportCsvButton
-            filename={filename}
-            columns={realizedGainsCsvColumns(csvLabels)}
-            requestFn={async () => realizedGainsCsvRows(disposals, csvLabels)}
-          />
+          {data && !loadFailed ? (
+            <ExportCsvButton
+              filename={filename}
+              columns={realizedGainsCsvColumns(csvLabels)}
+              requestFn={async () => realizedGainsCsvRows(disposals, csvLabels)}
+            />
+          ) : null}
         </div>
       </div>
 
-      {query.isLoading || !data ? (
+      {loadFailed ? (
+        <div className="flex items-center gap-3" role="alert">
+          <Text variant="smallText">{t("error-loading-data")}</Text>
+          <Button type="button" variant="outline" loading={query.isFetching || lifetime.isFetching} onClick={() => void retry()}>
+            {t("retry")}
+          </Button>
+        </div>
+      ) : query.isLoading || !data ? (
         <div className="flex h-[160px] items-center justify-center">
           <Spinner />
         </div>

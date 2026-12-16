@@ -8,6 +8,7 @@ import api from "../api";
 export interface TransactionEditRequest extends TransferEdit {
   transactionKey: number;
   categoryKey?: string;
+  notes?: string | null;
   transactionDate?: string;
   updatedAmount?: number;
 }
@@ -17,6 +18,7 @@ const useEditTransaction = () => {
     mutationFn: ({
       transactionKey,
       categoryKey,
+      notes,
       transactionDate,
       updatedAmount,
       transactionType,
@@ -24,6 +26,7 @@ const useEditTransaction = () => {
     }: TransactionEditRequest) =>
       api.patch(`/v1/account/transaction/${transactionKey}`, {
         categoryKey,
+        notes,
         transactionDate,
         updatedAmount,
         transactionType,

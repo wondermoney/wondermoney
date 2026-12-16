@@ -4,6 +4,7 @@ import { invalidateTags, tagsKey } from "@/lib/api/tag/useTags";
 import {
   invalidateAccounts,
   invalidateSpendingTotals,
+  invalidateTransactions,
 } from "@/lib/utils/queryInvalidation";
 
 /** What the transaction edit sheet saved, whether or not a later step failed. */
@@ -13,6 +14,7 @@ export interface TransactionEditSaved {
   split: boolean;
   tags: boolean;
   date: boolean;
+  notes?: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ export async function refreshAfterTransactionEdit(
       : saved.transfer || saved.split
         ? invalidateSpendingTotals
         : null;
-  const anything = totals !== null || saved.tags;
+  const anything = totals !== null || saved.tags || saved.notes;
   await Promise.all([
     totals?.(qc),
     saved.tags
@@ -46,6 +48,7 @@ export async function refreshAfterTransactionEdit(
         ? qc.invalidateQueries({ queryKey: tagsKey })
         : invalidateTags(qc)
       : undefined,
+    saved.notes && !totals && !saved.tags ? invalidateTransactions(qc) : undefined,
     anything
       ? qc.invalidateQueries({
           queryKey: ["transaction-history", transactionKey],
