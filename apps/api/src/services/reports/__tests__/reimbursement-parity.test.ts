@@ -221,9 +221,9 @@ describe('a linked reimbursement counts like the net expense', () => {
 
   it('in the monthly email, budget alert and insights aggregation', async () => {
     const { linked, net } = await both(async (scenario) => {
-      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') });
+      const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') }, 'UTC');
       const byCategory = new Map<string, number>();
-      for (const line of classifyTransactions(rows, scenario.household.appuser.appuserKey, scenario.household.tenant.tenantKey, createDiagnostics())) {
+      for (const line of classifyTransactions(rows, scenario.household.tenant.tenantKey, createDiagnostics())) {
         byCategory.set(line.categoryName, Number(line.amount.plus(byCategory.get(line.categoryName) ?? 0).toFixed(4)));
       }
       return Object.fromEntries(byCategory);

@@ -34,9 +34,14 @@ export function classifyBudgetThreshold(spent: Big, budgeted: Big): ClassifiedTh
   return null;
 }
 
+/**
+ * The rows as the spending they are, one entry per counted category line. The repository already
+ * read only what the member sees (`TenantAggregationRepository.loadTransactions`), so whoever made a
+ * transaction, categorized it or created its category does not matter here: a transaction counts in
+ * any category of the household, top-level ones included, as it does in the reports.
+ */
 export function classifyTransactions(
   rows: TransactionAggregationRow[],
-  appuserKey: number,
   tenantKey: number,
   diagnostics: AggregationDiagnostics,
 ): CategorizedTransaction[] {
@@ -54,14 +59,7 @@ export function classifyTransactions(
     // A split transaction has one row per line by design; only rows beyond that are duplicates.
     const splitLineCount = new Set(transactionRows.flatMap((row) => (row.splitKey == null ? [] : [row.splitKey]))).size;
     diagnostics.duplicateTransactionRows += Math.max(0, transactionRows.length - Math.max(1, splitLineCount));
-    if (
-      first.appuserKey !== appuserKey ||
-      first.tenantKey !== tenantKey ||
-      first.accountOwnerAppuserKey !== appuserKey ||
-      first.accountTenantKey !== tenantKey ||
-      first.accountClosed ||
-      first.accountDeleted
-    ) {
+    if (first.tenantKey !== tenantKey || first.accountTenantKey !== tenantKey || first.accountDeleted) {
       diagnostics.invalidAccounts += 1;
       continue;
     }
@@ -79,9 +77,7 @@ export function classifyTransactions(
     );
     let amount: Big;
     if (loanLinks.length > 0) {
-      const validLinks = loanLinks.filter(
-        (row) => row.loanLinkTenantKey === tenantKey && row.loanLinkedByAppuserKey === appuserKey,
-      );
+      const validLinks = loanLinks.filter((row) => row.loanLinkTenantKey === tenantKey);
       if (validLinks.length !== loanLinks.length) {
         diagnostics.invalidLoanLinks += 1;
         continue;
@@ -99,14 +95,7 @@ export function classifyTransactions(
     }
 
     const countableCategory = (row: TransactionAggregationRow) =>
-      row.assignmentAppuserKey === appuserKey &&
-      row.categoryKey != null &&
-      !row.categoryDeleted &&
-      !row.categoryHasActiveChildren &&
-      row.parentCategoryKey != null &&
-      !row.parentCategoryDeleted &&
-      (row.categorySystem === true || row.categoryOwnerAppuserKey === appuserKey) &&
-      (row.parentCategorySystem === true || row.parentCategoryOwnerAppuserKey === appuserKey);
+      row.categoryKey != null && !row.categoryDeleted && !row.parentCategoryDeleted;
 
     // A split transaction counts each line in its own category, with the line's share of the
     // amount; a line that is uncategorized (or in a category this member cannot count) is left

@@ -102,8 +102,8 @@ export class FinancialEmailUserWorkerService {
     }
 
     if (input.stream === 'monthlyStory') {
-      // Only someone with something of their own in the story's month gets a story: checked first,
-      // because it is one cheap query and most of the aggregation's are not.
+      // Only someone whose household had something they can see in the story's month gets a story:
+      // checked first, because it is one cheap query and most of the aggregation's are not.
       const subjectMonth = monthlyStorySubjectPeriod(input.scheduledFor);
       const active = new Set(await this.householdsWithActivity(input.appuserKey, tenantKeys, subjectMonth.monthRange));
       const activeTenantKeys = tenantKeys.filter((tenantKey) => active.has(tenantKey));

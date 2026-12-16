@@ -46,13 +46,14 @@ Una subcategoría se compara con su propio normal, no con el de la categoría pr
 El informe siempre muestra lo que gastaste. **Normal**, **Cambio vs normal** o ambos muestran un guion cuando la comparación diría poco:
 
 - **El mes tiene menos de 7 días.** No se compara ninguna categoría antes del día 7.
-- **No hay tres meses de historial.** Si alguno de los tres meses anteriores no tiene transacciones en tus cuentas, no se compara ninguna categoría.
+- **No hay tres meses de historial.** Si alguno de los tres meses anteriores no tiene transacciones que puedas ver, no se compara ninguna categoría.
 - **La categoría es nueva.** Sin gasto en la categoría en esos días de los tres meses anteriores, no hay normal.
 - **El normal es inferior a 20 en tu moneda.** El importe **Normal** se muestra, pero sin porcentaje: por debajo, unos pocos euros lo hacen oscilar mucho.
 
 ## Qué cuenta
 
-- El informe lee las cuentas de las que eres titular, incluidas las conjuntas. En un hogar, las cuentas de otro miembro no cuentan, tampoco las que comparte contigo. Las cuentas cerradas quedan fuera.
+- El informe lee las mismas transacciones que **Gasto por categoría**: todas las transacciones del hogar que puedes ver, sin importar quién las añadió o categorizó. Es decir, tus cuentas, las cuentas compartidas del hogar y las cuentas privadas que otro miembro comparte contigo, pero nunca la cuenta privada de otro miembro que no ha compartido contigo. Las transacciones ocultas quedan fuera. Una cuenta cerrada después sigue contando en los meses en que se usó.
+- Una transacción cuenta en el mes de su fecha en tu zona horaria. Una transacción del banco, que tiene fecha y no hora, cuenta en su propia fecha.
 - Las transacciones pendientes cuentan como dinero ya comprometido. Una transacción pendiente que caducó sin liquidarse no cuenta.
 - Las transferencias entre cuentas no cuentan nunca.
 - Las categorías que no son gasto (inversiones y ahorro) quedan fuera, igual que las transacciones sin categoría.
@@ -63,7 +64,7 @@ El informe siempre muestra lo que gastaste. **Normal**, **Cambio vs normal** o a
 
 ## Filtros
 
-En la página **Informes**, los filtros **Cuentas** y **Categorías** y el [filtro por miembro](/es/docs/household/filter-by-member) acotan este informe. El filtro por miembro conserva el gasto atribuido a ese miembro, o a **Compartido**, dentro de tus cuentas.
+En la página **Informes**, los filtros **Cuentas** y **Categorías** y el [filtro por miembro](/es/docs/household/filter-by-member) acotan este informe. El filtro por miembro conserva el gasto atribuido a ese miembro, o a **Compartido**, entre las transacciones que puedes ver.
 
 **Periodo**, **Comercios**, **Etiquetas**, **Moneda**, **Incluir transacciones pendientes** e **Incluir transferencias** no lo cambian. El informe sigue la definición de la tarjeta para que los dos coincidan siempre.
 

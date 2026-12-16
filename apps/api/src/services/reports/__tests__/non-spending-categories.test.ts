@@ -62,8 +62,6 @@ describe('categories that do not count as spending', () => {
     // Off on the parent only: the child inherits it.
     investments.countsAsSpending = false;
     const broker = await addCategory(em, household, 'Broker', investments);
-    // The monthly emails count a member's own categories.
-    for (const category of [shopping, groceries, investments, broker]) category.appuserKey = household.appuser;
     await em.flush();
 
     const savings = await addAccount(em, household, { name: 'Savings' });
@@ -144,9 +142,9 @@ describe('categories that do not count as spending', () => {
 
   it('in the monthly email and budget alert aggregation', async () => {
     const s = await scenario();
-    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(s.household.appuser.appuserKey, s.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') });
+    const rows = await new MikroOrmTenantAggregationRepository(db.em()).loadTransactions(s.household.appuser.appuserKey, s.household.tenant.tenantKey, { end: new Date('2026-08-01T00:00:00Z'), start: new Date('2026-07-01T00:00:00Z') }, 'UTC');
     const byCategory = new Map<string, number>();
-    for (const line of classifyTransactions(rows, s.household.appuser.appuserKey, s.household.tenant.tenantKey, createDiagnostics())) {
+    for (const line of classifyTransactions(rows, s.household.tenant.tenantKey, createDiagnostics())) {
       byCategory.set(line.categoryName, Number(line.amount.plus(byCategory.get(line.categoryName) ?? 0).toFixed(4)));
     }
 
