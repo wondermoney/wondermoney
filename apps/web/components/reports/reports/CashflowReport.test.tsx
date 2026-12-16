@@ -32,9 +32,6 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
     },
   }),
 }));
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
-}));
 // The chart itself is not under test, and Recharts needs layout jsdom lacks.
 vi.mock("@/components/ui/charts", () => ({
   ComposedAreaBarChartBase: () => null,
@@ -53,10 +50,11 @@ const july: CashflowPoint = {
 function respond(
   data: CashflowPoint[],
   unconvertedTransactions: number,
+  currencyCode = "EUR",
 ): ReportResponse<CashflowPoint[]> {
   return {
     completeness: {
-      currencyCode: "EUR",
+      currencyCode,
       isComplete: unconvertedTransactions === 0,
       unconvertedTransactions,
     },
@@ -97,4 +95,15 @@ test("a complete cash flow report shows no note", () => {
   renderReport();
 
   assert.equal(screen.queryByRole("note"), null);
+});
+
+test("amounts carry the currency the report names, not the household's first account's", () => {
+  // A dollar viewer in a household whose first account belongs to a member who keeps euros.
+  state.response = respond([july], 0, "USD");
+
+  renderReport();
+
+  const text = screen.getByTestId("cashflow-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
 });

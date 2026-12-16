@@ -14,7 +14,6 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import { Button } from "@/components/ui/button";
 import {
   SimpleTable,
@@ -31,6 +30,7 @@ import useCategories from "@/lib/api/category/useCategories";
 import useBudgetVsActual, {
   getBudgetVsActual,
 } from "@/lib/api/reports/budgetVsActual";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import type { BudgetVsActualRow } from "@/lib/api/reports/types";
 import { cn } from "@/lib/utils";
 import {
@@ -52,7 +52,6 @@ export function BudgetVsActualReport() {
   const { data, isLoading, error, refetch } = useBudgetVsActual(filters);
   const { data: accountsData } = useAccounts();
   const { data: categoriesData } = useCategories();
-  const { currencyKey: viewerCurrency } = useReportsCurrency();
 
   const hasAccounts = accountsData
     ? accountsData.accounts.length > 0
@@ -78,7 +77,7 @@ export function BudgetVsActualReport() {
 
   // The budgeted amounts are in the budget's currency, and the API reports the actual spending in
   // it too, whoever views the report; it names that currency in `completeness`.
-  const currencyKey = data?.completeness?.currencyCode ?? viewerCurrency;
+  const currencyKey = reportCurrencyCode(data);
   const rows = data?.data ?? [];
   const sortedRows = [...rows].sort(sortByPercentUsedDesc);
   const csvFilename = `reports/budget-vs-actual-${format(new Date(), "yyyy-MM-dd")}`;

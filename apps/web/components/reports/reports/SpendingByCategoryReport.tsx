@@ -20,7 +20,7 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
 import { Link } from "@/components/ui/Link";
@@ -30,6 +30,7 @@ import {
   transactionReportScopeHref,
 } from "@/lib/account/transaction-report-scope";
 import useCategories from "@/lib/api/category/useCategories";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSpendingByCategory, {
   getSpendingByCategory,
 } from "@/lib/api/reports/spendingByCategory";
@@ -40,7 +41,6 @@ import {
   getCategoryTranslationKey,
 } from "@/lib/utils/categories";
 import { resolveCategoryColor } from "@/lib/utils/categoryColor";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 const TOP_CATEGORY_COUNT = 12;
 // `hsl(var(--muted-foreground))` — but this project's tokens are complete
@@ -67,11 +67,11 @@ export function SpendingByCategoryReport() {
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
-  const { currencyKey } = useReportsCurrency();
+  const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
   const { data, isPending, isPlaceholderData, error, refetch } = useSpendingByCategory(filters);
+  const currencyKey = reportCurrencyCode(data);
   const priorFilters = useMemo(() => getPriorFilters(filters), [filters]);
   const { data: priorData, isSuccess: priorSucceeded } = useSpendingByCategory(priorFilters, {
     placeholderData: undefined,

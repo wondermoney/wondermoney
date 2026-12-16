@@ -15,13 +15,14 @@ import reportsMessages from "../../../messages/en/reports.json";
 import { PortfolioPerformanceReport } from "./PortfolioPerformanceReport";
 
 const state = vi.hoisted(() => ({
+  currencyCode: "EUR" as string | undefined,
   rows: [] as PortfolioPerformanceRow[],
 }));
 
 vi.mock("@/lib/api/reports/portfolioPerformance", () => ({
   default: () => ({
     data: {
-      completeness: { currencyCode: "EUR", isComplete: true },
+      currencyCode: state.currencyCode,
       data: state.rows,
       filters: {},
       generatedAt: "2026-11-01T00:00:00.000Z",
@@ -39,9 +40,6 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
       toDate: "2026-10-31T23:59:59.000Z",
     },
   }),
-}));
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
 }));
 
 const messages = { ...commonMessages, ...reportsMessages };
@@ -95,6 +93,7 @@ function columnIndex(header: string) {
 afterEach(() => {
   cleanup();
   state.rows = [];
+  state.currencyCode = "EUR";
 });
 
 test("each portfolio shows its time- and money-weighted returns, signed", () => {
@@ -205,4 +204,27 @@ test("the household total does not invent a combined rate", () => {
   const total = cellsOf(copy.total);
   assert.ok(within(total[columnIndex(copy.timeWeighted)]).getByText("—"));
   assert.ok(within(total[columnIndex(copy.moneyWeighted)]).getByText("—"));
+});
+
+test("amounts carry the currency the report names, not the household's first account's", () => {
+  // A dollar viewer in a household whose first account belongs to a member who keeps euros.
+  state.currencyCode = "USD";
+  state.rows = [row({ currency: "USD" })];
+
+  renderReport();
+
+  const text = screen.getByTestId("portfolio-performance-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
+});
+
+test("an older API that names the currency only on each row labels amounts with it", () => {
+  state.currencyCode = undefined;
+  state.rows = [row({ currency: "USD" })];
+
+  renderReport();
+
+  const text = screen.getByTestId("portfolio-performance-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
 });

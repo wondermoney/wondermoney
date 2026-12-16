@@ -48,9 +48,6 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
     },
   }),
 }));
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
-}));
 // The month picker is a Select; the report's month is fixed in these tests.
 vi.mock("@/components/reports/filters/MonthPicker", () => ({
   MonthPicker: ({ value }: { value: string }) => (
@@ -88,10 +85,11 @@ const rows: SpendingVsNormalData["rows"] = [
 function respond(
   data: SpendingVsNormalData,
   unconvertedTransactions = 0,
+  currencyCode = "EUR",
 ): ReportResponse<SpendingVsNormalData> {
   return {
     completeness: {
-      currencyCode: "EUR",
+      currencyCode,
       isComplete: unconvertedTransactions === 0,
       unconvertedTransactions,
     },
@@ -232,4 +230,15 @@ test("a month with no spending says so", () => {
   renderReport();
 
   assert.match(screen.getByTestId("spending-vs-normal-report").textContent ?? "", /No spending this month/);
+});
+
+test("amounts carry the currency the report names, not the household's first account's", () => {
+  // A dollar viewer in a household whose first account belongs to a member who keeps euros.
+  state.response = respond({ month: "2026-11", rows }, 0, "USD");
+
+  renderReport();
+
+  const text = screen.getByTestId("spending-vs-normal-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
 });

@@ -39,9 +39,6 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
     },
   }),
 }));
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "EUR", locale: "en" }),
-}));
 // The chart itself is not under test, and Recharts needs layout jsdom lacks.
 vi.mock("@/components/ui/charts", () => ({ BarChartBase: () => null }));
 
@@ -62,10 +59,11 @@ const data: MonthComparisonData = {
 function respond(
   body: MonthComparisonData,
   unconvertedTransactions = 0,
+  currencyCode = "EUR",
 ): ReportResponse<MonthComparisonData> {
   return {
     completeness: {
-      currencyCode: "EUR",
+      currencyCode,
       isComplete: unconvertedTransactions === 0,
       unconvertedTransactions,
     },
@@ -167,4 +165,15 @@ test("the report says how many transactions its totals leave out", () => {
   renderReport();
 
   assert.match(screen.getByRole("note").textContent ?? "", /2 transactions are left out/);
+});
+
+test("amounts carry the currency the report names, not the household's first account's", () => {
+  // A dollar viewer in a household whose first account belongs to a member who keeps euros.
+  state.response = respond(data, 0, "USD");
+
+  renderReport();
+
+  const text = screen.getByTestId("month-comparison-report").textContent ?? "";
+  assert.match(text, /\$/);
+  assert.doesNotMatch(text, /€/);
 });

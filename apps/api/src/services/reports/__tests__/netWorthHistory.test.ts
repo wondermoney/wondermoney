@@ -14,12 +14,13 @@ import { buildNetWorthHistoryCsv, getNetWorthHistoryReport } from '../netWorthHi
 import { REPORT_DEFAULT_TIME_ZONE } from '../report-months';
 
 describe('buildNetWorthHistoryCsv', () => {
-  it('flattens the breakdown into dotted columns with 2-decimal amounts', () => {
-    const csv = buildNetWorthHistoryCsv([
-      { breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', netWorth: 1500 },
-    ]);
+  it('flattens the breakdown into columns with 2-decimal amounts, naming the currency they are in', () => {
+    const csv = buildNetWorthHistoryCsv({
+      currencyCode: 'USD',
+      data: [{ breakdown: { assets: 1600, liabilities: 100 }, date: '2026-07-01T00:00:00.000Z', netWorth: 1500 }],
+    });
 
-    expect(csv).toBe('﻿date,netWorth,assets,liabilities\n2026-07-01T00:00:00.000Z,1500.00,1600.00,100.00\n');
+    expect(csv).toBe('﻿date,netWorth,assets,liabilities,currency\n2026-07-01T00:00:00.000Z,1500.00,1600.00,100.00,USD\n');
   });
 });
 
@@ -52,7 +53,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
     // that is July, so the July point would survive a filter for August.
     givenPoints('2026-07-01', '2026-08-01');
 
-    const rows = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-07-31T23:00:00.000Z', timezone: 'Europe/Lisbon' }));
+    const { data: rows } = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-07-31T23:00:00.000Z', timezone: 'Europe/Lisbon' }));
 
     expect(rows.map((row) => row.date)).toEqual(['2026-08-01T00:00:00.000Z']);
   });
@@ -61,7 +62,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
     // New York local midnight on 1 August 2026 is 1 August 04:00 UTC.
     givenPoints('2026-07-01', '2026-08-01');
 
-    const rows = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-08-01T04:00:00.000Z', timezone: 'America/New_York' }));
+    const { data: rows } = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-08-01T04:00:00.000Z', timezone: 'America/New_York' }));
 
     expect(rows.map((row) => row.date)).toEqual(['2026-08-01T00:00:00.000Z']);
   });
@@ -69,7 +70,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
   it('falls back to the default calendar rather than throwing on an unusable timezone', async () => {
     givenPoints('2026-07-01', '2026-08-01');
 
-    const rows = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-07-31T23:00:00.000Z', timezone: 'Middle/Earth' }));
+    const { data: rows } = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-07-31T23:00:00.000Z', timezone: 'Middle/Earth' }));
 
     expect(rows.map((row) => row.date)).toEqual(['2026-08-01T00:00:00.000Z']);
   });
@@ -77,7 +78,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
   it('orders months chronologically across the single- to double-digit boundary', async () => {
     givenPoints('2026-10-01', '2026-09-01');
 
-    const rows = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-08-31T23:00:00.000Z', timezone: 'Europe/Lisbon' }));
+    const { data: rows } = await getNetWorthHistoryReport(makeInput({ fromDate: '2026-08-31T23:00:00.000Z', timezone: 'Europe/Lisbon' }));
 
     expect(rows.map((row) => row.date)).toEqual(['2026-09-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z']);
   });
@@ -85,7 +86,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
   it('returns every point when the caller sends no fromDate', async () => {
     givenPoints('2026-07-01', '2026-08-01');
 
-    const rows = await getNetWorthHistoryReport(makeInput());
+    const { data: rows } = await getNetWorthHistoryReport(makeInput());
 
     expect(rows).toHaveLength(2);
   });
@@ -95,7 +96,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
     // zoned instant would render as the previous month there.
     givenPoints('2026-08-01');
 
-    const rows = await getNetWorthHistoryReport(makeInput({ timezone: 'Europe/Lisbon' }));
+    const { data: rows } = await getNetWorthHistoryReport(makeInput({ timezone: 'Europe/Lisbon' }));
 
     expect(rows[0]?.date).toBe('2026-08-01T00:00:00.000Z');
   });
@@ -114,7 +115,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
       ],
     });
 
-    const rows = await getNetWorthHistoryReport(makeInput());
+    const { data: rows } = await getNetWorthHistoryReport(makeInput());
 
     expect(rows).toEqual([
       { breakdown: { assets: 900, liabilities: 0 }, date: '2026-07-01T00:00:00.000Z', netWorth: 900 },
@@ -131,7 +132,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
       ],
     });
 
-    const rows = await getNetWorthHistoryReport(makeInput());
+    const { data: rows } = await getNetWorthHistoryReport(makeInput());
 
     expect(rows.map((row) => row.netWorth)).toEqual([1500]);
   });
@@ -144,7 +145,7 @@ describe('getNetWorthHistoryReport period filtering', () => {
       ],
     });
 
-    const rows = await getNetWorthHistoryReport(makeInput());
+    const { data: rows } = await getNetWorthHistoryReport(makeInput());
 
     expect(rows.map((row) => row.netWorth)).toEqual([1000]);
   });

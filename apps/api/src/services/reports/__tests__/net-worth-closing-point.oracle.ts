@@ -55,7 +55,7 @@ oracleProperty<Point[], ClosingValue[]>({
       })),
     });
     try {
-      const report = await getNetWorthHistoryReport(input);
+      const { data: report } = await getNetWorthHistoryReport(input);
       observe('monthly closes', report.map(({ date, netWorth }) => ({ date, netWorth })));
     } catch (error) {
       observe('monthly closes', { threw: String(error) });
