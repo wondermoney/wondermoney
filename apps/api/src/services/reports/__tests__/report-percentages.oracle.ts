@@ -5,8 +5,13 @@ import { vi } from 'vitest';
 
 import type { ReportServiceInput } from '../report-filters';
 
-const database = vi.hoisted(() => ({ find: vi.fn() }));
+const database = vi.hoisted(() => ({ budgetSpent: 0, find: vi.fn() }));
 vi.mock('@app/database/di', () => ({ DI: { em: database } }));
+// Budget vs actual reads each budget row's spending from the budget page's query: the one row spent category 1's amount.
+vi.mock('@service/budget/spending', () => ({
+  measureBudgetRows: ({ templateKeys }: { templateKeys: number[] }) =>
+    Promise.resolve({ spent: new Map(templateKeys.map((key) => [key, database.budgetSpent])), unconverted: [] }),
+}));
 
 import { getBudgetVsActualReport } from '../budgetVsActual.service';
 import { getMonthComparisonReport } from '../monthComparison.service';
@@ -59,11 +64,15 @@ oracleProperty<History, Percentages>({
     const spent = Math.abs(deltaCents) * 100;
     const rest = Math.max(0, baselineCents * 100 - spent) + extraSpendingUnits;
     const spendRows = rows('2026-08', spent, rest);
+    database.budgetSpent = spent / 10_000;
     database.find.mockImplementation((entity: { name: string }) => {
       if (entity.name === 'Transaction') return Promise.resolve(spendRows);
       if (entity.name === 'Budget') return Promise.resolve([{ currencyKey: { code: 'EUR' }, periodStartDay: 1 }]);
       if (entity.name === 'BudgetTemplateCategory') {
-        return Promise.resolve([{ accounts: { getItems: () => [] }, amountBudgeted: baselineCents / 100, categoryKey: category(1), month: 8, year: 2026 }]);
+        return Promise.resolve([{
+          accounts: { getItems: () => [{ accountKey: 1 }] }, amountBudgeted: baselineCents / 100, budgetTemplateCategoryKey: 1,
+          categoryKey: { ...category(1), parentCategory: category(100) }, month: 8, year: 2026,
+        }]);
       }
       return Promise.resolve([]);
     });

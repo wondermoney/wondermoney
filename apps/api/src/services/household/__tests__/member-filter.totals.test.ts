@@ -121,6 +121,8 @@ describe('the member filter, in every total', () => {
 
     const budget = em.create(Budget, { appuserKey: owner, currencyKey: household.currency, name: 'Home', numAdults: 2, numDependents: 0, tenantKey: household.tenant }, { partial: true });
     const template = em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: groceries, month: 7, year: 2026 }, { partial: true });
+    // Every account of the household: who sees which is the scope's to decide.
+    template.accounts.add(ownerChecking, ownerPrivate, partnerShared, partnerPrivate, joint, formerMembers);
     await em.flush();
 
     return {

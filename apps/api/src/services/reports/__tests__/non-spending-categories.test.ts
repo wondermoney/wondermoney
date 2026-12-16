@@ -81,6 +81,7 @@ describe('categories that do not count as spending', () => {
 
     const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: household.tenant }, { partial: true });
     const templates = [groceries, broker].map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: category, month: 7, year: 2026 }, { partial: true }));
+    for (const template of templates) template.accounts.add(household.account, savings);
     await em.flush();
     return { accountKeys: [household.account.accountKey, savings.accountKey], broker, groceries, household, templateKeys: templates.map((template) => template.budgetTemplateCategoryKey) };
   }
@@ -200,6 +201,7 @@ describe('a household\'s choice for a built-in category', () => {
       await addTransaction(em, h, { amount: -200, category: savings, date: JULY_10, status: 'BOOKED' });
       const budget = em.create(Budget, { appuserKey: h.appuser, currencyKey: h.currency, name: 'Home', numAdults: 1, numDependents: 0, tenantKey: h.tenant }, { partial: true });
       const templates = [groceries, savings].map((category) => em.create(BudgetTemplateCategory, { amountBudgeted: 500, budgetKey: budget, categoryKey: category, month: 7, year: 2026 }, { partial: true }));
+      for (const template of templates) template.accounts.add(h.account);
       await em.flush();
       return { household: h, templateKeys: templates.map((template) => template.budgetTemplateCategoryKey) };
     };

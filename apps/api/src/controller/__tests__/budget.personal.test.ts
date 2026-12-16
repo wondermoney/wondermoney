@@ -29,9 +29,12 @@ describe('personal budgets', () => {
   const month = now.getMonth() + 1;
   const inThisMonth = () => new Date(Date.UTC(year, month - 1, 10, 12));
 
+  /** A subcategory, as a budget line's category always is. */
+  const subcategory = async (household: Household, name: string) => addCategory(db.em(), household, name, await addCategory(db.em(), household, `${name} group`));
+
   async function personalBudgetOf(household: Household, owner: Appuser, name: string, amount = 100) {
     const em = db.em();
-    const result = await addBudget(em, household, { lines: [{ amount, name: `${name} line`, year }], name });
+    const result = await addBudget(em, household, { lines: [{ amount, category: await subcategory(household, `${name} line`), year }], name });
     result.budget.appuserKey = owner;
     result.budget.ownerAppuserKey = owner;
     await em.flush();
@@ -45,7 +48,7 @@ describe('personal budgets', () => {
     const admin = await addPartner(em, home, { role: HouseholdRole.ADMIN });
     const owner = await addPartner(em, home);
     const otherMember = await addPartner(em, home);
-    const shared = await addBudget(em, home, { lines: [{ amount: 300, name: 'Shared groceries', year }], name: 'Shared' });
+    const shared = await addBudget(em, home, { lines: [{ amount: 300, category: await subcategory(home, 'Shared groceries'), year }], name: 'Shared' });
     const personal = await personalBudgetOf(home, owner, 'Mine');
     return { admin, home, otherMember, owner, personal, shared };
   }
@@ -124,7 +127,7 @@ describe('personal budgets', () => {
       expect((before.body as { data: unknown[] }).data).toEqual([]);
       expect(csv.text).not.toContain('Mine line');
 
-      await addBudget(em, home, { lines: [{ amount: 300, name: 'Shared groceries', year }], name: 'Shared' });
+      await addBudget(em, home, { lines: [{ amount: 300, category: await subcategory(home, 'Shared groceries'), year }], name: 'Shared' });
       const after = await reports.as(viewer).get('/v1/reports/budget-vs-actual');
       expect((after.body as { data: { budgeted: number; name: string }[] }).data.map((row) => row.name)).toEqual(['Shared groceries']);
     });
@@ -135,7 +138,7 @@ describe('personal budgets', () => {
     const home = await seedHousehold(em);
     const owner = await addPartner(em, home);
     await personalBudgetOf(home, owner, 'Mine', 50);
-    await addBudget(em, home, { lines: [{ amount: 300, name: 'Shared groceries', year }], name: 'Shared' });
+    await addBudget(em, home, { lines: [{ amount: 300, category: await subcategory(home, 'Shared groceries'), year }], name: 'Shared' });
 
     const response = await reports.as(owner).get('/v1/reports/budget-vs-actual');
 
