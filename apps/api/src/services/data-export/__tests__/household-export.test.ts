@@ -532,8 +532,8 @@ describe('household export', () => {
       const archive = await exportFor(scopeOf(owner));
 
       expect(archive.data['transactions']).toEqual([expect.objectContaining({ editedSettlementAmount: '0', settlementAmount: '-42.5' })]);
-      const csvRows = archive.csv['transactions']!.trim().split('\n');
-      expect(csvRows[1]!.split(',')[7]).toBe('0');
+      const csvRows = archive.csv['transactions']?.trim().split('\n');
+      expect(csvRows?.[1]?.split(',')[7]).toBe('0');
     });
 
     it('writes portfolio transactions with assets by symbol and holdings from the portfolio service', async () => {
