@@ -68,6 +68,9 @@ export const loanSchema = z.object({
 export const loansResponseSchema = z.object({ loans: z.array(loanSchema) })
 export const loanResponseSchema = z.object({ loan: loanSchema })
 
+// The API's amortization schedule supports at most 100 years.
+export const MAX_LOAN_TERM_MONTHS = 1200
+
 // Fields the API's PATCH /v1/loan/:id also accepts (baseLoanSchema.partial()) but that
 // mobile deliberately does not expose for editing an existing loan: currencyKey (changing
 // the currency of a loan with recorded history is not a safe relabel), maturityDate,
@@ -87,7 +90,7 @@ const loanEditableFieldsSchema = z.object({
   // The manual asset the loan is secured against; on PATCH, null unlinks it and leaving it out
   // keeps the link as it is.
   securedAssetKey: positiveSafeId.nullable().optional(),
-  termMonths: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  termMonths: z.number().int().positive().max(MAX_LOAN_TERM_MONTHS).optional(),
   type: loanTypeSchema.optional(),
 })
 

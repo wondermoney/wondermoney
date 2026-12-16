@@ -1,0 +1,74 @@
+---
+title: WonderMoney 1.31.0
+description: Una cuenta bancaria conjunta que vincula un segundo miembro se ofrece en lugar de guardarse dos veces, Volver a conectar pregunta por una tarjeta que no reconoce, y cada hogar tiene sus propios comercios.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.0)
+
+## Actualizar
+
+Dos migraciones de la base de datos se aplican cuando arranca la API. Solo añaden tablas, así que no hace falta una copia de seguridad para ellas. No hay ajustes nuevos ni cambiados. La app para iOS y Android se queda en la 1.0.18 y recibe esta versión en una actualización over-the-air.
+
+Te recomendamos ejecutar una vez el nuevo comando `split-shared-merchants` después de actualizar. Las versiones anteriores compartían algunos comercios entre hogares; el comando da a cada hogar su propia copia de cada comercio que usa. Hasta que lo ejecutes, las categorías aprendidas no se aplican a las transacciones nuevas cuyo comercio era compartido antes de esta versión. Sin opciones, es una prueba que no cambia nada y muestra lo que movería: ejecútalo así primero. Antes de ejecutarlo con `--apply`, haz una copia de seguridad y detén el worker. Consulta [Dar a cada hogar sus propios comercios](/es/docs/self-hosting/bank-sync-health#dar-a-cada-hogar-sus-propios-comercios). Si actualizas directamente a la 1.31.1, ejecuta el comando allí: también cubre el caso que añade la 1.31.1.
+
+## Nuevo
+
+- **Cuentas conjuntas.** Cuando dos personas de un hogar tienen una cuenta bancaria en común y la segunda la vincula, WonderMoney ya no guarda la cuenta y todas sus transacciones por segunda vez. Muestra **Esta cuenta ya está en tu hogar**, con el nombre de la cuenta y quién la vinculó, y nada más de ella hasta que elijas:
+  - **Usar la cuenta existente**: pasas a ver la cuenta existente, con acceso **Puede ver** si es privada. Tu conexión bancaria se mantiene: si la conexión que sincroniza la cuenta deja de funcionar, la cuenta se sincroniza por la tuya, sin guardar nada dos veces. El titular de la cuenta recibe un correo que dice que ahora la ves;
+  - **Añadir copia aparte**: la cuenta se añade también como tuya, y los totales del hogar cuentan sus transacciones dos veces.
+
+  En la web, la oferta aparece en la página de inicio, en **Cuentas** y en **Configuración → Conexiones**; en la aplicación móvil, en **Más → Conexiones bancarias**. Consulta [Cuando la cuenta ya está en tu hogar](/es/docs/accounts-transactions/manage-bank-connections#cuando-la-cuenta-ya-está-en-tu-hogar).
+- **Volver a conectar pregunta por una tarjeta que no reconoce.** Una tarjeta sin IBAN que **Volver a conectar** no reconoce con seguridad, por ejemplo porque le cambiaste el nombre, ya no se añade otra vez con todo su historial. WonderMoney pregunta **¿Ya tienes esta tarjeta?**: **Misma tarjeta que** una de tus cuentas conserva esa cuenta y su historial, y **Tarjeta diferente** la añade como cuenta nueva. Cuando el banco identifica la tarjeta, tu respuesta se recuerda para la próxima reconexión. Consulta [Cuando una tarjeta no se reconoce al volver a conectar](/es/docs/accounts-transactions/manage-bank-connections#cuando-una-tarjeta-no-se-reconoce-al-volver-a-conectar).
+
+## Mejorado
+
+- **Las transferencias** se vuelven a comprobar en cuanto cambia quién puede ver una cuenta: la compartes o dejas de compartirla, la haces privada o compartida, o alguien que la ve sale del hogar o vuelve. Una pareja que ya no cumple las condiciones se deshace y una que ahora las cumple se forma, en todo el historial de la cuenta, sin esperar a la próxima sincronización. Consulta [Dinero que no es gasto](/es/docs/accounts-transactions/categorize-transactions#dinero-que-no-es-gasto).
+
+## Correcciones
+
+- **Presupuestos:**
+  - crear un presupuesto guarda el presupuesto, sus ingresos y sus asignaciones juntos;
+  - **Presupuesto vs realizado** usa el mismo periodo para los importes presupuestados y realizados, cuenta una asignación recurrente por su importe mensual, limita su filtro de cuentas a las cuentas que sigue el presupuesto, y un filtro de categoría conserva la asignación de una categoría principal que cubre una subcategoría elegida;
+  - copiar un presupuesto a un año nuevo deja las categorías eliminadas en los años anteriores, y una previsión mantiene una factura sin estimación y sin cuenta en su propia moneda.
+- **Patrimonio y cuentas:**
+  - los periodos anteriores a la apertura de un préstamo en otra moneda quedan completos, y los préstamos abiertos se convierten al tipo de cada fecha;
+  - un activo extranjero que vale cero, y una instantánea de la cartera en cero, cuentan sin tipo de cambio;
+  - calcular un saldo inicial que falta ignora las transacciones eliminadas;
+  - **los monederos de criptomonedas** conservan cantidades muy pequeñas de tokens, esperan al primer saldo de cada dirección y muestran cero cuando quitas la última dirección.
+- **Préstamos, deudas y objetivos:**
+  - las tarjetas de préstamo empiezan en la fecha del primer pago contratado, la última cuota conserva su día contratado en un mes más corto, y un préstamo con amortizaciones conserva su moneda;
+  - **Estrategia de pago de deudas** muestra saldos y pagos en tu moneda e indica los tipos de cambio que faltan;
+  - la fecha objetivo de un objetivo se puede borrar, se acepta el saldo de una deuda ya pagada, y volver a intentarlo tras un error reutiliza las cuentas vinculadas al objetivo.
+- **Gastos compartidos:** se rechaza un reparto en el que el redondeo al céntimo invertiría la parte de un miembro, y las sugerencias de liquidación solo ofrecen transacciones que puedes vincular.
+- **Pagos recurrentes y cuotas:**
+  - la detección conserva el día de pago habitual después de un mes más corto, un cargo de febrero en el último día conserva su día de fin de mes, y las transacciones con fecha futura no cuentan como pagos hechos;
+  - los selectores de **Cuotas** buscan los cargos según tu propio calendario;
+  - el **Feed de calendario** deja fuera las facturas pagadas y conserva las siguientes.
+- **Categorías, etiquetas y reglas:**
+  - una categoría necesita un nombre, no puede tener más niveles de los permitidos, y una categoría principal sigue disponible mientras tenga subcategorías. Las subcategorías eliminadas ya no aparecen en el selector de categorías;
+  - las ediciones de etiquetas hechas a la vez ya no se pisan, y el etiquetado automático respeta el límite de etiquetas y añade las etiquetas en el orden de las acciones de la regla;
+  - importar reglas conserva las condiciones "sin categoría", crea una categoría nueva una sola vez sean cuales sean sus mayúsculas, e importa como inactiva una regla cuyo nombre de cuenta coincide con más de una cuenta.
+- **Cartera y mercados:**
+  - las importaciones del bróker reconocen un activo sean cuales sean las mayúsculas de su nombre, y la lista de actividad recorre las operaciones sin fecha sin repetir un desdoblamiento;
+  - las cotizaciones y el historial de precios ignoran las fechas inservibles, y un tipo de cambio no válido nunca sustituye al último válido;
+  - los campos numéricos conservan los precios y cantidades pequeños como decimales simples, y editar otro campo los deja como estaban;
+  - añadir el mismo activo a **Seguimiento** dos veces a la vez crea una sola entrada.
+- **Copias de seguridad y exportaciones:** las copias de seguridad conservan la confianza de la detección de pagos recurrentes, los enlaces guardados de las copias de seguridad caducan con su archivo, y Configuración muestra las exportaciones guardadas mientras se pueden descargar.
+- **Tokens de la API:** ya no se envían avisos de caducidad para los tokens de alguien que ha salido del hogar.
+
+## Seguridad y privacidad
+
+- **Comercios por hogar.** La sincronización bancaria y las importaciones de extractos buscaban los comercios por nombre en todos los hogares y los guardaban fuera de cualquier hogar, así que dos hogares que pagaban al mismo beneficiario compartían un comercio, y una edición hecha en uno podía verse en el otro. La sincronización y las importaciones crean ahora cada comercio dentro del hogar de la transacción. Los servidores con alojamiento propio separan los comercios guardados antes con el comando `split-shared-merchants` (consulta Actualizar).
+
+## Alojamiento propio
+
+- El nuevo comando `split-shared-merchants` da a cada hogar su propia copia de cada comercio que comparte con otro hogar. Es una prueba a menos que pases `--apply`; consulta [Dar a cada hogar sus propios comercios](/es/docs/self-hosting/bank-sync-health#dar-a-cada-hogar-sus-propios-comercios).
+- Dos migraciones aditivas, aplicadas cuando arranca la API, y ningún ajuste nuevo. El formato de exportación de los datos pasa a ser el 1.15: añade la confianza de la detección de pagos recurrentes, y las exportaciones anteriores se siguen restaurando.
+
+## Aplicación móvil
+
+- La app para iOS y Android (1.0.18) recibe la oferta de cuenta conjunta, la pregunta **¿Ya tienes esta tarjeta?** y las correcciones de la app en una actualización over-the-air la próxima vez que se abra después de cerrarla: los gráficos y las tendencias del patrimonio dejan fuera los totales incompletos, el historial de mercado trata bien los finales de mes y los años bisiestos, las elecciones de cuenta en la importación ya no guardan cuentas eliminadas, las fechas de los rendimientos son correctas en cualquier zona horaria, se muestra el plazo de consentimiento bancario más cercano, una exportación de informe abre una sola hoja para compartir, y una notificación abre una sola pantalla. No hay una nueva versión de la app que instalar.
+
+## Agradecimientos
+
+- @nip10

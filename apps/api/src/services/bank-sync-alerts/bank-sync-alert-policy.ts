@@ -73,19 +73,18 @@ const TRANSIENT_ERROR_CODES: ReadonlySet<string> = new Set([
 
 export function decideBankSyncAlert(health: ConnectionHealth, now: Date): BankSyncAlertDecision | null {
   const validUntil = health.accessValidUntil;
-  if (!validUntil || Number.isNaN(validUntil.getTime())) return null;
-  const remaining = validUntil.getTime() - now.getTime();
-  if (remaining <= 0) return null;
-  const consentEpisode = validUntil.toISOString();
-
-  if (health.status === EnableBankingConnectionStatus.EXPIRED) return { episodeKey: consentEpisode, event: BankSyncAlertEventType.CONSENT_REVOKED };
+  if (validUntil && Number.isFinite(validUntil.getTime())) {
+    const remaining = validUntil.getTime() - now.getTime();
+    if (remaining <= 0) return null;
+    const episodeKey = validUntil.toISOString();
+    if (health.status === EnableBankingConnectionStatus.EXPIRED) return { episodeKey, event: BankSyncAlertEventType.CONSENT_REVOKED };
+    if (health.status !== EnableBankingConnectionStatus.LINKED) return null;
+    if (remaining <= CONSENT_EXPIRING_LAST_WARNING_MS) return { episodeKey, event: BankSyncAlertEventType.CONSENT_EXPIRING_1D };
+    if (remaining <= CONSENT_EXPIRING_FIRST_WARNING_MS) return { episodeKey, event: BankSyncAlertEventType.CONSENT_EXPIRING_7D };
+  }
   if (health.status !== EnableBankingConnectionStatus.LINKED) return null;
-
-  if (remaining <= CONSENT_EXPIRING_LAST_WARNING_MS) return { episodeKey: consentEpisode, event: BankSyncAlertEventType.CONSENT_EXPIRING_1D };
-  if (remaining <= CONSENT_EXPIRING_FIRST_WARNING_MS) return { episodeKey: consentEpisode, event: BankSyncAlertEventType.CONSENT_EXPIRING_7D };
-
   const streak = health.failureStreak;
-  if (!streak || isTransientSyncError(streak.latestErrorCode)) return null;
+  if (!streak || !Number.isFinite(streak.since.getTime()) || isTransientSyncError(streak.latestErrorCode)) return null;
   if (now.getTime() - streak.since.getTime() < SYNC_FAILING_AFTER_MS) return null;
   return { episodeKey: streak.since.toISOString(), event: BankSyncAlertEventType.SYNC_FAILING };
 }

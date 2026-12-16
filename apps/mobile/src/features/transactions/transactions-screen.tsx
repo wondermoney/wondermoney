@@ -570,12 +570,17 @@ function TransactionsContent({
     }
     if (onAssignCategory) await completeAction(confirmation, () => onAssignCategory(confirmation.transactionIds, confirmation.category.id))
   }
-  const rest: TransactionFilters = { needsReview: filters.needsReview, includeHidden: filters.includeHidden, tagIds: filters.tagIds, memberKeys: filters.memberKeys, limit: filters.limit }
   const choosePeriod = (next: RangePreset | 'all') => {
     setRangeOpen(false)
     if (scopeLocked || next === period) return
-    if (next === 'all') { onFiltersChange(rest); return }
-    onFiltersChange({ ...rest, ...presetRange(next) })
+    if (next === 'all') {
+      const withoutDates = { ...filters }
+      delete withoutDates.fromDate
+      delete withoutDates.toDate
+      onFiltersChange(withoutDates)
+      return
+    }
+    onFiltersChange({ ...filters, ...presetRange(next) })
   }
   const applyCustomRange = () => {
     try {

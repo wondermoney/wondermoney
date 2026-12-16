@@ -54,14 +54,13 @@ const rolloverOf = (category: BudgetCategory) => ({
 export const convertBudgetTemplatesIntoRows = (
   categories: BudgetCategory[],
 ) => {
-  // Group child categories by parent category name
-  const childCategoriesByParent: Record<string, BudgetCategory[]> = {};
+  const childCategoriesByParent = new Map<number | string, BudgetCategory[]>();
   for (const category of categories) {
     if (category.child_category_name !== null) {
-      const parentName = category.parent_category_name;
-      childCategoriesByParent[parentName] =
-        childCategoriesByParent[parentName] || [];
-      childCategoriesByParent[parentName].push(category);
+      const parent = category.parent_category_key ?? category.parent_category_name;
+      const children = childCategoriesByParent.get(parent) ?? [];
+      children.push(category);
+      childCategoriesByParent.set(parent, children);
     }
   }
 
@@ -90,7 +89,10 @@ export const convertBudgetTemplatesIntoRows = (
       };
       tableRows.push(parentRow);
 
-      const childCategories = childCategoriesByParent[categoryName] || [];
+      const childCategories = [
+        ...(childCategoriesByParent.get(category.category_key) ?? []),
+        ...(childCategoriesByParent.get(categoryName) ?? []),
+      ];
       for (const childCategory of childCategories) {
         const childRow: BudgetSubRow = {
           key: childCategory.category_key,

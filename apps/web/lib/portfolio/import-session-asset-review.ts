@@ -12,7 +12,7 @@ export function getPendingAssetReviewGroupIds(
   groups: PortfolioImportAssetGroupPreview[],
   decisions: Record<number, PortfolioImportAssetGroupDecision>,
 ) {
-  return groups.filter((group) => isBlockingAssetReviewGroup(group) && !decisions[group.id]).map((group) => group.id);
+  return groups.filter((group) => isBlockingAssetReviewGroup(group) && !hasUserDecisionForAssetReviewGroup(group, decisions[group.id])).map((group) => group.id);
 }
 
 export function buildPortfolioImportAssetReviewDecisionsPayload(
@@ -23,7 +23,7 @@ export function buildPortfolioImportAssetReviewDecisionsPayload(
     .filter((group) => group.status !== "skipped")
     .map<PortfolioImportAssetMappingDecision | null>((group) => {
       const decision = decisions[group.id];
-      if (!decision) return null;
+      if (!decision || !hasUserDecisionForAssetReviewGroup(group, decision)) return null;
 
       if (decision.action === "use_candidate") {
         return {

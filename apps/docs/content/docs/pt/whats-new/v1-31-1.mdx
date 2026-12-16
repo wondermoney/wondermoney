@@ -1,0 +1,39 @@
+---
+title: WonderMoney 1.31.1
+description: Separar os comerciantes partilhados também cobre as linhas que usavam o comerciante de outro agregado, os valores das contas ficam na tua moeda em qualquer período, e vinte correções mais pequenas.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.31.1)
+
+## Atualizar
+
+Sem migrações e sem definições novas nem alteradas. A app para iOS e Android mantém-se na 1.0.18 e recebe esta versão numa atualização over-the-air.
+
+Se já correste o `split-shared-merchants` depois de atualizar para a 1.31.0, corre-o de novo: agora também move as linhas que usavam o comerciante de outro agregado familiar. Como antes, corre-o primeiro sem opções, um ensaio que não altera nada; depois faz uma cópia de segurança, para o worker e corre-o com `--apply`. Se ainda não o correste, corrê-lo uma vez na 1.31.1 cobre as duas coisas. Vê [Dar a cada agregado familiar os seus próprios comerciantes](/pt/docs/self-hosting/bank-sync-health#dar-a-cada-agregado-familiar-os-seus-próprios-comerciantes).
+
+## Correções
+
+- **Comerciantes:** antes da 1.31.0, uma sincronização ou importação às vezes usava o comerciante com o mesmo nome de outro agregado familiar. O `split-shared-merchants` dá agora ao agregado o seu próprio comerciante com esse nome, só com o nome, e passa para ele as transações, os modelos, as regras e as categorias aprendidas. O comerciante e as linhas do outro agregado ficam exatamente como estavam.
+- **Contas:**
+  - os valores das contas, na web e na app, convertem o dinheiro que entra e sai para a tua moeda à taxa de cada dia, e indicam os montantes que não conseguiram converter;
+  - **Todo o período** cobre todo o histórico até hoje e deixa de mostrar uma comparação com um período anterior. Os outros períodos são comparados com o mesmo número de dias imediatamente antes, também quando muda a hora;
+  - um saldo registado de zero noutra moeda conta sem taxa de câmbio;
+  - a previsão de saldo deixa de fora as contas fechadas e as contas a pagar antigas delas.
+- **Objetivos:** o dinheiro atribuído a um objetivo sem taxa de câmbio nunca aparece como disponível para gastar, uma atribuição totalmente anulada já não retém dinheiro, e duas atribuições a objetivos diferentes feitas ao mesmo tempo não podem gastar o mesmo dinheiro duas vezes.
+- **Despesas partilhadas e reembolsos:** as sugestões de acerto continuam a encontrar um pagamento quando há linhas mais recentes expiradas, transferências, associadas a outra coisa ou totalmente usadas, e as sugestões de reembolso só oferecem contas que podes editar dos dois lados.
+- **Sincronização bancária:** quando o banco pede ao WonderMoney para esperar antes de sincronizar de novo, uma espera mais curta já não encurta uma mais longa que já estava em vigor.
+- **Importações:** uma linha de CSV com uma data impossível é assinalada sozinha, para que as outras linhas possam ser importadas, e uma operação eliminada numa importação de portefólio conta como duplicada e não como recuperada.
+- **Orçamentos e regras:** uma categoria eliminada não acrescenta despesa planeada nem contas recorrentes à previsão do orçamento, e a pré-visualização de uma regra só propõe as etiquetas que ainda cabem na transação.
+- **Outros:** uma transação com uma descrição longa pode ser guardada como modelo, e os gráficos de mercado mantêm os preços e volumes utilizáveis quando um ponto tem uma data inválida.
+
+## Alojamento próprio
+
+- Sem migrações e sem definições novas. Se já correste o `split-shared-merchants`, corre-o de novo, primeiro como ensaio.
+
+## Aplicação móvel
+
+- A app para iOS e Android (1.0.18) recebe as alterações aos valores das contas e estas correções da app numa atualização over-the-air, da próxima vez que for aberta depois de fechada: **Mês anterior** e os períodos móveis dos relatórios usam os dias certos quando um mês é mais curto, os períodos relativos avançam quando voltas num dia seguinte ou atualizas, uma operação com a data de hoje pode ser guardada a qualquer hora do dia, e um empréstimo já pago mostra zero meses em falta. Não há uma nova versão da app para instalar.
+
+## Agradecimentos
+
+- @nip10

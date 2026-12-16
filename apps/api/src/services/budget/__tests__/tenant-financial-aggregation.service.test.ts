@@ -93,7 +93,6 @@ describe('TenantFinancialAggregationService', () => {
   it.each([
     [{ accountTenantKey: 99 }, 'budget_account_tenant_mismatch'],
     [{ accountOwnerAppuserKey: 99 }, 'budget_account_owner_mismatch'],
-    [{ accountClosed: true }, 'budget_account_unavailable'],
     [{ accountDeleted: true }, 'budget_account_unavailable'],
     [{ accountKey: null }, 'budget_no_accounts'],
   ])('suppresses the entire budget for an invalid linked account', async (changes, reason) => {

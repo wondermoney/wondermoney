@@ -41,3 +41,13 @@ test("amortises an interest-bearing debt down to zero", () => {
   assert.ok(series.length > 1);
   assert.equal(series.at(-1)?.balance, 0);
 });
+
+test("rounds an exact half cent of interest to the even cent as the API does", () => {
+  const series = buildPayoffSeries({
+    annualInterestRateBps: 1200,
+    balance: 1000.50,
+    monthlyPayment: 100,
+  });
+
+  assert.deepEqual(series[1], { balance: 910.50, month: 1 });
+});

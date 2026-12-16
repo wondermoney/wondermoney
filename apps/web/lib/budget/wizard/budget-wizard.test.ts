@@ -447,3 +447,10 @@ test("applying spending suggestions sets leaf amounts and recomputes their paren
     rows,
   );
 });
+
+test("previews the same monthly equivalent that it saves for a recurring income without a frequency", () => {
+  const incomes = [{ id: "salary", name: "Salary", amount: 2000, isRecurrent: true }];
+
+  assert.equal(calculateAverageMonthlyIncome(incomes), 2000);
+  assert.deepEqual(toBudgetCreateIncomes(incomes), [{ ...incomes[0], amount: 2000, recurrency: "MONTHLY" }]);
+});

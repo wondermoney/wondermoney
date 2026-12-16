@@ -77,6 +77,19 @@ describe('LoanCreateScreen', () => {
     })))
   })
 
+  it('requires a term the server can schedule', async () => {
+    const onCreate = jest.fn().mockResolvedValue(undefined)
+    const { view } = await renderScreen({ onCreate })
+    await fillRequiredFields(view)
+    const term = view.getByLabelText('Term, months (optional)')
+    await fireEvent.changeText(term, '1201')
+    expect(view.getByText('Enter a whole number from 1 to 1200 months.')).toBeOnTheScreen()
+    expect(view.getByRole('button', { name: 'Add loan' })).toBeDisabled()
+    await fireEvent.changeText(term, '1200')
+    await fireEvent.press(view.getByRole('button', { name: 'Add loan' }))
+    await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ termMonths: 1200 })))
+  })
+
   it('keeps Add loan disabled until every required field is valid, without flagging empty fields', async () => {
     const onCreate = jest.fn()
     const { view } = await renderScreen({ onCreate })
@@ -97,7 +110,7 @@ describe('LoanCreateScreen', () => {
     await fireEvent.changeText(view.getByLabelText('Start date'), '2026-13-40')
     expect(view.getByText('Enter a valid start date (YYYY-MM-DD).')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Term, months (optional)'), '1.5')
-    expect(view.getByText('Enter a whole number of months greater than 0.')).toBeOnTheScreen()
+    expect(view.getByText('Enter a whole number from 1 to 1200 months.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Annual interest rate, % (optional)'), '120')
     expect(view.getByText('Enter a rate from 0 to 100.')).toBeOnTheScreen()
     await fireEvent.changeText(view.getByLabelText('Opening principal balance'), '0')

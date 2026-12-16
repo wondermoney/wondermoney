@@ -9,7 +9,14 @@ import { type RecurringAmountType, RecurringCadence, RecurringOccurrenceMatchSta
 export const MAX_RECURRING_OCCURRENCE_RANGE_DAYS = 62;
 
 const DAY_MS = 86_400_000;
-/** A range is bounded, so this only stops a corrupt cadence from looping forever. */
+const CADENCE_INTERVAL = {
+  [RecurringCadence.biweekly]: { days: 14 },
+  [RecurringCadence.monthly]: { months: 1 },
+  [RecurringCadence.quarterly]: { months: 3 },
+  [RecurringCadence.weekly]: { days: 7 },
+  [RecurringCadence.yearly]: { months: 12 },
+} as const;
+/** Protects callers that supply a very wide interval. */
 const MAX_STEPS = 500;
 
 export type RecurringOccurrenceStatus = 'due' | 'overdue' | 'paid' | 'projected';
@@ -63,10 +70,10 @@ export interface RecurringScheduleRange {
 /**
  * Every expected date of `series` inside `[from, to]`, as UTC midnights.
  *
- * The series stores only its next expected date and a cadence, so the schedule is walked out
- * from that date in both directions: forward for the future, back for a range that starts
- * before it. A monthly series keeps the day of month it is anchored on and clamps to the end of
- * a shorter month (the 31st falls on the 28th of February and returns to the 31st in March).
+ * The series stores only its next expected date and a cadence. Jump to the cycle that
+ * contains the start of the requested range, then advance one cycle at a time. A monthly series
+ * keeps its anchor day and clamps to the end of a shorter month. The 31st falls on the 28th of
+ * February and returns to the 31st in March.
  */
 export function expandRecurringSchedule(
   series: Pick<RecurringScheduleSeries, 'cadence' | 'nextExpectedAt'>,
@@ -79,18 +86,21 @@ export function expandRecurringSchedule(
   const end = endOfUtcDay(to);
   if (start.getTime() > end.getTime()) return [];
 
+  const interval = CADENCE_INTERVAL[series.cadence];
   const anchorDay = next.getUTCDate();
-  let cursor = next;
-  for (let step = 0; step < MAX_STEPS; step += 1) {
-    const previous = shift(cursor, series.cadence, -1, anchorDay);
-    if (previous.getTime() < start.getTime()) break;
-    cursor = previous;
-  }
+  const elapsedMonths = (start.getUTCFullYear() - next.getUTCFullYear()) * 12 + start.getUTCMonth() - next.getUTCMonth();
+  const cycleAtStart = 'days' in interval
+    ? Math.floor((start.getTime() - next.getTime()) / (interval.days * DAY_MS))
+    : Math.floor(elapsedMonths / interval.months);
+  const dateAt = (cycle: number) => 'days' in interval
+    ? new Date(next.getTime() + cycle * interval.days * DAY_MS)
+    : addMonths(next, cycle * interval.months, anchorDay);
 
   const dates: Date[] = [];
-  for (let step = 0; step < MAX_STEPS && cursor.getTime() <= end.getTime(); step += 1) {
-    if (cursor.getTime() >= start.getTime()) dates.push(startOfUtcDay(cursor));
-    cursor = shift(cursor, series.cadence, 1, anchorDay);
+  for (let step = 0; step < MAX_STEPS; step += 1) {
+    const date = dateAt(cycleAtStart + step);
+    if (date.getTime() > end.getTime()) break;
+    if (date.getTime() >= start.getTime()) dates.push(startOfUtcDay(date));
   }
   return dates;
 }
@@ -121,7 +131,7 @@ export function buildRecurringSchedule(
 
     const expectedDates = range.expectedDates?.get(series.recurringSeriesKey) ?? expandRecurringSchedule(series, range.from, range.to);
     for (const expected of expectedDates) {
-      const match = nearestUnusedPayment(paid, used, expected, window);
+      const match = nearestUnusedPayment(paid, used, expected, window, series.cadence === RecurringCadence.biweekly);
       if (match !== -1) {
         used.add(match);
         continue;
@@ -214,12 +224,18 @@ function nearestUnusedPayment(
   used: ReadonlySet<number>,
   expected: Date,
   window: number,
+  preferPreviousOnTie: boolean,
 ): number {
   let best = -1;
   let bestDistance = Number.POSITIVE_INFINITY;
+  const expectedDay = startOfUtcDay(expected).getTime();
   paid.forEach((occurrence, index) => {
     if (used.has(index)) return;
-    const distance = Math.abs(startOfUtcDay(occurrence.date).getTime() - startOfUtcDay(expected).getTime());
+    const offset = startOfUtcDay(occurrence.date).getTime() - expectedDay;
+    // At the midpoint of two biweekly cycles, the payment belongs to the earlier one.
+    // This holds even when that earlier cycle falls outside the requested range.
+    if (preferPreviousOnTie && offset === -window) return;
+    const distance = Math.abs(offset);
     if (distance > window) return;
     if (distance < bestDistance) {
       best = index;
@@ -227,21 +243,6 @@ function nearestUnusedPayment(
     }
   });
   return best;
-}
-
-function shift(date: Date, cadence: RecurringCadence, direction: -1 | 1, anchorDay: number): Date {
-  switch (cadence) {
-    case RecurringCadence.biweekly:
-      return new Date(date.getTime() + direction * 14 * DAY_MS);
-    case RecurringCadence.monthly:
-      return addMonths(date, direction, anchorDay);
-    case RecurringCadence.quarterly:
-      return addMonths(date, direction * 3, anchorDay);
-    case RecurringCadence.weekly:
-      return new Date(date.getTime() + direction * 7 * DAY_MS);
-    case RecurringCadence.yearly:
-      return addMonths(date, direction * 12, anchorDay);
-  }
 }
 
 /** Add months keeping the anchor day of month, clamped to the target month's last day. */

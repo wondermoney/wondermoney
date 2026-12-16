@@ -1,3 +1,5 @@
+import { MAX_LOAN_TERM_MONTHS } from './loans-contract'
+
 const positiveNumber = (raw: string) => { const value = Number(raw); return raw !== '' && Number.isFinite(value) && value > 0 }
 
 /**
@@ -16,6 +18,6 @@ export function loanNumberErrors(fields: Readonly<{ openingPrincipalBalance: str
     principal: principal !== '' && !positiveNumber(principal),
     installment: installment !== '' && !positiveNumber(installment),
     rate: rate !== '' && !(Number.isFinite(rateValue) && rateValue >= 0 && rateValue <= 100),
-    term: term !== '' && !(Number.isSafeInteger(termValue) && termValue > 0),
+    term: term !== '' && !(Number.isSafeInteger(termValue) && termValue > 0 && termValue <= MAX_LOAN_TERM_MONTHS),
   }
 }

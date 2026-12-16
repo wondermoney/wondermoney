@@ -97,14 +97,10 @@ export default function GoalEditDialog({
     (typeof goal.currencyKey === "object" ? goal.currencyKey?.code : undefined);
   const tomorrowIso = useMemo(() => {
     const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
     return tomorrow.toISOString().slice(0, 10);
   }, []);
   const existingTargetDate = toDateInputValue(goal.targetDate);
-  const minimumTargetDate =
-    existingTargetDate && existingTargetDate < tomorrowIso
-      ? existingTargetDate
-      : tomorrowIso;
 
   const schema = z
     .object({
@@ -125,7 +121,7 @@ export default function GoalEditDialog({
       targetDate: z
         .string()
         .refine(
-          (value) => !value || value >= minimumTargetDate,
+          (value) => !value || value === existingTargetDate || value >= tomorrowIso,
           t("invalid-date"),
         ),
     })
@@ -196,7 +192,6 @@ export default function GoalEditDialog({
           minimumPayment: money(values.minimumPayment),
           name: values.name.trim(),
           priority: values.priority,
-          targetDate: values.targetDate || null,
         }
       : {
           description: values.description.trim() || null,
@@ -206,8 +201,8 @@ export default function GoalEditDialog({
           name: values.name.trim(),
           priority: values.priority,
           targetAmount: money(values.targetAmount),
-          targetDate: values.targetDate || null,
         };
+    if (values.targetDate !== existingTargetDate) body.targetDate = values.targetDate || null;
 
     try {
       await mutation.mutateAsync(body);
@@ -404,8 +399,9 @@ export default function GoalEditDialog({
                     onSelect={(date) =>
                       field.onChange(formatGoalDateInput(date))
                     }
-                    disabled={{
-                      before: parseGoalDateInput(minimumTargetDate) as Date,
+                    disabled={(date) => {
+                      const day = formatGoalDateInput(date);
+                      return day < tomorrowIso && day !== existingTargetDate;
                     }}
                     placeholder={t("goals.target-date-placeholder")}
                   />

@@ -81,10 +81,10 @@ describe('portfolio activity and analytics queries', () => {
     await hook.unmount(); client.clear();
   });
 
-  it('keeps the loaded rows when the next page fails, as a load-more error and not a failed refresh', async () => {
+  it.each(['network', 'invalid-response'] as const)('keeps the loaded rows when the next page fails with %s', async (code) => {
     mockRead
       .mockResolvedValueOnce({ transactions: [], nextCursor: '1784505600000_2', total: 3 })
-      .mockRejectedValueOnce(new ApiError('network'))
+      .mockRejectedValueOnce(new ApiError(code))
     const { client, wrapper } = setup()
     const hook = await renderHook(() => usePortfolioActivity('aggregate', {}), { wrapper })
     await waitFor(() => expect(hook.result.current.hasMore).toBe(true))

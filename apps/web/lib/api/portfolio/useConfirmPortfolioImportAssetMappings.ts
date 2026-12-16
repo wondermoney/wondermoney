@@ -7,8 +7,12 @@ import type {
   PortfolioImportSessionConfirmAssetMappingsResponse,
 } from "./importSessionTypes";
 
-export const buildConfirmPortfolioImportAssetMappingsUrl = (importSessionId: string | number) =>
-  `/v1/portfolio-import-sessions/${importSessionId}/asset-mappings`;
+// Matches the API's asset mapping request limit.
+const MAX_DECISIONS_PER_REQUEST = 100;
+
+export const buildConfirmPortfolioImportAssetMappingsUrl = (
+  importSessionId: string | number,
+) => `/v1/portfolio-import-sessions/${importSessionId}/asset-mappings`;
 
 export const buildConfirmPortfolioImportAssetMappingsPayload = (
   decisions: PortfolioImportAssetMappingDecision[],
@@ -18,13 +22,22 @@ export const buildConfirmPortfolioImportAssetMappingsPayload = (
 
 export default function useConfirmPortfolioImportAssetMappings() {
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       importSessionId,
       decisions,
-    }: PortfolioImportSessionConfirmAssetMappingsRequest) =>
-      api.patch<PortfolioImportSessionConfirmAssetMappingsResponse>(
-        buildConfirmPortfolioImportAssetMappingsUrl(importSessionId),
-        buildConfirmPortfolioImportAssetMappingsPayload(decisions),
-      ),
+    }: PortfolioImportSessionConfirmAssetMappingsRequest) => {
+      const url = buildConfirmPortfolioImportAssetMappingsUrl(importSessionId);
+      for (
+        let start = 0;
+        start < decisions.length;
+        start += MAX_DECISIONS_PER_REQUEST
+      ) {
+        const batch = decisions.slice(start, start + MAX_DECISIONS_PER_REQUEST);
+        await api.patch<PortfolioImportSessionConfirmAssetMappingsResponse>(
+          url,
+          buildConfirmPortfolioImportAssetMappingsPayload(batch),
+        );
+      }
+    },
   });
 }

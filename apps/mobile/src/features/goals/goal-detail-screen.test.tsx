@@ -42,6 +42,19 @@ async function openEdit(view: Awaited<ReturnType<typeof render>>) {
 }
 
 describe('GoalDetailScreen', () => {
+  it('keeps the goal deadline on its saved calendar day in a western time zone', async () => {
+    const DateTimeFormat = Intl.DateTimeFormat
+    const formatter = jest.spyOn(Intl, 'DateTimeFormat').mockImplementation((locales, options) =>
+      new DateTimeFormat(locales, { ...options, timeZone: options?.timeZone ?? 'America/Los_Angeles' }),
+    )
+    try {
+      const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: false })
+      expect(view.getByLabelText('Target date, Jul 18, 2027')).toBeOnTheScreen()
+    } finally {
+      formatter.mockRestore()
+    }
+  })
+
   it('leads with the name, status, actions and Available, then target, progress and the monthly contribution', async () => {
     const { view } = await renderScreen({ status: 'loaded', data, activityStatus: 'loaded', hasMore: true })
     expect(view.getByRole('header', { name: 'Emergency reserve' })).toBeOnTheScreen()

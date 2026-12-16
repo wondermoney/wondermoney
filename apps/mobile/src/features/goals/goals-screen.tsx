@@ -218,8 +218,8 @@ function formatPercent(value: number | null, locale: string): string {
   return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(value / 100)
 }
 
-export function formatGoalDate(value: string, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value))
+export function formatGoalDate(value: string, locale: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone, year: 'numeric' }).format(new Date(value))
 }
 
 /**
@@ -237,7 +237,7 @@ function GoalRow({ goal, locale, onView }: { goal: GoalListItemViewModel; locale
   const money = (value: number) => formatMoney(value, { locale, currency: goal.currencyCode })
   const footnote = goal.isDebt
     ? goal.payoff?.paysOff && goal.payoff.payoffDate
-      ? t('goals.payoffBy', { date: formatGoalDate(goal.payoff.payoffDate, locale) })
+      ? t('goals.payoffBy', { date: formatGoalDate(goal.payoff.payoffDate, locale, 'UTC') })
       : goal.payoff && !goal.payoff.paysOff
         ? t('goals.payoffTooLow')
         : t('goals.payoffTimeline')

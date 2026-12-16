@@ -119,6 +119,42 @@ describe('budget suggestions', () => {
     expect(body.categories.find((category) => category.categoryKey === groceries.categoryKey)).toMatchObject({ median: 100, suggested: 100 });
   });
 
+  it('suggests from the open accounts only: a closed one spends nothing in the months ahead', async () => {
+    const { budget, em, groceries, household } = await setup();
+    const card = await addAccount(em, household, { name: 'Card' });
+    const templates = await em.find(BudgetTemplateCategory, { budgetKey: budget }, { populate: ['accounts'] });
+    for (const template of templates) template.accounts.add(card);
+    await em.flush();
+    for (const month of [8, 9, 10]) {
+      await addTransaction(em, household, { account: card, amount: -1000, category: groceries, date: on(2026, month), status: 'BOOKED' });
+      await addTransaction(em, household, { amount: -100, category: groceries, date: on(2026, month), status: 'BOOKED' });
+    }
+    card.closed = true;
+    await em.flush();
+
+    const body = await suggestions(household, budget.budgetKey);
+
+    expect(body.categories.find((category) => category.categoryKey === groceries.categoryKey)).toMatchObject({ median: 100, suggested: 100 });
+  });
+
+  it('suggests nothing from other accounts when every account the budget links is closed', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const card = await addAccount(em, household, { name: 'Card' });
+    const groceries = await addCategory(em, household, 'Groceries', await addCategory(em, household, 'Food'));
+    const { budget } = await addBudget(em, household, { lines: [{ accounts: [card], amount: 100, category: groceries, year: 2026 }] });
+    for (const month of [8, 9, 10]) {
+      await addTransaction(em, household, { account: card, amount: -1000, category: groceries, date: on(2026, month), status: 'BOOKED' });
+      await addTransaction(em, household, { amount: -100, category: groceries, date: on(2026, month), status: 'BOOKED' });
+    }
+    card.closed = true;
+    await em.flush();
+
+    const body = await suggestions(household, budget.budgetKey);
+
+    expect(body.categories.find((category) => category.categoryKey === groceries.categoryKey)).toMatchObject({ median: 0, monthsWithData: 0, suggested: null });
+  });
+
   it('flags a category with too little history instead of suggesting', async () => {
     const { budget, em, groceries, household, transport } = await setup();
     for (const month of [8, 9, 10]) {

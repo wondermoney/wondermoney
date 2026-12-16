@@ -27,6 +27,7 @@ export interface BudgetSpendingCategory {
   child_category_name: null | string;
   parent_category_bg_color: string;
   parent_category_icon: string;
+  parent_category_key: null | number;
   parent_category_name: string;
   parent_category_text_color: string;
 }
@@ -91,14 +92,14 @@ export function buildBudgetSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetS
         .selectFrom('monthly_child_category_data')
         .select([
           'child_category_key', 'child_category_name', 'child_category_icon', 'child_category_text_color',
-          'child_category_bg_color', 'child_category_is_system_category', 'parent_category_name',
+          'child_category_bg_color', 'child_category_is_system_category', 'parent_category_key', 'parent_category_name',
           sql<number>`SUM(category_amount)`.as('category_amount'),
           sql<number>`SUM(category_budgeted_amount)`.as('category_budgeted_amount'),
           'category_recurrency',
         ])
         .groupBy([
           'child_category_key', 'child_category_name', 'child_category_icon', 'child_category_text_color',
-          'child_category_bg_color', 'child_category_is_system_category', 'parent_category_name', 'category_recurrency',
+          'child_category_bg_color', 'child_category_is_system_category', 'parent_category_key', 'parent_category_name', 'category_recurrency',
         ])
     : monthlyChildData;
 
@@ -143,14 +144,14 @@ export function buildBudgetSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetS
       COALESCE(t.child_category_text_color, t.parent_category_text_color) as category_text_color,
       COALESCE(t.child_category_bg_color, t.parent_category_bg_color) as category_bg_color,
       COALESCE(t.child_category_is_system_category, t.parent_category_is_system_category) as category_is_system_category,
-      COALESCE(t.parent_category_key, t.child_category_key) as category_key
+      COALESCE(t.child_category_key, t.parent_category_key) as category_key,
+      CASE WHEN t.child_category_key IS NOT NULL THEN t.parent_category_key END as parent_category_key
     from (
       select "child_category_name", "parent_category_name", "category_amount", "category_recurrency", "child_category_icon",
         "child_category_text_color", "child_category_bg_color", "child_category_is_system_category",
         null as parent_category_icon, null as parent_category_text_color,
         null as parent_category_bg_color, null as parent_category_is_system_category,
-        COALESCE(category_budgeted_amount, 0) as category_budgeted_amount, "child_category_key",
-        null as parent_category_key
+        COALESCE(category_budgeted_amount, 0) as category_budgeted_amount, "child_category_key", "parent_category_key"
       from "child_category_amounts"
       union all
       select CAST(null AS text) as child_category_name, "parent_category_name", "category_amount",
@@ -213,6 +214,7 @@ function buildRowSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetRowsInput, 
       'child_category.bg_color as child_category_bg_color',
       'child_category.is_system_category as child_category_is_system_category',
       'parent_category.name as parent_category_name',
+      'parent_category.category_key as parent_category_key',
       ...annualColumns,
       // Money out of the category, net of refunds, floored at zero: a refund-only month spent nothing.
       sql<number>`GREATEST(-SUM(COALESCE(${effectiveAmount}, 0)), 0)`.as('category_amount'),
@@ -228,6 +230,7 @@ function buildRowSpendingQuery(db: Kysely<SqlDatabase>, input: BudgetRowsInput, 
     .groupBy([
       'child_category.category_key',
       'parent_category.name',
+      'parent_category.category_key',
       'child_category.name',
       ...annualColumns,
       'budget_template_category.amount_budgeted',
@@ -242,12 +245,19 @@ function categoryLines(input: BudgetRowsInput) {
 
 /**
  * Which transactions a budget counts (`transaction-scope.ts`): pending ones too (EXPIRED rows never
- * moved money), no hidden row, no transfer between own accounts, and only accounts that are still
- * open. Categories that are not spending are left out line by line (`category_line.counts_as_spending`),
- * so the row-level rule is off here.
+ * moved money), no hidden row, and no transfer between own accounts. Categories that are not
+ * spending are left out line by line (`category_line.counts_as_spending`), so the row-level rule is
+ * off here.
+ *
+ * An account counts in the months it is linked to whether or not it has been closed since, so
+ * closing one changes no month's spending and no rollover. Only what looks ahead leaves a closed
+ * account out: a new year does not link it (`budget-year.service.ts`), nor does the account picker
+ * (`updateBudgetAccounts`), the forecast projects none of its recurring items
+ * (`budget-forecast.service.ts`), and suggestions measure the open accounts only
+ * (`budget-suggestions.service.ts`).
  */
 export function budgetScope(input: Pick<BudgetRowsInput, 'members' | 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
-  return { includeHidden: false, includeNonSpending: true, includeTransfers: false, members: input.members, openAccountsOnly: true, statuses: 'not-expired', tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey };
+  return { includeHidden: false, includeNonSpending: true, includeTransfers: false, members: input.members, statuses: 'not-expired', tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey };
 }
 
 /**

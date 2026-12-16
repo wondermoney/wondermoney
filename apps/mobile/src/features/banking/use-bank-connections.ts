@@ -27,7 +27,7 @@ export function useBankConnections() {
   const { runtime, blockAccess } = useProductRuntime()
   if (!runtime) throw new Error('useBankConnections requires an authenticated runtime')
   const handledError = useRef<unknown>(null)
-  const processingSince = useRef<number | null>(null)
+  const processing = useRef<{ epochId: number; since: Map<string, number> }>({ epochId: runtime.epochId, since: new Map() })
   const query = useQuery({
     queryKey: bankConnectionsKey(runtime.epochId),
     queryFn: () => runtime.apiClient.read(createBankConnectionsEndpoint()),
@@ -37,9 +37,18 @@ export function useBankConnections() {
     refetchInterval: (activeQuery: { state: { data?: BankConnectionsResponseDto } }) => {
       const rows = activeQuery.state.data?.connections
       const now = Date.now()
-      const hasProcessing = Boolean(rows?.some((row) => row.status === 'processing'))
-      processingSince.current = hasProcessing ? (processingSince.current ?? now) : null
-      return resolveConnectionsPollIntervalMs(rows, processingSince.current, now)
+      const previous = processing.current.epochId === runtime.epochId ? processing.current.since : new Map<string, number>()
+      const since = new Map<string, number>()
+      let newestStart: number | null = null
+      for (const row of rows ?? []) {
+        if (row.status !== 'processing') continue
+        const key = JSON.stringify([row.provider, row.connectionId ?? row.bankId ?? row.institutionName])
+        const start = previous.get(key) ?? now
+        since.set(key, start)
+        newestStart = newestStart === null ? start : Math.max(newestStart, start)
+      }
+      processing.current = { epochId: runtime.epochId, since }
+      return resolveConnectionsPollIntervalMs(rows, newestStart, now)
     },
   })
 

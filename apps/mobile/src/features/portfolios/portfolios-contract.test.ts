@@ -311,6 +311,8 @@ describe('portfolio endpoint contracts', () => {
     expect(createPortfolioActivityEndpoint(null).path).toBe('/v1/portfolio/transactions?limit=50')
     expect(createPortfolioActivityEndpoint(7, { fromDate: '2026-07-01T00:00:00.000Z', toDate: '2026-07-31T23:59:59.999Z' }).path).toBe('/v1/portfolio/7/transactions?limit=50&fromDate=2026-07-01T00%3A00%3A00.000Z&toDate=2026-07-31T23%3A59%3A59.999Z')
     expect(parsePortfolioActivityFilters('bad', undefined)).toBeNull()
+    expect(parsePortfolioActivityFilters('2026-07-01T10:00:00.500Z', '2026-07-01T10:00:00Z')).toBeNull()
+    expect(parsePortfolioActivityFilters('2026-07-01T10:00:00Z', '2026-07-01T10:00:00.000Z')).not.toBeNull()
     expect(parsePortfolioActivityFilters(['2026-07-01T00:00:00.000Z'], undefined)).toBeNull()
   })
 

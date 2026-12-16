@@ -333,7 +333,7 @@ export async function loadLinkedLoans(em: EntityManager, viewer: Pick<AssetViewe
     const asset = loan.securedAssetKey ? assetsByKey.get(loan.securedAssetKey.manualAssetKey) : undefined;
     if (!asset) continue;
     const outstandingPrincipal = principals.get(loan.loanKey) ?? 0;
-    const rate = rates.rateOn(loan.currencyKey.code, asset.currencyKey.code, now);
+    const rate = outstandingPrincipal === 0 ? 1 : rates.rateOn(loan.currencyKey.code, asset.currencyKey.code, now);
     const linked: LinkedLoanDto = {
       currency: loan.currencyKey.code,
       loanKey: loan.loanKey,

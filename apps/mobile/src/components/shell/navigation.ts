@@ -11,6 +11,7 @@ export type ShellSectionPage = {
   labelKey: string
   href: string
   tabRoot?: boolean
+  nestedPath?: RegExp
 }
 
 export type ShellSection = {
@@ -27,7 +28,7 @@ export const SHELL_SECTIONS: ShellSection[] = [
     href: '/accounts',
     pages: [
       { id: 'accounts.overview', labelKey: 'navigation.overview', href: '/accounts', tabRoot: true },
-      { id: 'accounts.transactions', labelKey: 'navigation.transactions', href: '/accounts/transactions' },
+      { id: 'accounts.transactions', labelKey: 'navigation.transactions', href: '/accounts/transactions', nestedPath: /^\/accounts\/[1-9]\d*\/transactions(?:\/|$)/ },
       { id: 'accounts.recurring', labelKey: 'navigation.billsSubscriptions', href: '/accounts/recurring' },
     ],
   },
@@ -37,7 +38,7 @@ export const SHELL_SECTIONS: ShellSection[] = [
     href: '/portfolio',
     pages: [
       { id: 'portfolio.overview', labelKey: 'navigation.overview', href: '/portfolio', tabRoot: true },
-      { id: 'portfolio.transactions', labelKey: 'navigation.transactions', href: '/portfolio/activity' },
+      { id: 'portfolio.transactions', labelKey: 'navigation.transactions', href: '/portfolio/activity', nestedPath: /^\/portfolio\/[1-9]\d*\/activity(?:\/|$)/ },
     ],
   },
   {
@@ -65,7 +66,7 @@ export function currentSection(pathname: string, sections = SHELL_SECTIONS): She
 /** The one current page in a section: the longest matching href wins. */
 export function currentPage(section: ShellSection, pathname: string): ShellSectionPage | undefined {
   return [...section.pages]
-    .filter((page) => isWithin(pathname, page.href))
+    .filter((page) => isWithin(pathname, page.href) || page.nestedPath?.test(pathname))
     .sort((a, b) => b.href.length - a.href.length)[0]
 }
 

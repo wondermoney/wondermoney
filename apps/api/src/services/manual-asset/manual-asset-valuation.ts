@@ -39,7 +39,7 @@ const DAYS_IN_YEAR = 365;
 
 /**
  * The points a value chart draws: each valuation, today (or the last day before the asset was
- * archived), and with a growth rule every month end in between, since the value moves there.
+ * archived), and with a growth rule its start date and every month end in between.
  */
 export function buildValueSeries(asset: ValuedAsset, today: Date): AssetValueSeriesPoint[] {
   const lastDay = asset.archivedAt && utcDay(asset.archivedAt) <= utcDay(today) ? utcDay(asset.archivedAt) - DAY_MS : utcDay(today);
@@ -49,6 +49,8 @@ export function buildValueSeries(asset: ValuedAsset, today: Date): AssetValueSer
 
   const days = new Set<number>([...valuationDays, lastDay]);
   if (asset.growthRule) {
+    const growthStart = asset.growthRule.startDate && utcDay(asset.growthRule.startDate);
+    if (growthStart != null && growthStart > firstDay && growthStart < lastDay) days.add(growthStart);
     for (let monthEnd = endOfUtcMonth(firstDay); monthEnd < lastDay; monthEnd = endOfUtcMonth(monthEnd + DAY_MS)) days.add(monthEnd);
   }
 

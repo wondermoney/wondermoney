@@ -1,10 +1,16 @@
 import { inTimeZone } from '@/test/time-zone'
 
-import { formatMonth, formatShortDate, monthKey } from './transactions-date-range'
+import { formatMonth, formatRange, formatShortDate, monthKey, presetFor } from './transactions-date-range'
 
 /** A bank booking on 1 August: a date with no time, stored at UTC midnight. */
 const BOOKING = '2026-08-01T00:00:00.000Z'
 const now = new Date(2026, 10, 9, 12)
+
+it('shows an end-date-only filter as a bounded range', () => {
+  const toDate = new Date(2026, 7, 1, 23, 59, 59, 999).toISOString()
+  expect(presetFor({ toDate })).toBe('custom')
+  expect(formatRange({ toDate }, 'en-US')).toBe('– Aug 1, 2026')
+})
 
 describe.each(['America/New_York', 'Asia/Tokyo'])('a viewer in %s', (zone) => {
   inTimeZone(zone)

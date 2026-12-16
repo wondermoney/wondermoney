@@ -158,8 +158,8 @@ async function toTransactionTemplateDtos(em: EntityManager, actor: TransactionTe
 
 /** `usableMerchants`: the merchant keys the member may use; any other merchant is left out. */
 export function toTransactionTemplateDto(template: TransactionTemplate, usableMerchants: ReadonlySet<number>): TransactionTemplateDto {
-  // A soft-deleted account, category or merchant is no longer something the form can offer.
-  const account = template.accountKey && !template.accountKey.deletedAt ? template.accountKey : null;
+  // The add form can only use an open account and live categories and merchants.
+  const account = template.accountKey && !template.accountKey.closed && !template.accountKey.deletedAt ? template.accountKey : null;
   const category = template.categoryKey && !template.categoryKey.deletedAt ? template.categoryKey : null;
   const linked = template.transactionMerchantKey;
   const merchant = linked && !linked.deletedAt && usableMerchants.has(linked.transactionMerchantKey) ? linked : null;

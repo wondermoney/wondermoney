@@ -691,6 +691,18 @@ test("offers to carry on a commit whose job stopped", async () => {
   await waitFor(() => assert.equal(mocks.commit.mock.calls.length, 1));
 });
 
+test("keeps the import progress total when a row fails during the commit", () => {
+  renderReview({
+    rows,
+    session: session({
+      counts: { duplicate: 0, failed: 1, imported: 2, invalid: 0, new: 2, possible_duplicate: 0, skipped: 0 },
+      decisions: { import: 2, skip: 0 },
+      status: "importing",
+    }),
+  });
+  assert.match(screen.getByRole("status").textContent ?? "", /2 of 5 transactions/);
+});
+
 test("reports a finished import once", () => {
   const onFinished = renderReview({
     rows,

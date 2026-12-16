@@ -12,6 +12,8 @@ import { memberKeysFilter } from '@validators/reports';
 // propagate through Total Budgeted, Budget Remaining, utilization %, and Net Worth History.
 const MAX_BUDGET_CATEGORY_AMOUNT = 999999999;
 const budgetCategoryAmountErrorMessage = `Amount must be ${MAX_BUDGET_CATEGORY_AMOUNT.toLocaleString('en-US')} or less`;
+const budgetMonth = z.coerce.number().int().min(1).max(12);
+const budgetYear = z.coerce.number().int().positive();
 
 export const updateBudgetRequestSchema = z.object({
   body: z.object({
@@ -126,32 +128,32 @@ export const getBudgetSuggestionsRequestSchema = z.object({
     budgetKey: z.coerce.number().positive(),
   }),
   query: z.object({
-    month: z.coerce.number().int().min(1).max(12),
+    month: budgetMonth,
     months: z.coerce.number().pipe(z.union([z.literal(3), z.literal(6), z.literal(12)])).default(3),
-    year: z.coerce.number().int().positive(),
+    year: budgetYear,
   }),
 });
 
 export const getBudgetTemplateByYearAndMonthRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),
-    month: z.coerce.number().positive(),
-    year: z.coerce.number().positive(),
+    month: budgetMonth,
+    year: budgetYear,
   }),
 });
 
 export const getBudgetTemplateByYearRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),
-    year: z.coerce.number().positive(),
+    year: budgetYear,
   }),
 });
 
 export const getBudgetTemplateByYearUntilMonthRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),
-    month: z.coerce.number().positive(),
-    year: z.coerce.number().positive(),
+    month: budgetMonth,
+    year: budgetYear,
   }),
 });
 
@@ -165,8 +167,8 @@ export const updateBudgetCategoryAmountRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),
     categoryKey: z.coerce.number().positive(),
-    month: z.coerce.number().positive(),
-    year: z.coerce.number().positive(),
+    month: budgetMonth,
+    year: budgetYear,
   }),
 });
 
@@ -174,8 +176,8 @@ export const deleteBudgetCategoryRequestSchema = z.object({
   params: z.object({
     budgetKey: z.coerce.number().positive(),
     categoryKey: z.coerce.number().positive(),
-    month: z.coerce.number().positive(),
-    year: z.coerce.number().positive(),
+    month: budgetMonth,
+    year: budgetYear,
   }),
 });
 

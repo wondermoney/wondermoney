@@ -107,12 +107,20 @@ describe('suppressionReasonForBudget', () => {
     expect(suppressionReasonForBudget(rows, 7, 11)).toBe('budget_no_accounts');
   });
 
-  it('returns budget_account_unavailable when any account is closed or deleted', () => {
+  it('returns budget_account_unavailable when any account is deleted', () => {
+    const rows = [
+      baseRow({ accountDeleted: true, accountKey: 1 }),
+      baseRow({ accountDeleted: false, accountKey: 2 }),
+    ];
+    expect(suppressionReasonForBudget(rows, 7, 11)).toBe('budget_account_unavailable');
+  });
+
+  it('keeps a budget whose month links an account closed since: its spending there still counts', () => {
     const rows = [
       baseRow({ accountClosed: true, accountKey: 1 }),
       baseRow({ accountClosed: false, accountKey: 2 }),
     ];
-    expect(suppressionReasonForBudget(rows, 7, 11)).toBe('budget_account_unavailable');
+    expect(suppressionReasonForBudget(rows, 7, 11)).toBeNull();
   });
 });
 

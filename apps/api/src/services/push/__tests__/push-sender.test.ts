@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
+import { parsePushSendPayload } from '@app/jobs/push-send.queue';
 import { handlePushSendJob } from '@app/jobs/push-send.worker';
 import { Appuser, SupportedLanguages } from '@entity/Appuser';
 import { EmailNotificationPreference } from '@entity/EmailNotificationPreference';
@@ -199,6 +200,30 @@ describe('push sending', () => {
     // Registering the token again (the app reinstalled) turns it back on.
     await device(db.em(), household, sessionId, gone);
     expect((await liveTokens(db.em())).sort()).toEqual([gone, kept].sort());
+  });
+
+  it('keeps a phone registered when a stale failure receipt arrives after it registered again', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const token = await device(em, household, await session(em, household));
+    const appuserKey = household.appuser.appuserKey;
+    const fake = expo(() => ({ id: 'stale-receipt', status: 'ok' }), {
+      'stale-receipt': { details: { error: 'DeviceNotRegistered' }, status: 'error' },
+    });
+    const { enqueue, later } = queue();
+    await sendPushNotification({ appuserKey, notification: { kind: 'test' } }, { client: fake.client, em, enqueue, now: () => NOW });
+    const receiptJob = parsePushSendPayload(later[0]?.payload);
+    if (receiptJob.type !== 'receipts') throw new Error('Expected a receipt job');
+    await new PushDeviceService(em).register(appuserKey, await session(em, household), { platform: PushDevicePlatform.IOS, token }, new Date(NOW.getTime() + 1000));
+
+    const outcome = await checkPushReceipts(receiptJob.tickets, { client: fake.client, em, now: () => later[0]?.at ?? NOW });
+
+    expect(outcome).toMatchObject({ checked: 1, unregistered: 0 });
+    expect(await liveTokens(db.em())).toEqual([token]);
+
+    const legacy = receiptJob.tickets.map(({ id, pushDeviceKey }) => ({ id, pushDeviceKey }));
+    await checkPushReceipts(legacy, { client: fake.client, em, now: () => later[0]?.at ?? NOW });
+    expect(await liveTokens(db.em())).toEqual([token]);
   });
 
   it('retries the job when Expo is unavailable, and drops and reports it once when Expo refuses it for good', async () => {

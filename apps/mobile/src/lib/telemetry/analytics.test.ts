@@ -86,7 +86,7 @@ describe('analytics allowlist boundary', () => {
   })
 
   it('pins the single approved ingest host', () => {
-    expect(POSTHOG_HOST).toBe('https://eu.posthog.com')
+    expect(POSTHOG_HOST).toBe('https://e.wonder.money')
   })
 })
 

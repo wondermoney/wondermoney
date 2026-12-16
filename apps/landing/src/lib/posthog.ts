@@ -25,7 +25,12 @@ import { consentedReferrerClass, forgetReferrerClass } from "./referrerClass";
 const POSTHOG_KEY =
   import.meta.env.PUBLIC_POSTHOG_KEY ??
   "phc_KlDfjBgreGCfTKJnwwP5W9I2PEGJsboIKFoedyTHGg4";
-const POSTHOG_HOST = "https://eu.posthog.com";
+/**
+ * wonder.money's reverse proxy to PostHog's EU cloud (`apps/posthog-proxy`), so blockers that
+ * match posthog.com do not drop the site's events.
+ */
+const POSTHOG_HOST = "https://e.wonder.money";
+const POSTHOG_UI_HOST = "https://eu.posthog.com";
 
 type AnalyticsEnvironment = "production" | "staging" | "development";
 
@@ -174,6 +179,7 @@ export function applyPostHogConsent(consent: { analytics: boolean }): void {
       }
       posthog.init(POSTHOG_KEY, {
         api_host: POSTHOG_HOST,
+        ui_host: POSTHOG_UI_HOST,
         // This is a multi-page Astro site, so every navigation is a real page
         // load and PostHog's own pageview capture is correct here. The app sets
         // this to false because Next.js routes client-side and captures manually.

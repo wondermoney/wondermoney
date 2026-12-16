@@ -41,6 +41,7 @@ describe('sharing an amount', () => {
     expect(previewShares('amounts', units('-60'), people('40', '30'), 'en')).toMatchObject({ remaining: units('-10'), problem: 'over-assigned' })
     expect(previewShares('amounts', units('-60'), people('40,5', '19,5'), 'pt-PT')).toMatchObject({ remaining: 0n, problem: null })
     // A typed sign is ignored: the share takes the transaction's sign on the server.
+    expect(previewShares('amounts', units('-60'), people('50%', '10'), 'en').problem).toBe('line-errors')
     expect(previewShares('amounts', units('-60'), people('-30', '30'), 'en').problem).toBeNull()
     expect(previewShares('amounts', units('-60'), people('0', '60'), 'en').lines[0]?.error).toBe('zero')
     expect(previewShares('amounts', units('-60'), people('1.23456', '58.76544'), 'en').lines[0]?.error).toBe('too-precise')
@@ -157,6 +158,7 @@ describe('settlements', () => {
   it('reads the amount, capped by what is left on a linked transaction', () => {
     expect(readSettlementAmount('20,50', 'pt-PT')).toEqual({ units: units('20.5'), error: null })
     expect(readSettlementAmount('', 'en')).toEqual({ units: null, error: null })
+    expect(readSettlementAmount('25%', 'en')).toEqual({ units: null, error: 'invalid' })
     expect(readSettlementAmount('0', 'en').error).toBe('zero')
     expect(readSettlementAmount('1.00001', 'en').error).toBe('too-precise')
     expect(readSettlementAmount('25', 'en', units('20'))).toEqual({ units: units('25'), error: 'over' })

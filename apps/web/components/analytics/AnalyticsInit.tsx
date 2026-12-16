@@ -11,6 +11,7 @@ import {
   useAnalyticsConsent,
   useGoogleTagsConsent,
 } from "@/lib/analytics/consent";
+import { POSTHOG_UI_HOST,posthogApiHost } from "@/lib/analytics/posthog-host";
 import { notifyAnalyticsReady } from "@/lib/analytics/readiness";
 import { scrubEventProperties } from "@/lib/analytics/scrub-properties";
 import { webAnalyticsSuperProperties } from "@/lib/analytics/super-properties";
@@ -52,7 +53,8 @@ export function AnalyticsInit() {
 
     if (!posthog.__loaded) {
       posthog.init(posthogKey, {
-        api_host: "https://eu.posthog.com",
+        api_host: posthogApiHost(window.location.hostname),
+        ui_host: POSTHOG_UI_HOST,
         capture_pageview: false,
         capture_pageleave: false,
         autocapture: false,

@@ -15,10 +15,15 @@ export function formatGoalCurrency(
   }).format(value);
 }
 
-export function formatGoalDate(value: Date | string, locale: string): string {
+export function formatGoalDate(
+  value: Date | string,
+  locale: string,
+  timeZone?: string,
+): string {
   return new Intl.DateTimeFormat(normalizeGoalLocale(locale), {
     day: "numeric",
     month: "short",
+    timeZone,
     year: "numeric",
   }).format(new Date(value));
 }

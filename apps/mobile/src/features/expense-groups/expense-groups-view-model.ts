@@ -62,7 +62,7 @@ export type SharePreview = Readonly<{
 
 /** A magnitude typed in the reader's format, in units; a leading sign is ignored. */
 function readMagnitude(text: string, locale: string): Readonly<{ units: bigint | null; error: ShareLineError | null }> {
-  const trimmed = text.trim().replace(/\s*%$/, '')
+  const trimmed = text.trim()
   if (trimmed === '') return { units: null, error: null }
   const parsed = parseAmountInput(trimmed, locale)
   if (parsed === null) return { units: null, error: 'invalid' }
@@ -123,7 +123,7 @@ export function previewShares(method: SplitMethod, totalUnits: bigint | null, li
   }
 
   const percents = lines.map((line): Readonly<{ percent: bigint | null; error: ShareLineError | null }> => {
-    const read = readMagnitude(line.value, locale)
+    const read = readMagnitude(line.value.replace(/\s*%\s*$/, ''), locale)
     if (read.units === null) return { percent: null, error: read.error }
     // Two decimals at most: 12.345% is refused, as the API refuses it.
     if (read.units % 100n !== 0n) return { percent: null, error: 'too-precise' }

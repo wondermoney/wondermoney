@@ -33,7 +33,7 @@ export class OfxUnreadableError extends Error {
 
 /** Whether the bytes look like an OFX document (either version), by its header or first element. */
 export function isOfxFile(input: Uint8Array): boolean {
-  const head = new TextDecoder('latin1').decode(input.subarray(0, 4096));
+  const head = new TextDecoder(utf16BomEncoding(input) ?? 'latin1').decode(input.subarray(0, 4096));
   return /^[ \t\r]*OFXHEADER[ \t]*:/im.test(head) || /<\?OFX[\s>]/i.test(head) || /<OFX[\s>]/i.test(head);
 }
 
@@ -52,7 +52,15 @@ export const ofxImportAdapter: ImportAdapter<OfxAdapterOptions> = {
 // Decoding
 // ---------------------------------------------------------------------------------------------
 
+function utf16BomEncoding(input: Uint8Array): 'utf-16be' | 'utf-16le' | undefined {
+  if (input[0] === 0xff && input[1] === 0xfe) return 'utf-16le';
+  if (input[0] === 0xfe && input[1] === 0xff) return 'utf-16be';
+  return undefined;
+}
+
 function decodeOfx(input: Uint8Array): string {
+  const utf16 = utf16BomEncoding(input);
+  if (utf16) return new TextDecoder(utf16).decode(input);
   const bytes = stripBom(input);
   const label = headerCharset(new TextDecoder('latin1').decode(bytes.subarray(0, 4096)));
   if (label) return new TextDecoder(label).decode(bytes);

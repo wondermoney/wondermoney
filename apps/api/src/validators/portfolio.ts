@@ -249,7 +249,7 @@ const transactionFilterList = <T extends z.ZodType>(item: T) => z.preprocess((va
   return value;
 }, z.array(item).max(50)).transform((values) => values.length ? values : undefined);
 
-const portfolioTransactionListQuery = {
+const portfolioTransactionListQuery = z.object({
   assetId: transactionFilterList(positiveIntId).describe('Only these asset IDs; distinct assets never merge by symbol.'),
   cursor: z.string().trim().max(64).regex(PORTFOLIO_TRANSACTION_CURSOR_PATTERN, 'Malformed cursor').refine((cursor) => parsePortfolioTransactionCursor(cursor) !== null, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
   fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
@@ -258,17 +258,20 @@ const portfolioTransactionListQuery = {
   ticker: tickerListSchema,
   toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
   type: transactionFilterList(z.enum(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'STOCK_SPLIT'])).describe('Only these activity types, including synthetic STOCK_SPLIT rows.'),
-};
+}).refine(({ fromDate, toDate }) => !fromDate || !toDate || fromDate <= toDate, {
+  error: 'The from date must not be after the to date.',
+  path: ['toDate'],
+});
 
 export const getPortfoliosTransactionRequestSchema = z.object({
-  query: z.object(portfolioTransactionListQuery),
+  query: portfolioTransactionListQuery,
 });
 
 export const getPortfolioTransactionRequestSchema = z.object({
   params: z.object({
     portfolioId: positiveIntId,
   }),
-  query: z.object(portfolioTransactionListQuery),
+  query: portfolioTransactionListQuery,
 });
 
 export const getPortfolioHoldingsRequestSchema = z.object({

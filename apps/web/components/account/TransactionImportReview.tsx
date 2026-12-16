@@ -686,7 +686,7 @@ function Working({
           : t("import-review-reading")
         : t("import-review-importing", {
             imported,
-            total: imported + session.decisions.import,
+            total: imported + session.counts.failed + session.decisions.import,
           })}
     </p>
   );

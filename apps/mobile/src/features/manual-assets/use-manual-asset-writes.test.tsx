@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { loanKey } from '@/features/loans/query-keys'
+import { recentTransactionsKey } from '@/features/transactions/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
 import { assetFixture } from './test-fixtures'
@@ -50,13 +52,18 @@ describe('manual asset writes', () => {
   it('records a valuation on the asset and refreshes that asset too, never touching transactions', async () => {
     const { client, wrapper } = setup()
     const invalidate = jest.spyOn(client, 'invalidateQueries')
+    const securedLoan = loanKey(8, 3)
+    const transactions = recentTransactionsKey(8, 2)
+    client.setQueryData(securedLoan, { securedAssetValue: 250_000 })
+    client.setQueryData(transactions, [])
     mockWrite.mockImplementation(async (_endpoint, options) => { options.commit(undefined); return {} })
     const hook = await renderHook(() => useRecordValuation(), { wrapper })
     await act(async () => { await hook.result.current.mutateAsync({ assetId: 7, value: { value: 265_000, date: '2026-11-10' } }) })
     expect(mockWrite.mock.calls[0][0]).toMatchObject({ method: 'POST', path: '/v1/manual-assets/7/valuations' })
     expect(mockWrite.mock.calls[0][1].body).toEqual({ value: 265_000, date: '2026-11-10' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manual-assets', 'detail', 8, 7], exact: true })
-    expect(invalidate.mock.calls.some(([filters]) => JSON.stringify(filters?.queryKey).includes('transactions'))).toBe(false)
+    expect(client.getQueryState(securedLoan)?.isInvalidated).toBe(true)
+    expect(client.getQueryState(transactions)?.isInvalidated).toBe(false)
     await hook.unmount(); client.clear()
   })
 

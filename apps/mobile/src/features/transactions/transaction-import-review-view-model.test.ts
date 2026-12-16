@@ -89,6 +89,7 @@ describe('importStage', () => {
   it('reports commit progress as rows imported of rows to import', () => {
     expect(importStage(session({ status: 'importing', counts: { ...counts, imported: 120 }, decisions: { import: 380, skip: 4 } }))).toEqual({ kind: 'importing', stalled: false, imported: 120, total: 500 })
     expect(importStage(session({ status: 'importing', canRetry: true }))).toEqual({ kind: 'importing', stalled: true, imported: 0, total: 0 })
+    expect(importStage(session({ status: 'importing', counts: { ...counts, failed: 1, imported: 120 }, decisions: { import: 379, skip: 4 } }))).toEqual({ kind: 'importing', stalled: false, imported: 120, total: 500 })
   })
 
   it('reads a finished commit as its outcome and counts', () => {

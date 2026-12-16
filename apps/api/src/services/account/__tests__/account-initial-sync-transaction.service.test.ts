@@ -189,6 +189,50 @@ describe('account initial sync transaction service', () => {
     expect(updated).toMatchObject({ appuserSettlementAmount: -12.75, settlementAmount: -12.75 });
   });
 
+  describe('a merchant and description the person set on a stored row', () => {
+    // The bank re-sends the row under a new creditor name and remittance text.
+    const resent = (transactionId: string): Responses => ({ 'acc-1': { booked: [{ amount: '-12.75', bookingDate: '2026-01-03', creditorName: 'CAFE CENTRAL LDA', currency: 'EUR', remittanceInformationUnstructured: 'COMPRA 4321 CAFE CENTRAL', transactionId }], pending: [] }, 'acc-2': { booked: [], pending: [] } });
+    // What the sync stores for that row: enrichment describes it by its creditor.
+    const bankDescription = 'CAFE CENTRAL LDA';
+    const chosenMerchant = { name: 'Corner Café', normalizedName: 'corner cafe', transactionMerchantKey: 77 };
+    const stored = (overrides: Record<string, unknown>) => ({ accountKey: { accountKey: 11 }, appuserKey: tenant.appuserKey, description: 'Coffee with Ana', descriptionDirty: 'COMPRA 4321', enableBankingTransactionId: overrides['transactionId'], settlementAmount: -12.75, transactionKey: 93, transactionMerchantKey: chosenMerchant, ...overrides });
+    let enrichment: string | undefined;
+    beforeEach(() => { enrichment = process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED']; process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED'] = 'true'; });
+    afterEach(() => { if (enrichment === undefined) delete process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED']; else process.env['TRANSACTION_METADATA_ENRICHMENT_ENABLED'] = enrichment; });
+
+    async function syncAgain(existing: Record<string, unknown>) {
+      const em = createEm({ existing });
+      await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory(resent(String(existing['transactionId']))) });
+      expect(em.persist).toHaveBeenCalledWith(existing);
+      return existing;
+    }
+
+    it('keeps a merchant the person chose when the bank re-sends the row', async () => {
+      const updated = await syncAgain(stored({ merchantEditedByUser: true, transactionId: 'tx-merchant-chosen' }));
+      expect(updated['transactionMerchantKey']).toBe(chosenMerchant);
+      // The rest of the row still follows the bank.
+      expect(updated['descriptionDirty']).toBe(bankDescription);
+    });
+
+    it("gives a row whose merchant the person never chose the bank's merchant", async () => {
+      const updated = await syncAgain(stored({ transactionId: 'tx-merchant-bank' }));
+      expect(updated['transactionMerchantKey']).toMatchObject({ name: 'CAFE CENTRAL LDA' });
+    });
+
+    it('keeps a description the person wrote when the bank re-sends the row', async () => {
+      const updated = await syncAgain(stored({ descriptionEditedByUser: true, transactionId: 'tx-description-written' }));
+      expect(updated['description']).toBe('Coffee with Ana');
+      expect(updated['descriptionDirty']).toBe(bankDescription);
+      // Each flag guards its own field: the merchant was not chosen, so it follows the bank.
+      expect(updated['transactionMerchantKey']).toMatchObject({ name: 'CAFE CENTRAL LDA' });
+    });
+
+    it("gives a row whose description the person never wrote the bank's description", async () => {
+      const updated = await syncAgain(stored({ merchantEditedByUser: true, transactionId: 'tx-description-bank' }));
+      expect(updated['description']).toBe(bankDescription);
+    });
+  });
+
   it('dedups sync rows on the provider id only — no undefined-external and no fingerprint branch', async () => {
     const em = createEm();
     await service.syncTransactionsForRequisition({ connection: conn(1) }, { em: asEm(em), provider: bankSyncFactory({ 'acc-1': { booked: [{ amount: '10', bookingDate: '2026-01-01', currency: 'EUR' }], pending: [] }, 'acc-2': { booked: [], pending: [] } }) });

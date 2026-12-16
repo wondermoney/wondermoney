@@ -48,10 +48,12 @@ export function classifyDate(value: string): DateKind {
   const shape = shapeOf(value);
   if (!shape) return 'unreadable';
   if (shape.kind === 'year-first') return toDate(shape.year, shape.month, shape.day) ? 'year-first' : 'unreadable';
-  if (shape.first > 12 && shape.second > 12) return 'unreadable';
-  if (shape.first > 12) return 'day-first';
-  if (shape.second > 12) return 'month-first';
-  return 'ambiguous';
+  const dayFirst = toDate(shape.year, shape.second, shape.first) !== undefined;
+  const monthFirst = toDate(shape.year, shape.first, shape.second) !== undefined;
+  if (dayFirst && monthFirst) return 'ambiguous';
+  if (dayFirst) return 'day-first';
+  if (monthFirst) return 'month-first';
+  return 'unreadable';
 }
 
 /** The date in `order` (an ISO-ordered date reads as such whatever the order), at UTC midnight. */

@@ -15,6 +15,8 @@ import type { AmountsCompleteness } from "../completeness";
 export interface BudgetCategory {
   child_category_name: string | null;
   parent_category_name: string;
+  /** Older servers identify parents by name only. */
+  parent_category_key?: number | null;
   category_amount: number;
   category_recurrency: string | null;
   category_budgeted_amount: number;

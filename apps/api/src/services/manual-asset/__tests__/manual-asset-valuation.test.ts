@@ -108,6 +108,17 @@ describe('the value series of an asset', () => {
     expect(series.at(-1)?.value).toBeGreaterThan(series[1]?.value ?? Infinity);
   });
 
+  it('keeps a chart flat until growth starts between month ends', () => {
+    const series = buildValueSeries({
+      growthRule: { annualRatePercent: 10, startDate: day('2026-02-14') },
+      valuations: [{ date: day('2026-01-10'), value: 100_000 }],
+    }, day('2026-02-28'));
+
+    expect(series).toContainEqual({ date: '2026-02-14', value: 100_000 });
+    expect(series.at(-1)?.value).toBeGreaterThan(100_000);
+  });
+
+
   it('ends on the day before an archived asset stopped counting', () => {
     const series = buildValueSeries({ archivedAt: new Date('2026-03-10T10:00:00Z'), valuations: [{ date: day('2026-01-10'), key: 1, value: 500 }] }, day('2026-08-20'));
 
