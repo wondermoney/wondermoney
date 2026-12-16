@@ -56,8 +56,8 @@
     {
       "id": "vercel",
       "heading": { "en": "Vercel", "pt": "Vercel", "es": "Vercel" },
-      "purpose": "Hosting for the web application, the marketing site and the documentation site.",
-      "evidence": "web is a Next.js app deployed to Vercel; lp depends on @astrojs/vercel.",
+      "purpose": "Hosting for the web application, the marketing site and the documentation site, and the e.wonder.money proxy that forwards PostHog analytics events.",
+      "evidence": "web is a Next.js app deployed to Vercel; lp depends on @astrojs/vercel; apps/posthog-proxy is a Vercel project of rewrites to eu.i.posthog.com.",
       "personalData": "Request metadata and IP addresses at the edge. For the website's solar production tool, the location a visitor enters, rounded to 0.05° (about 5 km), passes through its server function; our code does not log it.",
       "location": "United States (company), European Union (primary regions)"
     },
