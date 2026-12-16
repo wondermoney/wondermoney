@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
@@ -28,8 +28,8 @@ export function TemplateEditorSheet({
   template: TransactionTemplateDto | null
   pending: boolean
   onClose: () => void
-  onSave: (input: TransactionTemplateInput) => void
-  onDelete?: () => void
+  onSave: (input: TransactionTemplateInput) => Promise<void> | void
+  onDelete?: () => Promise<void> | void
 }) {
   const { t } = useTranslation()
   return (
@@ -58,8 +58,8 @@ function TemplateEditorForm({
 }: {
   template: TransactionTemplateDto | null
   pending: boolean
-  onSave: (input: TransactionTemplateInput) => void
-  onDelete?: () => void
+  onSave: (input: TransactionTemplateInput) => Promise<void> | void
+  onDelete?: () => Promise<void> | void
 }) {
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -70,8 +70,23 @@ function TemplateEditorForm({
   const [notes, setNotes] = useState(template?.notes ?? '')
   const [nameError, setNameError] = useState<string | null>(null)
   const [amountError, setAmountError] = useState<string | null>(null)
+  const [writeFailed, setWriteFailed] = useState(false)
+  const writing = useRef(false)
 
-  const submit = () => {
+  const write = async (operation: () => Promise<void> | void) => {
+    if (pending || writing.current) return
+    writing.current = true
+    setWriteFailed(false)
+    try {
+      await operation()
+    } catch {
+      setWriteFailed(true)
+    } finally {
+      writing.current = false
+    }
+  }
+
+  const submit = async () => {
     const trimmedName = name.trim()
     const parsedAmount = amount.trim() === '' ? null : parseAmountInput(amount, locale)
     const nextNameError = trimmedName ? null : t('transactionTemplates.nameRequired')
@@ -81,13 +96,13 @@ function TemplateEditorForm({
     setNameError(nextNameError)
     setAmountError(nextAmountError)
     if (nextNameError || nextAmountError) return
-    onSave({
+    await write(() => onSave({
       name: trimmedName,
       direction,
       amount: parsedAmount === null ? null : Number(parsedAmount),
       description: description.trim() || null,
       notes: notes.trim() || null,
-    })
+    }))
   }
 
   return (
@@ -149,13 +164,14 @@ function TemplateEditorForm({
       <Button
         disabled={pending}
         label={pending ? t('transactionTemplates.saving') : t('transactionTemplates.save')}
-        onPress={submit}
+        onPress={() => void submit()}
       />
+      {writeFailed ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{t('transactionTemplates.writeError')}</Text> : null}
       {template && onDelete ? (
         <Button
           disabled={pending}
           label={t('transactionTemplates.delete')}
-          onPress={onDelete}
+          onPress={() => void write(onDelete)}
           variant="secondary"
         />
       ) : null}

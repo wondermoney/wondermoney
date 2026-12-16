@@ -89,13 +89,19 @@ the month's numbers and add the new ones to the tracker's prompts (step 3).
 
 **IndexNow.** Retrieval-based answers favour recent pages (industry studies put the freshness
 half-life of what AI answers cite at about a year), while the tool pages' data changes daily to
-monthly. After each production build of the landing site, `apps/landing/scripts/indexnow-submit.mjs`
-compares the new sitemap with the live one and sends the URLs added, removed or with a new
-`lastmod` (the data-snapshot tool pages) to `api.indexnow.org`, which shares them with Bing,
-Yandex, Seznam, Naver and the other IndexNow engines. A failure only logs a warning in the
-Vercel build log: it never fails the deploy. Look for the `IndexNow:` line there. The docs site
-has no IndexNow step yet: its sitemap dates every page with the build time, so there is no change
-to read from it.
+monthly. After each production build of the landing site and of the docs site, the site's
+`scripts/indexnow-submit.mjs` compares the new sitemap with the live one and sends the URLs added,
+removed or with a new `lastmod` to `api.indexnow.org`, which shares them with Bing, Yandex,
+Seznam, Naver and the other IndexNow engines. Both sites run the same step, from
+`packages/indexnow`. A failure only logs a warning in the Vercel build log: it never fails the
+deploy. Look for the `IndexNow:` line there.
+
+What re-dates a page differs by site. On the landing site, `apps/landing/src/lib/sitemap.ts` dates
+the data-snapshot tool pages. On the docs site, a page's `lastmod` is the date its source last
+changed, from the committed manifest `apps/docs/content/lastmod.json`, so a deploy submits the
+pages it changed and nothing else. After editing docs pages, run
+`pnpm --filter @wondermoney/docs lastmod` and commit the manifest; the docs lint fails while it is
+stale.
 
 **One-time setup (a maintainer, in Bing Webmaster Tools and Vercel).**
 
@@ -110,16 +116,19 @@ to read from it.
 2. **Submit the sitemaps** in each site: `https://wonder.money/sitemap-index.xml` and
    `https://docs.wonder.money/sitemap.xml`.
 3. **Create the IndexNow key.** Any 8 to 128 letters, digits or dashes; a UUID will do:
-   `uuidgen | tr 'A-Z' 'a-z'`. Set it as `INDEXNOW_KEY` (Production) in the landing project in
-   Vercel. The site serves it at `https://wonder.money/indexnow-key.txt`, which is how the
-   engines check that a submission came from us; to replace a key, set a new value, the same way.
-4. **Redeploy the landing site twice.** The first deploy publishes the key and submits nothing,
-   since the live site did not serve it yet (the build log says so); every deploy after it
-   submits. Check that `https://wonder.money/indexnow-key.txt` answers the key, and after the
-   second deploy that the log shows `IndexNow: submitted` or `no URL changed`. Bing Webmaster
-   Tools lists the received URLs under **IndexNow**.
+   `uuidgen | tr 'A-Z' 'a-z'`. Set it as `INDEXNOW_KEY` (Production) in the landing project and
+   in the docs project in Vercel; one key can serve both sites. Each site serves it at
+   `/indexnow-key.txt` (`https://wonder.money/indexnow-key.txt`,
+   `https://docs.wonder.money/indexnow-key.txt`), read when requested, and answers 404 while it is
+   unset. That file is how the engines check that a submission came from us; to replace a key, set
+   a new value, the same way.
+4. **Redeploy each site twice.** The first deploy publishes the key and submits nothing, since the
+   live site did not serve it yet (the build log says so); every deploy after it submits. Check
+   that the site's `/indexnow-key.txt` answers the key, and after the second deploy that the log
+   shows `IndexNow: submitted` or `no URL changed`. Bing Webmaster Tools lists the received URLs
+   under **IndexNow**.
 
 `INDEXNOW_SUBMIT=0` in the build environment switches the step off, and `=1` runs it outside
-production builds. After a local `pnpm build` in `apps/landing`,
+production builds. After a local `pnpm build` in `apps/landing` or `apps/docs`,
 `INDEXNOW_SUBMIT=1 INDEXNOW_KEY=<the key> node scripts/indexnow-submit.mjs --dry-run` lists what
 the step would submit and posts nothing.

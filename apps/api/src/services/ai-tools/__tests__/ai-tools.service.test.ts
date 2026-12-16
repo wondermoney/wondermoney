@@ -38,7 +38,8 @@ describe('shared read-only tools', () => {
     const partnerPrivate = await addAccount(em, a, { appuserCurrencyBalance: 900, isPrivate: true, name: 'Partner private', owner: partner });
     const bAccount = await addAccount(em, b, { appuserCurrencyBalance: 700, name: 'B account' });
 
-    const groceries = await addCategory(em, a, 'Groceries');
+    // A budget row is a subcategory's, as the app creates it.
+    const groceries = await addCategory(em, a, 'Groceries', await addCategory(em, a, 'Food'));
     const bCategory = await addCategory(em, b, 'B category');
 
     // A bank booking is stored at UTC midnight of its date. The 2nd keeps it in July in every
@@ -50,7 +51,7 @@ describe('shared read-only tools', () => {
 
     const budget = em.create(Budget, { appuserKey: a.appuser, currencyKey: a.currency, name: 'A budget', tenantKey: a.tenant }, { partial: true });
     await em.flush();
-    em.create(BudgetTemplateCategory, { amountBudgeted: 100, budgetKey: budget, categoryKey: groceries, month: 7, year: 2026 }, { partial: true });
+    em.create(BudgetTemplateCategory, { amountBudgeted: 100, budgetKey: budget, categoryKey: groceries, month: 7, year: 2026 }, { partial: true }).accounts.add(shared);
     em.create(Budget, { appuserKey: b.appuser, currencyKey: b.currency, name: 'B budget', tenantKey: b.tenant }, { partial: true });
     em.create(Goal, { appuserKey: a.appuser, currencyKey: a.currency, name: 'Holiday', targetAmount: 2000, tenantKey: a.tenant, type: GoalType.SAVE_UP }, { partial: true });
     await em.flush();
@@ -160,10 +161,10 @@ describe('shared read-only tools', () => {
     try {
       const em = db.em();
       const household = await seedHousehold(em);
-      const groceries = await addCategory(em, household, 'Groceries');
+      const groceries = await addCategory(em, household, 'Groceries', await addCategory(em, household, 'Food'));
       const budget = em.create(Budget, { appuserKey: household.appuser, currencyKey: household.currency, name: 'Payday', periodStartDay: 25, tenantKey: household.tenant }, { partial: true });
-      em.create(BudgetTemplateCategory, { amountBudgeted: 100, budgetKey: budget, categoryKey: groceries, month: 11, year: 2026 }, { partial: true });
-      em.create(BudgetTemplateCategory, { amountBudgeted: 300, budgetKey: budget, categoryKey: groceries, month: 12, year: 2026 }, { partial: true });
+      em.create(BudgetTemplateCategory, { amountBudgeted: 100, budgetKey: budget, categoryKey: groceries, month: 11, year: 2026 }, { partial: true }).accounts.add(household.account);
+      em.create(BudgetTemplateCategory, { amountBudgeted: 300, budgetKey: budget, categoryKey: groceries, month: 12, year: 2026 }, { partial: true }).accounts.add(household.account);
       await em.flush();
       // November's budget month ends on 24 November; December's starts on the 25th.
       await addTransaction(em, household, { amount: -10, category: groceries, date: new Date('2026-11-24T00:00:00Z'), status: 'BOOKED' });

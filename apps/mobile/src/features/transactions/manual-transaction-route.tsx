@@ -71,9 +71,9 @@ export function ManualTransactionRoute() {
     templates={templatesQuery.data?.templates ?? []}
     templatesStatus={templatesQuery.data ? 'loaded' : templatesQuery.isLoading ? 'loading' : 'error'}
     templatesPending={createTemplate.isPending || updateTemplate.isPending || deleteTemplate.isPending}
-    onCreateTemplate={(input) => createTemplate.mutate(input)}
-    onUpdateTemplate={(transactionTemplateId, input) => updateTemplate.mutate({ transactionTemplateId, input })}
-    onDeleteTemplate={(transactionTemplateId) => deleteTemplate.mutate(transactionTemplateId)}
+    onCreateTemplate={(input) => createTemplate.mutateAsync(input)}
+    onUpdateTemplate={(transactionTemplateId, input) => updateTemplate.mutateAsync({ transactionTemplateId, input })}
+    onDeleteTemplate={(transactionTemplateId) => deleteTemplate.mutateAsync(transactionTemplateId)}
     types={metadata.types.data?.transactionTypes ?? []}
     currencies={metadata.currencies.data?.currencies ?? []}
     merchants={metadata.merchants.data?.transactionMerchants ?? []}

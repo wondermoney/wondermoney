@@ -24,8 +24,18 @@ vi.mock("@/lib/api/reports/budgetVsActual", () => ({
   }),
   getBudgetVsActual: vi.fn(),
 }));
+// The household's first account belongs to a member who keeps dollars; the budget is in euros.
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [{}] } }),
+  default: () => ({
+    data: {
+      accounts: [
+        {
+          accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+          currencyKey: { code: "USD" },
+        },
+      ],
+    },
+  }),
 }));
 vi.mock("@/lib/api/category/useCategories", () => ({
   default: () => ({ data: { categories: [] } }),
@@ -37,10 +47,6 @@ vi.mock("@/components/reports/filters/useReportFilters", () => ({
       toDate: "2026-07-31T23:59:59.000Z",
     },
   }),
-}));
-// The viewer keeps dollars; the household's budget is in euros.
-vi.mock("@/components/reports/ReportsCurrencyContext", () => ({
-  useReportsCurrency: () => ({ currencyKey: "USD", locale: "en" }),
 }));
 
 const messages = { ...commonMessages, ...reportsMessages };

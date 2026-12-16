@@ -6934,6 +6934,10 @@
             ],
             "additionalProperties": {}
           },
+          "currencyCode": {
+            "type": "string",
+            "description": "The currency every amount is in, sent by the net worth history and portfolio performance reports; the others name it in `completeness.currencyCode`."
+          },
           "data": {},
           "filters": {
             "type": "object",
@@ -7860,6 +7864,13 @@
               "spendingAmount"
             ],
             "description": "How the payment splits between the loans it repays; absent when it repays none."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The transaction note, as set by a member. Absent on an opening-balance row."
           },
           "recurringSeries": {
             "type": [

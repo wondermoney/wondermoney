@@ -12,6 +12,7 @@ import { useReportFilters } from './use-report-filters'
 jest.mock('victory-native', () => ({
   CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [] } }),
   Line: () => null,
+  Scatter: () => null,
 }))
 
 const filterOptions = { accounts: [], categories: [], merchants: [], currencies: [] }

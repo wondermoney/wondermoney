@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 import { BadRequestError } from '@utils/errors';
 
-const LISBON_TIME_ZONE = 'Europe/Lisbon';
+/** The calendar the emails, alerts, the story and the home insights read their periods in. */
+export const LISBON_TIME_ZONE = 'Europe/Lisbon';
 export const INVALID_SCHEDULED_FOR = 'INVALID_SCHEDULED_FOR';
 
 export interface InstantRange {

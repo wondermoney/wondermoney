@@ -1,0 +1,140 @@
+// @vitest-environment jsdom
+import assert from "node:assert/strict";
+
+import { cleanup, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, expect, test, vi } from "vitest";
+
+import type { NetWorthPoint, ReportResponse } from "@/lib/api/reports/types";
+
+import commonMessages from "../../../messages/en/common.json";
+import reportsMessages from "../../../messages/en/reports.json";
+import { NetWorthHistoryReport } from "./NetWorthHistoryReport";
+
+const state = vi.hoisted(() => ({
+  response: undefined as ReportResponse<NetWorthPoint[]> | undefined,
+  yFormatter: undefined as ((value: number) => string) | undefined,
+}));
+
+vi.mock("@/lib/api/reports/netWorthHistory", () => ({
+  default: () => ({
+    data: state.response,
+    error: null,
+    isPending: false,
+    refetch: () => {},
+  }),
+  getNetWorthHistory: vi.fn(),
+}));
+vi.mock("@/components/reports/filters/useReportFilters", () => ({
+  useReportFilters: () => ({
+    filters: {
+      fromDate: "2025-11-01T00:00:00.000Z",
+      toDate: "2026-10-31T23:59:59.000Z",
+    },
+  }),
+}));
+// The household's first account belongs to a member who keeps euros.
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({
+    data: {
+      accounts: [
+        {
+          accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+          currencyKey: { code: "EUR" },
+        },
+      ],
+    },
+  }),
+}));
+// The chart itself is not under test, and Recharts needs layout jsdom lacks.
+vi.mock("@/components/ui/charts/area-line-chart-base", () => ({
+  AreaLineChartBase: ({ yFormatter }: { yFormatter: (value: number) => string }) => {
+    state.yFormatter = yFormatter;
+    return null;
+  },
+}));
+
+const messages = { ...commonMessages, ...reportsMessages };
+
+const points: NetWorthPoint[] = [
+  {
+    date: "2026-09-01T00:00:00.000Z",
+    netWorth: 1000,
+    breakdown: { assets: 1200, liabilities: 200 },
+  },
+  {
+    date: "2026-10-01T00:00:00.000Z",
+    netWorth: 1500,
+    breakdown: { assets: 1700, liabilities: 200 },
+  },
+];
+
+function renderReport() {
+  return render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <NetWorthHistoryReport />
+    </NextIntlClientProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  state.response = undefined;
+  state.yFormatter = undefined;
+});
+
+test("amounts carry the currency the report names, not the household's first account's", () => {
+  // The viewer keeps dollars, and the API answers in them.
+  state.response = {
+    currencyCode: "USD",
+    data: points,
+    filters: {},
+    generatedAt: "2026-11-01T00:00:00.000Z",
+  };
+
+  renderReport();
+
+  const text = screen.getByTestId("net-worth-history-report").textContent ?? "";
+  assert.match(text, /\$1,700/);
+  assert.doesNotMatch(text, /€/);
+  assert.equal(state.yFormatter?.(1500), "$2K");
+});
+
+test("an answer that names no currency says the currency is unknown rather than guessing one", () => {
+  state.response = {
+    data: points,
+    filters: {},
+    generatedAt: "2026-11-01T00:00:00.000Z",
+  };
+
+  renderReport();
+
+  const text = screen.getByTestId("net-worth-history-report").textContent ?? "";
+  assert.match(text, new RegExp(reportsMessages.reports.common.currencyUnknown));
+  assert.doesNotMatch(text, /€|\$/);
+  // The chart's axis shows the plain figure, never the formatter's euro default.
+  assert.equal(state.yFormatter?.(1500), "2K");
+});
+
+const june: NetWorthPoint = { date: "2026-06-01T00:00:00.000Z", netWorth: 0, breakdown: { assets: 50, liabilities: 50 } };
+const july: NetWorthPoint = { date: "2026-07-01T00:00:00.000Z", netWorth: 100, breakdown: { assets: 150, liabilities: 50 } };
+
+function respondWith(data: NetWorthPoint[]): ReportResponse<NetWorthPoint[]> {
+  return { currencyCode: "EUR", data, filters: {}, generatedAt: "2026-08-01T00:00:00.000Z" };
+}
+
+test("withholds the trend when there is only one monthly value", () => {
+  state.response = respondWith([july]);
+  renderReport();
+
+  expect(screen.queryByLabelText(reportsMessages.reports.trend.flat)).toBeNull();
+  expect(screen.getByText(reportsMessages.reports.reports.netWorthHistory.assets)).toBeTruthy();
+});
+
+test("shows the direction when starting from zero without inventing a percentage", () => {
+  state.response = respondWith([june, july]);
+  renderReport();
+
+  expect(screen.getByLabelText(reportsMessages.reports.trend.up)).toBeTruthy();
+  expect(screen.queryByText(/%/)).toBeNull();
+});

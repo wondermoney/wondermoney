@@ -4,19 +4,19 @@ import { ApiError } from '@/lib/api/errors'
 
 import { mapCashflowReport } from './cashflow-report-view-model'
 import { CashflowReportScreen, type CashflowReportViewState } from './cashflow-report-screen'
+import { reportCurrencyCode } from './report-currency'
 import { useCashflowReport } from './use-cashflow-report'
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 
 export function CashflowReportRoute() {
   const router = useRouter()
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
   const query = useCashflowReport(filterState.filters)
-  const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('cashflow', filterState.filters, new Date().toISOString().slice(0, 10))
+  const currencyCode = reportCurrencyCode(query.data)
+  const { state: exportState, exportCsv } = useReportExport('cashflow', filterState.filters)
 
   let state: CashflowReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

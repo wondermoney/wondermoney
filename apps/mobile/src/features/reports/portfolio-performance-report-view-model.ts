@@ -54,7 +54,9 @@ function totalsOf(rows: readonly PortfolioPerformanceReportRow[]): PortfolioPerf
  * currency server-side, so it is formatted with the shared reports currency.
  */
 export function mapPortfolioPerformanceReport(response: { data: readonly PortfolioPerformanceReportRow[]; generatedAt: string }): PortfolioPerformanceReportViewModel {
-  const rows = [...response.data].sort((a, b) => Math.abs(b.change ?? -1) - Math.abs(a.change ?? -1))
+  const rows = [...response.data].sort((a, b) =>
+    (b.change === null ? -1 : Math.abs(b.change)) - (a.change === null ? -1 : Math.abs(a.change)),
+  )
   const changes = response.data.map((row) => row.change)
   const aggregateChange = changes.some((change) => change === null) ? null : sumCents(changes as number[])
   // Weighted returns don't add up across portfolios, so the totals carry none.

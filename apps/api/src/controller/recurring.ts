@@ -1,4 +1,4 @@
-import { type FilterQuery } from '@mikro-orm/core';
+import { type FilterQuery, LockMode } from '@mikro-orm/core';
 import type { Request, Response } from 'express';
 
 import { DI } from '@app/app';
@@ -173,14 +173,24 @@ export async function updateRecurringSeries(req: AuthedRequest, res: Response) {
   const {
     body: { categoryKey, ...updates },
   } = await zParse(updateRecurringSchema, req);
-  const recurringSeries = await getWritableRecurringSeriesOrFail(req);
-  Object.assign(recurringSeries, updates);
-  if (categoryKey !== undefined) {
-    recurringSeries.categoryKey =
-      categoryKey === null ? undefined : await loadRecurringCategoryOrFail(req, categoryKey);
-  }
-  await DI.em.flush();
-  return res.json({ recurringSeries: recurringDto(recurringSeries) });
+  const recurringSeries = await DI.em.transactional(async (em) => {
+    const series = await getWritableRecurringSeriesOrFail(req, em, LockMode.PESSIMISTIC_WRITE);
+    if (updates.expectedAmountMin !== undefined || updates.expectedAmountMax !== undefined) {
+      const minimum = updates.expectedAmountMin === undefined ? series.expectedAmountMin : updates.expectedAmountMin;
+      const maximum = updates.expectedAmountMax === undefined ? series.expectedAmountMax : updates.expectedAmountMax;
+      if (minimum != null && maximum != null && minimum > maximum) {
+        throw new BadRequestError('expectedAmountMin must be less than or equal to expectedAmountMax');
+      }
+    }
+    Object.assign(series, updates);
+    if (categoryKey !== undefined) {
+      series.categoryKey =
+        categoryKey === null ? undefined : await loadRecurringCategoryOrFail(req, categoryKey, em);
+    }
+    await em.flush();
+    return recurringDto(series);
+  });
+  return res.json({ recurringSeries });
 }
 
 function buildRecurringWhere(tenantKey: number, filters: FilterQuery<RecurringSeries> = {}) {
@@ -230,29 +240,25 @@ function emptySummaryTotals(): Omit<SummaryTotals, 'count'> {
   };
 }
 
-async function getRecurringSeriesOrFail(req: AuthedRequest) {
+async function getWritableRecurringSeriesOrFail(req: AuthedRequest, em = DI.em, lockMode?: LockMode.PESSIMISTIC_WRITE) {
   const {
     params: { recurringSeriesId },
   } = await zParse(recurringIdParamSchema, req);
-  const recurringSeries = await DI.em.findOne(
+  const recurringSeries = await em.findOne(
     RecurringSeries,
     buildRecurringWhere(await resolveTenantKey(req), { recurringSeriesKey: recurringSeriesId }),
+    lockMode ? { lockMode } : undefined,
   );
   if (!recurringSeries) {
     throw new NotFoundError('Recurring payment not found');
   }
+  if (recurringSeries.accountKey) await assertAccountWritable(em, recurringSeries.accountKey, accountActor(req));
   return recurringSeries;
 }
 
-async function getWritableRecurringSeriesOrFail(req: AuthedRequest) {
-  const recurringSeries = await getRecurringSeriesOrFail(req);
-  if (recurringSeries.accountKey) await assertAccountWritable(DI.em, recurringSeries.accountKey, accountActor(req));
-  return recurringSeries;
-}
-
-async function loadRecurringCategoryOrFail(req: AuthedRequest, categoryKey: number) {
+async function loadRecurringCategoryOrFail(req: AuthedRequest, categoryKey: number, em = DI.em) {
   const tenantKey = await resolveTenantKey(req);
-  const category = await findAssignableCategory(DI.em, tenantKey, categoryKey);
+  const category = await findAssignableCategory(em, tenantKey, categoryKey);
   if (!category) {
     throw new NotFoundError('Category not found');
   }

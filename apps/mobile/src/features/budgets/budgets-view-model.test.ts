@@ -1,7 +1,7 @@
 import { initMobileI18n } from '@/lib/i18n'
 
 import { budgetCategoryRowSchema, budgetsResponseSchema, type BudgetRecurrence } from './budgets-contract'
-import { adjacentBudgetPeriod, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
+import { adjacentBudgetPeriod, budgetMonthOf, budgetMonthTitle, budgetPeriodLabel, budgetYearToDateMonth, budgetYearViewMonth, groupBudgetsByVisibility, linkableBudgetAccounts, mapBudget, mapBudgetYear, normalizePlannedMonthly } from './budgets-view-model'
 import { budgetFixture, budgetYearFixture, childRow, fixtureT, parentRow, rolloverChildRow } from './test-fixtures'
 
 const child = (
@@ -181,19 +181,66 @@ describe('budget year view model', () => {
   })
 })
 
+describe('budgetMonthOf', () => {
+  it('is the calendar month of the UTC day for a budget starting on the 1st', () => {
+    expect(budgetMonthOf(1, new Date('2026-11-30T23:30:00Z'))).toEqual({ year: 2026, month: 11 })
+    expect(budgetMonthOf(undefined, new Date('2026-12-01T00:00:00Z'))).toEqual({ year: 2026, month: 12 })
+  })
+
+  it('moves to the next month from the start day on, as the API does', () => {
+    expect(budgetMonthOf(25, new Date('2026-11-24T23:59:59Z'))).toEqual({ year: 2026, month: 11 })
+    expect(budgetMonthOf(25, new Date('2026-11-25T00:00:00Z'))).toEqual({ year: 2026, month: 12 })
+    expect(budgetMonthOf(25, new Date('2026-12-25T00:00:00Z'))).toEqual({ year: 2027, month: 1 })
+  })
+})
+
+describe('budgetYearViewMonth', () => {
+  it("opens the current budget month in the year it is in, which the budget's start day decides", () => {
+    expect(budgetYearViewMonth(2026, 25, new Date('2026-11-24T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2026, 25, new Date('2026-11-25T12:00:00Z'))).toBe(12)
+    expect(budgetYearViewMonth(2026, 1, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2026, undefined, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2027, 25, new Date('2026-12-25T12:00:00Z'))).toBe(1)
+  })
+
+  it("keeps today's calendar month for any other year", () => {
+    expect(budgetYearViewMonth(2025, 25, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    expect(budgetYearViewMonth(2028, 25, new Date('2026-11-25T12:00:00Z'))).toBe(11)
+    // On 25 December the current budget month is January 2027: 2026 is then a past year.
+    expect(budgetYearViewMonth(2026, 25, new Date('2026-12-25T12:00:00Z'))).toBe(12)
+  })
+})
+
 describe('budgetYearToDateMonth', () => {
-  const november2026 = new Date(2026, 10, 5)
+  const november2026 = new Date('2026-11-05T12:00:00Z')
 
   it('stops the current year at the current month', () => {
-    expect(budgetYearToDateMonth(2026, november2026)).toBe(11)
+    expect(budgetYearToDateMonth(2026, 1, november2026)).toBe(11)
   })
 
   it('covers every month of a past year', () => {
-    expect(budgetYearToDateMonth(2025, november2026)).toBe(12)
+    expect(budgetYearToDateMonth(2025, 1, november2026)).toBe(12)
+    expect(budgetYearToDateMonth(2025, 25, november2026)).toBe(12)
   })
 
   it('has no year to date for a year that has not started', () => {
-    expect(budgetYearToDateMonth(2027, november2026)).toBeNull()
+    expect(budgetYearToDateMonth(2027, 1, november2026)).toBeNull()
+    expect(budgetYearToDateMonth(2027, 25, november2026)).toBeNull()
+  })
+
+  // The same cases as web's `budgetYearToDateMonth` (apps/web/lib/budget/period.test.ts).
+  it("reads the current month from the budget's start day, in UTC like web and the API", () => {
+    // From 25 November a budget whose months start on the 25th is in December.
+    expect(budgetYearToDateMonth(2026, 25, new Date('2026-11-24T23:00:00Z'))).toBe(11)
+    expect(budgetYearToDateMonth(2026, 25, new Date('2026-11-25T00:00:00Z'))).toBe(12)
+    // From 25 December it is in January of next year: this year is complete, and next year has begun.
+    const christmas = new Date('2026-12-25T12:00:00Z')
+    expect(budgetYearToDateMonth(2026, 25, christmas)).toBe(12)
+    expect(budgetYearToDateMonth(2027, 25, christmas)).toBe(1)
+  })
+
+  it('treats a server without month start days as the calendar month', () => {
+    expect(budgetYearToDateMonth(2026, undefined, new Date('2026-11-25T00:00:00Z'))).toBe(11)
   })
 })
 

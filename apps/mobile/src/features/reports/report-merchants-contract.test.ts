@@ -2,7 +2,7 @@ import { transactionMerchantsEndpoint, transactionMerchantsResponseSchema } from
 
 describe('report merchants contract', () => {
   it('pins the endpoint and parses the current API fixture', () => {
-    expect(transactionMerchantsEndpoint).toMatchObject({ method: 'GET', path: '/v1/account/transaction-merchants' })
+    expect(transactionMerchantsEndpoint()).toMatchObject({ method: 'GET', path: '/v1/account/transaction-merchants?limit=50&search=' })
     const fixture = { transactionMerchants: [{ transactionMerchantKey: 1, name: 'Amazon' }] }
     expect(transactionMerchantsResponseSchema.parse(fixture)).toEqual(fixture)
   })

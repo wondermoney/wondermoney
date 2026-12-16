@@ -99,7 +99,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.snapshots = [snapshot(7, '2026-07-20', 9000), snapshot(7, '2026-07-31', 10_000), snapshot(7, '2026-08-15', 99_999)];
     state.liveValues.set(7, 12_535.86);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row).toMatchObject({ change: 2535.86, endValue: 12_535.86, netContributions: 0, portfolioKey: '7', startValue: 10_000 });
     expect(row?.changePercent).toBeCloseTo(25.36, 2);
@@ -111,7 +111,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-07-10', 5000), buy(7, '2026-09-01', 1000.1), buy(7, '2026-10-01', 500.2), sell(7, '2026-10-15', 300.1)];
     state.liveValues.set(7, 11_400.2);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     // 10 000 + (1 000.10 + 500.20 - 300.10) = 11 200.20 invested; 200 is what the market did.
     expect(row).toMatchObject({ change: 200, endValue: 11_400.2, netContributions: 1200.2, startValue: 10_000 });
@@ -122,7 +122,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [dividend(7, '2026-06-01', 99), dividend(7, '2026-09-10', 12.5), dividend(7, '2026-10-10', 7.5)];
     state.liveValues.set(7, 1000);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row).toMatchObject({ change: 0, dividends: 20, netContributions: 0 });
   });
@@ -132,7 +132,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-08-10', 500), buy(7, '2026-09-10', 3000)];
     state.liveValues.set(7, 99_999);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
 
     expect(row).toMatchObject({ change: 100, endValue: 1600, netContributions: 500, startValue: 1000 });
   });
@@ -143,7 +143,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-02-28', 500)];
     state.liveValues.set(7, 1600);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput({ fromDate: undefined, toDate: undefined }), leapDay);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput({ fromDate: undefined, toDate: undefined }), leapDay);
 
     expect(row).toMatchObject({ change: 1100, endValue: 1600, netContributions: 500, startValue: 0 });
   });
@@ -152,7 +152,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-09-01', 2000)];
     state.liveValues.set(7, 2100);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row).toMatchObject({ change: 100, changePercent: 5, netContributions: 2000, startValue: 0 });
   });
@@ -161,7 +161,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-01-01', 2000)];
     state.liveValues.set(7, 2100);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row).toMatchObject({ change: null, changePercent: null, endValue: 2100, startValue: null });
   });
@@ -175,7 +175,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-09-01', 100, 999), buy(9, '2026-09-01', 100, 999)];
     state.liveValues = new Map([[7, 1000], [9, 60_000]]);
 
-    const rows = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: rows } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(rows.map((row) => row.portfolioKey)).toEqual(['7']);
     expect(rows[0]).toMatchObject({ change: 0, netContributions: 0 });
@@ -187,7 +187,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-09-01', 10_000)];
     state.liveValues.set(7, 22_000);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row?.timeWeightedReturn).toBe(10);
     // The rise came with all 20 000 in, so the investor's money did better than the investments.
@@ -202,7 +202,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.snapshots = [snapshot(7, '2026-07-31', 1000), snapshot(7, '2026-08-31', 1100), snapshot(7, '2026-09-30', 5000)];
     state.liveValues.set(7, 99_999);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
 
     expect(row?.timeWeightedReturn).toBe(10);
     expect(row?.moneyWeightedReturn).toBe(10);
@@ -212,7 +212,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.flows = [buy(7, '2026-01-01', 2000)];
     state.liveValues.set(7, 2100);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row).toMatchObject({ moneyWeightedReturn: null, timeWeightedReturn: null });
   });
@@ -223,7 +223,7 @@ describe('getPortfolioPerformanceReport', () => {
     state.liveValues.set(7, 4000);
     state.liveIncomplete.add(7);
 
-    const [row] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [row] } = await getPortfolioPerformanceReport(makeInput(), NOW);
 
     expect(row).toMatchObject({ change: null, changePercent: null, endValue: 4000, isComplete: false, moneyWeightedReturn: null, startValue: 10_000, timeWeightedReturn: null });
   });
@@ -232,9 +232,9 @@ describe('getPortfolioPerformanceReport', () => {
     state.snapshots = [snapshot(7, '2026-07-31', 1000), snapshot(7, '2026-08-31', 1100)];
     state.liveValues.set(7, 1200);
 
-    const [live] = await getPortfolioPerformanceReport(makeInput(), NOW);
+    const { data: [live] } = await getPortfolioPerformanceReport(makeInput(), NOW);
     state.liveIncomplete.add(7);
-    const [past] = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
+    const { data: [past] } = await getPortfolioPerformanceReport(makeInput({ toDate: '2026-08-31T23:59:59.999Z' }), NOW);
 
     expect(live).toMatchObject({ change: 200, isComplete: true });
     expect(past).toMatchObject({ change: 100, isComplete: true });
@@ -243,7 +243,7 @@ describe('getPortfolioPerformanceReport', () => {
   it('returns no rows for a household without portfolios', async () => {
     state.portfolios = [];
 
-    expect(await getPortfolioPerformanceReport(makeInput(), NOW)).toEqual([]);
+    expect((await getPortfolioPerformanceReport(makeInput(), NOW)).data).toEqual([]);
   });
 });
 

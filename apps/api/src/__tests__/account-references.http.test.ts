@@ -27,6 +27,7 @@ import { TransactionTemplate, TransactionTemplateDirection } from '@entity/Trans
 import { TransactionType } from '@entity/TransactionType';
 import { errorHandler } from '@middleware/error-handler';
 import { authedTenant } from '@middleware/stacks';
+import { budgetMonthOf } from '@service/budget/budget-period';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 
 /*
@@ -240,9 +241,13 @@ describe('a record that names an account the member can no longer see', () => {
       const em = db.em();
       expect((await em.findOneOrFail(TransactionTemplate, { transactionTemplateKey: template.transactionTemplateKey }, { filters: false })).accountKey?.accountKey).toBe(account.accountKey);
       expect((await em.findOneOrFail(Portfolio, { portfolioKey: portfolio.portfolioKey }, { filters: false })).linkedAccountKey?.accountKey).toBe(account.accountKey);
-      // The budget keeps counting the account for whoever sees it; the member added theirs beside it.
+      // The budget keeps counting the account for whoever sees it; the member added theirs beside it
+      // from the current month on, and the months before keep what they counted.
       const lines = await budgetRows(em, budget.budgetKey);
-      expect(lines.map((row) => row.accounts.getItems().map((linked) => linked.accountKey).sort((a, b) => a - b))).toEqual(lines.map(() => [household.account.accountKey, account.accountKey].sort((a, b) => a - b)));
+      const current = budgetMonthOf(budget, new Date());
+      expect(lines.map((row) => row.accounts.getItems().map((linked) => linked.accountKey).sort((a, b) => a - b))).toEqual(
+        lines.map((row) => (row.month >= current.month ? [household.account.accountKey, account.accountKey].sort((a, b) => a - b) : [account.accountKey])),
+      );
 
       // The payment stops being a transfer: its destination goes with it, as it does for one in sight.
       expect((await member.patch(`/v1/account/transaction/${transfer.transactionKey}`).send({ transactionType: 'PAYMENT' })).status).toBe(200);

@@ -16,7 +16,8 @@
 //           library; ESLint on the changed files.
 //   Tier 3: the checks that otherwise fail only in CI: leak-check.sh and gitleaks over the
 //           branch's commits, the docs build, the API's OpenAPI and swagger documents, the
-//           ChatGPT plugin package, and the migration chain and snapshot on a scratch database.
+//           ChatGPT plugin package, the MCP Registry entry (server.json), and the migration
+//           chain and snapshot on a scratch database.
 // Every step runs, even after a failure; the exit code is 1 when any failed. Test workers come
 // from scripts/agent-env.mjs (cores divided by active worktrees).
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -65,6 +66,7 @@ const PACKAGES = {
   'apps/mobile': { tests: 'jest', lint: 'files', node: 'apps/mobile/.nvmrc' },
   'apps/web': { tests: 'vitest', lint: 'files', lintArgs: ['--max-warnings=0'] },
   'packages/react-email': { tests: 'script', library: true },
+  'packages/indexnow': { tests: 'vitest', lint: 'files' },
   'packages/shared': { tests: 'vitest', lint: 'files', library: true },
 };
 
@@ -203,6 +205,9 @@ if (any(/^apps\/api\/src\/(routes|validators|openapi)\/|^apps\/docs\/openapi\//)
 }
 if (any(/^integrations\/chatgpt-plugin\/|^apps\/api\/src\/services\/(ai-tools|mcp)\/|^apps\/api\/scripts\/chatgpt-plugin\.ts$/)) {
   add(3, 'api: chatgpt plugin package', cmd(api, ['pnpm', 'run', 'chatgpt-plugin:check']));
+}
+if (any(/^server\.json$|^render\.yaml$|^integrations\/(mcp-registry\/|chatgpt-plugin\/mcp\.json$)|^apps\/api\/scripts\/mcp-registry\.ts$/)) {
+  add(3, 'api: MCP Registry entry', cmd(api, ['pnpm', 'run', 'mcp-registry:check']));
 }
 if (any(/^apps\/api\/src\/(routes|validators|controller)\/|^apps\/api\/src\/app\.ts$|^apps\/api\/src\/generated\/swagger\.json$/)) {
   add(3, 'api: swagger is current', swaggerCheck);

@@ -30,6 +30,7 @@ const calendarDay = (iso: string) => {
  */
 export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
   const t = useTranslations("loans");
+  const tCommon = useTranslations();
   const locale = useLocale();
   const formatCurrency = useFormatCurrency();
   const formatShortDate = useFormatShortDate();
@@ -37,7 +38,8 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
   const [extraText, setExtraText] = useState("");
 
   const parsedExtra = extraText.trim() === "" ? 0 : parseAmountInput(extraText, locale);
-  const extra = parsedExtra !== null && parsedExtra > 0 ? parsedExtra : 0;
+  const invalidExtra = parsedExtra === null || parsedExtra < 0;
+  const extra = Math.max(0, parsedExtra ?? 0);
   // Typing a figure should not fire a request per keystroke; the deferred value lets
   // React coalesce the edits while the previous projection stays on screen.
   const deferredExtra = useDeferredValue(extra);
@@ -45,7 +47,7 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
   const { data, error, isError, isFetching, isLoading } = useLoanProjection(
     loan.loanKey,
     { extra: deferredExtra },
-    { placeholderData: keepPreviousData },
+    { enabled: !invalidExtra, placeholderData: keepPreviousData },
   );
   const projection = data?.projection;
 
@@ -79,6 +81,8 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
         <Label htmlFor="loan-payoff-extra">{t("detail.payoff.extraLabel")}</Label>
         <MoneyInput
           id="loan-payoff-extra"
+          aria-invalid={invalidExtra || undefined}
+          aria-describedby={invalidExtra ? "loan-payoff-extra-error" : undefined}
           className="mt-2"
           currency={loan.currency.code}
           inputMode="decimal"
@@ -90,9 +94,14 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
         <p className="text-muted-foreground mt-2 text-sm">
           {t("detail.payoff.extraHelper")}
         </p>
+        {invalidExtra ? (
+          <p id="loan-payoff-extra-error" className="text-destructive-text mt-2 text-sm" role="alert">
+            {tCommon("invalid-amount")}
+          </p>
+        ) : null}
       </div>
 
-      {isLoading ? (
+      {invalidExtra ? null : isLoading ? (
         <p className="text-muted-foreground text-sm">{t("detail.loading")}</p>
       ) : isError ? (
         <p className="text-muted-foreground text-sm">

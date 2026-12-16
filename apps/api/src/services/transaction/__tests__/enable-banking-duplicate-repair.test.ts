@@ -61,7 +61,7 @@ describe('repairing Enable Banking duplicates', () => {
     const enableBanking = em.create(EnableBankingConnection, { accessValidUntil: connection.accessValidUntil, appuserKey: household.appuser, aspspCountry: 'PT', aspspName: 'Test Bank', bankConnectionKey: connection, sessionId: `session-${household.tenant.tenantKey}`, state: `state-${household.tenant.tenantKey}`, status: EnableBankingConnectionStatus.LINKED, tenantKey: household.tenant }, { partial: true });
     Object.assign(household.account, { accountId: ACCOUNT_UID, bankConnectionKey: connection, enableBankingConnectionKey: enableBanking });
     await em.flush();
-    return { connection, household };
+    return { connection, enableBanking, household };
   }
 
   /**
@@ -599,5 +599,218 @@ describe('repairing Enable Banking duplicates', () => {
     await undoEm.flush();
 
     expect(await snapshot()).toEqual(before);
+  });
+
+  describe('a booked row the first sync after a reconnect stored again', () => {
+    const OLD = `enable_banking:${'a'.repeat(64)}`;
+    const NEW = `enable_banking:${'b'.repeat(64)}`;
+    const MINUTE = 60 * 1000;
+    const at = (base: Date, minutes: number) => new Date(base.getTime() + minutes * MINUTE);
+
+    /** A household whose account moved onto a new connection, started `hoursAgo`: a reconnect. */
+    async function reconnectedHousehold(em: EntityManager, hoursAgo = 3) {
+      const linked = await linkedHousehold(em);
+      const reconnectAt = new Date(Date.now() - hoursAgo * HOUR);
+      linked.enableBanking.createdAt = reconnectAt;
+      await em.flush();
+      const merchant = await addMerchant(em, linked.household, 'Cafe Central');
+      return { ...linked, merchant, reconnectAt };
+    }
+
+    /** A 2.50 € coffee ten days ago, keyed on a content hash, created by a sync at `createdAt`. */
+    async function coffee(em: EntityManager, household: Household, merchant: TransactionMerchant, id: string, createdAt: Date) {
+      const row = await addTransaction(em, household, { amount: -2.5, date: daysAgo(10), enableBankingTransactionId: id, merchant, status: 'BOOKED' });
+      Object.assign(row, { createdAt, descriptionDirty: 'CAFE CENTRAL LISBOA' });
+      await em.flush();
+      return row;
+    }
+
+    /**
+     * The coffee stored before the reconnect, and its copy the first sync after it stored under the new
+     * identity, with a payment 25 days ago that sync stored too: its fetch reached back past the coffee.
+     */
+    async function storedTwice(em: EntityManager, input: Awaited<ReturnType<typeof reconnectedHousehold>>) {
+      const old = await coffee(em, input.household, input.merchant, OLD, at(input.reconnectAt, -9 * 24 * 60));
+      const copy = await coffee(em, input.household, input.merchant, NEW, at(input.reconnectAt, 2));
+      const reach = await addTransaction(em, input.household, { amount: -40, date: daysAgo(25), enableBankingTransactionId: 'ER-REACH', merchant: input.merchant, status: 'BOOKED' });
+      reach.createdAt = at(input.reconnectAt, 1);
+      await em.flush();
+      return { copy, old, reach };
+    }
+
+    it('lists it in a dry run as a reconnect copy, with the times that prove it, and changes nothing', async () => {
+      const em = db.em();
+      const reconnected = await reconnectedHousehold(em);
+      const { copy, old } = await storedTwice(em, reconnected);
+      const before = await rowsOf(reconnected.household);
+      const auditsBefore = await db.em().fork().count(TransactionAuditLog, {});
+
+      const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: false, tenantKey: reconnected.household.tenant.tenantKey });
+
+      expect(report).toMatchObject({ review: [], rowsRemoved: 1 });
+      expect(report?.groups).toEqual([expect.objectContaining({
+        keep: expect.objectContaining({ createdAt: copy.createdAt.toISOString(), id: 'content_hash', transactionKey: copy.transactionKey }),
+        reconnectAt: reconnected.reconnectAt.toISOString(),
+        remove: [expect.objectContaining({ createdAt: old.createdAt.toISOString(), transactionKey: old.transactionKey })],
+        shape: 'reconnect_copy',
+      })]);
+      expect(await rowsOf(reconnected.household)).toEqual(before);
+      expect(await db.em().fork().count(TransactionAuditLog, {})).toBe(auditsBefore);
+    });
+
+    it('keeps the copy a person noted, under the id the sync gives the transaction now, and finds nothing on a second run', async () => {
+      const em = db.em();
+      const reconnected = await reconnectedHousehold(em);
+      const { copy, old, reach } = await storedTwice(em, reconnected);
+      old.notes = 'With Ana';
+      await em.flush();
+
+      const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+      expect(report?.groups.map((group) => [group.shape, group.keep.transactionKey, group.remove.map((row) => row.transactionKey)])).toEqual([['reconnect_copy', old.transactionKey, [copy.transactionKey]]]);
+      const rows = await rowsOf(reconnected.household);
+      expect(rows.map((row) => [row.key, row.id, row.deleted])).toEqual([[old.transactionKey, NEW, false], [copy.transactionKey, OLD, true], [reach.transactionKey, 'ER-REACH', false]]);
+      const audits = await db.em().fork().find(TransactionAuditLog, { source: AUDIT_SOURCE }, { orderBy: { transactionAuditLogKey: 'ASC' } });
+      const reconnectAt = reconnected.reconnectAt.toISOString();
+      expect(audits.map((audit) => [audit.transactionKey.transactionKey, audit.eventType, audit.changes?.['matchedOn']?.to, audit.changes?.['reconnectAt']?.to])).toEqual([
+        [old.transactionKey, TransactionAuditEventType.SYSTEM_EDIT, 'reconnect_copy', reconnectAt],
+        [copy.transactionKey, TransactionAuditEventType.SOFT_DELETED, 'reconnect_copy', reconnectAt],
+      ]);
+
+      const [again] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+      expect(again).toMatchObject({ groups: [], review: [], rowsRemoved: 0 });
+      expect(await rowsOf(reconnected.household)).toEqual(rows);
+    });
+
+    it('never merges two identical same-day purchases stored under one identity', async () => {
+      const em = db.em();
+      const reconnected = await reconnectedHousehold(em);
+      await coffee(em, reconnected.household, reconnected.merchant, OLD, at(reconnected.reconnectAt, -9 * 24 * 60));
+      await coffee(em, reconnected.household, reconnected.merchant, `${OLD}:1`, at(reconnected.reconnectAt, -9 * 24 * 60));
+      const before = await rowsOf(reconnected.household);
+
+      const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+      expect(report).toMatchObject({ groups: [], review: [], rowsRemoved: 0 });
+      expect(await rowsOf(reconnected.household)).toEqual(before);
+    });
+
+    it.each([
+      ['no reconnect lies between the two rows', async (em: EntityManager, input: Awaited<ReturnType<typeof reconnectedHousehold>>) => {
+        input.enableBanking.createdAt = new Date(Date.now() - 30 * 24 * HOUR);
+        await em.flush();
+      }],
+      ['the first sync after the reconnect also stored a second purchase like it', async (em: EntityManager, input: Awaited<ReturnType<typeof reconnectedHousehold>>) => {
+        await coffee(em, input.household, input.merchant, `${NEW}:1`, at(input.reconnectAt, 2));
+      }],
+      ['a sync wrote the older row after the reconnect', async (em: EntityManager, input: Awaited<ReturnType<typeof reconnectedHousehold>>) => {
+        const [old] = await em.find(Transaction, { enableBankingTransactionId: OLD }, { filters: false });
+        await TransactionAuditService.log(em, { accountKey: input.household.account.accountKey, actorType: TransactionAuditActorType.SYNC, appuserKey: input.household.appuser.appuserKey, eventType: TransactionAuditEventType.DEDUP_SKIPPED, source: 'account-initial-sync', tenantKey: input.household.tenant.tenantKey, transactionKey: old?.transactionKey ?? 0 });
+      }],
+      ['a row the first sync after the reconnect stored under the newer hash was deleted since', async (em: EntityManager, input: Awaited<ReturnType<typeof reconnectedHousehold>>) => {
+        const second = await coffee(em, input.household, input.merchant, `${NEW}:1`, at(input.reconnectAt, 2));
+        second.deletedAt = new Date();
+        await em.flush();
+      }],
+      ['the first sync after the reconnect stored nothing more than three days older than the coffee', async (em: EntityManager) => {
+        const [reach] = await em.find(Transaction, { enableBankingTransactionId: 'ER-REACH' }, { filters: false });
+        if (reach) reach.transactionDate = daysAgo(12);
+        await em.flush();
+      }],
+      ['a later sync, not the first after the reconnect, stored the newer row', async (em: EntityManager, input: Awaited<ReturnType<typeof reconnectedHousehold>>) => {
+        const [copy] = await em.find(Transaction, { enableBankingTransactionId: NEW }, { filters: false });
+        if (copy) copy.createdAt = at(input.reconnectAt, 90);
+        // The first sync after the reconnect stored another purchase, then nothing for over an hour.
+        await addTransaction(em, input.household, { amount: -40, date: daysAgo(4), enableBankingTransactionId: 'ER-OTHER', merchant: input.merchant, status: 'BOOKED' }).then((row) => { row.createdAt = at(input.reconnectAt, 1); });
+        await em.flush();
+      }],
+    ])('leaves the two rows for a look when %s', async (_when, arrange) => {
+      const em = db.em();
+      const reconnected = await reconnectedHousehold(em);
+      await storedTwice(em, reconnected);
+      await arrange(em, reconnected);
+      const before = await rowsOf(reconnected.household);
+
+      const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+
+      expect(report).toMatchObject({ groups: [], review: [expect.objectContaining({ reason: 'rows_unclear' })], rowsRemoved: 0 });
+      expect(await rowsOf(reconnected.household)).toEqual(before);
+    });
+
+    it('proves the copy by an earlier reconnect of the connection the account is on', async () => {
+      const em = db.em();
+      const reconnected = await reconnectedHousehold(em, 30);
+      const later = em.create(EnableBankingConnection, { accessValidUntil: reconnected.enableBanking.accessValidUntil, appuserKey: reconnected.household.appuser, aspspCountry: 'PT', aspspName: 'Test Bank', reconnectsEnableBankingConnectionKey: reconnected.enableBanking, sessionId: 'session-later', state: 'state-later', status: EnableBankingConnectionStatus.LINKED, tenantKey: reconnected.household.tenant }, { partial: true });
+      reconnected.household.account.enableBankingConnectionKey = later;
+      await em.flush();
+      later.createdAt = new Date(Date.now() - HOUR);
+      await em.flush();
+      const { copy, old } = await storedTwice(em, reconnected);
+
+      const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: false });
+
+      expect(report?.groups).toEqual([expect.objectContaining({ keep: expect.objectContaining({ transactionKey: copy.transactionKey }), reconnectAt: reconnected.reconnectAt.toISOString(), remove: [expect.objectContaining({ transactionKey: old.transactionKey })], shape: 'reconnect_copy' })]);
+    });
+
+    it('never takes a reconnect time from another household\'s connection', async () => {
+      const em = db.em();
+      const theirs = await reconnectedHousehold(em, 30);
+      const mine = await reconnectedHousehold(em, 1);
+      // A link no Reconnect could make: the connection this one "renews" is another household's.
+      mine.enableBanking.reconnectsEnableBankingConnectionKey = theirs.enableBanking;
+      await em.flush();
+      await storedTwice(em, { ...mine, reconnectAt: theirs.reconnectAt });
+
+      const reports = await repairEnableBankingDuplicates(db.em().fork(), { apply: false, tenantKey: mine.household.tenant.tenantKey });
+
+      expect(reports[0]).toMatchObject({ groups: [], review: [{ reason: 'rows_unclear' }], rowsRemoved: 0 });
+    });
+
+    describe('then the next sync', () => {
+      let feed: Record<string, unknown>[] = [];
+      const client = {
+        getAccountBalances: () => Promise.resolve({ balances: [] }),
+        getAccountTransactions: () => Promise.resolve({ transactions: feed }),
+      } as unknown as EnableBankingClient;
+      const provider = new EnableBankingProvider({ clientFor: () => client });
+
+      it.each([['the copy the sync keys now', false], ['the row a person noted', true]])('stores nothing new and keeps %s', async (_kept, noted) => {
+        const em = db.em();
+        const reconnected = await reconnectedHousehold(em);
+        const day = daysAgo(10).toISOString().slice(0, 10);
+        const earlier = daysAgo(25).toISOString().slice(0, 10);
+        feed = [
+          { booking_date: day, credit_debit_indicator: 'DBIT', creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL LISBOA'], status: 'BOOK', transaction_amount: { amount: '2.50', currency: 'EUR' }, value_date: day },
+          { booking_date: earlier, credit_debit_indicator: 'DBIT', creditor: { name: 'Pingo Doce' }, entry_reference: 'ER-REACH', remittance_information: ['PINGO DOCE'], status: 'BOOK', transaction_amount: { amount: '40.00', currency: 'EUR' }, value_date: earlier },
+        ];
+        const sync = () => accountInitialSyncTransactionService.syncTransactionsForRequisition({
+          connection: { appuserId: reconnected.household.appuser.appuserKey, bankConnectionKey: reconnected.connection.bankConnectionKey, externalId: reconnected.connection.externalId ?? '', provider: 'enable_banking', status: BankConnectionStatus.LINKED, tenantId: reconnected.household.tenant.tenantKey },
+          fetchWindowDays: 30,
+        }, { em: db.em().fork(), provider });
+        // The first sync after the reconnect stores the coffee under the account's current identity...
+        await sync();
+        const fresh = db.em().fork();
+        const stored = await fresh.find(Transaction, { tenantKey: reconnected.household.tenant }, { filters: false, populate: ['transactionMerchantKey'] });
+        for (const row of stored) row.createdAt = at(reconnected.reconnectAt, 2);
+        const copy = stored.find((row) => row.enableBankingTransactionId?.startsWith('enable_banking:'));
+        if (!copy?.enableBankingTransactionId) throw new Error('the sync stored no hashed row');
+        // ...beside the row the account's earlier identity stored, alike in everything stored.
+        const old = fresh.create(Transaction, {
+          accountKey: copy.accountKey, appuserCurrencyKey: copy.appuserCurrencyKey, appuserKey: copy.appuserKey, appuserSettlementAmount: copy.appuserSettlementAmount, createdAt: at(reconnected.reconnectAt, -9 * 24 * 60),
+          description: copy.description, descriptionDirty: copy.descriptionDirty, enableBankingTransactionId: OLD, internalTransactionId: 'internal-old', notes: noted ? 'With Ana' : undefined, originalAmount: copy.originalAmount, originalCurrencyKey: copy.originalCurrencyKey,
+          settlementAmount: copy.settlementAmount, settlementCurrencyKey: copy.settlementCurrencyKey, tenantKey: copy.tenantKey, transactionDate: copy.transactionDate, transactionMerchantKey: copy.transactionMerchantKey, transactionStatusKey: copy.transactionStatusKey, transactionTypeKey: copy.transactionTypeKey,
+        }, { partial: true });
+        await fresh.flush();
+        await db.em().fork().nativeDelete(TransactionAuditLog, { eventType: TransactionAuditEventType.DEDUP_SKIPPED });
+        const currentId = copy.enableBankingTransactionId;
+
+        const [report] = await repairEnableBankingDuplicates(db.em().fork(), { apply: true });
+        expect(report?.groups.map((group) => group.shape)).toEqual(['reconnect_copy']);
+        await sync();
+
+        const live = (await rowsOf(reconnected.household)).filter((row) => !row.deleted && row.id !== 'ER-REACH');
+        expect(live).toEqual([expect.objectContaining({ id: currentId, key: noted ? old.transactionKey : copy.transactionKey, status: 'BOOKED' })]);
+      });
+    });
   });
 });

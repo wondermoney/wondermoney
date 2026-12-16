@@ -33,7 +33,7 @@ export type NetWorthHistoryReportViewState =
 
 export type NetWorthHistoryReportBodyProps = {
   state: NetWorthHistoryReportViewState
-  currencyCode: string
+  currencyCode: string | null
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>
@@ -130,7 +130,7 @@ export function NetWorthHistoryReportScreen({ state, preset, currencyCode, filte
   )
 }
 
-function BreakdownItem({ label, value, color, currencyCode, locale, money }: { label: string; value: number; color: string; currencyCode: string; locale: string; money: (value: number) => string }) {
+function BreakdownItem({ label, value, color, currencyCode, locale, money }: { label: string; value: number; color: string; currencyCode: string | null; locale: string; money: (value: number) => string }) {
   return (
     <View accessible accessibilityLabel={`${label}, ${money(value)}`} style={styles.breakdownItem}>
       <View style={[styles.dot, { backgroundColor: color }]} />

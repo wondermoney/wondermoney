@@ -93,6 +93,7 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
   const [state, setState] = useState<PortfolioImportPhase>({ phase: 'idle' })
   const [resolvingAssetGroups, setResolvingAssetGroups] = useState(false)
   const sessionIdRef = useRef<number | null>(null)
+  const startedConfirmFor = useRef<number | null>(null)
   const pollIntervalMs = options.pollIntervalMs ?? 2000
   const maxPollAttempts = options.maxPollAttempts ?? 60
   const wait = options.wait ?? defaultWait
@@ -190,7 +191,8 @@ export function usePortfolioImport(portfolioId: number, options: UsePortfolioImp
 
   const confirm = useCallback(async () => {
     const importSessionId = sessionIdRef.current
-    if (importSessionId === null || state.phase !== 'review') return
+    if (importSessionId === null || state.phase !== 'review' || startedConfirmFor.current === importSessionId) return
+    startedConfirmFor.current = importSessionId
     captureAnalyticsEvent('import_reviewed', { kind: 'portfolio', format: 'broker_csv' })
     setState({ phase: 'confirming', preview: state.preview })
     try {

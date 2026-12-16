@@ -1,3 +1,4 @@
+import { LockMode } from '@mikro-orm/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Category } from '@entity/Category';
@@ -20,6 +21,7 @@ vi.mock('../../app.js', () => ({
       findOne: mocked.findOne,
       flush: mocked.flush,
       getRepository: vi.fn(),
+      transactional: (run: (em: typeof mocked) => unknown) => run(mocked),
     },
   },
 }));
@@ -266,6 +268,7 @@ describe('recurring controller', () => {
     expect(mocked.findOne).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ deletedAt: null, recurringSeriesKey: 7, tenantKey: 1 }),
+      undefined,
     );
     expect(mocked.flush).toHaveBeenCalled();
   });
@@ -280,6 +283,7 @@ describe('recurring controller', () => {
     expect(mocked.findOne).toHaveBeenLastCalledWith(
       expect.anything(),
       expect.objectContaining({ deletedAt: null, recurringSeriesKey: 7, tenantKey: 1 }),
+      undefined,
     );
     expect(mocked.flush).toHaveBeenCalled();
   });
@@ -293,7 +297,37 @@ describe('recurring controller', () => {
       mockRes(),
     );
 
-    expect(mocked.findOne).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ deletedAt: null, recurringSeriesKey: 7, tenantKey: 1 }));
+    expect(mocked.findOne).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ deletedAt: null, recurringSeriesKey: 7, tenantKey: 1 }),
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
+  });
+
+  it.each([{ expectedAmountMin: 25 }, { expectedAmountMax: 5 }])('refuses partial edits that invert the saved amount range (%j)', async (body) => {
+    const series = { expectedAmountMax: 20, expectedAmountMin: 10, recurringSeriesKey: 7, status: 'candidate' };
+    mocked.findOne.mockResolvedValueOnce(series);
+
+    await expect(updateRecurringSeries(
+      Object.assign(mockReq({ body }), { params: { recurringSeriesId: 7 }, tenant: { tenantKey: 1 } }),
+      mockRes(),
+    )).rejects.toThrow('expectedAmountMin must be less than or equal to expectedAmountMax');
+    expect(mocked.flush).not.toHaveBeenCalled();
+    expect(series).toMatchObject({ expectedAmountMax: 20, expectedAmountMin: 10 });
+  });
+
+  it('allows clearing one side of the recurring amount range', async () => {
+    const series = { expectedAmountMax: 20, expectedAmountMin: 10, recurringSeriesKey: 7, status: 'candidate' };
+    mocked.findOne.mockResolvedValueOnce(series);
+
+    await updateRecurringSeries(
+      Object.assign(mockReq({ body: { expectedAmountMax: null, expectedAmountMin: 25 } }), {
+        params: { recurringSeriesId: 7 }, tenant: { tenantKey: 1 },
+      }),
+      mockRes(),
+    );
+    expect(series).toMatchObject({ expectedAmountMax: null, expectedAmountMin: 25 });
+    expect(mocked.flush).toHaveBeenCalledOnce();
   });
 
   it('loads a same-tenant category with an explicit active household/global predicate', async () => {

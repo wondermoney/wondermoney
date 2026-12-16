@@ -15,26 +15,29 @@ export interface NetWorthHistoryRow {
   netWorth: number;
 }
 
-const HISTORY_MONTHS = 12;
+/** The months a request without a range covers (the home chart): the last year. */
+const DEFAULT_HISTORY_MONTHS = 12;
 
-export function buildNetWorthHistoryCsv(rows: NetWorthHistoryRow[]): string {
-  const header = ['date', 'netWorth', 'assets', 'liabilities'];
-  const body = rows.map((row) => [
+/** The report's points with the currency every amount in them is in: the viewer's. */
+export interface NetWorthHistoryReport {
+  currencyCode: string;
+  data: NetWorthHistoryRow[];
+}
+
+/** One row per month; `currency` names the currency of its amounts, the viewer's, as the JSON report's `currencyCode` does. */
+export function buildNetWorthHistoryCsv({ currencyCode, data }: NetWorthHistoryReport): string {
+  const header = ['date', 'netWorth', 'assets', 'liabilities', 'currency'];
+  const body = data.map((row) => [
     row.date,
     row.netWorth.toFixed(2),
     row.breakdown.assets.toFixed(2),
     row.breakdown.liabilities.toFixed(2),
+    currencyCode,
   ]);
   return toCsv(header, body);
 }
 
-export async function getNetWorthHistoryReport(input: ReportServiceInput): Promise<NetWorthHistoryRow[]> {
-  const summary = await netWorthService.getNetWorthHistory(input.user, {
-    granularity: 'monthly',
-    members: parseMemberFilter(input.filters.memberKeys),
-    months: HISTORY_MONTHS,
-    toDate: input.filters.toDate ? new Date(input.filters.toDate) : undefined,
-  });
+export async function getNetWorthHistoryReport(input: ReportServiceInput): Promise<NetWorthHistoryReport> {
   // `fromDate` is an *instant*; a Lisbon viewer picking August sends
   // `2026-07-31T23:00:00Z`. Reading its month in UTC resolved to July, so a July
   // point cleared a filter for August. Resolve it in the caller's calendar.
@@ -44,18 +47,41 @@ export async function getNetWorthHistoryReport(input: ReportServiceInput): Promi
   const fromMonthKey = input.filters.fromDate
     ? getMonthKey(new Date(input.filters.fromDate), resolveReportTimeZone(input.filters.timezone))
     : null;
+  const toDate = input.filters.toDate ? new Date(input.filters.toDate) : undefined;
+
+  const summary = await netWorthService.getNetWorthHistory(input.user, {
+    granularity: 'monthly',
+    members: parseMemberFilter(input.filters.memberKeys),
+    // Every month from the range's first to its last, however long the range.
+    months: fromMonthKey === null ? DEFAULT_HISTORY_MONTHS : monthsThrough(fromMonthKey, toDate),
+    // Not months of zeros before the household tracked anything, however far back the range goes.
+    startAtFirstItem: true,
+    toDate,
+  });
 
   const periodPoints = summary.points
     .filter((point) => point.totalNetWorth != null)
     // Both keys are zero-padded `YYYY-MM`, so string ordering is chronological.
     .filter((point) => fromMonthKey === null || point.date.slice(0, 7) >= fromMonthKey);
 
-  return closingPointPerMonth(periodPoints).map(summarizeClosingPoint);
+  return { currencyCode: summary.currencyCode, data: closingPointPerMonth(periodPoints).map(summarizeClosingPoint) };
 }
 
 function monthStartOf(date: string): Date {
   const parsed = new Date(`${date}T00:00:00.000Z`);
   return new Date(Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), 1));
+}
+
+/**
+ * The calendar months from `fromMonthKey` (`YYYY-MM`) through the month the history ends in, both
+ * included: `toDate`'s, or this one's when it is absent or later (the history stops at today).
+ * The history's monthly points run in UTC months, so the end's month is read in UTC.
+ */
+function monthsThrough(fromMonthKey: string, toDate: Date | undefined): number {
+  const now = new Date();
+  const end = toDate && toDate.getTime() < now.getTime() ? toDate : now;
+  const [fromYear, fromMonth] = fromMonthKey.split('-').map(Number) as [number, number];
+  return (end.getUTCFullYear() - fromYear) * 12 + (end.getUTCMonth() + 1 - fromMonth) + 1;
 }
 
 function summarizeClosingPoint(point: NetWorthHistoryPoint): NetWorthHistoryRow {

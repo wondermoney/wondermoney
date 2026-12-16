@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { CartesianChart, Line } from 'victory-native'
+import { CartesianChart, Line, Scatter } from 'victory-native'
 
 import { Amount } from '@/components/ui/amount'
 import { Text } from '@/components/ui/text'
@@ -35,7 +35,7 @@ export type CashflowReportViewState =
 
 export type CashflowReportBodyProps = {
   state: CashflowReportViewState
-  currencyCode: string
+  currencyCode: string | null
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>
@@ -101,6 +101,9 @@ export function CashflowReportBody({ state, currencyCode, exportState, onExport,
                 <Line color={palette.successText} curveType="linear" points={points.income} strokeWidth={2} />
                 <Line color={palette.destructiveText} curveType="linear" points={points.expenses} strokeWidth={2} />
                 <Line color={palette.chart1} curveType="linear" points={points.net} strokeWidth={2} />
+                <Scatter color={palette.successText} points={points.income} radius={2} />
+                <Scatter color={palette.destructiveText} points={points.expenses} radius={2} />
+                <Scatter color={palette.chart1} points={points.net} radius={2} />
               </>
             )}
           </CartesianChart>

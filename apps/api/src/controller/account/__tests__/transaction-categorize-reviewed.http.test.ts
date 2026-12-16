@@ -43,8 +43,17 @@ describe('categorizing one transaction reviews it', () => {
     const noted = await addTransaction(em, household, { amount: -5, date: new Date(), status: 'BOOKED' });
     await em.flush();
 
-    await accounts.as(household.appuser).patch(`/v1/account/transaction/${noted.transactionKey}`).send({ notes: 'Coffee' }).expect(200);
+    const account = accounts.as(household.appuser);
+    const savedNote = async () => {
+      const { body } = await account.get('/v1/account/transaction').expect(200);
+      return (body as { transactions: { notes?: null | string; transactionKey: number }[] }).transactions.find((row) => row.transactionKey === noted.transactionKey)?.notes;
+    };
 
+    await account.patch(`/v1/account/transaction/${noted.transactionKey}`).send({ notes: 'Coffee' }).expect(200);
+    expect(await savedNote()).toBe('Coffee');
     expect(await unreviewedKeys(household.appuser)).toEqual({ keys: [noted.transactionKey], total: 1 });
+
+    await account.patch(`/v1/account/transaction/${noted.transactionKey}`).send({ notes: null }).expect(200);
+    expect(await savedNote()).toBeNull();
   });
 });

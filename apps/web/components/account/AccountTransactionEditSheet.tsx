@@ -100,7 +100,7 @@ export type FundGoalTransactionRequest = {
 
 type FormSchema = {
   updatedAmount: number;
-  description?: string;
+  notes?: string;
   transactionDate?: string;
 };
 
@@ -129,7 +129,7 @@ export function AccountTransactionEditSheet({
     updatedAmount: zLocaleNumber(locale, t("invalid-amount"), {
       expressions: true,
     }),
-    description: z.string().optional(),
+    notes: z.string().max(1000, t("invalid-notes")).optional(),
     transactionDate: z.iso.date(t("invalid-date")).optional(),
   });
 
@@ -137,7 +137,7 @@ export function AccountTransactionEditSheet({
     resolver: zodResolver(formSchema),
     defaultValues: {
       updatedAmount: transaction.settlementAmount,
-      description: transaction.description ?? "",
+      notes: transaction.notes ?? "",
       transactionDate: savedDate,
     },
   });
@@ -151,26 +151,8 @@ export function AccountTransactionEditSheet({
     name: "updatedAmount",
   });
 
-  const transactionAmount = useMemo(
-    () =>
-      typeof watchedAmount === "string"
-        ? (parseAmountInput(watchedAmount, locale) ?? Number.NaN)
-        : Number(
-            watchedAmount ??
-              transaction.editedSettlementAmount ??
-              transaction.appuserSettlementAmount ??
-              transaction.settlementAmount,
-          ),
-    [
-      locale,
-      transaction.appuserSettlementAmount,
-      transaction.editedSettlementAmount,
-      transaction.settlementAmount,
-      watchedAmount,
-    ],
-  );
-  const maxFundAmount = Math.abs(transactionAmount);
-  const canFundWithGoal = maxFundAmount > 0 && transactionAmount < 0;
+  const maxFundAmount = Math.max(0, -(transaction.appuserSettlementAmount ?? 0));
+  const canFundWithGoal = maxFundAmount > 0;
 
   // What split lines must add up to: the amount in the field (when it reads as a non-zero
   // number), so an amount edit and a split are saved together, in the settlement currency.
@@ -254,6 +236,8 @@ export function AccountTransactionEditSheet({
     const amountChanged = data.updatedAmount !== transaction.settlementAmount;
     const dateChanged =
       savedDate !== undefined && data.transactionDate !== savedDate;
+    const notes = data.notes?.trim() || null;
+    const notesChanged = transaction.notes !== undefined && notes !== (transaction.notes?.trim() || null);
     // What went through, even when a later step fails: refreshed once, in `finally`.
     const saved: TransactionEditSaved = {
       amount: false,
@@ -307,6 +291,10 @@ export function AccountTransactionEditSheet({
           transactionDate: data.transactionDate,
         });
         saved.date = true;
+      }
+      if (notesChanged) {
+        await editTransactionMutation.mutateAsync({ transactionKey: transaction.transactionKey, notes });
+        saved.notes = true;
       }
       done = true;
     } catch (error) {
@@ -496,23 +484,25 @@ export function AccountTransactionEditSheet({
                   {t("goals.fund-transaction-action")}
                 </Button>
               </div>
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t("description")}</FormLabel>
-                    <FormControl>
-                      <Textarea placeholder={t("description")} {...field} />
-                    </FormControl>
-                    <FormDescription>
-                      {t("original-description")}:{" "}
-                      {transaction.descriptionDirty}
-                    </FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {transaction.notes !== undefined ? (
+                <FormField
+                  control={form.control}
+                  name="notes"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("notes")}</FormLabel>
+                      <FormControl>
+                        <Textarea placeholder={t("transaction-notes-placeholder")} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : null}
+              <p className="text-muted-foreground text-sm">
+                {t("original-description")}:{" "}
+                {transaction.descriptionDirty || transaction.description}
+              </p>
             </form>
           </Form>
           <div className="bg-muted mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md p-4">

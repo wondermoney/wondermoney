@@ -19,8 +19,9 @@ describe('recurring calendar', () => {
     expect(shiftMonth('2026-12', 1)).toBe('2027-01')
   })
 
-  it('covers the whole month grid in the requested range', () => {
-    expect(calendarRange('2026-03')).toEqual({ from: '2026-02-23', to: '2026-04-05' })
+  it('queries only the days listed under the selected month', () => {
+    expect(calendarRange('2026-03')).toEqual({ from: '2026-03-01', to: '2026-03-31' })
+    expect(calendarRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
   })
 
   it('groups entries by day, days and entries in date order', () => {

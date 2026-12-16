@@ -7,10 +7,10 @@ import { ApiError } from '@/lib/api/errors'
 
 import { mapPortfolioPerformanceReport } from './portfolio-performance-report-view-model'
 import { PortfolioPerformanceReportScreen, type PortfolioPerformanceReportViewState } from './portfolio-performance-report-screen'
+import { reportCurrencyCode } from './report-currency'
 import { usePortfolioPerformanceReport } from './use-portfolio-performance-report'
 import { useReportExport } from './use-report-export'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 
 export function PortfolioPerformanceReportRoute() {
   const router = useRouter()
@@ -25,8 +25,9 @@ export function PortfolioPerformanceReportRoute() {
     return rest
   }, [filterState.filters, memberFilter])
   const query = usePortfolioPerformanceReport(filters)
-  const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('portfolio-performance', filters, new Date().toISOString().slice(0, 10))
+  // An older API names the currency only on each row, which is the viewer's on every one.
+  const currencyCode = reportCurrencyCode(query.data) ?? query.data?.data[0]?.currency ?? null
+  const { state: exportState, exportCsv } = useReportExport('portfolio-performance', filters)
 
   let state: PortfolioPerformanceReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

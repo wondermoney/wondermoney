@@ -68,7 +68,7 @@ describe('period return: trades in the period, in the viewer\'s currency', () =>
     await buy(household.appuser, eur, '2026-08-10', 10, 100);
 
     const report = async (viewer: Appuser) => {
-      const [row] = await getPortfolioPerformanceReport({ filters: reportFiltersSchema.parse(PERIOD), tenant: household.tenant, user: viewer }, NOW);
+      const { data: [row] } = await getPortfolioPerformanceReport({ filters: reportFiltersSchema.parse(PERIOD), tenant: household.tenant, user: viewer }, NOW);
       return row;
     };
     const dividendType = await em.findOneOrFail(FinancialTransactionType, { financialTransactionTypeKey: FINANCIAL_TRANSACTION_TYPES.DIVIDEND });

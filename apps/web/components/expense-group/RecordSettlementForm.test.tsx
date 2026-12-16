@@ -244,6 +244,29 @@ test("a blank form defaults to the group's currency, and links nothing between h
   );
 });
 
+test("blocks a payment above the linked transaction's remaining amount", async () => {
+  const user = userEvent.setup();
+  suggestions = [{ ...transfer, remainingAmount: 25 }];
+  apiMock.post.mockResolvedValue({ data: { settlement: {} } });
+  renderForm({
+    fromMemberKey: 3,
+    toMemberKey: 1,
+    amount: 40,
+    currencyCode: "EUR",
+  });
+
+  await user.click(await screen.findByRole("button", { name: /Transfer from Sam/ }));
+  await user.click(submit());
+  assert.equal(apiMock.post.mock.calls.length, 0);
+  assert.ok(screen.getByText(enExpenseGroups.expenseGroups.errors["amount-exceeded"]));
+
+  await user.clear(amountField());
+  await user.type(amountField(), "25");
+  await user.click(submit());
+  await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
+  assert.equal(apiMock.post.mock.calls[0]![1].amount, 25);
+});
+
 test("choosing another person drops the linked transaction", async () => {
   const user = userEvent.setup();
   renderForm({

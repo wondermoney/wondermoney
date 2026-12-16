@@ -9,11 +9,12 @@ import { appliedRepaymentSql } from '@service/loan/loan-repayment-validity';
 import { completenessFromCounts, loadDailyRates, needsRateSql, type ReportCompleteness, transactionDaySql, type UnconvertedCount } from '@service/reports/report-currency';
 import { categoryLinesSql } from '@service/transaction/category-lines';
 import { fundedSettlementAmountSql } from '@service/transaction/funded-settlement';
+import { type TransactionDateRange, transactionDateRangeExpression } from '@service/transaction/transaction-date-range';
 import { type TransactionScope, transactionScopeExpression } from '@service/transaction/transaction-scope';
 import { postedTransactionSql } from '@service/transaction/transaction-status';
 import { buildEffectiveSpendingAmountSql } from '@utils/account-amounts';
 
-import { budgetPeriodRangeSql } from './budget-period';
+import { type BudgetMonth, budgetPeriodRangeSql } from './budget-period';
 
 export interface BudgetSpendingCategory {
   category_amount: number;
@@ -38,14 +39,36 @@ export interface BudgetSpendingInput {
   before?: Date;
   /** The budget's currency: what its budgeted amounts are in, and what its spending is shown in. */
   currency: { code: string; currencyKey: number };
+  /** A report's narrowing of the transactions counted ({@link BudgetRowFilter}); absent: the budget's own. */
+  filter?: BudgetRowFilter;
   /** Only what these members spent, or Shared (`member-attribution.ts`); absent: the household's. */
   members?: MemberFilter;
+  /**
+   * Measure every row in this budget month instead of its own: a month's spending in the rows'
+   * categories whether or not the budget has rows for that month (suggestions read the months
+   * before the budget existed).
+   */
+  month?: BudgetMonth;
   period: 'annual' | 'monthly';
   /** The budget's `periodStartDay`: which days each row's month covers (`budget-period.ts`). */
   periodStartDay: number;
   templateKeys: number[];
   tenantKey: number;
   viewerAppuserKey: number;
+}
+
+/**
+ * What a report over a budget (budget vs actual) narrows its transactions to. It only ever leaves
+ * rows out of what the budget counts. The range is read on the budget's own date ({@link
+ * budgetDateSql}), so a posted installment is in it by its schedule, as in the budget month.
+ */
+export interface BudgetRowFilter {
+  dateRange?: TransactionDateRange;
+  /** Only rows stored in this member currency (`TransactionScope.memberCurrencyCode`). */
+  memberCurrencyCode?: string;
+  merchantKeys?: readonly number[];
+  /** Only rows with any of these tags. */
+  tagKeys?: readonly number[];
 }
 
 /** The rate converting one member currency into the budget's currency on one UTC day. */
@@ -256,14 +279,18 @@ function categoryLines(input: BudgetRowsInput) {
  * (`budget-forecast.service.ts`), and suggestions measure the open accounts only
  * (`budget-suggestions.service.ts`).
  */
-export function budgetScope(input: Pick<BudgetRowsInput, 'members' | 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
-  return { includeHidden: false, includeNonSpending: true, includeTransfers: false, members: input.members, statuses: 'not-expired', tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey };
+export function budgetScope(input: Pick<BudgetRowsInput, 'filter' | 'members' | 'tenantKey' | 'viewerAppuserKey'>): TransactionScope {
+  return {
+    includeHidden: false, includeNonSpending: true, includeTransfers: false, memberCurrencyCode: input.filter?.memberCurrencyCode,
+    members: input.members, merchantKeys: input.filter?.merchantKeys,
+    statuses: 'not-expired', tenantKey: input.tenantKey, viewerAppuserKey: input.viewerAppuserKey,
+  };
 }
 
 /**
  * The transactions a budget row counts: in the budget's scope ({@link budgetScope}), with a category
  * line in the row's category that counts as spending, on one of the budget's accounts, in the
- * row's budget month. Joins `transaction` to `category_line` and `budget_template_category`.
+ * row's budget month (or `input.month`). Joins `transaction` to `category_line` and `budget_template_category`.
  *
 * The month's days are the budget's (`budgetPeriodRange`, from its start day), of the UTC
  * calendar, stated rather than left to the session's time zone, so a bank booking (stored at UTC
@@ -271,15 +298,27 @@ export function budgetScope(input: Pick<BudgetRowsInput, 'members' | 'tenantKey'
  * installment is dated by its schedule ({@link budgetDateSql}).
  */
 function budgetTransactionMatch(input: BudgetRowsInput): Expression<SqlBool> {
-  const range = budgetPeriodRangeSql('"budget_template_category"."year"', '"budget_template_category"."month"', input.periodStartDay);
+  const range = input.month
+    ? budgetPeriodRangeSql(sqlInteger(input.month.year), sqlInteger(input.month.month), input.periodStartDay)
+    : budgetPeriodRangeSql('"budget_template_category"."year"', '"budget_template_category"."month"', input.periodStartDay);
   const budgetDate = sql.raw(budgetDateSql('transaction'));
+  const { dateRange, tagKeys } = input.filter ?? {};
   return sql<SqlBool>`"category_line"."transaction_key" = "transaction"."transaction_key"
     and "category_line"."counts_as_spending"
     and ${anyOf('transaction.account_key', input.accountKeys)}
     and ${budgetDate} >= ${sql.raw(range.start)}
     and ${budgetDate} < ${sql.raw(range.end)}
     ${input.before ? sql`and ${budgetDate} < ${input.before}` : sql``}
+    ${dateRange ? sql`and ${transactionDateRangeExpression(budgetDateSql('transaction'), dateRange)}` : sql``}
+    ${tagKeys?.length ? sql`and exists (select 1 from "transaction_tag" budget_tag where budget_tag."transaction_key" = "transaction"."transaction_key"
+      and budget_tag."tenant_key" = ${input.tenantKey} and ${anyOf('budget_tag.tag_key', tagKeys)})` : sql``}
     and ${transactionScopeExpression('transaction', budgetScope(input))}`;
+}
+
+/** An integer as an SQL literal, refusing anything else, so it can be inlined. */
+function sqlInteger(value: number): string {
+  if (!Number.isSafeInteger(value)) throw new TypeError(`Not an integer: ${String(value)}`);
+  return String(value);
 }
 
 /**
@@ -309,20 +348,8 @@ export function budgetDateSql(transactionAlias: string): string {
  */
 export async function getBudgetSpending(input: BudgetSpendingInput): Promise<BudgetSpending> {
   const db = sqlQuery(DI.em);
-  const [foreignDays, repaymentDays, missing] = await Promise.all([foreignCurrencyDays(db, input), foreignLoanRepaymentDays(db, input), missingAmountCounts(db, input)]);
-  const groups = [...foreignDays, ...repaymentDays];
-  const rateFor = await loadDailyRates(DI.em, input.currency.code, groups, rateScope(input.tenantKey));
-
-  // One row per currency and day: the spending query joins on them, so a repeat would double a row.
-  const rates = new Map<string, BudgetDayRate>();
-  const unconverted: UnconvertedCount[] = [...missing];
-  for (const group of groups) {
-    const rate = rateFor(group);
-    if (rate == null) unconverted.push(group);
-    else rates.set(`${group.currencyKey}:${group.day}`, { currencyKey: group.currencyKey, day: group.day, rate });
-  }
-
-  const categories = (await buildBudgetSpendingQuery(db, input, [...rates.values()]).execute(db)).rows;
+  const { rates, unconverted } = await loadBudgetRates(DI.em, db, input, false);
+  const categories = (await buildBudgetSpendingQuery(db, input, rates).execute(db)).rows;
   return { categories, completeness: completenessFromCounts(input.currency.code, unconverted) };
 }
 
@@ -337,30 +364,63 @@ export async function getBudgetRowSpending(input: BudgetRowsInput, em: EntityMan
   const result = new Map<number, BudgetRowSpending>(input.templateKeys.map((key) => [key, { complete: true, spent: 0 }]));
   if (input.templateKeys.length === 0) return result;
   const db = sqlQuery(em);
-  const [foreignDays, repaymentDays, missing] = await Promise.all([foreignCurrencyDays(db, input, true), foreignLoanRepaymentDays(db, input, true), missingAmountCounts(db, input, true)]);
-  const groups = [...foreignDays, ...repaymentDays];
-  const rateFor = await loadDailyRates(em, input.currency.code, groups, rateScope(input.tenantKey));
-
-  const incomplete = new Set<number>(missing.map((row) => Number(row.templateKey)));
-  // One row per currency and day: the spending query joins on them, so a repeat would double a row.
-  const rates = new Map<string, BudgetDayRate>();
-  for (const group of groups) {
-    const rate = rateFor(group);
-    if (rate == null) incomplete.add(Number(group.templateKey));
-    else rates.set(`${group.currencyKey}:${group.day}`, { currencyKey: group.currencyKey, day: group.day, rate });
-  }
-
-  const rows = await buildRowSpendingQuery(db, input, [...rates.values()], true).execute();
-  for (const row of rows) {
-    // Postgres may send a key or a sum as text, depending on the driver's type parsers.
-    const { budget_template_category_key: key, category_amount: spent } = row as unknown as { budget_template_category_key: number | string; category_amount: number | string };
-    result.set(Number(key), { complete: true, spent: Number(spent) });
-  }
-  for (const key of incomplete) {
-    const row = result.get(key);
+  const { rates, unconverted } = await loadBudgetRates(em, db, input, true);
+  for (const [key, spent] of await rowAmounts(db, input, rates)) result.set(key, { complete: true, spent });
+  for (const { templateKey } of unconverted) {
+    const row = result.get(Number(templateKey));
     if (row) row.complete = false;
   }
   return result;
+}
+
+/** Budget rows' spending and what it left out, over several rows at once ({@link measureBudgetRows}). */
+export interface BudgetRowsMeasure {
+  /** Each row's spending, keyed by `budgetTemplateCategoryKey`, as {@link getBudgetRowSpending} measures it. */
+  spent: Map<number, number>;
+  /** The transactions left out for want of a conversion, each counted once however many rows it is in. */
+  unconverted: UnconvertedCount[];
+}
+
+/**
+ * Budget rows' spending for a report over them (budget vs actual): each row's figure is the one its
+ * budget month shows, and the transactions left out are counted as the month counts them.
+ */
+export async function measureBudgetRows(input: BudgetRowsInput): Promise<BudgetRowsMeasure> {
+  const spent = new Map<number, number>(input.templateKeys.map((key) => [key, 0]));
+  if (input.templateKeys.length === 0) return { spent, unconverted: [] };
+  const db = sqlQuery(DI.em);
+  const { rates, unconverted } = await loadBudgetRates(DI.em, db, input, false);
+  for (const [key, amount] of await rowAmounts(db, input, rates)) spent.set(key, amount);
+  return { spent, unconverted };
+}
+
+/** Each row's spending from the row query, keyed by `budgetTemplateCategoryKey`. */
+async function rowAmounts(db: Kysely<SqlDatabase>, input: BudgetRowsInput, rates: BudgetDayRate[]): Promise<[number, number][]> {
+  const rows = await buildRowSpendingQuery(db, input, rates, true).execute();
+  // Postgres may send a key or a sum as text, depending on the driver's type parsers.
+  return rows.map((row) => {
+    const { budget_template_category_key: key, category_amount: spent } = row as unknown as { budget_template_category_key: number | string; category_amount: number | string };
+    return [Number(key), Number(spent)];
+  });
+}
+
+/**
+ * The day rates the spending query needs, one per currency and UTC day (the query joins on them,
+ * so a repeat would double a row), and the transactions it must leave out: those with no converted
+ * amount, or no rate into the budget's currency. Counted per budget row with `byRow`.
+ */
+async function loadBudgetRates(em: EntityManager, db: Kysely<SqlDatabase>, input: BudgetRowsInput, byRow: boolean) {
+  const [foreignDays, repaymentDays, missing] = await Promise.all([foreignCurrencyDays(db, input, byRow), foreignLoanRepaymentDays(db, input, byRow), missingAmountCounts(db, input, byRow)]);
+  const groups = [...foreignDays, ...repaymentDays];
+  const rateFor = await loadDailyRates(em, input.currency.code, groups, rateScope(input.tenantKey));
+  const rates = new Map<string, BudgetDayRate>();
+  const unconverted: (UnconvertedCount & { templateKey: null | number })[] = [...missing];
+  for (const group of groups) {
+    const rate = rateFor(group);
+    if (rate == null) unconverted.push(group);
+    else rates.set(`${group.currencyKey}:${group.day}`, { currencyKey: group.currencyKey, day: group.day, rate });
+  }
+  return { rates: [...rates.values()], unconverted };
 }
 
 /**

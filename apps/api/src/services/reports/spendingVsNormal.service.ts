@@ -7,6 +7,7 @@ import { matchesMemberFilter, parseMemberFilter } from '@service/household/membe
 import { INSIGHTS } from '@service/insights/insights.constants';
 import { compareSpendingToNormal, type SpendingComparison } from '@service/insights/insights.generators';
 import type { SpendingBaselineMonth, SpendingVsNormalInput } from '@service/insights/insights.types';
+import { isInTransactionDateRange, type TransactionDateRange } from '@service/transaction/transaction-date-range';
 
 import { round2 } from './csv';
 import type { ReportCompleteness, ReportResult } from './report-currency';
@@ -29,7 +30,9 @@ import { monthRange, resolveReportTimeZone } from './report-months';
  * destination this month.
  *
  * The rows come through the aggregation repository the weekly and monthly emails use, so the
- * viewer's currency, the transfer and non-spending exclusions and the privacy rule are #108's.
+ * viewer's currency, the transfer and non-spending exclusions are #108's, and the rows are the
+ * reports': every row the viewer sees in the household, whoever made or categorized it, never a
+ * hidden one, each on its day of the viewer's calendar (a bank booking on its own date).
  * The report filters it applies on top are the ones that are expressible on those rows: the
  * account filter, the category filter and the member filter. `includePending`, `includeTransfers`, `merchantKeys`,
  * `tagKeys` and `currencyKey` are not applied: the insight's definition counts a pending row as
@@ -133,12 +136,12 @@ export class SpendingVsNormalReportService {
     const rows = await this.repository.loadTransactions(user.appuserKey, tenant.tenantKey, {
       end: period.asOf,
       start: new Date(oldestBaseline.fromDate),
-    });
+    }, timeZone);
     const diagnostics = createDiagnostics();
     // A member filter keeps those members' rows (`member-attribution.ts`); whether the baseline is
     // complete is still read from every row, below.
     const members = parseMemberFilter(filters.memberKeys);
-    const transactions = classifyTransactions(rows.filter((row) => matchesMemberFilter(row.attribution ?? null, members)), user.appuserKey, tenant.tenantKey, diagnostics);
+    const transactions = classifyTransactions(rows.filter((row) => matchesMemberFilter(row.attribution ?? null, members)), tenant.tenantKey, diagnostics);
 
     const accountKeys = numberFilter(filters.accountKeys);
     const categoryKeys = numberFilter(filters.categoryKeys);
@@ -152,16 +155,16 @@ export class SpendingVsNormalReportService {
     // the same rows neutral until then rather than comparing three days with three days.
     const baselineAvailable =
       period.daysElapsed >= INSIGHTS.MIN_DAYS_ELAPSED &&
-      period.baselineMonths.every((baseline) => hasRows(rows, baseline));
+      period.baselineMonths.every((baseline) => hasRows(rows, baseline, timeZone));
 
     const baselineMonths: SpendingBaselineMonth[] = period.baselineMonths.map((baseline) => ({
       month: baseline.month,
-      transactions: scoped.filter((transaction) => inRange(transaction.transactionDate, baseline)),
+      transactions: scoped.filter((transaction) => inRange(transaction.transactionDate, baseline, timeZone)),
       year: baseline.year,
     }));
-    const currentTransactions = scoped.filter(
-      (transaction) => inRange(transaction.transactionDate, period.range) && transaction.transactionDate < period.asOf,
-    );
+    // The month up to `asOf`: the instant before it is the last one read.
+    const current = { fromDate: period.range.fromDate, toDate: new Date(Math.min(new Date(period.range.toDate).getTime(), period.asOf.getTime() - 1)).toISOString() };
+    const currentTransactions = scoped.filter((transaction) => inRange(transaction.transactionDate, current, timeZone));
 
     const comparisonInput: SpendingVsNormalInput = {
       baselineComplete: baselineAvailable,
@@ -225,12 +228,14 @@ function completeness(currencyCode: string, unconvertedTransactions: number): Re
   return { currencyCode, isComplete: unconvertedTransactions === 0, unconvertedCurrencies: [], unconvertedTransactions };
 }
 
-function hasRows(rows: readonly TransactionAggregationRow[], range: Range): boolean {
-  return rows.some((row) => row.transactionDate !== null && inRange(row.transactionDate, range));
+function hasRows(rows: readonly TransactionAggregationRow[], range: Range, timeZone: string): boolean {
+  return rows.some((row) => row.transactionDate !== null && inRange(row.transactionDate, range, timeZone));
 }
 
-function inRange(date: Date, range: Range): boolean {
-  return date >= new Date(range.fromDate) && date <= new Date(range.toDate);
+/** Whether a transaction is on one of the range's days on the viewer's calendar (`transaction-date-range.ts`). */
+function inRange(date: Date, range: Range, timeZone: string): boolean {
+  const days: TransactionDateRange = { from: new Date(range.fromDate), timeZone, to: new Date(range.toDate) };
+  return isInTransactionDateRange(date, days);
 }
 
 /** The filter's keys, or undefined when it selects nothing in particular. */

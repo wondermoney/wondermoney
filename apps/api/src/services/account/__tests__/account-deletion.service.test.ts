@@ -32,6 +32,8 @@ vi.mock('@entity/NordigenRequisition', () => ({ NordigenRequisition: () => undef
 vi.mock('@entity/SentEmail', () => ({ SentEmail: () => undefined }));
 // The household locks are a database matter, covered against Postgres in `household-dissolve.concurrency.test.ts`.
 vi.mock('../../household/household-membership.service', async (importOriginal) => ({ ...(await importOriginal<object>()), lockHouseholdsOf: vi.fn(() => Promise.resolve()) }));
+// Matching after a member leaves is tested through the real database (transfer-matching.audience.test.ts).
+vi.mock('@service/transaction/transfer-audience.service', () => ({ recordTransferMatchingAfterAudienceChange: vi.fn(() => Promise.resolve()) }));
 vi.mock('../../email/email', () => ({ sendAccountDeletedConfirmationEmail: mocks.sendAccountDeletedConfirmationEmail, sendAccountDeletedEmail: mocks.sendAccountDeletedEmail }));
 
 import { deleteWonderMoneyAccount } from '../account-deletion.service';

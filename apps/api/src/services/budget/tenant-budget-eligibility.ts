@@ -30,7 +30,7 @@ export interface PartitionedAllocations {
  */
 export function partitionByEligibility(
   rows: readonly BudgetAllocationRow[],
-  scope: { appuserKey: number; tenantKey: number },
+  scope: { tenantKey: number },
 ): PartitionedAllocations {
   const eligibleRows = rows.filter((row) => row.parentCategoryKey != null && (row.amountAvailable !== undefined || new Big(row.amountBudgeted).gt(0)));
   const budgets = new Map<number, BudgetAllocationRow[]>();
@@ -43,7 +43,7 @@ export function partitionByEligibility(
   const validRows: BudgetAllocationRow[] = [];
   const suppressedBudgets: SuppressedBudget[] = [];
   for (const [budgetKey, budgetRows] of [...budgets.entries()].sort(([left], [right]) => left - right)) {
-    const reason = suppressionReasonForBudget(budgetRows, scope.appuserKey, scope.tenantKey);
+    const reason = suppressionReasonForBudget(budgetRows, scope.tenantKey);
     if (reason) suppressedBudgets.push({ budgetKey, reason });
     else validRows.push(...budgetRows);
   }
@@ -52,21 +52,19 @@ export function partitionByEligibility(
 
 /**
  * Suppression precedence is load-bearing and matches the historical caller validation:
- * no accounts at all, then any unusable (deleted) account, then any account owned by another
- * user, then any account belonging to another tenant. A cross-tenant link therefore withholds
- * the Budget even when the owner happens to match.
- *
- * An account closed since is not unusable: its spending still counts in the months it is linked
- * to (`budgetScope` in `spending.ts`), so the month reads the same as before it was closed.
+ * no accounts at all, then any unusable (deleted) account, then any account belonging to another
+ * tenant. A closed account is not unusable: its spending still counts in the months it is linked
+ * to (`budgetScope` in `spending.ts`), so the month reads the same as before it was closed. Who
+ * owns an account does not matter either: a household budget covers every member's accounts, and
+ * its spending counts only the rows the member sees (`getBudgetRowSpending`), as the budget page
+ * does.
  */
 export function suppressionReasonForBudget(
   rows: readonly BudgetAllocationRow[],
-  appuserKey: number,
   tenantKey: number,
 ): BudgetSuppressionReason | null {
   if (rows.every((row) => row.accountKey == null)) return 'budget_no_accounts';
   if (rows.some((row) => row.accountKey == null || row.accountDeleted)) return 'budget_account_unavailable';
-  if (rows.some((row) => row.accountOwnerAppuserKey !== appuserKey)) return 'budget_account_owner_mismatch';
   if (rows.some((row) => row.accountTenantKey !== tenantKey)) return 'budget_account_tenant_mismatch';
   return null;
 }

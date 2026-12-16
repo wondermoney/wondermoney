@@ -126,27 +126,30 @@ describe('spending vs normal agrees with the insight it explains', () => {
     expect(data.rows.find((row) => row.name === 'Food' && row.parentKey === null)?.total).toBe(200);
   });
 
-  it('never counts another member’s account in the viewer’s rows', async () => {
+  it('counts a partner’s spending on an account the viewer sees, never on their private one', async () => {
     const { household } = await seed();
     const partner = await addPartner(db.em(), household);
     const partnerAccount = await addAccount(db.em(), household, { name: 'Partner account', owner: partner });
+    const partnerPrivate = await addAccount(db.em(), household, { isPrivate: true, name: 'Partner only', owner: partner });
     const food = db.em().create(Category, { appuserKey: household.appuser, bgColor: '#000', name: 'Food', tenantKey: household.tenant, textColor: '#fff' }, { partial: true });
     await db.em().flush();
     const groceries = db.em().create(Category, { appuserKey: household.appuser, bgColor: '#000', name: 'Groceries', parentCategory: food, tenantKey: household.tenant, textColor: '#fff' }, { partial: true });
     await db.em().flush();
-    await addTransaction(db.em(), household, {
-      account: partnerAccount,
-      amount: -700,
-      appuser: partner,
-      category: groceries,
-      date: new Date('2026-11-04T12:00:00Z'),
-      enableBankingTransactionId: `eb-${++sequence}`,
-      status: 'BOOKED',
-    });
+    for (const [account, amount] of [[partnerAccount, -700], [partnerPrivate, -300]] as const) {
+      await addTransaction(db.em(), household, {
+        account,
+        amount,
+        appuser: partner,
+        category: groceries,
+        date: new Date('2026-11-04T12:00:00Z'),
+        enableBankingTransactionId: `eb-${++sequence}`,
+        status: 'BOOKED',
+      });
+    }
 
     const { data } = await new SpendingVsNormalReportService(undefined, () => NOW).getReport(input(household), '2026-11');
 
-    // The viewer's own accounts only, exactly as the home insight reads them.
-    expect(data.rows.find((row) => row.name === 'Food' && row.parentKey === null)?.total).toBe(200);
+    // Every account the viewer sees, as Spending by category reads them: the shared 700, not the private 300.
+    expect(data.rows.find((row) => row.categoryKey === String(food.categoryKey))?.total).toBe(700);
   });
 });

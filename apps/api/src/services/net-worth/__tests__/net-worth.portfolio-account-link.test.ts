@@ -223,7 +223,7 @@ describe('net worth with a portfolio linked to its account', () => {
       const { household } = await brokerageHousehold({ mode: PortfolioAccountBalanceMode.INCLUDES_HOLDINGS });
       const user = await db.em().findOneOrFail(Appuser, { appuserKey: household.appuser.appuserKey }, { filters: false, populate: ['currencyKey'] });
 
-      const rows = await getNetWorthHistoryReport({ filters: {}, tenant: household.tenant, user } as Parameters<typeof getNetWorthHistoryReport>[0]);
+      const { data: rows } = await getNetWorthHistoryReport({ filters: {}, tenant: household.tenant, user } as Parameters<typeof getNetWorthHistoryReport>[0]);
 
       const lastMonth = rows.find((row) => row.date.startsWith(isoDate(monthsAgo(1)).slice(0, 7)));
       expect(lastMonth).toMatchObject({ breakdown: { assets: 11_000, liabilities: 0 }, netWorth: 11_000 });

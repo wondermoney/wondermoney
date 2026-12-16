@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { locales } from '@/lib/i18n';
 import { source } from '@/lib/source';
+import { docsPageFile, HOME_PAGE_FILE, lastModified, legalPageFile } from '@/lib/lastmod';
 import {
   absoluteUrl,
   docsLanguageAlternates,
@@ -9,12 +10,12 @@ import {
   type SitemapEntry,
 } from '@/lib/metadata';
 
+// Every lastModified is the date the page's source last changed (lib/lastmod.ts), never the build
+// time: the IndexNow step after a production build submits the URLs whose date moved.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-
   const homeEntries: SitemapEntry[] = locales.map((locale) => ({
     url: absoluteUrl(homePath(locale)),
-    lastModified: now,
+    lastModified: lastModified(HOME_PAGE_FILE),
     changeFrequency: 'weekly',
     priority: 1,
     alternates: {
@@ -24,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const docsEntries: SitemapEntry[] = source.getPages().map((page) => ({
     url: absoluteUrl(page.url),
-    lastModified: now,
+    lastModified: lastModified(docsPageFile(page.path)),
     changeFrequency: 'weekly',
     priority: page.slugs.length === 0 ? 0.9 : 0.7,
     alternates: {
@@ -37,9 +38,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/about/terms-of-service',
     '/pt/about/privacy-policy',
     '/pt/about/terms-of-service',
+    '/es/about/privacy-policy',
+    '/es/about/terms-of-service',
   ].map((path) => ({
     url: absoluteUrl(path),
-    lastModified: now,
+    lastModified: lastModified(legalPageFile(path)),
     changeFrequency: 'yearly',
     priority: 0.5,
   }));

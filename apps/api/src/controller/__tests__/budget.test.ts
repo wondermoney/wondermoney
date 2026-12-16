@@ -80,7 +80,6 @@ describe('budget account assignments', () => {
       expect.objectContaining({
         $or: [{ isPrivate: false }, { accountOwnerAppuserKey: 42 }, { shares: { $some: { appuserKey: 42, deletedAt: null } } }],
         accountKey: { $in: [91] },
-        closed: false,
         deletedAt: undefined,
         tenantKey: { tenantKey: 17 },
       }),
@@ -100,31 +99,6 @@ describe('budget account assignments', () => {
 
     expect(next).toHaveBeenCalledWith(expect.objectContaining({ status: 400 }));
     expect(mocked.findOne).not.toHaveBeenCalled();
-  });
-
-  it('assigns visible shared and viewer-owned private accounts to every budget template', async () => {
-    const shared = { accountKey: 11 };
-    const ownPrivate = { accountKey: 12 };
-    const template = {
-      accounts: {
-        add: vi.fn(),
-        getItems: () => [],
-        remove: vi.fn(),
-      },
-    };
-    mocked.find.mockResolvedValueOnce([shared, ownPrivate]).mockResolvedValueOnce([template]);
-    mocked.findOne.mockResolvedValueOnce(budget);
-    const sendStatus = vi.fn();
-    const res = mockRes({ sendStatus });
-
-    await updateBudgetAccounts(
-      Object.assign(mockReq({ body: { accountKeys: [11, 12] } }), { params: { budgetKey: 7 } }),
-      res,
-      vi.fn(),
-    );
-
-    expect(template.accounts.add).toHaveBeenCalledWith([shared, ownPrivate]);
-    expect(sendStatus).toHaveBeenCalledWith(200);
   });
 
   it('keeps the existing request-count behavior for duplicate account keys', async () => {

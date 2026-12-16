@@ -31,4 +31,12 @@ describe('net-worth history report view model', () => {
     expect(result.latestBreakdown).toEqual({ assets: 1500, liabilities: 300 })
     expect(mapNetWorthHistoryReport({ data: [] }).latestBreakdown).toBeNull()
   })
+
+  it('keeps every month of a range longer than a year', () => {
+    const months = Array.from({ length: 25 }, (_, index) => new Date(Date.UTC(2024, 11 + index, 1)).toISOString().slice(0, 10))
+    const result = mapNetWorthHistoryReport({ data: months.map((date, index) => point(date, index)) })
+    expect(result.points).toHaveLength(25)
+    expect(result.dates[0]).toBe('2024-12-01')
+    expect(result.dates.at(-1)).toBe('2026-12-01')
+  })
 })

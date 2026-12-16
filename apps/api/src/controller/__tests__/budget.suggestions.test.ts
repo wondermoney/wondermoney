@@ -167,6 +167,49 @@ describe('budget suggestions', () => {
     expect(body.categories.find((category) => category.categoryKey === transport.categoryKey)).toMatchObject({ hasEnoughData: false, monthsWithData: 1, suggested: null });
   });
 
+  it('measures the months before the budget existed by their dates', async () => {
+    // The budget's rows start in January 2026; November and December 2025 have none.
+    const { budget, em, groceries, household } = await setup();
+    await addTransaction(em, household, { amount: -100, category: groceries, date: on(2025, 11), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -120, category: groceries, date: on(2025, 12), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -90, category: groceries, date: on(2026, 1), status: 'BOOKED' });
+
+    const body = await suggestions(household, budget.budgetKey, 'year=2026&month=2&months=3');
+
+    expect(body.categories.find((category) => category.categoryKey === groceries.categoryKey)).toMatchObject({
+      average: 103.3333,
+      hasEnoughData: true,
+      median: 100,
+      monthsWithData: 3,
+      suggested: 100,
+    });
+  });
+
+  it('counts a month before the budget existed with no spending as a month that spent nothing', async () => {
+    const { budget, em, groceries, household } = await setup();
+    await addTransaction(em, household, { amount: -100, category: groceries, date: on(2025, 12), status: 'BOOKED' });
+    await addTransaction(em, household, { amount: -100, category: groceries, date: on(2026, 1), status: 'BOOKED' });
+
+    const body = await suggestions(household, budget.budgetKey, 'year=2026&month=2&months=3');
+
+    // November 2025 spent nothing: (0 + 100 + 100) / 3.
+    expect(body.categories.find((category) => category.categoryKey === groceries.categoryKey)).toMatchObject({ average: 66.6667, median: 100, monthsWithData: 2 });
+  });
+
+  it('leaves out another household\'s spending in the months before the budget existed', async () => {
+    const { budget, em, groceries, household } = await setup();
+    const stranger = await seedHousehold(em);
+    for (const [year, month] of [[2025, 11], [2025, 12], [2026, 1]] as const) {
+      await addTransaction(em, household, { amount: -100, category: groceries, date: on(year, month), status: 'BOOKED' });
+      // Another household's row on the very account key and category the budget links.
+      await addTransaction(em, stranger, { account: household.account, amount: -5000, appuser: stranger.appuser, category: groceries, date: on(year, month), status: 'BOOKED' });
+    }
+
+    const body = await suggestions(household, budget.budgetKey, 'year=2026&month=2&months=3');
+
+    expect(body.categories.find((category) => category.categoryKey === groceries.categoryKey)).toMatchObject({ average: 100, median: 100, suggested: 100 });
+  });
+
   it('accepts 3, 6 or 12 complete months and rejects anything else', async () => {
     const { budget, household } = await setup();
 

@@ -34,3 +34,56 @@ export function budgetPeriodLabel(
     timeZone: "UTC",
   }).formatRange(first, last);
 }
+
+/** A budget month: `month` 1 to 12 of `year`. */
+export interface BudgetMonth {
+  year: number;
+  month: number;
+}
+
+/**
+ * The budget month `date` is in, as the API reads it (`budget-period.ts`): the
+ * month of its UTC day, or the next one from the budget's start day on. With
+ * start day 25, 25 November is in December.
+ */
+export function budgetMonthOf(
+  periodStartDay: number | undefined,
+  date: Date,
+): BudgetMonth {
+  const startDay = periodStartDay ?? 1;
+  const shift = startDay > 1 && date.getUTCDate() >= startDay ? 1 : 0;
+  const index = date.getUTCFullYear() * 12 + date.getUTCMonth() + shift;
+  return { year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+/**
+ * The last month the "Year to date" comparison of budget year `year` covers:
+ * every month of a past year, the months through the current budget month in
+ * the current year, and none of a year that has not started (`null`).
+ */
+export function budgetYearToDateMonth(
+  year: number,
+  periodStartDay: number | undefined,
+  today: Date,
+): number | null {
+  const current = budgetMonthOf(periodStartDay, today);
+  if (year < current.year) return 12;
+  if (year > current.year) return null;
+  return current.month;
+}
+
+/**
+ * The month the year page of budget year `year` keeps selected, for its switch
+ * back to Month, when no month page chose one: the current budget month (its
+ * start day decides which, so with start day 25 it is December from 25
+ * November on) when `year` is the year that month is in, and today's calendar
+ * month for any other year.
+ */
+export function budgetYearViewMonth(
+  year: number,
+  periodStartDay: number | undefined,
+  today: Date = new Date(),
+): number {
+  const current = budgetMonthOf(periodStartDay, today);
+  return year === current.year ? current.month : today.getMonth() + 1;
+}

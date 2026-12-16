@@ -2,12 +2,12 @@ import { type Href, useRouter } from 'expo-router'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { reportCurrencyCode } from './report-currency'
 import { mapSankeyReport } from './sankey-report-view-model'
 import { SankeyReportScreen, type SankeyReportViewState } from './sankey-report-screen'
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 import { useSankeyReport } from './use-sankey-report'
 
 export function SankeyReportRoute() {
@@ -15,8 +15,8 @@ export function SankeyReportRoute() {
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
   const query = useSankeyReport(filterState.filters)
-  const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('sankey', filterState.filters, new Date().toISOString().slice(0, 10))
+  const currencyCode = reportCurrencyCode(query.data)
+  const { state: exportState, exportCsv } = useReportExport('sankey', filterState.filters)
 
   let state: SankeyReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

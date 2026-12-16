@@ -54,7 +54,8 @@ const TONE_CLASS: Record<AmountTone, (value: number) => string> = {
 export interface AmountProps {
   /** `null` / `undefined` / `NaN` all render as an em-dash. */
   value: number | null | undefined;
-  currency?: string;
+  /** `null` when the currency is not known: the plain figure, with no symbol. Defaults to EUR. */
+  currency?: string | null;
   /** How the figure earns (or does not earn) colour. Defaults to `level`. */
   tone?: AmountTone;
   /**
@@ -81,7 +82,8 @@ export interface AmountProps {
   maximumFractionDigits?: number;
 }
 
-const isCurrencyCode = (currency: string) => /^[A-Z]{3}$/.test(currency);
+const isCurrencyCode = (currency: string | null): currency is string =>
+  currency !== null && /^[A-Z]{3}$/.test(currency);
 
 export function Amount({
   value,

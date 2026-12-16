@@ -11,6 +11,7 @@ const mockRefetch = jest.fn()
 
 const responseData = {
   data: [{ portfolioKey: '7', name: 'Long-term', currency: 'EUR', startValue: 1000, netContributions: 0, change: 100, changePercent: 10, dividends: 0, endValue: 1100 }],
+  currencyCode: 'EUR',
   generatedAt: '2026-08-11T00:00:00.000Z',
   filters: {},
 }
@@ -21,7 +22,8 @@ let mockQuery: { data?: unknown; isLoading: boolean; isFetching: boolean; isAcce
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-portfolio-performance-report', () => ({ usePortfolioPerformanceReport: (...args: unknown[]) => mockUsePortfolioPerformanceReport(...args) }))
-jest.mock('./use-reports-currency', () => ({ useReportsCurrency: () => 'EUR' }))
+// The household's first account belongs to a member who keeps dollars; the viewer keeps euros.
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, currencyKey: { code: 'USD' } }] } }) }))
 jest.mock('./use-report-export', () => ({ useReportExport: (...args: unknown[]) => mockUseReportExport(...args) }))
 let mockHouseholdMembers: unknown = null
 jest.mock('@/features/household/use-household-members', () => ({
@@ -92,6 +94,20 @@ describe('PortfolioPerformanceReportRoute', () => {
   it('maps a loaded response into the screen', async () => {
     const view = await renderRoute()
     expect(view.getByText('Long-term')).toBeOnTheScreen()
+  })
+
+  it('labels amounts with the currency the report names, not the first account owner\'s', async () => {
+    const view = await renderRoute()
+    expect(view.queryAllByText(/€/).length).toBeGreaterThan(0)
+    expect(view.queryAllByText(/\$/)).toHaveLength(0)
+  })
+
+  it('reads the currency off the rows when an older API names none at the top', async () => {
+    const { currencyCode: _named, ...unnamed } = responseData
+    mockQuery = { ...mockQuery, data: { ...unnamed, data: unnamed.data.map((row) => ({ ...row, currency: 'GBP' })) } }
+    const view = await renderRoute()
+    expect(view.queryAllByText(/£/).length).toBeGreaterThan(0)
+    expect(view.queryAllByText(/\$/)).toHaveLength(0)
   })
 
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {

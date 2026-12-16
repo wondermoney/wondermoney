@@ -8,7 +8,7 @@ import { addMoney, sumMoney } from '@utils/money';
 import { savingsRateNumber } from '@utils/savings-rate';
 
 import { round2, toCsv } from './csv';
-import { loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
+import { loadLoanRepaymentLinks, loadViewerCurrencyAmounts, REPORT_CURRENCY_POPULATE, type TransactionReportResult } from './report-currency';
 import { buildTransactionWhere, type ReportServiceInput, reportSpendingLines } from './report-filters';
 import { getMonthStartIso, resolveReportTimeZone } from './report-months';
 
@@ -73,7 +73,8 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Tran
   const transactions = await DI.em.find(Transaction, buildTransactionWhere(filters, tenant, user), {
     populate: CATEGORY_POPULATE,
   });
-  const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), transactions);
+  const repayments = await loadLoanRepaymentLinks(DI.em, tenant, transactions);
+  const amounts = await loadViewerCurrencyAmounts(DI.em, user, rateScope(tenant), transactions, repayments);
   const spendingFlags = await loadCategorySpendingFlags(DI.em, tenant.tenantKey);
 
   const categoryKeys = filters.categoryKeys;
@@ -83,10 +84,11 @@ export async function getCashflowReport(input: ReportServiceInput): Promise<Tran
     if (!transaction.transactionDate) continue;
     if (categoryKeys !== undefined && reportSpendingLines(transaction, null, spendingFlags, categoryKeys).length === 0) continue;
 
-    // In the viewer's currency; a row no rate converts is left out and counted. A line in a category
+    // In the viewer's currency; a row no rate converts is left out and counted. A loan repayment is
+    // money out by its interest and fees only: its principal pays down a debt. A line in a category
     // that is not spending (investments, savings) is left out, in and out; with a category filter,
     // a split transaction counts only its matching lines.
-    const converted = amounts.amountOf(transaction);
+    const converted = amounts.spendingAmountOf(transaction, repayments.get(transaction.transactionKey) ?? []);
     if (converted === null) continue;
     const lines = reportSpendingLines(transaction, converted, spendingFlags, categoryKeys);
     if (lines.length === 0) continue;

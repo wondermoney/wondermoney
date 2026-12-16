@@ -30,9 +30,12 @@ import { readRestoreArchive, RestoreError, type RestoreErrorCode, type RestoreEr
  *              records what it would write and any warnings. A wrong password or a bad file comes
  *              back as `invalid`, and validate can be asked again (with another password).
  *   commit     `POST /:id/commit`, once validated: a worker job runs the same restore for real, in
- *              one database transaction, then queues balance re-conversion (and that of each
- *              restored exchange-rate override's pair) and full portfolio snapshot rebuilds,
- *              which also take in the restored price overrides. The uploaded file is deleted once it ends either way.
+ *              one database transaction, which also records transfer matching over the household's
+ *              whole history for the `transfer.match` worker (every restored account is now the
+ *              restoring member's, so rows kept apart by who saw them may pair), then queues balance
+ *              re-conversion (and that of each restored exchange-rate override's pair) and full
+ *              portfolio snapshot rebuilds, which also take in the restored price overrides. The
+ *              uploaded file is deleted once it ends either way.
  *
  * Who and where: only the household's owner, only into their own household, and only while it holds
  * no accounts, portfolios, budgets, goals, loans or manual assets (checked at every step, and again under a lock

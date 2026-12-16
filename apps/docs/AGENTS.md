@@ -15,11 +15,14 @@ app/[lang]/docs/       # Fumadocs layout and catch-all content page
 app/api/search/        # Search endpoint
 app/llms*.{txt,mdx}/   # LLM-readable content endpoints
 app/og/                # Generated Open Graph images
+app/indexnow-key.txt/  # IndexNow key from INDEXNOW_KEY, read per request (packages/indexnow)
 app/(legal)/           # en legal pages; (legal-pt) and (legal-es) mirror them
 content/docs/          # Paired en, pt, and es MDX content
+content/lastmod.json   # Each page source's hash and the date it last changed (sitemap lastmod)
 lib/source.ts          # Shared Fumadocs loader
 lib/metadata.ts        # Canonical/hreflang helpers
 lib/schema.ts          # Structured data
+lib/lastmod.ts         # Sitemap dates from content/lastmod.json
 proxy.ts               # Next 16 request gate/rewrites, not middleware.ts
 ```
 
@@ -31,6 +34,7 @@ proxy.ts               # Next 16 request gate/rewrites, not middleware.ts
 | Content loader | `lib/source.ts`, `source.config.ts` | Feeds docs/search/LLM/OG |
 | Request rewrites | `proxy.ts` | Legal-page pass-through, `/en/about/*` redirect, Markdown requests |
 | SEO | `lib/metadata.ts`, `lib/schema.ts`, `app/sitemap.ts` | Canonical, hreflang, JSON-LD |
+| Sitemap dates and IndexNow | `scripts/lastmod.mjs`, `content/lastmod.json`, `scripts/indexnow-submit.mjs`, `app/indexnow-key.txt/` | Setup in `docs/ai-referral-measurement.md` at the repository root, step 4; the shared step is `packages/indexnow` |
 | Screenshots | `content/docs/AGENTS.md`, `scripts/capture-screens.ts`, `scripts/crop-screens.ts` | Image conventions; `docs/brand-checklist.md` for visuals |
 
 ## CONVENTIONS
@@ -43,6 +47,8 @@ proxy.ts               # Next 16 request gate/rewrites, not middleware.ts
 - `pnpm lint` deliberately runs that check as well as ESLint, because CI runs `lint`. If it ever moves, it must stay in something CI runs: a disclosure guard nobody executes is the failure it exists to prevent.
 - `lib/source.ts` is shared by pages, search, Markdown/LLM output, and OG generation; content-shape changes affect all surfaces.
 - `.source` and generated collection/types output are build products; regenerate through scripts instead of hand-editing.
+- A sitemap `lastmod` is the date the page's source last changed, never the build time: `app/sitemap.ts` reads it from `content/lastmod.json`. After adding, editing, moving or deleting a docs page, a legal page or the home page, run `pnpm --filter @wondermoney/docs lastmod` and commit the manifest; `pnpm lint` (and `lib/lastmod.test.ts`) fail while it is stale. On a merge conflict in it, take either side and run the command again. Vercel's clone is shallow, so nothing reads git at build time.
+- `pnpm build` ends with `scripts/indexnow-submit.mjs`, which sends the URLs whose sitemap entry changed since the live deploy to IndexNow. It runs only when `VERCEL_ENV=production` or `INDEXNOW_SUBMIT=1`, and never fails the build.
 
 ## ANTI-PATTERNS
 
@@ -56,9 +62,11 @@ proxy.ts               # Next 16 request gate/rewrites, not middleware.ts
 ```bash
 pnpm dev
 pnpm type-check   # Regenerates MDX and Next types before tsc
-pnpm lint         # ESLint plus the sub-processor, locale-parity and rule-presets checks
-pnpm build
+pnpm lint         # ESLint plus the sub-processor, locale-parity, rule-presets and lastmod checks
+pnpm test         # vitest: lib/ and components/
+pnpm lastmod      # update content/lastmod.json after changing pages
+pnpm build        # next build, then the IndexNow step
 ```
 
-There is no test suite; CI runs type-check, lint and build. `NEXT_PUBLIC_SITE_URL`
-controls public canonical URL generation.
+CI runs type-check, lint, test and build. `NEXT_PUBLIC_SITE_URL` controls public canonical URL
+generation.

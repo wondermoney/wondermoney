@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import useCategories from "@/lib/api/category/useCategories";
 
+import { Button } from "../ui/button";
 import { Spinner } from "../ui/Spinner";
 import { Heading, Text } from "../ui/Typography";
 import CategoriesTable from "./CategoriesTable";
@@ -17,7 +18,7 @@ const UserCategoriesTable: React.FC = () => {
     null,
   );
 
-  const { data, isLoading } = useCategories(undefined, {
+  const { data, isLoading, isFetching, refetch } = useCategories(undefined, {
     select: (data) => {
       if (data.categories.length > 0) {
         return {
@@ -71,8 +72,18 @@ const UserCategoriesTable: React.FC = () => {
     ]);
   }, [categories]);
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return <Spinner />;
+  }
+  if (!data) {
+    return (
+      <div className="flex flex-col items-start gap-3" role="alert">
+        <Text variant="mutedText">{t("error-loading-data")}</Text>
+        <Button type="button" variant="outline" loading={isFetching} onClick={() => void refetch()}>
+          {t("retry")}
+        </Button>
+      </div>
+    );
   }
 
   return (

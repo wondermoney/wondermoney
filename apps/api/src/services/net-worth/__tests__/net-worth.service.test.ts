@@ -143,7 +143,7 @@ describe('NetWorthService history: today is the live net worth', () => {
     emMocks.populate.mockResolvedValue(undefined);
     const account = { accountKey: 6, accountName: 'Conta Ordenado', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 289923.86, createdAt: aYearAgo, currencyKey: { code: 'EUR' } };
     const portfolio = { createdAt: aYearAgo, name: 'Long-term', portfolioKey: 7, portfolioOwnerAppuserKey: { currencyKey: { code: 'EUR' } } };
-    const loan = { currencyKey: { code: 'EUR' }, loanKey: 7, name: 'Crédito habitação', openingBalanceDate: aYearAgo, openingPrincipalBalance: 168382.33 };
+    const loan = { currencyKey: { code: 'EUR' }, loanKey: 7, name: 'Crédito habitação', openingBalanceDate: aYearAgo, openingPrincipalBalance: 168382.33, status: 'ACTIVE' };
     const snapshots = [
       // Last month's close, and yesterday's snapshot, which misses today's buy.
       { appuserCurrencyKey: { code: 'EUR' }, appuserCurrencyTotalValue: 14286.16, portfolioKey: { portfolioKey: 7 }, portfolioSnapshotKey: 1, snapshotDate: lastMonthEnd },
@@ -366,9 +366,11 @@ describe('buildNetWorthSummaryFromSourceRows', () => {
     expect(result.rows).toEqual([{ balance: 1000, name: 'Cash', type: 'accounts' }]);
   });
 
-  it('caps monthly point generation to 12 and defaults to 6', () => {
+  it('caps monthly point generation at the longest report range and defaults to 6', () => {
     expect(clampHistoryMonths()).toBe(6);
-    expect(clampHistoryMonths(99)).toBe(12);
+    // "All time" is ten years (3660 days): every calendar month it can touch, and no more.
+    expect(clampHistoryMonths(121)).toBe(121);
+    expect(clampHistoryMonths(10_000)).toBe(132);
     expect(buildMonthlyHistoryPointDates(6, new Date('2026-07-15T12:00:00Z')).map((d) => d.toISOString().slice(0, 10))).toEqual([
       '2026-02-28', '2026-03-31', '2026-04-30', '2026-05-31', '2026-06-30', '2026-07-15',
     ]);

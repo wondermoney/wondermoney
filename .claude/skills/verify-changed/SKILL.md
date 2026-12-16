@@ -38,7 +38,7 @@ paths (Markdown aside), and runs for those only. `--dry-run` prints the plan.
 |---|---|
 | 1 | `build:lib` when `packages/*` changed, then the tests related to the changed files: `vitest related` (api, web, landing, shared), `jest --findRelatedTests` (mobile, under Node 24 through volta or fnm), react-email's `test` |
 | 2 | `type-check` of touched packages and of those depending on a changed library; ESLint on the changed files (docs: its whole `lint`, which carries the locale-parity checks) |
-| 3 | `leak-check.sh` and gitleaks over the branch's commits; the docs build when `apps/docs` changed; API `openapi --check` (routes, validators, `src/openapi`); swagger regenerated and compared (routes, validators, controllers); the ChatGPT plugin package check (`integrations/chatgpt-plugin`, the AI tools, the MCP service); `migrate:dev` plus `migrate:dev:check` on a scratch database when migrations or entities changed |
+| 3 | `leak-check.sh` and gitleaks over the branch's commits; the docs build when `apps/docs` changed; API `openapi --check` (routes, validators, `src/openapi`); swagger regenerated and compared (routes, validators, controllers); the ChatGPT plugin package check (`integrations/chatgpt-plugin`, the AI tools, the MCP service); the MCP Registry entry check (`server.json`, `render.yaml`); `migrate:dev` plus `migrate:dev:check` on a scratch database when migrations or entities changed |
 
 Every step runs even after a failure; the exit code is 1 when any failed. Tier 3 reads commits,
 so commit before the run that counts.
@@ -92,6 +92,12 @@ the table; the web and mobile `pt-form-of-address` tests enforce it.
 
 **Docs MDX** reads `<word>` as a JSX tag, so a placeholder goes in inline code: `` `<name>` ``.
 Only the docs build catches it; type-check and lint pass. en, pt and es pages stay in step.
+
+**Docs sitemap dates.** After adding, editing, moving or deleting docs pages (or the docs legal
+or home pages), run `pnpm --filter @wondermoney/docs lastmod` and commit
+`apps/docs/content/lastmod.json`. The pre-commit hook does it for added and edited pages unless
+hooks are skipped (`--no-verify`); a commit that only deletes a page needs the command. The docs
+lint fails while the manifest is stale.
 
 **IP addresses** outside loopback, private (RFC 1918) and documentation (RFC 5737) ranges fail
 the leak check. Examples use `192.0.2.x`, `198.51.100.x` or `203.0.113.x`. A test that needs a

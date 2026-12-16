@@ -1,20 +1,19 @@
 import { z } from 'zod';
 
-import type { Enqueue } from '@service/queue/enqueue';
 import type { PgBossLike } from '@service/queue/pgboss-client';
 import { QUEUE_REGISTRY } from '@service/queue/queues';
 
 /**
  * Transfer matching over a household's whole history, after a change of who sees one of its
- * accounts (`services/transaction/transfer-audience.service.ts`): an account's shares, its switch
- * between private and shared, a member leaving, being removed, deleting their account or rejoining.
- * Queued once the change has committed, never inside the request's transaction.
+ * accounts. Retired as a producer: a change of who sees an account now records its matching in the
+ * transfer-matching outbox inside its own transaction (`services/transaction/transfer-audience.service.ts`),
+ * which the `transfer.match` worker drains. Nothing queues this any more.
  *
- * One job per household: the singleton key is the household, and the queue is `stately`, so a
- * burst of changes collapses into one run going and one waiting, and the waiting one reads the
- * household as it is when it starts. The run is idempotent and holds the household's
- * transfer-matching lock, so a delivery pg-boss hands out again after expiry only finds nothing left
- * to do.
+ * Still created and worked, so the jobs 1.31 queued (one per household, singleton-keyed on it in a
+ * `stately` queue) before an upgrade, or that an API still on 1.31 queues during a rolling deploy,
+ * run rather than wait forever. A later release moves it to `retired-queues.ts`. The run is
+ * idempotent and holds the household's transfer-matching lock, so a delivery pg-boss hands out again
+ * after expiry only finds nothing left to do.
  */
 export const TRANSFER_AUDIENCE_CHANGE_QUEUE = 'transfer.audience-change';
 
@@ -33,11 +32,5 @@ export const ensureTransferAudienceChangeQueue = (boss: Pick<PgBossLike, 'create
   retryDelay: 60,
   retryLimit: 3,
 });
-
-/** Async, so a refused payload is a rejection the caller logs, never a throw after the change. */
-export async function enqueueTransferAudienceChangeJob(payload: TransferAudienceChangePayload, deps: { enqueue: Enqueue }): Promise<unknown> {
-  const parsed = parseTransferAudienceChangePayload(payload);
-  return deps.enqueue.send(TRANSFER_AUDIENCE_CHANGE_QUEUE, parsed, { singletonKey: `${TRANSFER_AUDIENCE_CHANGE_QUEUE}/${parsed.tenantKey}` });
-}
 
 QUEUE_REGISTRY.set(TRANSFER_AUDIENCE_CHANGE_QUEUE, { ensure: ensureTransferAudienceChangeQueue, name: TRANSFER_AUDIENCE_CHANGE_QUEUE });

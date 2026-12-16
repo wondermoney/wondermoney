@@ -2739,7 +2739,7 @@
     "unnamedAccount": "Conto senza nome",
     "noAccounts": "Nessun contesto dei conti disponibile",
     "accountsNote": "Contesto in sola lettura di questo mese di budget. Potrebbe non essere completo e non si può modificare qui.",
-    "accountsEditableNote": "Questi conti alimentano il budget in ogni mese.",
+    "accountsEditableNote": "Una modifica a questi conti vale dal mese corrente in poi.",
     "manageAccounts": "Gestisci i conti collegati",
     "edit": "Modifica i dettagli del budget",
     "addCategory": "Aggiungi una categoria esistente",
@@ -2977,7 +2977,7 @@
   },
   "budgetAccounts": {
     "title": "Conti collegati",
-    "helper": "Scegli quali conti alimentano questo budget. Vale per ogni mese di questo budget.",
+    "helper": "Scegli quali conti alimentano questo budget. Vale dal mese corrente in poi; i mesi precedenti mantengono i loro conti.",
     "back": "Torna al budget",
     "loading": "Caricamento dei conti",
     "errorTitle": "Impossibile caricare i conti",
@@ -5554,7 +5554,8 @@
     "directionIn": "In entrata",
     "save": "Salva",
     "saving": "Salvataggio…",
-    "delete": "Elimina modello"
+    "delete": "Elimina modello",
+    "writeError": "Impossibile salvare le modifiche al modello. Riprova."
   },
   "creditCardStatement": {
     "title": "Estratto conto attuale",

@@ -5,32 +5,22 @@ import type { BudgetAllocationRow, TransactionAggregationRow } from '@service/bu
 import { InsightsService, resolveInsightsPeriod } from '../insights.service';
 
 const transaction = (overrides: Partial<TransactionAggregationRow> = {}): TransactionAggregationRow => ({
-  accountClosed: false,
   accountDeleted: false,
   accountKey: 3,
-  accountOwnerAppuserKey: 7,
   accountTenantKey: 11,
-  appuserKey: 7,
-  assignmentAppuserKey: 7,
   assignmentDeleted: false,
   assignmentKey: 100,
   categoryDeleted: false,
-  categoryHasActiveChildren: false,
   categoryKey: 10,
   categoryName: 'Groceries',
-  categoryOwnerAppuserKey: 7,
-  categorySystem: false,
   effectiveAmount: '-100',
   loanCostAmount: null,
   loanLinkDeleted: null,
-  loanLinkedByAppuserKey: null,
   loanLinkKey: null,
   loanLinkTenantKey: null,
   parentCategoryDeleted: false,
   parentCategoryKey: 9,
   parentCategoryName: 'Food',
-  parentCategoryOwnerAppuserKey: 7,
-  parentCategorySystem: false,
   tenantKey: 11,
   transactionDate: new Date('2026-11-10T12:00:00Z'),
   transactionKey: 1,
@@ -39,10 +29,8 @@ const transaction = (overrides: Partial<TransactionAggregationRow> = {}): Transa
 });
 
 const allocation = (overrides: Partial<BudgetAllocationRow> = {}): BudgetAllocationRow => ({
-  accountClosed: false,
   accountDeleted: false,
   accountKey: 3,
-  accountOwnerAppuserKey: 7,
   accountTenantKey: 11,
   amountBudgeted: '250',
   budgetKey: 1,
@@ -50,14 +38,10 @@ const allocation = (overrides: Partial<BudgetAllocationRow> = {}): BudgetAllocat
   budgetTemplateCategoryKey: 2,
   categoryKey: 10,
   categoryName: 'Groceries',
-  categoryOwnerAppuserKey: 7,
-  categorySystem: false,
   currencyCode: 'EUR',
   month: 11,
   parentCategoryKey: 9,
   parentCategoryName: 'Food',
-  parentCategoryOwnerAppuserKey: 7,
-  parentCategorySystem: false,
   period: { end: new Date('2026-12-01T00:00:00Z'), start: new Date('2026-11-01T00:00:00Z') },
   year: 2026,
   ...overrides,
@@ -137,7 +121,7 @@ describe('InsightsService', () => {
     ]);
     const result = await service.getInsights({ appuserKey: 7, currency: 'EUR', now: new Date('2026-11-10T18:00:00Z'), tenantKey: 11 });
 
-    expect(loadBudgetAllocations).toHaveBeenCalledWith(7, { day: new Date('2026-11-10T00:00:00Z') });
+    expect(loadBudgetAllocations).toHaveBeenCalledWith(7, 11, { day: new Date('2026-11-10T00:00:00Z') });
     const pace = result.insights.find((insight) => insight.type === 'budget_pace');
     // 17 of 31 days passed (25 October to 10 November) with 170 spent: 310 projected.
     expect(pace).toMatchObject({ facts: { amountSpent: '170', daysElapsed: 17, daysInMonth: 31, projectedAmount: '310' } });

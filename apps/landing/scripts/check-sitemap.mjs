@@ -1,7 +1,8 @@
 // Validate the built sitemap, the legacy redirects emitted by Vercel, and any HTML redirects; in
 // every built page, that its JSON-LD parses, that an FAQPage states only questions and answers the
-// page prints, and that its own og:image file was built; and that every llms.txt links only built,
-// canonical pages.
+// page prints, and that its own og:image file was built; that every sitemap page has its Markdown
+// copy (`build-markdown-copies.mjs`) in both output folders; and that every llms.txt links only the
+// copies of built, canonical pages and files that were built.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, sep } from "node:path";
@@ -103,9 +104,25 @@ for (const { source, destination } of legacyRedirects) {
 }
 for (const [path, { redirectTo }] of htmlRedirects) checkDestination(path, redirectTo);
 
-// llms.txt, the site-wide file and one per locale: every link to this site is a built page the
-// sitemap lists.
-const llmsFiles = ["llms.txt", ...["pt", "en", "es", "fr", "de", "it"].map((locale) => `${locale}/llms.txt`)];
+// The Markdown copy of every sitemap page, in dist/client and in the Vercel output the deploy
+// serves (the adapter copied dist/client there before the copies were written).
+const vercelStatic = fileURLToPath(new URL("../.vercel/output/static", import.meta.url));
+for (const path of sitemapPaths) {
+  // `/` is the edge redirect to the default locale, not a built page.
+  if (!pages.has(path) || pages.get(path).redirectTo) continue;
+  for (const dir of [outDir, vercelStatic]) {
+    if (!existsSync(join(dir, `${path}.md`))) failures.push(`${path} has no Markdown copy ${path}.md in ${dir}`);
+  }
+}
+
+// llms.txt, the site-wide file and one per locale, and the llms-full.txt beside each: every link
+// to this site is the Markdown copy of a built page the sitemap lists, or a built llms file.
+const locales = ["pt", "en", "es", "fr", "de", "it"];
+const llmsFiles = ["llms.txt", ...locales.map((locale) => `${locale}/llms.txt`)];
+const llmsFullFiles = llmsFiles.map((file) => file.replace(/llms\.txt$/, "llms-full.txt"));
+for (const file of llmsFullFiles) {
+  for (const dir of [outDir, vercelStatic]) if (!existsSync(join(dir, file))) failures.push(`/${file} was not built in ${dir}`);
+}
 let llmsLinks = 0;
 for (const file of llmsFiles) {
   if (!existsSync(join(outDir, file))) {
@@ -115,10 +132,17 @@ for (const file of llmsFiles) {
   for (const [, url] of readFileSync(join(outDir, file), "utf8").matchAll(/\]\((https:\/\/wonder\.money[^)]*)\)/gu)) {
     llmsLinks++;
     const path = new URL(url).pathname;
-    if (path.endsWith("/llms.txt")) {
-      if (!llmsFiles.includes(path.slice(1))) failures.push(`/${file} links ${path}, which is not an llms.txt`);
-    } else if (!pages.has(path) || pages.get(path).redirectTo || !sitemap.has(path)) {
-      failures.push(`/${file} links ${path}, which is not a built page in the sitemap`);
+    if (path.endsWith("/llms.txt") || path.endsWith("/llms-full.txt")) {
+      if (![...llmsFiles, ...llmsFullFiles].includes(path.slice(1))) failures.push(`/${file} links ${path}, which is not an llms file`);
+      continue;
+    }
+    const pagePath = path.replace(/\.md$/, "");
+    if (pagePath === path) {
+      failures.push(`/${file} links ${path}, not its Markdown copy`);
+    } else if (!pages.has(pagePath) || pages.get(pagePath).redirectTo || !sitemap.has(pagePath)) {
+      failures.push(`/${file} links ${path}, the copy of ${pagePath}, which is not a built page in the sitemap`);
+    } else if (!existsSync(join(outDir, path))) {
+      failures.push(`/${file} links ${path}, which was not built`);
     }
   }
 }
@@ -128,4 +152,5 @@ assert.deepEqual(failures, [], `Sitemap check failed:\n${failures.join("\n")}`);
 assert.deepEqual(pageFailures, [], `Page metadata check failed:\n${pageFailures.join("\n")}`);
 console.log(`Sitemap check: ${sitemap.size} canonical URLs, ${legacyRedirects.length} legacy HTTP 301s and ${htmlRedirects.length} HTML redirects.`);
 console.log(`Page metadata check: ${jsonLdBlocks} JSON-LD blocks parsed, ${faqPages} FAQPage blocks shown on their pages, every site og:image built.`);
-console.log(`llms.txt check: ${llmsFiles.length} files, ${llmsLinks} links to built pages.`);
+console.log(`Markdown copies check: every sitemap page's copy built, in both output folders.`);
+console.log(`llms.txt check: ${llmsFiles.length} files, ${llmsLinks} links to built copies and files; ${llmsFullFiles.length} llms-full.txt files.`);

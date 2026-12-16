@@ -11,17 +11,19 @@ const mockRefetch = jest.fn()
 
 const responseData = {
   data: [{ categoryKey: 'a', parentKey: null, name: 'Groceries', color: '#111111', totalAmount: 150, transactionCount: 3, percentOfTotal: 100 }],
+  completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 },
   generatedAt: '2026-08-11T00:00:00.000Z',
   filters: {},
 }
 
-let mockQuery: { data?: unknown; isLoading: boolean; isFetching: boolean; isAccessTransition: boolean; error: unknown; refetch: jest.Mock; priorData?: unknown; priorReady: boolean } = {
-  data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined, priorReady: true,
+let mockQuery: { data?: unknown; isLoading: boolean; isFetching: boolean; isAccessTransition: boolean; error: unknown; refetch: jest.Mock; priorData?: unknown } = {
+  data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined,
 }
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-spending-by-category-report', () => ({ useSpendingByCategoryReport: (...args: unknown[]) => mockUseSpendingByCategoryReport(...args) }))
-jest.mock('./use-reports-currency', () => ({ useReportsCurrency: () => 'EUR' }))
+// The household's first account belongs to a member who keeps dollars; the viewer keeps euros.
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, currencyKey: { code: 'USD' } }] } }) }))
 jest.mock('./use-report-filter-options', () => ({ useReportFilterOptions: () => ({ accounts: [], categories: [], merchants: [], currencies: [] }) }))
 jest.mock('./use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
 
@@ -36,12 +38,18 @@ describe('SpendingByCategoryReportRoute', () => {
   beforeEach(() => {
     mockReplace.mockReset()
     mockRefetch.mockReset()
-    mockQuery = { data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined, priorReady: true }
+    mockQuery = { data: responseData, isLoading: false, isFetching: false, isAccessTransition: false, error: null, refetch: mockRefetch, priorData: undefined }
   })
 
   it('maps a loaded response into the screen', async () => {
     const view = await renderRoute()
     expect(view.getByLabelText('Groceries, €150.00')).toBeTruthy()
+  })
+
+  it('does not imply a trend when the comparison query has finished without data', async () => {
+    const view = await renderRoute()
+    expect(view.getByLabelText('Groceries, €150.00')).toBeTruthy()
+    expect(view.queryByText('vs. prior period')).toBeNull()
   })
 
   it('surfaces invalid-response distinctly and navigates back to the reports hub', async () => {

@@ -1,6 +1,6 @@
 import type { CashflowPoint } from './reports-contract'
 
-export type CashflowSeriesPoint = Readonly<{ x: number; income: number; expenses: number; net: number }>
+export type CashflowSeriesPoint = Readonly<{ x: number; income: number | null; expenses: number | null; net: number | null }>
 
 export type CashflowReportViewModel = Readonly<{
   points: readonly CashflowSeriesPoint[]
@@ -20,10 +20,28 @@ function computeTrailingNetAverage(points: readonly CashflowPoint[]): number {
 }
 
 export function mapCashflowReport(response: { data: readonly CashflowPoint[] }): CashflowReportViewModel {
-  const points = response.data
+  const points: CashflowSeriesPoint[] = []
+  const months: string[] = []
+  let previousMonth: Date | undefined
+  for (const point of response.data) {
+    // The API encodes the calendar bucket at UTC midnight, regardless of the viewer's time zone.
+    const month = new Date(point.month)
+    if (previousMonth && Number.isFinite(month.getTime())) {
+      const missing = new Date(previousMonth)
+      missing.setUTCMonth(missing.getUTCMonth() + 1)
+      while (missing < month) {
+        points.push({ x: points.length, income: null, expenses: null, net: null })
+        months.push(missing.toISOString())
+        missing.setUTCMonth(missing.getUTCMonth() + 1)
+      }
+    }
+    points.push({ x: points.length, income: point.income, expenses: point.expenses, net: point.net })
+    months.push(point.month)
+    previousMonth = month
+  }
   return {
-    points: points.map((point, index) => ({ x: index, income: point.income, expenses: point.expenses, net: point.net })),
-    months: points.map((point) => point.month),
-    trailingNetAverage: computeTrailingNetAverage(points),
+    points,
+    months,
+    trailingNetAverage: computeTrailingNetAverage(response.data),
   }
 }

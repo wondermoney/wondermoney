@@ -20,10 +20,8 @@ const transaction = (overrides: Partial<CategorizedTransaction> = {}): Categoriz
 });
 
 const allocation = (overrides: Partial<BudgetAllocationRow> = {}): BudgetAllocationRow => ({
-  accountClosed: false,
   accountDeleted: false,
   accountKey: 3,
-  accountOwnerAppuserKey: 7,
   accountTenantKey: 11,
   amountBudgeted: '250',
   budgetKey: 1,
@@ -31,14 +29,10 @@ const allocation = (overrides: Partial<BudgetAllocationRow> = {}): BudgetAllocat
   budgetTemplateCategoryKey: 2,
   categoryKey: 10,
   categoryName: 'Groceries',
-  categoryOwnerAppuserKey: 7,
-  categorySystem: false,
   currencyCode: 'EUR',
   month: 11,
   parentCategoryKey: 9,
   parentCategoryName: 'Food',
-  parentCategoryOwnerAppuserKey: 7,
-  parentCategorySystem: false,
   period: { end: new Date('2026-12-01T00:00:00Z'), start: new Date('2026-11-01T00:00:00Z') },
   year: 2026,
   ...overrides,

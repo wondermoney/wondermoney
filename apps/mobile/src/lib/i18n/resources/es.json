@@ -2739,7 +2739,7 @@
     "unnamedAccount": "Cuenta sin nombre",
     "noAccounts": "No hay contexto de cuentas disponible",
     "accountsNote": "Contexto de solo lectura de este mes del presupuesto. Puede no ser exhaustivo y no se puede cambiar aquí.",
-    "accountsEditableNote": "Estas cuentas alimentan este presupuesto en todos los meses.",
+    "accountsEditableNote": "Un cambio en estas cuentas se aplica desde el mes actual.",
     "manageAccounts": "Gestionar cuentas vinculadas",
     "edit": "Editar detalles del presupuesto",
     "addCategory": "Añadir categoría existente",
@@ -2977,7 +2977,7 @@
   },
   "budgetAccounts": {
     "title": "Cuentas vinculadas",
-    "helper": "Elige qué cuentas alimentan este presupuesto. Se aplica a todos los meses de este presupuesto.",
+    "helper": "Elige qué cuentas alimentan este presupuesto. Se aplica desde el mes actual; los meses anteriores mantienen sus cuentas.",
     "back": "Volver al presupuesto",
     "loading": "Cargando cuentas",
     "errorTitle": "No se pudieron cargar las cuentas",
@@ -5554,7 +5554,8 @@
     "directionIn": "Dinero que entra",
     "save": "Guardar",
     "saving": "Guardando…",
-    "delete": "Eliminar plantilla"
+    "delete": "Eliminar plantilla",
+    "writeError": "No se pudieron guardar los cambios en la plantilla. Inténtalo de nuevo."
   },
   "creditCardStatement": {
     "title": "Extracto actual",

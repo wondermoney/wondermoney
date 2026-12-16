@@ -12,6 +12,7 @@ import { HouseholdRole } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
 import budgetRoutes from '@route/budget';
 import reportRoutes from '@route/reports';
+import { budgetMonthOf } from '@service/budget/budget-period';
 
 /*
  * A personal budget is its owner's alone. Every other member of the household, the household's
@@ -29,9 +30,12 @@ describe('personal budgets', () => {
   const month = now.getMonth() + 1;
   const inThisMonth = () => new Date(Date.UTC(year, month - 1, 10, 12));
 
+  /** A subcategory, as a budget line's category always is. */
+  const subcategory = async (household: Household, name: string) => addCategory(db.em(), household, name, await addCategory(db.em(), household, `${name} group`));
+
   async function personalBudgetOf(household: Household, owner: Appuser, name: string, amount = 100) {
     const em = db.em();
-    const result = await addBudget(em, household, { lines: [{ amount, name: `${name} line`, year }], name });
+    const result = await addBudget(em, household, { lines: [{ amount, category: await subcategory(household, `${name} line`), year }], name });
     result.budget.appuserKey = owner;
     result.budget.ownerAppuserKey = owner;
     await em.flush();
@@ -45,7 +49,7 @@ describe('personal budgets', () => {
     const admin = await addPartner(em, home, { role: HouseholdRole.ADMIN });
     const owner = await addPartner(em, home);
     const otherMember = await addPartner(em, home);
-    const shared = await addBudget(em, home, { lines: [{ amount: 300, name: 'Shared groceries', year }], name: 'Shared' });
+    const shared = await addBudget(em, home, { lines: [{ amount: 300, category: await subcategory(home, 'Shared groceries'), year }], name: 'Shared' });
     const personal = await personalBudgetOf(home, owner, 'Mine');
     return { admin, home, otherMember, owner, personal, shared };
   }
@@ -124,7 +128,7 @@ describe('personal budgets', () => {
       expect((before.body as { data: unknown[] }).data).toEqual([]);
       expect(csv.text).not.toContain('Mine line');
 
-      await addBudget(em, home, { lines: [{ amount: 300, name: 'Shared groceries', year }], name: 'Shared' });
+      await addBudget(em, home, { lines: [{ amount: 300, category: await subcategory(home, 'Shared groceries'), year }], name: 'Shared' });
       const after = await reports.as(viewer).get('/v1/reports/budget-vs-actual');
       expect((after.body as { data: { budgeted: number; name: string }[] }).data.map((row) => row.name)).toEqual(['Shared groceries']);
     });
@@ -135,7 +139,7 @@ describe('personal budgets', () => {
     const home = await seedHousehold(em);
     const owner = await addPartner(em, home);
     await personalBudgetOf(home, owner, 'Mine', 50);
-    await addBudget(em, home, { lines: [{ amount: 300, name: 'Shared groceries', year }], name: 'Shared' });
+    await addBudget(em, home, { lines: [{ amount: 300, category: await subcategory(home, 'Shared groceries'), year }], name: 'Shared' });
 
     const response = await reports.as(owner).get('/v1/reports/budget-vs-actual');
 
@@ -298,8 +302,13 @@ describe('personal budgets', () => {
     expect((await as.patch(`/v1/budget/${setup.shared.budget.budgetKey}/${sharedTemplate!.budgetTemplateCategoryKey}`).send({ accountKeys: [ownPrivate.accountKey] })).status).toBe(400);
     expect((await as.patch(`/v1/budget/${setup.shared.budget.budgetKey}/accounts`).send({ accountKeys: [setup.home.account.accountKey] })).status).toBe(200);
 
+    // The picker changes the months from the current one on; the months before keep what they linked.
+    const current = budgetMonthOf(setup.personal.budget, new Date());
+    const fromCurrent = (row: { month: number; year: number }) => row.year > current.year || (row.year === current.year && row.month >= current.month);
     const personalRows = await budgetRows(db.em(), setup.personal.budget.budgetKey);
-    expect(personalRows.every((row) => row.accounts.getItems().map((account) => account.accountKey).sort((a, b) => a - b).join() === [ownPrivate.accountKey, setup.home.account.accountKey].sort((a, b) => a - b).join())).toBe(true);
+    expect(personalRows.some(fromCurrent)).toBe(true);
+    expect(personalRows.filter(fromCurrent).every((row) => row.accounts.getItems().map((account) => account.accountKey).sort((a, b) => a - b).join() === [ownPrivate.accountKey, setup.home.account.accountKey].sort((a, b) => a - b).join())).toBe(true);
+    expect(personalRows.filter((row) => !fromCurrent(row)).every((row) => row.accounts.length === 0)).toBe(true);
     const sharedRows = await budgetRows(db.em(), setup.shared.budget.budgetKey);
     expect(sharedRows.every((row) => row.accounts.getItems().every((account) => account.accountKey === setup.home.account.accountKey))).toBe(true);
   });

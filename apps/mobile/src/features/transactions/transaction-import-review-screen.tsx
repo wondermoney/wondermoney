@@ -323,7 +323,8 @@ function ReviewRow({ row, locale, disabled, onDecide }: { row: ReviewRowModel; l
 function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImportMappingModel; disabled: boolean; onSave: (mapping: Record<string, number>) => void }) {
   const { t } = useTranslation()
   const palette = usePalette()
-  const [chosen, setChosen] = useState<Record<string, number>>(() => ({ ...mapping.initial }))
+  const [overrides, setOverrides] = useState<Record<string, number>>({})
+  const chosen = { ...mapping.initial, ...overrides }
   const options = mapping.accounts.map((account) => ({ value: account.id, label: account.name }))
   const complete = isMappingComplete({ sourceAccounts: [...mapping.sources] }, chosen, mapping.accounts)
   const currentSources = new Set(mapping.sources.map((source) => source.label))
@@ -335,7 +336,7 @@ function AccountMapping({ mapping, disabled, onSave }: { mapping: TransactionImp
           disabled={disabled}
           key={source.label}
           label={t('transactionImport.review.mappingSource', { label: source.label, count: source.rowCount })}
-          onChange={(accountId) => setChosen((current) => ({ ...current, [source.label]: accountId }))}
+          onChange={(accountId) => setOverrides((current) => ({ ...current, [source.label]: accountId }))}
           options={options}
           placeholder={t('transactionImport.review.mappingChoose')}
           value={chosen[source.label] ?? null}

@@ -1,5 +1,6 @@
 "use client";
 
+import { previousReportRange } from "@wondermoney/shared/report-range";
 import { format } from "date-fns";
 import { AlertCircle, PieChart } from "lucide-react";
 import { useReducedMotion } from "motion/react";
@@ -7,7 +8,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 
 import { ExportCsvButton } from "@/components/reports/export/ExportCsvButton";
-import { useReportFilters } from "@/components/reports/filters/useReportFilters";
+import {
+  type ReportFilters,
+  useReportFilters,
+} from "@/components/reports/filters/useReportFilters";
 import {
   ReportAmount,
   ReportCard,
@@ -16,7 +20,7 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { BarChartBase } from "@/components/ui/charts";
 import { Link } from "@/components/ui/Link";
@@ -26,17 +30,17 @@ import {
   transactionReportScopeHref,
 } from "@/lib/account/transaction-report-scope";
 import useCategories from "@/lib/api/category/useCategories";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSpendingByCategory, {
   getSpendingByCategory,
 } from "@/lib/api/reports/spendingByCategory";
-import type { ReportFilters, SpendingByCategoryRow } from "@/lib/api/reports/types";
+import type { SpendingByCategoryRow } from "@/lib/api/reports/types";
 import { periodTrend } from "@/lib/reports/period-trend";
 import {
   getAllCategories,
   getCategoryTranslationKey,
 } from "@/lib/utils/categories";
 import { resolveCategoryColor } from "@/lib/utils/categoryColor";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 const TOP_CATEGORY_COUNT = 12;
 // `hsl(var(--muted-foreground))` — but this project's tokens are complete
@@ -47,16 +51,12 @@ const TOP_CATEGORY_COUNT = 12;
 const OTHER_COLOR = "var(--muted-foreground)";
 
 function getPriorFilters(filters: ReportFilters): ReportFilters {
-  const from = new Date(filters.fromDate ?? Date.now());
-  const to = new Date(filters.toDate ?? Date.now());
-  const diffMs = to.getTime() - from.getTime();
-  const priorFrom = new Date(from.getTime() - diffMs);
-  const priorTo = new Date(to.getTime() - diffMs);
+  const { from, to } = previousReportRange(new Date(filters.fromDate), new Date(filters.toDate));
 
   return {
     ...filters,
-    fromDate: priorFrom.toISOString(),
-    toDate: priorTo.toISOString(),
+    fromDate: from.toISOString(),
+    toDate: to.toISOString(),
   };
 }
 
@@ -67,13 +67,15 @@ export function SpendingByCategoryReport() {
   const tRoot = useTranslations();
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
-  const { currencyKey } = useReportsCurrency();
+  const formatAmountText = useFormatReportAmount();
   const shouldReduceMotion = useReducedMotion();
 
-  const { data, isPending, error, refetch } = useSpendingByCategory(filters);
+  const { data, isPending, isPlaceholderData, error, refetch } = useSpendingByCategory(filters);
+  const currencyKey = reportCurrencyCode(data);
   const priorFilters = useMemo(() => getPriorFilters(filters), [filters]);
-  const { data: priorData } = useSpendingByCategory(priorFilters);
+  const { data: priorData, isSuccess: priorSucceeded } = useSpendingByCategory(priorFilters, {
+    placeholderData: undefined,
+  });
   const { data: categoriesData } = useCategories();
 
   // The API sends `row.name` as the raw category name (the system-category
@@ -124,7 +126,9 @@ export function SpendingByCategoryReport() {
     [priorData],
   );
 
-  const { delta, percent } = periodTrend(currentTotal, priorTotal);
+  const trend = data && !isPlaceholderData && !error && priorSucceeded
+    ? periodTrend(currentTotal, priorTotal)
+    : null;
   const transactionsHref = useMemo(() => {
     const scope = reportTransactionScope(filters, "out");
     return scope ? transactionReportScopeHref(scope) : null;
@@ -205,12 +209,14 @@ export function SpendingByCategoryReport() {
                 className="font-medium"
               />
             )}
-            <ReportTrendIndicator
-              value={delta}
-              percentage={percent === undefined ? undefined : Math.abs(percent)}
-              direction="positive-is-down"
-              label={tTrend("vsPriorPeriod")}
-            />
+            {trend ? (
+              <ReportTrendIndicator
+                value={trend.delta}
+                percentage={trend.percent === undefined ? undefined : Math.abs(trend.percent)}
+                direction="positive-is-down"
+                label={tTrend("vsPriorPeriod")}
+              />
+            ) : null}
           </div>
         </>
       }

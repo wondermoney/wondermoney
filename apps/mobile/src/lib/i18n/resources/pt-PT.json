@@ -2739,7 +2739,7 @@
     "unnamedAccount": "Conta sem nome",
     "noAccounts": "Sem contexto de contas disponível",
     "accountsNote": "Contexto só de leitura deste mês do orçamento. Pode não ser exaustivo e não pode ser alterado aqui.",
-    "accountsEditableNote": "Estas contas alimentam este orçamento em todos os meses.",
+    "accountsEditableNote": "Uma alteração a estas contas aplica-se a partir do mês atual.",
     "manageAccounts": "Gerir contas associadas",
     "edit": "Editar detalhes do orçamento",
     "addCategory": "Adicionar categoria existente",
@@ -2977,7 +2977,7 @@
   },
   "budgetAccounts": {
     "title": "Contas associadas",
-    "helper": "Escolhe as contas que alimentam este orçamento. Aplica-se a todos os meses deste orçamento.",
+    "helper": "Escolhe as contas que alimentam este orçamento. Aplica-se a partir do mês atual; os meses anteriores mantêm as suas contas.",
     "back": "Voltar ao orçamento",
     "loading": "A carregar contas",
     "errorTitle": "Não foi possível carregar as contas",
@@ -5554,7 +5554,8 @@
     "directionIn": "Dinheiro a entrar",
     "save": "Guardar",
     "saving": "A guardar…",
-    "delete": "Eliminar modelo"
+    "delete": "Eliminar modelo",
+    "writeError": "Não foi possível guardar as alterações ao modelo. Tenta novamente."
   },
   "creditCardStatement": {
     "title": "Extrato atual",

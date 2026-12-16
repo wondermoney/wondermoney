@@ -43,8 +43,30 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   state.save.mockReset();
   state.onOpenChange.mockReset();
+});
+
+test("opens a new valuation on the current day when the detail page was left open overnight", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 6, 11, 23, 55));
+  state.save.mockResolvedValue({});
+  const asset = { currency: "EUR", manualAssetKey: 5, value: 250_000 };
+  const client = new QueryClient();
+  const drawer = (open: boolean) => (
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enNavigation, ...enAssets }}>
+        <ValuationDrawer open={open} onOpenChange={state.onOpenChange} asset={asset} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>
+  );
+  const view = render(drawer(false));
+  vi.setSystemTime(new Date(2026, 6, 12, 0, 5));
+  view.rerender(drawer(true));
+  await userEvent.click(screen.getByRole("button", { name: m.valuation.save }));
+
+  await waitFor(() => assert.equal(state.save.mock.calls[0]?.[0].payload.date, "2026-07-12"));
 });
 
 const m = enAssets.assets;

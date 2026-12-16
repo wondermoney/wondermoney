@@ -19,6 +19,7 @@ const responseData = {
     categories: [{ base: 150, categoryKey: '10', color: '#f3f3f3', compare: 100, delta: 50, deltaPct: 50, name: 'Groceries' }],
     compare: { expenses: 1000, income: 2000, month: COMPARE_MONTH, net: 1000, savingsRate: 0.5 },
   },
+  completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 },
   generatedAt: '2026-08-11T00:00:00.000Z',
   filters: {},
 }
@@ -32,7 +33,8 @@ jest.mock('./use-month-comparison-report', () => ({
   useMonthComparisonMonths: () => ({ base: '2026-08', compare: '2026-07', setBase: jest.fn(), setCompare: jest.fn() }),
   useMonthComparisonReport: (...args: unknown[]) => mockUseMonthComparisonReport(...args),
 }))
-jest.mock('./use-reports-currency', () => ({ useReportsCurrency: () => 'EUR' }))
+// The household's first account belongs to a member who keeps dollars; the viewer keeps euros.
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, currencyKey: { code: 'USD' } }] } }) }))
 jest.mock('./use-report-filter-options', () => ({ useReportFilterOptions: () => ({ accounts: [], categories: [], merchants: [], currencies: [] }) }))
 jest.mock('./use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
 
@@ -53,6 +55,12 @@ describe('MonthComparisonReportRoute', () => {
     const view = await renderRoute()
     expect(view.getByText('Compare months')).toBeOnTheScreen()
     expect(view.getByText('Groceries')).toBeOnTheScreen()
+  })
+
+  it('labels amounts with the currency the report names, not the first account owner\'s', async () => {
+    const view = await renderRoute()
+    expect(view.queryAllByText(/€/).length).toBeGreaterThan(0)
+    expect(view.queryAllByText(/\$/)).toHaveLength(0)
   })
 
   it('asks for the two months the pickers hold', async () => {

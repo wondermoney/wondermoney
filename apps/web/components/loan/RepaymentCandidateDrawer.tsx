@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import type { LoanDetail, LoanRepayment } from "@/lib/api/loan/types";
 import useLoanRepaymentCandidates from "@/lib/api/loan/useLoanRepaymentCandidates";
@@ -29,7 +30,7 @@ export default function RepaymentCandidateDrawer({
     setWasOpen(open);
     if (!open) setSelectedTransactionKey(null);
   }
-  const { data, isLoading } = useLoanRepaymentCandidates(
+  const { data, error, isError, isLoading, refetch } = useLoanRepaymentCandidates(
     loan.loanKey,
     {},
     { enabled: open && !initialRepayment },
@@ -73,6 +74,8 @@ export default function RepaymentCandidateDrawer({
               if (initialRepayment) onOpenChange(false);
             }}
           />
+        ) : isError && !data ? (
+          <DataLoadError error={error} onRetry={() => void refetch()} />
         ) : (
           <RepaymentCandidateList
             candidates={data?.candidates ?? []}

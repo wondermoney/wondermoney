@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '@/lib/api/errors'
 
+import { reportCurrencyCode } from './report-currency'
 import { mapSpendingByCategoryReport } from './spending-by-category-report-view-model'
 import { SpendingByCategoryReportScreen, type SpendingByCategoryReportViewState } from './spending-by-category-report-screen'
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 import { useSpendingByCategoryReport } from './use-spending-by-category-report'
 
 export function SpendingByCategoryReportRoute() {
@@ -17,8 +17,8 @@ export function SpendingByCategoryReportRoute() {
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
   const query = useSpendingByCategoryReport(filterState.filters)
-  const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('spending-by-category', filterState.filters, new Date().toISOString().slice(0, 10))
+  const currencyCode = reportCurrencyCode(query.data)
+  const { state: exportState, exportCsv } = useReportExport('spending-by-category', filterState.filters)
 
   let state: SpendingByCategoryReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }
@@ -27,7 +27,7 @@ export function SpendingByCategoryReportRoute() {
     state = {
       status: 'loaded',
       report: mapSpendingByCategoryReport(query.data, query.priorData, t('reports.other')),
-      trendReady: query.priorReady,
+      trendReady: query.priorData !== undefined,
       completeness: query.data.completeness,
       refreshing: query.isFetching,
     }

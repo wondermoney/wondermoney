@@ -53,9 +53,9 @@ export type ManualTransactionScreenProps = Readonly<{
   templates?: readonly TransactionTemplateDto[]
   templatesStatus?: 'loading' | 'error' | 'loaded'
   templatesPending?: boolean
-  onCreateTemplate?: (input: TransactionTemplateInput) => void
-  onUpdateTemplate?: (transactionTemplateId: number, input: TransactionTemplateInput) => void
-  onDeleteTemplate?: (transactionTemplateId: number) => void
+  onCreateTemplate?: (input: TransactionTemplateInput) => Promise<unknown>
+  onUpdateTemplate?: (transactionTemplateId: number, input: TransactionTemplateInput) => Promise<unknown>
+  onDeleteTemplate?: (transactionTemplateId: number) => Promise<unknown>
   types: readonly TransactionTypeDto[]
   currencies: readonly SettlementCurrencyDto[]
   merchants: readonly TransactionMerchantDto[]
@@ -136,8 +136,13 @@ export function ManualTransactionScreen({
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
   const [accountId, setAccountId] = useState<number | null>(initialAccountId)
   const [date, setDate] = useState(localToday)
-  const [kind, setKind] = useState<ManualTransactionKind>(() => initialKind(types))
-  const [typeId, setTypeId] = useState<number | null>(() => defaultTypeOfKind(types, initialKind(types))?.transactionTypeKey ?? null)
+  const [chosenKind, setKind] = useState<ManualTransactionKind | null>(null)
+  const [chosenTypeId, setTypeId] = useState<number | null>(null)
+  const kind = chosenKind ?? initialKind(types)
+  const kindTypes = typesOfKind(types, kind)
+  const typeId = chosenTypeId === null
+    ? defaultTypeOfKind(types, kind)?.transactionTypeKey ?? null
+    : kindTypes.find((item) => item.transactionTypeKey === chosenTypeId)?.transactionTypeKey ?? null
   const [amount, setAmount] = useState('')
   const [currencyId, setCurrencyId] = useState<number | null>(null)
   const [selectedExistingMerchant, setSelectedExistingMerchant] = useState<TransactionMerchantDto | null>(null)
@@ -337,7 +342,7 @@ export function ManualTransactionScreen({
               ) : null}
               <FormGroup>
                 <FormSelectRow key="account" disabled={pending} label={t('transactionCreate.account')} onChange={setAccountId} options={accountOptions} placeholder={t('transactionCreate.choose')} value={accountId} />
-                <FormSelectRow key="type" accessibilityLabel={t('transactionCreate.type')} disabled={pending} label={t('transactionCreate.typeShort')} onChange={setTypeId} options={typesOfKind(types, kind).map((item) => ({ value: item.transactionTypeKey, label: formatManualTransactionType(t, item.name) }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.type')} value={typeId} />
+                <FormSelectRow key="type" accessibilityLabel={t('transactionCreate.type')} disabled={pending} label={t('transactionCreate.typeShort')} onChange={setTypeId} options={kindTypes.map((item) => ({ value: item.transactionTypeKey, label: formatManualTransactionType(t, item.name) }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.type')} value={typeId} />
                 <FormSelectRow key="currency" accessibilityLabel={t('transactionCreate.currency')} disabled={pending} label={t('transactionCreate.currencyShort')} onChange={setCurrencyId} options={currencies.map((item) => ({ value: item.currencyKey, label: `${item.code}${item.description ? ` · ${item.description}` : ''}` }))} placeholder={t('transactionCreate.choose')} sheetTitle={t('transactionCreate.currency')} value={effectiveCurrencyId} />
                 {/* 0 stands for "no category": category ids are positive. */}
                 <FormSelectRow key="category" accessibilityLabel={t('transactionCreate.categoryOptional')} disabled={pending} label={t('transactionCreate.category')} onChange={(id) => setCategoryId(id === 0 ? null : id)} options={[{ value: 0, label: t('transactionCreate.noCategory') }, ...allCategories.map((item) => ({ value: item.id, label: item.name }))]} placeholder={t('transactionCreate.noCategory')} value={categoryId} />
@@ -404,13 +409,16 @@ export function ManualTransactionScreen({
         </View>
       </ScrollView>
       <TemplateEditorSheet
-        onClose={() => setTemplateEditorOpen(false)}
+        onClose={() => { if (!templatesPending) setTemplateEditorOpen(false) }}
         onDelete={editingTemplate && onDeleteTemplate
-          ? () => { onDeleteTemplate(editingTemplate.transactionTemplateKey); setTemplateEditorOpen(false) }
+          ? async () => {
+              await onDeleteTemplate(editingTemplate.transactionTemplateKey)
+              setTemplateEditorOpen(false)
+            }
           : undefined}
-        onSave={(input) => {
-          if (editingTemplate) onUpdateTemplate?.(editingTemplate.transactionTemplateKey, input)
-          else onCreateTemplate?.(input)
+        onSave={async (input) => {
+          if (editingTemplate) await onUpdateTemplate?.(editingTemplate.transactionTemplateKey, input)
+          else await onCreateTemplate?.(input)
           setTemplateEditorOpen(false)
         }}
         pending={templatesPending}

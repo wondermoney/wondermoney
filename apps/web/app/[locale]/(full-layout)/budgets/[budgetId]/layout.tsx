@@ -24,6 +24,7 @@ import useAccounts from "@/lib/api/account/useAccounts";
 import useBudget from "@/lib/api/budget/useBudget";
 import useBudgetAccounts from "@/lib/api/budget/useBudgetAccounts";
 import useEditBudgetTemplateAccounts from "@/lib/api/budget/useEditBudgetTemplateAccounts";
+import { budgetYearViewMonth } from "@/lib/budget/period";
 import { budgetVisibilityOf } from "@/lib/budget/visibility";
 import { invalidateAccounts } from "@/lib/utils/queryInvalidation";
 
@@ -39,12 +40,14 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
 
   const budgetKey = Number(params.budgetId);
   const year = Number(params.year);
-  const month = params.month ? Number(params.month) : new Date().getMonth() + 1;
 
   // Back from a bank connection this budget started.
   const bankConnection = useBankConnectionResult();
 
-  const [selectedMonth, setSelectedMonth] = useState(month);
+  // The month a month page chose; the switch back to Month keeps it.
+  const [chosenMonth, setChosenMonth] = useState(
+    params.month ? Number(params.month) : undefined,
+  );
   const [accountSelectModalIsOpen, setAccountSelectModalIsOpen] =
     useState(false);
   const [accountAddOfflineModalIsOpen, setAccountAddOfflineModalIsOpen] =
@@ -56,7 +59,7 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
   const [prevParamsMonth, setPrevParamsMonth] = useState(params.month);
   if (params.month !== prevParamsMonth) {
     setPrevParamsMonth(params.month);
-    if (params.month) setSelectedMonth(Number(params.month));
+    if (params.month) setChosenMonth(Number(params.month));
   }
 
   const { data: budgetData, isLoading: isLoadingBudget } = useBudget(
@@ -67,6 +70,13 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
     useAccounts();
   const { data: budgetAccounts, isLoading: isLoadingBudgetAccounts } =
     useBudgetAccounts(budgetKey, { enabled: !!budgetKey });
+
+  // Landing on the year page, the selected month is the current budget month
+  // when this is its year (the start day decides which), else today's calendar
+  // month. The switch to Month shows only once the budget has loaded.
+  const selectedMonth =
+    chosenMonth ??
+    budgetYearViewMonth(year, budgetData?.budget.periodStartDay);
 
   const queryClient = useQueryClient();
   const editBudgetAccountsMutation = useEditBudgetTemplateAccounts();
@@ -103,7 +113,12 @@ export default function BudgetLayout({ children }: { children: ReactNode }) {
               queryKey: ["budget-accounts", budgetKey],
             }),
             queryClient.invalidateQueries({
-              queryKey: ["budget-template-year-month", budgetKey, month, year],
+              queryKey: [
+                "budget-template-year-month",
+                budgetKey,
+                selectedMonth,
+                year,
+              ],
             }),
             queryClient.invalidateQueries({
               queryKey: ["budget-template-year", budgetKey, year],

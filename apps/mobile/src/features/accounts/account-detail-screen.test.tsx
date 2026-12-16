@@ -398,6 +398,7 @@ describe('credit card statement', () => {
     expect(view.getByTestId('credit-card-statement-history')).toBeOnTheScreen()
     expect(view.getByTestId('credit-card-statement-row-2026-01-31')).toBeOnTheScreen()
     expect(view.getByText('North Cafe')).toBeOnTheScreen()
+    expect(view.getByText('Jan 12, 2026')).toBeOnTheScreen()
   })
 
   it('opens a chosen statement and shows a recoverable detail error without leaking rows', async () => {

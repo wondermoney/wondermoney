@@ -10,6 +10,7 @@ import { CashflowReportRoute } from './cashflow-report-route'
 jest.mock('victory-native', () => ({
   CartesianChart: (props: { children: (args: { points: { income: unknown; expenses: unknown; net: unknown } }) => React.ReactNode }) => props.children({ points: { income: [], expenses: [], net: [] } }),
   Line: () => null,
+  Scatter: () => null,
 }))
 
 const mockReplace = jest.fn()
@@ -17,6 +18,7 @@ const mockRefetch = jest.fn()
 
 const responseData = {
   data: [{ month: '2026-07-01', income: 2000, expenses: 1500, net: 500 }],
+  completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 },
   generatedAt: '2026-08-11T00:00:00.000Z',
   filters: {},
 }
@@ -27,7 +29,8 @@ let mockQuery: { data?: unknown; isLoading: boolean; isFetching: boolean; isAcce
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: mockReplace }) }))
 jest.mock('./use-cashflow-report', () => ({ useCashflowReport: (...args: unknown[]) => mockUseCashflowReport(...args) }))
-jest.mock('./use-reports-currency', () => ({ useReportsCurrency: () => 'EUR' }))
+// The household's first account belongs to a member who keeps dollars; the viewer keeps euros.
+jest.mock('@/features/accounts/use-accounts', () => ({ useAccounts: () => ({ data: { accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: 'USD' } }, currencyKey: { code: 'USD' } }] } }) }))
 jest.mock('./use-report-filter-options', () => ({ useReportFilterOptions: () => ({ accounts: [], categories: [], merchants: [], currencies: [] }) }))
 jest.mock('./use-report-export', () => ({ useReportExport: () => ({ state: { status: 'idle' }, exportCsv: jest.fn() }) }))
 

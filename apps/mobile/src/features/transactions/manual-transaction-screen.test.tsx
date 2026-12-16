@@ -55,6 +55,33 @@ const completeRequiredFields = async (view: Awaited<ReturnType<typeof renderScre
 }
 
 describe('manual transaction screen', () => {
+  it('selects the default transaction type once its metadata loads', async () => {
+    const { view, rerender } = await renderScreen({ types: [], loading: true })
+    await rerender({ types: baseProps.types, loading: false })
+
+    expect(view.getByRole('button', { name: 'Transaction type, Payment' })).toBeOnTheScreen()
+    await fillAmount(view)
+    await choose(view, 'Existing merchant', 'Cafe')
+    expect(view.getByRole('button', { name: 'Review transaction' })).toBeEnabled()
+  })
+
+  it('keeps a failed template draft open so the same entry can be retried', async () => {
+    const failed = Promise.reject(new Error('Offline'))
+    void failed.catch(() => undefined)
+    const onCreateTemplate = jest.fn().mockReturnValueOnce(failed).mockResolvedValueOnce(undefined)
+    const { view } = await renderScreen({ onCreateTemplate, templatesStatus: 'loaded' })
+    await fireEvent.press(view.getByRole('button', { name: 'New template' }))
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Weekly groceries')
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+
+    expect(await view.findByRole('alert')).toHaveTextContent(/could not save/i)
+    expect(view.getByDisplayValue('Weekly groceries')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    expect(onCreateTemplate).toHaveBeenCalledTimes(2)
+    expect(onCreateTemplate).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Weekly groceries' }))
+    expect(view.queryByDisplayValue('Weekly groceries')).toBeNull()
+  })
+
   it('moves from form to an explicit localized review and submits the frozen payload once', async () => {
     const submit = jest.fn().mockResolvedValue(undefined)
     const { view } = await renderScreen({ onSubmit: submit })

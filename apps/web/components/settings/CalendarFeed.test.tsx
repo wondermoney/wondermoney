@@ -13,7 +13,9 @@ import enCommon from "../../messages/en/common.json";
 import CalendarFeed from "./CalendarFeed";
 
 const state = vi.hoisted(() => ({
-  token: null as ApiToken | null,
+  token: null as ApiToken | null | undefined,
+  isError: false,
+  refetch: vi.fn(),
   reset: vi.fn(),
   revoke: vi.fn(),
 }));
@@ -21,7 +23,7 @@ const state = vi.hoisted(() => ({
 vi.mock("@/lib/api/user/useCalendarFeed", () => ({
   calendarFeedUrl: (token: string, locale: string) =>
     `https://api.test/v1/calendar/bills.ics?locale=${locale}&token=${token}`,
-  useCalendarFeedToken: () => ({ data: state.token, isLoading: false }),
+  useCalendarFeedToken: () => ({ data: state.token, isLoading: false, isError: state.isError, refetch: state.refetch }),
   useResetCalendarFeedToken: () => ({ isPending: false, mutateAsync: state.reset }),
   useRevokeCalendarFeedToken: () => ({ isPending: false, mutateAsync: state.revoke }),
 }));
@@ -39,12 +41,14 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  state.isError = false;
+  state.refetch.mockReset();
   state.reset.mockReset();
   state.revoke.mockReset();
 });
 
 function renderFeed(token: ApiToken | null = null) {
-  state.token = token;
+  state.token = state.isError ? undefined : token;
   render(
     <NextIntlClientProvider locale="en" messages={{ ...enCommon, ...enCalendarFeed }}>
       <CalendarFeed />
@@ -76,6 +80,16 @@ test("creates a link and shows the subscribe URL once", async () => {
     "https://api.test/v1/calendar/bills.ics?locale=en&token=wm_pat_plain-value",
   );
   assert.ok(screen.getByText(/shown only now/i));
+});
+
+test("never offers to create a link when it could not check for an existing one", async () => {
+  state.isError = true;
+  renderFeed();
+
+  assert.ok(!screen.queryByRole("button", { name: "Create link" }));
+  assert.ok(screen.getByRole("alert"));
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  assert.equal(state.refetch.mock.calls.length, 1);
 });
 
 test("shows an active link by prefix and resets it", async () => {

@@ -7,14 +7,18 @@ vi.hoisted(() => {
 });
 vi.mock('@sentry/node', async (importOriginal) => ({ ...(await importOriginal<typeof import('@sentry/node')>()), captureException: vi.fn() }));
 
-import { addPartner, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addShare, addTransaction, currencyFor, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { allRowCounts, emptyHousehold, exportBytes, householdRowCounts, richHousehold, type Scope, scopeOf } from '@app/__tests__/__helpers__/restore-fixtures';
 import { DI } from '@app/database/di';
+import type { Account } from '@entity/Account';
+import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { TransactionType } from '@entity/TransactionType';
 import backgroundOperationRecoveryService from '@service/operations/background-operation-recovery.service';
 import backgroundOperationService from '@service/operations/background-operation.service';
 import type { Enqueue } from '@service/queue/enqueue';
 import type { RecoveryTransport } from '@service/queue/recovery-transport';
+import { retryPendingTransferMatches } from '@service/transaction/transfer-matching-retry.service';
 import logger from '@utils/logger';
 
 import { type DataRestoreDeps, DataRestoreService, type RestoreStorage } from '../data-restore.service';
@@ -26,6 +30,12 @@ import { type DataRestoreDeps, DataRestoreService, type RestoreStorage } from '.
  */
 describe('data restore service', () => {
   const db = useTestDatabase();
+
+  /** The households whose whole-history transfer matching waits in the outbox. */
+  async function rematchesWaiting(): Promise<number[]> {
+    const queued = await db.em().fork().find(BackgroundOperation, { operationType: 'transfer.match', status: BackgroundOperationStatus.QUEUED }, { filters: false, orderBy: { backgroundOperationKey: 'asc' } });
+    return queued.filter((operation) => operation.progress?.['wholeHistory'] === true).map((operation) => operation.tenantKey!.tenantKey);
+  }
 
   const START = new Date('2026-11-09T10:00:00Z');
   const MINUTE = 60 * 1000;
@@ -135,6 +145,76 @@ describe('data restore service', () => {
     });
   });
 
+  describe('transfers after a restore', () => {
+    async function transferType(name: 'TRANSFER_IN' | 'TRANSFER_OUT'): Promise<TransactionType> {
+      const em = db.em();
+      const found = (await em.findOne(TransactionType, { name })) ?? em.create(TransactionType, { displayName: name, name }, { partial: true });
+      await em.flush();
+      return found;
+    }
+
+    /**
+     * Two rows a person typed as the two halves of one transfer, on `from` and `to` on the 3rd, by
+     * description (restored rows get new keys).
+     */
+    async function transfer(household: Household, from: Account, to: Account, amount: number): Promise<{ into: string; out: string }> {
+      const date = new Date('2026-07-03T00:00:00Z');
+      const out = await addTransaction(db.em(), household, { account: from, amount: -amount, date, status: 'BOOKED', type: await transferType('TRANSFER_OUT') });
+      const into = await addTransaction(db.em(), household, { account: to, amount, date, status: 'BOOKED', type: await transferType('TRANSFER_IN') });
+      return { into: String(into.description), out: String(out.description) };
+    }
+
+    /** Each row's counterpart, by description (restored rows get new keys), read fresh. */
+    async function counterparts(tenantKey: number): Promise<Record<string, null | string>> {
+      const rows = await db.em().getConnection().execute<{ counterpart: null | string; description: string }[]>(
+        `select t.description, c.description as counterpart from "transaction" t left join "transaction" c on c.transaction_key = t.transfer_counterpart_key
+         where t.tenant_key = ? and t.deleted_at is null and t.transaction_type_key in (select transaction_type_key from transaction_type where name in ('TRANSFER_IN', 'TRANSFER_OUT'))`,
+        [tenantKey],
+      );
+      return Object.fromEntries(rows.map((row) => [row.description, row.counterpart]));
+    }
+
+    /** Restore `bytes` into `target` through validate and commit. */
+    async function restoreInto(ctx: ReturnType<typeof setup>, target: Scope, bytes: Uint8Array) {
+      const restore = await started(ctx, target, bytes);
+      await ctx.service().validate(target, restore.id, {});
+      await ctx.runJob(restore.id);
+      expect(await rematchesWaiting()).toEqual([]);
+      await ctx.service().commit(target, restore.id);
+      await expect(ctx.runJob(restore.id)).resolves.toBe(true);
+    }
+
+    it('pairs the halves of a transfer once the restore makes both accounts seen by the same member, and leaves other households alone', async () => {
+      // In the exporting household the owner's private account and the partner's (shared with the
+      // owner) are seen by different members, so a transfer between them stays unpaired.
+      const owner = await seedHousehold(db.em());
+      const partner = await addPartner(db.em(), owner);
+      const mine = await addAccount(db.em(), owner, { isPrivate: true, name: 'Mine' });
+      const theirs = await addAccount(db.em(), owner, { isPrivate: true, name: 'Theirs', owner: partner });
+      await addShare(db.em(), owner, theirs, owner.appuser);
+      const exported = await transfer(owner, mine, theirs, 120);
+      // Another household with an unpaired transfer that matching would pair.
+      const other = await seedHousehold(db.em());
+      const otherSavings = await addAccount(db.em(), other, { name: 'Other savings' });
+      const otherTransfer = await transfer(other, other.account, otherSavings, 75);
+      const bytes = await exportBytes(db.em(), scopeOf(owner));
+      const target = await emptyHousehold(db.em());
+      const ctx = setup();
+
+      await restoreInto(ctx, scopeOf(target), bytes);
+
+      expect(await rematchesWaiting()).toEqual([target.tenant.tenantKey]);
+      expect(await counterparts(target.tenant.tenantKey)).toEqual({ [exported.into]: null, [exported.out]: null });
+
+      // One tick of the scheduled transfer.match worker.
+      expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 1, failed: 0 });
+
+      expect(await counterparts(target.tenant.tenantKey)).toEqual({ [exported.into]: exported.out, [exported.out]: exported.into });
+      expect(await counterparts(owner.tenant.tenantKey)).toEqual({ [exported.into]: null, [exported.out]: null });
+      expect(await counterparts(other.tenant.tenantKey)).toEqual({ [otherTransfer.into]: null, [otherTransfer.out]: null });
+    });
+  });
+
   describe('a password-protected export', () => {
     it('asks for the password, refuses a wrong one, and restores with the right one', async () => {
       const bytes = await source(PASSWORD);
@@ -238,6 +318,7 @@ describe('data restore service', () => {
 
       await expect(ctx.service().get(target.appuser.appuserKey, restore.id)).resolves.toMatchObject({ error: { code: 'household_not_empty' }, status: 'failed' });
       expect(await allRowCounts(db.em())).toEqual(before);
+      expect(await rematchesWaiting()).toEqual([]);
     });
 
     it("lets only the household's owner restore", async () => {

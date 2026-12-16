@@ -10,6 +10,8 @@ import { calculateOutstandingPrincipalWithAdjustments } from './loan-calculation
 import { appliedRepaymentSql } from './loan-repayment-validity';
 
 export interface LoanBalances {
+  /** The date of the loan's latest loaded repayment or adjustment; null when none is recorded. */
+  lastRecordedEventDate(loan: Loan): Date | null;
   outstandingPrincipal(loan: Loan, asOfDate: Date, excludedLinkKey?: number): number;
 }
 
@@ -45,8 +47,11 @@ export function repaymentDateOf(repayment: Pick<LoanRepaymentLink, 'paymentDate'
   return date ? new Date(date.toISOString().slice(0, 10)) : repayment.paymentDate;
 }
 
-/** Load the histories of visible loans in two queries for balances through `throughDate` inclusive. */
-export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[], throughDate: Date): Promise<LoanBalances> {
+/**
+ * Load the histories of visible loans in two queries for balances through `throughDate` inclusive,
+ * or every recorded repayment and adjustment without it.
+ */
+export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[], throughDate?: Date): Promise<LoanBalances> {
   const histories = new Map<number, LoanHistory>();
   for (const loan of loans) histories.set(loan.loanKey, { adjustments: [], repayments: [] });
   if (loans.length > 0) {
@@ -60,7 +65,7 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
         populate: ['transactionKey'],
         strategy: LoadStrategy.JOINED,
       }),
-      em.find(LoanAdjustment, { deletedAt: undefined, effectiveDate: { $lte: throughDate }, loanKey }),
+      em.find(LoanAdjustment, { deletedAt: undefined, loanKey, ...(throughDate ? { effectiveDate: { $lte: throughDate } } : {}) }),
     ]);
     for (const adjustment of adjustments) histories.get(adjustment.loanKey.loanKey)?.adjustments.push(adjustment);
     for (const repayment of repayments) {
@@ -72,6 +77,11 @@ export async function loadLoanBalances(em: EntityManager, loans: readonly Loan[]
     }
   }
   return {
+    lastRecordedEventDate(loan) {
+      const history = histories.get(loan.loanKey);
+      const times = [...(history?.adjustments ?? []), ...(history?.repayments ?? [])].map((event) => event.effectiveDate.getTime());
+      return times.length === 0 ? null : new Date(Math.max(...times));
+    },
     outstandingPrincipal(loan, asOfDate, excludedLinkKey) {
       const history = histories.get(loan.loanKey);
       return calculateOutstandingPrincipalWithAdjustments({

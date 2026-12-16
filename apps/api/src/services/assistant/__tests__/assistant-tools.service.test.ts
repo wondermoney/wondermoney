@@ -10,12 +10,15 @@ const mocked = vi.hoisted(() => ({
   },
   log: vi.fn(),
   services: {
+    budgetSpending: vi.fn(),
     dividendIncome: vi.fn(),
     insights: vi.fn(),
     listGoals: vi.fn(),
     netWorth: vi.fn(),
     portfolioDashboard: vi.fn(),
     recurringSchedule: vi.fn(),
+    spendingLines: vi.fn(),
+    totals: vi.fn(),
     viewerAmounts: vi.fn(),
   },
   viewer: vi.fn(),
@@ -50,7 +53,10 @@ vi.mock('@service/goal/goal.service', () => ({
   },
 }));
 vi.mock('@service/recurring/recurring-schedule.service', () => ({ loadRecurringSchedule: mocked.services.recurringSchedule }));
-vi.mock('@service/reports/report-currency', () => ({ loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
+vi.mock('@service/reports/report-currency', async (importOriginal) => ({ ...(await importOriginal<object>()), loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
+vi.mock('@service/reports/spending-lines', () => ({ loadViewerSpendingLines: mocked.services.spendingLines }));
+vi.mock('@service/transaction/transaction-totals', () => ({ getTransactionTotals: mocked.services.totals }));
+vi.mock('@service/budget/spending', () => ({ measureBudgetRows: mocked.services.budgetSpending }));
 
 import { DEFAULT_ALLOWED_TOOLS } from '../assistant-policy.service';
 import { AssistantToolsService } from '../assistant-tools.service';
@@ -85,6 +91,9 @@ describe('AssistantToolsService', () => {
     mocked.services.listGoals.mockResolvedValue([]);
     mocked.services.recurringSchedule.mockResolvedValue([]);
     mocked.services.viewerAmounts.mockResolvedValue({ amountOf: () => null });
+    mocked.services.totals.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 0, months: new Map() });
+    mocked.services.spendingLines.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [] });
+    mocked.services.budgetSpending.mockResolvedValue({ spent: new Map(), unconverted: [] });
   });
 
   afterEach(() => {
@@ -119,7 +128,7 @@ describe('AssistantToolsService', () => {
     const result = await (tools.get_cashflow_summary as unknown as CashflowTool).execute({ period: 'current_month' }, {});
 
     expect(JSON.stringify(result)).not.toContain('conversation-secret');
-    expect(result).toEqual({ data: { currency: 'EUR', inflow: 0, net: 0, outflow: 0 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 0, source: 'database' } });
+    expect(result).toEqual({ data: { currency: 'EUR', inflow: 0, net: 0, outflow: 0, unconvertedTransactions: 0 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 0, source: 'database' } });
   });
 
   it('logs tool execution with safe summary metadata', async () => {

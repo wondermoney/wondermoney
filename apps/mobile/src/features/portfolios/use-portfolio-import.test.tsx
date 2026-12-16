@@ -85,7 +85,7 @@ describe('usePortfolioImport', () => {
     await hook.unmount(); client.clear()
   })
 
-  it('confirms a reviewed import and invalidates portfolio content on success', async () => {
+  it('confirms a reviewed import once and invalidates portfolio content on success', async () => {
     mockWrite
       .mockResolvedValueOnce(session)
       .mockResolvedValueOnce(parseTrigger)
@@ -102,9 +102,12 @@ describe('usePortfolioImport', () => {
     const invalidate = jest.spyOn(client, 'invalidateQueries')
     const hook = await renderHook(() => usePortfolioImport(7, noWait), { wrapper })
     await act(async () => { await hook.result.current.start(file) })
-    await act(async () => { await hook.result.current.confirm() })
+    await act(async () => {
+      await Promise.all([hook.result.current.confirm(), hook.result.current.confirm()])
+    })
 
     expect(mockWrite.mock.calls[4]?.[0].path).toBe('/v1/portfolio-import-sessions/1/confirm')
+    expect(mockWrite).toHaveBeenCalledTimes(5)
     expect(hook.result.current.state).toEqual({ phase: 'succeeded', preview: succeededPreview })
     expect(invalidate).toHaveBeenCalledWith(expect.objectContaining({ predicate: expect.any(Function) }))
     const predicate = (invalidate.mock.calls.at(-1)?.[0] as { predicate: (query: { queryKey: readonly unknown[] }) => boolean }).predicate

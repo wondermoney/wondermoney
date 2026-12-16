@@ -8,6 +8,8 @@ const config = {
   // Stop `next dev` writing its managed agent-rules block into AGENTS.md (Next 16.3+); the file
   // is hand-maintained and points at the bundled docs itself. See next-config-js/agentRules.
   agentRules: false,
+  // packages/indexnow (the IndexNow key route) is published as TypeScript source.
+  transpilePackages: ['@wondermoney/indexnow'],
   async redirects() {
     return [
       // The screener was removed from the product (EODHD serves /screener

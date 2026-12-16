@@ -15,27 +15,27 @@ import {
   ReportLoadingSkeleton,
   ReportTrendIndicator,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase } from "@/components/ui/charts/area-line-chart-base";
 import useNetWorthHistory, {
   getNetWorthHistory,
 } from "@/lib/api/reports/netWorthHistory";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import {
   monthlyNetWorthPoints,
   netWorthAxisLabels,
 } from "@/lib/reports/net-worth-labels";
 import { periodTrend } from "@/lib/reports/period-trend";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 export function NetWorthHistoryReport() {
   const t = useTranslations("reports.reports.netWorthHistory");
   const tCommon = useTranslations("reports.common");
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const formatAmountText = useFormatCurrency();
-  const { currencyKey } = useReportsCurrency();
+  const formatAmountText = useFormatReportAmount();
   const { data, isPending, error, refetch } = useNetWorthHistory(filters);
+  const currencyKey = reportCurrencyCode(data);
 
   const filename = useMemo(
     () => `reports/net-worth-history-${format(new Date(), "yyyy-MM-dd")}`,
@@ -73,10 +73,7 @@ export function NetWorthHistoryReport() {
 
   const trend = useMemo(() => {
     const points = data?.data ? monthlyNetWorthPoints(data.data) : undefined;
-    // No earlier month to compare against: no delta and no ratio.
-    if (!points || points.length < 2) {
-      return { delta: 0, percent: undefined };
-    }
+    if (!points || points.length < 2) return null;
     return periodTrend(
       points[points.length - 1].netWorth,
       points[points.length - 2].netWorth,
@@ -96,10 +93,9 @@ export function NetWorthHistoryReport() {
             filename={filename}
             format="blob"
           />
-          <ReportTrendIndicator
-            value={trend.delta}
-            percentage={trend.percent}
-          />
+          {trend ? (
+            <ReportTrendIndicator value={trend.delta} percentage={trend.percent} />
+          ) : null}
         </>
       }
       data-testid="net-worth-history-report"

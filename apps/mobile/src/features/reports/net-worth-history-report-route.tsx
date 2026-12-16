@@ -4,19 +4,19 @@ import { ApiError } from '@/lib/api/errors'
 
 import { mapNetWorthHistoryReport } from './net-worth-history-report-view-model'
 import { NetWorthHistoryReportScreen, type NetWorthHistoryReportViewState } from './net-worth-history-report-screen'
+import { reportCurrencyCode } from './report-currency'
 import { useNetWorthHistoryReport } from './use-net-worth-history-report'
 import { useReportExport } from './use-report-export'
 import { useReportFilterOptions } from './use-report-filter-options'
 import { useReportFilters } from './use-report-filters'
-import { useReportsCurrency } from './use-reports-currency'
 
 export function NetWorthHistoryReportRoute() {
   const router = useRouter()
   const filterState = useReportFilters()
   const filterOptions = useReportFilterOptions()
   const query = useNetWorthHistoryReport(filterState.filters)
-  const currencyCode = useReportsCurrency()
-  const { state: exportState, exportCsv } = useReportExport('net-worth-history', filterState.filters, new Date().toISOString().slice(0, 10))
+  const currencyCode = reportCurrencyCode(query.data)
+  const { state: exportState, exportCsv } = useReportExport('net-worth-history', filterState.filters)
 
   let state: NetWorthHistoryReportViewState
   if (query.isAccessTransition) state = { status: 'access-transition' }

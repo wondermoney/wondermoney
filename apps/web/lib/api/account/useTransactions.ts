@@ -47,7 +47,7 @@ export interface Transaction extends FxFields {
     accountFinancialInstitutionKey?: { logoUrl?: string }; // fake transactions dont have this
     currencyKey: { code: SupportedCurrencyCodes }; // fake transactions do have this
   };
-  notes?: string;
+  notes?: string | null;
   settlementAmount: number;
   editedSettlementAmount?: number;
   settlementCurrencyKey: { code: SupportedCurrencyCodes };

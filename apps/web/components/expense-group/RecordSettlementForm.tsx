@@ -125,7 +125,13 @@ export function RecordSettlementForm({
 
   const parsed = parseSplitLineAmount(amount, 1n, locale);
   const samePerson = fromKey === toKey;
-  const amountError = parsed.units === null || parsed.error !== null;
+  const exceedsLinkedAmount =
+    linkable &&
+    linked !== null &&
+    parsed.units !== null &&
+    parsed.units > amountToUnits(linked.remainingAmount);
+  const amountError =
+    parsed.units === null || parsed.error !== null || exceedsLinkedAmount;
   const dateMissing = settledOn === "";
   const busy = record.isPending;
 
@@ -254,7 +260,9 @@ export function RecordSettlementForm({
           />
           {submitted && amountError ? (
             <p className="text-destructive-text text-xs">
-              {t("amount-invalid")}
+              {exceedsLinkedAmount
+                ? tRoot("expenseGroups.errors.amount-exceeded")
+                : t("amount-invalid")}
             </p>
           ) : null}
         </div>

@@ -7,32 +7,22 @@ import type { ReportServiceInput } from '../report-filters';
 import { resolveSpendingVsNormalPeriod, shiftMonthKey, SpendingVsNormalReportService } from '../spendingVsNormal.service';
 
 const transaction = (overrides: Partial<TransactionAggregationRow> = {}): TransactionAggregationRow => ({
-  accountClosed: false,
   accountDeleted: false,
   accountKey: 3,
-  accountOwnerAppuserKey: 7,
   accountTenantKey: 11,
-  appuserKey: 7,
-  assignmentAppuserKey: 7,
   assignmentDeleted: false,
   assignmentKey: 100,
   categoryDeleted: false,
-  categoryHasActiveChildren: false,
   categoryKey: 10,
   categoryName: 'Groceries',
-  categoryOwnerAppuserKey: 7,
-  categorySystem: false,
   effectiveAmount: '-100',
   loanCostAmount: null,
   loanLinkDeleted: null,
-  loanLinkedByAppuserKey: null,
   loanLinkKey: null,
   loanLinkTenantKey: null,
   parentCategoryDeleted: false,
   parentCategoryKey: 9,
   parentCategoryName: 'Food',
-  parentCategoryOwnerAppuserKey: 7,
-  parentCategorySystem: false,
   tenantKey: 11,
   transactionDate: new Date('2026-11-05T12:00:00Z'),
   transactionKey: 1,
@@ -214,7 +204,7 @@ describe('SpendingVsNormalReportService', () => {
     expect(loadTransactions).toHaveBeenCalledWith(7, 11, {
       end: NOW,
       start: new Date('2026-07-31T23:00:00.000Z'),
-    });
+    }, 'Europe/Lisbon');
   });
 
   it('counts the rows it could not value in the viewer currency', async () => {

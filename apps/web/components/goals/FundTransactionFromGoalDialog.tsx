@@ -54,7 +54,10 @@ export default function FundTransactionFromGoalDialog({
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
   const { data } = useGoals(undefined, { enabled: isOpen });
-  const goals = useMemo(() => data?.goals ?? [], [data?.goals]);
+  const goals = useMemo(
+    () => (data?.goals ?? []).filter((goal) => goal.status === "active" || goal.status === "paused"),
+    [data?.goals],
+  );
   const defaultGoalKey = useMemo(
     () =>
       goals.find((goal) => goal.status === "active")?.goalKey ??

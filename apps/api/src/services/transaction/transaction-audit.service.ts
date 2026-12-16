@@ -173,6 +173,7 @@ const ALLOWED_CHANGE_FIELDS = new Set([
   'originalCurrencyKey',
   'plan',
   'reason',
+  'reconnectAt',
   'repointedEnrichments',
   'repointedImportRows',
   'reviewed',

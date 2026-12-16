@@ -34,7 +34,7 @@ export type BudgetVsActualViewState =
 
 export type BudgetVsActualBodyProps = {
   state: BudgetVsActualViewState
-  currencyCode: string
+  currencyCode: string | null
   exportState: ReportExportState
   onExport: () => void | Promise<void>
   onRefresh: () => void | Promise<void>

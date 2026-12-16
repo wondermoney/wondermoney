@@ -115,14 +115,15 @@ test("leaves contributions, dividends and the percentage unknown when a portfoli
 
 test("lists the biggest movers first and unknown changes last", () => {
   const rows = [
-    row({ portfolioKey: "a", change: 5 }),
+    row({ portfolioKey: "a", change: 0.5 }),
     row({ portfolioKey: "b", change: null }),
     row({ portfolioKey: "c", change: -200 }),
+    row({ portfolioKey: "d", change: 0 }),
   ].sort(sortByAbsoluteChangeDesc);
 
   assert.deepEqual(
     rows.map((r) => r.portfolioKey),
-    ["c", "a", "b"],
+    ["c", "a", "d", "b"],
   );
 });
 

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import {
   Form,
@@ -66,6 +67,7 @@ export default function AssignMoneyDialog({
   }, [form, isOpen]);
 
   const onSubmit = async (values: { amount: number }) => {
+    if (!availableQuery.data) return;
     try {
       await mutation.mutateAsync(
         { amount: values.amount },
@@ -110,16 +112,19 @@ export default function AssignMoneyDialog({
                 <FormControl>
                   <Input {...field} inputMode="decimal" />
                 </FormControl>
-                <p className="text-muted-foreground text-sm">
-                  {t("goals.available-to-assign")}:{" "}
-                  {availableQuery.isLoading
-                    ? "—"
-                    : formatGoalCurrency(
-                        availableToAssign,
-                        currencyCode,
-                        locale,
-                      )}
-                </p>
+                {availableQuery.isError && !availableQuery.data ? (
+                  <DataLoadError
+                    error={availableQuery.error}
+                    onRetry={() => void availableQuery.refetch()}
+                  />
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    {t("goals.available-to-assign")}:{" "}
+                    {availableQuery.data
+                      ? formatGoalCurrency(availableToAssign, currencyCode, locale)
+                      : "—"}
+                  </p>
+                )}
                 <FormMessage />
               </FormItem>
             )}
@@ -131,7 +136,7 @@ export default function AssignMoneyDialog({
               disabled={
                 form.formState.isSubmitting ||
                 mutation.isPending ||
-                availableQuery.isLoading
+                !availableQuery.data
               }
             >
               {t("submit")}

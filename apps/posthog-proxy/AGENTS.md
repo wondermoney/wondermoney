@@ -14,6 +14,9 @@ posthog.com do not drop them. It follows PostHog's proxy guide
 - PostHog's SDKs post to `/e/`, `/flags/` and `/batch/`. The sources are regexes (`/(.*)`) because
   Vercel's `/:path*` does not match a path ending in `/` (it answered 404), and there is no
   trailing-slash setting because a redirect would break those posts.
+- Preview deployments are off in the Vercel project: it deploys only `main` to production, so
+  pull requests get no check from it. A change to `vercel.json` is tested with `curl` against
+  `e.wonder.money` after the release.
 - Self-hosted instances never use it: the web app picks it only when served from wonder.money
   (`apps/web/lib/analytics/posthog-host.ts`).
 - The host is repeated in `apps/landing/src/lib/posthog.ts`, `apps/docs/lib/analytics.ts`,

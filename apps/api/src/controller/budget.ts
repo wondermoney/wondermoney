@@ -1,9 +1,10 @@
-import { PopulateHint, QueryOrder } from '@mikro-orm/core';
+import { PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
 import { DI } from '@app/app';
+import { TENANT_FILTER } from '@app/database/filters/tenant-filter';
 import { Account } from '@entity/Account';
 import { AppuserTenant } from '@entity/AppuserTenant';
 import { Budget } from '@entity/Budget';
@@ -46,7 +47,16 @@ import {
 } from '@validators/budget';
 import { zParse } from '@validators/parser';
 
+/**
+ * Adds a category to a budget from the budget month today is in (its start day decides which). In
+ * a year the category has no row in, every month gets one; in a year it has rows in (it was removed
+ * from a month on), only its missing months from this month on: the months before keep what they
+ * had, and stay empty where it was removed. That is this month's year and any later year the
+ * budget already has (next year exists from 1 December). A category the budget still plans in
+ * this month or a later one is refused.
+ */
 export async function addBudgetCategory(req: Request, res: Response, next: NextFunction) {
+  const { tenant } = authedContext(req);
   const {
     body: { amountBudgeted, categoryKey, recurrency },
     params: { budgetKey },
@@ -68,31 +78,30 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
     next(new NotFoundError('Category not found')); return;
   }
 
-  const currentYear = new Date().getFullYear();
+  // A year the yearly extension has not reached yet starts from December first: December may
+  // already plan the category for it, and a row added here must not stand for the whole year and
+  // keep the budget's other categories out of it.
+  const current = budgetMonthOf(budget, new Date());
+  await ensureBudgetYear(DI.em, { budgetKey: budget.budgetKey, tenantKey: tenant.tenantKey, year: current.year });
 
-  // Check if budget template already has this category for any month in the current year
-  const existingCategory = await DI.em.findOne(BudgetTemplateCategory, {
-    budgetKey: budget,
-    categoryKey: category,
-    year: currentYear,
-  });
-  if (existingCategory) {
-    next(new BadRequestError('Category already exists in the budget template for this year')); return;
-  }
-
-  // Rows for all 12 months of this year, and of any later year the budget already has (next
-  // year exists from 1 December), unless the category is already in that year.
-  const laterYearRows = await DI.em.find(
+  const rows = await DI.em.find(
     BudgetTemplateCategory,
-    { budgetKey: budget, year: { $gt: currentYear } },
-    { fields: ['year', 'categoryKey'] },
+    { budgetKey: budget, year: { $gte: current.year } },
+    { fields: ['year', 'month', 'categoryKey'] },
   );
-  const laterYears = [...new Set(laterYearRows.map((row) => row.year))].filter(
-    (year) => !laterYearRows.some((row) => row.year === year && row.categoryKey.categoryKey === category.categoryKey),
-  );
+  const isFromCurrent = (year: number, month: number) => year > current.year || (year === current.year && month >= current.month);
+  const categoryRows = rows.filter((row) => row.categoryKey.categoryKey === category.categoryKey);
+  if (categoryRows.some((row) => isFromCurrent(row.year, row.month))) {
+    next(new BadRequestError(CATEGORY_ALREADY_PLANNED)); return;
+  }
+  const yearsWithCategory = new Set(categoryRows.map((row) => row.year));
+  const years = [...new Set([current.year, ...rows.map((row) => row.year)])].sort((a, b) => a - b);
+  const monthAccounts = await budgetMonthAccounts(budget);
   const budgetTemplateCategories = [];
-  for (const year of [currentYear, ...laterYears]) {
+  for (const year of years) {
     for (let month = 1; month <= 12; month++) {
+      // The category has no row from this month on (checked above), so only earlier months can hold one.
+      if (yearsWithCategory.has(year) && !isFromCurrent(year, month)) continue;
       const budgetTemplateCategory = new BudgetTemplateCategory();
       budgetTemplateCategory.budgetKey = budget;
       budgetTemplateCategory.categoryKey = category;
@@ -100,13 +109,24 @@ export async function addBudgetCategory(req: Request, res: Response, next: NextF
       budgetTemplateCategory.recurrency = recurrency || category.recurrency;
       budgetTemplateCategory.year = year;
       budgetTemplateCategory.month = month;
+      budgetTemplateCategory.accounts.add(monthAccounts(year, month));
       budgetTemplateCategories.push(budgetTemplateCategory);
     }
   }
 
-  await DI.em.persist(budgetTemplateCategories).flush();
+  try {
+    await DI.em.persist(budgetTemplateCategories).flush();
+  } catch (error) {
+    // Another request added the category between the check and this insert.
+    if (error instanceof UniqueConstraintViolationException) {
+      next(new BadRequestError(CATEGORY_ALREADY_PLANNED)); return;
+    }
+    throw error;
+  }
   return res.sendStatus(StatusCodes.CREATED);
 }
+
+const CATEGORY_ALREADY_PLANNED = 'Category is already in the budget from this month on';
 
 /**
  * Adds incomes to an existing budget; an income that names one of its incomes replaces that one
@@ -797,6 +817,11 @@ export async function removeCategoryFromBudget(req: Request, res: Response, next
   return res.sendStatus(StatusCodes.OK);
 }
 
+/**
+ * The budget's account picker. The accounts change from the current budget month on; the months
+ * before it keep the accounts they counted, so their spending and what they roll over stay as they
+ * were. A closed account can stay selected where it already counts, but is never added.
+ */
 export async function updateBudgetAccounts(req: Request, res: Response, next: NextFunction) {
   const { appuserKey, tenantKey } = authedContext(req);
   const {
@@ -810,7 +835,6 @@ export async function updateBudgetAccounts(req: Request, res: Response, next: Ne
   const accounts = await DI.em.find(Account, {
     ...visibleAccountWhere(appuserKey),
     accountKey: { $in: accountKeys },
-    closed: false,
     deletedAt: undefined,
     tenantKey: { tenantKey },
   });
@@ -829,33 +853,30 @@ export async function updateBudgetAccounts(req: Request, res: Response, next: Ne
     next(new BadRequestError(PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET)); return;
   }
 
+  const current = budgetMonthOf(budget, new Date());
   const budgetTemplateCategories = await DI.em.find(
     BudgetTemplateCategory,
     {
+      $or: [{ month: { $gte: current.month }, year: current.year }, { year: { $gt: current.year } }],
       budgetKey: budget,
     },
     { populate: ['accounts'] },
   );
   if (budgetTemplateCategories.length === 0) {
-    next(new BadRequestError('No budget templates for this year')); return;
+    next(new BadRequestError('The budget has no months from the current one on')); return;
   }
 
-  const persistList = [];
+  const counted = new Set(budgetTemplateCategories.flatMap((row) => row.accounts.getItems().map((account) => account.accountKey)));
+  if (accounts.some((account) => account.closed && !counted.has(account.accountKey))) {
+    next(new BadRequestError("One or more accounts don't exist or you don't own them")); return;
+  }
+
   for (const budgetTemplateCategory of budgetTemplateCategories) {
-    const currentBudgetTemplateCategoryAccounts = budgetTemplateCategory.accounts.getItems();
-
-    const accountsToRemove = currentBudgetTemplateCategoryAccounts.filter(
-      (account) => !accountKeys.includes(account.accountKey),
-    );
-    budgetTemplateCategory.accounts.remove(accountsToRemove);
-
-    const newAccountsToAdd = accounts.filter(
-      (account) => !currentBudgetTemplateCategoryAccounts.some((a) => a.accountKey === account.accountKey),
-    );
-    budgetTemplateCategory.accounts.add(newAccountsToAdd);
-    persistList.push(budgetTemplateCategory);
+    const linked = budgetTemplateCategory.accounts.getItems();
+    budgetTemplateCategory.accounts.remove(linked.filter((account) => !accountKeys.includes(account.accountKey)));
+    budgetTemplateCategory.accounts.add(accounts.filter((account) => !linked.some((a) => a.accountKey === account.accountKey)));
   }
-  await DI.em.persist(persistList).flush();
+  await DI.em.flush();
   return res.sendStatus(StatusCodes.OK);
 }
 
@@ -961,6 +982,35 @@ export async function updateBudgetTemplateAccounts(req: Request, res: Response, 
 }
 
 const PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET = 'A private account can only be linked to a personal budget';
+
+/**
+ * The accounts a new row of the budget links in each month: those its month's rows already link,
+ * so adding a category changes no month's accounts (and alerts, which need every row of a budget
+ * to link its accounts, stay on). A month with no rows yet takes the budget's latest month's
+ * accounts, less any closed or deleted since.
+ *
+ * The links are read whole, as a new year copies December's (`budget-year.service.ts`): the
+ * request's privacy filter would hide a partner's private account and drop its link. The budget
+ * itself was found through that filter, and the rows are read within its household.
+ */
+async function budgetMonthAccounts(budget: Budget): Promise<(year: number, month: number) => Account[]> {
+  const rows = await DI.em.find(
+    BudgetTemplateCategory,
+    { budgetKey: { budgetKey: budget.budgetKey, tenantKey: budget.tenantKey } },
+    { filters: { [TENANT_FILTER]: false }, orderBy: [{ year: QueryOrder.DESC }, { month: QueryOrder.DESC }], populate: ['accounts'] },
+  );
+  const byMonth = new Map<string, Map<number, Account>>();
+  for (const row of rows) {
+    const accounts = byMonth.get(`${row.year}-${row.month}`) ?? new Map<number, Account>();
+    for (const account of row.accounts.getItems()) accounts.set(account.accountKey, account);
+    byMonth.set(`${row.year}-${row.month}`, accounts);
+  }
+  const latest = rows[0] ? [...(byMonth.get(`${rows[0].year}-${rows[0].month}`)?.values() ?? [])].filter((account) => !account.closed && account.deletedAt == null) : [];
+  return (year, month) => {
+    const accounts = byMonth.get(`${year}-${month}`);
+    return accounts ? [...accounts.values()] : latest;
+  };
+}
 
 /**
  * A household budget is shared with the whole household, so it links shared accounts only; a

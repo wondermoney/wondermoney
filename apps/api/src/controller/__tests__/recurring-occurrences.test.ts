@@ -18,7 +18,7 @@ import { BadRequestError } from '@utils/errors';
 
 vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
 
-import { getRecurringOccurrences } from '../recurring';
+import { getRecurringOccurrences, updateRecurringSeries } from '../recurring';
 
 const day = (value: string) => new Date(`${value}T00:00:00.000Z`);
 
@@ -227,5 +227,31 @@ describe('GET /v1/recurring/occurrences', () => {
     await expect(getRecurringOccurrences(req({ from: '2026-03-31', to: '2026-03-01' }), mockRes())).rejects.toBeInstanceOf(BadRequestError);
     await expect(getRecurringOccurrences(req({ from: '2026-01-01', to: '2026-03-31' }), mockRes())).rejects.toBeInstanceOf(BadRequestError);
     await expect(getRecurringOccurrences(req({ from: '2026-03-01', to: '2026-05-02' }), mockRes())).rejects.toBeInstanceOf(BadRequestError);
+  });
+});
+
+describe('PATCH /v1/recurring/:recurringSeriesId', () => {
+  const db = useTestDatabase();
+
+  it('commits valid range edits and keeps both stored bounds when a partial edit would invert them', async () => {
+    const em = db.em();
+    const owner = await seedHousehold(em);
+    const series = await addSeries(em, {
+      account: owner.account, currencyKey: owner.currency, displayName: 'Water',
+      nextExpectedAt: day('2026-03-10'), tenantKey: owner.tenant,
+    });
+    const params = { recurringSeriesId: String(series.recurringSeriesKey) };
+    const update = (body: { expectedAmountMax?: number; expectedAmountMin?: number }) =>
+      updateRecurringSeries(
+        Object.assign(mockReq({ body, params }), { tenant: owner.tenant, user: owner.appuser }),
+        mockRes(),
+      );
+    setTenantContext(DI.em, { appuserKey: owner.appuser.appuserKey, tenantKey: owner.tenant.tenantKey });
+
+    await update({ expectedAmountMax: 50, expectedAmountMin: 30 });
+    await expect(update({ expectedAmountMin: 60 })).rejects.toBeInstanceOf(BadRequestError);
+
+    const stored = await db.em().findOneOrFail(RecurringSeries, { recurringSeriesKey: series.recurringSeriesKey });
+    expect(stored).toMatchObject({ expectedAmountMax: 50, expectedAmountMin: 30 });
   });
 });

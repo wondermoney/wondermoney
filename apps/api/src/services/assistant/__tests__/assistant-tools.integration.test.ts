@@ -9,12 +9,15 @@ const mocked = vi.hoisted(() => ({
   },
   log: vi.fn(),
   services: {
+    budgetSpending: vi.fn(),
     dividendIncome: vi.fn(),
     insights: vi.fn(),
     listGoals: vi.fn(),
     netWorth: vi.fn(),
     portfolioDashboard: vi.fn(),
     recurringSchedule: vi.fn(),
+    spendingLines: vi.fn(),
+    totals: vi.fn(),
     viewerAmounts: vi.fn(),
   },
   viewer: vi.fn(),
@@ -41,7 +44,10 @@ vi.mock('@service/goal/goal.service', () => ({
   },
 }));
 vi.mock('@service/recurring/recurring-schedule.service', () => ({ loadRecurringSchedule: mocked.services.recurringSchedule }));
-vi.mock('@service/reports/report-currency', () => ({ loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
+vi.mock('@service/reports/report-currency', async (importOriginal) => ({ ...(await importOriginal<object>()), loadViewerCurrencyAmounts: mocked.services.viewerAmounts }));
+vi.mock('@service/reports/spending-lines', () => ({ loadViewerSpendingLines: mocked.services.spendingLines }));
+vi.mock('@service/transaction/transaction-totals', () => ({ getTransactionTotals: mocked.services.totals }));
+vi.mock('@service/budget/spending', () => ({ measureBudgetRows: mocked.services.budgetSpending }));
 
 import { AssistantToolsService } from '../assistant-tools.service';
 
@@ -78,14 +84,13 @@ describe('AssistantToolsService integration shape', () => {
     mocked.services.listGoals.mockResolvedValue([]);
     mocked.services.recurringSchedule.mockResolvedValue([]);
     mocked.services.viewerAmounts.mockResolvedValue({ amountOf: () => null });
+    mocked.services.totals.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 0, months: new Map() });
+    mocked.services.spendingLines.mockResolvedValue({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [] });
+    mocked.services.budgetSpending.mockResolvedValue({ spent: new Map(), unconverted: [] });
   });
 
   it('redacts deterministic cashflow output and omits unsafe identifiers', async () => {
-    mocked.em.find.mockResolvedValueOnce([
-      { appuserSettlementAmount: 120, transactionTypeKey: { name: 'income' } },
-      { appuserSettlementAmount: -150, transactionTypeKey: { name: 'card_payment' } },
-      { appuserSettlementAmount: -999, transactionTypeKey: { name: 'transfer_out' } },
-    ]);
+    mocked.services.totals.mockResolvedValueOnce({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, count: 2, months: new Map([['', { amount: -30, moneyIn: 120, moneyOut: 150 }]]) });
 
     const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
     const result = await (tools.get_cashflow_summary as unknown as CashflowTool).execute({ period: 'current_month' }, {});
@@ -93,19 +98,7 @@ describe('AssistantToolsService integration shape', () => {
     expect(JSON.stringify(result)).not.toContain('tenantKey');
     expect(JSON.stringify(result)).not.toContain('appuserKey');
     expect(JSON.stringify(result)).not.toContain('conversationId');
-    expect(result).toEqual({ data: { currency: 'EUR', inflow: 120, net: -30, outflow: 150 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 2, source: 'database' } });
-  });
-
-  it('does not mix non-user-currency fallback amounts into cashflow totals', async () => {
-    mocked.em.find.mockResolvedValueOnce([
-      { appuserSettlementAmount: undefined, originalAmount: 999, settlementAmount: 999, transactionTypeKey: { name: 'card_payment' } },
-      { appuserSettlementAmount: '-50', originalAmount: -999, settlementAmount: -999, transactionTypeKey: { name: 'card_payment' } },
-    ]);
-
-    const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
-    const result = await (tools.get_cashflow_summary as unknown as CashflowTool).execute({ period: 'current_month' }, {});
-
-    expect(result.data).toEqual({ currency: 'EUR', inflow: 0, net: -50, outflow: 50 });
+    expect(result).toEqual({ data: { currency: 'EUR', inflow: 120, net: -30, outflow: 150, unconvertedTransactions: 0 }, dataUsed: { granularity: 'month', period: 'current_month', recordCount: 2, source: 'database' } });
   });
 
   it('answers no_tenant_access when the caller has no household access', async () => {
@@ -135,14 +128,12 @@ describe('AssistantToolsService integration shape', () => {
   });
 
   it('reports spending by category in the base currency', async () => {
-    mocked.em.find.mockResolvedValueOnce([
-      { appuserSettlementAmount: -40, appuserTransactionCategories: { getItems: () => [{ categoryKey: { name: 'Groceries' } }] }, transactionTypeKey: { name: 'card_payment' } },
-    ]);
+    mocked.services.spendingLines.mockResolvedValueOnce({ completeness: { currencyCode: 'EUR', isComplete: true, unconvertedTransactions: 0 }, currencyCode: 'EUR', lines: [{ amount: 40, category: { categoryKey: 7, name: 'Groceries', parentCategory: { name: 'Food' } }, transaction: {} }] });
 
     const tools = AssistantToolsService.createTools({ appuserKey: 1, consentVersion: 1, conversationId: 'conversation-1', currency: 'EUR', tenantKey: 2 });
     const result = await (tools.get_spending_by_category as unknown as AnyTool).execute({ period: 'current_month' }, {});
 
-    expect(result.data).toEqual({ categories: [{ amount: 40, category: 'Groceries' }], currency: 'EUR' });
+    expect(result.data).toEqual({ categories: [{ amount: 40, category: 'Groceries', categoryId: 7, parent: 'Food' }], currency: 'EUR', unconvertedTransactions: 0 });
   });
 
   it('reports budget status in the budget\'s own currency', async () => {

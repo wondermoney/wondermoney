@@ -211,6 +211,11 @@ describe('loan validators', () => {
     expect(() => { validateMergedLoanUpdate(loan, { maturityDate: new Date('2025-12-31') }); }).toThrow();
   });
 
+  it('keeps an omitted net-worth setting out of a name-only update', () => {
+    const { body } = updateLoanSchema.parse({ body: { name: 'Updated' }, params: { loanId: 1 } });
+    expect(buildLoanUpdatePatch(body)).toEqual({ name: 'Updated' });
+  });
+
   it('builds update patch without undefined keys', () => {
     expect(
       buildLoanUpdatePatch({

@@ -37,14 +37,15 @@ const makeResponse = () => ({ json: vi.fn(), send: vi.fn(), setHeader: vi.fn() }
 describe('portfolio performance report controller', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getReport.mockResolvedValue([row]);
+    mocks.getReport.mockResolvedValue({ currencyCode: 'EUR', data: [row] });
   });
 
-  it('answers with one row per portfolio in the report envelope, echoing the filters', async () => {
+  it('answers with one row per portfolio in the report envelope, naming its currency and echoing the filters', async () => {
     const res = makeResponse();
     await getPortfolioPerformanceReport(makeRequest({ fromDate: '2026-08-01T00:00:00.000Z' }), res);
 
     expect(res.json).toHaveBeenCalledWith({
+      currencyCode: 'EUR',
       data: [row],
       filters: { fromDate: '2026-08-01T00:00:00.000Z' },
       generatedAt: expect.any(String),

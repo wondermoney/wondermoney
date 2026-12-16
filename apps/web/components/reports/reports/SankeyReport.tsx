@@ -13,7 +13,6 @@ import {
   ReportErrorState,
   ReportLoadingSkeleton,
 } from "@/components/reports/primitives";
-import { useReportsCurrency } from "@/components/reports/ReportsCurrencyContext";
 import type {
   SankeyNode,
   SankeyNodeIcon,
@@ -23,6 +22,7 @@ import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNoti
 import useAccounts, { type Account } from "@/lib/api/account/useAccounts";
 import type { ChildCategory } from "@/lib/api/category/useCategories";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { reportCurrencyCode } from "@/lib/api/reports/report-currency";
 import useSankey, { getSankey } from "@/lib/api/reports/sankey";
 import type { SankeyNode as SankeyApiNode } from "@/lib/api/reports/types";
 import { getCategoryDisplayName } from "@/lib/utils/categories";
@@ -59,8 +59,8 @@ export function SankeyReport() {
   const tCategories = useTranslations();
   const { filters } = useReportFilters();
   const locale = useLocale();
-  const { currencyKey } = useReportsCurrency();
   const { data, isPending, error, refetch } = useSankey(filters);
+  const currencyKey = reportCurrencyCode(data);
   // Node icons join on data the app already holds: categories from configs
   // (system and the person's own), accounts for their bank's logo.
   const { data: configs } = useConfigs();
