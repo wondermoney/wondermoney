@@ -14,7 +14,8 @@ const direction = z.enum(TransactionTemplateDirection);
 
 /** A positive magnitude: the direction, not the sign, says which way the money moves. */
 const templateAmount = finiteAmount
-  .refine((value) => value > 0, { message: 'Amount must be greater than zero' })
+  .refine((value) => value > 0, 'Amount must be greater than zero')
+  .refine((value) => value < 1e14 && Number(value.toFixed(4)) === value, 'Amount must fit in 14 whole digits and four fractional digits')
   .nullable()
   .optional();
 

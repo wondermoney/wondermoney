@@ -182,7 +182,7 @@
     "direction-in": "Dinheiro a entrar",
     "amount": "Montante",
     "amount-placeholder": "Opcional",
-    "amount-invalid": "Introduz um montante maior do que zero.",
+    "amount-invalid": "Introduz um montante maior do que zero, com até 14 algarismos inteiros e quatro casas decimais.",
     "description": "Descrição",
     "notes": "Notas",
     "created": "Modelo guardado",

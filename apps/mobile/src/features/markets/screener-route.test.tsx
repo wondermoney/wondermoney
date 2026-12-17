@@ -49,6 +49,7 @@ jest.mock('./screener-screen', () => ({
     form: { isEtf: boolean; isActivelyTrading: boolean; priceMoreThan: string; priceLowerThan: string; marketCapMoreThan: string; marketCapLowerThan: string; sector: string | null }
     onFormChange: (patch: Record<string, boolean | string | null>) => void
     onApplyFilters: () => void
+    onRetry?: () => void
     onLoadMore: () => void
     onSelectSymbol: (symbol: string) => void
     onBack: () => void
@@ -64,6 +65,7 @@ jest.mock('./screener-screen', () => ({
         <Native.Text testID="isEtf">{String(props.form.isEtf)}</Native.Text>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="ToggleEtf" onPress={() => props.onFormChange({ isEtf: true })}><Native.Text>ToggleEtf</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="SetSector" onPress={() => props.onFormChange({ sector: 'Technology' })}><Native.Text>SetSector</Native.Text></Native.Pressable>
+        <Native.Pressable accessibilityRole="button" accessibilityLabel="Retry" onPress={props.onRetry ?? props.onApplyFilters}><Native.Text>Retry</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Apply" onPress={props.onApplyFilters}><Native.Text>Apply</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="LoadMore" onPress={props.onLoadMore}><Native.Text>LoadMore</Native.Text></Native.Pressable>
         <Native.Pressable accessibilityRole="button" accessibilityLabel="Select" onPress={() => props.onSelectSymbol('AAPL')}><Native.Text>Select</Native.Text></Native.Pressable>
@@ -135,6 +137,18 @@ describe('ScreenerRoute', () => {
     expect(failed.getByTestId('state')).toHaveTextContent('error')
   })
 
+  it('retries a failed first page using the active query', async () => {
+    mockScreenerState = { ...mockScreenerState, isInitialFailure: true, error: { code: 'network' } }
+    const view = await render(<ScreenerRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Apply' }))
+    expect(view.getByTestId('state')).toHaveTextContent('error')
+
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+
+    expect(mockRefetch).toHaveBeenCalledTimes(1)
+    expect(capturedFilters).toMatchObject({ page: 0 })
+  })
+
   it('surfaces access transitions', async () => {
     mockScreenerState = { ...mockScreenerState, isAccessTransition: true }
     const view = await render(<ScreenerRoute />)
@@ -151,6 +165,17 @@ describe('ScreenerRoute', () => {
     await fireEvent.press(view.getByRole('button', { name: 'LoadMore' }))
     expect(view.getByTestId('rows')).toHaveTextContent('AAPL,MSFT')
     expect(view.getByTestId('has-more')).toHaveTextContent('false')
+  })
+
+  it('shows a ticker only once when neighboring pages overlap', async () => {
+    mockScreenerState = { ...mockScreenerState, data: page0 }
+    const view = await render(<ScreenerRoute />)
+    await fireEvent.press(view.getByRole('button', { name: 'Apply' }))
+
+    mockScreenerState = { ...mockScreenerState, data: { ...page1, results: [...page0.results, ...page1.results] } }
+    await fireEvent.press(view.getByRole('button', { name: 'LoadMore' }))
+
+    expect(view.getByTestId('rows').props.children).toBe('AAPL,MSFT')
   })
 
   it('resets accumulated results and page back to 0 when filters change and are reapplied', async () => {

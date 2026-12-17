@@ -147,27 +147,33 @@ const FinancialMarketsTickerPrice: React.FC<
             : "flex h-[320px] w-full items-center justify-center md:h-[420px]"
         }
       >
-        <AreaLineChartBase
-          data={data}
-          xKey="x"
-          series={[{ key: "close", type: "area" }]}
-          config={chartConfig}
-          className="h-full"
-          xFormatter={(value) =>
-            formatChartDate(value as string | number | Date)
-          }
-          yFormatter={(value) =>
-            formatCurrency(value, quoteCurrency, { maximumFractionDigits: 2 })
-          }
-          yTicks={yTicks}
-          xTicks={xTicks}
-          tooltipValueFormatter={(value) =>
-            formatCurrency(Number(value), quoteCurrency, {
-              maximumFractionDigits: 2,
-            })
-          }
-          showLegend={false}
-        />
+        {data.length === 0 ? (
+          <Text variant="smallText" className="text-muted-foreground">
+            {t("market-data-unavailable")}
+          </Text>
+        ) : (
+          <AreaLineChartBase
+            data={data}
+            xKey="x"
+            series={[{ key: "close", type: "area" }]}
+            config={chartConfig}
+            className="h-full"
+            xFormatter={(value) =>
+              formatChartDate(value as string | number | Date)
+            }
+            yFormatter={(value) =>
+              formatCurrency(value, quoteCurrency, { maximumFractionDigits: 2 })
+            }
+            yTicks={yTicks}
+            xTicks={xTicks}
+            tooltipValueFormatter={(value) =>
+              formatCurrency(Number(value), quoteCurrency, {
+                maximumFractionDigits: 2,
+              })
+            }
+            showLegend={false}
+          />
+        )}
       </div>
     </div>
   );

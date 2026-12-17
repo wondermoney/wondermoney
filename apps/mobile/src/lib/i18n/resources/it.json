@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Spesa settimanale",
     "nameRequired": "Dai un nome al modello.",
     "amount": "Importo",
-    "amountInvalid": "Inserisci un importo maggiore di zero.",
+    "amountInvalid": "Inserisci un importo maggiore di zero, con un massimo di 14 cifre intere e quattro decimali.",
     "optional": "Facoltativo",
     "description": "Descrizione",
     "notes": "Note",

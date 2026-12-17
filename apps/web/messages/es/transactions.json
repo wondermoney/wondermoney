@@ -182,7 +182,7 @@
     "direction-in": "Dinero que entra",
     "amount": "Importe",
     "amount-placeholder": "Opcional",
-    "amount-invalid": "Introduce un importe mayor que cero.",
+    "amount-invalid": "Introduce un importe mayor que cero, con hasta 14 dígitos enteros y cuatro decimales.",
     "description": "Descripción",
     "notes": "Notas",
     "created": "Plantilla guardada",

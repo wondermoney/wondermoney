@@ -1,5 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -9,8 +16,23 @@ import commonMessages from "../../messages/en/common.json";
 import loansMessages from "../../messages/en/loans.json";
 import LoanPayoffSection from "./LoanPayoffSection";
 
+const query = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
+
 vi.mock("@/lib/api/loan/useLoanProjection", () => ({
   default: (_loanId: number, filters: { extra?: number }) => {
+    if (query.error) {
+      return {
+        data: undefined,
+        error: query.error,
+        isError: true,
+        isFetching: false,
+        isLoading: false,
+        refetch: query.refetch,
+      };
+    }
     const extra = filters.extra ?? 0;
     const withExtra = extra > 0;
     return {
@@ -74,7 +96,11 @@ function renderSection() {
   );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  query.error = null;
+  query.refetch.mockClear();
+});
 
 describe("LoanPayoffSection", () => {
   it("shows the contract-only payoff and the baseline balance line", () => {
@@ -97,7 +123,25 @@ describe("LoanPayoffSection", () => {
     );
     expect(screen.getByText("4 months")).toBeTruthy();
     expect(screen.getByText("40.00")).toBeTruthy();
-    expect(screen.getByTestId("payoff-chart").getAttribute("data-points")).toBe("9");
+    expect(screen.getByTestId("payoff-chart").getAttribute("data-points")).toBe(
+      "9",
+    );
+  });
+
+  it("can retry a failed projection while keeping the entered extra payment", async () => {
+    query.error = new Error("Offline");
+    renderSection();
+    const extra = screen.getByLabelText<HTMLInputElement>(
+      "Extra monthly payment",
+    );
+    fireEvent.change(extra, { target: { value: "25" } });
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: commonMessages["try-again"] }));
+
+    expect(query.refetch).toHaveBeenCalledOnce();
+    expect(extra.value).toBe("25");
   });
 
   it("explains an invalid extra payment without passing off the contract result as its projection", () => {

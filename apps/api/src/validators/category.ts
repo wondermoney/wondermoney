@@ -19,7 +19,13 @@ export const createCategoryRequestSchema = z.object({
     parentCategoryKey: z
       .string()
       .optional()
-      .transform((val) => (val ? positiveIntId.parse(val) : undefined)),
+      .transform((value, ctx) => {
+        if (!value) return undefined;
+        const id = positiveIntId.safeParse(value);
+        if (id.success) return id.data;
+        ctx.addIssue({ code: 'custom', message: 'Must be a positive integer' });
+        return z.NEVER;
+      }),
   }),
 });
 

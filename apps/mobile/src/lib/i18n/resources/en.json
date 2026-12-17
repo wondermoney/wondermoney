@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Weekly groceries",
     "nameRequired": "Give the template a name.",
     "amount": "Amount",
-    "amountInvalid": "Enter an amount greater than zero.",
+    "amountInvalid": "Enter an amount greater than zero with up to 14 whole digits and four decimal places.",
     "optional": "Optional",
     "description": "Description",
     "notes": "Notes",

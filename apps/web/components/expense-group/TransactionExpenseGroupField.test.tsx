@@ -476,3 +476,24 @@ test("a viewer is not offered to share a transaction", async () => {
     ),
   );
 });
+
+test("retries loading the groups from the transaction editor", async () => {
+  const read = apiMock.get.getMockImplementation();
+  let fails = true;
+  apiMock.get.mockImplementation(async (url: string) => {
+    if (url === "/v1/expense-groups" && fails) {
+      fails = false;
+      throw new Error("Offline");
+    }
+    return read?.(url);
+  });
+  const user = userEvent.setup();
+  renderField();
+
+  await user.click(
+    await screen.findByRole("button", { name: enCommon["try-again"] }),
+  );
+
+  await openEditor(user);
+  screen.getByText("Lisbon trip");
+});

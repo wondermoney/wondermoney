@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { type Href, useRouter } from 'expo-router'
 
 import type { ScreenerEntryDto, ScreenerFilters, ScreenerResponseDto } from './markets-contract'
@@ -49,6 +49,7 @@ function resolveScreenerState(
   if (applied === null) return { status: 'idle' }
 
   if (accumulated.length === 0) {
+    if (screener.isFetching) return { status: 'loading' }
     if (screener.data) return { status: 'empty' }
     if (screener.isInitialFailure) {
       const code = (screener.error as { code?: string } | null)?.code
@@ -66,63 +67,43 @@ function resolveScreenerState(
   }
 }
 
-/**
- * Filters are staged in `form` (fully controlled, fires
- * no request) and only become live in `applied` once "Apply filters" is
- * pressed: an explicit submit rather than markets-search's debounce, since
- * the screener has several fields adjusted together and a heavier query
- * than a single search term.
- *
- * Pagination is NOT `useInfiniteQuery`: `useScreener` fetches one page at a
- * time (like `useQuote` fetches one symbol), keyed by filters+page, and
- * this route accumulates pages itself in `accumulated`/`hasMore`, merged
- * from a single effect keyed on the query's data reference so each page is
- * merged exactly once. "Apply filters" resets `page`, `accumulated`, and
- * `hasMore` synchronously (not through the effect) so the reset is visible
- * on the very next render, before the new page's request even resolves —
- * this is what keeps a filter change from flashing the previous filter
- * set's stale rows while the new query is in flight. "Load more" either
- * advances to the next page, or — if the last page attempt failed —
- * retries that same page instead of skipping ahead.
- */
+/** Filters are staged until Apply. Store earlier pages and render the current one from its query. */
 export function ScreenerRoute() {
   const router = useRouter()
   const [form, setForm] = useState<ScreenerFilterFormValues>(emptyForm)
   const [applied, setApplied] = useState<AppliedFilters | null>(null)
   const [page, setPage] = useState(0)
-  const [accumulated, setAccumulated] = useState<readonly ScreenerEntryDto[]>([])
-  const [hasMore, setHasMore] = useState(false)
-  // Bumped on every "Apply filters" press so the merge effect below always
-  // re-runs after a reset, even in the (rare) case the new page's data
-  // object is reference-equal to what was already merged — e.g. resubmitting
-  // identical filters, where react-query serves the same cached page.
-  const [generation, setGeneration] = useState(0)
-  const mergedDataRef = useRef<ScreenerResponseDto | undefined>(undefined)
-
+  const [previousPages, setPreviousPages] = useState<readonly ScreenerResponseDto[]>([])
   const filters: ScreenerFilters | null = applied === null ? null : { ...applied, page, limit: SCREENER_PAGE_SIZE }
   const screener = useScreener(filters)
+  const currentPage = filters && screener.data?.page === page ? screener.data : undefined
 
-  useEffect(() => {
-    if (!screener.data || screener.data === mergedDataRef.current) return
-    mergedDataRef.current = screener.data
-    const currentData = screener.data
-    setAccumulated((prev) => (page === 0 ? currentData.results : [...prev, ...currentData.results]))
-    setHasMore(currentData.hasMore)
-  }, [generation, page, screener.data])
+  const accumulated = useMemo(() => {
+    const bySymbol = new Map<string, ScreenerEntryDto>()
+    const pages = currentPage ? [...previousPages, currentPage] : previousPages
+    for (const resultPage of pages) {
+      for (const row of resultPage.results) bySymbol.set(row.symbol, row)
+    }
+    return [...bySymbol.values()]
+  }, [currentPage, previousPages])
+  const hasMore = (currentPage ?? previousPages.at(-1))?.hasMore ?? false
 
   const onApplyFilters = (numbers: Partial<ScreenerNumberFilters> = {}) => {
-    mergedDataRef.current = undefined
     setPage(0)
-    setAccumulated([])
-    setHasMore(false)
-    setGeneration((current) => current + 1)
+    setPreviousPages([])
     setApplied(buildAppliedFilters(form, numbers))
   }
 
+  const onRetry = () => { void screener.refetch() }
+
   const onLoadMore = () => {
-    if (applied === null || !hasMore) return
-    if (screener.isInitialFailure) { void screener.refetch(); return }
-    setPage((current) => current + 1)
+    if (!hasMore || screener.isFetching) return
+    if (screener.isInitialFailure) {
+      onRetry()
+    } else if (currentPage) {
+      setPreviousPages([...previousPages, currentPage])
+      setPage(page + 1)
+    }
   }
 
   return (
@@ -131,6 +112,7 @@ export function ScreenerRoute() {
       form={form}
       onFormChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
       onApplyFilters={onApplyFilters}
+      onRetry={onRetry}
       onLoadMore={onLoadMore}
       onSelectSymbol={(symbol) => router.push({ pathname: '/markets/[symbol]', params: { symbol } })}
       onBack={() => {

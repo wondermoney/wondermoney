@@ -163,9 +163,11 @@ export function toTransactionTemplateDto(template: TransactionTemplate, usableMe
   const category = template.categoryKey && !template.categoryKey.deletedAt ? template.categoryKey : null;
   const linked = template.transactionMerchantKey;
   const merchant = linked && !linked.deletedAt && usableMerchants.has(linked.transactionMerchantKey) ? linked : null;
+  // Older writes could round a tiny positive template amount down to zero.
+  const amount = template.amount ?? 0;
   return {
     account: account ? { accountKey: account.accountKey, accountName: accountNameOrNull(account.accountName) } : null,
-    amount: template.amount ?? null,
+    amount: amount > 0 ? amount : null,
     category: category ? { categoryKey: category.categoryKey, name: category.name } : null,
     description: template.description ?? null,
     direction: template.direction,

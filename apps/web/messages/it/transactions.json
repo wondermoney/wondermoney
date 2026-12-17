@@ -182,7 +182,7 @@
     "direction-in": "Entrata",
     "amount": "Importo",
     "amount-placeholder": "Facoltativo",
-    "amount-invalid": "Inserisci un importo maggiore di zero.",
+    "amount-invalid": "Inserisci un importo maggiore di zero, con un massimo di 14 cifre intere e quattro decimali.",
     "description": "Descrizione",
     "notes": "Note",
     "created": "Modello salvato",

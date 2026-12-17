@@ -88,9 +88,12 @@ function TemplateEditorForm({
 
   const submit = async () => {
     const trimmedName = name.trim()
-    const parsedAmount = amount.trim() === '' ? null : parseAmountInput(amount, locale)
+    const parsed = parseAmountInput(amount, locale)
+    const parsedAmount = parsed === null ? null : Number(parsed)
     const nextNameError = trimmedName ? null : t('transactionTemplates.nameRequired')
-    const nextAmountError = amount.trim() !== '' && (parsedAmount === null || Number(parsedAmount) <= 0)
+    const nextAmountError = amount.trim() !== '' && (
+      parsedAmount === null || parsedAmount <= 0 || parsedAmount >= 1e14 || Number(parsedAmount.toFixed(4)) !== parsedAmount
+    )
       ? t('transactionTemplates.amountInvalid')
       : null
     setNameError(nextNameError)
@@ -99,7 +102,7 @@ function TemplateEditorForm({
     await write(() => onSave({
       name: trimmedName,
       direction,
-      amount: parsedAmount === null ? null : Number(parsedAmount),
+      amount: parsedAmount,
       description: description.trim() || null,
       notes: notes.trim() || null,
     }))
