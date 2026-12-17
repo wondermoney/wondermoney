@@ -145,6 +145,7 @@ describe('logDryRunPromotions', () => {
       account: { accountKey: 5 } as unknown as Account,
       bookedRows: [{ counterparty: 'acme', currencyCode: 'EUR', settlementAmount: -20, transactionDate: new Date('2026-07-16T00:00:00.000Z') }],
       pendingStatus: {} as unknown as TransactionStatus,
+      ruleWritten: () => Promise.resolve(new Map()),
       tenant: { tenantKey: { tenantKey: 3 } } as unknown as AppuserTenant,
     });
 
@@ -179,6 +180,7 @@ describe('logDryRunPromotions', () => {
       account: { accountKey: 5 } as unknown as Account,
       bookedRows: [{ counterparty: 'Cafe Central', currencyCode: 'EUR', settlementAmount: -22, transactionDate: new Date('2026-07-16T00:00:00.000Z') }],
       pendingStatus: {} as unknown as TransactionStatus,
+      ruleWritten: () => Promise.resolve(new Map()),
       tenant: { tenantKey: { tenantKey: 3 } } as unknown as AppuserTenant,
     });
 

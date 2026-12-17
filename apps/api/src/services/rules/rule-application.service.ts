@@ -25,6 +25,7 @@ import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
 
 import { type EvaluableRule, evaluateRules, hasChanges, type PlannedChanges, type RuleEvaluation, type TransactionFacts } from './rule-engine';
 import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from './rule-schema';
+import { RULE_AUDIT_SOURCE } from './rule-written-fields';
 
 /**
  * The edge around the pure rules engine: load a household's rules and transactions, evaluate,
@@ -42,9 +43,6 @@ import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from './rule
  */
 
 type AuditChanges = Record<string, { from: unknown; to: unknown }>;
-
-/** The audit `source` of every change a household rule writes. */
-const RULE_AUDIT_SOURCE = 'rule';
 
 /** Relations `toTransactionFacts` reads. */
 export const TRANSACTION_FACTS_POPULATE = ['accountKey', 'accountKey.shares', 'appuserTransactionCategories.categoryKey', 'settlementCurrencyKey', 'transactionMerchantKey', 'transactionTags', 'transactionTypeKey'] as const;

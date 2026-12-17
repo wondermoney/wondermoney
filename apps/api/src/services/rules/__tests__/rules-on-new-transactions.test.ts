@@ -313,17 +313,36 @@ describe('rules on new transactions', () => {
         expect(await rowsByStatus()).toEqual([['p-1', 'PENDING', 'Netflix'], ['b-2', 'BOOKED', 'Netflix']]);
       });
 
-      it('compares a pending no sync has refreshed since the bank\'s name was kept by its stored merchant', async () => {
-        const { connection, owner } = await syncedHousehold();
-        await addRule(owner, owner.appuser, renameNetflix, [nflx]);
-        await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
-        // As a row stored by a version that did not keep the bank's name.
-        await db.em().nativeUpdate(Transaction, { enableBankingEntryReference: 'p-1' }, { bankMerchantName: null });
+      describe('on a row stored before the sync kept the bank\'s name', () => {
+        /** As a row stored by a version that did not keep the bank's name. */
+        const forgetBankName = (entryReference: string) => db.em().nativeUpdate(Transaction, { enableBankingEntryReference: entryReference }, { bankMerchantName: null });
 
-        // Its booked version goes by that name; another shop's charge of the same amount is not it.
-        await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'Pingo Doce'), bookingDate: '2026-07-12' }, { ...debit('b-2', 'Netflix'), bookingDate: '2026-07-12' }] })).resolves.toMatchObject({ transactionsCreated: 1 });
+        it('keeps the merchant a rule set when the bank re-sends the row under its own name, and keeps the bank\'s name from then on', async () => {
+          const { connection, owner } = await syncedHousehold();
+          await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+          const feed = { 'acc-current': [debit('n-1', 'NFLX DIGITAL')] };
+          await sync(connection, feed);
+          await forgetBankName('n-1');
 
-        expect(await rowsByStatus()).toEqual([['b-2', 'BOOKED', 'Netflix'], ['b-1', 'BOOKED', 'Pingo Doce']]);
+          await sync(connection, feed);
+
+          expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+          expect((await storedRows())[0]).toMatchObject({ bankMerchantName: 'NFLX DIGITAL' });
+          await sync(connection, feed);
+          expect(await namesOf()).toEqual([['Netflix', 'Netflix subscription']]);
+        });
+
+        it('promotes a pending a rule renamed to its booked version, matching on the name it had before the rule', async () => {
+          const { connection, owner } = await syncedHousehold();
+          await addRule(owner, owner.appuser, renameNetflix, [nflx]);
+          await sync(connection, {}, { 'acc-current': [debit('p-1', 'NFLX DIGITAL')] });
+          await forgetBankName('p-1');
+
+          // Another shop's charge of the same amount is not its booked version.
+          await expect(sync(connection, { 'acc-current': [{ ...debit('b-1', 'Pingo Doce'), bookingDate: '2026-07-12' }, { ...debit('b-2', 'NFLX DIGITAL'), bookingDate: '2026-07-12' }] })).resolves.toMatchObject({ transactionsCreated: 1 });
+
+          expect(await rowsByStatus()).toEqual([['b-2', 'BOOKED', 'Netflix'], ['b-1', 'BOOKED', 'Pingo Doce']]);
+        });
       });
 
       it('promotes a renamed pending the bank re-sent under another creditor to the booked version that carries it', async () => {
