@@ -1,4 +1,5 @@
 import { PopulateHint, QueryOrder, UniqueConstraintViolationException } from '@mikro-orm/core';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { addMonths, subMonths } from 'date-fns';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
@@ -853,31 +854,38 @@ export async function updateBudgetAccounts(req: Request, res: Response, next: Ne
     next(new BadRequestError(PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET)); return;
   }
 
-  const current = budgetMonthOf(budget, new Date());
-  const budgetTemplateCategories = await DI.em.find(
-    BudgetTemplateCategory,
-    {
-      $or: [{ month: { $gte: current.month }, year: current.year }, { year: { $gt: current.year } }],
-      budgetKey: budget,
-    },
-    { populate: ['accounts'] },
-  );
-  if (budgetTemplateCategories.length === 0) {
-    next(new BadRequestError('The budget has no months from the current one on')); return;
-  }
+  const updated = await DI.em.transactional(async (em) => {
+    // Take the pivot write lock before reading collections: a repair must not fill an empty
+    // collection between the read and the ORM diff that replaces these links.
+    await em.execute('lock table "budget_template_category_accounts" in row exclusive mode');
+    const current = budgetMonthOf(budget, new Date());
+    const budgetTemplateCategories = await em.find(
+      BudgetTemplateCategory,
+      {
+        $or: [{ month: { $gte: current.month }, year: current.year }, { year: { $gt: current.year } }],
+        budgetKey: budget,
+      },
+      { populate: ['accounts'], refresh: true },
+    );
+    if (budgetTemplateCategories.length === 0) {
+      next(new BadRequestError('The budget has no months from the current one on')); return false;
+    }
 
-  const counted = new Set(budgetTemplateCategories.flatMap((row) => row.accounts.getItems().map((account) => account.accountKey)));
-  if (accounts.some((account) => account.closed && !counted.has(account.accountKey))) {
-    next(new BadRequestError("One or more accounts don't exist or you don't own them")); return;
-  }
+    const counted = new Set(budgetTemplateCategories.flatMap((row) => row.accounts.getItems().map((account) => account.accountKey)));
+    if (accounts.some((account) => account.closed && !counted.has(account.accountKey))) {
+      next(new BadRequestError("One or more accounts don't exist or you don't own them")); return false;
+    }
 
-  for (const budgetTemplateCategory of budgetTemplateCategories) {
-    const linked = budgetTemplateCategory.accounts.getItems();
-    budgetTemplateCategory.accounts.remove(linked.filter((account) => !accountKeys.includes(account.accountKey)));
-    budgetTemplateCategory.accounts.add(accounts.filter((account) => !linked.some((a) => a.accountKey === account.accountKey)));
-  }
-  await DI.em.flush();
-  return res.sendStatus(StatusCodes.OK);
+    for (const budgetTemplateCategory of budgetTemplateCategories) {
+      const linked = budgetTemplateCategory.accounts.getItems();
+      budgetTemplateCategory.accounts.remove(linked.filter((account) => !accountKeys.includes(account.accountKey)));
+      budgetTemplateCategory.accounts.add(accounts.filter((account) => !linked.some((a) => a.accountKey === account.accountKey)));
+    }
+    await em.flush();
+    return true;
+  });
+  if (updated) return res.sendStatus(StatusCodes.OK);
+  return;
 }
 
 export async function updateBudgetCategory(req: Request, res: Response, next: NextFunction) {
@@ -956,32 +964,39 @@ export async function updateBudgetTemplateAccounts(req: Request, res: Response, 
     next(new BadRequestError(PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET)); return;
   }
 
-  const budgetTemplateCategory = await DI.em.findOne(
-    BudgetTemplateCategory,
-    {
-      budgetKey: budget,
-      budgetTemplateCategoryKey,
-    },
-    { populate: ['accounts'] },
-  );
-  if (!budgetTemplateCategory) {
-    next(new NotFoundError('Budget template category not found')); return;
-  }
-  if (accounts.length === 0 && (await monthLinksAccounts(budget, budgetTemplateCategory))) {
-    next(new BadRequestError(ROW_WITHOUT_ACCOUNTS)); return;
-  }
-  const currentBudgetTemplateCategoryAccounts = budgetTemplateCategory.accounts.getItems();
-  const accountsToRemove = currentBudgetTemplateCategoryAccounts.filter(
-    (account) => !accountKeys.includes(account.accountKey),
-  );
-  budgetTemplateCategory.accounts.remove(accountsToRemove);
+  const updated = await DI.em.transactional(async (em) => {
+    // Take the pivot write lock before reading collections: a repair must not fill an empty
+    // collection between the read and the ORM diff that replaces these links.
+    await em.execute('lock table "budget_template_category_accounts" in row exclusive mode');
+    const budgetTemplateCategory = await em.findOne(
+      BudgetTemplateCategory,
+      {
+        budgetKey: budget,
+        budgetTemplateCategoryKey,
+      },
+      { populate: ['accounts'], refresh: true },
+    );
+    if (!budgetTemplateCategory) {
+      next(new NotFoundError('Budget template category not found')); return false;
+    }
+    if (accounts.length === 0 && (await monthLinksAccounts(em, budget, budgetTemplateCategory))) {
+      next(new BadRequestError(ROW_WITHOUT_ACCOUNTS)); return false;
+    }
+    const currentBudgetTemplateCategoryAccounts = budgetTemplateCategory.accounts.getItems();
+    const accountsToRemove = currentBudgetTemplateCategoryAccounts.filter(
+      (account) => !accountKeys.includes(account.accountKey),
+    );
+    budgetTemplateCategory.accounts.remove(accountsToRemove);
 
-  const newAccountsToAdd = accounts.filter(
-    (account) => !currentBudgetTemplateCategoryAccounts.some((a) => a.accountKey === account.accountKey),
-  );
-  budgetTemplateCategory.accounts.add(newAccountsToAdd);
-  await DI.em.persist(budgetTemplateCategory).flush();
-  return res.sendStatus(StatusCodes.OK);
+    const newAccountsToAdd = accounts.filter(
+      (account) => !currentBudgetTemplateCategoryAccounts.some((a) => a.accountKey === account.accountKey),
+    );
+    budgetTemplateCategory.accounts.add(newAccountsToAdd);
+    await em.persist(budgetTemplateCategory).flush();
+    return true;
+  });
+  if (updated) return res.sendStatus(StatusCodes.OK);
+  return;
 }
 
 const PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET = 'A private account can only be linked to a personal budget';
@@ -994,8 +1009,8 @@ const ROW_WITHOUT_ACCOUNTS = 'A budget row needs at least one account while the 
  * The links are read whole, as `budgetMonthAccounts` reads them: the request's privacy filter would
  * hide a partner's private account linked to the row's month.
  */
-async function monthLinksAccounts(budget: Budget, row: BudgetTemplateCategory): Promise<boolean> {
-  const siblings = await DI.em.find(
+async function monthLinksAccounts(em: EntityManager, budget: Budget, row: BudgetTemplateCategory): Promise<boolean> {
+  const siblings = await em.find(
     BudgetTemplateCategory,
     {
       budgetKey: { budgetKey: budget.budgetKey, tenantKey: budget.tenantKey },

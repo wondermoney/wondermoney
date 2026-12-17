@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocked = vi.hoisted(() => ({
   authedContext: vi.fn(),
+  execute: vi.fn().mockResolvedValue(undefined),
   find: vi.fn(),
   findOne: vi.fn(),
   findOneOrFail: vi.fn(),
@@ -17,11 +18,13 @@ vi.mock('@validators/parser', () => ({
 vi.mock('@app/app', () => ({
   DI: {
     em: {
+      execute: mocked.execute,
       find: mocked.find,
       findOne: mocked.findOne,
       findOneOrFail: mocked.findOneOrFail,
       flush: mocked.flush,
       persist: mocked.persist,
+      transactional: async (run: (em: typeof mocked) => Promise<unknown>) => run(mocked),
     },
   },
 }));

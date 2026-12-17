@@ -54,7 +54,12 @@ export async function repairBudgetAccountLinks(em: EntityManager, options: { app
   const reports: HouseholdBudgetLinkReport[] = [];
   for (const tenantKey of tenantKeys) {
     try {
-      const rows = await em.fork().transactional(async (tx) => rowsOf(await linkHousehold(tx, tenantKey), tenantKey));
+      const rows = await em.fork().transactional(async (tx) => {
+        // Serialize the repair with account-picker reads and writes, including an editor that
+        // loaded an empty collection before this apply. Dry runs never acquire this lock.
+        await tx.execute('lock table "budget_template_category_accounts" in share row exclusive mode');
+        return rowsOf(await linkHousehold(tx, tenantKey), tenantKey);
+      });
       logger.info({ budgetKeys: [...new Set(rows.map((row) => row.budgetKey))], links: rows.map((row) => ({ accountKeys: row.accountKeys, budgetTemplateCategoryKey: row.budgetTemplateCategoryKey })), tenantKey }, 'budget-account-link-repair: linked budget rows to their month\'s accounts');
       reports.push({ rows, tenantKey });
     } catch (error) {
