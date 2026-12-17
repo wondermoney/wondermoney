@@ -459,7 +459,6 @@ export default function AccountsTransactionsClient({
       ) : null}
 
       <TransactionsLead
-        accounts={accountsData?.accounts ?? []}
         fromDate={transactionDateRange?.from}
         toDate={transactionDateRange?.to}
         viewTotal={transactionsData?.total}

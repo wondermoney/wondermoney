@@ -130,8 +130,6 @@ type Props = Readonly<{
   perAccount?: boolean
   /** The figures above the all-accounts ledger. Omitted, the lead is not drawn. */
   lead?: TransactionsLeadData
-  /** The reporting currency money in and out are summed in. */
-  leadCurrency?: string | null
   freshness?: TransactionsFreshness
   onBack: () => void
   onCreate?: () => void
@@ -240,7 +238,6 @@ function TransactionsContent({
   accountName,
   perAccount = false,
   lead,
-  leadCurrency = null,
   freshness = null,
   onBack,
   onCreate,
@@ -892,7 +889,6 @@ function TransactionsContent({
 
       {lead && !perAccount ? (
         <TransactionsLead
-          currency={leadCurrency}
           data={lead}
           locale={locale}
           onReview={() => onFiltersChange({ ...filters, needsReview: true })}

@@ -85,8 +85,9 @@ export default function CreateGoalForm({
   const createGoal = useCreateGoal();
   const { data: accountsData } = useAccounts();
   const { data: loansData } = useLoans();
-  const currencyCode =
-    accountsData?.accounts[0]?.accountOwnerAppuserKey.currencyKey.code;
+  // A goal is kept in its owner's currency (the API refuses another): the viewer's own, which
+  // the accounts list names, never the first account's, which may be a partner's.
+  const currencyCode = accountsData?.currencyCode;
   const loans = loansData?.loans ?? [];
   const tomorrowIso = useMemo(() => {
     const tomorrow = new Date();

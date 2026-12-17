@@ -14,6 +14,7 @@ import commonMessages from "../../messages/en/common.json";
 import { CalculatorGoalHandoffReview } from "./CalculatorGoalHandoffReview";
 
 const mocks = vi.hoisted(() => ({
+  accounts: { accounts: [] } as Record<string, unknown>,
   clearCookie: vi.fn(async () => undefined),
   createGoal: vi.fn(async (_body: unknown) => ({
     data: { goal: { goalKey: 42 } },
@@ -27,7 +28,7 @@ vi.mock("@/lib/api/goals/useCreateGoal", () => ({
   default: () => ({ isPending: false, mutateAsync: mocks.createGoal }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [] } }),
+  default: () => ({ data: mocks.accounts }),
 }));
 vi.mock("@/lib/calculator-handoff/client", () => ({
   clearCalculatorHandoffCookie: mocks.clearCookie,
@@ -49,6 +50,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  mocks.accounts = { accounts: [] };
   mocks.clearCookie.mockClear();
   mocks.createGoal.mockClear();
   mocks.replace.mockClear();
@@ -184,4 +186,16 @@ test("names an allowance goal after the allowance", () => {
     commonMessages.goals.name,
   ) as HTMLInputElement;
   assert.equal(nameInput.value, "Christmas allowance savings");
+});
+
+test("the goal's amounts are in the viewer's own currency, not the first account's", () => {
+  // The first account is a partner's, in EUR; the viewer keeps USD, which the list names.
+  mocks.accounts = {
+    accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: "EUR" } } }],
+    currencyCode: "USD",
+  };
+  const { container } = renderGoalReview();
+
+  assert.match(container.textContent ?? "", /USD/);
+  assert.doesNotMatch(container.textContent ?? "", /EUR/);
 });

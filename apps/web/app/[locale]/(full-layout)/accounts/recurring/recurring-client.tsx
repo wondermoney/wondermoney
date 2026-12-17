@@ -377,7 +377,8 @@ export default function RecurringClient({
         />
       ) : recurringItems.length === 0 ? (
         <RecurringDetectionEmptyState
-          currencyCode={accounts[0]?.currencyKey.code ?? "EUR"}
+          // The sample payments are in the viewer's own currency, as the accounts list names it.
+          currencyCode={accountsData?.currencyCode}
           hasScanned={Boolean(recurringSummary?.lastDetectedAt)}
           referenceTime={currentTime}
         />

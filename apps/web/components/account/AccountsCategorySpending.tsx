@@ -17,7 +17,6 @@ import { useFormatPercentage } from "@/lib/utils/useFormatPercentage";
 interface AccountsCategorySpendingProps {
   fromDate?: Date;
   toDate?: Date;
-  userCurrency: string;
 }
 
 /**
@@ -28,11 +27,13 @@ interface AccountsCategorySpendingProps {
  * sits in the section's head because the rest of the overview (balances, cash flow, the latest
  * transactions) stays the household's. The control, and the filter, are absent in a household of
  * one.
+ *
+ * Amounts are in the currency the response names (each row's `currency`, else its
+ * `completeness`), the viewer's own; a response that names none shows the plain figure.
  */
 export default function AccountsCategorySpending({
   fromDate,
   toDate,
-  userCurrency,
 }: AccountsCategorySpendingProps) {
   const t = useTranslations();
   const formatPercentage = useFormatPercentage();
@@ -47,6 +48,8 @@ export default function AccountsCategorySpending({
     });
 
   const categories = categorySpendingData?.categorySpending ?? [];
+  const responseCurrency =
+    categorySpendingData?.completeness?.currencyCode ?? null;
   // Shares are of the period's whole spending, which the API sends beside the rows; an API older
   // than that field leaves only the rows shown to divide by.
   const totalSpending =
@@ -104,7 +107,7 @@ export default function AccountsCategorySpending({
                       <span className="text-foreground shrink-0 font-mono text-sm font-medium">
                         <Amount
                           value={Math.abs(cat.amount)}
-                          currency={cat.currency ?? userCurrency}
+                          currency={cat.currency ?? responseCurrency}
                         />
                       </span>
                     </div>

@@ -4,21 +4,26 @@ import { useTranslations } from "next-intl";
 import React from "react";
 import colors from "tailwindcss/colors";
 
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import { BarChartBase, niceTicks } from "@/components/ui/charts";
 import { AccountCashflow } from "@/lib/api/account/useAccountsCashflow";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { ChartConfig } from "../ui/chart";
 
+/**
+ * The accounts overview's monthly cash flow, labelled with the currency the cash-flow response
+ * names (`completeness.currencyCode`, the viewer's own). Without one (an older API) the axis and
+ * tooltip show plain figures rather than a symbol the amounts may not be in.
+ */
 export default function AccountsCashflowChart({
   currencyCode,
   data,
 }: {
-  currencyCode: string;
+  currencyCode: string | undefined;
   data: AccountCashflow[];
 }) {
   const t = useTranslations();
-  const formatCurrency = useFormatCurrency();
+  const formatAmount = useFormatReportAmount();
   const chartData = data
     .map((item) => ({
       month: new Date(item.date).toLocaleString("default", { month: "short" }),
@@ -55,13 +60,13 @@ export default function AccountsCashflowChart({
       getBarColor={getBarColor}
       yTicks={yTicks}
       tooltipFormatter={(value) =>
-        formatCurrency(Number(value), currencyCode, {
+        formatAmount(Number(value), currencyCode, {
           notation: "standard",
           maximumFractionDigits: 0,
         })
       }
       yFormatter={(value) =>
-        formatCurrency(Number(value), currencyCode, {
+        formatAmount(Number(value), currencyCode, {
           notation: "standard",
           maximumFractionDigits: 0,
         })

@@ -99,17 +99,13 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function renderSection() {
-  render(
+  return render(
     <NextIntlClientProvider
       locale="en"
       messages={{ ...enCommon, ...enCategories, ...enHousehold }}
       onError={() => {}}
     >
-      <AccountsCategorySpending
-        fromDate={fromDate}
-        toDate={toDate}
-        userCurrency="EUR"
-      />
+      <AccountsCategorySpending fromDate={fromDate} toDate={toDate} />
     </NextIntlClientProvider>,
   );
 }
@@ -196,4 +192,21 @@ test("from a server without the total, a share is of the rows shown", () => {
   renderSection();
 
   assert.equal(screen.getAllByText("50%").length, 2);
+});
+
+test("amounts are in the currency the response names, not a default", () => {
+  state.data = {
+    categorySpending: [
+      { ...category(7, "Groceries", -120), currency: undefined },
+    ],
+    completeness: {
+      currencyCode: "USD",
+      isComplete: true,
+      unconvertedTransactions: 0,
+    },
+  };
+  const { container } = renderSection();
+
+  assert.match(container.textContent ?? "", /\$120\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /€/);
 });

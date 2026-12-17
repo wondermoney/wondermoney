@@ -173,7 +173,10 @@ export function AccountsScreen({
   const hasAccounts = accounts.length > 0
   // Transactions go only into accounts the person may change (web's `hasEditableAccounts`).
   const hasWritableAccounts = accounts.some(canWriteAccount)
-  const currency = state.data.currencyCode ?? accounts[0]?.primaryCurrencyCode ?? 'EUR'
+  // The total is in the currency the accounts response names (the viewer's own); an older API
+  // that names none gets the plain figure, never the first account's currency, which may be a
+  // member's who keeps another.
+  const currency = state.data.currencyCode ?? null
   const timeframe = insights?.timeframe ?? 'YTD'
   // Reorder mode: the saved order, then any account created since it was opened.
   const reorderKeys = reorderOpen ? (order ?? accounts.map((account) => account.accountId)) : null

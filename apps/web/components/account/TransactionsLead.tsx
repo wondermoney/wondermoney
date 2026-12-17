@@ -8,8 +8,6 @@ import { Amount } from "@/components/ui/Amount";
 import { Link } from "@/components/ui/Link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnconvertedAmountsNotice } from "@/components/ui/UnconvertedAmountsNotice";
-import { getAccountsOverviewCurrencyCode } from "@/lib/account/accounts-overview-state";
-import type { Account } from "@/lib/api/account/useAccounts";
 import useTransactionReviewSummary from "@/lib/api/account/useTransactionReviewSummary";
 import useTransactions from "@/lib/api/account/useTransactions";
 import { cn } from "@/lib/utils";
@@ -24,18 +22,17 @@ import { cn } from "@/lib/utils";
  * accounts, and money in categories that don't count as spending (savings,
  * investments). Summed by the same query as its count and in the viewer's
  * currency, a partner's rows converted. They cover every account whatever the table's filters, and the
- * caption says so.
+ * caption says so. They are labelled with the currency that response names
+ * (`completeness.currencyCode`), never an account's; without one, the plain figure.
  *
  * The review count is the inbox's own (`review-summary`): every transaction
  * waiting for review, whatever the date range, as the link leads there.
  */
 export function TransactionsLead({
-  accounts,
   fromDate,
   toDate,
   viewTotal,
 }: {
-  accounts: Account[];
   fromDate?: Date;
   toDate?: Date;
   /** The server's count for the rows the table holds, filters included. */
@@ -52,11 +49,7 @@ export function TransactionsLead({
     excludeNonSpending: true,
   });
   const unreviewed = useTransactionReviewSummary();
-  const currency =
-    flows.data?.completeness?.currencyCode ??
-    getAccountsOverviewCurrencyCode(
-      accounts[0]?.accountOwnerAppuserKey?.currencyKey?.code,
-    );
+  const currency = flows.data?.completeness?.currencyCode ?? null;
   const moneyIn = flows.data?.moneyIn ?? 0;
   const moneyOut = flows.data?.moneyOut ?? 0;
   const reviewCount = unreviewed.data?.count;

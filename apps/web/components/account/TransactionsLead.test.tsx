@@ -20,6 +20,7 @@ import { TransactionsLead } from "./TransactionsLead";
 const state = vi.hoisted(() => ({
   requests: [] as unknown[],
   reviewCount: 0,
+  completeness: undefined as unknown,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -38,7 +39,7 @@ vi.mock("@/lib/api/account/useTransactions", () => ({
         total: 3,
         moneyIn: 1200,
         moneyOut: 450,
-        completeness: { currencyCode: "EUR", isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 },
+        completeness: state.completeness,
       },
     };
   },
@@ -57,18 +58,19 @@ const toDate = new Date("2026-12-14T23:59:59.999Z");
 beforeEach(() => {
   state.requests = [];
   state.reviewCount = 0;
+  state.completeness = { currencyCode: "EUR", isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 };
 });
 
 afterEach(cleanup);
 
 function renderLead() {
-  render(
+  return render(
     <NextIntlClientProvider
       locale="en"
       messages={{ ...enCommon, ...enTransactions }}
       onError={() => {}}
     >
-      <TransactionsLead accounts={[]} fromDate={fromDate} toDate={toDate} viewTotal={3} />
+      <TransactionsLead fromDate={fromDate} toDate={toDate} viewTotal={3} />
     </NextIntlClientProvider>,
   );
 }
@@ -103,4 +105,20 @@ test("nothing to review shows no link", () => {
   renderLead();
 
   assert.equal(screen.queryAllByRole("link").length, 0);
+});
+
+test("money in and out are in the currency the list's response names, the viewer's own", () => {
+  state.completeness = { currencyCode: "USD", isComplete: true, unconvertedCurrencies: [], unconvertedTransactions: 0 };
+  const { container } = renderLead();
+
+  assert.match(container.textContent ?? "", /\+\$1,200\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /€/);
+});
+
+test("a response that names no currency shows plain figures rather than a guessed one", () => {
+  state.completeness = undefined;
+  const { container } = renderLead();
+
+  assert.match(container.textContent ?? "", /1,200\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /[€$]/);
 });
