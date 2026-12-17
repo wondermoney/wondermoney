@@ -15,6 +15,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import type { ComponentType } from "react";
 
+import DataLoadError from "@/components/ui/DataLoadError";
 import useTransactionHistory, {
   type TransactionAuditActorType,
   type TransactionAuditEventType,
@@ -71,7 +72,8 @@ export default function TransactionActivity({
   transactionId: number;
 }) {
   const t = useTranslations();
-  const { data, isLoading, isError } = useTransactionHistory(transactionId);
+  const { data, error, isLoading, isError, refetch } =
+    useTransactionHistory(transactionId);
 
   return (
     <section aria-label={t("transaction-activity-title")} className="mt-2">
@@ -89,9 +91,11 @@ export default function TransactionActivity({
           ))}
         </div>
       ) : isError ? (
-        <p className="text-muted-foreground text-xs">
-          {t("transaction-activity-empty")}
-        </p>
+        <DataLoadError
+          description={t("server-error")}
+          error={error}
+          onRetry={() => void refetch()}
+        />
       ) : !data || data.history.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           {t("transaction-activity-empty")}

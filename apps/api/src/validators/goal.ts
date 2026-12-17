@@ -66,7 +66,8 @@ const booleanStringSchema = z.enum(['true', 'false']);
 const safeBooleanQuerySchema = z.union([z.boolean(), booleanStringSchema]).transform((value) => (typeof value === 'boolean' ? value : value === 'true'));
 
 const futureDateSchema = z
-  .coerce.date()
+  .union([z.iso.date(), z.iso.datetime({ offset: true })])
+  .pipe(z.coerce.date())
   .nullable()
   .optional()
   .refine((value) => value == null || value.getTime() > Date.now(), {
@@ -82,7 +83,7 @@ const goalBodySchema = z.object({
   loanKey: positiveKeySchema.nullable().optional(),
   minimumPayment: positiveFiniteMoneySchema.optional(),
   monthlyContributionTarget: positiveFiniteMoneySchema.nullable().optional(),
-  name: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(100),
   priority: z.number().int().min(0).max(2).optional(),
   targetAmount: positiveFiniteMoneySchema.optional(),
   targetDate: futureDateSchema,

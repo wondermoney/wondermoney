@@ -44,6 +44,8 @@ const mutation = () => {
 
 const state = vi.hoisted(() => ({
   household: undefined as unknown,
+  error: null as Error | null,
+  refetch: vi.fn(),
   mutations: {} as Record<string, ReturnType<typeof mutation>>,
   signOut: [] as string[],
   toasts: [] as Array<{ kind: string; message: string }>,
@@ -63,7 +65,12 @@ vi.mock("@/lib/auth/useSignOut", () => ({
   },
 }));
 vi.mock("@/lib/api/household/useHousehold", () => ({
-  default: () => ({ data: state.household, error: null, isLoading: false }),
+  default: () => ({
+    data: state.household,
+    error: state.error,
+    isLoading: false,
+    refetch: state.refetch,
+  }),
 }));
 vi.mock("@/lib/api/household/useCreateHouseholdInvite", () => ({
   default: () => state.mutations.useCreateHouseholdInvite!.hook(),
@@ -97,6 +104,8 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  state.error = null;
+  state.refetch.mockClear();
   state.signOut = [];
   state.toasts = [];
 });
@@ -326,4 +335,16 @@ test("leaving removes yourself and then signs you out", async () => {
   assert.equal(call!.variables, 4);
   call!.callbacks!.onSuccess!();
   assert.deepEqual(state.signOut, ["/auth/login"]);
+});
+
+test("a failed household load can be retried", async () => {
+  state.error = new Error("Network error");
+  renderAs(ana);
+  screen.getByText(m.loadError);
+
+  await userEvent
+    .setup()
+    .click(screen.getByRole("button", { name: enCommon["try-again"] }));
+
+  assert.equal(state.refetch.mock.calls.length, 1);
 });

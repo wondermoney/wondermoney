@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 import type { ReactNode } from 'react'
 
+import { budgetMonthKey, budgetYearKey, budgetYearToDateKey } from '@/features/budgets/query-keys'
+import { spendingByCategoryReportKey } from '@/features/reports/query-keys'
 import { ApiError } from '@/lib/api/errors'
 
-import { classifyProposalDecisionFailure, usePendingProposalCount } from './use-assistant-proposals'
+import { classifyProposalDecisionFailure, useDecideProposal, usePendingProposalCount } from './use-assistant-proposals'
 
 const mockRead = jest.fn()
+const mockWrite = jest.fn()
 jest.mock('@/components/providers/product-runtime-provider', () => ({
-  useProductRuntime: () => ({ runtime: { epochId: 5, apiClient: { read: mockRead } } }),
+  useProductRuntime: () => ({ runtime: { epochId: 5, apiClient: { read: mockRead, write: mockWrite } } }),
 }))
 
 const wrap = (client: QueryClient) => {
@@ -81,4 +84,30 @@ describe('classifyProposalDecisionFailure', () => {
     expect(classifyProposalDecisionFailure(new ApiError('demo-forbidden', 403))).toBe('demo')
     expect(classifyProposalDecisionFailure(new ApiError('network'))).toBe('general')
   })
+})
+
+it('refreshes current budget and report totals when a categorization proposal is applied', async () => {
+  const client = new QueryClient()
+  const filters = { fromDate: '2026-01-01', toDate: '2026-12-31' }
+  const currentKeys = [
+    budgetMonthKey(5, 1, 2026, 12),
+    budgetYearKey(5, 1, 2026),
+    budgetYearToDateKey(5, 1, 2026, 12),
+    spendingByCategoryReportKey(5, filters),
+  ]
+  const otherKeys = [budgetYearKey(6, 1, 2026), spendingByCategoryReportKey(6, filters)]
+  for (const key of [...currentKeys, ...otherKeys]) client.setQueryData(key, {})
+  const response = { proposal: { ...pending(1), kind: 'categorize_transactions', status: 'applied' } }
+  mockWrite.mockImplementationOnce(async (_endpoint, options: { commit: (value: typeof response) => void }) => {
+    options.commit(response)
+    return response
+  })
+  const hook = await renderHook(() => useDecideProposal(), { wrapper: wrap(client) })
+
+  await act(async () => { await hook.result.current.mutateAsync({ proposalId: 1, decision: 'apply' }) })
+
+  for (const key of currentKeys) expect(client.getQueryState(key)?.isInvalidated).toBe(true)
+  for (const key of otherKeys) expect(client.getQueryState(key)?.isInvalidated).toBe(false)
+  await hook.unmount()
+  client.clear()
 })

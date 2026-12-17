@@ -13,7 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type DragEvent, useCallback, useMemo, useState } from "react";
+import { type DragEvent, useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ApplyRulesDialog } from "@/components/rules/ApplyRulesDialog";
@@ -114,10 +114,13 @@ export default function Rules() {
   } | null>(null);
   const closeApplying = useCallback(() => setApplying(null), []);
   const [dragging, setDragging] = useState<number | null>(null);
+  const [savingOrder, setSavingOrder] = useState(false);
+  const orderInFlight = useRef(false);
 
   const rules = useMemo(() => data?.rules ?? [], [data]);
   const filtering =
     search.trim().length > 0 || categoryFilter !== ALL_CATEGORIES;
+  const canReorder = !filtering && !savingOrder;
   const visible = useMemo(() => {
     const needle = search.trim().toLocaleLowerCase();
     return rules.filter(
@@ -155,9 +158,11 @@ export default function Rules() {
   };
 
   const saveOrder = async (next: Rule[]) => {
+    orderInFlight.current = true;
+    setSavingOrder(true);
     const previous = rules;
-    queryClient.setQueryData(rulesKey, { rules: next });
     try {
+      queryClient.setQueryData(rulesKey, { rules: next });
       const saved = await reorderRules.mutateAsync(
         next.map((rule) => rule.ruleKey),
       );
@@ -168,10 +173,14 @@ export default function Rules() {
         toast.error(t("order-stale"));
       else notifyError(error, t("reorder-error"));
       await invalidateRules(queryClient);
+    } finally {
+      orderInFlight.current = false;
+      setSavingOrder(false);
     }
   };
 
   const move = (rule: Rule, toIndex: number) => {
+    if (!canReorder || orderInFlight.current) return;
     const next = moveRule(rules, rule.ruleKey, toIndex);
     if (next !== rules) void saveOrder(next);
   };
@@ -353,14 +362,19 @@ export default function Rules() {
                         ? "bg-muted flex items-start gap-2 px-2 py-2 opacity-60"
                         : "flex items-start gap-2 px-2 py-2"
                     }
-                    draggable={!filtering}
+                    draggable={canReorder}
                     onDragStart={(event) => {
+                      if (!canReorder) {
+                        event.preventDefault();
+                        return;
+                      }
                       event.dataTransfer.effectAllowed = "move";
                       setDragging(rule.ruleKey);
                     }}
                     onDragEnd={() => setDragging(null)}
                     onDragOver={(event) => {
-                      if (dragging !== null) event.preventDefault();
+                      if (canReorder && dragging !== null)
+                        event.preventDefault();
                     }}
                     onDrop={(event) => onDrop(event, rule)}
                   >
@@ -412,7 +426,7 @@ export default function Rules() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            disabled={index === 0 || reorderRules.isPending}
+                            disabled={index === 0 || !canReorder}
                             aria-label={t("move-up-named", { name: rule.name })}
                             onClick={() => move(rule, index - 1)}
                           >
@@ -421,10 +435,7 @@ export default function Rules() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            disabled={
-                              index === rules.length - 1 ||
-                              reorderRules.isPending
-                            }
+                            disabled={index === rules.length - 1 || !canReorder}
                             aria-label={t("move-down-named", {
                               name: rule.name,
                             })}
