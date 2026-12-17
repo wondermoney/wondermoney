@@ -53,7 +53,7 @@ import { TransactionAuditActorType, TransactionAuditLog } from '@entity/Transact
 import { TransactionType } from '@entity/TransactionType';
 import { applyProposal, createProposal } from '@service/assistant-proposal/assistant-proposal.service';
 
-import { recordTransferMatchingAfterAudienceChange, rematchTransfersAfterAudienceChange } from '../transfer-audience.service';
+import { recordTransferMatchingAfterAudienceChange } from '../transfer-audience.service';
 import { retryPendingTransferMatches } from '../transfer-matching-retry.service';
 import { lockTransferMatching, reconcileTransfers, rematchTransfersAfterEdit } from '../transfer-matching.service';
 
@@ -140,15 +140,18 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
   });
 
-  it('serializes a run after a change of who sees an account with a sync\'s run: one pairs, the other finds the pair made', async () => {
+  it('makes and audits the pair once when a whole-history run and a sync\'s run reach a household together, whichever runs first', async () => {
     const { into, out, tenantKey } = await transferHalves();
+    await db.em().fork().transactional((tx) => recordTransferMatchingAfterAudienceChange(tx, { tenantKey }));
 
     gate.start();
-    const results = await Promise.all([rematchTransfersAfterAudienceChange(db.em(), { tenantKey }), syncRun(tenantKey)]).finally(() => { gate.active = false; });
+    // Either may go first: a sync holding the household outlasts the sweep's lock timeout, and the next tick runs the entry.
+    await Promise.all([retryPendingTransferMatches(db.em()), syncRun(tenantKey)]).finally(() => { gate.active = false; });
+    await retryPendingTransferMatches(db.em());
 
-    expect(results.map((result) => result.pairsMatched).sort()).toEqual([0, 1]);
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
     expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
+    expect(await db.em().findOneOrFail(BackgroundOperation, { operationType: 'transfer.match' }, { filters: false })).toMatchObject({ status: BackgroundOperationStatus.SUCCEEDED });
   });
 
   it('leaves a change of who sees an account made during a household run queued for the next tick, and completes those recorded before it', async () => {

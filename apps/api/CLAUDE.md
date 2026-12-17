@@ -278,7 +278,8 @@ Every integration is optional and fails closed: unconfigured, its feature report
   `transfer.match` cron runs it within a minute, one run per household however many entries
   are queued. An account no active member sees pairs with nothing. Any new path that changes who
   sees an account calls `recordTransferMatchingAfterAudienceChange` in its transaction. The
-  `transfer.audience-change` queue only drains the jobs 1.31 queued.
+  `transfer.audience-change` worker only moves the jobs 1.31 queued into that outbox, each as a
+  whole-history entry committed before pg-boss acknowledges the job.
   The file header has the full rule.
 - **Market data** goes through one registry (`services/market-data/registry.ts`) over the ordered
   `MARKET_DATA_PROVIDERS` (default `eodhd`; `stooq` and `coingecko` are opt-in for operators). It
