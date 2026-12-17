@@ -32374,7 +32374,13 @@
           "expression": "CREATE UNIQUE INDEX transaction_merchant_tenant_key_normalized_name_active_uq ON transaction_merchant (tenant_key, normalized_name) WHERE deleted_at is null AND tenant_key is not null AND normalized_name is not null"
         }
       ],
-      "checks": [],
+      "checks": [
+        {
+          "name": "transaction_merchant_live_household_check",
+          "expression": "\"deleted_at\" is not null or \"tenant_key\" is not null",
+          "definition": "check (\"deleted_at\" is not null or \"tenant_key\" is not null)"
+        }
+      ],
       "triggers": [],
       "foreignKeys": {
         "transaction_merchant_tenant_key_foreign": {

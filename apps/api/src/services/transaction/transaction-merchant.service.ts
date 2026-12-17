@@ -1,11 +1,9 @@
-import { UniqueConstraintViolationException } from '@mikro-orm/core';
-
 import { DI } from '@app/app';
-import { Tenant } from '@entity/Tenant';
+import type { Tenant } from '@entity/Tenant';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { BadRequestError, NotFoundError } from '@utils/errors';
 
-import { normalizeMerchantName } from './merchant-normalization';
+import { findOrCreateHouseholdMerchant } from './household-merchant';
 
 export interface ResolveTransactionMerchantInput {
   tenant: Tenant;
@@ -14,6 +12,12 @@ export interface ResolveTransactionMerchantInput {
 }
 
 class TransactionMerchantService {
+  /**
+   * The merchant of a transaction entered by hand: the household's merchant chosen by key, or the
+   * household's live merchant of the typed name (case, accents and spacing aside), created when it
+   * has none, as bank sync and imports name theirs (`findOrCreateHouseholdMerchant`). Never a
+   * merchant of another household.
+   */
   async resolveMerchant(input: ResolveTransactionMerchantInput): Promise<TransactionMerchant> {
     if (input.transactionMerchantId != null) {
       const merchant = await DI.em.findOne(TransactionMerchant, {
@@ -26,40 +30,9 @@ class TransactionMerchantService {
       return merchant;
     }
 
-    const name = input.transactionMerchantName?.trim();
-    if (!name) {
-      throw new BadRequestError('Either transactionMerchantId or transactionMerchantName must be provided');
-    }
-
-    const normalizedName = normalizeMerchantName(name);
-    const existingMerchant = await DI.em.findOne(TransactionMerchant, {
-      deletedAt: undefined,
-      normalizedName,
-      tenantKey: input.tenant,
-    });
-
-    if (existingMerchant) return existingMerchant;
-
-    const merchant = new TransactionMerchant();
-    merchant.name = name.trim().replace(/\s+/g, ' ');
-    merchant.normalizedName = normalizedName;
-    merchant.tenantKey = input.tenant;
-
-    try {
-      await DI.em.persist(merchant).flush();
-      return merchant;
-    } catch (error) {
-      if (!(error instanceof UniqueConstraintViolationException)) throw error;
-
-      const concurrentMerchant = await DI.em.findOne(TransactionMerchant, {
-        deletedAt: undefined,
-        normalizedName,
-        tenantKey: input.tenant,
-      });
-
-      if (concurrentMerchant) return concurrentMerchant;
-      throw error;
-    }
+    const merchant = input.transactionMerchantName ? await findOrCreateHouseholdMerchant(DI.em, input.tenant.tenantKey, input.transactionMerchantName) : null;
+    if (!merchant) throw new BadRequestError('Either transactionMerchantId or transactionMerchantName must be provided');
+    return merchant;
   }
 }
 

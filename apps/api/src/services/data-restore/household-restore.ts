@@ -11,7 +11,6 @@ import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
 import { ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
-import { usableMerchantSql } from '@service/transaction/merchant-visibility-sql';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
 import type { AssetRef, DataFileName, DataRows } from './restore-format';
@@ -28,8 +27,8 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  * emptiness check, and a failure at any row (a constraint, a lost connection) leaves the household
  * exactly as empty as it was. Every row written carries the target household (and, where a table
  * has one, the restoring member); lookups of rows already there are scoped to it too. Shared
- * reference data (currencies, transaction types, the asset catalogue, the system categories and
- * the merchants with no household the household already uses) is only read. In particular a
+ * reference data (currencies, transaction types, the asset catalogue and the system categories) is
+ * only read. In particular a
  * restore never adds to the asset catalogue from the file: the catalogue is shared by every
  * household, so a crafted export could otherwise plant assets all of them see. Only the market-data lookup ({@link RestoreDeps.resolveAsset}) may add an asset,
  * from the provider's own data.
@@ -48,8 +47,8 @@ import { type ParsedExport, RestoreError } from './restore-reader';
  *   portfolio itself is restored.
  * - System categories by name (and parent's name), else created as the household's own.
  * - Tags, merchants and category settings reuse a matching row the household already has. A
- *   merchant with no household (bank sync and imports create those) is reused only when the
- *   household's own transactions already use it; otherwise the household gets its own merchant.
+ *   merchant an older export marks as having no household (`global`) is matched the same way:
+ *   every merchant restored is the household's own.
  * - Expense groups come back with their people: a person of the household becomes the restoring
  *   member, anyone else keeps their name and email; shared expenses keep their per-person split
  *   lines, and settlements stay linked to their transaction when the export holds it.
@@ -601,22 +600,11 @@ class HouseholdRestore {
 
   private async merchantRows(): Promise<void> {
     const list = this.rows.merchants;
-    // A merchant with no household only when the household's own transactions already use it:
-    // its name may be another household's payee, and a match must not tell whether one exists.
-    const global = await lookup(this.db, sql`
-      select m.transaction_merchant_key as k, m.name from transaction_merchant m
-      where m.tenant_key is null and m.deleted_at is null and m.name = any(${list.filter((row) => row.global).map((row) => row.name)})
-        and ${usableMerchantSql('m', this.target.tenantKey, this.target.appuserKey)}
-      order by m.transaction_merchant_key`);
+    // Only the household's own: an older export's merchant with no household (`global`) included.
     const own = await lookup(this.db, sql`select transaction_merchant_key as k, normalized_name as name from transaction_merchant where tenant_key = ${this.target.tenantKey} and deleted_at is null and normalized_name is not null order by transaction_merchant_key`);
     const toCreate: { id: number; logoUrl: null | string; name: string; normalized: string; website: null | string }[] = [];
     const planned = new Map<string, number[]>();
     for (const row of list) {
-      const globalKey = row.global ? global.get(row.name) : undefined;
-      if (globalKey !== undefined) {
-        this.merchants.set(row.id, globalKey);
-        continue;
-      }
       const normalized = normalizeMerchantName(row.name);
       const existing = own.get(normalized);
       if (existing !== undefined) {

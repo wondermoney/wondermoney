@@ -278,16 +278,15 @@ async function visibleAccountOrThrow(em: EntityManager, actor: TransactionTempla
 }
 
 /**
- * A merchant the member may use ({@link isMerchantUsable}): the household's own, or one with no
- * household that the member's visible transactions already use. Anything else, another
- * household's payee included, is the same 404 as a merchant that does not exist.
+ * A merchant the member may use ({@link isMerchantUsable}): the household's own. Anything else,
+ * another household's payee included, is the same 404 as a merchant that does not exist.
  */
 async function visibleMerchantOrThrow(em: EntityManager, actor: TransactionTemplateActor, transactionMerchantKey: number): Promise<TransactionMerchant> {
   const usable = await isMerchantUsable(sqlQuery(em), actor.tenantKey, actor.appuserKey, transactionMerchantKey);
   const merchant = usable
     ? await em.findOne(TransactionMerchant, {
-      $or: [{ tenantKey: null }, { tenantKey: getRef(em, Tenant, actor.tenantKey) }],
       deletedAt: null,
+      tenantKey: getRef(em, Tenant, actor.tenantKey),
       transactionMerchantKey,
     })
     : null;

@@ -8,7 +8,6 @@ import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { tenantHttp, useRequestContextEm } from '@app/__tests__/__helpers__/tenant-http';
 import { Account } from '@entity/Account';
 import type { Appuser } from '@entity/Appuser';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
 import transactionTemplateRoutes from '@route/transaction-template';
 
@@ -249,23 +248,21 @@ describe('transaction templates', () => {
   });
 
   /*
-   * Bank sync and imports create merchants with no household, and any household's rows may point
-   * at one. Its name may be another household's payee (often a person), so a template may name it
-   * only when the member's own visible transactions already use it. Anything else is the same 404
-   * as a merchant that does not exist, and the name never comes back.
+   * A merchant's name may be another household's payee (often a person), so a template names only
+   * a merchant of the member's own household they may use. Anything else is the same 404 as a
+   * merchant that does not exist, and the name never comes back.
    */
-  describe('merchants with no household', () => {
-    async function globalMerchant(name: string, usedBy?: { account?: Parameters<typeof addTransaction>[2]['account']; household: Household }) {
+  describe('merchants the member may not use', () => {
+    async function neighbourMerchant(neighbour: Household, name: string) {
       const em = db.em();
-      const merchant = em.create(TransactionMerchant, { name, normalizedName: name.toLowerCase() }, { partial: true });
-      await em.flush();
-      if (usedBy) await addTransaction(em, usedBy.household, { account: usedBy.account, amount: -20, date: new Date('2026-07-10T12:00:00Z'), merchant, status: 'BOOKED' });
+      const merchant = await addMerchant(em, neighbour, name);
+      await addTransaction(em, neighbour, { amount: -20, date: new Date('2026-07-10T12:00:00Z'), merchant, status: 'BOOKED' });
       return merchant;
     }
 
-    it('refuses one only another household\'s transactions use, on create and on update, without its name', async () => {
+    it("refuses another household's, on create and on update, without its name", async () => {
       const { neighbour, owner } = await households();
-      const theirs = await globalMerchant('Jane Neighbour', { household: neighbour });
+      const theirs = await neighbourMerchant(neighbour, 'Jane Neighbour');
       const missing = await templates.as(owner.appuser).post('/v1/transaction-template').send({ direction: 'out', name: 'Missing', transactionMerchantKey: 2_000_000_000 });
 
       const created = await templates.as(owner.appuser).post('/v1/transaction-template').send({ direction: 'out', name: 'Probe', transactionMerchantKey: theirs.transactionMerchantKey });
@@ -281,7 +278,7 @@ describe('transaction templates', () => {
 
     it('lists and returns a template saved before the check without a merchant the member may not use', async () => {
       const { neighbour, owner } = await households();
-      const theirs = await globalMerchant('Jane Neighbour', { household: neighbour });
+      const theirs = await neighbourMerchant(neighbour, 'Jane Neighbour');
       const em = db.em();
       const saved = em.create(TransactionTemplate, { direction: TransactionTemplateDirection.OUT, name: 'Saved earlier', ownerAppuserKey: owner.appuser, position: 0, tenantKey: owner.tenant, transactionMerchantKey: theirs }, { partial: true });
       await em.flush();
@@ -292,41 +289,6 @@ describe('transaction templates', () => {
       expect(list.body.templates).toEqual([expect.objectContaining({ name: 'Saved earlier', transactionMerchant: null })]);
       expect(renamed.body.template).toMatchObject({ name: 'Renamed', transactionMerchant: null });
       expect(JSON.stringify([list.body, renamed.body])).not.toContain('Jane Neighbour');
-    });
-
-    it('refuses one never used by any transaction', async () => {
-      const { owner } = await households();
-      const unused = await globalMerchant('Unused Payee');
-
-      const response = await templates.as(owner.appuser).post('/v1/transaction-template').send({ direction: 'out', name: 'Probe', transactionMerchantKey: unused.transactionMerchantKey });
-
-      expect(response.status).toBe(404);
-    });
-
-    it('accepts one the member\'s own visible transactions use, also when another household uses it too', async () => {
-      const { neighbour, owner, partner } = await households();
-      const shared = await globalMerchant('Global Mart', { household: owner });
-      await addTransaction(db.em(), neighbour, { amount: -5, date: new Date('2026-07-10T12:00:00Z'), merchant: shared, status: 'BOOKED' });
-
-      const created = await createTemplate(partner, { direction: 'out', name: 'Groceries', transactionMerchantKey: shared.transactionMerchantKey });
-      const mine = await createTemplate(owner.appuser, { direction: 'out', name: 'Mine' });
-      const updated = await templates.as(owner.appuser).patch(`/v1/transaction-template/${mine.transactionTemplateKey}`).send({ transactionMerchantKey: shared.transactionMerchantKey });
-
-      expect(created.transactionMerchant).toEqual({ name: 'Global Mart', transactionMerchantKey: shared.transactionMerchantKey });
-      expect(updated.status).toBe(200);
-      expect(updated.body.template.transactionMerchant).toEqual({ name: 'Global Mart', transactionMerchantKey: shared.transactionMerchantKey });
-    });
-
-    it('refuses one the household uses only on the other member\'s private account', async () => {
-      const { owner, partner, privateAccount } = await households();
-      const secret = await globalMerchant('Private Clinic', { account: privateAccount, household: owner });
-
-      const response = await templates.as(partner).post('/v1/transaction-template').send({ direction: 'out', name: 'Probe', transactionMerchantKey: secret.transactionMerchantKey });
-
-      expect(response.status).toBe(404);
-      expect(JSON.stringify(response.body)).not.toContain('Private Clinic');
-      // The owner, whose account it is, may use it.
-      expect((await createTemplate(owner.appuser, { direction: 'out', name: 'Clinic', transactionMerchantKey: secret.transactionMerchantKey })).transactionMerchant?.name).toBe('Private Clinic');
     });
 
     it('refuses the household\'s own merchant known only from the other member\'s private account', async () => {
