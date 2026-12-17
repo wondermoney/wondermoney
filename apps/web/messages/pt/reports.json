@@ -105,7 +105,7 @@
         }
       },
       "budgetVsActual": {
-        "title": "Orçamento vs realizado",
+        "title": "Orçamento vs real",
         "subtitle": "Como a tua despesa acompanhou o orçamento, contada como no orçamento: com os pagamentos pendentes e sem as transferências.",
         "budgeted": "Orçamentado",
         "actual": "Realizado",
