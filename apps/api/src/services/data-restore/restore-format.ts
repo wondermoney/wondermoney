@@ -163,6 +163,8 @@ const transaction = z.object({
   attributedMemberId: ref.optional(),
   attributedToShared: z.boolean().optional(),
   balance: optionalDecimal,
+  /** The bank's own merchant name (1.17), independent of a rule's or person's choice. */
+  bankMerchantName: text(255).optional(),
   bankSynced: z.boolean(),
   createdAt: optionalTimestamp,
   date: optionalTimestamp,

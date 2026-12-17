@@ -925,6 +925,7 @@ class HouseholdRestore {
         attributed_appuser_key: this.member(row.attributedMemberId ?? null),
         attributed_to_shared: row.attributedToShared ?? false,
         balance: row.balance,
+        bank_merchant_name: row.bankMerchantName ?? null,
         description: row.description,
         description_dirty: row.descriptionRaw,
         description_edited_by_user: row.descriptionEditedByUser,

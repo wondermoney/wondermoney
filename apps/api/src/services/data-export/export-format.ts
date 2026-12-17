@@ -99,8 +99,10 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * transactions use it, and otherwise creates the household's own.
  * 1.15 adds recurring detection scores and version to `data/recurring-series.json`.
  * 1.16 writes the effective settlement amount to `csv/transactions.csv`, including edits.
+ * 1.17 adds `bankMerchantName` to `data/transactions.json`: the bank's latest merchant name,
+ * independent of the merchant a person or a rule chose.
  */
-export const EXPORT_FORMAT_VERSION = '1.16';
+export const EXPORT_FORMAT_VERSION = '1.17';
 
 export interface ExportManifest {
   appVersion: string;
