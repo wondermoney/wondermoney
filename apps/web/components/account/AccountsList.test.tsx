@@ -426,3 +426,56 @@ test("uses the API viewer-currency total in the footer for a mixed-currency hous
     /balances are in different currencies/,
   );
 });
+
+/*
+ * Without the API's total (a standalone list, an older API) the footer sums the balances only
+ * when they share one owner currency, and labels the sum with it, never with the first account's
+ * currency when that is not the currency of the figure (#1537).
+ */
+test("without the API's total, a partner's accounts in one currency are summed and labelled in it", () => {
+  const { container } = renderList([
+    account({
+      accountKey: 1,
+      accountName: "Partner checking",
+      balance: 300,
+      appuserCurrencyBalance: 300,
+      currencyKey: { code: "USD" },
+      accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+      isOwnedByViewer: false,
+    }),
+    account({
+      accountKey: 2,
+      accountName: "Partner savings",
+      balance: 200,
+      appuserCurrencyBalance: 200,
+      currencyKey: { code: "USD" },
+      accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+      isOwnedByViewer: false,
+    }),
+  ]);
+
+  assert.match(container.textContent ?? "", /\$500\.00/);
+});
+
+test("without the API's total, balances in two owners' currencies are not summed under the first's", () => {
+  const { container } = renderList([
+    account({
+      accountKey: 1,
+      accountName: "Partner EUR",
+      accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+      isOwnedByViewer: false,
+    }),
+    account({
+      accountKey: 2,
+      accountName: "Mine USD",
+      currencyKey: { code: "USD" },
+      accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+    }),
+  ]);
+
+  assert.match(
+    container.textContent ?? "",
+    new RegExp(commonMessages["total-balance-mixed-currencies"]),
+  );
+  assert.doesNotMatch(container.textContent ?? "", /€2,000\.00/);
+});

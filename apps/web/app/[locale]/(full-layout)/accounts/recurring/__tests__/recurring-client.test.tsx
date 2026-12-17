@@ -18,6 +18,8 @@ import RecurringClient from "../recurring-client";
 type Created = { accountKey: number } | null;
 
 const h = vi.hoisted(() => ({
+  accounts: { accounts: [] } as Record<string, unknown>,
+  previewCurrency: null as null | string | undefined,
   push: vi.fn(),
   offline: null as null | {
     isOpen: boolean;
@@ -29,7 +31,17 @@ vi.mock("@/i18n/navigation", () => ({
   useRouter: () => ({ push: h.push, replace: vi.fn() }),
 }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [] } }),
+  default: () => ({ data: h.accounts }),
+}));
+vi.mock("@/components/recurring/RecurringDetectionEmptyState", () => ({
+  RecurringDetectionEmptyState: ({
+    currencyCode,
+  }: {
+    currencyCode?: string;
+  }) => {
+    h.previewCurrency = currencyCode;
+    return null;
+  },
 }));
 vi.mock("@/lib/api/recurring/useRecurringItems", () => ({
   default: () => ({ data: { items: [] } }),
@@ -85,6 +97,8 @@ vi.mock("@/components/account/AccountCreateOfflineModal", () => ({
 
 afterEach(() => {
   cleanup();
+  h.accounts = { accounts: [] };
+  h.previewCurrency = null;
   h.push.mockReset();
   h.offline = null;
 });
@@ -118,4 +132,31 @@ test("recurring with no accounts: an account the list cannot single out leaves t
 
   await act(() => h.offline!.onSuccess!(null));
   assert.deepEqual(h.push.mock.calls, []);
+});
+
+test("before anything recurring is found, the sample payments are in the viewer's own currency", () => {
+  // The first account is a partner's, in EUR; the viewer keeps USD, which the list names.
+  h.accounts = {
+    accounts: [
+      {
+        accountKey: 1,
+        currencyKey: { code: "EUR" },
+        accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+      },
+    ],
+    currencyCode: "USD",
+  };
+  render(
+    <NextIntlClientProvider locale="en" messages={commonMessages}>
+      <RecurringClient
+        serverRenderedAt={0}
+        initialAccountsData={h.accounts as never}
+        initialRecurringItemsData={{ items: [] } as never}
+        initialRecurringSummaryData={{} as never}
+        referenceTime={Date.UTC(2026, 0, 15)}
+      />
+    </NextIntlClientProvider>,
+  );
+
+  assert.equal(h.previewCurrency, "USD");
 });

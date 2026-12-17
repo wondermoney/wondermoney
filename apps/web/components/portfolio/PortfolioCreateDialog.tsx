@@ -92,10 +92,10 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
   const { data: accountsData } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
 
-  // Default currency to user's currency (from any account)
+  // Default currency to the viewer's own, which the accounts list names; never the first
+  // account's, which may be a partner's.
   useEffect(() => {
-    const userCurrencyCode =
-      accountsData?.accounts[0]?.accountOwnerAppuserKey.currencyKey.code;
+    const userCurrencyCode = accountsData?.currencyCode;
     const defaultCurrencyId = getDefaultPortfolioCurrencyId(
       configsData?.currencies,
       userCurrencyCode,

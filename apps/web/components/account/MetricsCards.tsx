@@ -18,7 +18,8 @@ export default function MetricsCards({
   comparePeriods = true,
 }: {
   metrics: AccountMetrics[];
-  userCurrency: string;
+  /** The metrics response's currency; `null` when it names none, for plain figures. */
+  userCurrency: string | null;
   className?: string;
   compactOnMobile?: boolean;
   completeness?: AmountsCompleteness;

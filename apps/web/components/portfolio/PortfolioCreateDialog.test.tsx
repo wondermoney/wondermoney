@@ -21,15 +21,17 @@ import messages from "../../messages/en/common.json";
 import PortfolioCreateDialog from "./PortfolioCreateDialog";
 
 const apiMock = vi.hoisted(() => ({ post: vi.fn() }));
+const data = vi.hoisted(() => ({
+  accounts: { accounts: [] } as Record<string, unknown>,
+  currencies: [{ code: "EUR", currencyKey: 1, description: "Euro" }],
+}));
 vi.mock("@/lib/api/api", () => ({ default: apiMock }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
-  default: () => ({ data: { accounts: [] } }),
+  default: () => ({ data: data.accounts }),
 }));
 vi.mock("@/lib/api/configs/useConfigs", () => ({
-  default: () => ({
-    data: { currencies: [{ code: "EUR", currencyKey: 1, description: "Euro" }] },
-  }),
+  default: () => ({ data: { currencies: data.currencies } }),
 }));
 // The page's own list query (below) stands for it.
 vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
@@ -53,6 +55,8 @@ vi.mock("@/components/ui/dialog-responsive", () => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  data.accounts = { accounts: [] };
+  data.currencies = [{ code: "EUR", currencyKey: 1, description: "Euro" }];
 });
 
 /**
@@ -136,4 +140,38 @@ test("finishes onboarding even when the refreshed list unmounts the dialog befor
   // The dashboard was still loading all along.
   assert.equal(dashboardCalls, 2);
   answerDashboard({});
+});
+
+test("a new portfolio defaults to the viewer's own currency, not the first account's", async () => {
+  // The first account is a partner's, in EUR; the viewer keeps USD, which the list names.
+  data.accounts = {
+    accounts: [{ accountOwnerAppuserKey: { currencyKey: { code: "EUR" } } }],
+    currencyCode: "USD",
+  };
+  data.currencies = [
+    { code: "EUR", currencyKey: 1, description: "Euro" },
+    { code: "USD", currencyKey: 2, description: "US Dollar" },
+  ];
+  apiMock.post.mockResolvedValue({ data: { portfolio: { portfolioKey: 5 } } });
+
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <PortfolioCreateDialog isOpen setOpen={vi.fn()} showTrigger={false} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
+  );
+
+  fireEvent.change(await screen.findByRole("textbox"), {
+    target: { value: "Broker" },
+  });
+  fireEvent.submit(
+    document.getElementById("create-portfolio-form") as HTMLFormElement,
+  );
+
+  await waitFor(() => assert.equal(apiMock.post.mock.calls.length, 1));
+  assert.equal(
+    (apiMock.post.mock.calls[0]?.[1] as { currencyId: string }).currencyId,
+    "2",
+  );
 });
