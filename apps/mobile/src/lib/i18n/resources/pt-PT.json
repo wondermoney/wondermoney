@@ -5135,7 +5135,7 @@
     },
     "budgetVsActual": {
       "title": "Orçamento vs real",
-      "subtitle": "Como a tua despesa acompanhou o orçamento.",
+      "subtitle": "Como a tua despesa acompanhou o orçamento, contada como no orçamento: com os pagamentos pendentes e sem as transferências.",
       "loading": "A carregar orçamento vs real",
       "budgeted": "Orçamentado",
       "actual": "Real",

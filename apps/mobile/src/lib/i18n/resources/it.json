@@ -5135,7 +5135,7 @@
     },
     "budgetVsActual": {
       "title": "Budget e consuntivo",
-      "subtitle": "Come sono andate le tue spese rispetto al budget.",
+      "subtitle": "Come sono andate le tue spese rispetto al budget, contate come nel budget: con i pagamenti in sospeso e senza i trasferimenti.",
       "loading": "Caricamento di budget e consuntivo",
       "budgeted": "Previsto",
       "actual": "Effettivo",

@@ -106,7 +106,7 @@
       },
       "budgetVsActual": {
         "title": "Budget vs actual",
-        "subtitle": "How your spending tracked against your budget.",
+        "subtitle": "How your spending tracked against your budget, counted as on your budget: pending payments in, transfers out.",
         "budgeted": "Budgeted",
         "actual": "Actual",
         "variance": "Variance",

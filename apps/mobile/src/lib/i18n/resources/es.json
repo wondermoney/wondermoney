@@ -5135,7 +5135,7 @@
     },
     "budgetVsActual": {
       "title": "Presupuesto vs real",
-      "subtitle": "Cómo acompañó tu gasto al presupuesto.",
+      "subtitle": "Cómo acompañó tu gasto al presupuesto, contado como en el presupuesto: con los pagos pendientes y sin las transferencias.",
       "loading": "Cargando presupuesto vs real",
       "budgeted": "Presupuestado",
       "actual": "Real",

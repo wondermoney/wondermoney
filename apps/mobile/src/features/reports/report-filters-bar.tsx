@@ -37,6 +37,8 @@ export type ReportFiltersBarProps = Readonly<{
   /** Omitted where the transaction filters don't apply (portfolio performance): the bar is the period only. */
   filterState?: ReturnType<typeof useReportFilters>
   filterOptions?: ReturnType<typeof useReportFilterOptions>
+  /** The pending and transfer checkboxes in the filter sheet; off for a report they do not change. */
+  statusToggles?: boolean
 }>
 
 /**
@@ -48,7 +50,7 @@ export type ReportFiltersBarProps = Readonly<{
  * opens the same two whole-day fields the transactions screen uses. A chosen
  * range is shown in the trigger as "Aug 3, 2026 – Aug 17, 2026".
  */
-export function ReportFiltersBar({ preset, onSelectPreset, filterState, filterOptions }: ReportFiltersBarProps) {
+export function ReportFiltersBar({ preset, onSelectPreset, filterState, filterOptions, statusToggles = true }: ReportFiltersBarProps) {
   const { t, i18n } = useTranslation()
   const [periodOpen, setPeriodOpen] = useState(false)
   const [customOpen, setCustomOpen] = useState(false)
@@ -101,7 +103,7 @@ export function ReportFiltersBar({ preset, onSelectPreset, filterState, filterOp
       />
       {filterState && filterOptions ? (
         <View style={styles.end}>
-          <ReportFilterPanel filterOptions={filterOptions} filterState={filterState} />
+          <ReportFilterPanel filterOptions={filterOptions} filterState={filterState} statusToggles={statusToggles} />
           <ReportIconButton icon="rotate-ccw" label={t('reports.filters.reset')} onPress={reset} tone="foreground" />
         </View>
       ) : null}

@@ -16,6 +16,25 @@ Una instalación hecha con el script de instalación ya queda fijada: el script 
 
 Para comprobar qué versión ejecuta una instancia, abre el menú de la cuenta en la aplicación web (o **Más** en la aplicación móvil): muestra la versión de la aplicación web y la del servidor, con el commit de cada una. `GET /v1/instance` también devuelve `version` y `commit`.
 
+## Volver a activar las alertas del presupuesto
+
+Las versiones anteriores de WonderMoney guardaban los meses de una categoría añadida a un presupuesto sin las cuentas del presupuesto, y desde entonces ese presupuesto no enviaba alertas ni correos del presupuesto hasta que alguien volvía a elegir sus cuentas. Añadir una categoría mantiene ahora las cuentas. El comando `repair-budget-account-links` en el contenedor de la API corrige los presupuestos cambiados antes: cada mes de una categoría añadida así recibe las cuentas que usan ese mes las demás categorías del presupuesto. Lo que muestran los presupuestos y el informe Presupuesto vs real no cambia.
+
+1. Ejecuta el comando sin opciones. Es una simulación: no cambia nada y muestra, por hogar, cuántos presupuestos y líneas del presupuesto corregiría.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js
+   ```
+
+   Para ver las líneas de un hogar, por número, añade `--tenant=` seguido del número del hogar en esa lista.
+2. Ejecútalo de nuevo con `--apply`:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js --apply
+   ```
+
+En Kubernetes, ejecuta los mismos comandos con `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-budget-account-links.js`. Cada hogar se corrige de una vez: si uno falla, el comando dice cuál y termina con un error, ese hogar queda como estaba, los demás quedan corregidos y puedes ejecutarlo de nuevo. Ejecutarlo otra vez no corrige nada más. Un mes en el que ninguna categoría del presupuesto usa una cuenta queda como está.
+
 ## Hacer una copia de seguridad
 
 Todo lo importante está en la base de datos Postgres, además del volumen `storage-data` si usas el almacenamiento incluido.
