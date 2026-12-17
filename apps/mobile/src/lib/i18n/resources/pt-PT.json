@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Compras semanais",
     "nameRequired": "Dá um nome ao modelo.",
     "amount": "Montante",
-    "amountInvalid": "Introduz um montante maior do que zero.",
+    "amountInvalid": "Introduz um montante maior do que zero, com até 14 algarismos inteiros e quatro casas decimais.",
     "optional": "Opcional",
     "description": "Descrição",
     "notes": "Notas",

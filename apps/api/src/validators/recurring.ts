@@ -2,10 +2,13 @@ import { z } from 'zod';
 
 import { MAX_RECURRING_OCCURRENCE_RANGE_DAYS } from '@service/recurring/recurring-schedule';
 import { RecurringAmountType, RecurringCadence, RecurringSeriesStatus, RecurringSeriesType } from '@service/recurring/recurring-types';
+import { finiteAmount } from '@validators/shared';
 
 const DAY_MS = 86_400_000;
 const positiveInt = z.coerce.number().int().positive();
-const nullableNonNegativeNumber = z.coerce.number().nonnegative().nullable();
+const nullableNonNegativeNumber = finiteAmount
+  .refine((value) => value >= 0, 'Must be a non-negative number')
+  .nullable();
 
 /** A calendar day (`YYYY-MM-DD`), read as midnight UTC, as the occurrences endpoint takes it. */
 const calendarDay = z.iso.date().transform((value) => new Date(`${value}T00:00:00.000Z`));

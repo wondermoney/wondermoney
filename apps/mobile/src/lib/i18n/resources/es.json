@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Compra semanal",
     "nameRequired": "Ponle un nombre a la plantilla.",
     "amount": "Importe",
-    "amountInvalid": "Introduce un importe mayor que cero.",
+    "amountInvalid": "Introduce un importe mayor que cero, con hasta 14 dígitos enteros y cuatro decimales.",
     "optional": "Opcional",
     "description": "Descripción",
     "notes": "Notas",

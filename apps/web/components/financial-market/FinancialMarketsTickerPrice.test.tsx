@@ -6,20 +6,26 @@ import { afterEach, expect, it, vi } from "vitest";
 import messages from "../../messages/en/common.json";
 import FinancialMarketsTickerPrice from "./FinancialMarketsTickerPrice";
 
-const history = vi.hoisted(() => vi.fn(() => ({ data: [] })));
-vi.mock("@/lib/api/financial-markets/useTickerHistoryPrice", () => ({ default: history }));
+const history = vi.hoisted(() =>
+  vi.fn(() => ({ data: [] as { x: string; close: number }[] })),
+);
+vi.mock("@/lib/api/financial-markets/useTickerHistoryPrice", () => ({
+  default: history,
+}));
 vi.mock("@/lib/api/financial-markets/useTickerInfo", () => ({
   default: () => ({ data: { companyInformation: { currency: "USD" } } }),
 }));
 vi.mock("@/components/ui/charts", () => ({
-  AreaLineChartBase: () => null,
+  AreaLineChartBase: () => <div data-testid="price-chart" />,
+  niceTicks: () => [],
+  pickDateAxisTicks: () => [],
   useChartFormatters: () => ({ formatChartDate: String }),
 }));
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  history.mockClear();
+  history.mockReset().mockReturnValue({ data: [] });
 });
 
 it.each([
@@ -33,5 +39,25 @@ it.each([
       <FinancialMarketsTickerPrice ticker="ACME" />
     </NextIntlClientProvider>,
   );
-  expect(history).toHaveBeenLastCalledWith("ACME", start, undefined, true, expect.anything());
+  expect(history).toHaveBeenLastCalledWith(
+    "ACME",
+    start,
+    undefined,
+    true,
+    expect.anything(),
+  );
+});
+
+it("replaces an empty chart with a message and keeps other timeframes accessible", () => {
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <FinancialMarketsTickerPrice ticker="ACME" />
+    </NextIntlClientProvider>,
+  );
+
+  expect(screen.queryByTestId("price-chart")).toBeNull();
+  expect(screen.getByText(messages["market-data-unavailable"])).toBeTruthy();
+  history.mockReturnValue({ data: [{ x: "2026-09-10", close: 32 }] });
+  fireEvent.click(screen.getByRole("button", { name: /^1m$/i }));
+  expect(screen.getByTestId("price-chart")).toBeTruthy();
 });

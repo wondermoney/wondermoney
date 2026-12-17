@@ -42,3 +42,15 @@ describe('category color validation', () => {
     expect(parseUpdate({ color }).success).toBe(false);
   });
 });
+
+describe('category parent', () => {
+  it('reports an invalid parent as a field error', () => {
+    const result = parseCreate({ name: 'Groceries', parentCategoryKey: 'not-a-category-id' });
+    expect(result.error?.issues[0]?.path).toEqual(['body', 'parentCategoryKey']);
+  });
+
+  it('keeps accepting the string ID and the form’s empty parent', () => {
+    expect(parseCreate({ name: 'Groceries', parentCategoryKey: '7' }).data?.body.parentCategoryKey).toBe(7);
+    expect(parseCreate({ name: 'Groceries', parentCategoryKey: '' }).data?.body.parentCategoryKey).toBeUndefined();
+  });
+});

@@ -167,6 +167,24 @@ describe('transaction templates', () => {
       expect(noDirection.status).toBe(400);
       expect(zero.status).toBe(400);
     });
+
+    it('validates the stored precision on create and update', async () => {
+      const { owner } = await households();
+      const tiny = await templates.as(owner.appuser).post('/v1/transaction-template').send({ amount: '0.00001', direction: 'out', name: 'Too precise' });
+      expect(tiny.status).toBe(400);
+
+      const saved = await createTemplate(owner.appuser, { amount: '0.0001', direction: 'out', name: 'Reserve' });
+      const response = await templates.as(owner.appuser).patch(`/v1/transaction-template/${saved.transactionTemplateKey}`).send({ amount: 10.12345 });
+      expect(response.status).toBe(400);
+      expect(await listed(owner.appuser)).toEqual([expect.objectContaining({ amount: 0.0001 })]);
+    });
+
+    it('returns an empty amount for older templates stored with a rounded zero', async () => {
+      const { owner } = await households();
+      const saved = await createTemplate(owner.appuser, { amount: 0.0001, direction: 'out', name: 'Reserve' });
+      await db.em().nativeUpdate(TransactionTemplate, { transactionTemplateKey: saved.transactionTemplateKey }, { amount: 0 });
+      expect(await listed(owner.appuser)).toEqual([expect.objectContaining({ amount: null, name: 'Reserve' })]);
+    });
   });
 
   describe('privacy', () => {

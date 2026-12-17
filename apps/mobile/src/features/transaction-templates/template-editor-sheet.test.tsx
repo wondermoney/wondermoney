@@ -68,6 +68,18 @@ describe('template editor sheet', () => {
     expect(onDelete).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps an amount with more than four decimal places from being rounded on save', async () => {
+    const { view, onSave } = await renderSheet()
+    await fireEvent.changeText(view.getByLabelText('Name'), 'Tiny amount')
+    await fireEvent.changeText(view.getByLabelText('Amount'), '0.00001')
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    expect(onSave).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(view.getByLabelText('Amount'), '0.0001')
+    await fireEvent.press(view.getByRole('button', { name: 'Save' }))
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ amount: 0.0001 }))
+  })
+
   it('refuses a blank name', async () => {
     const { view, onSave } = await renderSheet()
 

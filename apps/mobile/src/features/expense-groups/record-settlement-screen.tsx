@@ -85,7 +85,9 @@ export function RecordSettlementScreen({ group, locale, prefill = null, currenci
     if (linked?.transactionKey === suggestion.transactionKey) { setLinked(null); return }
     setLinked(suggestion)
     const remaining = amountToUnits(suggestion.remainingAmount)
-    if (read.units === null || read.units > remaining) setAmount(formatUnitsForInput(remaining, locale))
+    if (amount.trim() === '' || (read.units !== null && read.units > remaining)) {
+      setAmount(formatUnitsForInput(remaining, locale))
+    }
   }
 
   const save = async () => {
