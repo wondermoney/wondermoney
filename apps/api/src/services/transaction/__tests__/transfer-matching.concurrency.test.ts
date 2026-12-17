@@ -140,12 +140,12 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
     expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
   });
 
-  it('serializes a run after a change of who sees an account with a sync\'s run: the pair is made, and audited, once', async () => {
+  it('makes and audits the pair once when a whole-history run and a sync\'s run reach a household together, whichever runs first', async () => {
     const { into, out, tenantKey } = await transferHalves();
     await db.em().fork().transactional((tx) => recordTransferMatchingAfterAudienceChange(tx, { tenantKey }));
 
     gate.start();
-    // The sweep waits at most its lock timeout for a sync holding the household; then the next tick runs it.
+    // Either may go first: a sync holding the household outlasts the sweep's lock timeout, and the next tick runs the entry.
     await Promise.all([retryPendingTransferMatches(db.em()), syncRun(tenantKey)]).finally(() => { gate.active = false; });
     await retryPendingTransferMatches(db.em());
 

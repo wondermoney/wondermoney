@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { addAccount, addTransaction, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { BackgroundOperation, BackgroundOperationStatus } from '@entity/BackgroundOperation';
+import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionType } from '@entity/TransactionType';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
@@ -90,6 +91,49 @@ describe('transfer.audience-change job', () => {
     expect(log.warn).toHaveBeenCalledTimes(1);
     expect(await db.em().fork().count(BackgroundOperation, { operationType: 'transfer.match' }, { filters: false })).toBe(0);
   });
+
+  it.runIf(process.env['TEST_POSTGRES_URL'])('waits for a household being erased, then drops the job rather than failing on it', async () => {
+    const em = db.em();
+    const { appuser, tenant: kept } = await seedHousehold(em);
+    // A household nothing else refers to yet, so the erasing session can delete its row outright.
+    const doomed = em.create(Tenant, { ownerAppuserKey: appuser, tentantStatusKey: kept.tentantStatusKey }, { partial: true });
+    await em.flush();
+    const tenantKey = doomed.tenantKey;
+    const log = silent();
+
+    const erasing = db.em();
+    await erasing.begin();
+    let moving: Promise<void> | undefined;
+    try {
+      const sql = (query: string) => erasing.getConnection().execute(query, [tenantKey], 'all', erasing.getTransactionContext());
+      await sql('select tenant_key from tenant where tenant_key = ? for update');
+      await sql('delete from tenant where tenant_key = ?');
+      moving = handleTransferAudienceChangeJob({ data: { tenantKey }, id: 'job-erased' }, { logger: log });
+      await waitForLockWait();
+      expect(log.warn).not.toHaveBeenCalled();
+      await erasing.commit();
+    } catch (error) {
+      await erasing.rollback();
+      throw error;
+    }
+
+    await expect(moving).resolves.toBeUndefined();
+    expect(log.warn).toHaveBeenCalledTimes(1);
+    expect(log.info).not.toHaveBeenCalled();
+    expect(await db.em().fork().count(BackgroundOperation, { operationType: 'transfer.match' }, { filters: false })).toBe(0);
+  });
+
+  /** Resolves once a session of this database is waiting on a row lock. */
+  async function waitForLockWait() {
+    for (let attempt = 0; attempt < 100; attempt += 1) {
+      const [waiting] = await db.em().fork().getConnection().execute<{ count: string }[]>(
+        "select count(*) as count from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'",
+      );
+      if (Number(waiting?.count) > 0) return;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    throw new Error('The move never waited for the household being erased');
+  }
 
   it('is matched by the next transfer.match tick, for its household only', async () => {
     const mine = await transferHalves();
