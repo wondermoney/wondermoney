@@ -32,7 +32,11 @@ const merchants = Array.from({ length: 300 }, (_, index) => ({
   resolvedLogoUrl: null,
 }));
 
-const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
+const { apiGet, link } = vi.hoisted(() => ({
+  apiGet: vi.fn(),
+  /** The merchant keys the report's URL carries when the page opens. */
+  link: { merchantKeys: [] as string[] },
+}));
 vi.mock("@/lib/api/api", () => ({ default: { get: apiGet } }));
 vi.mock("@/lib/api/account/useAccounts", () => ({
   default: () => ({ data: { accounts: [] } }),
@@ -50,13 +54,18 @@ vi.mock("@/components/household/MemberFilterSelect", () => ({
   MemberFilterSelect: () => null,
 }));
 
-/** The URL-backed filter state, held in memory: only the merchant keys matter here. */
+/**
+ * The URL-backed filter state, held in memory and opened from `link`: only the merchant keys
+ * matter here.
+ */
 vi.mock("./useReportFilters", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./useReportFilters")>();
   return {
     ...actual,
     useReportFilters: () => {
-      const [merchantKeys, setMerchantKeys] = useState<string[]>([]);
+      const [merchantKeys, setMerchantKeys] = useState<string[]>(
+        () => link.merchantKeys,
+      );
       const noop = () => {};
       return {
         filters: {
@@ -90,19 +99,30 @@ vi.mock("./useReportFilters", async (importOriginal) => {
   };
 });
 
-function merchantsApi(
-  url: string,
-  config?: { params?: { search?: string; limit?: number } },
-) {
+interface MerchantsParams {
+  keys?: string;
+  search?: string;
+  limit?: number;
+}
+
+/** `keys` names merchants by key, comma-separated: all of them, whatever `limit`. */
+function merchantsApi(url: string, config?: { params?: MerchantsParams }) {
   if (url !== "/v1/account/transaction-merchants") {
     throw new Error(`Unexpected request: ${url}`);
   }
+  const keys = config?.params?.keys?.split(",").map(Number);
   const search = (config?.params?.search ?? "").trim().toLowerCase();
-  const limit = Math.min(Number(config?.params?.limit ?? 20), 50);
+  const limit = keys
+    ? keys.length
+    : Math.min(Number(config?.params?.limit ?? 20), 50);
   return {
     data: {
       transactionMerchants: merchants
-        .filter((merchant) => merchant.name.toLowerCase().includes(search))
+        .filter(
+          (merchant) =>
+            (!keys || keys.includes(merchant.transactionMerchantKey)) &&
+            merchant.name.toLowerCase().includes(search),
+        )
         .slice(0, limit),
     },
   };
@@ -120,22 +140,20 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  link.merchantKeys = [];
   apiGet.mockReset();
   apiGet.mockImplementation(
-    async (
-      url: string,
-      config?: { params?: { search?: string; limit?: number } },
-    ) => merchantsApi(url, config),
+    async (url: string, config?: { params?: MerchantsParams }) =>
+      merchantsApi(url, config),
   );
 });
 
 afterEach(cleanup);
 
-async function renderBar() {
+function renderClosedBar(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   const user = userEvent.setup();
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider
@@ -148,6 +166,11 @@ async function renderBar() {
     </QueryClientProvider>
   );
   render(<ReportFiltersBar />, { wrapper });
+  return user;
+}
+
+async function renderBar() {
+  const user = renderClosedBar();
   await user.click(screen.getByRole("button", { name: "Filters" }));
   await user.click(await screen.findByRole("combobox", { name: "Merchants" }));
   return user;
@@ -240,4 +263,64 @@ test("shows a failed search with a retry instead of an empty result", async () =
   await user.click(screen.getByRole("button", { name: "Try again" }));
   await user.click(await option("Shop 287"));
   assert.deepEqual(chipValues(), ["Remove Shop 287 filter"]);
+});
+
+test("names the merchants a report link picked, beyond the first page, in the chips and the list", async () => {
+  link.merchantKeys = ["287", "279"];
+  const user = renderClosedBar();
+
+  await waitFor(
+    () =>
+      assert.deepEqual(chipValues(), [
+        "Remove Shop 287 filter",
+        "Remove Shop 279 filter",
+      ]),
+    { timeout: 2000 },
+  );
+
+  await user.click(screen.getByRole("button", { name: "Filters" }));
+  await user.click(await screen.findByRole("combobox", { name: "Merchants" }));
+  assert.ok(isTicked(await option("Shop 287")));
+  assert.ok(isTicked(await option("Shop 279")));
+});
+
+test("asks once for a linked merchant the API does not name, and shows its key", async () => {
+  link.merchantKeys = ["287", "9999"];
+  renderClosedBar();
+
+  await waitFor(
+    () =>
+      assert.deepEqual(chipValues(), [
+        "Remove Shop 287 filter",
+        "Remove 9999 filter",
+      ]),
+    { timeout: 2000 },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const lookups = apiGet.mock.calls.filter(([, config]) =>
+    config?.params?.keys?.includes("9999"),
+  );
+  assert.deepEqual(
+    lookups.map(([, config]) => config?.params?.keys),
+    ["287,9999"],
+  );
+});
+
+test("names linked merchants again when the report opens a second time from cached answers", async () => {
+  link.merchantKeys = ["287"];
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  renderClosedBar(client);
+  await waitFor(
+    () => assert.deepEqual(chipValues(), ["Remove Shop 287 filter"]),
+    { timeout: 2000 },
+  );
+  cleanup();
+
+  renderClosedBar(client);
+  await waitFor(
+    () => assert.deepEqual(chipValues(), ["Remove Shop 287 filter"]),
+    { timeout: 2000 },
+  );
 });

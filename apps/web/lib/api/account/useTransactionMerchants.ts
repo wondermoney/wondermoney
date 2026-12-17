@@ -31,6 +31,11 @@ export interface GetTransactionMerchantsResponse {
 }
 
 export interface TransactionMerchantsParams {
+  /**
+   * Comma-separated merchant keys, at most 50: only those merchants, every one the viewer may
+   * see, whatever `limit`. An older API ignores it and answers a page of all of them.
+   */
+  keys?: string;
   limit?: number;
   search?: string;
 }
