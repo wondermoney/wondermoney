@@ -228,6 +228,8 @@ async function applyMerge(em: EntityManager, input: { account: Account; identity
     if (!keep.merchantEditedByUser && identity.transactionMerchantKey) {
       changes['transactionMerchantKey'] = { from: keep.transactionMerchantKey?.transactionMerchantKey ?? null, to: identity.transactionMerchantKey.transactionMerchantKey };
       keep.transactionMerchantKey = identity.transactionMerchantKey;
+      // The bank's name for the merchant it now holds, so the next sync knows it as the bank's.
+      keep.bankMerchantName = identity.bankMerchantName ?? null;
     }
     if (!keep.descriptionEditedByUser) {
       changes['description'] = { from: keep.description ?? null, to: identity.description ?? null };

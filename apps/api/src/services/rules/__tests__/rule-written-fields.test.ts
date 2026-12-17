@@ -1,15 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { addAccount, addMerchant, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import type { Transaction } from '@entity/Transaction';
 import { TransactionAuditActorType, TransactionAuditEventType } from '@entity/TransactionAuditLog';
-import { bankMerchantNames, RULE_AUDIT_SOURCE, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
+import { bankMerchantNames, RULE_AUDIT_SOURCE, type RuleWrittenFields, ruleWrittenFieldsOnAccount } from '@service/rules/rule-written-fields';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 
 /*
  * Which merchant and description a household's rules wrote, read from the rules' audit entries:
- * what bank sync keeps when it re-fetches a row, and the merchant the bank named it before a rule.
+ * what bank sync keeps when it re-fetches a row stored before the bank's name was kept on it, and
+ * the merchant the bank named such a row before a rule.
  */
 describe('what the rules wrote', () => {
   const db = useTestDatabase();
@@ -59,6 +60,18 @@ describe('what the rules wrote', () => {
   });
 
   describe('bankMerchantNames', () => {
+    it('names a row by the bank\'s name its latest sync kept, without reading what the rules wrote', async () => {
+      const household = await seedHousehold(db.em());
+      const renamed = await debit(household, { merchant: await addMerchant(db.em(), household, 'Netflix') });
+      renamed.bankMerchantName = 'NETFLIX INTERNATIONAL BV';
+      const ruleWritten = vi.fn(() => Promise.resolve(new Map<number, RuleWrittenFields>()));
+
+      const nameOf = await bankMerchantNames(db.em(), household.tenant.tenantKey, [renamed], ruleWritten);
+
+      expect(nameOf(renamed)).toBe('NETFLIX INTERNATIONAL BV');
+      expect(ruleWritten).not.toHaveBeenCalled();
+    });
+
     it('names a renamed row by the household merchant it had before the rule, and any other row by its own', async () => {
       const household = await seedHousehold(db.em());
       const bank = await addMerchant(db.em(), household, 'NFLX DIGITAL');
@@ -67,7 +80,7 @@ describe('what the rules wrote', () => {
       const untouched = await debit(household, { merchant: await addMerchant(db.em(), household, 'Spotify') });
       const written = new Map([[renamed.transactionKey, { description: false, merchant: true, merchantBeforeRules: bank.transactionMerchantKey }]]);
 
-      const nameOf = await bankMerchantNames(db.em(), household.tenant.tenantKey, written, [renamed, untouched]);
+      const nameOf = await bankMerchantNames(db.em(), household.tenant.tenantKey, [renamed, untouched], () => Promise.resolve(written));
 
       expect([nameOf(renamed), nameOf(untouched)]).toEqual(['NFLX DIGITAL', 'Spotify']);
     });
@@ -84,7 +97,7 @@ describe('what the rules wrote', () => {
         [fromTheirs.transactionKey, { description: false, merchant: true, merchantBeforeRules: theirs.transactionMerchantKey }],
       ]);
 
-      const nameOf = await bankMerchantNames(db.em(), household.tenant.tenantKey, written, [fromTheirs, fromNone]);
+      const nameOf = await bankMerchantNames(db.em(), household.tenant.tenantKey, [fromTheirs, fromNone], () => Promise.resolve(written));
 
       expect([nameOf(fromTheirs), nameOf(fromNone)]).toEqual(['Netflix', 'Netflix']);
     });

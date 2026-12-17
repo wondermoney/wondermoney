@@ -28226,6 +28226,23 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "bank_merchant_name": {
+          "name": "bank_merchant_name",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "categorization_confidence": {
           "name": "categorization_confidence",
           "type": "text",

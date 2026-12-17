@@ -194,6 +194,21 @@ describe('logDryRunPromotions', () => {
     });
   });
 
+  it('compares a pending by the name the bank gave it, not the merchant a rule or a person renamed it to', async () => {
+    vi.spyOn(TransactionAuditService, 'log').mockResolvedValue(null);
+    const renamed = { bankMerchantName: 'ACME STORE', settlementAmount: -20, settlementCurrencyKey: { code: 'EUR' }, transactionDate: new Date('2026-07-15T00:00:00.000Z'), transactionKey: 7, transactionMerchantKey: { name: 'Groceries' } };
+    const em = { find: vi.fn().mockResolvedValue([renamed]) };
+
+    const plan = await logDryRunPromotions(em as unknown as EntityManager, {
+      account: { accountKey: 5 } as unknown as Account,
+      bookedRows: [{ counterparty: 'Acme Store', currencyCode: 'EUR', settlementAmount: -22, transactionDate: new Date('2026-07-16T00:00:00.000Z') }],
+      pendingStatus: {} as unknown as TransactionStatus,
+      tenant: { tenantKey: { tenantKey: 3 } } as unknown as AppuserTenant,
+    });
+
+    expect(plan).toEqual([{ amountDifference: 2, bookedIndex: 0, matchPass: 'loose', pendingKey: 7 }]);
+  });
+
   it('never throws and returns [] when the pending lookup fails', async () => {
     const em = { find: vi.fn().mockRejectedValue(new Error('db down')) };
     await expect(
