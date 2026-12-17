@@ -1,0 +1,38 @@
+---
+title: WonderMoney 1.33.0
+description: Bank sync keeps the bank's own merchant name, budget alerts come back, figures are labelled with their real currency, and every merchant belongs to a household.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.33.0)
+
+## Upgrading
+
+**Before you upgrade, run `split-shared-merchants` on 1.31 or 1.32.** 1.33 requires every merchant to belong to a household, and no longer includes the command. Run it on your current 1.31 or 1.32 install: first without options, a dry run that changes nothing, then with `--apply`. [Give each household its own merchants](/en/docs/self-hosting/bank-sync-health#give-each-household-its-own-merchants) has the steps, including the two rare cases the command can't clear. If merchants with no household remain, or rows still use another household's merchant, the 1.33 API refuses to start, changes none of your data and prints the counts with what to do: go back to 1.32, run the command, and upgrade again (see [Before upgrading to 1.33](/en/docs/self-hosting/upgrade-and-backup#before-upgrading-to-133)).
+
+**Take a [database backup](/en/docs/self-hosting/upgrade-and-backup#back-up) first.** Two migrations run when the API starts: one adds the bank's merchant name to transactions, and one checks that the split has run, then makes the database require a household on every merchant.
+
+**After upgrading, run the budget repair once:** `pnpm --filter @wondermoney/api repair:budget-account-links`, or `node dist/database/scripts/repair-budget-account-links.js` in the api container. Review its dry run, then run it again with `--apply`. It turns alerts back on for budgets that an added category had stopped. See [Turn budget alerts back on](/en/docs/self-hosting/upgrade-and-backup#turn-budget-alerts-back-on).
+
+No new settings. Household archives stay at format 1.17 and now keep the bank's merchant name through a restore. If you upgrade straight from 1.31 while old and new processes overlap, a 1.31 worker may log "Transfer matching operation has invalid days" for a few minutes; nothing is lost.
+
+## New
+
+- **Bank merchant names:** bank sync stores the bank's own merchant name on each synced transaction and matches your rules against it, so merchants you renamed and your rules keep working when the bank changes its description. Backups and restores keep it.
+- **Budget vs actual** has one name everywhere, one label per column, and a subtitle saying how pending payments and transfers count.
+
+## Fixes
+
+- **Budget alerts** are back on budgets where an added category had stopped them, and the repair can't bring back an account you had just removed from a budget.
+- **Currencies:** account, loan and portfolio figures are labelled with the currency they are actually in, and a new portfolio keeps your currency defaults.
+- **Reports:** the merchant search finds every merchant, not just the first page, and a shared report link names the merchants it picked.
+- **Assistant:** its expense lists and searches count the same spending as your reports.
+- **Transfer matching** after a change of who sees an account runs once per household per sweep, and jobs left over from 1.31 are kept until they run.
+- **Smaller fixes** across goals, rules, transactions, templates, installments, tags, bank connections, asset CSV import, the market screener, earnings and price history: retry buttons where a load failed, stricter checks on dates, names and amounts, and no stale import previews.
+
+## Mobile app
+
+The Budget vs actual filter no longer offers switches the report ignored. The market screener, rule presets and bank connections offer a retry when they fail to load; settlement drafts you still need to fix are kept; the tag limit also applies to tags typed on the keyboard; and each installment needs at least one cent. These changes reach the stores with the next version of the app.
+
+## Thanks to
+
+- @nip10
