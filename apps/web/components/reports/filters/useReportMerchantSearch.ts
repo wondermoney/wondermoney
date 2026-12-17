@@ -10,6 +10,8 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 /** The most merchants the API returns for one search. */
 export const REPORT_MERCHANT_PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
+/** What the API accepts as a merchant key; a link can carry anything. */
+const MERCHANT_KEY = /^[1-9]\d*$/;
 
 export interface ReportMerchant {
   key: string;
@@ -63,17 +65,24 @@ export function useReportMerchantSearch(
   const nameOf = (key: string) =>
     names.get(key) ?? merchants.find((merchant) => merchant.key === key)?.name;
 
-  // Picked merchants no answer has named yet, asked for by key, once. A key the API leaves out
-  // (deleted since, or not this viewer's to see) stays unnamed: its chip shows the key.
-  const [askedKeys, setAskedKeys] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const unnamedKeys = selectedKeys
-    .filter((key) => nameOf(key) === undefined && !askedKeys.has(key))
-    .slice(0, REPORT_MERCHANT_PAGE_SIZE);
+  // Picked merchants no answer has named yet are asked for by key, once: a key joins the request
+  // when it goes out, so an answer naming it first (the default page) asks nothing again. A key the
+  // API leaves out (deleted since, or not this viewer's to see), or one that is no merchant key at
+  // all (the API would refuse the whole request), stays unnamed: its chip shows the key.
+  const [askedKeys, setAskedKeys] = useState<readonly string[]>([]);
+  // One request names at most a page of merchants; picks past that keep their keys.
+  const toAsk = selectedKeys
+    .filter(
+      (key) =>
+        MERCHANT_KEY.test(key) &&
+        nameOf(key) === undefined &&
+        !askedKeys.includes(key),
+    )
+    .slice(0, REPORT_MERCHANT_PAGE_SIZE - askedKeys.length);
+  if (toAsk.length > 0) setAskedKeys([...askedKeys, ...toAsk]);
   const lookup = useTransactionMerchants(
-    { keys: unnamedKeys.join(","), limit: REPORT_MERCHANT_PAGE_SIZE },
-    { enabled: unnamedKeys.length > 0 },
+    { keys: askedKeys.join(","), limit: REPORT_MERCHANT_PAGE_SIZE },
+    { enabled: askedKeys.length > 0 },
   );
 
   // Learn the names in each answer as it arrives (state adjusted during render, not in an effect),
@@ -85,9 +94,6 @@ export function useReportMerchantSearch(
   }>({});
   if (page !== learned.page || looked !== learned.looked) {
     setLearned({ page, looked });
-    if (looked !== learned.looked && looked !== undefined) {
-      setAskedKeys(new Set([...askedKeys, ...unnamedKeys]));
-    }
     const answered = [...(page ?? []), ...(looked ?? [])];
     if (
       answered.some((merchant) => names.get(toKey(merchant)) !== merchant.name)

@@ -105,12 +105,19 @@ interface MerchantsParams {
   limit?: number;
 }
 
-/** `keys` names merchants by key, comma-separated: all of them, whatever `limit`. */
+/**
+ * `keys` names merchants by key, comma-separated: all of them, whatever `limit`. A key that is not
+ * a positive integer fails the whole request, as the API answers 400.
+ */
 function merchantsApi(url: string, config?: { params?: MerchantsParams }) {
   if (url !== "/v1/account/transaction-merchants") {
     throw new Error(`Unexpected request: ${url}`);
   }
-  const keys = config?.params?.keys?.split(",").map(Number);
+  const rawKeys = config?.params?.keys?.split(",");
+  if (rawKeys?.some((key) => !/^[1-9]\d*$/.test(key))) {
+    throw new Error("400: keys must be positive integers");
+  }
+  const keys = rawKeys?.map(Number);
   const search = (config?.params?.search ?? "").trim().toLowerCase();
   const limit = keys
     ? keys.length
@@ -323,4 +330,58 @@ test("names linked merchants again when the report opens a second time from cach
     () => assert.deepEqual(chipValues(), ["Remove Shop 287 filter"]),
     { timeout: 2000 },
   );
+});
+
+/** The `keys` of every request that asked for merchants by key, in order. */
+const keyedRequests = () =>
+  apiGet.mock.calls.flatMap(([, config]) =>
+    config?.params?.keys ? [config.params.keys] : [],
+  );
+
+test("asks once for linked merchants, even when the first page names one of them first", async () => {
+  // Shop 005 is on the first page, Shop 287 beyond it.
+  link.merchantKeys = ["5", "287"];
+  renderClosedBar();
+
+  await waitFor(
+    () =>
+      assert.deepEqual(chipValues(), [
+        "Remove Shop 005 filter",
+        "Remove Shop 287 filter",
+      ]),
+    { timeout: 2000 },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(keyedRequests(), ["5,287"]);
+});
+
+test("names the linked merchants with valid keys when the link also carries a malformed one", async () => {
+  link.merchantKeys = ["287", "abc"];
+  renderClosedBar();
+
+  await waitFor(
+    () =>
+      assert.deepEqual(chipValues(), [
+        "Remove Shop 287 filter",
+        "Remove abc filter",
+      ]),
+    { timeout: 2000 },
+  );
+  assert.deepEqual(keyedRequests(), ["287"]);
+});
+
+test("names the first fifty of more linked merchants than one request may ask for", async () => {
+  const linked = Array.from({ length: 60 }, (_, index) => String(index + 201));
+  link.merchantKeys = linked;
+  renderClosedBar();
+
+  await waitFor(
+    () =>
+      assert.deepEqual(chipValues(), [
+        ...linked.slice(0, 50).map((key) => `Remove Shop ${key} filter`),
+        ...linked.slice(50).map((key) => `Remove ${key} filter`),
+      ]),
+    { timeout: 2000 },
+  );
+  assert.deepEqual(keyedRequests(), [linked.slice(0, 50).join(",")]);
 });
