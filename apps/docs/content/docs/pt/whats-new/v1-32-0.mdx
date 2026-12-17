@@ -1,0 +1,36 @@
+---
+title: WonderMoney 1.32.0
+description: Os gastos do agregado, os orçamentos e os relatórios ficam mais coerentes, as prestações contam corretamente e os clientes de IA podem ler o site em Markdown.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.32.0)
+
+## Atualizar
+
+Sem migrações e sem novas definições obrigatórias. Os arquivos do agregado passam a usar o formato 1.16: a folha de transações mantém os montantes de acerto que editaste.
+
+A primeira execução diária dos alertas pode enviar-te novos alertas de um orçamento do agregado criado por outro membro. O [comando opcional de reparação de duplicados](/pt/docs/self-hosting/bank-sync-health) reconhece algumas cópias antigas de religações; faz uma cópia de segurança e revê a simulação antes de o aplicares.
+
+## Novo
+
+- Os clientes de IA podem ler cópias em Markdown das páginas do site e ficheiros com o conteúdo completo em cada língua. A documentação avisa os motores de pesquisa participantes quando o conteúdo muda.
+- O servidor MCP alojado tem uma entrada para o registo oficial e verificação do domínio para publicação nos diretórios. Já podes [ligar um cliente de IA](/pt/docs/settings-security-privacy/connect-ai-client) diretamente.
+
+## Correções
+
+- **Gastos do agregado:** as análises, Gastos face ao habitual, os emails financeiros, o resumo mensal, os alertas dos orçamentos e as respostas do assistente incluem as transações das contas partilhadas que podes ver, independentemente de quem as sincronizou. As contas privadas mantêm as suas regras de acesso.
+- **Empréstimos e relatórios:** o fluxo de caixa, o Sankey e os totais de gastos contam os juros e as comissões de uma prestação, sem incluir o capital. Os relatórios usam a moeda dos seus montantes. O histórico do património cobre o período escolhido, começa no primeiro elemento acompanhado e conta um empréstimo fechado apenas até ao último pagamento ou ajuste registado.
+- **Orçamentos:** os alertas, o relatório Orçamento face ao real e as respostas do assistente coincidem com a página do orçamento. Podes voltar a adicionar categorias removidas; as sugestões incluem gastos anteriores; mudar as contas associadas preserva os meses passados. O acumulado do ano e a abertura do mês atual respeitam o dia de início do orçamento.
+- **Sincronização bancária:** os nomes dos comerciantes e as descrições definidos por regras mantêm-se nas sincronizações seguintes; um consentimento comprovadamente expirado termina as novas tentativas depois de uma sincronização parcial.
+- **Restauros e exportações:** as alterações à partilha, à privacidade ou aos membros e os restauros do agregado agendam a associação de transferências mesmo quando a fila de tarefas está indisponível. Uma edição de conta recusada mantém as partilhas intactas. As folhas de transações mantêm os montantes de acerto editados.
+- **Relatórios e formulários:** os períodos de comparação usam os dias locais anteriores. Há correções nas notas das transações, no financiamento de objetivos, nos valores da projeção de amortização, nas pesquisas de prestações, nas datas das avaliações e na recuperação dos ganhos realizados.
+- **Cartões, despesas e importações:** as datas dos extratos mantêm o dia em qualquer fuso horário; podes repetir pedidos falhados; os grupos de despesas mantêm os emails guardados e recusam datas impossíveis ou acertos excessivos; as importações de carteiras mantêm as datas das folhas de cálculo e os preços manuais carregam o valor do dia escolhido.
+- **Empréstimos, pagamentos recorrentes e mercados:** editar um empréstimo mantém a definição de património; os intervalos de montantes recorrentes continuam válidos depois de uma edição parcial; o acumulado anual das ações começa a 1 de janeiro; os símbolos cuja importação falha ficam disponíveis para nova tentativa. Podes recuperar de falhas nas sugestões de pagamentos de empréstimos, no financiamento de objetivos e na lista de tokens da API.
+
+## Aplicação móvel
+
+A versão 1.0.20 inclui as correções dos relatórios e dos orçamentos, mantém os pagamentos recorrentes no mês escolhido, atualiza as categorias e permite recuperar de uma falha ao carregar o perfil. O filtro dos relatórios pesquisa todos os comerciantes e mantém as escolhas entre pesquisas. As importações de transações aplicam as sugestões de contas sem perder as tuas escolhas e a confirmação de uma importação de carteira já não pode ser enviada duas vezes. A introdução manual escolhe o tipo predefinido quando os dados carregam e os rascunhos dos modelos mantêm-se quando falha a gravação ou a eliminação. A disponibilidade nas lojas depende da compilação e da revisão de cada plataforma.
+
+## Agradecimentos
+
+- @nip10

@@ -1,0 +1,36 @@
+---
+title: WonderMoney 1.32.0
+description: Household spending, budgets and reports agree more closely, loan repayments count correctly, and AI clients can read the website in Markdown.
+---
+
+[Release notes on GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.32.0)
+
+## Upgrading
+
+No migrations and no new required settings. Household archives now use format 1.16: the transaction spreadsheet preserves edited settlement amounts.
+
+The first daily alert run can send a member new alerts for a household budget another member created. The optional [duplicate-repair command](/en/docs/self-hosting/bank-sync-health) recognizes some old reconnect copies; take a backup and review its dry run before applying it.
+
+## New
+
+- AI clients can read Markdown copies of the website's pages and complete content files in each language. The documentation tells participating search engines when its content changes.
+- The hosted MCP server has an official registry entry and domain verification for directory publication. You can already [connect an AI client](/en/docs/settings-security-privacy/connect-ai-client) directly.
+
+## Fixes
+
+- **Household spending:** insights, Spending vs normal, financial emails, monthly stories, budget alerts and assistant spending answers include the shared-account transactions you can see, whoever synced them. Private accounts keep their access rules.
+- **Loans and reports:** cash flow, Sankey and spending totals count a loan repayment's interest and fees, leaving out principal. Reports use the currency of their amounts. Net worth history covers the selected range, starts at the first tracked item, and counts a closed loan only through its last recorded repayment or adjustment.
+- **Budgets:** alerts, Budget vs actual and assistant answers agree with the budget page. Removed categories can be added back; suggestions include earlier spending; changing linked accounts keeps past months intact. Year-to-date and opening the current month respect the budget's start day.
+- **Bank sync:** rule-written merchant names and descriptions survive later syncs, and confirmed consent expiry after a partial sync ends retries.
+- **Restores and exports:** changes to account sharing, privacy or membership and household restores reliably schedule transfer matching, including when the job queue is unavailable. Refused account edits leave shares intact. Transaction spreadsheets keep edited settlement amounts.
+- **Reports and forms:** comparison periods use the preceding local days. Transaction notes, goal funding, loan payoff inputs, installment searches, asset valuation dates and realized-gains recovery are corrected.
+- **Cards, expenses and imports:** statement dates keep their calendar day across time zones; failed requests can be retried; expense groups preserve saved emails and reject invalid dates or excessive settlements; portfolio imports preserve spreadsheet dates, and manual holding prices load the selected day's value.
+- **Loans, recurring payments and markets:** loan edits keep the net-worth setting; recurring amount ranges stay valid after partial edits; stock year-to-date starts on January 1; failed watchlist imports remain available to retry. Loan repayment candidates, goal funding and API-token lists offer recovery after failures.
+
+## Mobile app
+
+Version 1.0.20 includes the report and budget corrections, keeps recurring payments within the selected month, refreshes categories, and offers recovery when the profile fails to load. Report merchant filters search all merchants and keep selections across searches. Transaction imports apply account suggestions without losing manual choices, and portfolio import confirmations cannot be sent twice. Manual entry selects its default type when metadata loads, and template drafts survive failed saves and deletions. Store availability depends on each platform's build and review.
+
+## Thanks to
+
+- @nip10

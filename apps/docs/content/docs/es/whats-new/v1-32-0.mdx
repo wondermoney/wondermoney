@@ -1,0 +1,36 @@
+---
+title: WonderMoney 1.32.0
+description: Los gastos del hogar, los presupuestos y los informes coinciden mejor, las cuotas cuentan correctamente y los clientes de IA pueden leer el sitio en Markdown.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.32.0)
+
+## Actualizar
+
+Sin migraciones y sin nuevos ajustes obligatorios. Los archivos del hogar pasan al formato 1.16: la hoja de transacciones conserva los importes de liquidación que editaste.
+
+La primera ejecución diaria de alertas puede enviarte nuevas alertas de un presupuesto del hogar creado por otro miembro. El [comando opcional de reparación de duplicados](/es/docs/self-hosting/bank-sync-health) reconoce algunas copias antiguas de reconexiones; haz una copia de seguridad y revisa la simulación antes de aplicarlo.
+
+## Nuevo
+
+- Los clientes de IA pueden leer copias en Markdown de las páginas del sitio y archivos con el contenido completo en cada idioma. La documentación avisa a los motores de búsqueda participantes cuando cambia su contenido.
+- El servidor MCP alojado tiene una entrada para el registro oficial y verificación del dominio para publicarse en los directorios. Ya puedes [conectar un cliente de IA](/es/docs/settings-security-privacy/connect-ai-client) directamente.
+
+## Correcciones
+
+- **Gastos del hogar:** los análisis, Gasto frente a lo habitual, los correos financieros, el resumen mensual, las alertas de presupuestos y las respuestas del asistente incluyen las transacciones de cuentas compartidas que puedes ver, independientemente de quién las sincronizó. Las cuentas privadas mantienen sus reglas de acceso.
+- **Préstamos e informes:** el flujo de caja, el Sankey y los totales de gasto cuentan los intereses y las comisiones de una cuota, sin incluir el capital. Los informes usan la moneda de sus importes. El historial del patrimonio cubre el periodo elegido, empieza en el primer elemento registrado y cuenta un préstamo cerrado solo hasta el último pago o ajuste registrado.
+- **Presupuestos:** las alertas, Presupuesto frente a real y las respuestas del asistente coinciden con la página del presupuesto. Puedes volver a añadir categorías eliminadas; las sugerencias incluyen gastos anteriores; cambiar las cuentas vinculadas conserva los meses pasados. El acumulado del año y la apertura del mes actual respetan el día de inicio del presupuesto.
+- **Sincronización bancaria:** los nombres de comercios y las descripciones definidos por reglas se conservan en las siguientes sincronizaciones; un consentimiento confirmado como caducado termina los reintentos tras una sincronización parcial.
+- **Restauraciones y exportaciones:** los cambios de uso compartido, privacidad o miembros y las restauraciones del hogar programan la asociación de transferencias incluso cuando la cola de tareas no está disponible. Una edición de cuenta rechazada conserva los accesos compartidos. Las hojas de transacciones conservan los importes de liquidación editados.
+- **Informes y formularios:** los periodos de comparación usan los días locales anteriores. Se corrigen las notas de transacciones, la financiación de objetivos, los valores de la proyección de amortización, las búsquedas de cuotas, las fechas de valoraciones y la recuperación de ganancias realizadas.
+- **Tarjetas, gastos e importaciones:** las fechas de extractos conservan su día en cualquier zona horaria; puedes repetir las solicitudes fallidas; los grupos de gastos conservan los correos guardados y rechazan fechas imposibles o liquidaciones excesivas; las importaciones de carteras conservan las fechas de las hojas de cálculo y los precios manuales cargan el valor del día elegido.
+- **Préstamos, pagos recurrentes y mercados:** editar un préstamo conserva el ajuste de patrimonio; los intervalos de importes recurrentes siguen siendo válidos tras una edición parcial; el acumulado anual de acciones empieza el 1 de enero; los símbolos cuya importación falla quedan disponibles para reintentar. Puedes recuperarte de fallos en los candidatos a pagos de préstamos, la financiación de objetivos y la lista de tokens de API.
+
+## Aplicación móvil
+
+La versión 1.0.20 incluye las correcciones de informes y presupuestos, mantiene los pagos recurrentes dentro del mes elegido, actualiza las categorías y permite recuperarse de un fallo al cargar el perfil. El filtro de informes busca todos los comercios y mantiene las selecciones entre búsquedas. Las importaciones de transacciones aplican las sugerencias de cuentas sin perder tus elecciones y la confirmación de una importación de cartera ya no puede enviarse dos veces. La entrada manual elige el tipo predeterminado cuando cargan los datos y los borradores de plantillas se conservan cuando falla el guardado o la eliminación. La disponibilidad en las tiendas depende de la compilación y la revisión de cada plataforma.
+
+## Agradecimientos
+
+- @nip10
