@@ -138,4 +138,17 @@ describe('linking budget rows stored without accounts', () => {
     expect((await links(em, theirBudget.budgetKey)).every(([, , accounts]) => JSON.stringify(accounts) === JSON.stringify([theirs.account.accountKey]))).toBe(true);
     expect((await thresholds(em.fork(), theirs)).suppressedBudgets).toEqual([]);
   });
+
+  it('never copies a link to another household\'s account, even one a row of the month already has', async () => {
+    const em = db.em();
+    const mine = await seedHousehold(em);
+    const theirs = await seedHousehold(em);
+    // A stray link across households, which no request path writes: the repair must not spread it.
+    const { budget, travel } = await brokenBudget(em, mine, [mine.account, theirs.account]);
+
+    const [report] = await repairBudgetAccountLinks(em.fork(), { apply: true });
+    expect(report?.rows.map((row) => row.accountKeys)).toEqual(Array.from({ length: 12 }, () => [mine.account.accountKey]));
+    const travelLinks = (await links(em, budget.budgetKey)).filter(([category]) => category === travel.categoryKey);
+    expect(travelLinks.map(([, , accounts]) => accounts)).toEqual(Array.from({ length: 12 }, () => [mine.account.accountKey]));
+  });
 });

@@ -16,6 +16,25 @@ Uma instalação feita com o script de instalação já fica fixada: o script de
 
 Para veres que versão está a correr numa instância, abre o menu da conta na aplicação web (ou **Mais** na aplicação móvel): mostra a versão da aplicação web e a do servidor, com o commit de cada uma. `GET /v1/instance` também devolve `version` e `commit`.
 
+## Voltar a ligar os alertas do orçamento
+
+As versões anteriores do WonderMoney guardavam os meses de uma categoria acrescentada a um orçamento sem as contas do orçamento, e a partir daí esse orçamento deixava de enviar alertas e emails do orçamento até alguém voltar a escolher as suas contas. Acrescentar uma categoria mantém agora as contas. O comando `repair-budget-account-links` no contentor da API corrige os orçamentos alterados antes: cada mês de uma categoria acrescentada assim fica com as contas que as outras categorias do orçamento usam nesse mês. O que os orçamentos e o relatório Orçamento vs real mostram não muda.
+
+1. Corre o comando sem opções. É uma simulação: não altera nada e mostra, por agregado familiar, quantos orçamentos e linhas do orçamento corrigiria.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js
+   ```
+
+   Para veres as linhas de um agregado, pelo número, acrescenta `--tenant=` seguido do número do agregado nessa lista.
+2. Corre-o de novo com `--apply`:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js --apply
+   ```
+
+No Kubernetes, corre os mesmos comandos com `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-budget-account-links.js`. Cada agregado familiar é corrigido de uma só vez: se um falhar, o comando diz qual e termina com um erro, esse agregado fica como estava, os outros ficam corrigidos e podes corrê-lo de novo. Corrê-lo outra vez não corrige mais nada. Um mês em que nenhuma categoria do orçamento usa uma conta fica como está.
+
 ## Fazer uma cópia de segurança
 
 Tudo o que importa está na base de dados Postgres, mais o volume `storage-data` se usares o armazenamento incluído.
