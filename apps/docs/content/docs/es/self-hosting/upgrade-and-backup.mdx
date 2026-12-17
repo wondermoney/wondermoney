@@ -16,6 +16,10 @@ Una instalación hecha con el script de instalación ya queda fijada: el script 
 
 Para comprobar qué versión ejecuta una instancia, abre el menú de la cuenta en la aplicación web (o **Más** en la aplicación móvil): muestra la versión de la aplicación web y la del servidor, con el commit de cada una. `GET /v1/instance` también devuelve `version` y `commit`.
 
+### Antes de actualizar a la 1.33
+
+WonderMoney 1.33 exige que cada comercio pertenezca a un hogar. Ejecuta primero el comando `split-shared-merchants` en la 1.32 o anterior, como describe "Dar a cada hogar sus propios comercios" en [Estado de la sincronización bancaria](/es/docs/self-hosting/bank-sync-health). Mientras no se haya ejecutado, la API de la 1.33 no arranca y no cambia nada; vuelve a la 1.32, ejecútalo y actualiza de nuevo.
+
 ## Volver a activar las alertas del presupuesto
 
 Las versiones anteriores de WonderMoney guardaban los meses de una categoría añadida a un presupuesto sin las cuentas del presupuesto, y desde entonces ese presupuesto no enviaba alertas ni correos del presupuesto hasta que alguien volvía a elegir sus cuentas. Añadir una categoría mantiene ahora las cuentas. El comando `repair-budget-account-links` en el contenedor de la API corrige los presupuestos cambiados antes: cada mes de una categoría añadida así recibe las cuentas que usan ese mes las demás categorías del presupuesto. Lo que muestran los presupuestos y el informe Presupuesto vs real no cambia.
