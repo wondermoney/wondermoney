@@ -512,3 +512,23 @@ describe('goal validators', () => {
     ).toBe(7);
   });
 });
+
+describe('goal name and target date inputs', () => {
+  it.each([createGoalRequestSchema, updateGoalRequestSchema])('requires a meaningful goal name', (schema) => {
+    const params = { goalKey: 1 };
+    const body = { name: ' \t ', targetAmount: 100 };
+    expect(schema.safeParse({ body, params }).success).toBe(false);
+    expect(schema.parse({ body: { ...body, name: ' Reserve ' }, params }).body.name).toBe('Reserve');
+  });
+
+  it.each([createGoalRequestSchema, updateGoalRequestSchema])('requires a real calendar target date', (schema) => {
+    const params = { goalKey: 1 };
+    const body = { name: 'Reserve', targetAmount: 100 };
+    for (const targetDate of ['2099-02-29', '2099-02-31T12:00:00+01:00']) {
+      expect(schema.safeParse({ body: { ...body, targetDate }, params }).success).toBe(false);
+    }
+    for (const targetDate of ['2096-02-29', '2096-02-29T12:00:00+01:00']) {
+      expect(schema.parse({ body: { ...body, targetDate }, params }).body.targetDate).toEqual(new Date(targetDate));
+    }
+  });
+});

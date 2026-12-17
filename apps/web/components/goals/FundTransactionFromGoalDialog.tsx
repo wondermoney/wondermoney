@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { DrawerDialog } from "@/components/ui/dialog-responsive";
 import {
   Form,
@@ -26,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/Select";
+import { Spinner } from "@/components/ui/Spinner";
 import { isDemoReadOnlyError } from "@/lib/api/errors";
 import useFundGoalTransaction from "@/lib/api/goals/useFundGoalTransaction";
 import useGoals from "@/lib/api/goals/useGoals";
@@ -53,9 +55,14 @@ export default function FundTransactionFromGoalDialog({
   const t = useTranslations();
   const locale = useLocale();
   const formatGoalCurrency = useFormatGoalCurrency();
-  const { data } = useGoals(undefined, { enabled: isOpen });
+  const { data, error, isError, isPending, refetch } = useGoals(undefined, {
+    enabled: isOpen,
+  });
   const goals = useMemo(
-    () => (data?.goals ?? []).filter((goal) => goal.status === "active" || goal.status === "paused"),
+    () =>
+      (data?.goals ?? []).filter(
+        (goal) => goal.status === "active" || goal.status === "paused",
+      ),
     [data?.goals],
   );
   const defaultGoalKey = useMemo(
@@ -90,20 +97,24 @@ export default function FundTransactionFromGoalDialog({
   });
 
   const watchedGoalKey = useWatch({ control: form.control, name: "goalKey" });
-  const selectedGoalKey = Number(watchedGoalKey || defaultGoalKey || 0);
-  const mutation = useFundGoalTransaction(selectedGoalKey);
+  const selectedGoalKey = goals.find(
+    (goal) => String(goal.goalKey) === watchedGoalKey,
+  )?.goalKey;
+  const mutation = useFundGoalTransaction(selectedGoalKey ?? 0);
   const formattedMax = formatGoalCurrency(maxAmount, currencyCode, locale);
 
   useEffect(() => {
-    if (isOpen) {
-      form.reset({
-        goalKey: defaultGoalKey ? String(defaultGoalKey) : "",
-        amount: "",
-      });
+    if (!isOpen) form.reset();
+  }, [form, isOpen]);
+
+  useEffect(() => {
+    if (isOpen && defaultGoalKey && !form.getValues("goalKey")) {
+      form.setValue("goalKey", String(defaultGoalKey));
     }
   }, [defaultGoalKey, form, isOpen]);
 
   const onSubmit = async (values: FormValues) => {
+    if (isError || !selectedGoalKey) return;
     try {
       await mutation.mutateAsync(
         {
@@ -137,7 +148,15 @@ export default function FundTransactionFromGoalDialog({
           id="fund-goal-transaction-form"
           onSubmit={form.handleSubmit(onSubmit)}
         >
-          {goals.length === 0 && (
+          {isPending ? (
+            <Spinner />
+          ) : isError ? (
+            <DataLoadError
+              description={t("server-error")}
+              error={error}
+              onRetry={() => void refetch()}
+            />
+          ) : goals.length === 0 ? (
             <div className="bg-muted/30 text-muted-foreground rounded-md border p-4 text-sm">
               <p>{t("goals.fund-transaction-no-goals")}</p>
               <Link
@@ -147,14 +166,18 @@ export default function FundTransactionFromGoalDialog({
                 {t("goals.create")}
               </Link>
             </div>
-          )}
+          ) : null}
           <FormField
             control={form.control}
             name="goalKey"
             render={({ field }) => (
               <FormItem>
                 <FormLabel required>{t("goals.goal")}</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value}>
+                <Select
+                  disabled={isError || goals.length === 0}
+                  onValueChange={field.onChange}
+                  value={selectedGoalKey ? field.value : ""}
+                >
                   <FormControl>
                     <SelectTrigger>
                       <SelectValue placeholder={t("goals.goal-placeholder")} />
@@ -202,7 +225,8 @@ export default function FundTransactionFromGoalDialog({
               disabled={
                 form.formState.isSubmitting ||
                 mutation.isPending ||
-                goals.length === 0
+                isError ||
+                !selectedGoalKey
               }
             >
               {t("goals.fund-transaction-submit")}

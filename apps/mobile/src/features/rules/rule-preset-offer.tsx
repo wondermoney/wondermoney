@@ -63,10 +63,12 @@ export function RulePresetSheet({ code, name, onClose }: { code: string; name: s
   const palette = usePalette()
   const preview = useRulePresetPreview(code)
   const install = useInstallRulePreset()
-  const lines = (preview.data?.rules ?? []).map(presetRuleLine)
+  const ready = preview.isSuccess && !preview.isFetching
+  const lines = ready ? preview.data.rules.map(presetRuleLine) : []
   const toAdd = lines.filter((line) => line.status === 'new').length
 
   const confirm = () => {
+    if (!ready || toAdd === 0 || install.isPending) return
     install.mutate(code, {
       onSuccess: ({ created }) => {
         onClose()
@@ -85,7 +87,7 @@ export function RulePresetSheet({ code, name, onClose }: { code: string; name: s
         <View style={styles.actions}>
           <Button label={t('common.cancel')} onPress={onClose} variant="secondary" />
           <Button
-            disabled={!preview.data || toAdd === 0 || install.isPending}
+            disabled={!ready || toAdd === 0 || install.isPending}
             label={t('rulePresets.dialog.install', { count: toAdd })}
             loading={install.isPending}
             onPress={confirm}
@@ -98,8 +100,13 @@ export function RulePresetSheet({ code, name, onClose }: { code: string; name: s
     >
       <View style={styles.body}>
         <Text tone="muted" variant="meta">{t('rulePresets.dialog.description')}</Text>
-        {preview.isPending ? <Text tone="muted" variant="meta">{t('rulePresets.dialog.loading')}</Text> : null}
-        {preview.isError ? <Text accessibilityRole="alert" tone="destructive" variant="meta">{t('rulePresets.dialog.error')}</Text> : null}
+        {preview.isFetching ? <Text tone="muted" variant="meta">{t('rulePresets.dialog.loading')}</Text> : null}
+        {preview.isError && !preview.isFetching ? (
+          <>
+            <Text accessibilityRole="alert" tone="destructive" variant="meta">{t('rulePresets.dialog.error')}</Text>
+            <Button label={t('common.retry')} onPress={() => void preview.refetch()} size="sm" variant="secondary" />
+          </>
+        ) : null}
         {lines.map((line) => {
           const sets = [
             line.category ? displayCategoryName({ name: line.category, isSystemCategory: true }, t) : null,
@@ -118,7 +125,7 @@ export function RulePresetSheet({ code, name, onClose }: { code: string; name: s
             </View>
           )
         })}
-        {preview.data && toAdd === 0 ? <Text tone="muted" variant="meta">{t('rulePresets.dialog.nothing')}</Text> : null}
+        {ready && toAdd === 0 ? <Text tone="muted" variant="meta">{t('rulePresets.dialog.nothing')}</Text> : null}
       </View>
     </Sheet>
   )

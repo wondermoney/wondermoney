@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
+import { isBudgetQueryForEpoch } from '@/features/budgets/query-keys'
 import { useAiHiddenPreferenceState } from '@/features/preferences/use-ai-hidden'
 import { transactionsRootKey } from '@/features/transactions/query-keys'
 import { ApiError } from '@/lib/api/errors'
@@ -82,9 +83,8 @@ export function classifyProposalDecisionFailure(error: unknown): ProposalDecisio
 }
 
 /**
- * Apply or dismiss one proposal. After an apply the transaction lists, budgets and review counts
- * are stale, so they are invalidated with the proposals; after any failure the proposals are
- * refetched, since a 409 means the server's state moved on.
+ * Applying a proposal refreshes affected transaction views. Recategorization also
+ * changes budget and report totals. A failed decision refetches the proposal list.
  */
 export function useDecideProposal() {
   const { runtime, blockAccess } = useProductRuntime()
@@ -95,13 +95,18 @@ export function useDecideProposal() {
     retry: false,
     mutationFn: async ({ proposalId, decision }: { proposalId: number; decision: ProposalDecision }): Promise<ProposalDto> => {
       const { proposal } = await runtime.apiClient.write(createProposalDecisionEndpoint(proposalId, decision), {
-        commit: () => {
+        commit: ({ proposal: saved }) => {
           void invalidateProposals()
           if (decision === 'apply') {
             void queryClient.invalidateQueries({ queryKey: transactionsRootKey(runtime.epochId) })
             void queryClient.invalidateQueries({ queryKey: ['account-insights', runtime.epochId] })
-            void queryClient.invalidateQueries({ queryKey: ['budgets', 'month', runtime.epochId] })
             void queryClient.invalidateQueries({ queryKey: ['recurring', runtime.epochId] })
+            if (saved.kind === 'categorize_transactions') {
+              void queryClient.invalidateQueries({
+                predicate: ({ queryKey }) => isBudgetQueryForEpoch(queryKey, runtime.epochId),
+              })
+              void queryClient.invalidateQueries({ queryKey: ['reports', runtime.epochId] })
+            }
           }
         },
       })
