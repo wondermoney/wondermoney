@@ -40,7 +40,6 @@ import { RecurringSeries } from '@entity/RecurringSeries';
 import { Rule } from '@entity/Rule';
 import { Tag } from '@entity/Tag';
 import { Transaction } from '@entity/Transaction';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
 import { TransactionTemplate, TransactionTemplateDirection } from '@entity/TransactionTemplate';
@@ -395,21 +394,19 @@ describe('household export', () => {
   });
 
   /*
-   * Bank sync and imports create merchants with no household, which any household's rows may
-   * point at. The export holds one only when a transaction the member can see uses it, whatever
-   * else (a template, a learned category) names it: its name may be another household's payee.
+   * The export holds the household's own merchants the member may use, whatever else (a template,
+   * a learned category) names another household's merchant or one the member knows only from the
+   * other member's private account: those names may be someone's payee.
    */
-  it("holds a merchant with no household only when the member's visible transactions use it", async () => {
+  it("holds only the household's own merchants the member may use", async () => {
     const em = db.em();
     const owner = await seedHousehold(em);
     const partner = await addPartner(em, owner);
     const privateAccount = await addAccount(em, owner, { isPrivate: true });
     const neighbour = await seedHousehold(em);
-    const globalMerchant = (name: string) => em.create(TransactionMerchant, { name, normalizedName: name.toLowerCase() }, { partial: true });
-    const theirs = globalMerchant('NEIGHBOUR-PAYEE');
-    const secret = globalMerchant('SECRET-PAYEE');
-    const shared = globalMerchant('Global Mart');
-    await em.flush();
+    const theirs = await addMerchant(em, neighbour, 'NEIGHBOUR-PAYEE');
+    const secret = await addMerchant(em, owner, 'SECRET-PAYEE');
+    const shared = await addMerchant(em, owner, 'Global Mart');
     await addTransaction(em, neighbour, { amount: -5, date: new Date('2026-07-10T12:00:00Z'), merchant: theirs, status: 'BOOKED' });
     await addTransaction(em, owner, { account: privateAccount, amount: -80, date: new Date('2026-07-10T12:00:00Z'), merchant: secret, status: 'BOOKED' });
     await addTransaction(em, owner, { amount: -9, date: new Date('2026-07-10T12:00:00Z'), merchant: shared, status: 'BOOKED' });
@@ -424,7 +421,7 @@ describe('household export', () => {
     const mine = await exportFor(scopeOf(owner));
     const partners = await exportFor(scopeOf(owner, partner));
 
-    expect(mine.data['merchants']!.map((row) => [row['name'], row['global']]).sort()).toEqual([['Global Mart', true], ['SECRET-PAYEE', true]]);
+    expect(mine.data['merchants']!.map((row) => [row['name'], row['global']]).sort()).toEqual([['Global Mart', false], ['SECRET-PAYEE', false]]);
     expect(partners.data['merchants']!.map((row) => row['name'])).toEqual(['Global Mart']);
     expect(mine.text.toUpperCase()).not.toContain('NEIGHBOUR');
     expect(partners.text.toUpperCase()).not.toContain('NEIGHBOUR');

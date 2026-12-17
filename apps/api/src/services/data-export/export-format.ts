@@ -101,6 +101,11 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * 1.16 writes the effective settlement amount to `csv/transactions.csv`, including edits.
  * 1.17 adds `bankMerchantName` to `data/transactions.json`: the bank's latest merchant name,
  * independent of the merchant a person or a rule chose.
+ *
+ * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
+ * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
+ * to the household as its own, like any other. The format did not change, so the version did not
+ * either.
  */
 export const EXPORT_FORMAT_VERSION = '1.17';
 

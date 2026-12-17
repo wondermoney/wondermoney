@@ -54,8 +54,6 @@
     "sentry:inject": "sentry-cli sourcemaps inject --org wonder-money --project api ./dist",
     "sentry:sourcemaps": "pnpm run sentry:inject && sentry-cli sourcemaps upload --org wonder-money --project api ./dist",
     "bootstrap": "node scripts/bootstrap.mjs",
-    "split:shared-merchants": "NODE_ENV=production node dist/database/scripts/split-shared-merchants.js",
-    "split:shared-merchants:dev": "node scripts/assert-local-db.mjs split:shared-merchants:dev --opt-in && NODE_ENV=development tsx src/database/scripts/split-shared-merchants.ts",
     "setup:test": "node scripts/assert-local-db.mjs setup:test --local-only && NODE_ENV=development NODE_OPTIONS='--import=tsx' node src/database/scripts/setup-test-user.ts",
     "start": "NODE_ENV=production node dist/server.js",
     "swagger": "tsx scripts/swagger.ts",

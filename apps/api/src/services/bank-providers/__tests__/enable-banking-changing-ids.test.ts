@@ -162,7 +162,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   it('re-keys a row an earlier version stored under its transaction_id instead of storing it again', async () => {
     const bank = await linkedBank();
     const em = db.em();
-    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce' }, { partial: true });
+    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce', tenantKey: bank.household.tenant }, { partial: true });
     await em.flush();
     const legacy = await addTransaction(em, bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(1)}T00:00:00Z`), enableBankingTransactionId: 'tx-v1', merchant, status: 'BOOKED' });
 
@@ -178,7 +178,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   it('finds a row an earlier version stored under a transaction_id the bank has since changed', async () => {
     const bank = await linkedBank();
     const em = db.em();
-    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce' }, { partial: true });
+    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce', tenantKey: bank.household.tenant }, { partial: true });
     await em.flush();
     const legacy = await addTransaction(em, bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(1)}T00:00:00Z`), enableBankingTransactionId: 'tx-v1', merchant, status: 'BOOKED' });
 
@@ -284,7 +284,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   it('stores a new purchase like one the fetch no longer covers as a new transaction', async () => {
     const bank = await linkedBank();
     const em = db.em();
-    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce' }, { partial: true });
+    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce', tenantKey: bank.household.tenant }, { partial: true });
     await em.flush();
     // Before this sync's window: the bank no longer lists it, so a like purchase is not it.
     await addTransaction(em, bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(31)}T00:00:00Z`), enableBankingTransactionId: 'old-purchase', merchant, status: 'BOOKED' });
@@ -299,7 +299,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
     const bank = await linkedBank();
     const em = db.em();
     const other = await seedHousehold(em);
-    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce' }, { partial: true });
+    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce', tenantKey: bank.household.tenant }, { partial: true });
     await em.flush();
     const foreign = await addTransaction(em, other, { account: bank.account, amount: -30, date: new Date(`${daysAgo(1)}T00:00:00Z`), enableBankingTransactionId: 'tx-foreign', merchant, status: 'BOOKED' });
 
@@ -316,16 +316,16 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
     return rows.map((row) => ({ amount: Number(row.settlementAmount), date: new Date(row.transactionDate ?? 0).toISOString().slice(0, 10), deleted: Boolean(row.deletedAt), key: row.transactionKey, merchant: row.transactionMerchantKey?.name, status: row.transactionStatusKey?.name }));
   }
 
-  async function merchantNamed(name: string) {
+  async function merchantNamed(name: string, household: Household) {
     const em = db.em();
-    const merchant = em.create(TransactionMerchant, { name }, { partial: true });
+    const merchant = em.create(TransactionMerchant, { name, tenantKey: household.tenant }, { partial: true });
     await em.flush();
     return merchant;
   }
 
   it('never rewrites an old row whose transaction_id the bank has given a new transaction', async () => {
     const bank = await linkedBank();
-    const landlord = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -500, date: new Date(`${daysAgo(200)}T00:00:00Z`), enableBankingTransactionId: 'tx-7', merchant: await merchantNamed('Landlord'), status: 'BOOKED' });
+    const landlord = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -500, date: new Date(`${daysAgo(200)}T00:00:00Z`), enableBankingTransactionId: 'tx-7', merchant: await merchantNamed('Landlord', bank.household), status: 'BOOKED' });
 
     const result = await sync(bank, [bookedPurchase({ creditor: { name: 'Cafe' }, remittance_information: ['CAFE'], transaction_amount: { amount: '4.20', currency: 'EUR' }, transaction_id: 'tx-7' })]);
 
@@ -338,7 +338,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
 
   it('never retracts an old row whose transaction_id a cancelled transaction now carries', async () => {
     const bank = await linkedBank();
-    await addTransaction(db.em(), bank.household, { account: bank.account, amount: -500, date: new Date(`${daysAgo(200)}T00:00:00Z`), enableBankingTransactionId: 'tx-7', merchant: await merchantNamed('Landlord'), status: 'BOOKED' });
+    await addTransaction(db.em(), bank.household, { account: bank.account, amount: -500, date: new Date(`${daysAgo(200)}T00:00:00Z`), enableBankingTransactionId: 'tx-7', merchant: await merchantNamed('Landlord', bank.household), status: 'BOOKED' });
 
     await sync(bank, [bookedPurchase({ creditor: { name: 'Cafe' }, remittance_information: ['CAFE'], status: 'CNCL', transaction_amount: { amount: '4.20', currency: 'EUR' }, transaction_id: 'tx-7' })]);
 
@@ -347,8 +347,8 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
 
   it('matches each row stored before the upgrade to its own transaction when the bank has swapped their transaction_ids', async () => {
     const bank = await linkedBank();
-    const lidl = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -12, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: await merchantNamed('Lidl'), status: 'BOOKED' });
-    const pingoDoce = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(1)}T00:00:00Z`), enableBankingTransactionId: 'p-1', merchant: await merchantNamed('Pingo Doce'), status: 'BOOKED' });
+    const lidl = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -12, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: await merchantNamed('Lidl', bank.household), status: 'BOOKED' });
+    const pingoDoce = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(1)}T00:00:00Z`), enableBankingTransactionId: 'p-1', merchant: await merchantNamed('Pingo Doce', bank.household), status: 'BOOKED' });
 
     const result = await sync(bank, [
       bookedPurchase({ transaction_id: 'p-0' }),
@@ -393,7 +393,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
     const bank = await linkedBank();
     if (storedBy === 'legacy') {
       const em = db.em();
-      const legacy = await addTransaction(em, bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(2)}T00:00:00Z`), enableBankingTransactionId: 'tx-1', merchant: await merchantNamed('Pingo Doce'), status: 'PENDING' });
+      const legacy = await addTransaction(em, bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(2)}T00:00:00Z`), enableBankingTransactionId: 'tx-1', merchant: await merchantNamed('Pingo Doce', bank.household), status: 'PENDING' });
       legacy.deletedAt = new Date();
       await em.flush();
     } else {
@@ -457,7 +457,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   it('keeps a row the user deleted deleted when the bank changes its transaction_id', async () => {
     const bank = await linkedBank();
     const em = db.em();
-    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce' }, { partial: true });
+    const merchant = em.create(TransactionMerchant, { name: 'Pingo Doce', tenantKey: bank.household.tenant }, { partial: true });
     await em.flush();
     const legacy = await addTransaction(em, bank.household, { account: bank.account, amount: -30, date: new Date(`${daysAgo(1)}T00:00:00Z`), enableBankingTransactionId: 'tx-v1', merchant, status: 'BOOKED' });
     legacy.deletedAt = new Date();
@@ -471,7 +471,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
 
   it('keeps each of two identical purchases stored before the upgrade on its own day when the bank swaps their positional transaction_ids', async () => {
     const bank = await linkedBank();
-    const cafe = await merchantNamed('Cafe Central');
+    const cafe = await merchantNamed('Cafe Central', bank.household);
     const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
     // Stored under the transaction_id each had then: the bank numbers its rows by position.
     const monday = await addTransaction(db.em(), bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
@@ -495,7 +495,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   ])('stores a new identical purchase listed first as a new row and keeps the older stored row\'s date, category and notes (%s)', async (_label, newTransactionId) => {
     const bank = await linkedBank();
     const em = db.em();
-    const cafe = await merchantNamed('Cafe Central');
+    const cafe = await merchantNamed('Cafe Central', bank.household);
     const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
     const monday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
     const category = await addCategory(em, bank.household, 'Coffee');
@@ -522,7 +522,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   it('keeps each older stored lookalike on its own day when a new lookalike shifts every positional id', async () => {
     const bank = await linkedBank();
     const em = db.em();
-    const cafe = await merchantNamed('Cafe Central');
+    const cafe = await merchantNamed('Cafe Central', bank.household);
     const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
     const monday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
     const tuesday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(2)}T00:00:00Z`), enableBankingTransactionId: 'p-1', merchant: cafe, status: 'BOOKED' });
@@ -548,7 +548,7 @@ describe('an Enable Banking transaction whose transaction_id changes between fet
   it('promotes a newer pending instead of mistaking it for an older identical booked row listed under its positional id', async () => {
     const bank = await linkedBank();
     const em = db.em();
-    const cafe = await merchantNamed('Cafe Central');
+    const cafe = await merchantNamed('Cafe Central', bank.household);
     const coffee = { creditor: { name: 'Cafe Central' }, remittance_information: ['CAFE CENTRAL'], transaction_amount: { amount: '1.20', currency: 'EUR' } };
     const monday = await addTransaction(em, bank.household, { account: bank.account, amount: -1.2, date: new Date(`${daysAgo(3)}T00:00:00Z`), enableBankingTransactionId: 'p-0', merchant: cafe, status: 'BOOKED' });
     monday.notes = 'Monday';

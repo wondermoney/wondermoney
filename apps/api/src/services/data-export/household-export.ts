@@ -28,10 +28,9 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   and portfolio links to them; and rules that name them in a condition.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
  *   categories, templates or in a rule) and may use (`usableMerchantSql`), never the household's
- *   whole merchant table, whose names would describe the other member's private spending. A
- *   merchant with no household is there only when a visible transaction uses it: its name may be
- *   another household's payee. A template or learned category naming one that is not there loses
- *   the merchant (the template) or is left out (the category).
+ *   whole merchant table, whose names would describe the other member's private spending. Every
+ *   merchant is the household's own (`global` is always false). A template or learned category
+ *   naming one that is not there loses the merchant (the template) or is left out (the category).
  * - Manual assets (homes, vehicles, crypto wallets): the household's shared ones and the member's
  *   own private ones (`ManualAsset.isPrivate`), each with its valuations, and a wallet with its
  *   public addresses and their tokens. The other member's private assets are absent.
@@ -276,9 +275,9 @@ class HouseholdExport {
       where ${this.visibleTransaction('t')} ${limit(after, 't.transaction_key')}`)) this.transactions.add(row['k']);
 
     this.merchantRows = await rowsOf(db, sql`
-      select m.transaction_merchant_key, m.name, m.website, m.logo_url, (m.tenant_key is null) as global
+      select m.transaction_merchant_key, m.name, m.website, m.logo_url
       from transaction_merchant m
-      where m.deleted_at is null and (m.tenant_key = ${tenantKey} or m.tenant_key is null) and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
+      where m.deleted_at is null and m.tenant_key = ${tenantKey} and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
         m.transaction_merchant_key in (select t.transaction_merchant_key from "transaction" t where ${this.visibleTransaction('t')})
         or exists (select 1 from appuser_merchant_category amc where amc.transaction_merchant_key = m.transaction_merchant_key and amc.appuser_key = ${appuserKey} and amc.deleted_at is null)
         or m.transaction_merchant_key in (select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.owner_appuser_key = ${appuserKey} and tt.deleted_at is null)
@@ -503,7 +502,7 @@ class HouseholdExport {
   }
 
   private *merchantJson() {
-    for (const row of this.merchantRows) yield { global: bool(row['global']), id: this.merchants.get(row['transaction_merchant_key']), logoUrl: str(row['logo_url']), name: str(row['name']), website: str(row['website']) };
+    for (const row of this.merchantRows) yield { global: false, id: this.merchants.get(row['transaction_merchant_key']), logoUrl: str(row['logo_url']), name: str(row['name']), website: str(row['website']) };
   }
 
   private async* preferences() {
