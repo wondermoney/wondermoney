@@ -15,10 +15,12 @@
         "allAccounts": "All accounts",
         "allCategories": "All categories",
         "allMerchants": "All merchants",
+        "searchMerchants": "Search merchants…",
         "allCurrencies": "All currencies",
         "allTags": "All tags"
       },
       "noResults": "No results found.",
+      "merchantsUnavailable": "Couldn't load the merchants.",
       "selected": "{count, plural, =1 {1 selected} other {# selected}}",
       "preset": {
         "thisMonth": "This month",

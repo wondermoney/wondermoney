@@ -15,10 +15,12 @@
         "allAccounts": "Todas as contas",
         "allCategories": "Todas as categorias",
         "allMerchants": "Todos os comerciantes",
+        "searchMerchants": "Pesquisar comerciantes…",
         "allCurrencies": "Todas as moedas",
         "allTags": "Todas as etiquetas"
       },
       "noResults": "Sem resultados.",
+      "merchantsUnavailable": "Não foi possível carregar os comerciantes.",
       "selected": "{count, plural, =1 {1 selecionado} other {# selecionados}}",
       "preset": {
         "thisMonth": "Este mês",

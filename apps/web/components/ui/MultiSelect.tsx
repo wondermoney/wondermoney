@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,24 @@ export interface MultiSelectOption {
   label: string;
 }
 
+/**
+ * Search answered by the server, for a list too long to load whole (a household's merchants).
+ * The caller sends `value` to the API and passes the page it gets back as `options`; picked
+ * options outside that page stay listed, ticked and named through `selectedOptions`.
+ */
+export interface MultiSelectServerSearch {
+  value: string;
+  onValueChange: (value: string) => void;
+  /** Every picked option the caller knows the label of, listed first while it matches. */
+  selectedOptions: MultiSelectOption[];
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  loadingText: string;
+  errorText: string;
+  retryText: string;
+}
+
 export interface MultiSelectProps {
   options: MultiSelectOption[];
   selected: string[];
@@ -35,6 +53,7 @@ export interface MultiSelectProps {
   clearText: string;
   formatSelectedCount: (count: number) => string;
   className?: string;
+  serverSearch?: MultiSelectServerSearch;
 }
 
 /**
@@ -52,25 +71,36 @@ export function MultiSelect({
   clearText,
   formatSelectedCount,
   className,
+  serverSearch,
 }: MultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [localSearch, setLocalSearch] = useState("");
+  const search = serverSearch?.value ?? localSearch;
+  const setSearch = serverSearch?.onValueChange ?? setLocalSearch;
+  const selectedOptions = serverSearch?.selectedOptions;
 
-  const selectedLabels = useMemo(
-    () =>
-      selected
-        .map((value) => options.find((o) => o.value === value)?.label)
-        .filter(Boolean),
-    [selected, options],
-  );
+  const selectedLabels = useMemo(() => {
+    const labels = new Map(
+      [...(selectedOptions ?? []), ...options].map((o) => [o.value, o.label]),
+    );
+    return selected.map((value) => labels.get(value)).filter(Boolean);
+  }, [selected, options, selectedOptions]);
 
-  const filteredOptions = useMemo(
-    () =>
-      options.filter((option) =>
-        option.label.toLowerCase().includes(search.toLowerCase()),
-      ),
-    [options, search],
-  );
+  const filteredOptions = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const matches = (option: MultiSelectOption) =>
+      option.label.toLowerCase().includes(term);
+    if (!selectedOptions) return options.filter(matches);
+    // The server already matched `options`; picked ones lead the list.
+    const picked = selectedOptions.filter(
+      (option) => selected.includes(option.value) && matches(option),
+    );
+    const pickedValues = new Set(picked.map((option) => option.value));
+    return [
+      ...picked,
+      ...options.filter((option) => !pickedValues.has(option.value)),
+    ];
+  }, [options, search, selected, selectedOptions]);
 
   const toggle = (value: string) => {
     onChange(
@@ -116,14 +146,45 @@ export function MultiSelect({
         className="w-(--radix-popover-trigger-width) min-w-72 p-0"
         align="start"
       >
-        <Command>
+        {/* `shouldFilter={false}`: the options are filtered above, by label.
+            cmdk's own filter reads each item's `value`, the key, so it hid
+            every match. */}
+        <Command shouldFilter={false}>
           <CommandInput
             placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
             value={search}
             onValueChange={setSearch}
+            maxLength={serverSearch ? 200 : undefined}
           />
-          <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
+          <CommandList aria-busy={serverSearch?.isLoading || undefined}>
+            {serverSearch?.isLoading ? (
+              <div
+                role="status"
+                className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm"
+              >
+                <Loader2
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                {serverSearch.loadingText}
+              </div>
+            ) : serverSearch?.isError ? (
+              <div className="flex flex-col items-center gap-3 px-4 py-6 text-center text-sm">
+                <p role="alert" className="text-muted-foreground">
+                  {serverSearch.errorText}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={serverSearch.onRetry}
+                >
+                  {serverSearch.retryText}
+                </Button>
+              </div>
+            ) : (
+              <CommandEmpty>{emptyText}</CommandEmpty>
+            )}
             <CommandGroup>
               {selected.length > 0 && (
                 <div className="flex items-center justify-between px-2 py-1.5">
@@ -141,21 +202,23 @@ export function MultiSelect({
                   </Button>
                 </div>
               )}
-              {filteredOptions.map((option) => {
-                const isSelected = selected.includes(option.value);
-                return (
-                  <CommandItem
-                    key={option.value}
-                    value={option.value}
-                    onSelect={() => toggle(option.value)}
-                    aria-selected={isSelected}
-                    className="flex cursor-pointer items-center justify-between"
-                  >
-                    <span className="truncate">{option.label}</span>
-                    {isSelected && <Check className="size-4" />}
-                  </CommandItem>
-                );
-              })}
+              {!serverSearch?.isLoading &&
+                !serverSearch?.isError &&
+                filteredOptions.map((option) => {
+                  const isSelected = selected.includes(option.value);
+                  return (
+                    <CommandItem
+                      key={option.value}
+                      value={option.value}
+                      onSelect={() => toggle(option.value)}
+                      aria-checked={isSelected}
+                      className="flex cursor-pointer items-center justify-between"
+                    >
+                      <span className="truncate">{option.label}</span>
+                      {isSelected && <Check className="size-4" />}
+                    </CommandItem>
+                  );
+                })}
             </CommandGroup>
           </CommandList>
         </Command>
