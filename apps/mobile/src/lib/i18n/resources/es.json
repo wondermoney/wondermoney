@@ -5139,7 +5139,7 @@
       "loading": "Cargando presupuesto vs real",
       "budgeted": "Presupuestado",
       "actual": "Real",
-      "variance": "Variación",
+      "variance": "Desviación",
       "percentUsed": "% usado",
       "overBudget": "Por encima del presupuesto",
       "emptyTitle": "Sin categorías presupuestadas en el periodo",

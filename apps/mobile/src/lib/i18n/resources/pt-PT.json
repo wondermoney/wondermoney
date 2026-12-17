@@ -5139,7 +5139,7 @@
       "loading": "A carregar orçamento vs real",
       "budgeted": "Orçamentado",
       "actual": "Real",
-      "variance": "Variação",
+      "variance": "Desvio",
       "percentUsed": "% utilizado",
       "overBudget": "Acima do orçamento",
       "emptyTitle": "Sem categorias orçamentadas no período",
