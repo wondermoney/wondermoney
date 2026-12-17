@@ -10566,6 +10566,36 @@
             "schema": {
               "anyOf": [
                 {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or seen only on another member's private account) are left out."
+            },
+            "required": false,
+            "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or seen only on another member's private account) are left out.",
+            "name": "keys",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
                   "type": "number"
                 },
                 {
