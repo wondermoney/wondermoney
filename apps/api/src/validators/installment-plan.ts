@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { positiveIntId } from '@validators/shared';
+import { finiteAmount, positiveIntId } from '@validators/shared';
 
 /** The most installments one plan may have, and the fewest worth a plan. */
 export const MAX_INSTALLMENT_COUNT = 120;
@@ -13,7 +13,7 @@ const calendarDay = z.iso.date().transform((value) => new Date(`${value}T00:00:0
 
 const installmentCount = z.coerce.number().int().min(MIN_INSTALLMENT_COUNT).max(MAX_INSTALLMENT_COUNT);
 /** A positive purchase total; stored rounded to cents. */
-const totalAmount = z.coerce.number().positive().max(MAX_TOTAL_AMOUNT);
+const totalAmount = finiteAmount.pipe(z.number().positive().max(MAX_TOTAL_AMOUNT));
 const description = z.string().trim().min(1).max(255);
 
 const accountFilterQuery = z.object({ accountId: positiveIntId.optional() });

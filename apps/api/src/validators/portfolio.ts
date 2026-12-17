@@ -249,14 +249,25 @@ const transactionFilterList = <T extends z.ZodType>(item: T) => z.preprocess((va
   return value;
 }, z.array(item).max(50)).transform((values) => values.length ? values : undefined);
 
+const transactionListDate = z.string().transform((value, ctx) => {
+  if (value === '') return undefined;
+  const day = /^\d{4}-\d{2}-\d{2}(?=$|T| )/i.exec(value.trim())?.[0];
+  const date = validDate.safeParse(value);
+  if (!date.success || (day !== undefined && !isoCalendarDate.safeParse(day).success)) {
+    ctx.addIssue({ code: 'custom', message: 'Invalid date' });
+    return z.NEVER;
+  }
+  return date.data;
+}).optional();
+
 const portfolioTransactionListQuery = z.object({
   assetId: transactionFilterList(positiveIntId).describe('Only these asset IDs; distinct assets never merge by symbol.'),
   cursor: z.string().trim().max(64).regex(PORTFOLIO_TRANSACTION_CURSOR_PATTERN, 'Malformed cursor').refine((cursor) => parsePortfolioTransactionCursor(cursor) !== null, 'Malformed cursor').optional().describe('The previous page\'s `nextCursor`; absent for the first page.'),
-  fromDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+  fromDate: transactionListDate,
   limit: boundedLimit({ defaultValue: 100, max: 1000 }),
   portfolio: transactionFilterList(positiveIntId).describe('Only these portfolio IDs, within the requested household or portfolio.'),
   ticker: tickerListSchema,
-  toDate: z.string().optional().transform((v) => (v ? validDate.parse(v) : undefined)),
+  toDate: transactionListDate,
   type: transactionFilterList(z.enum(['BUY', 'SELL', 'DIVIDEND', 'DEPOSIT', 'WITHDRAWAL', 'OFFER', 'STOCK_SPLIT'])).describe('Only these activity types, including synthetic STOCK_SPLIT rows.'),
 }).refine(({ fromDate, toDate }) => !fromDate || !toDate || fromDate <= toDate, {
   error: 'The from date must not be after the to date.',

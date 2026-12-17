@@ -43,6 +43,7 @@ export interface ManualAssetImportRow {
 
 export type ManualAssetImportIssue =
   | "missing-columns"
+  | "malformed-csv"
   | "empty-file"
   | "too-many-rows"
   | "name"
@@ -107,12 +108,17 @@ export function parseManualAssetsCsv(
     skipEmptyLines: "greedy",
     transformHeader: (header) => header.trim().toLowerCase(),
   });
-  const fields = new Set(
-    (parsed.meta.fields ?? []).flatMap((header) => {
-      const field = HEADER_ALIASES[header];
-      return field ? [field] : [];
-    }),
+  const mappedFields = (parsed.meta.fields ?? []).flatMap((header) => {
+    const field = HEADER_ALIASES[header];
+    return field ? [field] : [];
+  });
+  const fields = new Set(mappedFields);
+  const duplicateField = fields.size !== mappedFields.length ||
+    Object.values(parsed.meta.renamedHeaders ?? {}).some((header) => HEADER_ALIASES[header]);
+  const invalidRows = parsed.errors.some(
+    (error) => error.type === "Quotes" || error.code === "TooManyFields",
   );
+  if (duplicateField || invalidRows) return { fileIssues: ["malformed-csv"], rows: [] };
   if (!REQUIRED_FIELDS.every((field) => fields.has(field))) {
     return { fileIssues: ["missing-columns"], rows: [] };
   }

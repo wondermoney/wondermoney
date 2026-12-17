@@ -28,6 +28,7 @@ import Connections from "./Connections";
 const server = vi.hoisted(() => ({
   accountsFetches: 0,
   connections: [] as BankConnection[],
+  connectionsFailed: false,
   post: vi.fn(),
   toastSuccess: vi.fn(),
   push: vi.fn(),
@@ -44,7 +45,9 @@ vi.mock("@/lib/api/api", () => ({
       if (url === "/v1/user/user-1/requisitions")
         return Promise.resolve({ data: { requisitions: [] } });
       if (url === "/v1/banking/connections")
-        return Promise.resolve({ data: { connections: server.connections } });
+        return server.connectionsFailed
+          ? Promise.reject(new Error("Offline"))
+          : Promise.resolve({ data: { connections: server.connections } });
       if (url === "/v1/user/enable-banking-credential")
         return Promise.resolve({ data: null });
       return Promise.reject(new Error(`unexpected GET ${url}`));
@@ -98,6 +101,7 @@ afterEach(() => {
   cleanup();
   server.accountsFetches = 0;
   server.connections = [];
+  server.connectionsFailed = false;
   server.post.mockReset();
   server.toastSuccess.mockReset();
   server.push.mockReset();
@@ -151,6 +155,19 @@ function renderSettings() {
     </QueryClientProvider>,
   );
 }
+
+test("reports a failed connection list and reloads it when retried", async () => {
+  const user = userEvent.setup();
+  server.connectionsFailed = true;
+  server.connections = [simplefin()];
+  renderSettings();
+
+  const retry = await screen.findByRole("button", { name: enCommon["try-again"] });
+  assert.ok(!screen.queryByText(enCommon["no-connections"]));
+  server.connectionsFailed = false;
+  await user.click(retry);
+  await screen.findByText("Example Credit Union");
+});
 
 test("connecting SimpleFIN from an empty Settings page finishes, and the account lists refresh after the first sync", async () => {
   server.post.mockImplementation(async () => {

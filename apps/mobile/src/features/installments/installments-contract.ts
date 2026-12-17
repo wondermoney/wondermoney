@@ -188,7 +188,10 @@ export const installmentPlanCreateSchema = z.object({
   installmentCount: z.number().int().min(MIN_INSTALLMENTS).max(MAX_INSTALLMENTS),
   categoryKey: positiveId.nullable().optional(),
   links: z.array(z.object({ transactionKey: positiveId, installmentNumber: positiveId }).strict()).optional(),
-}).strict()
+}).strict().refine(
+  ({ totalAmount, installmentCount }) => centsOf(totalAmount) >= installmentCount,
+  { message: 'Every installment must be at least one cent.', path: ['totalAmount'] },
+)
 
 export type InstallmentPlanCreate = z.infer<typeof installmentPlanCreateSchema>
 
@@ -205,6 +208,7 @@ export const suggestionLinks = (suggestion: Pick<InstallmentSuggestionDto, 'tran
 export function splitInstallmentCents(totalCents: number, installmentCount: number): number[] {
   if (!Number.isSafeInteger(totalCents) || totalCents <= 0) return []
   if (!Number.isInteger(installmentCount) || installmentCount < MIN_INSTALLMENTS || installmentCount > MAX_INSTALLMENTS) return []
+  if (totalCents < installmentCount) return []
   const each = Math.floor(totalCents / installmentCount)
   const last = totalCents - each * (installmentCount - 1)
   return Array.from({ length: installmentCount }, (_, index) => (index === installmentCount - 1 ? last : each))

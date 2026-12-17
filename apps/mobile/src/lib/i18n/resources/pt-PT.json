@@ -5676,7 +5676,8 @@
       "errors": {
         "total": "Introduz um valor acima de zero com duas casas decimais no máximo.",
         "count": "Introduz um número de {{min}} a {{max}}.",
-        "countLinks": "Uma transação detetada é a prestação {{number}}, por isso o plano precisa de pelo menos essas prestações."
+        "countLinks": "Uma transação detetada é a prestação {{number}}, por isso o plano precisa de pelo menos essas prestações.",
+        "minimum-per-installment": "O total deve permitir pelo menos um cêntimo por prestação."
       }
     },
     "suggestions": {

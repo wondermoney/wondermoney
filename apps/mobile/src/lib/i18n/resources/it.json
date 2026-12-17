@@ -5676,7 +5676,8 @@
       "errors": {
         "total": "Inserisci un importo maggiore di zero con al massimo due decimali.",
         "count": "Inserisci un numero da {{min}} a {{max}}.",
-        "countLinks": "Una transazione rilevata è la rata {{number}}, quindi il piano deve averne almeno altrettante."
+        "countLinks": "Una transazione rilevata è la rata {{number}}, quindi il piano deve averne almeno altrettante.",
+        "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata."
       }
     },
     "suggestions": {

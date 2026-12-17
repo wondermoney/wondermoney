@@ -75,6 +75,21 @@ describe('InstallmentPlanCreateScreen', () => {
     expect(view.getByRole('button', { name: 'Create plan' })).toBeDisabled()
   })
 
+  it('requires at least one cent for every installment', async () => {
+    const { view, onSubmit } = await renderScreen()
+    await fireEvent.changeText(view.getByLabelText('Description'), 'Laptop')
+    await fireEvent.changeText(view.getByLabelText('Total'), '0.02')
+    await fireEvent.changeText(view.getByLabelText('Installments'), '3')
+    expect(view.getByRole('button', { name: 'Create plan' })).toBeDisabled()
+    expect(view.queryByTestId('installment-plan-preview')).not.toBeOnTheScreen()
+    expect(view.getByText('The total must allow at least one cent per installment.')).toBeOnTheScreen()
+    await fireEvent.press(view.getByRole('button', { name: 'Create plan' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    await fireEvent.changeText(view.getByLabelText('Total'), '0.03')
+    expect(view.getByRole('button', { name: 'Create plan' })).toBeEnabled()
+  })
+
   it('opens filled from a suggestion and sends its links with the plan', async () => {
     const draft = { ...suggestionFixture, links: suggestionLinks(suggestionFixture) }
     const { view, onSubmit } = await renderScreen({ draft })

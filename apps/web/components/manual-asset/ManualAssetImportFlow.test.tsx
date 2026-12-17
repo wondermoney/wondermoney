@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -51,11 +51,11 @@ function renderFlow(onClose = vi.fn(), messages: Record<string, unknown> = { ...
   );
 }
 
-async function upload(csv: string) {
+async function upload(csv: string | File) {
   const user = userEvent.setup();
   const input = document.querySelector('input[type="file"]');
   assert.ok(input instanceof HTMLInputElement);
-  await user.upload(input, new File([csv], "assets.csv", { type: "text/csv" }));
+  await user.upload(input, typeof csv === "string" ? new File([csv], "assets.csv", { type: "text/csv" }) : csv);
   return user;
 }
 
@@ -75,6 +75,26 @@ test("previews a filled-in template and creates its assets with their valuations
     { currencyCode: "EUR", isPrivate: true, kind: "valuable", name: "Watch", value: 4000 },
   ]);
   screen.getByText("2 assets were added with their valuations.");
+});
+
+test("ignores an older file read that completes after its replacement", async () => {
+  const slow = new File([], "old.csv", { type: "text/csv" });
+  let resolve!: (csv: string) => void;
+  const promise = new Promise<string>((done) => { resolve = done; });
+  Object.defineProperty(slow, "text", { value: () => promise });
+  state.importAssets.mockResolvedValue([{ manualAssetKey: 1, name: "Current asset" }]);
+  renderFlow();
+  const user = await upload(slow);
+  await user.click(screen.getByRole("button", { name: enCommon["file-uploader-remove-file"] }));
+  await upload("Name,Kind,Value,Currency\nCurrent asset,property,200,EUR");
+  await screen.findByText("Current asset");
+  await act(async () => resolve("Name,Kind,Value,Currency\nOld asset,property,10,EUR"));
+
+  assert.ok(!screen.queryByText("Old asset"));
+  await user.click(screen.getByRole("button", { name: "Import 1 asset" }));
+  await waitFor(() => assert.deepEqual(state.importAssets.mock.calls[0]?.[0], [
+    { currencyCode: "EUR", isPrivate: false, kind: "property", name: "Current asset", value: 200 },
+  ]));
 });
 
 test("lists the rows that need fixing and creates nothing", async () => {

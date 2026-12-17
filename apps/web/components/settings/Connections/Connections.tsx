@@ -9,6 +9,7 @@ import AccountAddOfflineModal from "@/components/account/AccountCreateOfflineMod
 import AccountAddSyncModal from "@/components/account/AccountCreateSyncModal";
 import ExistingAccountOffers from "@/components/banking/ExistingAccountOffers";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Spinner } from "@/components/ui/Spinner";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import useBankConnections, {
@@ -31,13 +32,20 @@ export default function Connections() {
     data: requisitionsData,
     isLoading: isLoadingRequisitionData,
     error: requisitionsDataError,
+    isError: requisitionsFailed,
+    refetch: refetchRequisitions,
   } = useRequisitions(user?.id, {
     enabled: !!user?.id,
   });
   // SimpleFIN connections are not requisitions: they come from the connection list, which
   // also polls while a first sync runs.
-  const { data: connectionsData, isLoading: isLoadingConnections } =
-    useBankConnections({ enabled: !!user?.id });
+  const {
+    data: connectionsData,
+    error: connectionsDataError,
+    isError: connectionsFailed,
+    isLoading: isLoadingConnections,
+    refetch: refetchConnections,
+  } = useBankConnections({ enabled: !!user?.id });
   const simplefin = simplefinConnections(connectionsData?.connections);
   const simplefinAvailable = useSimplefinAvailable();
   const requisitions = requisitionsData?.requisitions ?? [];
@@ -50,7 +58,9 @@ export default function Connections() {
   const openCreatedAccount = useOpenCreatedAccount();
 
   const isLoading = isLoadingRequisitionData || isLoadingConnections;
-  const hasNoConnections = requisitions.length === 0 && simplefin.length === 0;
+  const hasNoConnections =
+    requisitionsData && connectionsData &&
+    requisitions.length === 0 && simplefin.length === 0;
 
   return (
     <div className="divide-border divide-y">
@@ -63,10 +73,20 @@ export default function Connections() {
         </div>
         <div className="bg-card flex flex-col gap-6 rounded p-4 md:col-span-2">
           <ExistingAccountOffers />
+          {!isLoading && requisitionsFailed && !requisitionsData ? (
+            <DataLoadError
+              error={requisitionsDataError}
+              onRetry={() => void refetchRequisitions()}
+            />
+          ) : null}
+          {!isLoading && connectionsFailed && !connectionsData ? (
+            <DataLoadError
+              error={connectionsDataError}
+              onRetry={() => void refetchConnections()}
+            />
+          ) : null}
           {isLoading ? (
             <Spinner />
-          ) : requisitionsDataError ? (
-            <p>Error loading data</p>
           ) : hasNoConnections ? (
             <div className="flex flex-col items-start gap-2">
               <Text variant="mutedText" className="mt-1 text-sm">

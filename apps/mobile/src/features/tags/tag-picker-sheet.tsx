@@ -63,7 +63,7 @@ export function TagPickerSheet({ title, tags, initial, pending = false, notice =
   const select = (tag: TagDto) => setSelected((current) => current.includes(tag.tagKey) || current.length >= MAX_TAGS_PER_TRANSACTION ? current : [...current, tag.tagKey])
 
   const create = async () => {
-    if (!trimmed || busy) return
+    if (!trimmed || busy || atLimit) return
     setCreateError(null)
     // A name already on the list selects that tag instead of making a twin.
     if (existing) { select(existing); setName(''); return }

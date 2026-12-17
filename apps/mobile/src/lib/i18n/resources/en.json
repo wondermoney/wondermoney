@@ -5675,6 +5675,7 @@
       "range": "Installments {{from}} to {{to}} of {{total}}",
       "errors": {
         "total": "Enter an amount above zero with at most two decimals.",
+        "minimum-per-installment": "The total must allow at least one cent per installment.",
         "count": "Enter a number from {{min}} to {{max}}.",
         "countLinks": "A detected transaction is installment {{number}}, so the plan needs at least that many."
       }
