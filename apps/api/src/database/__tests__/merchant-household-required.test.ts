@@ -40,7 +40,12 @@ describe('requiring a household on every live merchant', () => {
     expect(await isApplied()).toBe(false);
   };
   const upgrade = async () => db.orm.migrator.up({ migrations: [await migrationName()] });
-  const hasConstraint = async () => (await sql<{ n: number }>`select count(*)::int as n from pg_constraint where conname = ${CONSTRAINT} and convalidated`.execute(sqlQuery(db.em()))).rows[0]!.n === 1;
+  /** The constraint as the database holds it: absent, added but not validated, or validated. */
+  const constraintState = async () => {
+    const { rows } = await sql<{ convalidated: boolean }>`select convalidated from pg_constraint where conname = ${CONSTRAINT}`.execute(sqlQuery(db.em()));
+    if (rows.length === 0) return 'none';
+    return rows.length === 1 && rows[0]!.convalidated ? 'valid' : 'not valid';
+  };
   /** Every merchant, and what every transaction, template and rule names, as stored. */
   const stored = async () => {
     const read = async (query: ReturnType<typeof sql>) => (await query.execute(sqlQuery(db.em()))).rows;
@@ -74,14 +79,14 @@ describe('requiring a household on every live merchant', () => {
   async function attemptUpgrade() {
     const before = await stored();
     const error = await upgrade().then(() => undefined, (failure: unknown) => failure as Error);
-    return { applied: await isApplied(), constrained: await hasConstraint(), message: error?.message, unchanged: equal(await stored(), before) };
+    return { applied: await isApplied(), constraint: await constraintState(), message: error?.message, unchanged: equal(await stored(), before) };
   }
   const equal = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
   const refusal = (counts: { anotherHousehold: number; noHousehold: number }) => ({
     applied: false,
-    constrained: false,
+    constraint: 'none',
     // How many are left, and what to do: run the command on the release before this one, then upgrade again.
-    message: expect.stringContaining(`${counts.noHousehold} merchant(s) have no household, and ${counts.anotherHousehold} transaction(s), template(s) or rule(s) use another household's merchant. Nothing was changed. Go back to WonderMoney 1.32 (or 1.31.x), run split-shared-merchants there`),
+    message: expect.stringContaining(`${counts.noHousehold} merchant(s) have no household, and ${counts.anotherHousehold} transaction(s), template(s) or rule(s) use another household's merchant. None of your data was changed. Go back to WonderMoney 1.32 (or 1.31.x), run split-shared-merchants there`),
     unchanged: true,
   });
 
@@ -93,7 +98,28 @@ describe('requiring a household on every live merchant', () => {
     await merchantWithNoHousehold(em, 'Unused Payee');
     await addTransaction(em, household, { amount: -20, date: day, merchant: shared, status: 'BOOKED' });
 
-    await expect(attemptUpgrade()).resolves.toEqual(refusal({ anotherHousehold: 0, noHousehold: 2 }));
+    const attempt = await attemptUpgrade();
+
+    expect(attempt).toEqual(refusal({ anotherHousehold: 0, noHousehold: 2 }));
+    // Both are merchants the command splits or retires: nothing about ones it leaves.
+    expect(attempt.message).not.toContain('running it again does not clear them');
+  });
+
+  it('refuses, saying running the command again will not help, while a merchant with no household has no name or only transactions with no household use it', async () => {
+    await beforeUpgrade();
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const unnamed = await merchantWithNoHousehold(em, '\u0301 ');
+    await addTransaction(em, household, { amount: -20, date: day, merchant: unnamed, status: 'BOOKED' });
+    const onRowWithNoHousehold = await merchantWithNoHousehold(em, 'Joana Silva');
+    const row = await addTransaction(em, household, { amount: -5, date: day, merchant: onRowWithNoHousehold, status: 'BOOKED' });
+    await sql`update "transaction" set tenant_key = null where transaction_key = ${row.transactionKey}`.execute(sqlQuery(db.em()));
+
+    const attempt = await attemptUpgrade();
+
+    expect(attempt).toEqual(refusal({ anotherHousehold: 0, noHousehold: 2 }));
+    expect(attempt.message).toContain('Of the merchants with no household, 1 have a name with nothing left once normalized and 1 are used by transactions that belong to no household: split-shared-merchants leaves these as they are, so running it again does not clear them.');
+    expect(attempt.message).toContain('https://github.com/wondermoney/wondermoney/issues');
   });
 
   it.each([
@@ -136,15 +162,14 @@ describe('requiring a household on every live merchant', () => {
       template(em, household, own);
       rule(em, household, own);
     }
+    // A row may still name a retired merchant with no household; that does not hold the upgrade back.
+    const onRetired = await addTransaction(em, first, { amount: -7, date: day, merchant: retired, status: 'BOOKED' });
     await em.flush();
     const before = await stored();
 
-    await upgrade();
-
-    expect(await isApplied()).toBe(true);
-    expect(await hasConstraint()).toBe(true);
-    expect(await stored()).toEqual(before);
+    await expect(attemptUpgrade()).resolves.toEqual({ applied: true, constraint: 'valid', message: undefined, unchanged: true });
     expect(before.merchants).toContainEqual(expect.objectContaining({ tenant_key: null, transaction_merchant_key: retired.transactionMerchantKey }));
+    expect(before.transactions).toContainEqual(expect.objectContaining({ transaction_key: onRetired.transactionKey, transaction_merchant_key: retired.transactionMerchantKey }));
 
     const another = db.em();
     another.create(TransactionMerchant, { name: 'New Payee', normalizedName: 'new payee' }, { partial: true });

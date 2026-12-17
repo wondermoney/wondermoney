@@ -30,8 +30,10 @@ class TransactionMerchantService {
       return merchant;
     }
 
-    const merchant = input.transactionMerchantName ? await findOrCreateHouseholdMerchant(DI.em, input.tenant.tenantKey, input.transactionMerchantName) : null;
-    if (!merchant) throw new BadRequestError('Either transactionMerchantId or transactionMerchantName must be provided');
+    if (!input.transactionMerchantName) throw new BadRequestError('Either transactionMerchantId or transactionMerchantName must be provided');
+    const merchant = await findOrCreateHouseholdMerchant(DI.em, input.tenant.tenantKey, input.transactionMerchantName);
+    // Spaces and combining marks only: nothing to name a merchant by.
+    if (!merchant) throw new BadRequestError('transactionMerchantName has no letters, digits or symbols, only spaces and accents');
     return merchant;
   }
 }

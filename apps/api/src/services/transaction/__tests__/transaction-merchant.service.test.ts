@@ -69,11 +69,14 @@ describe('the merchant a hand-entered transaction gets', () => {
     expect(merchant.deletedAt ?? null).toBeNull();
   });
 
-  it('refuses a name with nothing left once normalized, and no name at all, creating nothing', async () => {
+  it('refuses a name with nothing left once normalized, saying why, and no name at all, creating nothing', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
 
-    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '   ' })).rejects.toBeInstanceOf(BadRequestError);
+    const unnamed = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '\u0301 \u0301' }).catch((error: unknown) => error);
+    expect(unnamed).toBeInstanceOf(BadRequestError);
+    expect((unnamed as Error).message).toMatch(/transactionMerchantName/u);
+    expect((unnamed as Error).message).not.toMatch(/must be provided/u);
     await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant })).rejects.toBeInstanceOf(BadRequestError);
     expect(await merchantsOf(household)).toEqual([]);
   });

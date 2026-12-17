@@ -95,13 +95,17 @@ export const EXPORT_FORMAT = 'wondermoney-export';
  * 1.14 changed no field: `data/merchants.json` holds a merchant with no household (`global: true`)
  * only when a transaction in the export uses it, and a template or learned category naming any other
  * merchant the member may not use comes without it (`merchantId: null`) or is left out
- * (wondermoney/wondermoney#1481). Every live merchant now has a household, so an export writes
- * `global: false` for each, and a restore gives a `global: true` merchant of an older export to the
- * household as its own, like any other (wondermoney/wondermoney#1509; the format is unchanged).
+ * (wondermoney/wondermoney#1481). A restore reuses such a merchant only when the household's own
+ * transactions use it, and otherwise creates the household's own.
  * 1.15 adds recurring detection scores and version to `data/recurring-series.json`.
  * 1.16 writes the effective settlement amount to `csv/transactions.csv`, including edits.
  * 1.17 adds `bankMerchantName` to `data/transactions.json`: the bank's latest merchant name,
  * independent of the merchant a person or a rule chose.
+ *
+ * Since every live merchant has a household (wondermoney/wondermoney#1509), an export writes
+ * `global: false` for each merchant, and a restore gives a `global: true` merchant of an older export
+ * to the household as its own, like any other. The format did not change, so the version did not
+ * either.
  */
 export const EXPORT_FORMAT_VERSION = '1.17';
 
