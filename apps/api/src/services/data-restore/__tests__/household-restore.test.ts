@@ -101,6 +101,24 @@ describe('household restore', () => {
   });
 
   describe('round trip', () => {
+    it('preserves the bank merchant independently from the merchant chosen by a person', async () => {
+      const em = db.em();
+      const owner = await seedHousehold(em);
+      const merchant = em.create(TransactionMerchant, { name: 'Family groceries', normalizedName: 'family groceries', tenantKey: owner.tenant }, { partial: true });
+      const row = await addTransaction(em, owner, { amount: -12, date: new Date('2026-07-12T12:00:00Z'), merchant, status: 'BOOKED' });
+      row.bankMerchantName = 'BANK SHOP 4321';
+      await em.flush();
+      const parsed = await parsedExportOf(scopeOf(owner));
+      expect(parsed.rows.transactions[0]).toMatchObject({ bankMerchantName: 'BANK SHOP 4321' });
+      const target = await emptyHousehold(db.em());
+
+      await restore(scopeOf(target), parsed);
+
+      const exportedAgain = await parsedExportOf(scopeOf(target));
+      expect(exportedAgain.rows.transactions[0]).toMatchObject({ bankMerchantName: 'BANK SHOP 4321' });
+      expect(exportedAgain.rows.merchants).toContainEqual(expect.objectContaining({ name: 'Family groceries' }));
+    });
+
     it('gives back the same export, file for file, from a fresh household', async () => {
       const { owner } = await richHousehold(db.em());
       const source = await exportBytes(db.em(), scopeOf(owner));
