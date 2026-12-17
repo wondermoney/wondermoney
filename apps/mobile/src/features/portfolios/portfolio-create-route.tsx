@@ -7,8 +7,8 @@ import { StyleSheet, Text, useColorScheme, View } from 'react-native'
 import { BackControl } from '@/components/ui/back-control'
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
 import { SafeAreaView } from '@/components/ui/screen-safe-area'
-import type { AccountsResponseDto } from '@/features/accounts/accounts-contract'
-import { accountsKey } from '@/features/accounts/query-keys'
+import { useAccounts } from '@/features/accounts/use-accounts'
+import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { ApiError } from '@/lib/api/errors'
 import { themeTokens } from '@/theme/tokens'
 import { textStyles } from '@/theme/typography'
@@ -23,7 +23,7 @@ import { usePortfolioCurrencies } from './use-portfolio-currencies'
 
 export function PortfolioCreateRoute() {
   const { runtime } = useProductRuntime(); if (!runtime) throw new Error('PortfolioCreateRoute requires an authenticated runtime')
-  const currencies = usePortfolioCurrencies(); const create = useCreatePortfolio(); const queryClient = useQueryClient(); const router = useRouter()
+  const currencies = usePortfolioCurrencies(); const accounts = useAccounts(); const create = useCreatePortfolio(); const queryClient = useQueryClient(); const router = useRouter()
   const submissionLock = useRef(false); const detailLock = useRef(false); const didNavigate = useRef(false); const unknownRefreshAttempted = useRef(false); const confirmedPayload = useRef<Readonly<PortfolioCreateWrite> | null>(null)
   const [failure, setFailure] = useState<PortfolioCreateFailure | null>(null); const [confirmedPortfolioId, setConfirmedPortfolioId] = useState<number | null>(null); const [detailState, setDetailState] = useState<'idle' | 'loading' | 'unavailable'>('idle'); const [refreshingList, setRefreshingList] = useState(false); const [listRefreshFailed, setListRefreshFailed] = useState(false)
   const [navigationLocked, setNavigationLocked] = useState(false); const [navigationUnlocked, setNavigationUnlocked] = useState(false)
@@ -38,8 +38,8 @@ export function PortfolioCreateRoute() {
     const state = currencies.isPending ? 'loading' : currencies.isInvalidResponse ? 'invalid' : 'error'
     return <PortfolioCreateScreenState state={state} onBack={back} onRetry={async () => { await currencies.refetch() }} />
   }
-  const dashboard = queryClient.getQueryData<AggregateDashboardResponseDto>(aggregatePortfolioDashboardKey(runtime.epochId)); const accounts = queryClient.getQueryData<AccountsResponseDto>(accountsKey(runtime.epochId)); const accountCode = accounts?.accounts.map((account) => account.accountOwnerAppuserKey.currencyKey.code).find((code, index, values) => values.every((value) => value === code))
-  const values = currencies.data?.currencies ?? []; const defaultCurrencyId = selectPortfolioDefaultCurrency(values, dashboard?.summary.currency, accountCode)
+  const dashboard = queryClient.getQueryData<AggregateDashboardResponseDto>(aggregatePortfolioDashboardKey(runtime.epochId))
+  const values = currencies.data?.currencies ?? []; const defaultCurrencyId = selectPortfolioDefaultCurrency(values, viewerCurrencyCode(accounts.data), dashboard?.summary.currency)
   return <PortfolioCreateScreen currencies={values} defaultCurrencyId={defaultCurrencyId} pending={create.isPending || detailState === 'loading'} unknownPayload={create.unknownOutcome?.payload ?? null} failure={failure} detailState={detailState} confirmedPortfolioId={confirmedPortfolioId} refreshingList={refreshingList} listRefreshFailed={listRefreshFailed} onBack={back} onSubmit={submit} onRefreshList={refreshList} onRetryDetail={async () => { if (confirmedPortfolioId !== null && confirmedPayload.current) await loadCanonicalDetail(confirmedPortfolioId, confirmedPayload.current) }} />
 }
 

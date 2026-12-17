@@ -27,7 +27,8 @@ export function PortfolioCreateScreen({ currencies, defaultCurrencyId, pending, 
   const { t } = useTranslation()
   const palette = usePalette()
   const [name, setName] = useState(unknownPayload?.name ?? '')
-  const [currencyId, setCurrencyId] = useState<number | null>(unknownPayload?.currencyId ?? defaultCurrencyId)
+  const [selectedCurrencyId, setCurrencyId] = useState<number | null | undefined>(unknownPayload?.currencyId)
+  const currencyId = selectedCurrencyId === undefined ? defaultCurrencyId : selectedCurrencyId
   const [reviewed, setReviewed] = useState<Readonly<PortfolioCreateWrite> | null>(unknownPayload)
   const unknown = unknownPayload !== null
   const effective = unknownPayload ?? reviewed
