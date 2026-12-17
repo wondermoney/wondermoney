@@ -27,9 +27,11 @@ const data: AccountsData = {
     { accountId: 2, accountName: null, institutionDisplayName: null, isOwnedByViewer: true, isPrivate: true, source: 'manual', csvImportFormat: null, originalBalance: null, originalCurrencyCode: 'EUR', primaryCurrencyCode: 'EUR', convertedBalance: null, refreshedAt: null },
     { accountId: 3, accountName: 'Yen savings', institutionDisplayName: 'Bank Two', isOwnedByViewer: false, ownerFirstName: 'Ana', isPrivate: false, source: 'open_banking', csvImportFormat: null, originalBalance: 1200, originalCurrencyCode: 'JPY', primaryCurrencyCode: 'EUR', convertedBalance: 7.2, refreshedAt: 'invalid' },
   ],
+  currencyCode: 'EUR',
 }
 
 const complete: AccountsData = {
+  currencyCode: 'EUR',
   accounts: [
     { ...data.accounts[0]!, convertedBalance: 1000, originalBalance: 1000 },
     { ...data.accounts[2]!, convertedBalance: 7.2 },
@@ -319,6 +321,37 @@ describe('AccountsScreen with values this build does not know', () => {
     const { view } = await renderScreen({ status: 'loaded', data: complete })
     expect(view.queryByTestId('no-account-option-manual')).toBeNull()
     expect(view.queryByTestId('no-account-option-import')).toBeNull()
+  })
+
+  it('shows a total whose response names no currency as a plain figure, not in the first account\'s currency', async () => {
+    // An older API: no currencyCode. The first account is a partner's, in EUR.
+    const older: AccountsData = {
+      accounts: [
+        { ...data.accounts[0]!, accountId: 1, isOwnedByViewer: false, ownerFirstName: 'Owner', originalBalance: 1000, convertedBalance: 1000 },
+        { ...data.accounts[0]!, accountId: 2, isOwnedByViewer: true, originalBalance: 750, convertedBalance: 750, originalCurrencyCode: 'USD', primaryCurrencyCode: 'USD' },
+      ],
+      insights: { ...insights, categories: { status: 'loaded', data: [{ id: 4, name: 'Groceries', amount: -75, currency: null, transactionCount: 3 }] } },
+    }
+    const { view } = await renderScreen({ status: 'loaded', data: older })
+    expect(view.getByTestId('accounts-total-balance')).not.toHaveTextContent(/€/)
+    expect(view.getByTestId('accounts-metrics')).not.toHaveTextContent(/€/)
+  })
+
+  it('labels the flow stats and categories with the currency their responses name', async () => {
+    const usd: AccountsData = {
+      ...complete,
+      currencyCode: 'USD',
+      insights: {
+        ...insights,
+        metrics: { ...insights.metrics, currencyCode: 'USD' } as AccountsInsights['metrics'],
+        categories: { status: 'loaded', data: [{ id: 4, name: 'Groceries', amount: -75, currency: null, transactionCount: 3 }] },
+        categoriesCompleteness: { currencyCode: 'USD' },
+      },
+    }
+    const { view } = await renderScreen({ status: 'loaded', data: usd })
+    expect(view.getByTestId('accounts-metrics')).toHaveTextContent(/\$/)
+    expect(view.getByTestId('accounts-metrics')).not.toHaveTextContent(/€/)
+    expect(view.getByText(formatCurrency(75, { locale: 'en', currency: 'USD' }))).toBeOnTheScreen()
   })
 
   it('shows the viewer-currency total balance and currency for a member whose currency differs from the owner', async () => {

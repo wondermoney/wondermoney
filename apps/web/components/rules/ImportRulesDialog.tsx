@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,7 @@ export function ImportRulesDialog({
   const t = useTranslations("rules.import");
   const tRoot = useTranslations();
   const commit = useImportRules();
+  const fileRead = useRef(0);
 
   const [file, setFile] = useState<{ name: string; value: unknown } | null>(
     null,
@@ -90,12 +91,12 @@ export function ImportRulesDialog({
         mode,
       });
     },
-    enabled: file !== null,
+    enabled: open && file !== null,
     gcTime: 0,
     retry: false,
   });
 
-  const plan = dryRun.data ?? null;
+  const plan = dryRun.isSuccess ? dryRun.data : null;
   const planning = dryRun.isFetching;
   const error =
     fileError ??
@@ -104,6 +105,7 @@ export function ImportRulesDialog({
       : null);
 
   const reset = () => {
+    fileRead.current += 1;
     setFile(null);
     setFileError(null);
     setMode("append");
@@ -119,27 +121,32 @@ export function ImportRulesDialog({
     event: React.ChangeEvent<HTMLInputElement>,
   ): Promise<void> => {
     const selected = event.target.files?.[0];
+    const read = ++fileRead.current;
+    setFile(null);
     setFileError(null);
-    if (!selected) {
-      setFile(null);
-      return;
-    }
+    if (!selected) return;
+
     if (selected.size > MAX_RULES_FILE_BYTES) {
-      setFile(null);
       setFileError(t("file-too-large"));
       return;
     }
     try {
       const value: unknown = JSON.parse(await readFileText(selected));
-      setFile({ name: selected.name, value });
+      if (read === fileRead.current) setFile({ name: selected.name, value });
     } catch {
-      setFile(null);
-      setFileError(t("file-invalid"));
+      if (read === fileRead.current) setFileError(t("file-invalid"));
     }
   };
 
+  const canConfirm =
+    open &&
+    plan !== null &&
+    !planning &&
+    plan.creates.length > 0 &&
+    !commit.isPending;
+
   const onConfirm = async (): Promise<void> => {
-    if (!file || !plan) return;
+    if (!file || !canConfirm) return;
     try {
       const result = await commit.mutateAsync({
         confirm: mode === "replace",
@@ -161,9 +168,6 @@ export function ImportRulesDialog({
       toast.error(t("error"), { description: getApiErrorMessage(cause) });
     }
   };
-
-  const canConfirm =
-    plan !== null && !planning && plan.creates.length > 0 && !commit.isPending;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>

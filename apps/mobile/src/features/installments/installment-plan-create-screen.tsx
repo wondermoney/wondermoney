@@ -81,18 +81,22 @@ export function InstallmentPlanCreateScreen({ accountId, currency, draft = null,
   const countFits = installmentCount !== null && installmentCount >= highestLinked
   const ready = parsed.success && countFits
 
-  const totalError = total.trim() !== '' && !installmentPlanCreateSchema.shape.totalAmount.safeParse(totalAmount ?? Number.NaN).success
-    ? t('installments.create.errors.total')
-    : null
+  const invalidTotal = total.trim() !== '' && !installmentPlanCreateSchema.shape.totalAmount.safeParse(totalAmount ?? Number.NaN).success
   const countError = installments.trim() === ''
     ? null
     : !installmentPlanCreateSchema.shape.installmentCount.safeParse(installmentCount ?? Number.NaN).success
       ? t('installments.create.errors.count', { min: MIN_INSTALLMENTS, max: MAX_INSTALLMENTS })
       : !countFits ? t('installments.create.errors.countLinks', { number: highestLinked }) : null
 
-  const preview = totalAmount !== null && installmentCount !== null && !totalError && !countError
+  const canPreview = totalAmount !== null && installmentCount !== null && !invalidTotal && !countError
+  const preview = canPreview
     ? splitInstallments(totalAmount, installmentCount)
     : []
+  const totalError = invalidTotal
+    ? t('installments.create.errors.total')
+    : canPreview && preview.length === 0
+      ? t('installments.create.errors.minimum-per-installment')
+      : null
 
   const save = () => {
     if (!ready || pending || !parsed.success) return

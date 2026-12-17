@@ -631,7 +631,7 @@ export const OPERATIONS: Record<string, OperationDefinition> = {
   'PATCH /v1/budget/:budgetKey/:budgetTemplateCategoryKey': {
     tag: 'Budgets',
     summary: 'Update a budget template category',
-    description: 'Replaces the accounts linked to one category row of the budget. Answers 200 with no body.',
+    description: 'Replaces the accounts linked to one category row of the budget. An empty `accountKeys` answers 400 and changes nothing while another row of the same month links an account: budget alerts need every row of a month to link its accounts. Answers 200 with no body.',
     request: updateBudgetTemplateRequestSchema,
     noContent: true,
   },

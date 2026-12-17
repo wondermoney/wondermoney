@@ -54,9 +54,9 @@ export function CalculatorGoalHandoffReview({
   const createGoal = useCreateGoal();
   const { data: accountsData } = useAccounts();
 
-  const currencyCode =
-    accountsData?.accounts[0]?.accountOwnerAppuserKey.currencyKey.code ??
-    handoff.currency;
+  // The goal is kept in the viewer's own currency, which the accounts list names; never the
+  // first account's, which may be a partner's.
+  const currencyCode = accountsData?.currencyCode ?? handoff.currency;
 
   const tomorrowIso = useMemo(() => {
     const tomorrow = new Date();

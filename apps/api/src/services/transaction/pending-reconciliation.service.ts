@@ -51,6 +51,17 @@ export interface PlannedPromotion {
 export type ReconciliationMode = 'apply' | 'dry_run' | 'off';
 
 /**
+ * The name the bank gave a stored row, as the sync's content and transaction-id lookups compare it
+ * with an incoming row: the one its latest sync recorded (`bankMerchantName`), so a row a rule or a
+ * person renamed is still known by the bank's name, and the bank's current one when it re-sent the
+ * row under another creditor. A row no sync has refreshed since that name was kept goes by its stored
+ * merchant. Promotion also reads such a row's name before a rule (`bankMerchantNames`).
+ */
+export function bankMerchantNameOf(transaction: Pick<Transaction, 'bankMerchantName' | 'transactionMerchantKey'>): string | undefined {
+  return transaction.bankMerchantName ?? transaction.transactionMerchantKey?.name;
+}
+
+/**
  * Resolve the rollout mode. Defaults to `apply` (live) so reconciliation runs on deploy; set the
  * env flag to `off` for an instant kill switch, or `dry_run` to observe without mutating.
  */
@@ -152,8 +163,7 @@ export async function logDryRunPromotions(
 
     // The bank's own names, as the live path (`applyPromotions`) compares them.
     const tenantKey = params.tenant.tenantKey.tenantKey;
-    const written = await (params.ruleWritten?.() ?? ruleWrittenFieldsOnAccount(em, tenantKey, params.account.accountKey));
-    const bankNameOf = await bankMerchantNames(em, tenantKey, written, pendings);
+    const bankNameOf = await bankMerchantNames(em, tenantKey, pendings, params.ruleWritten ?? (() => ruleWrittenFieldsOnAccount(em, tenantKey, params.account.accountKey)));
     const matchablePendings = pendings.map((pending) => ({
       counterparty: bankNameOf(pending),
       counterpartyFromText: counterpartyFromText(bankNameOf(pending), pending.descriptionDirty),

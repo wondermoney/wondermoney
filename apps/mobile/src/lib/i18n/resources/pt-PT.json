@@ -5135,11 +5135,11 @@
     },
     "budgetVsActual": {
       "title": "Orçamento vs real",
-      "subtitle": "Como a tua despesa acompanhou o orçamento.",
+      "subtitle": "Como a tua despesa acompanhou o orçamento, contada como no orçamento: com os pagamentos pendentes e sem as transferências.",
       "loading": "A carregar orçamento vs real",
       "budgeted": "Orçamentado",
       "actual": "Real",
-      "variance": "Variação",
+      "variance": "Desvio",
       "percentUsed": "% utilizado",
       "overBudget": "Acima do orçamento",
       "emptyTitle": "Sem categorias orçamentadas no período",
@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Compras semanais",
     "nameRequired": "Dá um nome ao modelo.",
     "amount": "Montante",
-    "amountInvalid": "Introduz um montante maior do que zero.",
+    "amountInvalid": "Introduz um montante maior do que zero, com até 14 algarismos inteiros e quatro casas decimais.",
     "optional": "Opcional",
     "description": "Descrição",
     "notes": "Notas",
@@ -5676,7 +5676,8 @@
       "errors": {
         "total": "Introduz um valor acima de zero com duas casas decimais no máximo.",
         "count": "Introduz um número de {{min}} a {{max}}.",
-        "countLinks": "Uma transação detetada é a prestação {{number}}, por isso o plano precisa de pelo menos essas prestações."
+        "countLinks": "Uma transação detetada é a prestação {{number}}, por isso o plano precisa de pelo menos essas prestações.",
+        "minimum-per-installment": "O total deve permitir pelo menos um cêntimo por prestação."
       }
     },
     "suggestions": {

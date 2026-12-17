@@ -2,7 +2,14 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -203,4 +210,62 @@ test("a file that is not JSON is refused before it is sent", async () => {
 
   await screen.findByText(enRules.rules.import["file-invalid"]);
   assert.equal(state.importRules.mock.calls.length, 0);
+});
+
+test("only previews and imports the latest selected file", async () => {
+  state.importRules.mockResolvedValue(plan);
+  const user = userEvent.setup();
+  renderDialog();
+  await chooseFile(user);
+  await screen.findByText("1 rule will be created");
+
+  const reads: FileReader[] = [];
+  const read = vi
+    .spyOn(FileReader.prototype, "readAsText")
+    .mockImplementation(function (this: FileReader) {
+      reads.push(this);
+    });
+  const input = screen.getByLabelText(enRules.rules.import["file-label"]);
+  try {
+    fireEvent.change(input, {
+      target: { files: [new File([""], "second.json")] },
+    });
+    assert.equal(Boolean(screen.queryByText("1 rule will be created")), false);
+    assert.equal(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Import 0 rules" })
+        .disabled,
+      true,
+    );
+    fireEvent.change(input, {
+      target: { files: [new File([""], "third.json")] },
+    });
+
+    const newest = { ...file, source: "third" };
+    Object.defineProperty(reads[1]!, "result", {
+      value: JSON.stringify(newest),
+    });
+    await act(async () => {
+      reads[1]!.dispatchEvent(new Event("load"));
+    });
+    await screen.findByText("1 rule will be created");
+
+    Object.defineProperty(reads[0]!, "result", {
+      value: JSON.stringify({ ...file, source: "second" }),
+    });
+    await act(async () => {
+      reads[0]!.dispatchEvent(new Event("load"));
+    });
+    await user.click(screen.getByRole("button", { name: "Import 1 rule" }));
+    await waitFor(() =>
+      assert.deepEqual(state.importRules.mock.calls.at(-1)?.[0], {
+        confirm: false,
+        createCategories: false,
+        dryRun: false,
+        file: newest,
+        mode: "append",
+      }),
+    );
+  } finally {
+    read.mockRestore();
+  }
 });

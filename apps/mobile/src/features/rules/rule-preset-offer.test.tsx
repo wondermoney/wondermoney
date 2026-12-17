@@ -90,6 +90,18 @@ describe('RulePresetOffer', () => {
     expect(mockWrite.mock.calls[0]?.[0]).toMatchObject({ method: 'POST', path: '/v1/rule/presets/pt-PT/install' })
   })
 
+  it('can retry a failed preview before installing the preset', async () => {
+    const view = await renderOffer()
+    const previewButton = await view.findByRole('button', { name: 'See the rules' })
+    mockRead.mockRejectedValueOnce(new Error('Offline'))
+
+    await fireEvent.press(previewButton)
+    await fireEvent.press(await view.findByRole('button', { name: 'Retry' }))
+
+    expect(await view.findByText('EDP Comercial')).toBeOnTheScreen()
+    expect(mockWrite).not.toHaveBeenCalled()
+  })
+
   it('stays quiet once any of the preset is installed, or when none matches', async () => {
     list = { presets: [summary('pt-PT', 2, 1)], suggested: 'pt-PT' }
     const installed = await renderOffer()

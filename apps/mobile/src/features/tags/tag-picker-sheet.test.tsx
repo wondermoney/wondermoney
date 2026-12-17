@@ -4,7 +4,7 @@ import { I18nextProvider } from 'react-i18next'
 import { initMobileI18n } from '@/lib/i18n'
 
 import { TagPickerSheet, type CreateTagOutcome } from './tag-picker-sheet'
-import type { TagDto } from './tags-contract'
+import { MAX_TAGS_PER_TRANSACTION, type TagDto } from './tags-contract'
 
 const trip: TagDto = { tagKey: 1, name: 'Trip', color: '#ef4444' }
 const work: TagDto = { tagKey: 2, name: 'Work', color: '#94a3b8' }
@@ -39,6 +39,17 @@ describe('TagPickerSheet', () => {
     expect(await view.findByRole('checkbox', { name: 'Holiday' })).toBeChecked()
     await fireEvent.press(view.getByRole('button', { name: 'Save tags' }))
     expect(onSave).toHaveBeenCalledWith([9])
+  })
+
+  it('also prevents creating another tag from the keyboard when the selection is full', async () => {
+    const onCreate = jest.fn<Promise<CreateTagOutcome>, [string]>().mockResolvedValue({ tag: { ...work, tagKey: 200 } })
+    const initial = Array.from({ length: MAX_TAGS_PER_TRANSACTION }, (_, index) => index + 1)
+    const { view } = await renderSheet({ initial, onCreate })
+    const field = view.getByLabelText('New tag')
+    await fireEvent.changeText(field, 'Another tag')
+    await fireEvent(field, 'submitEditing')
+
+    expect(onCreate).not.toHaveBeenCalled()
   })
 
   it('selects the existing tag for a name that differs only in case, without creating one', async () => {

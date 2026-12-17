@@ -56,7 +56,6 @@ import { Tag } from '@entity/Tag';
 import { Tenant } from '@entity/Tenant';
 import { TenantCategorySetting } from '@entity/TenantCategorySetting';
 import { TenantStatus } from '@entity/TenantStatus';
-import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { TransactionReimbursement } from '@entity/TransactionReimbursement';
 import { TransactionSplit } from '@entity/TransactionSplit';
 import { TransactionTag } from '@entity/TransactionTag';
@@ -118,7 +117,7 @@ export async function richHousehold(em: EntityManager) {
   const shop = await addMerchant(em, owner, 'Corner Shop');
   shop.website = 'https://corner-shop.example.com';
   shop.logoUrl = 'https://cdn.example.com/corner-shop.png';
-  const globalMerchant = em.create(TransactionMerchant, { name: 'Global Mart', normalizedName: 'global mart' }, { partial: true });
+  const martMerchant = await addMerchant(em, owner, 'Global Mart');
   em.create(AppuserMerchantCategory, { appuserKey: owner.appuser, categoryKey: organic, source: MerchantSource.MANUAL, transactionMerchantKey: shop }, { partial: true });
   const tag = em.create(Tag, { color: '#123456', createdByAppuserKey: owner.appuser, name: 'holiday', tenantKey: owner.tenant }, { partial: true });
 
@@ -127,7 +126,7 @@ export async function richHousehold(em: EntityManager) {
   const groceryRun = await addTransaction(em, owner, { amount: -42.5, appuserCurrencyBalance: 2957.5, category: organic, date: new Date('2026-02-03T18:30:00Z'), merchant: shop, status: 'BOOKED' });
   groceryRun.notes = 'weekly shop';
   groceryRun.balance = 2957.5;
-  const globalRun = await addTransaction(em, owner, { amount: -10, date: new Date('2026-02-04T10:00:00Z'), merchant: globalMerchant, status: 'PENDING' });
+  const globalRun = await addTransaction(em, owner, { amount: -10, date: new Date('2026-02-04T10:00:00Z'), merchant: martMerchant, status: 'PENDING' });
   em.create(TransactionSplit, { amount: -40, categoryKey: organic, notes: 'food', position: 0, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });
   em.create(TransactionSplit, { amount: -2.5, notes: 'bag', position: 1, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });
   em.create(TransactionTag, { tagKey: tag, tenantKey: owner.tenant, transactionKey: groceryRun }, { partial: true });

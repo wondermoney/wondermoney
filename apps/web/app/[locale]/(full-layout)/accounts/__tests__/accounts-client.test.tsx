@@ -64,6 +64,9 @@ const h = vi.hoisted(() => ({
   // The props each code-split chart was drawn with.
   chartProps: [] as Record<string, unknown>[],
   metricsRange: vi.fn(),
+  cashflow: { cashflow: [] } as Record<string, unknown>,
+  metrics: { metrics: [] } as Record<string, unknown>,
+  metricsCardsProps: null as null | Record<string, unknown>,
 }));
 
 vi.mock("@tanstack/react-query", async (original) => ({
@@ -109,7 +112,7 @@ vi.mock("@/lib/api/account/useBalanceSeries", () => ({
 }));
 vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
   default: () => ({
-    data: { cashflow: [] },
+    data: h.cashflow,
     isLoading: false,
     isPlaceholderData: false,
   }),
@@ -117,7 +120,7 @@ vi.mock("@/lib/api/account/useAccountsCashflow", () => ({
 vi.mock("@/lib/api/account/useAccountsMetrics", () => ({
   default: (range: { fromDate?: Date; toDate?: Date }) => {
     h.metricsRange(range);
-    return { data: { metrics: [] }, isLoading: false, isPlaceholderData: false };
+    return { data: h.metrics, isLoading: false, isPlaceholderData: false };
   },
 }));
 vi.mock("@/lib/api/configs/useConfigs", () => ({
@@ -173,7 +176,12 @@ vi.mock("@/components/account/AccountsList", () => ({ default: () => null }));
 vi.mock("@/components/account/TransactionsList", () => ({
   default: () => null,
 }));
-vi.mock("@/components/account/MetricsCards", () => ({ default: () => null }));
+vi.mock("@/components/account/MetricsCards", () => ({
+  default: (props: Record<string, unknown>) => {
+    h.metricsCardsProps = props;
+    return null;
+  },
+}));
 vi.mock("@/components/dashboard/TimeframeSelect", () => ({
   default: ({ setTimeframe }: { setTimeframe: (timeframe: string) => void }) => (
     <button onClick={() => setTimeframe("ALL")}>All Time</button>
@@ -200,6 +208,9 @@ afterEach(() => {
   h.offlineSuccess = null;
   h.balanceChart = null;
   h.chartProps = [];
+  h.cashflow = { cashflow: [] };
+  h.metrics = { metrics: [] };
+  h.metricsCardsProps = null;
   h.push.mockClear();
   h.replace.mockClear();
   h.metricsRange.mockClear();
@@ -466,4 +477,97 @@ test("an unconverted account today shows the partial header total with a notice 
   assert.equal(notes.length, 2);
   assert.match(notes[0], /1 account in JPY is left out of this total/);
   assert.match(notes[1], /1 account in JPY is left out of this chart/);
+});
+
+/*
+ * Each figure is labelled with the currency its own response names (#1537): a viewer whose
+ * currency differs from the first account's owner never sees that owner's currency on a figure.
+ */
+const partnerFirst: Account[] = [
+  {
+    accountKey: 1,
+    myAccess: "read",
+    appuserCurrencyBalance: 1000,
+    accountOwnerAppuserKey: { currencyKey: { code: "EUR" } },
+  },
+  {
+    accountKey: 2,
+    myAccess: "owner",
+    appuserCurrencyBalance: 500,
+    accountOwnerAppuserKey: { currencyKey: { code: "USD" } },
+  },
+];
+
+const metric = (inflow: number, outflow: number) => ({
+  accountKey: 2,
+  accountName: "Checking",
+  currencyCode: "USD",
+  type: "inflow",
+  inflowCurrentPeriod: inflow,
+  inflowPastPeriod: 0,
+  inflowDelta: inflow,
+  inflowDeltaPercentage: 0,
+  outflowCurrentPeriod: outflow,
+  outflowPastPeriod: 0,
+  outflowDelta: outflow,
+  outflowDeltaPercentage: 0,
+  transactionCountCurrentPeriod: 1,
+  transactionCountPastPeriod: 0,
+  transactionCountDelta: 1,
+  transactionCountDeltaPercentage: 0,
+});
+
+test("a total whose response names no currency is a plain figure, not in the first account's currency", () => {
+  h.accounts = partnerFirst;
+  h.accountsSummary = { totalBalance: 1750 };
+  const { container } = renderPage();
+
+  assert.match(container.textContent ?? "", /1,750\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /€/);
+});
+
+test("the cash-flow chart is in the currency the cash-flow response names", () => {
+  h.accounts = partnerFirst;
+  h.cashflow = {
+    cashflow: [
+      {
+        amount: 120,
+        date: "2026-11-01T00:00:00.000Z",
+        expenses: 80,
+        income: 200,
+        savingsRate: 0.6,
+      },
+    ],
+    completeness: {
+      currencyCode: "USD",
+      isComplete: true,
+      unconvertedTransactions: 0,
+    },
+  };
+  renderPage();
+
+  const cashflowChart = h.chartProps.find(
+    (props) => Array.isArray(props.data) && "currencyCode" in props,
+  );
+  assert.equal(cashflowChart?.currencyCode, "USD");
+});
+
+test("the flow cards and the change beside the total are in the metrics response's currency", () => {
+  h.accounts = partnerFirst;
+  h.accountsSummary = { currencyCode: "USD", totalBalance: 1750 };
+  h.metrics = { currencyCode: "USD", metrics: [metric(300, 100)] };
+  const { container } = renderPage();
+
+  assert.equal(h.metricsCardsProps?.userCurrency, "USD");
+  // The change over the period (+200) sits beside the total.
+  assert.match(container.textContent ?? "", /\+\$200\.00/);
+  assert.doesNotMatch(container.textContent ?? "", /€/);
+});
+
+test("flow cards from a metrics response that names no currency show plain figures", () => {
+  h.accounts = partnerFirst;
+  h.metrics = { metrics: [metric(300, 100)] };
+  renderPage();
+
+  assert.equal(h.metricsCardsProps?.userCurrency, null);
 });

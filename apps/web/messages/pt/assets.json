@@ -142,6 +142,7 @@
       "rows-problem-title": "{count, plural, one {# linha precisa de correção} other {# linhas precisam de correção}}",
       "row-problem": "Linha {line}: {problems}",
       "issues": {
+        "malformed-csv": "Confirma que o CSV pode ser lido, que cada coluna tem um cabeçalho único e que as linhas correspondem aos cabeçalhos.",
         "missing-columns": "O ficheiro precisa das colunas Name, Kind, Value e Currency.",
         "empty-file": "O ficheiro não tem linhas.",
         "too-many-rows": "Um ficheiro pode ter no máximo 500 bens.",

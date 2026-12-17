@@ -4,12 +4,12 @@ const isCurrencyCode = (value: unknown): value is string => typeof value === 'st
 
 export function selectPortfolioDefaultCurrency(
   currencies: readonly PortfolioCurrencyDto[],
+  viewerCode: unknown,
   reportingCode: unknown,
-  accountCode: unknown,
 ): number | null {
   const available = new Map(currencies.map((currency) => [currency.code, currency.currencyKey]))
-  for (const candidate of [reportingCode, accountCode]) {
+  for (const candidate of [viewerCode, reportingCode]) {
     if (isCurrencyCode(candidate) && available.has(candidate)) return available.get(candidate)!
   }
-  return available.get('EUR') ?? null
+  return null
 }

@@ -86,16 +86,18 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
     formState: { isSubmitting },
     reset,
     setValue,
+    getFieldState,
   } = methods;
 
   const { data: configsData } = useConfigs();
   const { data: accountsData } = useAccounts();
   const { data: portfoliosData } = usePortfolios();
 
-  // Default currency to user's currency (from any account)
+  // Default currency to the viewer's own, which the accounts list names; never the first
+  // account's, which may be a partner's.
   useEffect(() => {
-    const userCurrencyCode =
-      accountsData?.accounts[0]?.accountOwnerAppuserKey.currencyKey.code;
+    if (getFieldState("currencyId").isDirty) return;
+    const userCurrencyCode = accountsData?.currencyCode;
     const defaultCurrencyId = getDefaultPortfolioCurrencyId(
       configsData?.currencies,
       userCurrencyCode,
@@ -104,7 +106,7 @@ const PortfolioCreateDialog: React.FC<PortfolioCreateDialogProps> = ({
     if (defaultCurrencyId) {
       setValue("currencyId", defaultCurrencyId);
     }
-  }, [accountsData, configsData, setValue]);
+  }, [accountsData, configsData, getFieldState, setValue]);
 
   useEffect(() => () => reset(), [reset]);
 

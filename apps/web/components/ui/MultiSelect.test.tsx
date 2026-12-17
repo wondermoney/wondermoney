@@ -69,3 +69,36 @@ test("MultiSelect toggles options and clears selection", async () => {
   await user.click(screen.getByRole("button", { name: "Reset" }));
   assert.deepEqual(onChange.mock.calls.at(-1), [[]]);
 });
+
+test("MultiSelect search matches option labels, not their values", async () => {
+  const user = userEvent.setup();
+
+  render(
+    <MultiSelect
+      label="Accounts"
+      placeholder="All accounts"
+      searchPlaceholder="Search..."
+      emptyText="No results"
+      clearText="Reset"
+      formatSelectedCount={(count) => `${count} selected`}
+      options={[
+        { value: "1", label: "Checking" },
+        { value: "2", label: "Savings" },
+        { value: "12", label: "Brokerage" },
+      ]}
+      selected={[]}
+      onChange={() => {}}
+    />,
+  );
+
+  await user.click(screen.getByRole("combobox", { name: "Accounts" }));
+  await user.type(screen.getByPlaceholderText("Search..."), "sav");
+  assert.deepEqual(
+    screen.getAllByRole("option").map((option) => option.textContent),
+    ["Savings"],
+  );
+
+  await user.clear(screen.getByPlaceholderText("Search..."));
+  await user.type(screen.getByPlaceholderText("Search..."), "1");
+  assert.equal(screen.getByText("No results").textContent, "No results");
+});

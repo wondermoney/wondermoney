@@ -225,6 +225,17 @@ export class Transaction extends Base {
   @Property({ columnType: 'numeric(18,4)', nullable: true })
   balance?: number;
 
+  /**
+   * The merchant name the bank gave this row on its latest sync (creditor, debtor, or else its
+   * remittance text), refreshed on every sync like `descriptionDirty`, whoever set the merchant.
+   * Pending↔booked matching and the sync's content lookups compare it, so a row a rule or a person
+   * renamed is still known by the bank's name; and a merchant other than the one this name resolves
+   * to was set by someone else, which the sync keeps. Null on rows no bank sync stored, and on
+   * synced rows no sync has refreshed since it was added.
+   */
+  @Property({ length: 255, nullable: true })
+  bankMerchantName?: null | string;
+
   @Property({ nullable: true })
   description?: string;
 

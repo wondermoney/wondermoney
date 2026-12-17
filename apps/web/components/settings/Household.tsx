@@ -53,6 +53,7 @@ import {
 import { Avatar, AvatarFallback } from "../ui/avatar";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import DataLoadError from "../ui/DataLoadError";
 import {
   Dialog,
   DialogContent,
@@ -131,7 +132,8 @@ function useHouseholdErrorToast() {
 export default function Household() {
   const t = useTranslations("household");
   const user = useUser();
-  const { data, isLoading, error } = useHousehold();
+  const tRoot = useTranslations();
+  const { data, isLoading, error, refetch } = useHousehold();
 
   if (isLoading) {
     return (
@@ -144,7 +146,12 @@ export default function Household() {
   if (error || !data) {
     return (
       <Shell>
-        <Text className="text-destructive-text">{t("loadError")}</Text>
+        <DataLoadError
+          description={tRoot("server-error")}
+          error={error}
+          onRetry={() => void refetch()}
+          title={t("loadError")}
+        />
       </Shell>
     );
   }

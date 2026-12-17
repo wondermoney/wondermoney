@@ -43,10 +43,7 @@ import { useRouter } from "@/i18n/navigation";
 import { writableAccounts } from "@/lib/account/account-access";
 import { getAggregateFreshness } from "@/lib/account/accounts-freshness";
 import { aggregateMetrics } from "@/lib/account/accounts-metrics";
-import {
-  getAccountsCashflowFromDate,
-  getAccountsOverviewCurrencyCode,
-} from "@/lib/account/accounts-overview-state";
+import { getAccountsCashflowFromDate } from "@/lib/account/accounts-overview-state";
 import { useBankConnectionResult } from "@/lib/account/useBankConnectionResult";
 import { useOpenCreatedAccount } from "@/lib/account/useOpenCreatedAccount";
 import type {
@@ -390,10 +387,15 @@ export default function AccountsClient({
           0,
         ) ?? null);
   const totalCompleteness = accountsData?.completeness;
-  const userCurrency = getAccountsOverviewCurrencyCode(
-    accountsData?.currencyCode ??
-      accountsData?.accounts?.[0]?.accountOwnerAppuserKey?.currencyKey?.code,
-  );
+  // Each figure is labelled with the currency its own response names: the accounts list's for
+  // the total, the metrics' for the change and the flow cards, the cash flow's for its chart.
+  // Never the first account's, which may belong to a member who keeps another currency; a
+  // response that names none (an older API) shows the plain figure (`currency={null}`).
+  const balanceCurrency = accountsData?.currencyCode ?? null;
+  const metricsCurrency =
+    accountsMetricsData?.currencyCode ??
+    accountsMetricsData?.completeness?.currencyCode ??
+    null;
 
   // Net change = inflow - outflow for the period
   const metricsAgg =
@@ -500,7 +502,7 @@ export default function AccountsClient({
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Amount
               value={totalBalance}
-              currency={userCurrency}
+              currency={balanceCurrency}
               className="font-mono text-xl leading-tight font-medium tracking-tight sm:text-5xl lg:text-6xl"
             />
             {totalBalance !== null && netChange !== null && netChange !== 0 && (
@@ -512,7 +514,7 @@ export default function AccountsClient({
                 )}
                 <Amount
                   value={netChange}
-                  currency={userCurrency}
+                  currency={metricsCurrency}
                   tone="delta"
                   signed
                   className="font-mono text-xs font-medium sm:text-sm"
@@ -551,7 +553,7 @@ export default function AccountsClient({
               comparePeriods={timeframe !== "ALL"}
               completeness={accountsMetricsData.completeness}
               metrics={accountsMetricsData.metrics}
-              userCurrency={accountsMetricsData.currencyCode ?? userCurrency}
+              userCurrency={metricsCurrency}
             />
           ) : (
             <p className="text-muted-foreground text-sm">{t("no-metrics")}</p>
@@ -561,11 +563,7 @@ export default function AccountsClient({
 
       {/* Spending by category: follows the member filter, its control in the section's head. */}
       <div className="max-sm:order-1">
-        <AccountsCategorySpending
-          fromDate={fromDate}
-          toDate={toDate}
-          userCurrency={userCurrency}
-        />
+        <AccountsCategorySpending fromDate={fromDate} toDate={toDate} />
       </div>
 
       {/* Balance chart */}
@@ -672,7 +670,7 @@ export default function AccountsClient({
           ) : accountsCashflowData?.cashflow &&
             accountsCashflowData.cashflow.length > 0 ? (
             <AccountsCashflowChart
-              currencyCode={userCurrency}
+              currencyCode={accountsCashflowData.completeness?.currencyCode}
               data={accountsCashflowData.cashflow}
             />
           ) : (

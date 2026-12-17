@@ -44,6 +44,7 @@ import { AccountMark } from "@/components/account/AccountMark";
 import { AccountRecalculateDialog } from "@/components/account/AccountRecalculateDialog";
 import AccountSyncBadge from "@/components/account/AccountSyncBadge";
 import { MemberBadge } from "@/components/household/MemberBadge";
+import { useFormatReportAmount } from "@/components/reports/primitives/useFormatReportAmount";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,7 +70,6 @@ import { accountFxView } from "@/lib/fx/fx-status";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
 import { cn } from "@/lib/utils";
 import { CurrencyMismatchError, sumMoney } from "@/lib/utils/money";
-import { useFormatCurrency } from "@/lib/utils/useFormatCurrency";
 
 import { Amount } from "../ui/Amount";
 
@@ -91,7 +91,7 @@ export default function AccountsList({
   completeness?: AccountsBalanceCompleteness;
 }) {
   const t = useTranslations();
-  const formatCurrency = useFormatCurrency();
+  const formatAmount = useFormatReportAmount();
   const router = useRouter();
   const reorderAccounts = useReorderAccounts();
   // Whose each account is, shown only when there is more than one person to tell apart.
@@ -238,22 +238,29 @@ export default function AccountsList({
 
   /*
    * Each balance is in its owner's currency, and household members can keep
-   * different ones. Prefer the viewer-currency total converted by the API;
-   * without it (standalone list or older API), fall back to summing matching
-   * owner currencies via `sumMoney`, which refuses to mix two currencies.
+   * different ones. Prefer the viewer-currency total converted by the API,
+   * labelled with the currency it names; without it (standalone list or older
+   * API), sum the balances only when they share one owner currency, and label
+   * the sum with it. Never the first account's currency: it may be another
+   * member's, and the figure is not in it.
    */
-  const userCurrency =
+  const ownerCurrencies = new Set(
+    accounts.map((account) => account.accountOwnerAppuserKey.currencyKey.code),
+  );
+  const userCurrency: string | null =
     serverCurrencyCode ??
-    (accounts.find((account) => account.isOwnedByViewer) ?? accounts[0])
-      ?.accountOwnerAppuserKey?.currencyKey?.code ??
-    "EUR";
+    (ownerCurrencies.size === 1 ? [...ownerCurrencies][0] : null);
   const useServerTotal =
     serverTotalBalance !== undefined && serverCurrencyCode !== undefined;
-  const total = useServerTotal
+  const total: AccountsTotal = useServerTotal
     ? serverTotalBalance === null
-      ? ({ kind: "incomplete" } as const)
-      : ({ amount: serverTotalBalance, kind: "total" } as const)
-    : totalInCurrency(accounts, userCurrency);
+      ? { kind: "incomplete" }
+      : { amount: serverTotalBalance, kind: "total" }
+    : userCurrency === null
+      ? accounts.length > 0
+        ? { kind: "mixed-currencies" }
+        : { amount: 0, kind: "total" }
+      : totalInCurrency(accounts, userCurrency);
   const totalBalance = total.kind === "total" ? total.amount : null;
   const totalUnconverted = useServerTotal
     ? serverCompleteness && !serverCompleteness.isComplete
@@ -534,12 +541,12 @@ export default function AccountsList({
         </span>
         <span className="text-foreground flex items-center gap-2 font-mono text-sm font-semibold">
           {totalBalance !== null
-            ? formatCurrency(totalBalance, userCurrency)
+            ? formatAmount(totalBalance, userCurrency ?? undefined)
             : total.kind === "mixed-currencies"
               ? t("total-balance-mixed-currencies")
               : t("total-balance-incomplete")}
           {/* A balance with no exchange rate is why a total is partial or missing. */}
-          {totalUnconverted ? (
+          {totalUnconverted && userCurrency ? (
             <UnconvertedTotalWarning
               unconverted={totalUnconverted}
               currency={userCurrency}

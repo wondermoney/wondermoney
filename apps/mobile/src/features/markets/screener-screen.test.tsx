@@ -30,6 +30,7 @@ async function setup(overrides: Partial<ScreenerScreenProps> = {}, language = 'e
     form: emptyForm,
     onFormChange: jest.fn(),
     onApplyFilters: jest.fn(),
+    onRetry: jest.fn(),
     onLoadMore: jest.fn(),
     onSelectSymbol: jest.fn(),
     onBack: jest.fn(),
@@ -105,6 +106,13 @@ describe('ScreenerScreen', () => {
     expect(view.getByText('Enter a number, like 1500 or 12.50.')).toBeOnTheScreen()
     expect(view.getByRole('button', { name: 'Apply filters' })).toBeDisabled()
     await fireEvent.press(view.getByRole('button', { name: 'Apply filters' }))
+    expect(props.onApplyFilters).not.toHaveBeenCalled()
+  })
+
+  it('retries the last request without submitting the staged form', async () => {
+    const { view, props } = await setup({ state: { status: 'error' }, form: { ...emptyForm, priceMoreThan: 'bad input' } })
+    await fireEvent.press(view.getByRole('button', { name: 'Retry' }))
+    expect(props.onRetry).toHaveBeenCalledTimes(1)
     expect(props.onApplyFilters).not.toHaveBeenCalled()
   })
 

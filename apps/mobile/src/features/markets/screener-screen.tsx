@@ -65,6 +65,7 @@ export type ScreenerScreenProps = {
   form: ScreenerFilterFormValues
   onFormChange: (patch: Partial<ScreenerFilterFormValues>) => void
   onApplyFilters: (numbers: ScreenerNumberFilters) => void
+  onRetry: () => void
   onLoadMore: () => void
   onSelectSymbol: (symbol: string) => void
   onBack: () => void
@@ -79,7 +80,7 @@ export type ScreenerScreenProps = {
  * load-more convention (loadingMore disables it, loadMoreError shows a
  * scoped note beside the list rather than replacing it with a full error).
  */
-export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onLoadMore, onSelectSymbol, onBack }: ScreenerScreenProps) {
+export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onRetry, onLoadMore, onSelectSymbol, onBack }: ScreenerScreenProps) {
   const { t, i18n } = useTranslation()
   const palette = usePalette()
   const locale = i18n.resolvedLanguage ?? i18n.language ?? 'en'
@@ -104,7 +105,7 @@ export function ScreenerScreen({ state, form, onFormChange, onApplyFilters, onLo
         backLabel={t('screener.back')}
         retryLabel={t('common.retry')}
         onBack={onBack}
-        onRetry={apply}
+        onRetry={onRetry}
         palette={palette}
       />
     )

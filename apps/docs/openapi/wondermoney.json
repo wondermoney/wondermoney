@@ -10566,6 +10566,36 @@
             "schema": {
               "anyOf": [
                 {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  }
+                }
+              ],
+              "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or seen only on another member's private account) are left out."
+            },
+            "required": false,
+            "description": "Comma-separated merchant keys, at most 50: only those merchants, to name the ones a report link picked. The answer holds every one the caller may see, whatever `limit`; the others (another household's, deleted, or seen only on another member's private account) are left out.",
+            "name": "keys",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "anyOf": [
+                {
                   "type": "number"
                 },
                 {
@@ -14922,7 +14952,7 @@
     },
     "/v1/budget/{budgetKey}/{budgetTemplateCategoryKey}": {
       "patch": {
-        "description": "**Required scope:** `write`.\n\nReplaces the accounts linked to one category row of the budget. Answers 200 with no body.",
+        "description": "**Required scope:** `write`.\n\nReplaces the accounts linked to one category row of the budget. An empty `accountKeys` answers 400 and changes nothing while another row of the same month links an account: budget alerts need every row of a month to link its accounts. Answers 200 with no body.",
         "security": [
           {
             "bearerAuth": []
@@ -17635,11 +17665,19 @@
                     ]
                   },
                   "targetDate": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "format": "date-time"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "type": {
                     "type": "string",
@@ -18089,11 +18127,19 @@
                     ]
                   },
                   "targetDate": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "format": "date-time"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "type": {
                     "type": "string",

@@ -17,20 +17,20 @@ import type { TransactionsLeadData } from './use-transactions-lead'
 export function TransactionsLead({
   data,
   viewTotal,
-  currency,
   locale,
   onReview,
   reviewDisabled = false,
 }: {
   data: TransactionsLeadData
   viewTotal: number | null
-  currency: string | null
   locale: string
   onReview: () => void
   reviewDisabled?: boolean
 }) {
   const { t } = useTranslation()
   const flows = data.flows
+  // The currency the sums' own response names; nothing is shown in it until they load.
+  const currency = flows.status === 'loaded' ? flows.value.currency : null
   const review = data.reviewCount
   const reviewCount = review.status === 'loaded' ? review.value : 0
   return (

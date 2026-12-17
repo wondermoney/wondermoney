@@ -150,6 +150,32 @@ describe('accounts route adapters', () => {
     expect(data.completeness).toEqual(completeness)
   })
 
+  it('labels the cash-flow months with the currency the cash-flow response names, not the first account\'s', async () => {
+    const resource = (data: unknown) => ({ data, isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() })
+    mockUseInsights.mockReturnValue({
+      metrics: resource({ metrics: [] }),
+      cashflow: resource({ cashflow: [{ amount: 120, date: '2026-11-01T00:00:00.000Z' }], completeness: { currencyCode: 'USD' } }),
+      categories: resource({ categorySpending: [] }),
+    })
+    const partnerFirst = { accountFinancialInstitutionKey: null, accountKey: 1, accountName: 'Partner', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 10, balance: 10, currencyKey: { code: 'EUR' }, isOwnedByViewer: false, isPrivate: false, refreshedAt: null, source: 'manual' }
+    mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [partnerFirst] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
+    await render(<AccountsRoute />)
+
+    const cashflow = (mockAccountsState as { data: { insights: { cashflow: { status: string; data: { currency: string | null }[] } } } }).data.insights.cashflow
+    expect(cashflow.data.map((row) => row.currency)).toEqual(['USD'])
+  })
+
+  it('leaves cash-flow months from a response that names no currency unlabelled', async () => {
+    const resource = (data: unknown) => ({ data, isAccessTransition: false, isLoading: false, isRefreshFailure: false, isRefreshing: false, error: null, refetch: jest.fn() })
+    mockUseInsights.mockReturnValue({ metrics: resource({ metrics: [] }), cashflow: resource({ cashflow: [{ amount: 120, date: '2026-11-01T00:00:00.000Z' }] }), categories: resource({ categorySpending: [] }) })
+    const partnerFirst = { accountFinancialInstitutionKey: null, accountKey: 1, accountName: 'Partner', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } }, appuserCurrencyBalance: 10, balance: 10, currencyKey: { code: 'EUR' }, isOwnedByViewer: false, isPrivate: false, refreshedAt: null, source: 'manual' }
+    mockUseAccounts.mockReturnValue({ isAccessTransition: false, isLoading: false, data: { accounts: [partnerFirst] }, isRefreshFailure: false, isRefreshing: false, refetch: jest.fn(), error: null })
+    await render(<AccountsRoute />)
+
+    const cashflow = (mockAccountsState as { data: { insights: { cashflow: { data: { currency: string | null }[] } } } }).data.insights.cashflow
+    expect(cashflow.data.map((row) => row.currency)).toEqual([null])
+  })
+
   it('pushes numeric account 42 from the list presentation', async () => {
     mockUseAccounts.mockReturnValue({
       isAccessTransition: false,

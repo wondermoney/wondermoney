@@ -41,6 +41,15 @@ export enum TransactionAuditEventType {
  * promotions/dedup). Written via explicit `TransactionAuditService.log`
  * calls at each mutation site so the actor (who/why) can be attributed; there is no
  * ORM-subscriber fallback yet. Rows are never updated or deleted through the app.
+ *
+ * Bank sync reads some entries back, so pruning must spare them:
+ * - the `PENDING_PROMOTED` entries of the last `DEFAULT_PENDING_GRACE_DAYS`, whose former id tells it a
+ *   pending the bank still lists beside its booked version (`earlierPromotionsOf` in
+ *   `account-initial-sync-transaction.service.ts`);
+ * - for now, the rules' entries (source `rule`) on synced rows that carry no `bankMerchantName` yet:
+ *   rows stored before the sync kept the bank's name, read until a sync refreshes them
+ *   (`rule-written-fields.ts`, transitional). Rows that carry the name are compared with it and with
+ *   `descriptionDirty` instead.
  */
 @Entity({ tableName: 'transaction_audit_log' })
 @Index({ name: 'transaction_audit_log_account_key_index', properties: ['accountKey'] })

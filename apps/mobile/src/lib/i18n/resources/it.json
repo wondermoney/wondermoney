@@ -5135,7 +5135,7 @@
     },
     "budgetVsActual": {
       "title": "Budget e consuntivo",
-      "subtitle": "Come sono andate le tue spese rispetto al budget.",
+      "subtitle": "Come sono andate le tue spese rispetto al budget, contate come nel budget: con i pagamenti in sospeso e senza i trasferimenti.",
       "loading": "Caricamento di budget e consuntivo",
       "budgeted": "Previsto",
       "actual": "Effettivo",
@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Spesa settimanale",
     "nameRequired": "Dai un nome al modello.",
     "amount": "Importo",
-    "amountInvalid": "Inserisci un importo maggiore di zero.",
+    "amountInvalid": "Inserisci un importo maggiore di zero, con un massimo di 14 cifre intere e quattro decimali.",
     "optional": "Facoltativo",
     "description": "Descrizione",
     "notes": "Note",
@@ -5676,7 +5676,8 @@
       "errors": {
         "total": "Inserisci un importo maggiore di zero con al massimo due decimali.",
         "count": "Inserisci un numero da {{min}} a {{max}}.",
-        "countLinks": "Una transazione rilevata è la rata {{number}}, quindi il piano deve averne almeno altrettante."
+        "countLinks": "Una transazione rilevata è la rata {{number}}, quindi il piano deve averne almeno altrettante.",
+        "minimum-per-installment": "Il totale deve consentire almeno un centesimo per rata."
       }
     },
     "suggestions": {

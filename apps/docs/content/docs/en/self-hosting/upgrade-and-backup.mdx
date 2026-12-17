@@ -16,6 +16,29 @@ An install made with the install script is already pinned: the script sets `WM_V
 
 To check which version an instance runs, open the account menu in the web app (or **More** in the mobile app): it shows the web app's version and the server's, with the commit each was built from. `GET /v1/instance` also reports `version` and `commit`.
 
+### Before upgrading to 1.33
+
+WonderMoney 1.33 requires every merchant to belong to a household. Run the `split-shared-merchants` command on 1.31 or 1.32 first, as "Give each household its own merchants" in [Bank sync health](/en/docs/self-hosting/bank-sync-health) describes. Until it has run, the 1.33 API doesn't start and changes none of your data; go back to 1.32, run it, and upgrade again.
+
+## Turn budget alerts back on
+
+Earlier versions of WonderMoney stored the months of a category added to a budget without the budget's accounts, and from then on that budget sent no budget alerts and emails until someone chose its accounts again. Adding a category now keeps the accounts. The `repair-budget-account-links` command in the api container fixes the budgets changed before: each month of a category added that way gets the accounts the budget's other categories use in that month. What budgets and the Budget vs actual report show doesn't change.
+
+1. Run the command without options. That is a dry run: it changes nothing and prints, for each household, how many budgets and budget lines it would fix.
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js
+   ```
+
+   To see the lines of one household, by number, add `--tenant=` followed by the household number from that list.
+2. Run it again with `--apply`:
+
+   ```bash
+   docker compose exec api node dist/database/scripts/repair-budget-account-links.js --apply
+   ```
+
+On Kubernetes, run the same commands with `kubectl -n wondermoney exec deploy/wondermoney-api -- node dist/database/scripts/repair-budget-account-links.js`. Each household is fixed in one step: if one fails, the command says which and exits with an error, that household is left as it was, the others are fixed, and you can run it again. Running it again fixes nothing more. A month in which none of the budget's categories uses an account is left as it is.
+
 ## Back up
 
 Everything that matters is in the Postgres database, plus the `storage-data` volume if you use the bundled storage.

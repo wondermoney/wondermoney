@@ -7,7 +7,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { RecurringPaymentsPreview } from "./RecurringNoAccountsEmptyState";
 
 type Props = {
-  currencyCode: string;
+  /** The viewer's currency for the sample payments; EUR until it is known. */
+  currencyCode?: string;
   hasScanned: boolean;
   referenceTime: number;
 };

@@ -7,6 +7,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { Amount } from "@/components/ui/Amount";
 import type { ChartConfig } from "@/components/ui/chart";
 import { AreaLineChartBase, useChartFormatters } from "@/components/ui/charts";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Label } from "@/components/ui/Label";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { Section } from "@/components/ui/RuledSection";
@@ -44,11 +45,12 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
   // React coalesce the edits while the previous projection stays on screen.
   const deferredExtra = useDeferredValue(extra);
 
-  const { data, error, isError, isFetching, isLoading } = useLoanProjection(
-    loan.loanKey,
-    { extra: deferredExtra },
-    { enabled: !invalidExtra, placeholderData: keepPreviousData },
-  );
+  const { data, error, isError, isFetching, isLoading, refetch } =
+    useLoanProjection(
+      loan.loanKey,
+      { extra: deferredExtra },
+      { enabled: !invalidExtra, placeholderData: keepPreviousData },
+    );
   const projection = data?.projection;
 
   const chartDateFormatter = useMemo(
@@ -104,11 +106,19 @@ export default function LoanPayoffSection({ loan }: { loan: LoanDetail }) {
       {invalidExtra ? null : isLoading ? (
         <p className="text-muted-foreground text-sm">{t("detail.loading")}</p>
       ) : isError ? (
-        <p className="text-muted-foreground text-sm">
-          {getApiErrorCode(error) === API_ERROR_CODE.LOAN_PROJECTION_UNAVAILABLE
-            ? t("detail.payoff.missingInputs")
-            : t("detail.payoff.unavailable")}
-        </p>
+        getApiErrorCode(error) ===
+        API_ERROR_CODE.LOAN_PROJECTION_UNAVAILABLE ? (
+          <p className="text-muted-foreground text-sm">
+            {t("detail.payoff.missingInputs")}
+          </p>
+        ) : (
+          <DataLoadError
+            title={t("detail.payoff.unavailable")}
+            description={tCommon("server-error")}
+            error={error}
+            onRetry={() => void refetch()}
+          />
+        )
       ) : !projection ? (
         <p className="text-muted-foreground text-sm">
           {t("detail.payoff.empty")}

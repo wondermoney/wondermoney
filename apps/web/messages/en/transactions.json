@@ -182,7 +182,7 @@
     "direction-in": "Money in",
     "amount": "Amount",
     "amount-placeholder": "Optional",
-    "amount-invalid": "Enter an amount greater than zero.",
+    "amount-invalid": "Enter an amount greater than zero with up to 14 whole digits and four decimal places.",
     "description": "Description",
     "notes": "Notes",
     "created": "Template saved",

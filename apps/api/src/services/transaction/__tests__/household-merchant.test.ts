@@ -26,8 +26,9 @@ import { findOrCreateHouseholdMerchant } from '@service/transaction/household-me
  * every household's rows could share), and one merchant per name even when two writers race.
  */
 
-async function globalMerchant(em: EntityManager, name: string): Promise<TransactionMerchant> {
-  const merchant = em.create(TransactionMerchant, { name }, { partial: true });
+/** A merchant with no household, as `split-shared-merchants` left it: retired (soft-deleted). */
+async function retiredSharedMerchant(em: EntityManager, name: string): Promise<TransactionMerchant> {
+  const merchant = em.create(TransactionMerchant, { deletedAt: new Date(), name, normalizedName: name.toLowerCase() }, { partial: true });
   await em.flush();
   return merchant;
 }
@@ -77,10 +78,10 @@ describe('the merchant bank sync gives a row', () => {
     expect(merchant).toMatchObject({ name: 'Joana Silva', normalizedName: 'joana silva' });
   });
 
-  it('is never a merchant with no household, nor another household\'s, of the same name', async () => {
+  it('is never another household\'s merchant, nor a retired one with no household, of the same name', async () => {
     const other = await linkedHousehold('session-other');
     const othersMerchant = await addMerchant(db.em(), other.household, 'Joana Silva');
-    const shared = await globalMerchant(db.em(), 'Joana Silva');
+    const shared = await retiredSharedMerchant(db.em(), 'Joana Silva');
     const linked = await linkedHousehold('session-own');
 
     await sync(linked, [paymentTo('Joana Silva', 'tx-1')]);
@@ -147,10 +148,10 @@ describe('the merchant a statement import gives a line', () => {
     expect(second?.transactionMerchantKey).toBe(first?.transactionMerchantKey);
   });
 
-  it('is never a merchant with no household, nor another household\'s, of the same name', async () => {
+  it('is never another household\'s merchant, nor a retired one with no household, of the same name', async () => {
     const other = await seedHousehold(db.em());
     const othersMerchant = await addMerchant(db.em(), other, 'Padaria Lisboa');
-    const shared = await globalMerchant(db.em(), 'Padaria Lisboa');
+    const shared = await retiredSharedMerchant(db.em(), 'Padaria Lisboa');
     const household = await seedHousehold(db.em());
 
     const { first } = await build(household, 'Padaria Lisboa');

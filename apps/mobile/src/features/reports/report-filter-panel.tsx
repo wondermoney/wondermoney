@@ -21,6 +21,11 @@ import type { useReportFilters } from './use-report-filters'
 export type ReportFilterPanelProps = Readonly<{
   filterState: ReturnType<typeof useReportFilters>
   filterOptions: ReturnType<typeof useReportFilterOptions>
+  /**
+   * The pending and transfer checkboxes; off for a report they do not change (budget vs actual,
+   * which counts what the budget counts).
+   */
+  statusToggles?: boolean
   /** @deprecated read from the colour scheme; accepted so older call sites compile. */
   palette?: Palette
 }>
@@ -28,10 +33,10 @@ export type ReportFilterPanelProps = Readonly<{
 /**
  * Web's "Filters" outline button and the sheet it opens (`ReportFiltersBar`):
  * one labelled control per row — accounts, categories, merchants, currency —
- * then the pending/transfers checkboxes. The reset lives on the bar, beside
- * the trigger, as on web.
+ * then the pending/transfers checkboxes (unless `statusToggles` is off). The
+ * reset lives on the bar, beside the trigger, as on web.
  */
-export function ReportFilterPanel({ filterState, filterOptions }: ReportFilterPanelProps) {
+export function ReportFilterPanel({ filterState, filterOptions, statusToggles = true }: ReportFilterPanelProps) {
   const { t } = useTranslation()
   const palette = usePalette()
   const [open, setOpen] = useState(false)
@@ -66,10 +71,12 @@ export function ReportFilterPanel({ filterState, filterOptions }: ReportFilterPa
               <ReportMultiSelectPicker label={t('reports.filters.merchants')} options={filterOptions.merchants} selected={fields.merchantKeys} onChange={setMerchantKeys} palette={palette} remoteSearch={filterOptions.merchantSearch} />
               <ReportCurrencyPicker currencies={filterOptions.currencies} selected={fields.currencyKey} onChange={setCurrencyKey} palette={palette} />
             </View>
-            <View style={styles.toggles}>
-              <ReportFilterToggle label={t('reports.filters.includePending')} value={fields.includePending} onToggle={setIncludePending} />
-              <ReportFilterToggle label={t('reports.filters.includeTransfers')} value={fields.includeTransfers} onToggle={setIncludeTransfers} />
-            </View>
+            {statusToggles ? (
+              <View style={styles.toggles}>
+                <ReportFilterToggle label={t('reports.filters.includePending')} value={fields.includePending} onToggle={setIncludePending} />
+                <ReportFilterToggle label={t('reports.filters.includeTransfers')} value={fields.includeTransfers} onToggle={setIncludeTransfers} />
+              </View>
+            ) : null}
           </ScrollView>
         </SafeAreaView>
       </Modal>

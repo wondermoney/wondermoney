@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   MultiSelect as BaseMultiSelect,
   type MultiSelectOption,
+  type MultiSelectServerSearch,
 } from "@/components/ui/MultiSelect";
 
 interface ReportMultiSelectProps {
@@ -15,6 +16,7 @@ interface ReportMultiSelectProps {
   placeholder: string;
   searchPlaceholder?: string;
   className?: string;
+  serverSearch?: MultiSelectServerSearch;
 }
 
 /**

@@ -1,150 +1,83 @@
-import { UniqueConstraintViolationException } from '@mikro-orm/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { Tenant } from '@entity/Tenant';
+vi.mock('@app/app', async () => ({ DI: (await import('@app/database/di')).DI }));
+
+import { addMerchant, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
-import { BadRequestError } from '@utils/errors';
+import { transactionMerchantService } from '@service/transaction/transaction-merchant.service';
+import { BadRequestError, NotFoundError } from '@utils/errors';
 
-const em = {
-  findOne: vi.fn(),
-  flush: vi.fn().mockResolvedValue(undefined),
-  persist: vi.fn().mockReturnThis(),
-};
+/*
+ * The merchant of a transaction entered by hand: one the household chose by key, or the household's
+ * live merchant of the typed name, case, accents and spacing aside, created when it has none. Never
+ * another household's merchant, whether named by key or by name.
+ */
+describe('the merchant a hand-entered transaction gets', () => {
+  const db = useTestDatabase();
 
-vi.mock('@app/app', () => ({ DI: { em } }));
+  const merchantsOf = (household: Household) =>
+    db.em().find(TransactionMerchant, { tenantKey: household.tenant }, { filters: false, orderBy: { transactionMerchantKey: 'ASC' } });
 
-describe('TransactionMerchantService', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    em.flush.mockResolvedValue(undefined);
-    em.persist.mockReturnThis();
+  it("uses the household's merchant chosen by key, and answers another household's key as not found", async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const neighbour = await seedHousehold(em);
+    const own = await addMerchant(em, household, 'Talho');
+    const theirs = await addMerchant(em, neighbour, 'Talho');
+
+    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantId: own.transactionMerchantKey }))
+      .resolves.toMatchObject({ transactionMerchantKey: own.transactionMerchantKey });
+    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantId: theirs.transactionMerchantKey }))
+      .rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it('finds existing merchant by id within tenant only', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    const merchant = Object.assign(new TransactionMerchant(), { name: 'Coffee Shop', transactionMerchantKey: 7 });
-    em.findOne.mockResolvedValue(merchant);
+  it("reuses the household's live merchant of a typed name, case, accents and spacing aside", async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const own = await addMerchant(em, household, 'Farmácia Central');
 
-    const result = await transactionMerchantService.resolveMerchant({ tenant, transactionMerchantId: 7 });
+    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '  FARMACIA   central ' });
 
-    expect(em.findOne).toHaveBeenCalledWith(TransactionMerchant, {
-      deletedAt: undefined,
-      tenantKey: tenant,
-      transactionMerchantKey: 7,
-    });
-    expect(result).toBe(merchant);
+    expect(merchant.transactionMerchantKey).toBe(own.transactionMerchantKey);
+    expect(await merchantsOf(household)).toHaveLength(1);
   });
 
-  it('throws when merchant id is not found in tenant', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    em.findOne.mockResolvedValue(null);
+  it("creates the household's own merchant for a name only another household has, and leaves theirs alone", async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const neighbour = await seedHousehold(em);
+    const theirs = await addMerchant(em, neighbour, 'Joana Silva');
 
-    await expect(transactionMerchantService.resolveMerchant({ tenant, transactionMerchantId: 7 })).rejects.toThrow(
-      'TransactionMerchant not found',
-    );
+    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '  Joana   Silva ' });
+
+    expect(merchant.transactionMerchantKey).not.toBe(theirs.transactionMerchantKey);
+    expect((await merchantsOf(household)).map((row) => [row.name, row.normalizedName, row.deletedAt ?? null])).toEqual([['Joana Silva', 'joana silva', null]]);
+    expect((await merchantsOf(neighbour)).map((row) => row.transactionMerchantKey)).toEqual([theirs.transactionMerchantKey]);
   });
 
-  it('looks up merchant id 0 instead of treating it as missing', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    const merchant = Object.assign(new TransactionMerchant(), { name: 'Zero Merchant', transactionMerchantKey: 0 });
-    em.findOne.mockResolvedValue(merchant);
+  it('creates a live merchant rather than reusing a deleted one of the name', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
+    const deleted = await addMerchant(em, household, 'Quiosque');
+    deleted.deletedAt = new Date();
+    await em.flush();
 
-    const result = await transactionMerchantService.resolveMerchant({ tenant, transactionMerchantId: 0 });
+    const merchant = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: 'Quiosque' });
 
-    expect(em.findOne).toHaveBeenCalledWith(TransactionMerchant, {
-      deletedAt: undefined,
-      tenantKey: tenant,
-      transactionMerchantKey: 0,
-    });
-    expect(result).toBe(merchant);
+    expect(merchant.transactionMerchantKey).not.toBe(deleted.transactionMerchantKey);
+    expect(merchant.deletedAt ?? null).toBeNull();
   });
 
-  it('reuses merchant by normalized name within tenant', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    const merchant = Object.assign(new TransactionMerchant(), { name: 'Coffee Shop', transactionMerchantKey: 7 });
-    em.findOne.mockResolvedValue(merchant);
+  it('refuses a name with nothing left once normalized, saying why, and no name at all, creating nothing', async () => {
+    const em = db.em();
+    const household = await seedHousehold(em);
 
-    await transactionMerchantService.resolveMerchant({ tenant, transactionMerchantName: '  Coffee   Shop ' });
-
-    expect(em.findOne).toHaveBeenCalledWith(TransactionMerchant, {
-      deletedAt: undefined,
-      normalizedName: 'coffee shop',
-      tenantKey: tenant,
-    });
-  });
-
-  it('creates new merchant with trimmed display name normalized name and tenant', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    em.findOne.mockResolvedValue(null);
-    em.persist.mockReturnThis();
-
-    const result = await transactionMerchantService.resolveMerchant({ tenant, transactionMerchantName: '  Coffee   Shop ' });
-
-    expect(em.persist).toHaveBeenCalledTimes(1);
-    expect(em.persist.mock.calls[0]?.[0]).toMatchObject({
-      name: 'Coffee Shop',
-      normalizedName: 'coffee shop',
-      tenantKey: tenant,
-    });
-    expect(result).toMatchObject({
-      name: 'Coffee Shop',
-      normalizedName: 'coffee shop',
-      tenantKey: tenant,
-    });
-  });
-
-  it('re-queries existing merchant when create races with unique constraint', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    const merchant = Object.assign(new TransactionMerchant(), { name: 'Coffee Shop', transactionMerchantKey: 7 });
-    em.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(merchant);
-    const uniqueViolation = Object.setPrototypeOf(new Error('duplicate key value violates unique constraint'),
-      UniqueConstraintViolationException.prototype,
-    );
-    em.flush.mockRejectedValueOnce(uniqueViolation);
-
-    const result = await transactionMerchantService.resolveMerchant({ tenant, transactionMerchantName: 'Coffee Shop' });
-
-    expect(em.findOne).toHaveBeenNthCalledWith(1, TransactionMerchant, {
-      deletedAt: undefined,
-      normalizedName: 'coffee shop',
-      tenantKey: tenant,
-    });
-    expect(em.findOne).toHaveBeenNthCalledWith(2, TransactionMerchant, {
-      deletedAt: undefined,
-      normalizedName: 'coffee shop',
-      tenantKey: tenant,
-    });
-    expect(result).toBe(merchant);
-  });
-
-  it('normalizes accents when matching merchants', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-    const merchant = Object.assign(new TransactionMerchant(), { name: 'João Silva', transactionMerchantKey: 7 });
-    em.findOne.mockResolvedValue(merchant);
-
-    await transactionMerchantService.resolveMerchant({ tenant, transactionMerchantName: '  João   Silva ' });
-
-    expect(em.findOne).toHaveBeenCalledWith(TransactionMerchant, {
-      deletedAt: undefined,
-      normalizedName: 'joao silva',
-      tenantKey: tenant,
-    });
-  });
-
-  it('throws when merchant input is missing', async () => {
-    const { transactionMerchantService } = await import('../transaction-merchant.service');
-    const tenant = Object.assign(new Tenant(), { tenantKey: 22 });
-
-    await expect(transactionMerchantService.resolveMerchant({ tenant })).rejects.toBeInstanceOf(BadRequestError);
-    await expect(transactionMerchantService.resolveMerchant({ tenant })).rejects.toThrow(
-      'Either transactionMerchantId or transactionMerchantName must be provided',
-    );
+    const unnamed = await transactionMerchantService.resolveMerchant({ tenant: household.tenant, transactionMerchantName: '\u0301 \u0301' }).catch((error: unknown) => error);
+    expect(unnamed).toBeInstanceOf(BadRequestError);
+    expect((unnamed as Error).message).toMatch(/transactionMerchantName/u);
+    expect((unnamed as Error).message).not.toMatch(/must be provided/u);
+    await expect(transactionMerchantService.resolveMerchant({ tenant: household.tenant })).rejects.toBeInstanceOf(BadRequestError);
+    expect(await merchantsOf(household)).toEqual([]);
   });
 });

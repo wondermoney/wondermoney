@@ -77,7 +77,13 @@ export function TransactionTemplateDialog({
     }
     const parsedAmount =
       amount.trim() === "" ? null : parseAmountInput(amount, locale);
-    if (amount.trim() !== "" && (parsedAmount === null || parsedAmount <= 0)) {
+    if (
+      amount.trim() !== "" &&
+      (parsedAmount === null ||
+        parsedAmount <= 0 ||
+        parsedAmount >= 1e14 ||
+        Number(parsedAmount.toFixed(4)) !== parsedAmount)
+    ) {
       setError(t("transactionTemplates.amount-invalid"));
       return;
     }

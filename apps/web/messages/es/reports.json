@@ -15,10 +15,12 @@
         "allAccounts": "Todas las cuentas",
         "allCategories": "Todas las categorías",
         "allMerchants": "Todos los comercios",
+        "searchMerchants": "Buscar comercios…",
         "allCurrencies": "Todas las monedas",
         "allTags": "Todas las etiquetas"
       },
       "noResults": "Sin resultados.",
+      "merchantsUnavailable": "No se pudieron cargar los comercios.",
       "selected": "{count, plural, =1 {1 seleccionado} other {# seleccionados}}",
       "preset": {
         "thisMonth": "Este mes",
@@ -103,10 +105,10 @@
         }
       },
       "budgetVsActual": {
-        "title": "Presupuesto vs realizado",
-        "subtitle": "Cómo acompañó tu gasto al presupuesto.",
+        "title": "Presupuesto vs real",
+        "subtitle": "Cómo acompañó tu gasto al presupuesto, contado como en el presupuesto: con los pagos pendientes y sin las transferencias.",
         "budgeted": "Presupuestado",
-        "actual": "Realizado",
+        "actual": "Real",
         "variance": "Desviación",
         "percentUsed": "% usado",
         "overBudget": "Por encima del presupuesto",

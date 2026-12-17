@@ -2,7 +2,13 @@
 import assert from "node:assert/strict";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeAll, test, vi } from "vitest";
@@ -245,4 +251,34 @@ test("importing opens the import dialog", async () => {
 
   await screen.findByRole("dialog");
   screen.getByText(enRules.rules.import.title);
+});
+
+test("waits for the pending order before accepting another drag", async () => {
+  let finish!: (ordered: Rule[]) => void;
+  state.reorder.mockImplementation(
+    () =>
+      new Promise<Rule[]>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  renderRules([netflix, spotify, market]);
+  await screen.findByText("Netflix");
+
+  const [first, second, third] = screen.getAllByRole("listitem");
+  const dataTransfer = { effectAllowed: "none" };
+  fireEvent.dragStart(first!, { dataTransfer });
+  fireEvent.drop(second!);
+  assert.deepEqual(state.reorder.mock.calls, [[[2, 1, 3]]]);
+
+  fireEvent.dragStart(third!, { dataTransfer });
+  fireEvent.drop(first!);
+  assert.equal(state.reorder.mock.calls.length, 1);
+  assert.equal(third?.getAttribute("draggable"), "false");
+
+  finish([spotify, netflix, market]);
+  await waitFor(() => assert.equal(third?.getAttribute("draggable"), "true"));
+  fireEvent.dragStart(third!, { dataTransfer });
+  fireEvent.drop(first!);
+  assert.deepEqual(state.reorder.mock.calls[1], [[2, 3, 1]]);
+  finish([spotify, market, netflix]);
 });

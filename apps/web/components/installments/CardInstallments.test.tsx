@@ -23,16 +23,24 @@ const state = vi.hoisted(() => ({
   create: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  plansFailed: false,
+  commitmentsFailed: false,
+  retryPlans: vi.fn(),
+  retryCommitments: vi.fn(),
 }));
 
 vi.mock("@/lib/api/installment-plans/useInstallmentPlans", () => ({
   default: () => ({
-    data: { installmentPlans: state.plans },
+    data: state.plansFailed ? undefined : { installmentPlans: state.plans },
+    isError: state.plansFailed,
     isLoading: false,
+    refetch: state.retryPlans,
   }),
   useInstallmentCommitments: () => ({
-    data: { commitments: state.commitments },
+    data: state.commitmentsFailed ? undefined : { commitments: state.commitments },
+    isError: state.commitmentsFailed,
     isLoading: false,
+    refetch: state.retryCommitments,
   }),
   useInstallmentSuggestions: () => ({
     data: { suggestions: state.suggestions },
@@ -73,6 +81,10 @@ afterEach(() => {
   state.suggestions = [];
   state.create.mockReset();
   state.toastError.mockReset();
+  state.plansFailed = false;
+  state.commitmentsFailed = false;
+  state.retryPlans.mockClear();
+  state.retryCommitments.mockClear();
   state.toastSuccess.mockReset();
 });
 
@@ -167,6 +179,25 @@ function renderSection({ readOnly = false }: { readOnly?: boolean } = {}) {
 }
 
 describe("CardInstallments", () => {
+  test("retries a failed plan list without displaying an empty card", async () => {
+    state.plansFailed = true;
+    renderSection();
+    assert.ok(!screen.queryByText("No installment plans on this card."));
+    await userEvent.click(screen.getByRole("button", { name: commonMessages["try-again"] }));
+    assert.equal(state.retryPlans.mock.calls.length, 1);
+  });
+
+  test("keeps the plans visible while their remaining commitment is unavailable", async () => {
+    state.plans = [plan];
+    state.commitmentsFailed = true;
+    const { container } = renderSection();
+    assert.ok(screen.getByRole("link", { name: /Laptop/ }));
+    assert.doesNotMatch(container.textContent ?? "", /Still to be charged€0\.00/);
+    await userEvent.click(screen.getByRole("button", { name: commonMessages["try-again"] }));
+    assert.equal(state.retryCommitments.mock.calls.length, 1);
+    assert.equal(state.retryPlans.mock.calls.length, 0);
+  });
+
   test("shows the card's remaining commitment and its plans, each linking to its detail", () => {
     state.plans = [plan];
     state.commitments = [

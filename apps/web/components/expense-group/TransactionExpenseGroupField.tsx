@@ -19,6 +19,7 @@ import {
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/Label";
 import { Link } from "@/components/ui/Link";
@@ -668,6 +669,7 @@ export function TransactionExpenseGroupField({
   onChanged,
 }: FieldProps) {
   const t = useTranslations("expenseGroups.share");
+  const tRoot = useTranslations();
   const readOnly = useIsHouseholdViewer();
   const sharedKey = sharedGroupOf(transaction);
   const blocker = groupShareBlocker(transaction);
@@ -707,6 +709,12 @@ export function TransactionExpenseGroupField({
         <p className="text-muted-foreground text-xs">
           {t(`blocked-${blocker}`)}
         </p>
+      ) : groupsQuery.isError && !groupsQuery.data ? (
+        <DataLoadError
+          description={tRoot("server-error")}
+          error={groupsQuery.error}
+          onRetry={() => void groupsQuery.refetch()}
+        />
       ) : picking && active.length > 0 ? (
         <GroupShareEditor
           transaction={transaction}

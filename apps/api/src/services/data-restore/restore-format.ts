@@ -28,8 +28,9 @@ import { isSafeImageUrl, MERCHANT_LOGO_URL_MAX_LENGTH, MERCHANT_WEBSITE_MAX_LENG
  * older export simply does not have, so there is nothing to migrate yet. 1.11 added the expense
  * group files and a split line's `memberId`, likewise absent from older exports. 1.12 added a
  * budget's owner (`ownerMemberId`); an older export has none, so every budget in it is a household
- * budget. 1.14 changed only which merchants an export holds, so an older export reads as it is; its
- * merchants with no household are matched as a 1.14 one's are. 1.15 adds recurring detection
+ * budget. 1.14 changed only which merchants an export holds, so an older export reads as it is; a
+ * merchant it marks as having no household (`global`) is restored as the household's own, like any
+ * other. 1.15 adds recurring detection
  * scores and version, which use the entity defaults for older exports. Another major version is refused.
  */
 export const RESTORE_MAJOR_VERSION = 1;
@@ -163,6 +164,8 @@ const transaction = z.object({
   attributedMemberId: ref.optional(),
   attributedToShared: z.boolean().optional(),
   balance: optionalDecimal,
+  /** The bank's own merchant name (1.17), independent of a rule's or person's choice. */
+  bankMerchantName: text(255).optional(),
   bankSynced: z.boolean(),
   createdAt: optionalTimestamp,
   date: optionalTimestamp,

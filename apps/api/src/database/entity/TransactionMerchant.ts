@@ -1,13 +1,19 @@
 import type { Rel } from '@mikro-orm/core';
-import { Entity, Filter, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import { Check, Entity, Filter, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
 
-import { TENANT_FILTER, tenantOrGlobalCond } from '../filters/tenant-filter';
+import { TENANT_FILTER, tenantScopedCond } from '../filters/tenant-filter';
 
 import { Base } from './BaseEntity';
 import { Tenant } from './Tenant';
 
+/**
+ * A household's merchant: every live merchant belongs to one household (the check below). Merchants
+ * with no household, which bank sync and imports created before 1.31, survive only as soft-deleted
+ * rows that `split-shared-merchants` (1.31 and 1.32) retired.
+ */
+@Check({ expression: '"deleted_at" is not null or "tenant_key" is not null', name: 'transaction_merchant_live_household_check' })
 @Entity()
-@Filter({ args: false, cond: tenantOrGlobalCond, default: true, name: TENANT_FILTER })
+@Filter({ args: false, cond: tenantScopedCond, default: true, name: TENANT_FILTER })
 @Index({
   expression:
     'CREATE UNIQUE INDEX transaction_merchant_tenant_key_normalized_name_active_uq ON transaction_merchant (tenant_key, normalized_name) WHERE deleted_at is null AND tenant_key is not null AND normalized_name is not null',

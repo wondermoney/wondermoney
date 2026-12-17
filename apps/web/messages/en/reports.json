@@ -15,10 +15,12 @@
         "allAccounts": "All accounts",
         "allCategories": "All categories",
         "allMerchants": "All merchants",
+        "searchMerchants": "Search merchants…",
         "allCurrencies": "All currencies",
         "allTags": "All tags"
       },
       "noResults": "No results found.",
+      "merchantsUnavailable": "Couldn't load the merchants.",
       "selected": "{count, plural, =1 {1 selected} other {# selected}}",
       "preset": {
         "thisMonth": "This month",
@@ -104,11 +106,11 @@
       },
       "budgetVsActual": {
         "title": "Budget vs actual",
-        "subtitle": "How your spending tracked against your budget.",
+        "subtitle": "How your spending tracked against your budget, counted as on your budget: pending payments in, transfers out.",
         "budgeted": "Budgeted",
         "actual": "Actual",
         "variance": "Variance",
-        "percentUsed": "% Used",
+        "percentUsed": "% used",
         "overBudget": "Over budget",
         "setupBudget": "Set up a budget",
         "category": "Category",

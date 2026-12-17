@@ -11,10 +11,7 @@ import { zParse } from '@validators/parser';
 
 import { DI } from '../../app.js';
 
-/**
- * The household's own merchant, for edits, never one known only from the other member's private
- * account. A merchant with no household is shared by every household, so none of them may change it.
- */
+/** The household's own merchant, for edits, never one known only from the other member's private account. */
 async function findOwnMerchant(req: Request, merchantKey: number): Promise<TransactionMerchant> {
   const { appuserKey, tenant, tenantKey } = authedContext(req);
   const merchant = await DI.em.findOne(TransactionMerchant, { deletedAt: undefined, tenantKey: tenant, transactionMerchantKey: merchantKey });

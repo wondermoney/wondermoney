@@ -86,6 +86,18 @@ describe('Record settlement', () => {
     client.clear()
   })
 
+  it('keeps an unreadable draft when the user links a transaction', async () => {
+    serve()
+    const { view, client } = await renderScreen({ fromMemberKey: 3, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })
+    await fireEvent.changeText(view.getByLabelText('Amount in EUR'), '12..5')
+    await fireEvent.press(await view.findByRole('radio', { name: /^Cash deposit/ }))
+
+    expect(view.getByLabelText('Amount in EUR')).toHaveDisplayValue('12..5')
+    expect(view.getByTestId('record-settlement-save')).toBeDisabled()
+    expect(posted()).toEqual([])
+    client.clear()
+  })
+
   it('offers no transaction between two people of the household, and refuses paying oneself', async () => {
     serve()
     const { view, client } = await renderScreen({ fromMemberKey: 2, toMemberKey: 1, amount: 10, currencyCode: 'EUR' })

@@ -121,13 +121,17 @@ const FinancialMarketsTickerEarnings: React.FC<
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">{t("actual")}</span>
             <span className="font-mono font-medium tabular-nums">
-              {formatCurrency(Number(row.actual ?? 0), "USD")}
+              {row.actual == null
+                ? t("unavailable")
+                : formatCurrency(row.actual, "USD")}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-muted-foreground">{t("expected")}</span>
             <span className="font-mono font-medium tabular-nums">
-              {formatCurrency(Number(row.expected ?? 0), "USD")}
+              {row.expected == null
+                ? t("unavailable")
+                : formatCurrency(row.expected, "USD")}
             </span>
           </div>
         </div>

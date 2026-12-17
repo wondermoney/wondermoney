@@ -40,7 +40,9 @@ export const cashflowResponseSchema = z.object({ cashflow: z.array(z.object({
   expenses: money,
   income: money,
   savingsRate: money,
-})) })
+})),
+// Names the currency the months are summed in, the viewer's own; absent from an older API.
+completeness: amountsCompletenessSchema.optional() })
 
 const categoryShape = {
   amount: z.number().finite(),

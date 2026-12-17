@@ -6,6 +6,7 @@ import { Transaction } from '@entity/Transaction';
 import { TransactionCategoryStats, Source as TransactionCategoryStatsSource } from '@entity/TransactionCategoryStats';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { assignableSignals, latestMappedCategory, resolveVotes } from '@service/transaction/learned-category-signals';
+import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import type { DeterministicCategorizationReason } from '@service/transaction/transaction-deterministic-categorization.service';
 
 interface CategorizationEntityManager {
@@ -27,10 +28,12 @@ class AccountCsvCategorizationService {
     const transactionMerchant = transaction.transactionMerchantKey;
     const merchantName = transactionMerchant?.name ?? transaction.descriptionDirty ?? transaction.description ?? transaction.internalTransactionId;
     if (!merchantName) return { assigned: false, reason: 'merchant_no_mapping' };
-    // The row's own merchant, else the merchant of that name in the row's household (none without
-    // one: a missing `tenantKey` would become `tenant_key IS NULL`).
+    // The row's own merchant, else the household's live merchant of that name, case, accents and
+    // spacing aside, as sync and imports name them (`findOrCreateHouseholdMerchant`). None without a
+    // household: a missing `tenantKey` would become `tenant_key IS NULL`.
     const tenantKey = transaction.tenantKey;
-    const merchant = transactionMerchant ?? (tenantKey == null ? null : await em.findOne(TransactionMerchant, { deletedAt: undefined, name: merchantName, tenantKey }));
+    const normalizedName = normalizeMerchantName(merchantName);
+    const merchant = transactionMerchant ?? (tenantKey == null || !normalizedName ? null : await em.findOne(TransactionMerchant, { deletedAt: null, normalizedName, tenantKey }));
     if (!merchant) return { assigned: false, reason: 'merchant_no_mapping' };
 
     // The person's mapping for the merchant wins. One to a category the household can no longer use

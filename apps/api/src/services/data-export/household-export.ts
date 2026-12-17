@@ -28,10 +28,9 @@ import { EXPORT_FORMAT, EXPORT_FORMAT_VERSION, type ExportManifest } from './exp
  *   and portfolio links to them; and rules that name them in a condition.
  * - Merchants: only those the member can reach (on a visible transaction, in their own merchant
  *   categories, templates or in a rule) and may use (`usableMerchantSql`), never the household's
- *   whole merchant table, whose names would describe the other member's private spending. A
- *   merchant with no household is there only when a visible transaction uses it: its name may be
- *   another household's payee. A template or learned category naming one that is not there loses
- *   the merchant (the template) or is left out (the category).
+ *   whole merchant table, whose names would describe the other member's private spending. Every
+ *   merchant is the household's own (`global` is always false). A template or learned category
+ *   naming one that is not there loses the merchant (the template) or is left out (the category).
  * - Manual assets (homes, vehicles, crypto wallets): the household's shared ones and the member's
  *   own private ones (`ManualAsset.isPrivate`), each with its valuations, and a wallet with its
  *   public addresses and their tokens. The other member's private assets are absent.
@@ -276,9 +275,9 @@ class HouseholdExport {
       where ${this.visibleTransaction('t')} ${limit(after, 't.transaction_key')}`)) this.transactions.add(row['k']);
 
     this.merchantRows = await rowsOf(db, sql`
-      select m.transaction_merchant_key, m.name, m.website, m.logo_url, (m.tenant_key is null) as global
+      select m.transaction_merchant_key, m.name, m.website, m.logo_url
       from transaction_merchant m
-      where m.deleted_at is null and (m.tenant_key = ${tenantKey} or m.tenant_key is null) and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
+      where m.deleted_at is null and m.tenant_key = ${tenantKey} and ${usableMerchantSql('m', tenantKey, appuserKey)} and (
         m.transaction_merchant_key in (select t.transaction_merchant_key from "transaction" t where ${this.visibleTransaction('t')})
         or exists (select 1 from appuser_merchant_category amc where amc.transaction_merchant_key = m.transaction_merchant_key and amc.appuser_key = ${appuserKey} and amc.deleted_at is null)
         or m.transaction_merchant_key in (select tt.transaction_merchant_key from transaction_template tt where tt.tenant_key = ${tenantKey} and tt.owner_appuser_key = ${appuserKey} and tt.deleted_at is null)
@@ -503,7 +502,7 @@ class HouseholdExport {
   }
 
   private *merchantJson() {
-    for (const row of this.merchantRows) yield { global: bool(row['global']), id: this.merchants.get(row['transaction_merchant_key']), logoUrl: str(row['logo_url']), name: str(row['name']), website: str(row['website']) };
+    for (const row of this.merchantRows) yield { global: false, id: this.merchants.get(row['transaction_merchant_key']), logoUrl: str(row['logo_url']), name: str(row['name']), website: str(row['website']) };
   }
 
   private async* preferences() {
@@ -564,6 +563,7 @@ class HouseholdExport {
         attributedMemberId: this.members.get(row['attributed_appuser_key']),
         attributedToShared: bool(row['attributed_to_shared']),
         balance: dec(row['balance']),
+        bankMerchantName: str(row['bank_merchant_name']),
         bankSynced: bool(row['bank_synced']),
         createdAt: str(row['created_at']),
         date: str(row['transaction_date']),
@@ -608,7 +608,7 @@ class HouseholdExport {
   private transactionRows(): AsyncGenerator<Row> {
     return paged(this.db, (after) => sql`
       select t.transaction_key as k, t.account_key, t.appuser_key, ${sql.raw(tsx('t.transaction_date'))} as transaction_date, t.description, t.description_dirty, t.notes,
-        t.transaction_merchant_key, tt.name as type, st.name as status,
+        t.transaction_merchant_key, t.bank_merchant_name, tt.name as type, st.name as status,
         t.original_amount::text as original_amount, oc.code as original_currency,
         t.settlement_amount::text as settlement_amount, sc.code as settlement_currency, t.settlement_exchange_rate::text as settlement_exchange_rate,
         t.edited_settlement_amount::text as edited_settlement_amount, t.unedited_settlement_amount::text as unedited_settlement_amount,

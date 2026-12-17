@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 import { StatCard, StatCardGrid } from "@/components/ui/StatCard";
 
 type Props = {
-  currencyCode: string;
+  /** The overview's currency, which its totals are in; `null` when it names none (plain figures). */
+  currencyCode: string | null;
+  /** Net worth's currency, which the impact is in; `null` when it names none. */
+  netWorthCurrencyCode: string | null;
   totalOutstandingAmount: number;
   monthlyRepaymentTotal: number;
   interestAndFeesThisMonth: number;
@@ -16,6 +19,7 @@ type Props = {
 
 export default function LoansSummaryCards({
   currencyCode,
+  netWorthCurrencyCode,
   totalOutstandingAmount,
   monthlyRepaymentTotal,
   interestAndFeesThisMonth,
@@ -32,6 +36,7 @@ export default function LoansSummaryCards({
     {
       label: t("summary.netWorthImpact"),
       value: netWorthImpact,
+      currency: netWorthCurrencyCode,
       labelOverride: netWorthImpactLabel,
     },
     ...(repaymentsNeedingReview > 0
@@ -46,6 +51,7 @@ export default function LoansSummaryCards({
   ] as Array<{
     label: string;
     value: number;
+    currency?: string | null;
     isCount?: boolean;
     labelOverride?: string;
   }>;
@@ -69,7 +75,11 @@ export default function LoansSummaryCards({
                     </span>
                   ),
                 }
-              : { value: card.value, currency: currencyCode })}
+              : {
+                  value: card.value,
+                  currency:
+                    card.currency !== undefined ? card.currency : currencyCode,
+                })}
         />
       ))}
     </StatCardGrid>

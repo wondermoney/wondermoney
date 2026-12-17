@@ -5135,11 +5135,11 @@
     },
     "budgetVsActual": {
       "title": "Presupuesto vs real",
-      "subtitle": "Cómo acompañó tu gasto al presupuesto.",
+      "subtitle": "Cómo acompañó tu gasto al presupuesto, contado como en el presupuesto: con los pagos pendientes y sin las transferencias.",
       "loading": "Cargando presupuesto vs real",
       "budgeted": "Presupuestado",
       "actual": "Real",
-      "variance": "Variación",
+      "variance": "Desviación",
       "percentUsed": "% usado",
       "overBudget": "Por encima del presupuesto",
       "emptyTitle": "Sin categorías presupuestadas en el periodo",
@@ -5545,7 +5545,7 @@
     "namePlaceholder": "Compra semanal",
     "nameRequired": "Ponle un nombre a la plantilla.",
     "amount": "Importe",
-    "amountInvalid": "Introduce un importe mayor que cero.",
+    "amountInvalid": "Introduce un importe mayor que cero, con hasta 14 dígitos enteros y cuatro decimales.",
     "optional": "Opcional",
     "description": "Descripción",
     "notes": "Notas",
@@ -5676,7 +5676,8 @@
       "errors": {
         "total": "Introduce un importe mayor que cero con dos decimales como máximo.",
         "count": "Introduce un número del {{min}} al {{max}}.",
-        "countLinks": "Una transacción detectada es la cuota {{number}}, así que el plan necesita al menos esas cuotas."
+        "countLinks": "Una transacción detectada es la cuota {{number}}, así que el plan necesita al menos esas cuotas.",
+        "minimum-per-installment": "El importe total debe permitir al menos un céntimo por cuota."
       }
     },
     "suggestions": {

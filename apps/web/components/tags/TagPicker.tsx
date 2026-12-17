@@ -101,8 +101,8 @@ export function TagPicker({
           queryKey: tagsKey,
           queryFn: () => getTags(),
           staleTime: 0,
-        });
-        const existing = fresh.tags.find((tag) =>
+        }).catch(() => undefined);
+        const existing = fresh?.tags.find((tag) =>
           sameTagName(tag.name, trimmed),
         );
         if (existing) {

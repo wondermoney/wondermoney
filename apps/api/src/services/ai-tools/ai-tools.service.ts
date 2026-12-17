@@ -22,10 +22,9 @@ import portfolioHoldingsService from '@service/portfolio/portfolio-holdings.serv
 import { loadRecurringSchedule } from '@service/recurring/recurring-schedule.service';
 import { loadViewerCurrencyAmounts } from '@service/reports/report-currency';
 import { loadViewerSpendingLines } from '@service/reports/spending-lines';
-import { CATEGORY_LINE_POPULATE } from '@service/transaction/category-lines';
+import { CATEGORY_LINE_POPULATE, hasLineInCategories } from '@service/transaction/category-lines';
 import { transactionCalendarDay } from '@service/transaction/transaction-date-range';
-import { dashboardScope, transactionScopeSql } from '@service/transaction/transaction-scope';
-import { excludeExpired } from '@service/transaction/transaction-status';
+import { dashboardScope, transactionScopeSql, transactionScopeWhere } from '@service/transaction/transaction-scope';
 import { getTransactionTotals } from '@service/transaction/transaction-totals';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
@@ -40,12 +39,11 @@ const monthSchema = z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/, { message: 'Mo
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Date must be YYYY-MM-DD' });
 
 type PeriodInput = z.infer<typeof periodSchema>;
-type TransactionLike = Pick<Transaction, 'transactionTypeKey'>;
 
 /** The name a line with no category is reported under, as the spending-by-category report names it. */
 const UNCATEGORIZED = 'Uncategorized';
 
-/** How many rows `search_transactions` and the large-transaction summary read before filtering. */
+/** How many rows `search_transactions` reads before amount and category filtering. */
 const SEARCH_SCAN_LIMIT = 500;
 
 function baseCurrency(viewer: AiToolViewer, context: AiToolContext): string {
@@ -178,18 +176,24 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
       );
     }, () => emptyResult({ currency: context.currency, insights: [] }, 'insights', input.month ?? 'current_month'))),
 
-  defineTool('get_large_transactions_summary', 'The ten largest transactions in one period: date, amount and category, without descriptions, in the base currency. Use for "what were my biggest expenses?". Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
+  defineTool('get_large_transactions_summary', 'The ten largest expenses in one period, counting the spending share as the spending figures do: date, negative amount and category (null when several categories), without descriptions, in the base currency. Use for "what were my biggest expenses?". Income and transfers are left out. Parameter: period (default current_month).', z.object({ period: periodSchema.default('current_month') }), async (input, context) =>
     withViewer(context, async (viewer) => {
       const resolved = AiToolPeriodService.resolve(input.period);
-      const transactions = (await findScopedTransactions(viewer, resolved, { withCategories: true })).filter((transaction) => !isTransfer(transaction));
-      const amounts = await loadViewerCurrencyAmounts(DI.em, viewer.appuser, rateScope(viewer.tenant), transactions);
-      const rows = transactions
-        .flatMap((transaction) => {
-          const amount = amounts.amountOf(transaction);
-          if (amount === null) return [];
-          return [{ amount, category: categoryNameOf(transaction), currency: baseCurrency(viewer, context), date: transaction.transactionDate?.toISOString() ?? null }];
+      const { lines } = await loadViewerSpendingLines(DI.em, { scope: viewerScope(viewer, resolved), tenant: viewer.tenant, viewer: viewer.appuser });
+      // One expense per transaction, even when it splits across categories. The shared spending
+      // reader already removes savings, reimbursements, outside shares and loan principal.
+      const rows = [...Map.groupBy(lines, (line) => line.transaction)]
+        .map(([transaction, transactionLines]) => {
+          const categories = new Map(transactionLines.map((line) => [line.category?.categoryKey ?? null, line.category?.name ?? null]));
+          return {
+            amount: subtractMoney(0, sumMoney(transactionLines.map((line) => line.amount))),
+            category: categories.size === 1 ? categories.values().next().value ?? null : null,
+            currency: baseCurrency(viewer, context),
+            date: transaction.transactionDate?.toISOString() ?? null,
+          };
         })
-        .sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))
+        .filter((row) => row.amount < 0)
+        .sort((a, b) => a.amount - b.amount)
         .slice(0, 10);
       return result(
         { currency: baseCurrency(viewer, context), transactions: rows },
@@ -365,28 +369,22 @@ export const AI_TOOL_DEFINITIONS: readonly AiToolDefinition<never>[] = [
     withViewer(context, async (viewer) => {
       const to = input.to ? endOfDay(input.to) : new Date();
       const from = input.from ? startOfDay(input.from) : new Date(to.getTime() - 30 * 86_400_000);
-      const where: Record<string, unknown> = excludeExpired({
-        accountKey: { closed: false, deletedAt: undefined },
-        deletedAt: undefined,
-        tenantKey: tenantRef(viewer),
-        transactionDate: { $gte: from, $lte: to },
+      const where = transactionScopeWhere({
+        ...viewerScope(viewer, { end: to, start: from }),
+        ...(input.accountId !== undefined ? { accountKeys: [input.accountId] } : {}),
       });
-      if (input.accountId !== undefined) {
-        where['accountKey'] = { accountKey: input.accountId, closed: false, deletedAt: undefined };
-      }
 
       const transactions = await DI.em.find(Transaction, where, {
         limit: SEARCH_SCAN_LIMIT,
         orderBy: { transactionDate: 'desc' },
-        populate: [...CATEGORY_LINE_POPULATE, 'accountKey', 'transactionTypeKey'],
+        populate: [...CATEGORY_LINE_POPULATE, 'accountKey'],
       });
       const amounts = await loadViewerCurrencyAmounts(DI.em, viewer.appuser, rateScope(viewer.tenant), transactions);
       const rows = transactions
         .flatMap((transaction) => {
-          if (isTransfer(transaction)) return [];
           const amount = amounts.amountOf(transaction);
           if (amount === null) return [];
-          if (input.categoryId !== undefined && !hasCategory(transaction, input.categoryId)) return [];
+          if (input.categoryId !== undefined && !hasLineInCategories(transaction, [input.categoryId])) return [];
           if (input.amountMin !== undefined && Math.abs(amount) < input.amountMin) return [];
           if (input.amountMax !== undefined && Math.abs(amount) > input.amountMax) return [];
           return [{
@@ -516,16 +514,6 @@ function endOfDay(date: string): Date {
   return new Date(`${date}T23:59:59.999Z`);
 }
 
-async function findScopedTransactions(viewer: AiToolViewer, period: { end: Date; start: Date }, options: { withCategories?: boolean } = {}) {
-  // EXPIRED rows never moved money; PENDING still counts, as it always has here.
-  return DI.em.find(Transaction, excludeExpired({
-    accountKey: { closed: false, deletedAt: undefined },
-    deletedAt: undefined,
-    tenantKey: tenantRef(viewer),
-    transactionDate: { $gte: period.start, $lte: period.end },
-  }), { populate: options.withCategories ? [...CATEGORY_LINE_POPULATE, 'transactionTypeKey'] : ['reimbursedAmount', 'transactionTypeKey'] });
-}
-
 /**
  * The home screen's rows for the period (`dashboardScope`): every row the viewer may see, whoever
  * created it (a shared account, their own private ones and those shared with them), pending ones
@@ -554,17 +542,6 @@ function budgetMonths(budget: BudgetPeriodSettings, period: ReturnType<typeof Ai
     : period.key === 'last_12_months' ? span(shiftBudgetMonth(current, -11), current)
       : period.key === 'year_to_date' ? span({ month: 1, year: current.year }, current)
         : [current];
-}
-
-function hasCategory(transaction: Transaction, categoryKey: number): boolean {
-  return transaction.appuserTransactionCategories.getItems().some((link) => link.categoryKey.categoryKey === categoryKey);
-}
-
-function isTransfer(transaction: TransactionLike): boolean {
-  const transactionType = transaction.transactionTypeKey;
-  if (!transactionType) return false;
-  const typeName = transactionType.name.toLowerCase();
-  return typeName === 'transfer_in' || typeName === 'transfer_out' || typeName === 'transfer';
 }
 
 function startOfDay(date: string): Date {

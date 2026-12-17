@@ -142,6 +142,7 @@
       "rows-problem-title": "{count, plural, one {# row needs fixing} other {# rows need fixing}}",
       "row-problem": "Line {line}: {problems}",
       "issues": {
+        "malformed-csv": "Check that the CSV can be read, that each column has a unique heading, and that rows match the headings.",
         "missing-columns": "The file needs Name, Kind, Value and Currency columns.",
         "empty-file": "The file has no rows.",
         "too-many-rows": "A file can hold at most 500 assets.",

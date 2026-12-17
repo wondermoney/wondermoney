@@ -102,17 +102,6 @@ describe('editing a transaction merchant', () => {
     expect(stored.website ?? null).toBeNull();
   });
 
-  it('cannot edit a global merchant every household shares', async () => {
-    const { household } = await householdWithMerchant();
-    const em = db.em();
-    const global = em.create(TransactionMerchant, { name: 'Global Mart', normalizedName: 'global mart' }, { partial: true });
-    await em.flush();
-
-    const response = await http.as(household.appuser).patch(`/v1/account/transaction-merchants/${global.transactionMerchantKey}`).send({ website: 'https://example.com' });
-
-    expect(response.status).toBe(404);
-  });
-
   it('cannot edit a merchant the member only knows from the partner\'s private account', async () => {
     const em = db.em();
     const household = await seedHousehold(em);
@@ -184,16 +173,17 @@ describe('editing a transaction merchant', () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it('serves a merchant with no household only to a household whose visible transactions use it, and answers every other key alike', async () => {
+    it("serves another household's merchant only to that household, and answers every other key alike", async () => {
       const em = db.em();
       const { household, merchant: ownWithoutWebsite } = await householdWithMerchant();
       const other = await seedHousehold(em);
-      const global = em.create(TransactionMerchant, { name: 'Jane Payee', normalizedName: 'jane payee', website: 'https://jane-payee.example.com' }, { partial: true });
+      const theirs = await addMerchant(em, other, 'Jane Payee');
+      theirs.website = 'https://jane-payee.example.com';
       await em.flush();
-      await addTransaction(em, other, { amount: -5, date: new Date(), merchant: global, status: 'BOOKED' });
+      await addTransaction(em, other, { amount: -5, date: new Date(), merchant: theirs, status: 'BOOKED' });
       const logoOf = (key: number) => http.as(household.appuser).get(`/v1/account/transaction-merchants/${key}/logo`);
 
-      const unusable = await logoOf(global.transactionMerchantKey);
+      const unusable = await logoOf(theirs.transactionMerchantKey);
       const missing = await logoOf(2_000_000_000);
       const noWebsite = await logoOf(ownWithoutWebsite.transactionMerchantKey);
 
@@ -201,7 +191,7 @@ describe('editing a transaction merchant', () => {
       expect(unusable.body).toEqual(missing.body);
       expect(noWebsite.body).toEqual(missing.body);
       expect(fetch).not.toHaveBeenCalled();
-      expect((await http.as(other.appuser).get(`/v1/account/transaction-merchants/${global.transactionMerchantKey}/logo`)).status).toBe(200);
+      expect((await http.as(other.appuser).get(`/v1/account/transaction-merchants/${theirs.transactionMerchantKey}/logo`)).status).toBe(200);
     });
 
     it('serves no logo for a merchant the member only knows from the other member\'s private account', async () => {
@@ -209,11 +199,12 @@ describe('editing a transaction merchant', () => {
       const household = await seedHousehold(em);
       const partner = await addPartner(em, household);
       const privateAccount = await addAccount(em, household, { isPrivate: true });
-      const global = em.create(TransactionMerchant, { name: 'Private Clinic', normalizedName: 'private clinic', website: 'https://clinic.example.com' }, { partial: true });
+      const clinic = await addMerchant(em, household, 'Private Clinic');
+      clinic.website = 'https://clinic.example.com';
       await em.flush();
-      await addTransaction(em, household, { account: privateAccount, amount: -80, date: new Date(), merchant: global, status: 'BOOKED' });
+      await addTransaction(em, household, { account: privateAccount, amount: -80, date: new Date(), merchant: clinic, status: 'BOOKED' });
 
-      const logo = await http.as(partner).get(`/v1/account/transaction-merchants/${global.transactionMerchantKey}/logo`);
+      const logo = await http.as(partner).get(`/v1/account/transaction-merchants/${clinic.transactionMerchantKey}/logo`);
 
       expect(logo.status).toBe(404);
       expect(fetch).not.toHaveBeenCalled();

@@ -163,9 +163,11 @@ export function toTransactionTemplateDto(template: TransactionTemplate, usableMe
   const category = template.categoryKey && !template.categoryKey.deletedAt ? template.categoryKey : null;
   const linked = template.transactionMerchantKey;
   const merchant = linked && !linked.deletedAt && usableMerchants.has(linked.transactionMerchantKey) ? linked : null;
+  // Older writes could round a tiny positive template amount down to zero.
+  const amount = template.amount ?? 0;
   return {
     account: account ? { accountKey: account.accountKey, accountName: accountNameOrNull(account.accountName) } : null,
-    amount: template.amount ?? null,
+    amount: amount > 0 ? amount : null,
     category: category ? { categoryKey: category.categoryKey, name: category.name } : null,
     description: template.description ?? null,
     direction: template.direction,
@@ -278,16 +280,15 @@ async function visibleAccountOrThrow(em: EntityManager, actor: TransactionTempla
 }
 
 /**
- * A merchant the member may use ({@link isMerchantUsable}): the household's own, or one with no
- * household that the member's visible transactions already use. Anything else, another
- * household's payee included, is the same 404 as a merchant that does not exist.
+ * A merchant the member may use ({@link isMerchantUsable}): the household's own. Anything else,
+ * another household's payee included, is the same 404 as a merchant that does not exist.
  */
 async function visibleMerchantOrThrow(em: EntityManager, actor: TransactionTemplateActor, transactionMerchantKey: number): Promise<TransactionMerchant> {
   const usable = await isMerchantUsable(sqlQuery(em), actor.tenantKey, actor.appuserKey, transactionMerchantKey);
   const merchant = usable
     ? await em.findOne(TransactionMerchant, {
-      $or: [{ tenantKey: null }, { tenantKey: getRef(em, Tenant, actor.tenantKey) }],
       deletedAt: null,
+      tenantKey: getRef(em, Tenant, actor.tenantKey),
       transactionMerchantKey,
     })
     : null;

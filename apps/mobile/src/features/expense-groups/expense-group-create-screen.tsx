@@ -38,7 +38,9 @@ export function ExpenseGroupCreateScreen({ currencies, defaultCurrency, candidat
   const { t } = useTranslation()
   const palette = usePalette()
   const [name, setName] = useState('')
-  const [currency, setCurrency] = useState<string | null>(defaultCurrency)
+  // The viewer's currency until they pick another; it may arrive after the screen opens.
+  const [pickedCurrency, setCurrency] = useState<string | null>(null)
+  const currency = pickedCurrency ?? defaultCurrency
   const [household, setHousehold] = useState<readonly number[]>([])
   const [people, setPeople] = useState<readonly PersonLine[]>([])
   const [nextId, setNextId] = useState(1)
