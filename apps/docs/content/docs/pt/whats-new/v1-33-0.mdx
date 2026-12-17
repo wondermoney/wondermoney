@@ -1,0 +1,38 @@
+---
+title: WonderMoney 1.33.0
+description: A sincronização bancária guarda o nome do comerciante dado pelo banco, os alertas dos orçamentos voltam, os valores mostram a moeda em que estão e cada comerciante pertence a um agregado familiar.
+---
+
+[Notas da versão no GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.33.0)
+
+## Atualizar
+
+**Antes de atualizares, corre o `split-shared-merchants` na 1.31 ou na 1.32.** A 1.33 exige que cada comerciante pertença a um agregado familiar e já não inclui o comando. Corre-o na instalação 1.31 ou 1.32 que tens agora: primeiro sem opções, uma simulação que não altera nada, e depois com `--apply`. [Dar a cada agregado familiar os seus próprios comerciantes](/pt/docs/self-hosting/bank-sync-health#dar-a-cada-agregado-familiar-os-seus-próprios-comerciantes) tem os passos, incluindo os dois casos raros que o comando não resolve. Se ficarem comerciantes sem agregado familiar, ou linhas que ainda usam o comerciante de outro agregado, a API da 1.33 recusa-se a arrancar, não altera nenhum dos teus dados e mostra as contagens com o que deves fazer: volta à 1.32, corre o comando e atualiza de novo (vê [Antes de atualizar para a 1.33](/pt/docs/self-hosting/upgrade-and-backup#antes-de-atualizar-para-a-133)).
+
+**Faz primeiro uma [cópia de segurança da base de dados](/pt/docs/self-hosting/upgrade-and-backup#fazer-uma-cópia-de-segurança).** Correm duas migrações quando a API arranca: uma acrescenta às transações o nome do comerciante dado pelo banco, e a outra confirma que a separação já correu e passa a exigir na base de dados um agregado familiar em cada comerciante.
+
+**Depois de atualizares, corre uma vez a reparação dos orçamentos:** `pnpm --filter @wondermoney/api repair:budget-account-links`, ou `node dist/database/scripts/repair-budget-account-links.js` no contentor da API. Revê a simulação e depois corre-o de novo com `--apply`. Volta a ligar os alertas dos orçamentos que uma categoria acrescentada tinha parado. Vê [Voltar a ligar os alertas do orçamento](/pt/docs/self-hosting/upgrade-and-backup#voltar-a-ligar-os-alertas-do-orçamento).
+
+Sem novas definições. Os arquivos do agregado mantêm o formato 1.17 e passam a guardar o nome do comerciante dado pelo banco num restauro. Se atualizares diretamente da 1.31 e os processos antigos e novos correrem ao mesmo tempo, um worker da 1.31 pode registar "Transfer matching operation has invalid days" durante alguns minutos; não se perde nada.
+
+## Novo
+
+- **Nomes dos comerciantes do banco:** a sincronização bancária guarda em cada transação sincronizada o nome do comerciante dado pelo próprio banco e aplica as tuas regras a esse nome, por isso os comerciantes a que mudaste o nome e as tuas regras continuam a funcionar quando o banco muda a descrição. As cópias de segurança e os restauros mantêm-no.
+- **Orçamento vs real** tem o mesmo nome em todo o lado, uma etiqueta por coluna e um subtítulo que explica como contam os pagamentos pendentes e as transferências.
+
+## Correções
+
+- **Alertas dos orçamentos:** voltam a funcionar nos orçamentos em que uma categoria acrescentada os tinha parado, e a reparação não repõe uma conta que acabaste de retirar de um orçamento.
+- **Moedas:** os valores das contas, dos empréstimos e das carteiras mostram a moeda em que estão de facto, e uma carteira nova mantém as tuas moedas predefinidas.
+- **Relatórios:** a pesquisa de comerciantes encontra todos os comerciantes, não só os da primeira página, e o link de um relatório partilhado indica os comerciantes escolhidos.
+- **Assistente:** as listas e as pesquisas de despesas contam os mesmos gastos que os teus relatórios.
+- **Associação de transferências:** depois de mudar quem vê uma conta, corre uma vez por agregado familiar em cada passagem, e as tarefas que ficaram da 1.31 são guardadas até correrem.
+- **Pequenas correções** nos objetivos, regras, transações, modelos, prestações, etiquetas, ligações bancárias, importação de ativos em CSV, pesquisador do mercado, resultados das empresas e histórico de preços: botões para tentar de novo quando um carregamento falha, verificações mais rigorosas de datas, nomes e montantes, e pré-visualizações de importação sempre atualizadas.
+
+## Aplicação móvel
+
+O filtro de Orçamento vs real já não oferece opções que o relatório ignorava. O pesquisador do mercado, as regras predefinidas e as ligações bancárias permitem tentar de novo quando não carregam; os rascunhos de acertos que ainda tens de corrigir ficam guardados; o limite de etiquetas também se aplica às que escreves no teclado; e cada prestação tem de ter pelo menos um cêntimo. A aplicação recebe estas alterações numa atualização automática da próxima vez que a abrires, sem precisares de a atualizar na loja.
+
+## Agradecimentos
+
+- @nip10
