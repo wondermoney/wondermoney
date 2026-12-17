@@ -142,6 +142,7 @@
       "rows-problem-title": "{count, plural, one {# riga da correggere} other {# righe da correggere}}",
       "row-problem": "Riga {line}: {problems}",
       "issues": {
+        "malformed-csv": "Verifica che il CSV sia leggibile, che ogni colonna abbia un'intestazione univoca e che le righe corrispondano alle intestazioni.",
         "missing-columns": "Il file deve avere le colonne Name, Kind, Value e Currency.",
         "empty-file": "Il file non contiene righe.",
         "too-many-rows": "Un file può contenere al massimo 500 beni.",

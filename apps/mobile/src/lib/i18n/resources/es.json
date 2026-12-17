@@ -5676,7 +5676,8 @@
       "errors": {
         "total": "Introduce un importe mayor que cero con dos decimales como máximo.",
         "count": "Introduce un número del {{min}} al {{max}}.",
-        "countLinks": "Una transacción detectada es la cuota {{number}}, así que el plan necesita al menos esas cuotas."
+        "countLinks": "Una transacción detectada es la cuota {{number}}, así que el plan necesita al menos esas cuotas.",
+        "minimum-per-installment": "El importe total debe permitir al menos un céntimo por cuota."
       }
     },
     "suggestions": {

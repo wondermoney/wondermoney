@@ -2,7 +2,7 @@
 
 import { Download, Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import { Amount } from "@/components/ui/Amount";
@@ -54,16 +54,25 @@ export function ManualAssetImportFlow({ onClose, onImported }: ManualAssetImport
   const [parsed, setParsed] = useState<ManualAssetImportParseResult>();
   const [importedCount, setImportedCount] = useState<number>();
   const [failed, setFailed] = useState(false);
+  const latestFileRead = useRef(0);
 
   const onFileChange = async (next: File[]) => {
+    const read = ++latestFileRead.current;
     setFiles(next);
+    setParsed(undefined);
     setFailed(false);
     const file = next[0];
-    if (!file) {
-      setParsed(undefined);
-      return;
+    if (!file) return;
+    try {
+      const text = await file.text();
+      if (latestFileRead.current === read) {
+        setParsed(parseManualAssetsCsv(text, { locale }));
+      }
+    } catch {
+      if (latestFileRead.current === read) {
+        setParsed({ fileIssues: ["malformed-csv"], rows: [] });
+      }
     }
-    setParsed(parseManualAssetsCsv(await file.text(), { locale }));
   };
 
   const rows = parsed?.rows ?? [];

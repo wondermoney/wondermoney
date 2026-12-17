@@ -19,7 +19,10 @@ const state = vi.hoisted(() => ({
   tags: [] as Tag[],
   create: vi.fn(),
   getTags: vi.fn(),
+  showError: vi.fn(),
 }));
+
+vi.mock("sonner", () => ({ toast: { error: state.showError } }));
 
 vi.mock("@/lib/api/tag/useTags", () => ({
   MAX_TAGS_PER_TRANSACTION: 50,
@@ -49,6 +52,7 @@ afterEach(() => {
   cleanup();
   state.create.mockReset();
   state.getTags.mockReset();
+  state.showError.mockReset();
 });
 
 const trip: Tag = { tagKey: 1, name: "Trip to Porto", color: "#ef4444" };
@@ -160,6 +164,25 @@ test("a name another member just took selects their tag instead of failing", asy
   );
 
   await waitFor(() => assert.deepEqual(seen.at(-1), [4]));
+});
+
+test("shows a creation error when the duplicate tag cannot be reloaded", async () => {
+  state.tags = [];
+  state.create.mockRejectedValue({
+    response: { status: 409, data: { code: "tag_name_taken", message: "taken" } },
+  });
+  state.getTags.mockRejectedValue(new Error("Offline"));
+  const user = userEvent.setup();
+  const { seen } = renderPicker();
+
+  await user.click(screen.getByRole("combobox", { name: "Tags, none" }));
+  const search = screen.getByPlaceholderText("Search or create a tag…");
+  await user.type(search, "groceries");
+  await user.click(screen.getByRole("option", { name: "Create tag “groceries”" }));
+
+  await waitFor(() => assert.deepEqual(state.showError.mock.calls, [[enTransactions.transactionTags["create-error"]]]));
+  assert.deepEqual(seen, []);
+  assert.equal((search as HTMLInputElement).value, "groceries");
 });
 
 test("a chip list collapses the overflow into a count", () => {

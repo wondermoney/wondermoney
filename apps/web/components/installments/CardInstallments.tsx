@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Amount } from "@/components/ui/Amount";
 import { Button } from "@/components/ui/button";
+import DataLoadError from "@/components/ui/DataLoadError";
 import { Section } from "@/components/ui/RuledSection";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatCard, StatCardGrid } from "@/components/ui/StatCard";
@@ -103,7 +104,16 @@ export default function CardInstallments({
         </div>
       ) : (
         <div className="flex flex-col gap-8">
-          {plans.length > 0 ? (
+          {plans.length > 0 && commitmentsQuery.isError && !commitmentsQuery.data ? (
+            <DataLoadError
+              error={commitmentsQuery.error}
+              onRetry={() => void commitmentsQuery.refetch()}
+            />
+          ) : plans.length > 0 && commitmentsQuery.isLoading && !commitmentsQuery.data ? (
+            <div className="flex h-24 items-center justify-center">
+              <Spinner />
+            </div>
+          ) : plans.length > 0 ? (
             <div className="flex flex-col gap-3">
               <StatCardGrid className="sm:grid-cols-2">
                 <StatCard
@@ -146,7 +156,12 @@ export default function CardInstallments({
             </div>
           ) : null}
 
-          {plans.length > 0 ? (
+          {plansQuery.isError && !plansQuery.data ? (
+            <DataLoadError
+              error={plansQuery.error}
+              onRetry={() => void plansQuery.refetch()}
+            />
+          ) : plans.length > 0 ? (
             <div className="flex flex-col gap-3">
               <h3 className="text-foreground text-sm font-semibold">
                 {t("installments.plans")}

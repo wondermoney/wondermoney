@@ -108,7 +108,7 @@ describe('the installment split', () => {
   })
 
   it('always adds up to the total exactly, in cents', () => {
-    for (const [total, count] of [[100, 3], [999.99, 7], [0.05, 2], [12_345.67, 120], [1, 120], [250.1, 11]] as const) {
+    for (const [total, count] of [[100, 3], [999.99, 7], [0.05, 2], [12_345.67, 120], [1.20, 120], [250.1, 11]] as const) {
       const cents = splitInstallments(total, count).map((value) => Math.round(value * 100))
       expect(cents).toHaveLength(count)
       expect(sum(cents)).toBe(Math.round(total * 100))
@@ -119,6 +119,7 @@ describe('the installment split', () => {
   })
 
   it('splits nothing the API would refuse', () => {
+    expect(splitInstallments(1, 120)).toEqual([])
     expect(splitInstallments(100, 1)).toEqual([])
     expect(splitInstallments(100, 121)).toEqual([])
     expect(splitInstallments(100, 2.5)).toEqual([])

@@ -10,6 +10,17 @@ import {
 
 const today = new Date("2025-07-01T12:00:00Z");
 
+test("rejects CSV that could otherwise silently discard an ambiguous column value", () => {
+  for (const text of [
+    'Name,Kind,Value,Currency,Private\nFlat,property,100,EUR,no,yes',
+    'Name,Kind,Value,Currency,Date,Valuation date\nFlat,property,100,EUR,2025-06-01,2025-06-30',
+    'Name,Kind,Value,Currency,Private\nFlat,property,100,EUR,"no',
+  ]) {
+    const result = parseManualAssetsCsv(text, { locale: "en", today });
+    assert.deepEqual(result, { fileIssues: ["malformed-csv"], rows: [] });
+  }
+});
+
 test("reads the template's example rows as shared assets valued on their date", () => {
   const result = parseManualAssetsCsv(buildManualAssetTemplateCsv(), { locale: "en", today });
 
