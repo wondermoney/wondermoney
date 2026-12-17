@@ -312,7 +312,7 @@ export async function getTransactionHistory(req: Request, res: Response, next: N
 
 export async function getTransactionMerchants(req: Request, res: Response) {
   const {
-    query: { limit, search },
+    query: { keys, limit, search },
   } = await zParse(getTransactionMerchantsRequestSchema, req);
   const { appuserKey, tenantKey } = authedContext(req);
   const normalizedSearch = search ? normalizeMerchantName(search) : undefined;
@@ -323,11 +323,14 @@ export async function getTransactionMerchants(req: Request, res: Response) {
     {
       deletedAt: undefined,
       ...(normalizedSearch ? { normalizedName: { $like: `%${normalizedSearch}%` } } : {}),
-      ...(privateMerchantKeys.length > 0 ? { transactionMerchantKey: { $nin: privateMerchantKeys } } : {}),
+      ...(keys || privateMerchantKeys.length > 0
+        ? { transactionMerchantKey: { ...(keys ? { $in: keys } : {}), ...(privateMerchantKeys.length > 0 ? { $nin: privateMerchantKeys } : {}) } }
+        : {}),
       tenantKey: req.tenant,
     },
     {
-      limit,
+      // Named merchants are bounded by the validator, and all of them are wanted.
+      limit: keys ? keys.length : limit,
       orderBy: { name: QueryOrder.ASC },
     },
   );
