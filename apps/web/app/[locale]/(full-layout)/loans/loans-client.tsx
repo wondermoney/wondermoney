@@ -133,12 +133,11 @@ export default function LoansClient() {
         </Button>
       </div>
       <LoansSummaryCards
-        currencyCode={
-          overviewData?.overview.currency ??
-          netWorthData?.netWorth.currencyCode ??
-          loans[0]?.currency.code ??
-          "EUR"
-        }
+        // Each figure carries the currency its own response names: the overview's for its
+        // totals, net worth's for the impact. Never the first loan's, which may be a partner's
+        // in another currency; a response that names none shows the plain figure.
+        currencyCode={overviewData?.overview.currency ?? null}
+        netWorthCurrencyCode={netWorthData?.netWorth.currencyCode ?? null}
         totalOutstandingAmount={totalOutstanding}
         monthlyRepaymentTotal={monthlyRepaymentTotal}
         // This month's interest and fees, which is what the label says. The

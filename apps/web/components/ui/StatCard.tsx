@@ -30,7 +30,8 @@ export interface StatCardProps {
   icon?: LucideIcon;
   /** The figure. `null` renders an em-dash. Ignored when `valueNode` is set. */
   value?: number | null;
-  currency?: string;
+  /** `null` when the currency is not known: the plain figure (`Amount`). */
+  currency?: string | null;
   /** For figures that are not money — counts, ratios, labels. */
   valueNode?: ReactNode;
   /** The same measure over the previous period. Rendered muted, beside. */
