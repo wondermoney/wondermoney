@@ -231,7 +231,7 @@ import {
   type TransactionImportJobPayload,
 } from '@app/jobs/transaction-import.queue';
 import { ensureTransferAudienceChangeQueue, TRANSFER_AUDIENCE_CHANGE_QUEUE } from '@app/jobs/transfer-audience-change.queue';
-import { ensureTransferMatchQueue, scheduleTransferMatchJob, TRANSFER_MATCH_CRON, TRANSFER_MATCH_QUEUE } from '@app/jobs/transfer-match.queue';
+import { ensureTransferMatchQueue, scheduleTransferMatchJob, TRANSFER_MATCH_CRON, TRANSFER_MATCH_MAX_RUNTIME_MINUTES, TRANSFER_MATCH_QUEUE } from '@app/jobs/transfer-match.queue';
 import { type BackgroundOperationServiceDeps } from '@app/jobs/types';
 import {
   ensureWorkerHeartbeatQueue,
@@ -989,7 +989,7 @@ export const createWorker = (deps: WorkerDeps = {}) => {
 
     await boss.work(TRANSFER_MATCH_QUEUE, workCronJobs<Job<unknown>>(
       TRANSFER_MATCH_QUEUE,
-      { checkinMarginMinutes: 10, maxRuntimeMinutes: 5, monitorSlug: TRANSFER_MATCH_QUEUE, schedule: TRANSFER_MATCH_CRON },
+      { checkinMarginMinutes: 10, maxRuntimeMinutes: TRANSFER_MATCH_MAX_RUNTIME_MINUTES, monitorSlug: TRANSFER_MATCH_QUEUE, schedule: TRANSFER_MATCH_CRON },
       async () => {
         const { handleTransferMatchJob } = await import('@app/jobs/transfer-match.worker');
         const summary = await runInRequestContext(() => handleTransferMatchJob());

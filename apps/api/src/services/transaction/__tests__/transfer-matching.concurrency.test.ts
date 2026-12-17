@@ -176,6 +176,48 @@ describe.runIf(process.env['TEST_POSTGRES_URL'])('transfer matching runs at the 
     expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
   });
 
+  it('runs a household whose whole-history run failed once a sweep, however many entries it has queued, and leaves them all queued', async () => {
+    const { into, out, tenantKey } = await transferHalves();
+    const record = () => db.em().fork().transactional((tx) => recordTransferMatchingAfterAudienceChange(tx, { tenantKey }));
+    const statuses = async () => (await db.em().fork().find(BackgroundOperation, { operationType: 'transfer.match', tenantKey: { tenantKey } }, { filters: false })).map((operation) => operation.status);
+    await record();
+    await record();
+    await record();
+    // A run of the household holds its transfer-matching lock past the sweep's lock timeout.
+    const blocker = db.em();
+    await blocker.begin();
+    await lockTransferMatching(blocker, tenantKey);
+    try {
+      expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 0, failed: 1 });
+      expect(await statuses()).toEqual(Array.from({ length: 3 }, () => BackgroundOperationStatus.QUEUED));
+    } finally { await blocker.rollback(); }
+
+    expect(await retryPendingTransferMatches(db.em())).toEqual({ completed: 1, failed: 0 });
+    expect(await statuses()).toEqual(Array.from({ length: 3 }, () => BackgroundOperationStatus.SUCCEEDED));
+    expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+  });
+
+  it('runs a household once when two sweeps reach its whole history at the same time: the other finds nothing to claim', async () => {
+    const { into, out, tenantKey } = await transferHalves();
+    const record = () => db.em().fork().transactional((tx) => recordTransferMatchingAfterAudienceChange(tx, { tenantKey }));
+    await record();
+    await record();
+
+    gate.start();
+    const first = retryPendingTransferMatches(db.em());
+    let second: Awaited<ReturnType<typeof retryPendingTransferMatches>>;
+    try {
+      await gate.reached;
+      // The first sweep holds every entry of the household while it reads its history.
+      second = await retryPendingTransferMatches(db.em());
+    } finally { gate.release(); }
+    const results = [await first.finally(() => { gate.active = false; }), second];
+
+    expect(results).toEqual([{ completed: 1, failed: 0 }, { completed: 0, failed: 0 }]);
+    expect(await pairOf(out, into)).toEqual([['TRANSFER_OUT', into.transactionKey], ['TRANSFER_IN', out.transactionKey]]);
+    expect(await db.em().count(TransactionAuditLog, { tenantKey: { tenantKey } }, { filters: false })).toBe(2);
+  });
+
   it('lets a categorization that matches inside its own transaction wait for a run in progress before it writes, never deadlocking with it', async () => {
     const { household, into, out, tenantKey } = await transferHalves();
     const groceries = await addCategory(db.em(), household, 'Groceries');
