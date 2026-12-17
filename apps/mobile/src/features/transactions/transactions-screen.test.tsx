@@ -388,8 +388,8 @@ describe('TransactionsScreen', () => {
   })
 
   it('leads with one row of figures and one review line that sends "Review them" to the needs-review filter', async () => {
-    const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 8724, moneyOut: 5778.93 } }, reviewCount: { status: 'loaded' as const, value: 7 } }
-    const { view, changeFilters } = await renderLoaded([transactionFixture], { limit: 100 }, { lead, leadCurrency: 'EUR', total: 95, freshness: { kind: 'updated', at: new Date(Date.now() - 86_400_000).toISOString() } })
+    const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 8724, moneyOut: 5778.93, currency: 'EUR' } }, reviewCount: { status: 'loaded' as const, value: 7 } }
+    const { view, changeFilters } = await renderLoaded([transactionFixture], { limit: 100 }, { lead, total: 95, freshness: { kind: 'updated', at: new Date(Date.now() - 86_400_000).toISOString() } })
     expect(view.getByText('Balances updated 1 day ago')).toBeOnTheScreen()
     expect(view.getByText('Transactions in view')).toBeOnTheScreen()
     expect(view.getByText('95')).toBeOnTheScreen()
@@ -402,11 +402,18 @@ describe('TransactionsScreen', () => {
   })
 
   it('drops the review line when nothing needs review', async () => {
-    const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 0, moneyOut: 0 } }, reviewCount: { status: 'loaded' as const, value: 0 } }
-    const { view } = await renderLoaded([transactionFixture], {}, { lead, leadCurrency: 'EUR', total: 1 })
+    const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 0, moneyOut: 0, currency: 'EUR' } }, reviewCount: { status: 'loaded' as const, value: 0 } }
+    const { view } = await renderLoaded([transactionFixture], {}, { lead, total: 1 })
     expect(view.getByTestId('transactions-lead')).toBeOnTheScreen()
     expect(view.queryByRole('button', { name: 'Review them' })).not.toBeOnTheScreen()
     expect(view.queryByText(/need review/)).not.toBeOnTheScreen()
+  })
+
+  it('labels money in and out with the currency their own response names', async () => {
+    const lead = { flows: { status: 'loaded' as const, value: { moneyIn: 1200, moneyOut: 450, currency: 'USD' } }, reviewCount: { status: 'loaded' as const, value: 0 } }
+    const { view } = await renderLoaded([transactionFixture], {}, { lead, total: 1 })
+    expect(view.getByTestId('transactions-lead')).toHaveTextContent(/\$/)
+    expect(view.getByTestId('transactions-lead')).not.toHaveTextContent(/€/)
   })
 
   it('draws no lead on one account\'s list, and names the account in the back link only', async () => {

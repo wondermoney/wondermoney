@@ -22,7 +22,7 @@ export type MetricsSectionState =
  * beneath (outflow falling is the good direction), then Savings rate on one
  * row under a hairline.
  */
-export function MetricsStats({ state, currency, locale, testID }: { state: MetricsSectionState; currency: string; locale: string; testID?: string }) {
+export function MetricsStats({ state, currency, locale, testID }: { state: MetricsSectionState; currency: string | null; locale: string; testID?: string }) {
   const { t } = useTranslation()
   const palette = usePalette()
   if (state.status === 'loading') {
@@ -36,7 +36,7 @@ export function MetricsStats({ state, currency, locale, testID }: { state: Metri
     return <Text testID={testID} tone="muted" variant="meta">{t('accountsOverview.noMetrics')}</Text>
   }
   const summary = state.summary
-  const reportingCurrency = state.currencyCode ?? currency
+  const reportingCurrency = state.currencyCode ?? state.completeness?.currencyCode ?? currency
   const compare = state.compare !== false && state.completeness?.isComplete !== false
   const vs = t('accountsOverview.vsLastPeriod')
   return (
@@ -96,7 +96,7 @@ function CompactStat({
   label: string
   icon: IconName
   value: number
-  currency: string
+  currency: string | null
   locale: string
   comparison: number | null
   comparisonLabel: string

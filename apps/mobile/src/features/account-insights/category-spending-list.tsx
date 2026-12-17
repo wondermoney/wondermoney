@@ -21,7 +21,7 @@ export const chartSlot = (palette: Palette, index: number) =>
  * A share is of `total`, the period's whole spending; without it (an older
  * server), of the rows shown.
  */
-export function CategorySpendingList({ rows, currency, locale, completeness, total: periodTotal }: { rows: readonly CategoryRow[]; currency: string; locale: string; completeness?: AmountsCompleteness; total?: number }) {
+export function CategorySpendingList({ rows, currency, locale, completeness, total: periodTotal }: { rows: readonly CategoryRow[]; currency: string | null; locale: string; completeness?: AmountsCompleteness; total?: number }) {
   const { t } = useTranslation()
   const palette = usePalette()
   const note = <UnconvertedAmountsNote completeness={completeness} testID="category-spending-unconverted" />
@@ -49,7 +49,7 @@ export function CategorySpendingList({ rows, currency, locale, completeness, tot
           >
             <View style={styles.line}>
               <Text numberOfLines={1} style={styles.name} variant="meta">{name}</Text>
-              <Amount currency={row.currency ?? currency} locale={locale} value={Math.abs(row.amount)} />
+              <Amount currency={row.currency ?? completeness?.currencyCode ?? currency} locale={locale} value={Math.abs(row.amount)} />
             </View>
             <View style={styles.line}>
               <View style={[styles.track, { backgroundColor: palette.muted }]}>

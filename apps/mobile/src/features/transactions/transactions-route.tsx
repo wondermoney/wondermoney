@@ -194,7 +194,6 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
   // the oldest refresh, since one stale account means the list is missing its days.
   const refreshed = accounts.map((account) => account.refreshedAt).filter((value): value is string => Boolean(value) && Number.isFinite(Date.parse(value as string)))
   const freshness: TransactionsFreshness = refreshed.length === 0 ? null : { kind: 'updated', at: refreshed.reduce((oldest, value) => Date.parse(value) < Date.parse(oldest) ? value : oldest) }
-  const leadCurrency = accounts[0]?.accountOwnerAppuserKey?.currencyKey.code ?? null
   // Rows of an account the caller can only view (#95) offer no change; nor does a ledger whose
   // accounts all are, which has nowhere to add or import a transaction.
   const readOnlyAccountIds = readOnlyAccountKeys(accounts)
@@ -329,7 +328,6 @@ export function TransactionsRoute({ perAccount = false }: { perAccount?: boolean
     accountName={accountName}
     perAccount={perAccount}
     lead={perAccount ? undefined : lead}
-    leadCurrency={leadCurrency}
     freshness={perAccount ? null : freshness}
     onBack={() => perAccount && accountId ? router.replace(`/accounts/${accountId}`) : router.replace('/accounts')}
     onCreate={!canAddTransactions ? undefined : () => router.push({ pathname: '/accounts/transactions/create', ...(accountId ? { params: { accountId: String(accountId) } } : {}) } as Href)}

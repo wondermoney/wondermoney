@@ -132,7 +132,7 @@ describe('TransactionsRoute', () => {
     expect(mockCapturedProps.onImport).toBeUndefined()
   })
 
-  it('reports the oldest account refresh as the list freshness, and the lead in the owner currency', async () => {
+  it('reports the oldest account refresh as the list freshness, and passes the lead on as its hook reads it', async () => {
     mockUseTransactions.mockReturnValue({ isInvalidAccountId: false, isAccessTransition: false, isLoading: false, data: { transactions: [], total: 0, hasMore: false }, refetch: jest.fn() })
     mockUseAccounts.mockReturnValue({ data: { accounts: [
       { accountKey: 1, accountName: 'A', refreshedAt: '2026-11-04T10:00:00.000Z', accountOwnerAppuserKey: { currencyKey: { code: 'EUR' } } },
@@ -141,7 +141,8 @@ describe('TransactionsRoute', () => {
     ] } })
     await render(<TransactionsRoute />)
     expect(mockCapturedProps.freshness).toEqual({ kind: 'updated', at: '2026-11-01T10:00:00.000Z' })
-    expect(mockCapturedProps.leadCurrency).toBe('EUR')
+    // The lead names its own currency (`useTransactionsLead`); the route takes none from an account.
+    expect(mockCapturedProps).not.toHaveProperty('leadCurrency')
     expect(mockCapturedProps.lead).toEqual({ flows: { status: 'loading' }, reviewCount: { status: 'loading' } })
   })
   it('maps aggregate loading without inventing a tab', async () => {

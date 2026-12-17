@@ -63,7 +63,6 @@ export function AccountsRoute() {
       currencyCode: metricsSection.data.currencyCode,
       compare: timeframe !== 'ALL',
     } : metricsSection
-    const currency = query.data.currencyCode ?? accounts[0]?.primaryCurrencyCode ?? null
     const mappedTransactions = section(transactions, (data) => mapTransactions(data))
     const data = {
       accounts,
@@ -76,7 +75,8 @@ export function AccountsRoute() {
         categories: section(insights.categories, (data) => mapCategorySpending(data.categorySpending, 6)),
         categoriesCompleteness: insights.categories.data?.completeness,
         categoriesTotal: insights.categories.data?.totalSpending,
-        cashflow: section(insights.cashflow, (data) => mapCashflow(data.cashflow, currency)),
+        // Each section in the currency its own response names, never the first account's.
+        cashflow: section(insights.cashflow, (data) => mapCashflow(data.cashflow, data.completeness?.currencyCode ?? null)),
         transactions: mappedTransactions,
         balance: section(balanceSeries, (data) => toBalancePoints(data.points)),
         balanceCompleteness: balanceSeries.data?.completeness,

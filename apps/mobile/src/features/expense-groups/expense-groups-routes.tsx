@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useAccounts } from '@/features/accounts/use-accounts'
+import { viewerCurrencyCode } from '@/features/accounts/viewer-currency'
 import { useLoanCurrencies } from '@/features/loans/use-loan-currencies'
 
 import type { CreateGroupDraft } from './expense-groups-contract'
@@ -49,7 +50,7 @@ export function ExpenseGroupCreateRoute() {
   const accounts = useAccounts()
   const { candidates } = useGroupAccess()
   const [error, setError] = useState<string | null>(null)
-  const defaultCurrency = accounts.data?.accounts[0]?.accountOwnerAppuserKey?.currencyKey.code ?? null
+  const defaultCurrency = viewerCurrencyCode(accounts.data)
   const submit = (draft: CreateGroupDraft) => {
     setError(null)
     create.mutateAsync(draft)
