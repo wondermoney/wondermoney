@@ -967,6 +967,9 @@ export async function updateBudgetTemplateAccounts(req: Request, res: Response, 
   if (!budgetTemplateCategory) {
     next(new NotFoundError('Budget template category not found')); return;
   }
+  if (accounts.length === 0 && (await monthLinksAccounts(budget, budgetTemplateCategory))) {
+    next(new BadRequestError(ROW_WITHOUT_ACCOUNTS)); return;
+  }
   const currentBudgetTemplateCategoryAccounts = budgetTemplateCategory.accounts.getItems();
   const accountsToRemove = currentBudgetTemplateCategoryAccounts.filter(
     (account) => !accountKeys.includes(account.accountKey),
@@ -982,6 +985,28 @@ export async function updateBudgetTemplateAccounts(req: Request, res: Response, 
 }
 
 const PRIVATE_ACCOUNT_ON_HOUSEHOLD_BUDGET = 'A private account can only be linked to a personal budget';
+const ROW_WITHOUT_ACCOUNTS = 'A budget row needs at least one account while the other rows of its month link some';
+
+/**
+ * Whether another row of `row`'s budget month links an account. Budget alerts need every row of a
+ * month to link its accounts (`budget_account_unavailable` in `tenant-budget-eligibility.ts`), so a
+ * row can be left without accounts only in a month whose rows link none (a budget without accounts).
+ * The links are read whole, as `budgetMonthAccounts` reads them: the request's privacy filter would
+ * hide a partner's private account linked to the row's month.
+ */
+async function monthLinksAccounts(budget: Budget, row: BudgetTemplateCategory): Promise<boolean> {
+  const siblings = await DI.em.find(
+    BudgetTemplateCategory,
+    {
+      budgetKey: { budgetKey: budget.budgetKey, tenantKey: budget.tenantKey },
+      budgetTemplateCategoryKey: { $ne: row.budgetTemplateCategoryKey },
+      month: row.month,
+      year: row.year,
+    },
+    { filters: { [TENANT_FILTER]: false }, populate: ['accounts'] },
+  );
+  return siblings.some((sibling) => sibling.accounts.length > 0);
+}
 
 /**
  * The accounts a new row of the budget links in each month: those its month's rows already link,
