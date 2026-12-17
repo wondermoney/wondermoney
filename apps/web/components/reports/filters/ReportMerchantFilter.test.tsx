@@ -1,0 +1,243 @@
+// @vitest-environment jsdom
+import assert from "node:assert/strict";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { type ReactNode,useState } from "react";
+import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+
+import commonMessages from "../../../messages/en/common.json";
+import reportMessages from "../../../messages/en/reports.json";
+import { ReportFiltersBar } from "./ReportFiltersBar";
+
+/**
+ * The Reports merchant filter against a stand-in for `GET /v1/account/transaction-merchants`
+ * that answers as the API does: merchants sorted by name, filtered by `search`, at most `limit`
+ * of them (20 by default, 50 at most). A household with more merchants than one page must still
+ * find and pick any of them (#1560, the web side of #1409).
+ */
+const merchants = Array.from({ length: 300 }, (_, index) => ({
+  transactionMerchantKey: index + 1,
+  name: `Shop ${String(index + 1).padStart(3, "0")}`,
+  website: null,
+  logoUrl: null,
+  resolvedLogoUrl: null,
+}));
+
+const { apiGet } = vi.hoisted(() => ({ apiGet: vi.fn() }));
+vi.mock("@/lib/api/api", () => ({ default: { get: apiGet } }));
+vi.mock("@/lib/api/account/useAccounts", () => ({
+  default: () => ({ data: { accounts: [] } }),
+}));
+vi.mock("@/lib/api/category/useCategories", () => ({
+  default: () => ({ data: undefined }),
+}));
+vi.mock("@/lib/api/tag/useTags", () => ({
+  default: () => ({ data: undefined }),
+}));
+vi.mock("@/lib/household/useHouseholdMembers", () => ({
+  useHouseholdMembers: () => ({ members: [], viewerAppuserKey: null }),
+}));
+vi.mock("@/components/household/MemberFilterSelect", () => ({
+  MemberFilterSelect: () => null,
+}));
+
+/** The URL-backed filter state, held in memory: only the merchant keys matter here. */
+vi.mock("./useReportFilters", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./useReportFilters")>();
+  return {
+    ...actual,
+    useReportFilters: () => {
+      const [merchantKeys, setMerchantKeys] = useState<string[]>([]);
+      const noop = () => {};
+      return {
+        filters: {
+          fromDate: "2026-01-01",
+          toDate: "2026-03-31",
+          accountKeys: [],
+          categoryKeys: [],
+          merchantKeys,
+          tagKeys: [],
+          includePending: false,
+          includeTransfers: false,
+        },
+        dateRange: {
+          from: new Date("2026-01-01T00:00:00Z"),
+          to: new Date("2026-03-31T23:59:59Z"),
+        },
+        activeFilterCount: merchantKeys.length,
+        setDateRange: noop,
+        setAccountKeys: noop,
+        setCategoryKeys: noop,
+        setMerchantKeys,
+        setTagKeys: noop,
+        setCurrencyKey: noop,
+        setIncludePending: noop,
+        setIncludeTransfers: noop,
+        member: null,
+        setMember: noop,
+        resetFilters: () => setMerchantKeys([]),
+      };
+    },
+  };
+});
+
+function merchantsApi(
+  url: string,
+  config?: { params?: { search?: string; limit?: number } },
+) {
+  if (url !== "/v1/account/transaction-merchants") {
+    throw new Error(`Unexpected request: ${url}`);
+  }
+  const search = (config?.params?.search ?? "").trim().toLowerCase();
+  const limit = Math.min(Number(config?.params?.limit ?? 20), 50);
+  return {
+    data: {
+      transactionMerchants: merchants
+        .filter((merchant) => merchant.name.toLowerCase().includes(search))
+        .slice(0, limit),
+    },
+  };
+}
+
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+});
+
+beforeEach(() => {
+  apiGet.mockReset();
+  apiGet.mockImplementation(
+    async (
+      url: string,
+      config?: { params?: { search?: string; limit?: number } },
+    ) => merchantsApi(url, config),
+  );
+});
+
+afterEach(cleanup);
+
+async function renderBar() {
+  const user = userEvent.setup();
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider
+        locale="en"
+        messages={{ ...commonMessages, ...reportMessages }}
+        timeZone="Europe/Lisbon"
+      >
+        {children}
+      </NextIntlClientProvider>
+    </QueryClientProvider>
+  );
+  render(<ReportFiltersBar />, { wrapper });
+  await user.click(screen.getByRole("button", { name: "Filters" }));
+  await user.click(await screen.findByRole("combobox", { name: "Merchants" }));
+  return user;
+}
+
+const searchBox = () => screen.getByPlaceholderText("Search merchants…");
+
+const option = (name: string) =>
+  screen.findByRole("option", { name }, { timeout: 2000 });
+
+const isTicked = (element: HTMLElement) =>
+  element.getAttribute("aria-checked") === "true";
+
+/**
+ * The applied-filter chips outside the sheet name each merchant, not its key. The open sheet is
+ * modal, so the chips behind it are hidden from the accessibility tree meanwhile.
+ */
+const chipValues = () =>
+  within(screen.getByTestId("report-filters-bar"))
+    .queryAllByRole("button", { name: /^Remove /, hidden: true })
+    .map((chip) => chip.getAttribute("aria-label"));
+
+async function search(user: ReturnType<typeof userEvent.setup>, text: string) {
+  await user.clear(searchBox());
+  if (text) await user.type(searchBox(), text);
+}
+
+test("searches the server, 50 at a time, and picks a merchant beyond the first page", async () => {
+  const user = await renderBar();
+  await search(user, "shop 287");
+  await user.click(await option("Shop 287"));
+
+  await waitFor(() =>
+    assert.ok(
+      apiGet.mock.calls.some(
+        ([, config]) =>
+          config?.params?.search === "shop 287" && config?.params?.limit === 50,
+      ),
+    ),
+  );
+  assert.deepEqual(chipValues(), ["Remove Shop 287 filter"]);
+});
+
+test("keeps a picked merchant in the list, ticked, once the search is cleared", async () => {
+  const user = await renderBar();
+  await search(user, "287");
+  await user.click(await option("Shop 287"));
+  await search(user, "");
+
+  await screen.findByRole("option", { name: "Shop 001" }, { timeout: 2000 });
+  const picked = await option("Shop 287");
+  assert.ok(isTicked(picked));
+  // Picked merchants lead the list.
+  assert.equal(screen.getAllByRole("option")[0], picked);
+
+  await user.click(picked);
+  assert.deepEqual(chipValues(), []);
+});
+
+test("keeps selections from different searches, with their names, to remove", async () => {
+  const user = await renderBar();
+  await search(user, "287");
+  await user.click(await option("Shop 287"));
+  await search(user, "279");
+  await user.click(await option("Shop 279"));
+  await search(user, "");
+
+  await screen.findByRole("option", { name: "Shop 001" }, { timeout: 2000 });
+  assert.ok(isTicked(await option("Shop 287")));
+  assert.ok(isTicked(await option("Shop 279")));
+  assert.deepEqual(chipValues(), [
+    "Remove Shop 287 filter",
+    "Remove Shop 279 filter",
+  ]);
+
+  await user.click(await option("Shop 287"));
+  assert.deepEqual(chipValues(), ["Remove Shop 279 filter"]);
+});
+
+test("shows a failed search with a retry instead of an empty result", async () => {
+  const user = await renderBar();
+  await screen.findByRole("option", { name: "Shop 001" }, { timeout: 2000 });
+  apiGet.mockRejectedValueOnce(new Error("offline"));
+  await search(user, "287");
+
+  const alert = await screen.findByRole("alert", {}, { timeout: 2000 });
+  assert.match(alert.textContent ?? "", /Couldn't load the merchants/);
+  assert.equal(screen.queryByText("No results found."), null);
+
+  await user.click(screen.getByRole("button", { name: "Try again" }));
+  await user.click(await option("Shop 287"));
+  assert.deepEqual(chipValues(), ["Remove Shop 287 filter"]);
+});

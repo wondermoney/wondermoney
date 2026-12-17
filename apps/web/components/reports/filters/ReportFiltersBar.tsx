@@ -17,7 +17,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import useAccounts from "@/lib/api/account/useAccounts";
-import useTransactionMerchants from "@/lib/api/account/useTransactionMerchants";
 import useCategories from "@/lib/api/category/useCategories";
 import useTags from "@/lib/api/tag/useTags";
 import { useHouseholdMembers } from "@/lib/household/useHouseholdMembers";
@@ -34,6 +33,7 @@ import { DateRangePicker } from "./DateRangePicker";
 import { MerchantMultiSelect } from "./MerchantMultiSelect";
 import { TagMultiSelect } from "./TagMultiSelect";
 import { useReportFilters } from "./useReportFilters";
+import { useReportMerchantSearch } from "./useReportMerchantSearch";
 
 interface ReportFiltersBarProps {
   className?: string;
@@ -44,7 +44,6 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
   const tRoot = useTranslations();
   const { data: accountsData } = useAccounts();
   const { data: categoriesData } = useCategories();
-  const { data: merchantsData } = useTransactionMerchants();
   const { data: tagsData } = useTags();
   const { members } = useHouseholdMembers();
 
@@ -68,15 +67,6 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
         }),
       ),
     [categoriesData, tRoot],
-  );
-
-  const merchants = useMemo(
-    () =>
-      (merchantsData?.transactionMerchants ?? []).map((merchant) => ({
-        key: merchant.transactionMerchantKey.toString(),
-        name: merchant.name,
-      })),
-    [merchantsData],
   );
 
   const tags = useMemo(
@@ -113,6 +103,8 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
     resetFilters,
   } = useReportFilters();
 
+  const merchantSearch = useReportMerchantSearch(filters.merchantKeys);
+
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const filterPanel = (
@@ -148,7 +140,7 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
             {t("merchants")}
           </Label>
           <MerchantMultiSelect
-            merchants={merchants}
+            merchantSearch={merchantSearch}
             selected={filters.merchantKeys}
             onChange={setMerchantKeys}
           />
@@ -232,7 +224,7 @@ export function ReportFiltersBar({ className }: ReportFiltersBarProps) {
     ...filters.merchantKeys.map((key) => ({
       id: `merchant:${key}`,
       label: tRoot("merchant"),
-      value: nameOf(merchants, key),
+      value: merchantSearch.nameOf(key) ?? key,
       remove: () =>
         setMerchantKeys(filters.merchantKeys.filter((k) => k !== key)),
     })),
