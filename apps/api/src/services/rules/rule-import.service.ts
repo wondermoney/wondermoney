@@ -20,7 +20,7 @@ import {
   type RulesExportFile,
   rulesExportFileSchema,
 } from './rule-export.schema';
-import { type RuleAction, ruleActionsSchema, type RuleCondition, ruleConditionsSchema, type RuleMatch, ruleMatchSchema, UNCATEGORIZED } from './rule-schema';
+import { type RuleAction, type RuleCondition, ruleConditionsSchema, type RuleMatch, ruleMatchSchema, savedRuleActionsSchema, UNCATEGORIZED } from './rule-schema';
 import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD } from './rule.service';
 
 /**
@@ -36,6 +36,8 @@ import { type Actor, createRule, MAX_RULES_PER_HOUSEHOLD } from './rule.service'
  * - a missing system category or tag skips the rule (it cannot be represented);
  * - a missing or ambiguous account name, or one the importer can only view, imports the rule switched off, without
  *   that account condition, because the account may exist on the other instance but not here.
+ * - a merchant name with nothing left once normalized (only spaces and accents) refuses the file,
+ *   as creating the rule by hand refuses it.
  *
  * Replace mode removes the household's existing rules in the same transaction that creates the
  * new ones, and only after every rule has been validated, so a failed import leaves the
@@ -393,11 +395,14 @@ function resolveRule(rule: ExportedRule, lookups: Lookups, createMissingCategori
   }
   if (hardUnresolved) return { kind: 'skip', missingCategories: blockedByOther ? [] : [...missingCategories], unresolved };
 
+  // The actions are checked as creating the rule by hand checks them, so a file brings in nothing
+  // the rule form would refuse.
   const parsedConditions = ruleConditionsSchema.safeParse(conditions);
-  const parsedActions = ruleActionsSchema.safeParse(actions);
+  const parsedActions = savedRuleActionsSchema.safeParse(actions);
   const parsedMatch = ruleMatchSchema.safeParse(rule.match);
   if (!parsedConditions.success || !parsedActions.success || !parsedMatch.success) {
-    throw new BadRequestError(`Rule "${rule.name}" is not a valid rule`);
+    const issues = [parsedConditions, parsedActions, parsedMatch].flatMap((parsed) => (parsed.success ? [] : parsed.error.issues.map((issue) => issue.message)));
+    throw new BadRequestError(`Rule "${rule.name}" is not a valid rule: ${[...new Set(issues)].slice(0, 3).join('; ')}`);
   }
 
   return {
