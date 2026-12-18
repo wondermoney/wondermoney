@@ -14,6 +14,11 @@ import ApiTokenExpiryEmail, {
   getApiTokenExpiryPreheader,
   getApiTokenExpirySubject,
 } from "./templates/api-token-expiry.js";
+import BankKeyWaitingNudgeEmail, {
+  type BankKeyWaitingNudgeEmailProps,
+  getBankKeyWaitingNudgePreheader,
+  getBankKeyWaitingNudgeSubject,
+} from "./templates/bank-key-waiting-nudge.js";
 import BankRecoveryEmail, {
   getBankRecoveryPreheader,
   getBankRecoverySubject,
@@ -91,6 +96,7 @@ import type { AccountDeletedEmailProps } from "./types.js";
 
 export type { AccountSharedEmailProps, ApiTokenExpiryEmailProps, AppLocale, BankRecoveryEmailProps, BankSyncAlertAction, BankSyncAlertEmailProps, BankSyncAlertKind, BankSyncAlertReason, BudgetThresholdAlertProps, BudgetThresholdItem, CreditCardDueReminderEmailProps, DataExportReadyEmailProps, EmailDate, EmailVerificationEmailProps, HouseholdInviteEmailProps, InternalAlertDetail, InternalAlertEmailProps, MonthlyStoryCategoryDelta, MonthlyStoryDataSufficientProps, MonthlyStoryInsufficientDataProps, MonthlyStoryMetric, MonthlyStoryProps, MonthlyStoryRecurringChange, PasswordResetEmailProps, TransactionalEmailLanguage, WeeklyBudgetSummary, WeeklyInsightsProps, WelcomeEmailProps } from "./types.js";
 export type { ActivationNudgeEmailProps } from "./templates/activation-nudge.js";
+export type { BankKeyWaitingNudgeEmailProps } from "./templates/bank-key-waiting-nudge.js";
 export type { SecurityAlertBrowser, SecurityAlertDevice, SecurityAlertEmailProps, SecurityAlertEvent, SecurityAlertOs } from "./types.js";
 export { getWeeklyInsightsPreheader } from "./weekly-insights-preheader.js";
 export { DEFAULT_BRAND_NAME, resolveBrandName } from "./components/Brand.js";
@@ -156,6 +162,18 @@ export async function renderActivationNudgeEmail(
   const output = await renderElement(createElement(ActivationNudgeEmail, props));
 
   return { subject: getActivationNudgeSubject(props), preheader: getActivationNudgePreheader(props), ...output };
+}
+
+/** The activation nudge's variant for an Enable Banking key that waits for activation. */
+export async function renderBankKeyWaitingNudgeEmail(
+  props: BankKeyWaitingNudgeEmailProps,
+): Promise<RenderedEmail> {
+  for (const field of ["ctaUrl", "settingsUrl", "unsubscribeUrl"] as const) {
+    assertWebUrl(field, props[field]);
+  }
+  const output = await renderElement(createElement(BankKeyWaitingNudgeEmail, props));
+
+  return { subject: getBankKeyWaitingNudgeSubject(props), preheader: getBankKeyWaitingNudgePreheader(props), ...output };
 }
 
 export async function renderBudgetThresholdAlert(

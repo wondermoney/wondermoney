@@ -358,6 +358,12 @@ export const ANALYTICS_EVENTS = {
         values: LOCALES,
         description: 'The language of the account, which the email was written in.',
       },
+      variant: {
+        type: 'enum',
+        values: ['first_account', 'bank_key_waiting'],
+        description:
+          'What the email spoke of: `first_account`, the ways to add a first account; `bank_key_waiting`, the Enable Banking key the person generated and has not activated, with a link to the setup\'s activate step.',
+      },
     },
   },
   budget_created: {
