@@ -1,14 +1,29 @@
 import { z } from 'zod';
 
 import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from '@service/rules/rule-schema';
+import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { positiveIntId } from '@validators/shared';
 
 const ruleName = z.string().trim().min(1, 'Name is required').max(100);
 const ruleIdParams = z.object({ ruleId: positiveIntId });
 
+/**
+ * The actions of a rule being saved. A merchant named by name needs something left once
+ * normalized to name it by, as a hand-typed transaction's does; the run skips such a name. Only
+ * here, not in `ruleActionsSchema`: stored rules are read with that, and a stricter check there
+ * would drop a stored rule's other actions with it.
+ */
+const savedRuleActions = ruleActionsSchema.superRefine((actions, ctx) => {
+  actions.forEach((action, index) => {
+    if (action.type === 'set_merchant' && action.merchantName !== undefined && !normalizeMerchantName(action.merchantName)) {
+      ctx.addIssue({ code: 'custom', message: 'merchantName has no letters, digits or symbols, only spaces and accents', path: [index, 'merchantName'] });
+    }
+  });
+});
+
 export const createRuleRequestSchema = z.object({
   body: z.object({
-    actions: ruleActionsSchema,
+    actions: savedRuleActions,
     active: z.boolean().default(true),
     conditions: ruleConditionsSchema,
     match: ruleMatchSchema.default('all'),
@@ -19,7 +34,7 @@ export const createRuleRequestSchema = z.object({
 
 export const updateRuleRequestSchema = z.object({
   body: z.object({
-    actions: ruleActionsSchema.optional(),
+    actions: savedRuleActions.optional(),
     active: z.boolean().optional(),
     conditions: ruleConditionsSchema.optional(),
     match: ruleMatchSchema.optional(),
