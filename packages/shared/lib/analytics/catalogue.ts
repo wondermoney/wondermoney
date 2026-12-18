@@ -348,7 +348,7 @@ export const ANALYTICS_EVENTS = {
   },
   activation_email_sent: {
     description:
-      'The one activation nudge was sent: an email, two days after sign-up, to a person whose household had no account yet. Once per person, so activation can be compared for people who got it.',
+      'The one activation nudge was sent: an email, two days after sign-up, to a person whose household had not started yet (no account, or only accounts added by hand with no transaction). Once per person, so activation can be compared for people who got it.',
     surfaces: ['server'],
     tier: 'service',
     question: 'activation',
@@ -357,6 +357,12 @@ export const ANALYTICS_EVENTS = {
         type: 'enum',
         values: LOCALES,
         description: 'The language of the account, which the email was written in.',
+      },
+      variant: {
+        type: 'enum',
+        values: ['first_account', 'bank_key_waiting', 'first_transactions'],
+        description:
+          'What the email spoke of: `first_account`, the ways to add a first account; `bank_key_waiting`, the Enable Banking key the person generated and has not activated, with a link to the setup\'s activate step; `first_transactions`, the ways to add the first transactions to an account added by hand, when every account of the household was added by hand and none holds a transaction.',
       },
     },
   },
@@ -581,6 +587,12 @@ export const ANALYTICS_EVENTS = {
           "What Enable Banking answered, when it was Enable Banking that refused: its error code (`UNAUTHORIZED_ACCESS`, `NO_ACCOUNTS_ADDED`, ...), or the HTTP status when it sent no code. Absent when the API refused before asking it (an ID that is not one, a Sandbox application, no pending key) or got no answer. Never its message or an ID.",
         optional: true,
       },
+      automatic: {
+        type: 'boolean',
+        description:
+          "Whether the app sent this attempt on its own, retrying a refusal of a key created less than 30 minutes earlier (every 30 seconds for up to 5 minutes), rather than the person pressing Activate. Count only the false ones for the person's own attempts. Absent on events recorded before it existed, which were all the person's own.",
+        optional: true,
+      },
       platform,
     },
   },
@@ -691,6 +703,21 @@ export const ANALYTICS_EVENTS = {
     tier: 'behavioural',
     question: 'activation',
     properties: {},
+  },
+  signup_submitted: {
+    description:
+      'The person sent the signup form, or chose Google or single sign-on on the signup page. A signup that succeeds is the service event `signup`; one that does not is `signup_failed`. Someone who already has an account and chooses Google or single sign-on there is only signed in, with no `signup`, so a ratio of signups to this event reads slightly low.',
+    surfaces: ['web'],
+    tier: 'behavioural',
+    question: 'activation',
+    properties: {
+      method: {
+        type: 'enum',
+        values: ['email', 'google', 'oidc'],
+        description:
+          'How the person chose to sign up: the email and password form, Google, or the server\'s single sign-on.',
+      },
+    },
   },
   signup_failed: {
     description:

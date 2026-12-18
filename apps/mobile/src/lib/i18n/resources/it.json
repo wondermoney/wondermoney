@@ -534,6 +534,12 @@
       "importHint": "Un file esportato dalla tua banca",
       "manual": "Aggiungi un conto a mano",
       "manualHint": "Un nome e un saldo facoltativo"
+    },
+    "bankKeyWaiting": {
+      "title": "La tua chiave bancaria è in attesa di attivazione",
+      "message": "Attiva l'applicazione su Enable Banking e incolla il suo ID per collegare la tua banca. La chiave resta in attesa fino al {{date}}.",
+      "messageNoDate": "Attiva l'applicazione su Enable Banking e incolla il suo ID per collegare la tua banca.",
+      "continue": "Continua"
     }
   },
   "netWorthHistory": {
@@ -655,6 +661,15 @@
     }
   },
   "accountDetail": {
+    "emptyManual": {
+      "title": "Aggiungi le transazioni di questo conto",
+      "import": "Importa un estratto conto",
+      "importHint": "Un file esportato dalla tua banca",
+      "add": "Aggiungi una transazione",
+      "addHint": "Inseriscine una a mano",
+      "connect": "Collega invece la tua banca",
+      "connectHint": "Le nuove transazioni arrivano da sole"
+    },
     "back": "Indietro",
     "loading": "Caricamento del conto",
     "originalBalance": "Saldo originale",
@@ -4615,7 +4630,9 @@
         },
         "waiting": "Il certificato attende il suo ID dell'applicazione fino al {{date}}.",
         "submit": "Attiva",
-        "submitting": "Attivazione…"
+        "submitting": "Attivazione…",
+        "retrying": "Enable Banking sta ancora preparando la tua applicazione. Nuovo tentativo in corso…",
+        "stopRetrying": "Annulla"
       },
       "totpLabel": "Codice dell'autenticatore",
       "totpHint": "Dalla tua app di autenticazione, perché hai attiva l'autenticazione a due fattori.",
@@ -4656,6 +4673,12 @@
       "manual": {
         "action": "Aggiungi un conto manualmente",
         "hint": "Inizia con un saldo da aggiornare a mano, poi importa un estratto conto o aggiungi transazioni. Puoi collegare una banca in seguito."
+      },
+      "computer": {
+        "action": "Completa da computer",
+        "hint": "Inviati un link a questo passaggio e continua su WonderMoney dal browser di un computer, accanto a Enable Banking.",
+        "shareTitle": "Completa la configurazione della tua chiave bancaria",
+        "failed": "Impossibile aprire la condivisione. Apri WonderMoney da un computer e continua dalla Home."
       }
     },
     "existingAccountOffers": {
@@ -5290,8 +5313,6 @@
     "unlinkedDescription": "Parti dal saldo attuale e prendi il controllo inserendo tu le transazioni.",
     "importTransactions": "Importa transazioni",
     "importStatement": "Importa un estratto conto",
-    "firstTransactions": "Aggiungi a mano le transazioni di questo conto o importa un estratto conto della tua banca.",
-    "firstTransactionsNoImport": "Aggiungi le transazioni di questo conto per seguire entrate e uscite.",
     "actionsFor": "Azioni per {{name}}",
     "justNow": "proprio ora",
     "editAccount": "Modifica conto",

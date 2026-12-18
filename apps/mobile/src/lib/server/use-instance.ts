@@ -71,6 +71,15 @@ export function usePasskeyAvailable(): boolean {
 }
 
 /**
+ * The web app's address, as the server reports it (`appUrl`), for a link the person opens on a
+ * computer. Null while the description loads, when it can't be fetched, and on an older server.
+ */
+export function useWebAppUrl(): string | null {
+  const { data } = useInstance()
+  return data?.appUrl ?? null
+}
+
+/**
  * Whether the server takes passwords. Off only once it has said so (`OIDC_ONLY`): while the
  * description loads, or on an older server, the password form stays.
  */

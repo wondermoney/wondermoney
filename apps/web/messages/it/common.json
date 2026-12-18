@@ -1179,8 +1179,15 @@
   "import": "Importa",
   "import-transactions": "Importa transazioni",
   "import-statement-action": "Importa un estratto conto",
-  "first-transactions-prompt": "Aggiungi a mano le transazioni di questo conto o importa un estratto conto della tua banca.",
-  "first-transactions-prompt-no-import": "Aggiungi le transazioni di questo conto per seguire entrate e uscite.",
+  "emptyManualAccount": {
+    "title": "Aggiungi le transazioni di questo conto",
+    "import": "Importa un estratto conto",
+    "importHint": "Un file esportato dalla tua banca",
+    "add": "Aggiungi una transazione",
+    "addHint": "Inseriscine una a mano",
+    "connect": "Collega invece la tua banca",
+    "connectHint": "Le nuove transazioni arrivano da sole"
+  },
   "add-portfolio": "Aggiungi portafoglio",
   "fee-amount": "Importo commissione",
   "original-unit-price": "Prezzo unitario originale",
@@ -2865,6 +2872,8 @@
           "clock": "L'orologio di questo server sia corretto."
         },
         "checking": "Verifica con Enable Banking in corso…",
+        "retrying": "Enable Banking sta ancora preparando la tua applicazione. Nuovo tentativo in corso…",
+        "stopRetrying": "Annulla",
         "revisit": "Vai al passaggio {step}: {title}"
       },
       "done": {

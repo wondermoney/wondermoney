@@ -33,6 +33,7 @@ import type { HouseholdMembersModel, MemberFilter } from '@/features/household/m
 import { MemberFilterButton } from '@/features/household/member-filter-control'
 
 import { BankAlertBanner } from './bank-alert-banner'
+import { BankKeyWaitingCard } from './bank-key-waiting-card'
 import {
   BalanceSheetSection,
   type BudgetMonthRow,
@@ -48,7 +49,7 @@ import {
   type SectionState,
   type SetupSteps,
 } from './home-sections'
-import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint } from './home-model'
+import { balanceSheet, formatMonthName, netWorthChanges, type CashflowView, type NetWorthChange, type NoAccountsCardModel, type ResolvedHistoryPoint, type BankKeyWaitingCardModel } from './home-model'
 import type { NetWorthRowDto } from './net-worth-contract'
 import { NetWorthChart } from './net-worth-chart'
 import { NoAccountsCard } from './no-accounts-card'
@@ -95,6 +96,8 @@ export type HomeSections = {
   noAccounts?: NoAccountsCardModel | null
   /** The bank connection alerts not yet dismissed; null or absent shows nothing. */
   bankAlert?: BankAlertBannerModel | null
+  /** The waiting bank key (web `BankKeyWaitingCard`); null or absent shows none. */
+  bankKeyWaiting?: BankKeyWaitingCardModel | null
   month: SectionState<readonly BudgetMonthRow[]>
   cashflow: SectionState<CashflowView>
   loans: SectionState<{ upcoming: readonly LoanDto[]; hasLoans: boolean }>
@@ -224,6 +227,8 @@ export function NetWorthScreen(props: NetWorthScreenProps) {
           {sections.bankAlert ? (
             <BankAlertBanner locale={locale} model={sections.bankAlert} onDismiss={() => props.onDismissBankAlert?.()} onNavigate={props.onNavigate} />
           ) : null}
+
+          {sections.bankKeyWaiting ? <BankKeyWaitingCard locale={locale} model={sections.bankKeyWaiting} onNavigate={props.onNavigate} /> : null}
 
           {sections.noAccounts ? <NoAccountsCard importAvailable={sections.noAccounts.importAvailable} onNavigate={props.onNavigate} /> : null}
 

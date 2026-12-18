@@ -21,12 +21,15 @@ export const certificatePemSchema = z.string().refine(
  * older than keeping it, and null for a key made before that. One that is not a certificate block
  * reads as none. `banksLinked` counts the banks already linked with the active key (the connect
  * screen's first-or-later guidance); absent from an older API, and a malformed one reads as absent.
+ * The pending key's `createdAt` tells a certificate just registered, which Enable Banking may refuse
+ * for a few minutes, from an older one; absent from an older API.
  */
 const credentialObjectSchema = z.object({
   applicationId: z.string().nullable().optional(),
   banksLinked: z.number().int().nonnegative().optional().catch(undefined),
   pending: z.object({
     certificatePem: certificatePemSchema.nullable().optional().catch(null),
+    createdAt: z.string().optional().catch(undefined),
     expiresAt: z.string(),
   }).nullable().optional().catch(undefined),
   status: tolerantEnum(['active', 'invalid', 'pending', 'revoked'], 'unknown'),
@@ -51,6 +54,7 @@ export const enableBankingCredentialEndpoint = readEndpoint({
  */
 export const enableBankingCertificateSchema = z.object({
   certificatePem: certificatePemSchema,
+  createdAt: z.string().optional().catch(undefined),
   expiresAt: z.string(),
 })
 
@@ -64,7 +68,8 @@ export const createEnableBankingCertificateEndpoint = writeEndpoint({
 })
 
 /**
- * `POST /v1/user/enable-banking-credential/activate` with `{ applicationId }`: checks the
+ * `POST /v1/user/enable-banking-credential/activate` with `{ applicationId }`, and `automatic: true`
+ * on a retry the app sent on its own after a refusal (#1591), which the server records apart: checks the
  * generated key against Enable Banking under that application and makes it the active key. A
  * wrong application answers 400 with its own code (`enable-banking-setup-view-model.ts`). Same
  * session and authenticator rules as the certificate.

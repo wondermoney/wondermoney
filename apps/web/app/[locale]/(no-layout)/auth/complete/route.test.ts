@@ -157,6 +157,7 @@ test("a Google signup hands its landing source to the API", async () => {
       landingVisitorId: undefined,
       locale: "en",
       referrerClass: undefined,
+      signupVisitorId: undefined,
     },
   ]);
 });
@@ -178,6 +179,7 @@ test("a Google signup from an AI assistant hands its referrer class to the API",
       landingVisitorId: undefined,
       locale: "en",
       referrerClass: "ai_assistant",
+      signupVisitorId: undefined,
     },
   ]);
 });
@@ -195,5 +197,26 @@ test("a Google signup from a website visit hands the visitor's PostHog id to the
   assert.equal(
     (bodies[0] as { landingVisitorId?: string }).landingVisitorId,
     "019d5d0b-d629-73b4-a00a-901f7c2392e9",
+  );
+});
+
+test("a Google signup hands the signup page's PostHog id to the API beside the website visitor's", async () => {
+  stubSession(true);
+  const bodies: unknown[] = [];
+  apiPost.mockImplementation(async (_url: string, body: unknown) => {
+    bodies.push(body);
+    return { data: { outcome: "signup", method: "google" } };
+  });
+
+  await completeWith(
+    "?landing_visitor=019d5d0b-d629-73b4-a00a-901f7c2392e9&signup_visitor=019d5d0c-1a2b-7c3d-8e4f-5a6b7c8d9e0f",
+  );
+
+  assert.deepEqual(
+    [
+      (bodies[0] as { landingVisitorId?: string }).landingVisitorId,
+      (bodies[0] as { signupVisitorId?: string }).signupVisitorId,
+    ],
+    ["019d5d0b-d629-73b4-a00a-901f7c2392e9", "019d5d0c-1a2b-7c3d-8e4f-5a6b7c8d9e0f"],
   );
 });

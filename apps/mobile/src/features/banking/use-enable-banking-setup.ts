@@ -55,6 +55,9 @@ export function useCreateEnableBankingCertificate() {
   })
 }
 
+/** What activating sends: `automatic` marks a retry the app sent on its own after a refusal. */
+export type ActivateEnableBankingCredentialInput = SensitiveStepInput & { applicationId: string; automatic?: boolean }
+
 /**
  * Activates the generated key under the application ID Enable Banking gave its certificate. On
  * success the answer goes into the cache before the re-read, so the credential reads active (and
@@ -69,8 +72,12 @@ export function useActivateEnableBankingCredential() {
     retry: false,
     networkMode: 'always',
     scope: { id: 'enable-banking-credential' },
-    mutationFn: ({ applicationId, totpCode }: SensitiveStepInput & { applicationId: string }) => (
-      runtime.apiClient.write(activateEnableBankingCredentialEndpoint, { body: { applicationId }, commit: () => undefined, totpCode })
+    mutationFn: ({ applicationId, automatic, totpCode }: ActivateEnableBankingCredentialInput) => (
+      runtime.apiClient.write(activateEnableBankingCredentialEndpoint, {
+        body: { applicationId, ...(automatic ? { automatic: true } : {}) },
+        commit: () => undefined,
+        totpCode,
+      })
     ),
     onSuccess: (credential) => {
       queryClient.setQueryData(enableBankingCredentialKey(runtime.epochId), credential)

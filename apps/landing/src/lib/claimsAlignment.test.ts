@@ -2,8 +2,61 @@ import { describe, expect, it } from "vitest";
 import { classifyMatch, scanClaims, scanContent } from "../../scripts/claims-alignment.mjs";
 
 describe("public claims alignment", () => {
-  it("finds no unsupported claims in active source or locale mirrors", () => {
+  // Scans every source file and locale catalogue (about 25 MB, under a second locally). A loaded
+  // CI runner has taken over 5 s, past Vitest's default; 30 s leaves room and still ends a hang.
+  it("finds no unsupported claims in active source or locale mirrors", { timeout: 30_000 }, () => {
     expect(scanClaims().filter(({ classification }) => classification === "claim")).toEqual([]);
+  });
+
+  it("fails on an unsupported claim planted in a source file or in a locale mirror", () => {
+    const catalogue = JSON.stringify({ lp: { hero: { title: "Your money, in one place" } } }, null, 2);
+    const files: Record<string, string> = {
+      "src/components/pages/HomePage.astro": "<p>Connect your bank in 90 seconds.</p>",
+      "src/locales/en/common.json": catalogue,
+      "public/locales/en/common.json": catalogue.replace("in one place", "with bank-level encryption"),
+    };
+    const claims = scanClaims(Object.keys(files), (file) => files[file])
+      .filter(({ classification }) => classification === "claim");
+
+    expect(claims).toEqual([
+      { file: "src/components/pages/HomePage.astro", rule: "setup/import timing", text: "in 90 seconds", classification: "claim" },
+      { file: "public/locales/en/common.json", rule: "unsupported security/legal guarantee", text: "bank-level encryption", classification: "claim" },
+    ]);
+  });
+
+  it("gives files with the same content every match, each classified by its own path", () => {
+    // A locale mirror is byte-identical to its catalogue, so the scan matches it once; the
+    // calculator's crypto copy, a competitor's cells and the file's own rules still apply per file.
+    const content = JSON.stringify({
+      tools: { cryptoTax: { title: "Crypto tax calculator" } },
+      lp: {
+        compareFinary: { rows: { investments: "Crypto exchanges", hosting: "Stored in the EU" } },
+        hero: { title: "Track crypto in real time, set up in 2 minutes" },
+      },
+    }, null, 2);
+    const files = [
+      "src/locales/en/common.json",
+      "public/locales/en/common.json",
+      "src/lib/landing.test.ts",
+      "src/components/pages/HomePage.astro",
+    ];
+    const reads: string[] = [];
+    const matches = scanClaims(files, (file) => {
+      reads.push(file);
+      return content;
+    });
+
+    expect(reads).toEqual(files);
+    expect(matches).toEqual(files.flatMap((file) => scanContent(file, content)));
+    const claimsIn = (file: string) =>
+      matches.filter((match) => match.file === file && match.classification === "claim").map(({ text }) => text);
+    expect(claimsIn("public/locales/en/common.json")).toEqual(claimsIn("src/locales/en/common.json"));
+    expect(claimsIn("public/locales/en/common.json")).toEqual(["in 2 minutes", "real time", "crypto"]);
+    expect(claimsIn("src/lib/landing.test.ts")).toEqual([]);
+    // Outside a catalogue the calculator's and the competitor's words are WonderMoney's claims too.
+    expect(claimsIn("src/components/pages/HomePage.astro")).toEqual([
+      "in 2 minutes", "real time", "Crypto", "Crypto", "crypto", "Stored in the EU",
+    ]);
   });
 
   it("classifies non-active matches instead of treating them as product claims", () => {

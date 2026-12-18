@@ -15,7 +15,7 @@ docker compose up -d
 
 | Setting | What it is |
 |---|---|
-| `APP_URL`, `API_URL` | The public addresses of the web app and the API. See [HTTPS and domains](/en/docs/self-hosting/https-and-domains) |
+| `APP_URL`, `API_URL` | The public addresses of the web app and the API. `GET /v1/instance` reports `APP_URL` as `appUrl`, and the mobile app's **Finish on a computer** shares links to it, so set it to the address people open the web app at. See [HTTPS and domains](/en/docs/self-hosting/https-and-domains) |
 | `POSTGRES_PASSWORD` | The password of the bundled Postgres database, set when the database is first created |
 | `BETTER_AUTH_SECRET` | The sign-in secret, which protects sessions |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Encrypts each user's stored bank credentials. Never change it once in use, and keep a copy apart from your database backups: a restored database is unreadable without it |

@@ -40,9 +40,15 @@ export interface EnableBankingCredential {
   /**
    * A key the server generated, waiting for its application ID: when it lapses, and its
    * certificate (public), to download again. Absent on an API older than generated keys; the
-   * certificate is null for a key generated before the server kept it.
+   * certificate is null for a key generated before the server kept it. `createdAt` (absent on an
+   * older API) tells a certificate just registered, which Enable Banking may refuse for a few
+   * minutes, from an older one.
    */
-  pending?: { certificatePem?: string | null; expiresAt: string } | null;
+  pending?: {
+    certificatePem?: string | null;
+    createdAt?: string;
+    expiresAt: string;
+  } | null;
 }
 
 /** `null` when the user has no credential configured yet. */
@@ -62,6 +68,8 @@ export interface SaveEnableBankingCredentialResponse {
 /** `POST /v1/user/enable-banking-credential/certificate`: the certificate to register. */
 export interface EnableBankingCertificate {
   certificatePem: string;
+  /** When the generated key was created; absent on an older API. */
+  createdAt?: string;
   /** When the generated key lapses if it is not activated. */
   expiresAt: string;
 }
@@ -215,6 +223,7 @@ export function useCreateEnableBankingCertificate() {
           status: current?.status ?? "pending",
           pending: {
             certificatePem: created.certificatePem,
+            createdAt: created.createdAt,
             expiresAt: created.expiresAt,
           },
         }),
@@ -226,13 +235,25 @@ export function useCreateEnableBankingCertificate() {
   });
 }
 
+/**
+ * What activating sends: the application ID, and `automatic` for a retry the wizard sent on its
+ * own after a refusal (#1591), which the server records apart from the person's own attempts.
+ */
+export type ActivateEnableBankingCredentialInput = SensitiveRequestInput & {
+  applicationId: string;
+  automatic?: boolean;
+};
+
 /** Activates the generated key under the application ID Enable Banking gave its certificate. */
 export async function activateEnableBankingCredential(
-  input: SensitiveRequestInput & { applicationId: string },
+  input: ActivateEnableBankingCredentialInput,
 ): Promise<EnableBankingCredential> {
   const { data } = await api.post<EnableBankingCredential>(
     "/v1/user/enable-banking-credential/activate",
-    { applicationId: input.applicationId },
+    {
+      applicationId: input.applicationId,
+      ...(input.automatic ? { automatic: true } : {}),
+    },
     sensitiveHeaders(input),
   );
   return data;
@@ -243,7 +264,7 @@ export function useActivateEnableBankingCredential() {
   return useMutation<
     EnableBankingCredential,
     EnableBankingCredentialApiError,
-    SensitiveRequestInput & { applicationId: string }
+    ActivateEnableBankingCredentialInput
   >({
     mutationFn: (input) => activateEnableBankingCredential(input),
     scope: { id: "enable-banking-credential" },

@@ -51,6 +51,7 @@ event. The account never holds any of them.
 | Next step | website | `cta_click` (`cta_position` `cta_banner`, or `result` for the line under a calculator's result), `calculator_handoff_started` (a calculator's result carried into the app) | site **Analytics** off |
 | Signup | API outbox | `signup` with `landing_source` and `referrer_class` | site **or** app analytics off |
 | Visitor to account | API, `analytics.visitor-alias` job | PostHog `alias`: the website visitor's id joins the new account's person | site **or** app analytics off, or the account's **Usage analytics** off |
+| Signup page to account | web, then the API's `analytics.visitor-alias` job | `signup_started`, `signup_submitted` (`method`: `email`, `google`, `oidc`) and `signup_failed` on the signup page; PostHog `alias`: the page's own id joins the new account's person | app analytics off, or the account's **Usage analytics** off |
 | Onboarding, screens | web and mobile | usage events, identified with the account's distinct id | **Usage analytics** off (in the browser or on the account) |
 | Activation | API outbox | `first_budget_created`, `first_goal_created` | the account's **Usage analytics** off (service events, keyed to the signup) |
 
@@ -80,7 +81,7 @@ event. The account never holds any of them.
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards both
   parameters unless analytics is off in the app (`lib/analytics/consent.ts`): in the `POST /v1/auth/callback`
   body for an email signup (`landingSource`, `referrerClass`), and through the `/auth/complete`
-  callback URL for Google. Analytics off in the app keeps them out, whatever the website's choice.
+  callback URL for Google and single sign-on. Analytics off in the app keeps them out, whatever the website's choice.
 - **API** (`validators/auth.ts`, `services/auth/signup-record.service.ts`,
   `services/analytics/service-events.service.ts`). `landingSource` must look like a route id and
   `referrerClass` must be one of the five classes (`ANALYTICS_REFERRER_CLASSES` in the analytics
@@ -104,11 +105,20 @@ view to activation:
   loaded, and turning it off deletes PostHog's storage.
 - **App** (`apps/web/lib/analytics/landing-source.ts`). The signup page forwards it as
   `landingVisitorId` unless analytics is off in the app, like the landing source.
+- **The signup page** (`apps/web/lib/analytics/signup-visitor.ts`). The app keeps no PostHog
+  identity across page loads, so the signup page's own events (`signup_started`,
+  `signup_submitted`, `signup_failed`) carry a random id of the page's own, which a Google or
+  single sign-on signup leaves behind with the page. Unless analytics is off in the app, the page
+  sends that id too, once PostHog has started and only while it is anonymous: as
+  `signupVisitorId` in the `POST /v1/auth/callback` body for an email signup, and as
+  `?signup_visitor=` on the `/auth/complete` callback URL for Google and single sign-on, which
+  hands it to the API. It carries no website visit, so it comes with or without one.
 - **API** (`validators/auth.ts`, `signup-record.service.ts`, `jobs/analytics-visitor-alias.*`).
-  A value that is not a UUID version 7 is dropped (an account id is version 4, so a link never
-  names an account). Only a signup that created the account, with `ANALYTICS_OUTBOX_MODE=live`,
-  queues an `analytics.visitor-alias` job, one per visitor id (pg-boss's throttle, keyed on the id
-  and kept 30 days); the worker checks again that the account exists, is not the demo and has not
+  `landingVisitorId` and `signupVisitorId` follow the same rules. A value that is not a UUID
+  version 7 is dropped (an account id is version 4, so a link never names an account). Only a
+  signup that created the account, with `ANALYTICS_OUTBOX_MODE=live`, queues an
+  `analytics.visitor-alias` job for each of the two ids it brought (one when both are the same),
+  one per visitor id (pg-boss's throttle, keyed on the id and kept 30 days); the worker checks again that the account exists, is not the demo and has not
   objected, identifies the account (no properties), then calls PostHog's `alias` (the account's
   distinct id, the visitor's id as the alias). The id is never stored on the account.
 - **The same browser, a second account.** posthog-js keeps the website's id for up to a year, so
@@ -128,7 +138,9 @@ view to activation:
   all, not only none linked to the account. Neither keeps the identity across launches
   (memory persistence), so each launch is anonymous until the server answers, and neither sets
   person properties (web's `before_send` drops `$set` and `$set_once`). An email signup also
-  identifies just before its page navigates, so the signup page's own events join the person.
+  identifies just before its page navigates, so the signup page's own events join the person; the
+  server's alias of the page's id does the same for a Google or single sign-on signup, which leaves
+  the page before the account exists.
 
 Signups made with analytics off on either side keep only what the table above says: the route id and
 the class on the `signup` event when they are there, and no link to the visit.
@@ -173,7 +185,10 @@ counts jump at that date.
 - A new tool or list needs nothing: its route id flows from the page archetype. A calculator
   outside `/tools`, like the FIRE calculator, is added to `TOP_LEVEL_LANDING_SOURCES`.
 - A new signup path in the app (another sign-in provider, a page other than `/auth/signup`)
-  forwards `getConsentedLandingSource(searchParams)` the same way `SignupForm.tsx` does.
+  forwards `getConsentedLandingSource(searchParams)`, the referrer class, the website visitor id
+  and `getConsentedSignupVisitorId()` the same way `SignupForm.tsx` does
+  (`startProviderSignup` for a provider that leaves the page), and records `signup_submitted`
+  with its method, a value the catalogue lists.
 - Keep the route id, the referrer class and the visitor's PostHog id the only things the link
   carries: no other visitor data, no free text, never the referrer or a campaign value (the
   campaign parameters reach the person through the website's own page views once it is linked). The API's `LANDING_SOURCE_PATTERN` and the

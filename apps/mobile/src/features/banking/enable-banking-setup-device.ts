@@ -3,7 +3,7 @@ import { File, Paths } from 'expo-file-system'
 import * as Linking from 'expo-linking'
 import * as Sharing from 'expo-sharing'
 import * as WebBrowser from 'expo-web-browser'
-import { Platform } from 'react-native'
+import { Platform, Share } from 'react-native'
 
 import { ENABLE_BANKING_CERTIFICATE_FILE_NAME } from './enable-banking-setup-view-model'
 
@@ -43,6 +43,21 @@ export async function shareCertificate(certificatePem: string, dialogTitle: stri
     file.create()
     file.write(certificatePem)
     await Sharing.shareAsync(file.uri, { dialogTitle, mimeType: 'application/x-x509-ca-cert', UTI: 'public.x509-certificate' })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Hands a web link to the share sheet, so the person sends the setup to a computer (AirDrop, Mail,
+ * Messages, a note). On iOS as a link, which AirDrop opens in the Mac's browser; on Android as the
+ * text of the message. `title` is the email subject and the Android sheet's title. False when the
+ * sheet could not open; a person who closes it without sending is not a failure.
+ */
+export async function shareLink(url: string, title: string): Promise<boolean> {
+  try {
+    await Share.share(Platform.OS === 'ios' ? { url } : { message: url, title }, { dialogTitle: title, subject: title })
     return true
   } catch {
     return false

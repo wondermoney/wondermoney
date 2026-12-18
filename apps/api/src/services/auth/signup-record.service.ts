@@ -39,16 +39,19 @@ export type SignupRecordInput = Readonly<{
   platform: AnalyticsPlatform;
   /** Where the visitor came to the website from (a coarse class), sent only with analytics consent. */
   referrerClass?: AnalyticsReferrerClass;
+  /** The app's signup page's own PostHog id, sent only with the app's analytics consent. */
+  signupVisitorId?: string;
 }>;
 
 export type SignupRecordResult = Readonly<{
   appuser: Appuser;
   created: boolean;
   /**
-   * The PostHog link from the website visit to the new account, for the caller to queue
-   * (`enqueueAnalyticsVisitorAlias`): only for an account this call created, with delivery on.
+   * The PostHog links from the website visit and from the signup page to the new account, one per
+   * distinct visitor id, for the caller to queue (`enqueueAnalyticsVisitorAlias`): only for an
+   * account this call created (absent otherwise), and empty unless delivery is on.
    */
-  visitorAlias?: AnalyticsVisitorAliasPayload;
+  visitorAliases?: readonly AnalyticsVisitorAliasPayload[];
 }>;
 
 /**
@@ -61,9 +64,9 @@ export type SignupRecordResult = Readonly<{
  * The `signup` analytics event commits in the same transaction, so it exists exactly when the
  * appuser does (and only while analytics delivery is on). It carries no email or name; its
  * `landing_source` is the landing page the signup came from and `referrer_class` where the visitor
- * came to the website from, each only when the visitor consented. A website visitor id sent with a
- * new signup comes back as `visitorAlias`, so the visit and the account become one person in
- * PostHog; a replayed signup links nothing.
+ * came to the website from, each only when the visitor consented. The website visitor's and the
+ * signup page's PostHog ids sent with a new signup come back as `visitorAliases`, so the visit, the
+ * signup page and the account become one person in PostHog; a replayed signup links nothing.
  */
 export async function recordSignup(input: SignupRecordInput): Promise<SignupRecordResult> {
   const externalUserId = externalUserIdSchema.parse(input.externalUserId);
@@ -110,7 +113,11 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
       }
       await em.flush();
 
-      return { appuser, created: true, visitorAlias: visitorAliasFor(externalUserId, input.landingVisitorId) };
+      return {
+        appuser,
+        created: true,
+        visitorAliases: visitorAliasesFor(externalUserId, [input.landingVisitorId, input.signupVisitorId]),
+      };
     }, { isolationLevel: IsolationLevel.READ_COMMITTED });
   } catch (error) {
     const uniqueViolation = z.object({ code: z.literal(ERROR.DB.DUPLICATE_RECORD_CODE) }).safeParse(error);
@@ -122,10 +129,12 @@ export async function recordSignup(input: SignupRecordInput): Promise<SignupReco
   }
 }
 
-function visitorAliasFor(externalUserId: string, landingVisitorId: string | undefined): AnalyticsVisitorAliasPayload | undefined {
-  if (!isAnalyticsOutboxEnabled() || !landingVisitorId) return undefined;
-  if (!LANDING_VISITOR_ID_PATTERN.test(landingVisitorId) || landingVisitorId === externalUserId) return undefined;
-  return { alias: landingVisitorId, distinctId: externalUserId };
+function visitorAliasesFor(externalUserId: string, visitorIds: readonly (string | undefined)[]): AnalyticsVisitorAliasPayload[] {
+  if (!isAnalyticsOutboxEnabled()) return [];
+  const aliases = new Set(visitorIds.filter((id): id is string => (
+    id !== undefined && LANDING_VISITOR_ID_PATTERN.test(id) && id !== externalUserId
+  )));
+  return [...aliases].map((alias) => ({ alias, distinctId: externalUserId }));
 }
 
 /**

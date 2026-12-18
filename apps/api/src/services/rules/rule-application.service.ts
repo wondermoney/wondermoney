@@ -17,6 +17,7 @@ import { TransactionTag } from '@entity/TransactionTag';
 import { writableAccountWhere } from '@service/account/account-access';
 import { linkTags } from '@service/tag/tag.service';
 import { findAssignableCategory } from '@service/transaction/household-category';
+import { findOrCreateHouseholdMerchant } from '@service/transaction/household-merchant';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { TransactionAuditService } from '@service/transaction/transaction-audit.service';
 import { getRef } from '@utils/em-helpers';
@@ -378,18 +379,13 @@ class ChangeWriter {
       merchant = await this.em.findOne(TransactionMerchant, { deletedAt: null, tenantKey: tenant, transactionMerchantKey: change.merchantKey });
     } else {
       const normalizedName = normalizeMerchantName(change.merchantName);
-      merchant = this.merchantsByName.get(normalizedName) ?? (await this.em.findOne(TransactionMerchant, { deletedAt: null, normalizedName, tenantKey: tenant }));
-      // A merchant a rule names is created when missing, so this write always succeeds.
+      // A name with nothing left once normalized names no merchant (`findOrCreateHouseholdMerchant`
+      // gives none): the change is skipped, as bank sync and imports store such a row without one.
+      if (!normalizedName) return false;
+      // Any other name is the household's merchant of that name, created when missing, so this write always succeeds.
       if (this.dryRun) return true;
-      if (!merchant) {
-        merchant = new TransactionMerchant();
-        merchant.name = change.merchantName.trim().replace(/\s+/g, ' ');
-        merchant.normalizedName = normalizedName;
-        merchant.tenantKey = tenant;
-        // Flushed now so the audit entry can name the new merchant's key.
-        await this.em.persist(merchant).flush();
-      }
-      this.merchantsByName.set(normalizedName, merchant);
+      merchant = this.merchantsByName.get(normalizedName) ?? (await findOrCreateHouseholdMerchant(this.em, this.tenantKey, change.merchantName));
+      if (merchant) this.merchantsByName.set(normalizedName, merchant);
     }
     if (!merchant) return false;
     if (this.dryRun) return true;

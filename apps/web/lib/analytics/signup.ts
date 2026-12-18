@@ -4,8 +4,9 @@ import { track } from "./track";
 /**
  * The signup funnel's steps, under the names Google Tag Manager's tags read from the
  * `dataLayer`. PostHog receives only the steps the server can't see, as catalogue events:
- * `signup_started` and `signup_failed`, unless analytics are off. A signup that succeeds is the
- * server's `signup`. The `dataLayer` gets them only where Google Tag Manager was turned on.
+ * `signup_started`, `signup_submitted` (from `submitClicked`, with its method) and
+ * `signup_failed`, unless analytics are off. A signup that succeeds is the server's `signup`. The
+ * `dataLayer` gets them only where Google Tag Manager was turned on.
  */
 export const SIGNUP_FUNNEL_EVENTS = {
   started: "signup_started",
@@ -29,6 +30,18 @@ export const SIGNUP_COMPLETION_QUERY_PARAMS = [
 export type SignupFunnelEventName =
   (typeof SIGNUP_FUNNEL_EVENTS)[keyof typeof SIGNUP_FUNNEL_EVENTS];
 
+/** The ways the web signup page offers, as `signup_submitted` names them. */
+const SIGNUP_SUBMIT_METHODS = ["email", "google", "oidc"] as const;
+type SignupSubmitMethod = (typeof SIGNUP_SUBMIT_METHODS)[number];
+
+function isSignupSubmitMethod(
+  method: string | undefined,
+): method is SignupSubmitMethod {
+  return (SIGNUP_SUBMIT_METHODS as readonly (string | undefined)[]).includes(
+    method,
+  );
+}
+
 export type SignupFailureCategory =
   "app_callback" | "auth_provider" | "missing_user" | "recaptcha" | "unknown";
 
@@ -47,6 +60,12 @@ export function captureSignupFunnelEvent(
 
   try {
     if (eventName === SIGNUP_FUNNEL_EVENTS.started) track("signup_started");
+    if (
+      eventName === SIGNUP_FUNNEL_EVENTS.submitClicked &&
+      isSignupSubmitMethod(properties.method)
+    ) {
+      track("signup_submitted", { method: properties.method });
+    }
     if (eventName === SIGNUP_FUNNEL_EVENTS.submitFailed) {
       track("signup_failed", {
         reason: properties.failure_category ?? "unknown",
@@ -54,6 +73,14 @@ export function captureSignupFunnelEvent(
     }
 
     if (getGoogleTagsConsent() !== "granted") return;
+    // The tag manager's `signup_submit_clicked` stays the email form's submit, as it was before
+    // the provider buttons sent the step to PostHog, so its triggers keep counting the same thing.
+    if (
+      eventName === SIGNUP_FUNNEL_EVENTS.submitClicked &&
+      (properties.method === "google" || properties.method === "oidc")
+    ) {
+      return;
+    }
     window.dataLayer = window.dataLayer ?? [];
     window.dataLayer.push({ ...withoutUndefined(properties), event: eventName });
   } catch {

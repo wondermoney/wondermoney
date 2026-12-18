@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema } from '@service/rules/rule-schema';
+import { ruleActionsSchema, ruleConditionsSchema, ruleMatchSchema, savedRuleActionsSchema } from '@service/rules/rule-schema';
 import { positiveIntId } from '@validators/shared';
 
 const ruleName = z.string().trim().min(1, 'Name is required').max(100);
@@ -8,7 +8,7 @@ const ruleIdParams = z.object({ ruleId: positiveIntId });
 
 export const createRuleRequestSchema = z.object({
   body: z.object({
-    actions: ruleActionsSchema,
+    actions: savedRuleActionsSchema,
     active: z.boolean().default(true),
     conditions: ruleConditionsSchema,
     match: ruleMatchSchema.default('all'),
@@ -19,7 +19,7 @@ export const createRuleRequestSchema = z.object({
 
 export const updateRuleRequestSchema = z.object({
   body: z.object({
-    actions: ruleActionsSchema.optional(),
+    actions: savedRuleActionsSchema.optional(),
     active: z.boolean().optional(),
     conditions: ruleConditionsSchema.optional(),
     match: ruleMatchSchema.optional(),

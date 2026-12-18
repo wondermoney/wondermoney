@@ -12,7 +12,8 @@ import AccountClient from "../account-client";
 
 /*
  * An account's page offers its first transactions while it has none of its own, a new manual
- * account's opening balance included: one to add, or a statement to import.
+ * account's opening balance included: a statement to import, one to add, or the bank to connect
+ * instead.
  */
 
 const h = vi.hoisted(() => ({
@@ -22,7 +23,16 @@ const h = vi.hoisted(() => ({
   source: "manual" as "manual" | "open_banking",
   importOpen: false,
   addOpen: false,
+  bankOpen: false,
+  simplefinOpen: false,
+  bankSyncProviders: ["enable_banking"] as string[],
   bankUnavailableSince: null as null | string,
+  closed: false,
+  portfolios: {
+    status: "success" as "error" | "loading" | "success",
+    linkedAccountKeys: [] as number[],
+  },
+  portfoliosEnabled: [] as boolean[],
 }));
 
 const account = () => ({
@@ -30,6 +40,7 @@ const account = () => ({
   accountName: "Cash",
   myAccess: h.myAccess,
   source: h.source,
+  closed: h.closed,
   isPrivate: false,
   isOwnedByViewer: true,
   balance: 100,
@@ -102,6 +113,55 @@ vi.mock("@/components/account/AccountTransactionAddModal", () => ({
     return null;
   },
 }));
+vi.mock("@/lib/api/portfolio/usePortfolios", () => ({
+  default: ({ enabled }: { enabled: boolean }) => {
+    h.portfoliosEnabled.push(enabled);
+    const { status, linkedAccountKeys } = h.portfolios;
+    return {
+      data:
+        enabled && status === "success"
+          ? {
+              portfolios: linkedAccountKeys.map((accountKey, index) => ({
+                portfolioKey: index + 1,
+                accountLink: {
+                  accountKey,
+                  accountName: "Cash",
+                  mode: "includes_holdings",
+                },
+              })),
+            }
+          : undefined,
+      isSuccess: enabled && status === "success",
+      isError: enabled && status === "error",
+    };
+  },
+}));
+vi.mock("@/lib/api/instance/useInstance", () => {
+  const features = () => ({
+    bankSyncProviders: h.bankSyncProviders,
+    fileStorage: h.importAvailable,
+  });
+  return {
+    useFeature: (select: (f: ReturnType<typeof features>) => boolean) =>
+      select(features()),
+    useConfirmedFeature: (
+      select: (f: ReturnType<typeof features>) => boolean,
+    ) => select(features()),
+    useInstanceKnown: () => true,
+  };
+});
+vi.mock("@/components/account/AccountCreateSyncModal", () => ({
+  default: ({ isOpen }: { isOpen: boolean }) => {
+    h.bankOpen = isOpen;
+    return null;
+  },
+}));
+vi.mock("@/components/settings/Connections/SimplefinConnectDialog", () => ({
+  default: ({ open }: { open: boolean }) => {
+    h.simplefinOpen = open;
+    return null;
+  },
+}));
 vi.mock("@/components/account/AccountTransactionsTable", () => ({
   default: () => <div data-testid="ledger" />,
 }));
@@ -149,10 +209,20 @@ afterEach(() => {
   h.source = "manual";
   h.importOpen = false;
   h.addOpen = false;
+  h.bankOpen = false;
+  h.simplefinOpen = false;
+  h.bankSyncProviders = ["enable_banking"];
   h.bankUnavailableSince = null;
+  h.closed = false;
+  h.portfolios = { status: "success", linkedAccountKeys: [] };
+  h.portfoliosEnabled = [];
+  window.history.replaceState(null, "", "/en/accounts/7");
 });
 
-function renderPage() {
+const option = (name: string) =>
+  screen.queryByRole("button", { name: new RegExp(`^${name}`) });
+
+function renderPage(initialStart?: string) {
   const empty = {} as never;
   render(
     <NextIntlClientProvider locale="en" messages={commonMessages}>
@@ -165,71 +235,124 @@ function renderPage() {
         initialConfigsData={empty}
         initialAccountMetricsData={empty}
         initialForecastData={empty}
+        initialStart={initialStart}
       />
     </NextIntlClientProvider>,
   );
 }
 
-test("an account with no transactions offers a statement to import beside one to add", async () => {
+test("an account with no transactions offers a statement to import, one to add, or the bank instead", async () => {
   renderPage();
 
-  await userEvent.click(
-    screen.getByRole("button", { name: "Import a statement" }),
-  );
+  await userEvent.click(option("Import a statement")!);
   assert.equal(h.importOpen, true);
-  await userEvent.click(
-    screen.getByRole("button", { name: "Add transaction" }),
-  );
+  await userEvent.click(option("Add a transaction")!);
   assert.equal(h.addOpen, true);
+  await userEvent.click(option("Connect your bank instead")!);
+  assert.equal(h.bankOpen, true);
 });
 
-test("a manual account with only its opening balance still offers its first transactions", async () => {
+test("a manual account with only its opening balance lists the three ways to fill it, each with one line", async () => {
   h.transactions = [{ transactionKey: -7 }];
   renderPage();
 
   screen.getByTestId("ledger");
-  screen.getByText(commonMessages["first-transactions-prompt"]);
-  await userEvent.click(
-    screen.getByRole("button", { name: "Import a statement" }),
+  const list = screen.getByTestId("empty-account-actions");
+  screen.getByRole("heading", { name: "Add this account's transactions" });
+  assert.deepEqual(
+    [...list.querySelectorAll("button")].map((button) => button.textContent),
+    [
+      "Import a statementA file exported from your bank",
+      "Add a transactionType one in by hand",
+      "Connect your bank insteadNew transactions arrive on their own",
+    ],
   );
+  await userEvent.click(option("Import a statement")!);
   assert.equal(h.importOpen, true);
 });
 
-test("once a real transaction is there, the offer is gone", () => {
+test("once a real transaction is there, the list is gone", () => {
   h.transactions = [{ transactionKey: 12 }, { transactionKey: -7 }];
   renderPage();
 
-  assert.equal(
-    screen.queryByText(commonMessages["first-transactions-prompt"]),
-    null,
-  );
-  assert.equal(
-    screen.queryByRole("button", { name: "Import a statement" }),
-    null,
-  );
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+  assert.equal(option("Import a statement"), null);
 });
 
-test("without statement imports on the server, only adding is offered, and the prompt says so", () => {
+test("without statement imports on the server, importing is left out", () => {
   h.importAvailable = false;
   h.transactions = [{ transactionKey: -7 }];
   renderPage();
 
-  screen.getByText(commonMessages["first-transactions-prompt-no-import"]);
-  assert.equal(
-    screen.queryByRole("button", { name: "Import a statement" }),
-    null,
-  );
+  assert.equal(option("Import a statement"), null);
+  assert.ok(option("Add a transaction"));
+  assert.ok(option("Connect your bank instead"));
 });
 
-test("an account shared to view only offers neither", () => {
-  h.myAccess = "read";
+test("on a server whose only bank provider is SimpleFIN, connecting opens SimpleFIN; with none, it is left out", async () => {
+  h.transactions = [{ transactionKey: -7 }];
+  h.bankSyncProviders = ["simplefin"];
   renderPage();
 
-  assert.equal(
-    screen.queryByRole("button", { name: "Import a statement" }),
-    null,
-  );
-  assert.equal(screen.queryByRole("button", { name: "Add transaction" }), null);
+  await userEvent.click(option("Connect your bank instead")!);
+  assert.equal(h.simplefinOpen, true);
+  assert.equal(h.bankOpen, false);
+
+  cleanup();
+  h.bankSyncProviders = [];
+  renderPage();
+  assert.equal(option("Connect your bank instead"), null);
+  assert.ok(option("Add a transaction"));
+});
+
+test("an account shared to view only, or seen by a household viewer, offers none of them", () => {
+  h.myAccess = "read";
+  h.transactions = [{ transactionKey: -7 }];
+  renderPage();
+
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+  assert.equal(option("Add a transaction"), null);
+  assert.equal(option("Connect your bank instead"), null);
+});
+
+test("a closed account offers none of them, and a ?start= link opens nothing on it", () => {
+  h.closed = true;
+  h.transactions = [{ transactionKey: -7 }];
+  renderPage("add");
+
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+  assert.equal(h.addOpen, false);
+});
+
+test("an account that holds an investment portfolio has started: no list, and the portfolios are asked for only for an empty manual account", () => {
+  h.transactions = [{ transactionKey: -7 }];
+  h.portfolios = { status: "success", linkedAccountKeys: [7] };
+  renderPage();
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+
+  cleanup();
+  h.portfolios = { status: "success", linkedAccountKeys: [8] };
+  renderPage();
+  screen.getByTestId("empty-account-actions");
+
+  cleanup();
+  h.portfoliosEnabled = [];
+  h.transactions = [{ transactionKey: 12 }];
+  renderPage();
+  assert.ok(h.portfoliosEnabled.length > 0);
+  assert.ok(h.portfoliosEnabled.every((enabled) => !enabled));
+});
+
+test("the list waits for the portfolios, and shows anyway when they cannot be read", () => {
+  h.transactions = [{ transactionKey: -7 }];
+  h.portfolios = { status: "loading", linkedAccountKeys: [] };
+  renderPage();
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+
+  cleanup();
+  h.portfolios = { status: "error", linkedAccountKeys: [] };
+  renderPage();
+  screen.getByTestId("empty-account-actions");
 });
 
 test("a bank-linked account before its first sync is not asked for rows the sync will bring", () => {
@@ -239,14 +362,36 @@ test("a bank-linked account before its first sync is not asked for rows the sync
   renderPage();
 
   screen.getByTestId("ledger");
-  assert.equal(
-    screen.queryByText(commonMessages["first-transactions-prompt"]),
-    null,
-  );
-  assert.equal(
-    screen.queryByRole("button", { name: "Import a statement" }),
-    null,
-  );
+  assert.equal(screen.queryByTestId("empty-account-actions"), null);
+  assert.equal(option("Import a statement"), null);
+  assert.equal(option("Connect your bank instead"), null);
+});
+
+test("a link with ?start=add or ?start=import opens that, once, and leaves the address", () => {
+  h.transactions = [{ transactionKey: -7 }];
+  window.history.replaceState(null, "", "/en/accounts/7?start=add");
+  renderPage("add");
+
+  assert.equal(h.addOpen, true);
+  assert.equal(window.location.search, "");
+
+  cleanup();
+  h.addOpen = false;
+  renderPage("import");
+  assert.equal(h.importOpen, true);
+  assert.equal(h.addOpen, false);
+});
+
+test("a ?start= link opens nothing on an account the viewer cannot change, nor an import the server cannot take", () => {
+  h.myAccess = "read";
+  renderPage("add");
+  assert.equal(h.addOpen, false);
+
+  cleanup();
+  h.myAccess = "owner";
+  h.importAvailable = false;
+  renderPage("import");
+  assert.equal(h.importOpen, false);
 });
 
 test("an account its bank no longer gives access to says so on its page, with since when", () => {

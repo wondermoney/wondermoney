@@ -54,6 +54,18 @@ describe('previewRule', () => {
   }
 
   describe('what it counts', () => {
+    it('counts no change for a merchant name with nothing left once normalized, as the run skips it, and the rule\'s other changes still', async () => {
+      const { owner } = await households();
+      const payment = await netflixPayment(owner);
+
+      const merchantOnly = await preview(owner, owner.appuser, { actions: [{ merchantName: '\u0301', type: 'set_merchant' }], conditions: [netflix], match: 'all' });
+      const withNotes = await preview(owner, owner.appuser, { actions: [{ merchantName: '\u0301 ', type: 'set_merchant' }, { type: 'set_notes', value: 'streaming' }], conditions: [netflix], match: 'all' });
+
+      expect(merchantOnly).toMatchObject({ changeCount: 0, matchCount: 1, transactions: [{ changes: {}, transactionKey: payment.transactionKey }] });
+      expect(withNotes).toMatchObject({ changeCount: 1, transactions: [{ changes: { notes: 'streaming' } }] });
+      expect(withNotes.transactions[0]?.changes).not.toHaveProperty('merchant');
+    });
+
     it('reports only the tags there is space to add to each matched transaction', async () => {
       const { owner } = await households();
       const limited = await netflixPayment(owner);

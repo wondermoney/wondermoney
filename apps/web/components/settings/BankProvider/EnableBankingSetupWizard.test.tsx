@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import assert from "node:assert/strict";
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
-import { afterEach, beforeAll, beforeEach, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, test, vi } from "vitest";
 
 import type { EnableBankingCredentialResponse } from "@/lib/api/user/useEnableBankingCredential";
 
@@ -60,7 +60,12 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/api/user/useEnableBankingCredential", () => ({
   default: () => ({ data: h.credential, isError: false, isSuccess: true }),
-  useActivateEnableBankingCredential: () => ({ isPending: false, mutate: h.activate }),
+  useActivateEnableBankingCredential: () => ({
+    isPending: false,
+    mutate: h.activate,
+    mutateAsync: (input: unknown) =>
+      new Promise((resolve, reject) => h.activate(input, { onError: reject, onSuccess: resolve })),
+  }),
   useCreateEnableBankingCertificate: () => ({ isPending: false, mutate: h.create }),
 }));
 vi.mock("@/lib/analytics/track", () => ({ track: h.track }));
@@ -142,7 +147,8 @@ function Host({ onChooseBank, onChooseManual }: { onChooseBank: () => void; onCh
 }
 
 async function openWizard(onChooseBank = vi.fn(), onChooseManual?: () => void) {
-  const user = userEvent.setup();
+  // With fake timers (the automatic retries), user-event waits on them too.
+  const user = userEvent.setup(vi.isFakeTimers() ? { advanceTimers: vi.advanceTimersByTime } : {});
   render(
     <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
       <Host onChooseBank={onChooseBank} onChooseManual={onChooseManual} />
@@ -344,6 +350,165 @@ test("a refusal moves to the activate step with its usual causes, and the ID is 
   heading("Paste the application ID");
   assert.equal((screen.getByLabelText("Application ID") as HTMLInputElement).value, APPLICATION_ID);
   assert.equal(screen.queryByRole("alert"), null);
+});
+
+describe("a refusal of a key created minutes ago (#1591)", () => {
+  const NOW = new Date("2026-12-18T10:00:00.000Z");
+  const createdAgo = (ms: number): EnableBankingCredentialResponse => ({
+    ...PENDING_WITH_CERTIFICATE,
+    pending: { certificatePem: CERTIFICATE.certificatePem, createdAt: new Date(NOW.getTime() - ms).toISOString(), expiresAt: CERTIFICATE.expiresAt },
+  });
+  const MINUTE = 60_000;
+  const refuses: Mutate = (_input, { onError }) => onError?.(apiError("enable_banking_credential_refused"));
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  const activateTyped = async (user: Awaited<ReturnType<typeof openWizard>>["user"]) => {
+    await user.type(screen.getByLabelText("Application ID"), APPLICATION_ID);
+    await user.click(screen.getByRole("button", { name: "Activate" }));
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(NOW);
+    window.localStorage.setItem(STORAGE_KEY, "application_id");
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test("is retried on its own every 30 seconds, and lands on the success step once accepted", async () => {
+    h.credential = createdAgo(2 * MINUTE);
+    h.activate.mockImplementation((input, handlers) => (h.activate.mock.calls.length < 4 ? refuses(input, handlers) : handlers.onSuccess?.({})));
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    // Still on the application-ID step, saying it is trying again, with no refusal shown yet.
+    heading("Paste the application ID");
+    assert.match(screen.getByRole("status").textContent ?? "", /still setting up your application\. Trying again/);
+    assert.equal(screen.queryByRole("alert"), null);
+    assert.equal(h.activate.mock.calls.length, 1);
+
+    await wait(29_000);
+    assert.equal(h.activate.mock.calls.length, 1);
+    await wait(1_000);
+    // The same ID again, marked as a retry nobody pressed.
+    assert.deepEqual(h.activate.mock.calls[1]?.[0], { applicationId: APPLICATION_ID, automatic: true });
+    await wait(30_000);
+    assert.equal(h.activate.mock.calls.length, 3);
+    await wait(30_000);
+    assert.equal(h.activate.mock.calls.length, 4);
+    await waitFor(() => heading("Bank sync is ready"));
+  });
+
+  test("still refused after 5 minutes, shows the refusal and its causes on the activate step", async () => {
+    h.credential = createdAgo(29 * MINUTE);
+    h.activate.mockImplementation(refuses);
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    await wait(4 * MINUTE + 30_000);
+    heading("Paste the application ID");
+    await wait(30_000);
+
+    // The person's own attempt and ten automatic ones, then today's explanation.
+    assert.equal(h.activate.mock.calls.length, 11);
+    assert.ok(h.activate.mock.calls.slice(1).every(([input]) => (input as { automatic?: boolean }).automatic === true));
+    await waitFor(() => heading("Activate the application"));
+    assert.match(screen.getByRole("alert").textContent ?? "", /refused this application/);
+    await wait(5 * MINUTE);
+    assert.equal(h.activate.mock.calls.length, 11);
+  });
+
+  test("Cancel stops the retries and explains the refusal", async () => {
+    h.credential = createdAgo(MINUTE);
+    h.activate.mockImplementation(refuses);
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    await wait(30_000);
+    assert.equal(h.activate.mock.calls.length, 2);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    heading("Activate the application");
+    assert.match(screen.getByRole("alert").textContent ?? "", /refused this application/);
+    await wait(5 * MINUTE);
+    assert.equal(h.activate.mock.calls.length, 2);
+  });
+
+  test("Back is unavailable during the retries, so an attempt under way that succeeds is not lost", async () => {
+    h.credential = createdAgo(MINUTE);
+    let accept: (() => void) | undefined;
+    h.activate.mockImplementation((input, handlers) => {
+      if (h.activate.mock.calls.length === 1) return refuses(input, handlers);
+      accept = () => handlers.onSuccess?.({});
+    });
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    const back = screen.getByRole("button", { name: "Back" }) as HTMLButtonElement;
+    assert.equal(back.disabled, true);
+    await wait(30_000);
+    assert.equal(h.activate.mock.calls.length, 2);
+    assert.equal((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled, true);
+
+    await act(async () => accept?.());
+    await waitFor(() => heading("Bank sync is ready"));
+  });
+
+  test("closing the wizard stops the retries", async () => {
+    h.credential = createdAgo(MINUTE);
+    h.activate.mockImplementation(refuses);
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    await user.keyboard("{Escape}");
+    await wait(5 * MINUTE);
+    assert.equal(h.activate.mock.calls.length, 1);
+  });
+
+  test("another answer during the retries ends them, explained as it is today", async () => {
+    h.credential = createdAgo(MINUTE);
+    h.activate.mockImplementation((input, handlers) => (h.activate.mock.calls.length < 2 ? refuses(input, handlers) : handlers.onError?.(apiError("enable_banking_application_not_found"))));
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    await wait(30_000);
+
+    heading("Paste the application ID");
+    await waitFor(() => assert.match(screen.getByRole("alert").textContent ?? "", /doesn't recognise this application ID/));
+    await wait(5 * MINUTE);
+    assert.equal(h.activate.mock.calls.length, 2);
+  });
+
+  test.each([
+    ["a key created more than 30 minutes ago", () => createdAgo(31 * MINUTE)],
+    ["an API that does not say when the key was created", () => PENDING_WITH_CERTIFICATE],
+  ])("is not retried for %s", async (_case, credential) => {
+    h.credential = credential();
+    h.activate.mockImplementation(refuses);
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+
+    heading("Activate the application");
+    assert.match(screen.getByRole("alert").textContent ?? "", /refused this application/);
+    await wait(5 * MINUTE);
+    assert.equal(h.activate.mock.calls.length, 1);
+  });
+
+  test("is not retried when the attempt needed the authenticator code, which works once", async () => {
+    h.session = { user: { id: "user-1", twoFactorEnabled: true } };
+    h.credential = createdAgo(MINUTE);
+    h.activate.mockImplementation(refuses);
+    const { user } = await openWizard();
+
+    await user.type(screen.getByLabelText("Authenticator code"), "123456");
+    await activateTyped(user);
+
+    heading("Activate the application");
+    await wait(5 * MINUTE);
+    assert.equal(h.activate.mock.calls.length, 1);
+  });
 });
 
 test("an application ID pasted with the text around it is taken out of it and checked", async () => {
@@ -889,4 +1054,23 @@ test("without Document Picture-in-Picture there is no floating window to offer",
   await user.click(next());
 
   assert.equal(screen.queryByRole("button", { name: "Keep the steps on top" }), null);
+});
+
+test("a link's step opens the wizard there while a key waits, ahead of the step this browser remembers", async () => {
+  window.localStorage.setItem(STORAGE_KEY, "application_id");
+  h.credential = PENDING;
+  const renderAt = () =>
+    render(
+      <NextIntlClientProvider locale="en" messages={enCommon} timeZone="UTC">
+        <EnableBankingSetupWizard entry="home_card" open requestedStep="activate" onOpenChange={vi.fn()} onChooseBank={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+  renderAt();
+  heading("Activate the application");
+  cleanup();
+
+  // The key lapsed since the link was sent: there is nothing to activate, so a new certificate first.
+  h.credential = null;
+  renderAt();
+  heading("Create the application");
 });

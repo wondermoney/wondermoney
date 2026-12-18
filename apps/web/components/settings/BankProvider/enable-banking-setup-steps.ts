@@ -136,6 +136,122 @@ export function landingStepForError(
     : null;
 }
 
+/**
+ * Enable Banking can refuse a just-registered application for a few minutes, then accept it with
+ * nothing changed (#1591). So a refusal of a key created less than `freshForMs` ago is retried on
+ * its own, every `intervalMs` for up to `forMs`, before the refusal is explained.
+ */
+export const ACTIVATION_RETRY = {
+  freshForMs: 30 * 60 * 1000,
+  intervalMs: 30 * 1000,
+  forMs: 5 * 60 * 1000,
+} as const;
+
+/**
+ * Whether a failed activation is retried on its own: only a refusal
+ * (`enable_banking_credential_refused`), of a pending key created less than 30 minutes ago, sent
+ * without an authenticator code. A code is used once, so with two-factor on nothing is retried; an
+ * API that does not say when the key was created retries nothing either.
+ */
+export function retriesRefusedActivation(
+  error: unknown,
+  pendingCreatedAt: string | null | undefined,
+  sentCode: boolean,
+  now: number = Date.now(),
+): boolean {
+  if (sentCode || !pendingCreatedAt) return false;
+  if (
+    getApiErrorCode(error) !== API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED
+  ) {
+    return false;
+  }
+  const created = new Date(pendingCreatedAt).getTime();
+  return (
+    Number.isFinite(created) && now - created < ACTIVATION_RETRY.freshForMs
+  );
+}
+
+/** A run of automatic retries: `stop` is the person's Cancel, `dispose` leaving the step. */
+export interface ActivationRetries {
+  /**
+   * No more attempts. The refusal is explained at once, or, with an attempt under way, once it
+   * fails; an attempt under way that succeeds still activates.
+   */
+  stop: () => void;
+  /** No more attempts, and nothing more is reported. */
+  dispose: () => void;
+}
+
+/**
+ * Retries a refused activation every `intervalMs`, for up to `forMs`, while each attempt is
+ * refused again. It ends with `onActivated`, or with `onGaveUp` and the last error: another
+ * refusal at the end of the time, any other error at once, or the refusal so far when stopped.
+ */
+export function startActivationRetries<T>({
+  firstRefusal,
+  attempt,
+  isRefusal,
+  onActivated,
+  onGaveUp,
+  intervalMs = ACTIVATION_RETRY.intervalMs,
+  forMs = ACTIVATION_RETRY.forMs,
+}: {
+  firstRefusal: unknown;
+  attempt: () => Promise<T>;
+  isRefusal: (error: unknown) => boolean;
+  onActivated: (result: T) => void;
+  onGaveUp: (error: unknown) => void;
+  intervalMs?: number;
+  forMs?: number;
+}): ActivationRetries {
+  const maxAttempts = Math.max(1, Math.floor(forMs / intervalMs));
+  let attempts = 0;
+  let lastError = firstRefusal;
+  let inFlight = false;
+  let stopped = false;
+  let over = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const finish = (report: () => void) => {
+    if (over) return;
+    over = true;
+    report();
+  };
+  const run = () => {
+    timer = undefined;
+    attempts += 1;
+    inFlight = true;
+    attempt().then(
+      (result) => {
+        inFlight = false;
+        finish(() => onActivated(result));
+      },
+      (error: unknown) => {
+        inFlight = false;
+        lastError = error;
+        if (!stopped && isRefusal(error) && attempts < maxAttempts) {
+          if (!over) timer = setTimeout(run, intervalMs);
+          return;
+        }
+        finish(() => onGaveUp(error));
+      },
+    );
+  };
+  timer = setTimeout(run, intervalMs);
+
+  return {
+    stop: () => {
+      stopped = true;
+      clearTimeout(timer);
+      if (!inFlight) finish(() => onGaveUp(lastError));
+    },
+    dispose: () => {
+      over = true;
+      clearTimeout(timer);
+    },
+  };
+}
+
 /** Enable Banking's application IDs are UUIDs; its Control Panel shows one beside a label. */
 const UUID_IN_TEXT =
   /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;

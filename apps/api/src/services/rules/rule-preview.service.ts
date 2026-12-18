@@ -6,6 +6,7 @@ import { Tenant } from '@entity/Tenant';
 import { Transaction } from '@entity/Transaction';
 import { TransactionMerchant } from '@entity/TransactionMerchant';
 import { writableAccountWhere } from '@service/account/account-access';
+import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { accountNameOrNull } from '@utils/account-name';
 import { getRef } from '@utils/em-helpers';
 import { MAX_TAGS_PER_TRANSACTION } from '@validators/tag';
@@ -132,7 +133,10 @@ async function targetMerchantName(em: EntityManager, tenantKey: number, actions:
 function toPreviewChanges(changes: PlannedChanges, merchantName: null | string, tagSlots: number): RulePreviewChanges {
   const preview: RulePreviewChanges = {};
   if (changes.category) preview.categoryKey = changes.category.categoryKey;
-  if (changes.merchant) preview.merchant = { merchantKey: 'merchantKey' in changes.merchant ? changes.merchant.merchantKey : null, name: merchantName ?? '' };
+  // A name with nothing left once normalized names no merchant: the run skips it (`writeMerchant`).
+  if (changes.merchant && ('merchantKey' in changes.merchant || normalizeMerchantName(changes.merchant.merchantName))) {
+    preview.merchant = { merchantKey: 'merchantKey' in changes.merchant ? changes.merchant.merchantKey : null, name: merchantName ?? '' };
+  }
   if (changes.description) preview.description = changes.description.value;
   if (changes.notes) preview.notes = changes.notes.value;
   if (changes.hidden) preview.hidden = true;

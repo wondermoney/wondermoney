@@ -15,7 +15,7 @@ docker compose up -d
 
 | Ajuste | Qué es |
 |---|---|
-| `APP_URL`, `API_URL` | Las direcciones públicas de la aplicación web y de la API. Consulta [HTTPS y dominios](/es/docs/self-hosting/https-and-domains) |
+| `APP_URL`, `API_URL` | Las direcciones públicas de la aplicación web y de la API. `GET /v1/instance` informa de `APP_URL` como `appUrl`, y **Terminar en un ordenador** de la app móvil comparte enlaces a ella, así que pon la dirección en la que se abre la aplicación web. Consulta [HTTPS y dominios](/es/docs/self-hosting/https-and-domains) |
 | `POSTGRES_PASSWORD` | La contraseña de la base de datos Postgres incluida, que se fija cuando la base de datos se crea por primera vez |
 | `BETTER_AUTH_SECRET` | El secreto de inicio de sesión, que protege las sesiones |
 | `CREDENTIAL_ENCRYPTION_KEY_V1` | Cifra las credenciales bancarias guardadas de cada usuario. No la cambies nunca una vez en uso, y guarda una copia aparte de las copias de seguridad de la base de datos: sin ella, una base de datos restaurada es ilegible |

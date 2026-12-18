@@ -438,3 +438,33 @@ describe('manual setup escape', () => {
     expect(view.getByRole('button', { name: 'Add an account manually instead' })).toBeDisabled()
   })
 })
+
+describe('Finish on a computer', () => {
+  it.each(['create_application', 'activate'] as const)('sends the link to the %s step to the share sheet', async (step) => {
+    const onFinishOnComputer = jest.fn().mockResolvedValue(true)
+    const { view } = await setup({ initialStep: step, certificatePem: CERTIFICATE, onFinishOnComputer })
+    await press(view, 'Finish on a computer')
+    expect(onFinishOnComputer).toHaveBeenCalledWith(step)
+    expect(view.queryByRole('alert', { name: /Couldn't open the share sheet/ })).not.toBeOnTheScreen()
+  })
+
+  it('is offered only on the steps done in the Control Panel', async () => {
+    const onFinishOnComputer = jest.fn().mockResolvedValue(true)
+    for (const initialStep of ['sign_in', 'application_id'] as const) {
+      const { view } = await setup({ initialStep, onFinishOnComputer })
+      expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
+      await view.unmount()
+    }
+  })
+
+  it('is not offered when the server does not report its web address', async () => {
+    const { view } = await setup({ initialStep: 'activate' })
+    expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
+  })
+
+  it('says so on the step when the share sheet does not open', async () => {
+    const { view } = await setup({ initialStep: 'activate', onFinishOnComputer: jest.fn().mockResolvedValue(false) })
+    await press(view, 'Finish on a computer')
+    expect(view.getByText(/Couldn't open the share sheet\. Open WonderMoney on a computer/)).toBeOnTheScreen()
+  })
+})

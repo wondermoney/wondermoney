@@ -9,7 +9,7 @@ import { normalizeMerchantName } from './merchant-normalization';
  * spacing aside), created when it has none. Never a merchant of another household, nor one with no
  * household: those names can be another household's payees.
  *
- * Bank sync, statement imports and transactions entered by hand call it, often inside a
+ * Bank sync, statement imports, transactions entered by hand and rules call it, often inside a
  * transaction, so a second writer that inserts the same name first must not abort it. The insert
  * skips on the household's unique name (`transaction_merchant_tenant_key_normalized_name_active_uq`)
  * and reads the winner's row instead. A raw insert, not a flush, so a refused insert never lingers

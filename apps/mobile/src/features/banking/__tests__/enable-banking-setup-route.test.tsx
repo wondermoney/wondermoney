@@ -22,6 +22,8 @@ let mockCredential: { data: unknown; isLoading: boolean } = { data: null, isLoad
 let mockCertificate: { certificatePem: string; expiresAt: string } | undefined
 let mockViewerRole: string | null = 'owner'
 let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false, isError: false }
+let mockWebAppUrl: string | null = null
+const mockShareLink = jest.fn().mockResolvedValue(true)
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
@@ -39,6 +41,7 @@ jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => ({ viewerRole: mockViewerRole }),
 }))
 jest.mock('@/lib/server/use-instance', () => ({
+  useWebAppUrl: () => mockWebAppUrl,
   useEnableBankingSetup: () => ({
     retry: mockRetryValues,
     status: 'ready',
@@ -55,13 +58,18 @@ jest.mock('../use-enable-banking-setup', () => ({
   useEnableBankingCredential: () => mockCredential,
   useInvalidateEnableBankingCredential: () => mockInvalidate,
   useCreateEnableBankingCertificate: () => ({ data: mockCertificate, isPending: false, mutate: mockCreate, reset: mockCreateReset }),
-  useActivateEnableBankingCredential: () => ({ isPending: false, mutate: mockActivate }),
+  useActivateEnableBankingCredential: () => ({
+    isPending: false,
+    mutate: mockActivate,
+    mutateAsync: (input: unknown) => new Promise((resolve, reject) => { mockActivate(input, { onError: reject, onSuccess: resolve }) }),
+  }),
 }))
 jest.mock('../enable-banking-setup-device', () => ({
   copyText: jest.fn().mockResolvedValue(true),
   openControlPanel: (url: string) => mockOpenControlPanel(url),
   readClipboardText: jest.fn().mockResolvedValue('6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'),
   shareCertificate: jest.fn().mockResolvedValue(true),
+  shareLink: (url: string, title: string) => mockShareLink(url, title),
 }))
 
 const PENDING = { applicationId: null, status: 'pending', pending: { expiresAt: '2026-12-03T10:00:00.000Z' } }
@@ -94,6 +102,8 @@ describe('EnableBankingSetupRoute', () => {
     mockCertificate = undefined
     mockViewerRole = 'owner'
     mockHousehold = { isLoading: false, isError: false }
+    mockWebAppUrl = null
+    mockShareLink.mockClear()
     clearReturnAfterSignIn()
   })
 
@@ -260,6 +270,81 @@ describe('EnableBankingSetupRoute', () => {
     expect(onActivated).toHaveBeenCalledTimes(1)
   })
 
+  describe('a refusal of a key created minutes ago (#1591)', () => {
+    const refuse = (_input: unknown, { onError }: { onError: (error: unknown) => void }) => {
+      onError(new ApiError('http', 400, { serverCode: 'enable_banking_credential_refused' }))
+    }
+    const createdAgo = (ms: number) => ({ ...PENDING, pending: { ...PENDING.pending, createdAt: new Date(Date.now() - ms).toISOString() } })
+    const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('tries again on its own every 30 seconds, and hands over to the bank list once accepted', async () => {
+      mockCredential = { data: createdAgo(2 * 60_000), isLoading: false }
+      mockActivate.mockImplementationOnce(refuse).mockImplementationOnce(refuse)
+        .mockImplementationOnce((_input, { onSuccess }: { onSuccess: () => void }) => { onSuccess() })
+      const { view, onActivated } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+
+      expect(view.getByText(/still setting up your application\. Trying again/)).toBeOnTheScreen()
+      expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+      await wait(30_000)
+      expect(mockActivate).toHaveBeenLastCalledWith({ applicationId: '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab', automatic: true }, expect.anything())
+      expect(onActivated).not.toHaveBeenCalled()
+      await wait(30_000)
+
+      expect(mockActivate).toHaveBeenCalledTimes(3)
+      expect(onActivated).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the person on this step while it retries, where Cancel is', async () => {
+      mockCredential = { data: createdAgo(60_000), isLoading: false }
+      mockActivate.mockImplementation(refuse)
+      const { view } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+
+      expect(view.getByRole('button', { name: 'Back' })).toBeDisabled()
+      await press(view, 'Back')
+      expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+      await press(view, 'Cancel')
+      expect(view.getByRole('button', { name: 'Back' })).toBeEnabled()
+    })
+
+    it('Cancel stops trying and explains the refusal on the activate step', async () => {
+      mockCredential = { data: createdAgo(60_000), isLoading: false }
+      mockActivate.mockImplementation(refuse)
+      const { view } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+      await press(view, 'Cancel')
+
+      expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
+      expect(view.getByText(/Enable Banking refused this application/)).toBeOnTheScreen()
+      await wait(5 * 60_000)
+      expect(mockActivate).toHaveBeenCalledTimes(1)
+    })
+
+    it('explains the refusal at once for a key created more than 30 minutes ago', async () => {
+      mockCredential = { data: createdAgo(31 * 60_000), isLoading: false }
+      mockActivate.mockImplementation(refuse)
+      const { view } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+
+      expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
+      await wait(5 * 60_000)
+      expect(mockActivate).toHaveBeenCalledTimes(1)
+    })
+  })
+
   it('shows the certificate it just made instead of the one waiting', async () => {
     mockCredential = { data: PENDING, isLoading: false }
     mockCertificate = { certificatePem: CERTIFICATE, expiresAt: '2026-12-03T10:00:00.000Z' }
@@ -268,5 +353,22 @@ describe('EnableBankingSetupRoute', () => {
     await press(view, 'Back')
     expect(view.getByRole('button', { name: 'Copy certificate' })).toBeOnTheScreen()
     expect(view.queryByText(/A certificate is already waiting/)).not.toBeOnTheScreen()
+  })
+
+  it("finishes on a computer with the web app's link to the same step, once the server names its web app", async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    mockWebAppUrl = 'https://app.example.test'
+    const { view } = await renderRoute()
+    await press(view, 'Back')
+    expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
+    await press(view, 'Finish on a computer')
+    expect(mockShareLink).toHaveBeenCalledWith('https://app.example.test/en?bankKeyStep=activate', 'Finish setting up your bank key')
+  })
+
+  it('does not offer to finish on a computer when the server does not report its web app', async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    const { view } = await renderRoute()
+    await press(view, 'Back')
+    expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
   })
 })

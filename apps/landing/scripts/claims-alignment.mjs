@@ -64,11 +64,14 @@ export function activeFiles() {
   return [...new Set([...localeFiles, ...sourceFiles])].filter((file) => !ignoredFiles.has(file));
 }
 
+/** A locale catalogue, its `public/locales` mirror or its generated entry script. */
+const catalogueFile = /^(?:(?:src|public)\/locales\/(?:en|pt|es|fr|de|it)\/common\.json|src\/locales\/entries\/(?:en|pt|es|fr|de|it)\.js)$/;
+
 // Only this calculator's namespace may describe cryptoassets; app feature copy remains guarded.
 // Tokenize JSON structure so identical words elsewhere, generated entries and compact JSON
 // cannot accidentally inherit the exception. Quoted braces are consumed as string tokens.
-function cryptoTaxCopyRange(file, content) {
-  if (!/^(?:(?:src|public)\/locales\/(?:en|pt|es|fr|de|it)\/common\.json|src\/locales\/entries\/(?:en|pt|es|fr|de|it)\.js)$/.test(file)) return null;
+// Applies to catalogue files only (`classifyMatches` checks the path).
+function cryptoTaxRange(content) {
   const stack = [];
   let start = null;
   for (const token of content.matchAll(/"(?:\\.|[^"\\])*"|[{}[\],]/g)) {
@@ -93,37 +96,61 @@ function cryptoTaxCopyRange(file, content) {
   return null;
 }
 
-const catalogueFile = /^(?:(?:src|public)\/locales\/(?:en|pt|es|fr|de|it)\/common\.json|src\/locales\/entries\/(?:en|pt|es|fr|de|it)\.js)$/;
-
-/** The `[start, end)` of each competitor cell's value in a catalogue or its generated entry script. */
-function competitorCellRanges(file, content) {
-  if (!catalogueFile.test(file)) return [];
-  return stringValueRanges(content).filter(({ key }) => isCompetitorCell(key));
-}
-
-export function scanContent(file, content) {
+/**
+ * Every pattern's matches in `content`, with the line each sits on. None of it depends on the
+ * file, so `scanClaims` finds them once for each distinct content: a locale mirror under
+ * `public/locales` is byte-identical to its catalogue under `src/locales`. The calculator's range
+ * and the competitor cells are tokenized on first use, and only for a catalogue that has a match.
+ */
+function findMatches(content) {
   const matches = [];
-  const calculatorRange = cryptoTaxCopyRange(file, content);
-  const competitorCells = competitorCellRanges(file, content);
   for (const [rule, pattern] of prohibitedPatterns) {
     pattern.lastIndex = 0;
     for (const match of content.matchAll(pattern)) {
       const lineStart = content.lastIndexOf("\n", match.index) + 1;
       const lineEnd = content.indexOf("\n", match.index);
       const context = content.slice(lineStart, lineEnd === -1 ? content.length : lineEnd);
-      const calculatorCopy = calculatorRange && match.index >= calculatorRange[0] && match.index < calculatorRange[1];
-      const calculatorRoute = file === "src/lib/routes.ts" && /"(?:portugal-crypto-capital-gains-calculator|krypto-gewinnsteuer-rechner-portugal|calcolatore-imposte-crypto-portogallo|crypto-tax)"/.test(context);
-      const calculatorListing = /^llms-(?:en|pt|es|fr|de|it)\.txt$/.test(file) && /^- \[[^\]\n]+\]\(https:\/\/wonder\.money\/(?:en\/tools\/portugal-crypto-capital-gains-calculator|pt\/tools\/simulador-imposto-criptoativos|es\/tools\/calculadora-impuestos-criptoactivos-portugal|fr\/tools\/calculateur-impot-cryptoactifs-portugal|de\/tools\/krypto-gewinnsteuer-rechner-portugal|it\/tools\/calcolatore-imposte-crypto-portogallo)(?:\.md)?\): /.test(context);
-      const competitorCell = competitorCellRules.has(rule)
-        && competitorCells.some(({ start, end }) => match.index >= start && match.index < end);
-      const classification = (rule === "crypto positioning" && (calculatorCopy || calculatorRoute || calculatorListing)) || competitorCell
-        ? "not-claim" : classifyMatch(file, context);
-      matches.push({ file, rule, text: match[0], classification });
+      matches.push({ rule, index: match.index, text: match[0], context });
     }
   }
-  return matches;
+  let calculatorRange;
+  let competitorCells;
+  return {
+    matches,
+    calculatorRange: () => (calculatorRange ??= { value: cryptoTaxRange(content) }).value,
+    competitorCells: () => (competitorCells ??= stringValueRanges(content).filter(({ key }) => isCompetitorCell(key))),
+  };
 }
 
-export function scanClaims(files = activeFiles()) {
-  return files.flatMap((file) => scanContent(file, readFileSync(join(root, file), "utf8")));
+/** Classifies the matches `findMatches` found as they read in `file`. */
+function classifyMatches(file, found) {
+  const catalogue = catalogueFile.test(file);
+  return found.matches.map(({ rule, index, text, context }) => {
+    const calculatorRange = rule === "crypto positioning" && catalogue ? found.calculatorRange() : null;
+    const calculatorCopy = calculatorRange && index >= calculatorRange[0] && index < calculatorRange[1];
+    const calculatorRoute = file === "src/lib/routes.ts" && /"(?:portugal-crypto-capital-gains-calculator|krypto-gewinnsteuer-rechner-portugal|calcolatore-imposte-crypto-portogallo|crypto-tax)"/.test(context);
+    const calculatorListing = /^llms-(?:en|pt|es|fr|de|it)\.txt$/.test(file) && /^- \[[^\]\n]+\]\(https:\/\/wonder\.money\/(?:en\/tools\/portugal-crypto-capital-gains-calculator|pt\/tools\/simulador-imposto-criptoativos|es\/tools\/calculadora-impuestos-criptoactivos-portugal|fr\/tools\/calculateur-impot-cryptoactifs-portugal|de\/tools\/krypto-gewinnsteuer-rechner-portugal|it\/tools\/calcolatore-imposte-crypto-portogallo)(?:\.md)?\): /.test(context);
+    const competitorCell = catalogue && competitorCellRules.has(rule)
+      && found.competitorCells().some(({ start, end }) => index >= start && index < end);
+    const classification = (rule === "crypto positioning" && (calculatorCopy || calculatorRoute || calculatorListing)) || competitorCell
+      ? "not-claim" : classifyMatch(file, context);
+    return { file, rule, text, classification };
+  });
+}
+
+export function scanContent(file, content) {
+  return classifyMatches(file, findMatches(content));
+}
+
+const readActiveFile = (file) => readFileSync(join(root, file), "utf8");
+
+/** Scans each file once; `read` returns a file's content (tests pass their own). */
+export function scanClaims(files = activeFiles(), read = readActiveFile) {
+  const found = new Map();
+  return files.flatMap((file) => {
+    const content = read(file);
+    let matches = found.get(content);
+    if (!matches) found.set(content, matches = findMatches(content));
+    return classifyMatches(file, matches);
+  });
 }

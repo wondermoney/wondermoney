@@ -46,7 +46,9 @@ export class EnableBankingApplicationSandboxError extends BadRequestError {
 
 export class EnableBankingCredentialRefusedError extends BadRequestError {
   constructor() {
-    super('Enable Banking refused this key. Try again later, or register the application again.', ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED);
+    // Not "register the application again": that replaces the application just set up, and a new
+    // one can take a few minutes to be accepted too (#1591).
+    super('Enable Banking refused this key. A new application can take a few minutes to be accepted: try again in a few minutes.', ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED);
   }
 }
 

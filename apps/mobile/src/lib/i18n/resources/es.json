@@ -534,6 +534,12 @@
       "importHint": "Un archivo exportado de tu banco",
       "manual": "Añadir una cuenta a mano",
       "manualHint": "Un nombre y un saldo opcional"
+    },
+    "bankKeyWaiting": {
+      "title": "Tu clave bancaria está esperando la activación",
+      "message": "Activa la aplicación en Enable Banking y pega su ID para conectar tu banco. La clave espera hasta el {{date}}.",
+      "messageNoDate": "Activa la aplicación en Enable Banking y pega su ID para conectar tu banco.",
+      "continue": "Continuar"
     }
   },
   "netWorthHistory": {
@@ -655,6 +661,15 @@
     }
   },
   "accountDetail": {
+    "emptyManual": {
+      "title": "Añade las transacciones de esta cuenta",
+      "import": "Importar un extracto",
+      "importHint": "Un archivo exportado de tu banco",
+      "add": "Añadir una transacción",
+      "addHint": "Introduce una a mano",
+      "connect": "Conectar tu banco en su lugar",
+      "connectHint": "Las nuevas transacciones llegan solas"
+    },
     "back": "Volver",
     "loading": "Cargando la cuenta",
     "originalBalance": "Saldo original",
@@ -4615,7 +4630,9 @@
         },
         "waiting": "El certificado espera su ID de aplicación hasta el {{date}}.",
         "submit": "Activar",
-        "submitting": "Activando…"
+        "submitting": "Activando…",
+        "retrying": "Enable Banking todavía está preparando tu aplicación. Volviendo a intentarlo…",
+        "stopRetrying": "Cancelar"
       },
       "totpLabel": "Código del autenticador",
       "totpHint": "De tu app de autenticación, porque tienes activada la autenticación en dos pasos.",
@@ -4656,6 +4673,12 @@
       "manual": {
         "action": "Añadir una cuenta manualmente",
         "hint": "Empieza con un saldo que actualices tú, luego importa un extracto o añade transacciones. Puedes conectar un banco más adelante."
+      },
+      "computer": {
+        "action": "Terminar en un ordenador",
+        "hint": "Envíate un enlace a este paso y continúa en WonderMoney desde el navegador de un ordenador, junto a Enable Banking.",
+        "shareTitle": "Terminar de configurar tu clave bancaria",
+        "failed": "No se pudo abrir el menú para compartir. Abre WonderMoney en un ordenador y continúa desde Inicio."
       }
     },
     "existingAccountOffers": {
@@ -5290,8 +5313,6 @@
     "unlinkedDescription": "Empieza con tu saldo actual y toma el control introduciendo tus propias transacciones.",
     "importTransactions": "Importar transacciones",
     "importStatement": "Importar un extracto",
-    "firstTransactions": "Añade las transacciones de esta cuenta a mano o importa un extracto de tu banco.",
-    "firstTransactionsNoImport": "Añade las transacciones de esta cuenta para seguir lo que entra y sale.",
     "actionsFor": "Acciones para {{name}}",
     "justNow": "ahora mismo",
     "editAccount": "Editar cuenta",

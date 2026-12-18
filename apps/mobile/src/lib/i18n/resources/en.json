@@ -534,6 +534,12 @@
       "importHint": "A file exported from your bank",
       "manual": "Add an account by hand",
       "manualHint": "A name and an optional balance"
+    },
+    "bankKeyWaiting": {
+      "title": "Your bank key is waiting for activation",
+      "message": "Activate the application at Enable Banking and paste its ID to connect your bank. The key waits until {{date}}.",
+      "messageNoDate": "Activate the application at Enable Banking and paste its ID to connect your bank.",
+      "continue": "Continue"
     }
   },
   "netWorthHistory": {
@@ -655,6 +661,15 @@
     }
   },
   "accountDetail": {
+    "emptyManual": {
+      "title": "Add this account's transactions",
+      "import": "Import a statement",
+      "importHint": "A file exported from your bank",
+      "add": "Add a transaction",
+      "addHint": "Type one in by hand",
+      "connect": "Connect your bank instead",
+      "connectHint": "New transactions arrive on their own"
+    },
     "back": "Back",
     "loading": "Loading account",
     "originalBalance": "Original balance",
@@ -4615,7 +4630,9 @@
         },
         "waiting": "The certificate waits for its application ID until {{date}}.",
         "submit": "Activate",
-        "submitting": "Activating…"
+        "submitting": "Activating…",
+        "retrying": "Enable Banking is still setting up your application. Trying again…",
+        "stopRetrying": "Cancel"
       },
       "totpLabel": "Authenticator code",
       "totpHint": "From your authenticator app, because two-factor authentication is on.",
@@ -4656,6 +4673,12 @@
       "manual": {
         "action": "Add an account manually instead",
         "hint": "Start with a balance you update yourself, then import a statement or add transactions. You can connect a bank later."
+      },
+      "computer": {
+        "action": "Finish on a computer",
+        "hint": "Send yourself a link to this step, then carry on in WonderMoney in a computer's browser, beside Enable Banking.",
+        "shareTitle": "Finish setting up your bank key",
+        "failed": "Couldn't open the share sheet. Open WonderMoney on a computer and carry on from Home."
       }
     },
     "existingAccountOffers": {
@@ -5290,8 +5313,6 @@
     "unlinkedDescription": "Start with your current balance and take control by entering your own transactions.",
     "importTransactions": "Import transactions",
     "importStatement": "Import a statement",
-    "firstTransactions": "Add this account's transactions by hand, or import a statement from your bank.",
-    "firstTransactionsNoImport": "Add this account's transactions to follow its money in and out.",
     "actionsFor": "Actions for {{name}}",
     "justNow": "just now",
     "editAccount": "Edit account",

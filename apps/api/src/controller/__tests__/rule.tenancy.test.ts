@@ -178,6 +178,21 @@ describe('rules', () => {
   });
 
   describe('what a rule may name', () => {
+    it('refuses, on create and on update, a merchant name with nothing left once normalized', async () => {
+      const { owner } = await households();
+      const rule = await create(owner.appuser);
+      const nameless = { actions: [{ merchantName: '\u0301 ', type: 'set_merchant' }] };
+
+      const created = await rules.as(owner.appuser).post('/v1/rule').send({ conditions: [netflix], name: 'Nameless', ...nameless });
+      const updated = await rules.as(owner.appuser).patch(`/v1/rule/${rule.ruleKey}`).send(nameless);
+
+      for (const response of [created, updated]) {
+        expect(response.status).toBe(400);
+        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/merchant name has no letters, digits or symbols/iu) });
+      }
+      expect(await list(owner.appuser)).toEqual([expect.objectContaining({ actions: [hide], ruleKey: rule.ruleKey })]);
+    });
+
     it('accepts the household\'s own category, merchant, tag and accounts', async () => {
       const { owner, privateAccount } = await households();
       const category = await addCategory(db.em(), owner, 'Streaming');

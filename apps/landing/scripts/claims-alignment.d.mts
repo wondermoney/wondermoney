@@ -12,4 +12,5 @@ export const root: string;
 export function classifyMatch(file: string, context?: string): ClaimClassification;
 export function activeFiles(): string[];
 export function scanContent(file: string, content: string): ClaimMatch[];
-export function scanClaims(files?: string[]): ClaimMatch[];
+/** Scans each file once; `read` returns a file's content (by default, from disk under `root`). */
+export function scanClaims(files?: string[], read?: (file: string) => string): ClaimMatch[];
