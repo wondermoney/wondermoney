@@ -16,21 +16,24 @@ import { activateEnableBankingCredentialRequestSchema, saveEnableBankingCredenti
  * around it: the first UUID in it is the ID. The pair must pass the signed test call
  * first; an unknown ID, a Sandbox application and a not yet activated one each answer 400 with
  * their own code. 409 `enable_banking_pending_credential_missing` when there is no pending key,
- * or it lapsed.
+ * or it lapsed. `automatic: true` marks an attempt the app sent on its own, retrying a refusal of
+ * a just-created key; it changes nothing but the analytics.
  */
 export async function activateEnableBankingCredential(req: Request, res: Response) {
   const user = authedUser(req);
   const {
-    body: { applicationId },
+    body: { applicationId, automatic },
   } = await zParse(activateEnableBankingCredentialRequestSchema, req);
 
   // Every attempt ends in one service event: activated, or failed with its classified reason and,
   // when Enable Banking refused, its error code (or status). Each names the client that sent it, so
-  // the setup's funnel splits web from mobile.
+  // the setup's funnel splits web from mobile, and a failure says whether the app retried on its
+  // own, so the funnel counts the person's own attempts apart.
   const platform = requestPlatform(req);
   const activated = await activatePendingCredential(user.appuserKey, applicationId).catch(async (error: unknown) => {
     const providerCode = bankKeyActivationProviderCode(error);
     await recordServiceEvent(DI.em, user, 'bank_key_activation_failed', {
+      automatic: automatic === true,
       platform,
       reason: bankKeyActivationFailureReason(error),
       ...(providerCode === undefined ? {} : { provider_code: providerCode }),
@@ -44,7 +47,8 @@ export async function activateEnableBankingCredential(req: Request, res: Respons
 /**
  * @description Generate an RSA key pair for the current user's Enable Banking application and keep
  * it as their pending credential (private key encrypted, never returned). Answers the self-signed
- * certificate to upload in Enable Banking's Control Panel, and when the pending key lapses. Calling
+ * certificate to upload in Enable Banking's Control Panel, when it was created, and when the
+ * pending key lapses. Calling
  * it again replaces the pending key, never the active one.
  */
 export async function createEnableBankingCertificate(req: Request, res: Response) {
@@ -70,7 +74,7 @@ export async function deleteEnableBankingCredential(req: Request, res: Response)
  * @description Get the current user's Enable Banking credential status. Never
  * returns key material — only the non-secret `applicationId` and validation state, and, while a
  * generated key waits for its application ID, that key's certificate (public: the one to upload
- * to Enable Banking), so it can be downloaded again.
+ * to Enable Banking), so it can be downloaded again, and when it was created.
  */
 export async function getEnableBankingCredential(req: Request, res: Response) {
   const user = authedUser(req);

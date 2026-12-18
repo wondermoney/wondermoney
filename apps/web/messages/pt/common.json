@@ -2865,6 +2865,8 @@
           "clock": "O relógio deste servidor está certo."
         },
         "checking": "A verificar com a Enable Banking…",
+        "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",
+        "stopRetrying": "Cancelar",
         "revisit": "Ir para o passo {step}: {title}"
       },
       "done": {

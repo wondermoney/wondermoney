@@ -4621,7 +4621,9 @@
         },
         "waiting": "O certificado espera pelo ID da aplicação até {{date}}.",
         "submit": "Ativar",
-        "submitting": "A ativar…"
+        "submitting": "A ativar…",
+        "retrying": "A Enable Banking ainda está a preparar a tua aplicação. A tentar novamente…",
+        "stopRetrying": "Cancelar"
       },
       "totpLabel": "Código do autenticador",
       "totpHint": "Da tua app de autenticação, porque tens a autenticação de dois fatores ativa.",

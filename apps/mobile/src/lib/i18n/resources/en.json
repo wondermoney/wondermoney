@@ -4621,7 +4621,9 @@
         },
         "waiting": "The certificate waits for its application ID until {{date}}.",
         "submit": "Activate",
-        "submitting": "Activating…"
+        "submitting": "Activating…",
+        "retrying": "Enable Banking is still setting up your application. Trying again…",
+        "stopRetrying": "Cancel"
       },
       "totpLabel": "Authenticator code",
       "totpHint": "From your authenticator app, because two-factor authentication is on.",

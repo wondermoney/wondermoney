@@ -39,18 +39,20 @@ export interface EnableBankingCredentialStatusDto {
   lastValidatedAt: null | string;
   lastValidationError: null | string;
   /**
-   * A generated key waiting for its application ID, when it lapses, and its certificate (public:
-   * the one to upload to Enable Banking; null for a key generated before certificates were kept).
-   * Beside an active credential it is the replacement being set up; the active one stays in use
-   * until then.
+   * A generated key waiting for its application ID, when it was created and when it lapses, and
+   * its certificate (public: the one to upload to Enable Banking; null for a key generated before
+   * certificates were kept). Beside an active credential it is the replacement being set up; the
+   * active one stays in use until then. The apps read `createdAt` to tell a certificate just
+   * registered, which Enable Banking may refuse for a few minutes, from an older one.
    */
-  pending: null | { certificatePem: null | string; expiresAt: string };
+  pending: null | { certificatePem: null | string; createdAt: string; expiresAt: string };
   status: EnableBankingCredentialStatus;
 }
 
-/** `POST /v1/user/enable-banking-credential/certificate`: the certificate to upload, and until when it can be activated. */
+/** `POST /v1/user/enable-banking-credential/certificate`: the certificate to upload, when it was created, and until when it can be activated. */
 export interface PendingEnableBankingCertificateDto {
   certificatePem: string;
+  createdAt: string;
   expiresAt: string;
 }
 
@@ -86,7 +88,7 @@ function toStatusDto(credential: EnableBankingCredential, pending: EnableBanking
     banksLinked,
     lastValidatedAt: credential.lastValidatedAt?.toISOString() ?? null,
     lastValidationError: credential.lastValidationError ?? null,
-    pending: pending ? { certificatePem: pending.certificatePem ?? null, expiresAt: pendingExpiresAt(pending).toISOString() } : null,
+    pending: pending ? { certificatePem: pending.certificatePem ?? null, createdAt: pending.createdAt.toISOString(), expiresAt: pendingExpiresAt(pending).toISOString() } : null,
     status: credential.status,
   };
 }
@@ -164,7 +166,7 @@ export class EnableBankingCredentialService {
       await tx.nativeDelete(EnableBankingCredential, { appuserKey: getRef(tx, Appuser, appuser.appuserKey), status: EnableBankingCredentialStatus.PENDING });
       tx.persist(credential);
     });
-    return { certificatePem, expiresAt: pendingExpiresAt(credential).toISOString() };
+    return { certificatePem, createdAt: credential.createdAt.toISOString(), expiresAt: pendingExpiresAt(credential).toISOString() };
   }
 
   /**

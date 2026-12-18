@@ -587,6 +587,12 @@ export const ANALYTICS_EVENTS = {
           "What Enable Banking answered, when it was Enable Banking that refused: its error code (`UNAUTHORIZED_ACCESS`, `NO_ACCOUNTS_ADDED`, ...), or the HTTP status when it sent no code. Absent when the API refused before asking it (an ID that is not one, a Sandbox application, no pending key) or got no answer. Never its message or an ID.",
         optional: true,
       },
+      automatic: {
+        type: 'boolean',
+        description:
+          "Whether the app sent this attempt on its own, retrying a refusal of a key created less than 30 minutes earlier (every 30 seconds for up to 5 minutes), rather than the person pressing Activate. Count only the false ones for the person's own attempts. Absent on events recorded before it existed, which were all the person's own.",
+        optional: true,
+      },
       platform,
     },
   },

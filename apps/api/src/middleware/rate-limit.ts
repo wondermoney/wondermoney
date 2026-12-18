@@ -149,12 +149,21 @@ export const RATE_LIMIT_FAMILIES = {
   dataRestore: { limit: 20, relaxable: true, scope: 'identity', windowMs: HOUR_MS },
 
   /**
-   * Connecting a bank with a pasted credential (a SimpleFIN setup token), and pasting, activating
-   * or removing an Enable Banking key: each request makes the server call out to the aggregator or
-   * changes which application reads the person's banks, and a token is a secret worth guessing.
-   * Each route counts on its own. Never relaxed.
+   * Connecting a bank with a pasted credential (a SimpleFIN setup token), and pasting or removing
+   * an Enable Banking key: each request makes the server call out to the aggregator or changes
+   * which application reads the person's banks, and a token is a secret worth guessing. Each route
+   * counts on its own. Never relaxed.
    */
   bankConnect: { limit: 10, relaxable: false, scope: 'identity', windowMs: HOUR_MS },
+
+  /**
+   * `POST /v1/user/enable-banking-credential/activate` — each request makes two signed calls to
+   * Enable Banking with the person's pending key. Enable Banking can refuse a just-registered
+   * application for a few minutes, so the apps retry a refusal every 30 seconds for up to 5
+   * minutes (#1591): one run is 11 requests, and this leaves room for a second run and the
+   * person's own tries. The application ID is not a secret to guess. Never relaxed.
+   */
+  enableBankingActivate: { limit: 30, relaxable: false, scope: 'identity', windowMs: HOUR_MS },
 
   /**
    * `POST /v1/user/enable-banking-credential/certificate` — each request generates an RSA key pair
@@ -645,6 +654,9 @@ export const publicMarketingRateLimit = (): RequestHandler => createRateLimiter(
 
 /** Connecting a bank with a pasted credential (SimpleFIN setup token). */
 export const bankConnectRateLimit = (): RequestHandler => createRateLimiter({ family: 'bankConnect' });
+
+/** Activating a pending Enable Banking key under its application ID. */
+export const enableBankingActivateRateLimit = (): RequestHandler => createRateLimiter({ family: 'enableBankingActivate' });
 
 /** Generating an Enable Banking key pair and certificate. */
 export const enableBankingCertificateRateLimit = (): RequestHandler => createRateLimiter({ family: 'enableBankingCertificate' });

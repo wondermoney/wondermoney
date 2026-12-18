@@ -19,10 +19,13 @@ import {
   extractApplicationId,
   initialEnableBankingSetupStep,
   nextEnableBankingSetupStep,
+  pendingCertificateCreatedAt,
   pendingCertificateExpiry,
   pendingCertificatePem,
   previousEnableBankingSetupStep,
+  retriesRefusedActivation,
   sessionTooOldForSetup,
+  startActivationRetries,
 } from '../enable-banking-setup-view-model'
 
 const httpError = (status: number, serverCode?: string) => new ApiError('http', status, serverCode ? { serverCode } : undefined)
@@ -198,4 +201,135 @@ describe('classifyEnableBankingSetupFailure', () => {
       }
     },
   )
+})
+
+describe('a refusal of a key created minutes ago (#1591)', () => {
+  const NOW = Date.parse('2026-12-18T10:00:00.000Z')
+  const MINUTE = 60_000
+  const ago = (ms: number) => new Date(NOW - ms).toISOString()
+  const refusal = httpError(400, 'enable_banking_credential_refused')
+  const isRefusal = (error: unknown) => classifyEnableBankingSetupFailure(error).reason === 'refused'
+
+  /** An attempt that answers each call in turn: a refusal, or what the list says. */
+  const answering = (...answers: ('activated' | 'refused' | unknown)[]) => {
+    const calls: number[] = []
+    const attempt = () => {
+      calls.push(Date.now() - NOW)
+      const answer = answers[calls.length - 1] ?? 'refused'
+      if (answer === 'activated') return Promise.resolve('active')
+      return Promise.reject(answer === 'refused' ? refusal : answer)
+    }
+    return { attempt, calls }
+  }
+
+  const start = (attempt: () => Promise<string>) => {
+    const outcome: { activated?: string; gaveUp?: unknown } = {}
+    const run = startActivationRetries({
+      firstRefusal: refusal,
+      attempt,
+      isRefusal,
+      onActivated: (result) => { outcome.activated = result },
+      onGaveUp: (error) => { outcome.gaveUp = error },
+    })
+    return { outcome, run }
+  }
+
+  beforeEach(() => {
+    jest.useFakeTimers({ now: NOW })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('retries only a refusal of a key created less than 30 minutes ago, sent without an authenticator code', () => {
+    expect(retriesRefusedActivation('refused', ago(29 * MINUTE), false, NOW)).toBe(true)
+    expect(retriesRefusedActivation('refused', ago(31 * MINUTE), false, NOW)).toBe(false)
+    // The code is used once: with two-factor on, nothing is retried.
+    expect(retriesRefusedActivation('refused', ago(MINUTE), true, NOW)).toBe(false)
+    // Another failure, or an API that does not say when the key was created, behaves as before.
+    expect(retriesRefusedActivation('application-not-found', ago(MINUTE), false, NOW)).toBe(false)
+    expect(retriesRefusedActivation('rate-limited', ago(MINUTE), false, NOW)).toBe(false)
+    expect(retriesRefusedActivation('refused', null, false, NOW)).toBe(false)
+    expect(retriesRefusedActivation('refused', 'not a date', false, NOW)).toBe(false)
+  })
+
+  it('reads when the waiting key was created, when the server says', () => {
+    expect(pendingCertificateCreatedAt({ status: 'pending', pending: { createdAt: ago(MINUTE), expiresAt: ago(-MINUTE) } })).toBe(ago(MINUTE))
+    expect(pendingCertificateCreatedAt({ status: 'pending', pending: { expiresAt: ago(-MINUTE) } })).toBeNull()
+    expect(pendingCertificateCreatedAt(null)).toBeNull()
+  })
+
+  it('tries again every 30 seconds, and ends activated once Enable Banking accepts the key', async () => {
+    const { attempt, calls } = answering('refused', 'refused', 'activated')
+    const { outcome } = start(attempt)
+
+    await jest.advanceTimersByTimeAsync(29_000)
+    expect(calls).toEqual([])
+    await jest.advanceTimersByTimeAsync(1_000)
+    await jest.advanceTimersByTimeAsync(60_000)
+
+    expect(calls).toEqual([30_000, 60_000, 90_000])
+    expect(outcome).toEqual({ activated: 'active' })
+    await jest.advanceTimersByTimeAsync(5 * MINUTE)
+    expect(calls).toHaveLength(3)
+  })
+
+  it('gives up with the refusal after 5 minutes: ten automatic attempts', async () => {
+    const { attempt, calls } = answering()
+    const { outcome } = start(attempt)
+
+    await jest.advanceTimersByTimeAsync(10 * MINUTE)
+
+    expect(calls).toHaveLength(10)
+    expect(calls.at(-1)).toBe(5 * MINUTE)
+    expect(outcome).toEqual({ gaveUp: refusal })
+  })
+
+  it('stops at once on any other answer, with that answer', async () => {
+    const notFound = httpError(400, 'enable_banking_application_not_found')
+    const { attempt, calls } = answering('refused', notFound)
+    const { outcome } = start(attempt)
+
+    await jest.advanceTimersByTimeAsync(5 * MINUTE)
+
+    expect(calls).toEqual([30_000, 60_000])
+    expect(outcome).toEqual({ gaveUp: notFound })
+  })
+
+  it('cancelled, explains the refusal so far and tries no more', async () => {
+    const { attempt, calls } = answering()
+    const { outcome, run } = start(attempt)
+    await jest.advanceTimersByTimeAsync(30_000)
+
+    run.stop()
+
+    expect(outcome).toEqual({ gaveUp: refusal })
+    await jest.advanceTimersByTimeAsync(5 * MINUTE)
+    expect(calls).toHaveLength(1)
+  })
+
+  it('cancelled during an attempt, still reports that attempt: an activation is not lost', async () => {
+    let accept: (value: string) => void = () => undefined
+    const { outcome, run } = start(() => new Promise<string>((resolve) => { accept = resolve }))
+    await jest.advanceTimersByTimeAsync(30_000)
+
+    run.stop()
+    expect(outcome).toEqual({})
+    accept('active')
+    await jest.advanceTimersByTimeAsync(0)
+
+    expect(outcome).toEqual({ activated: 'active' })
+  })
+
+  it('left behind, reports nothing more', async () => {
+    const { attempt, calls } = answering('refused', 'activated')
+    const { outcome, run } = start(attempt)
+
+    run.dispose()
+    await jest.advanceTimersByTimeAsync(5 * MINUTE)
+
+    expect(calls).toEqual([])
+    expect(outcome).toEqual({})
+  })
 })

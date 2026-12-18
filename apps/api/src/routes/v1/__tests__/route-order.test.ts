@@ -76,6 +76,9 @@ vi.mock('@middleware/rate-limit', () => ({
   dataRestoreRateLimit: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => {
     next();
   },
+  enableBankingActivateRateLimit: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => {
+    next();
+  },
   enableBankingCertificateRateLimit: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => {
     next();
   },

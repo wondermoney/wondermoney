@@ -5,8 +5,9 @@
 -- opt-in, and are not tied to an account: they count openings, for their trend. The rest come
 -- from the server for everyone, keyed by the person: each person counts once, in the week of
 -- their first certificate in the window, as activated if they activated a key afterwards, and
--- as abandoned if a key lapsed and they never activated one. The failure columns count attempts,
--- in the week they were made.
+-- as abandoned if a key lapsed and they never activated one. The failure columns count the
+-- person's own attempts, in the week they were made; `automatic_retries` counts the refusals of
+-- the retries the apps send on their own for a key created less than 30 minutes earlier (#1591).
 -- The `_mobile` columns are the part from the mobile app (the server events' `platform`; a person
 -- counts on the platform of their first certificate, an abandoned setup with them); the rest is web,
 -- plus the rare personal API token. The apps' own openings and steps carry no platform in the
@@ -89,19 +90,28 @@ WITH
   ),
   failures AS (
     SELECT
-      toStartOfWeek(timestamp, 1) AS week,
-      count() AS activation_failures,
-      countIf(properties.platform = 'mobile') AS activation_failures_mobile,
-      countIf(properties.reason = 'application_not_found') AS application_not_found,
-      countIf(properties.reason = 'application_sandbox') AS application_sandbox,
-      countIf(properties.reason = 'application_not_activated') AS application_not_activated,
-      countIf(properties.reason = 'credential_refused') AS credential_refused,
-      countIf(properties.reason = 'pending_credential_missing') AS pending_credential_missing,
-      countIf(properties.reason IN ('rate_limited', 'provider_unavailable')) AS provider_unavailable,
-      countIf(properties.reason = 'unknown') AS unknown
-    FROM events
-    WHERE event = 'bank_key_activation_failed'
-      AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
+      week,
+      countIf(NOT automatic) AS activation_failures,
+      countIf(NOT automatic AND platform = 'mobile') AS activation_failures_mobile,
+      countIf(NOT automatic AND reason = 'application_not_found') AS application_not_found,
+      countIf(NOT automatic AND reason = 'application_sandbox') AS application_sandbox,
+      countIf(NOT automatic AND reason = 'application_not_activated') AS application_not_activated,
+      countIf(NOT automatic AND reason = 'credential_refused') AS credential_refused,
+      countIf(NOT automatic AND reason = 'pending_credential_missing') AS pending_credential_missing,
+      countIf(NOT automatic AND reason IN ('rate_limited', 'provider_unavailable')) AS provider_unavailable,
+      countIf(NOT automatic AND reason = 'unknown') AS unknown,
+      countIf(automatic) AS automatic_retries
+    FROM (
+      SELECT
+        toStartOfWeek(timestamp, 1) AS week,
+        properties.platform AS platform,
+        properties.reason AS reason,
+        -- Absent before #1591, when every attempt was the person's own.
+        coalesce(toString(properties.automatic), '') = 'true' AS automatic
+      FROM events
+      WHERE event = 'bank_key_activation_failed'
+        AND timestamp >= toStartOfWeek(now() - INTERVAL 12 WEEK, 1)
+    )
     GROUP BY week
   )
 SELECT
@@ -128,7 +138,8 @@ SELECT
   coalesce(failures.credential_refused, 0) AS credential_refused,
   coalesce(failures.pending_credential_missing, 0) AS pending_credential_missing,
   coalesce(failures.provider_unavailable, 0) AS provider_unavailable,
-  coalesce(failures.unknown, 0) AS unknown
+  coalesce(failures.unknown, 0) AS unknown,
+  coalesce(failures.automatic_retries, 0) AS automatic_retries
 FROM weeks
 LEFT JOIN wizard ON wizard.week = weeks.week
 LEFT JOIN people ON people.week = weeks.week

@@ -51,6 +51,7 @@ import { useFloatingWindow } from "@/lib/hooks/use-floating-window";
 import AuthenticatorCodeField from "./AuthenticatorCodeField";
 import { enableBankingErrorKey } from "./enable-banking-errors";
 import {
+  type ActivationRetries,
   ENABLE_BANKING_SETUP_STEP as STEP,
   ENABLE_BANKING_SETUP_STEPS,
   type EnableBankingSetupStep,
@@ -61,7 +62,9 @@ import {
   readRememberedStep,
   rememberStep,
   resolveResumeStep,
+  retriesRefusedActivation,
   revisitStepForError,
+  startActivationRetries,
   stepNumber,
 } from "./enable-banking-setup-steps";
 import EnableBankingKeySetupDialog from "./EnableBankingKeySetupDialog";
@@ -198,6 +201,11 @@ export default function EnableBankingSetupWizard({
   const [manualOpen, setManualOpen] = useState(false);
   // Replacing a waiting certificate is confirmed first: the one already uploaded stops working.
   const [replaceOpen, setReplaceOpen] = useState(false);
+  // A refusal of a just-created key, retried on its own for a few minutes (#1591): the run, and
+  // whether one is under way (shown on the application-ID step, with Cancel).
+  const retries = useRef<ActivationRetries | null>(null);
+  const [retrying, setRetrying] = useState(false);
+  useEffect(() => () => retries.current?.dispose(), []);
 
   const credentialKnown = credentialQuery.isSuccess || credentialQuery.isError;
   const step: EnableBankingSetupStep | null =
@@ -254,7 +262,15 @@ export default function EnableBankingSetupWizard({
   }, [entry, open, shownStep]);
   const docsUrl = enableBankingSetupDocsUrl(locale);
 
+  // Leaving the step, or the wizard, ends the retries without a word.
+  const disposeRetries = () => {
+    retries.current?.dispose();
+    retries.current = null;
+    setRetrying(false);
+  };
+
   const goTo = (next: EnableBankingSetupStep) => {
+    disposeRetries();
     setChosenStep(next);
     setActivateError(null);
     setCertificateError(null);
@@ -269,6 +285,7 @@ export default function EnableBankingSetupWizard({
 
   const handleOpenChange = (next: boolean) => {
     if (!next) {
+      disposeRetries();
       setChosenStep(null);
       setApplicationId("");
       setTotpCode("");
@@ -304,8 +321,66 @@ export default function EnableBankingSetupWizard({
     });
   };
 
+  /** How an activation that did not go through is shown, and where. */
+  const showActivateError = (err: unknown) => {
+    if (notifyIfRateLimited(err)) return;
+    if (isTotpError(err)) setTotpAsked(true);
+    const code = getApiErrorCode(err);
+    // The key it was checking is gone: drop its certificate too (the credential refetches).
+    if (code === API_ERROR_CODE.ENABLE_BANKING_PENDING_CREDENTIAL_MISSING) {
+      setCertificate(null);
+    }
+    // A refusal is explained where it is fixed. The ID stays in its field for the retry.
+    const landing = landingStepForError(err);
+    if (landing) {
+      setChosenStep(landing);
+      rememberStep(userId, landing);
+    }
+    setActivateError({
+      kind:
+        code === API_ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_FOUND
+          ? "notFound"
+          : code === API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED
+            ? "refused"
+            : null,
+      message: tGenerated(enableBankingErrorKey(err)),
+      revisit: revisitStepForError(err),
+      signInAgain: code === "session_not_fresh",
+    });
+  };
+
+  const onActivated = () => {
+    setApplicationId("");
+    goTo(STEP.done);
+  };
+
+  // Enable Banking may not accept a just-registered application for a few minutes: the same ID is
+  // sent again on its own, marked `automatic`, until it is accepted, something else goes wrong, the
+  // time is up or the person cancels. Only then is the refusal explained.
+  const retryRefusedActivation = (id: string, refusal: unknown) => {
+    setRetrying(true);
+    const finished = () => {
+      retries.current = null;
+      setRetrying(false);
+    };
+    retries.current = startActivationRetries({
+      firstRefusal: refusal,
+      attempt: () => activate.mutateAsync({ applicationId: id, automatic: true }),
+      isRefusal: (err) =>
+        getApiErrorCode(err) === API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED,
+      onActivated: () => {
+        finished();
+        onActivated();
+      },
+      onGaveUp: (err) => {
+        finished();
+        showActivateError(err);
+      },
+    });
+  };
+
   const onActivate = (value = applicationId) => {
-    if (!value.trim() || activate.isPending) return;
+    if (!value.trim() || activate.isPending || retrying) return;
     const extracted = extractApplicationId(value);
     // Nothing that looks like an ID: said here, without asking the server.
     if (!extracted) {
@@ -319,40 +394,22 @@ export default function EnableBankingSetupWizard({
     }
     setApplicationId(extracted);
     setActivateError(null);
+    const totp = takeTotpInput();
+    // When the key was created, as the server said before this attempt.
+    const createdAt =
+      liveCertificate?.createdAt ??
+      credentialQuery.data?.pending?.createdAt ??
+      null;
     activate.mutate(
-      { applicationId: extracted, ...takeTotpInput() },
+      { applicationId: extracted, ...totp },
       {
-        onSuccess: () => {
-          setApplicationId("");
-          goTo(STEP.done);
-        },
+        onSuccess: onActivated,
         onError: (err) => {
-          if (notifyIfRateLimited(err)) return;
-          if (isTotpError(err)) setTotpAsked(true);
-          const code = getApiErrorCode(err);
-          // The key it was checking is gone: drop its certificate too (the credential refetches).
-          if (
-            code === API_ERROR_CODE.ENABLE_BANKING_PENDING_CREDENTIAL_MISSING
-          ) {
-            setCertificate(null);
+          if (retriesRefusedActivation(err, createdAt, Boolean(totp.totpCode))) {
+            retryRefusedActivation(extracted, err);
+            return;
           }
-          // A refusal is explained where it is fixed. The ID stays in its field for the retry.
-          const landing = landingStepForError(err);
-          if (landing) {
-            setChosenStep(landing);
-            rememberStep(userId, landing);
-          }
-          setActivateError({
-            kind:
-              code === API_ERROR_CODE.ENABLE_BANKING_APPLICATION_NOT_FOUND
-                ? "notFound"
-                : code === API_ERROR_CODE.ENABLE_BANKING_CREDENTIAL_REFUSED
-                  ? "refused"
-                  : null,
-            message: tGenerated(enableBankingErrorKey(err)),
-            revisit: revisitStepForError(err),
-            signInAgain: code === "session_not_fresh",
-          });
+          showActivateError(err);
         },
       },
     );
@@ -557,8 +614,15 @@ export default function EnableBankingSetupWizard({
       ? ENABLE_BANKING_SETUP_STEPS[stepIndex - 2]
       : null;
 
+  // Not while a refusal is being retried: leaving the step would end the retries, and an attempt
+  // under way that succeeds would then be lost.
   const backButton = backTo ? (
-    <Button type="button" variant="ghost" onClick={() => goTo(backTo)}>
+    <Button
+      type="button"
+      variant="ghost"
+      disabled={retrying}
+      onClick={() => goTo(backTo)}
+    >
       <ArrowLeft className="size-4" aria-hidden />
       {t("back")}
     </Button>
@@ -847,6 +911,7 @@ export default function EnableBankingSetupWizard({
             value={applicationId}
             autoComplete="off"
             spellCheck={false}
+            disabled={retrying}
             placeholder={tGenerated("applicationIdPlaceholder")}
             className="font-mono"
             aria-invalid={activateError ? true : undefined}
@@ -862,7 +927,26 @@ export default function EnableBankingSetupWizard({
           </Text>
         </div>
         {totpField}
-        {activate.isPending ? (
+        {retrying ? (
+          <div className="flex flex-col gap-2">
+            <div
+              role="status"
+              aria-live="polite"
+              className="text-muted-foreground flex items-center gap-2 text-sm"
+            >
+              <Spinner />
+              <span>{t("applicationId.retrying")}</span>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              className="self-start"
+              onClick={() => retries.current?.stop()}
+            >
+              {t("applicationId.stopRetrying")}
+            </Button>
+          </div>
+        ) : activate.isPending ? (
           <div
             aria-live="polite"
             className="text-muted-foreground flex items-center gap-2 text-sm"
@@ -930,8 +1014,10 @@ export default function EnableBankingSetupWizard({
       <Button
         type="submit"
         form={`${id}-activate`}
-        loading={activate.isPending}
-        disabled={applicationId.trim().length === 0 || activate.isPending}
+        loading={activate.isPending || retrying}
+        disabled={
+          applicationId.trim().length === 0 || activate.isPending || retrying
+        }
       >
         {tGenerated("activate")}
       </Button>,
@@ -1002,7 +1088,9 @@ export default function EnableBankingSetupWizard({
                   type="button"
                   variant="ghost"
                   className="min-h-11 self-start"
-                  disabled={createCertificate.isPending || activate.isPending}
+                  disabled={
+                    createCertificate.isPending || activate.isPending || retrying
+                  }
                   onClick={() => {
                     handleOpenChange(false);
                     if (onChooseManual) onChooseManual();
