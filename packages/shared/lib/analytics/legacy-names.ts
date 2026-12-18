@@ -24,6 +24,10 @@ export const LEGACY_WEB_EVENT_NAMES: Readonly<Record<string, LegacyEventName>> =
     note: 'Only the category now; the message goes to support by email.',
   },
   signup_started: { now: 'signup_started' },
+  signup_submit_clicked: {
+    now: 'signup_submitted',
+    note: 'Now sent for the email form, Google and single sign-on alike, told apart by `method`.',
+  },
   signup_submit_failed: {
     now: 'signup_failed',
     note: '`failure_category` is now `reason`.',
@@ -176,7 +180,6 @@ export const LEGACY_WEB_EVENT_NAMES: Readonly<Record<string, LegacyEventName>> =
   portfolio_transaction_table_import_transaction: { now: null },
   profile_completeness_item_clicked: { now: null },
   profile_completeness_viewed: { now: null },
-  signup_submit_clicked: { now: null },
   transaction_added: { now: null },
   transaction_categorized: { now: null },
   transaction_edited: { now: null },

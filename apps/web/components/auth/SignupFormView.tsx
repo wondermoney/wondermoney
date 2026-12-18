@@ -39,6 +39,8 @@ type SignupFormViewProps = {
   /** The single sign-on provider, when the server has one. */
   readonly oidc?: null | { name: string };
   readonly onGoogleSignup: () => Promise<void>;
+  /** Called with the single sign-on callback URL as that signup starts (OidcSignInButton). */
+  readonly onOidcSignup?: (callbackURL: URL) => void;
   readonly onRecaptchaRetry?: () => void;
   readonly onSubmit: SubmitHandler<SignupFormSchema>;
   /** False under `OIDC_ONLY`: accounts come only through the provider. */
@@ -58,6 +60,7 @@ export function SignupFormView({
   lockedEmail,
   oidc = null,
   onGoogleSignup,
+  onOidcSignup,
   onRecaptchaRetry,
   onSubmit,
   passwordSignIn = true,
@@ -82,6 +85,7 @@ export function SignupFormView({
             inviteToken={inviteToken}
             locale={locale}
             name={oidc.name}
+            onSignupStart={onOidcSignup}
           />
         </div>
       )}
@@ -191,6 +195,7 @@ export function SignupFormView({
                 inviteToken={inviteToken}
                 locale={locale}
                 name={oidc.name}
+                onSignupStart={onOidcSignup}
               />
             )}
             {!hideGoogle && (

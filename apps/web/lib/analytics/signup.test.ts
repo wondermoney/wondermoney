@@ -48,6 +48,7 @@ describe("signup analytics", () => {
     givenWindow(dataLayer, { [ANALYTICS_CONSENT_KEY]: "off", [GOOGLE_TAGS_KEY]: "on" });
 
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started);
+    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitClicked, { method: "google" });
 
     assert.equal(tracked.mock.calls.length, 0);
     assert.deepEqual(dataLayer, []);
@@ -68,7 +69,10 @@ describe("signup analytics", () => {
     givenWindow(dataLayer, consentValue);
 
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.started, { locale: "pt" });
-    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitClicked);
+    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitClicked, {
+      locale: "pt",
+      method: "email",
+    });
     captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitFailed, {
       failure_category: "recaptcha",
       locale: "pt",
@@ -80,13 +84,29 @@ describe("signup analytics", () => {
 
     assert.deepEqual(tracked.mock.calls, [
       ["signup_started"],
+      ["signup_submitted", { method: "email" }],
       ["signup_failed", { reason: "recaptcha" }],
     ]);
     assert.deepEqual(dataLayer, [
       { event: "signup_started", locale: "pt" },
-      { event: "signup_submit_clicked" },
+      { event: "signup_submit_clicked", locale: "pt", method: "email" },
       { event: "signup_submit_failed", failure_category: "recaptcha", locale: "pt" },
       { event: "signup_completed", method: "email", source: "signup_form" },
+    ]);
+  });
+
+  it("sends the submit step to PostHog with each way of signing up, and with no other method", () => {
+    const dataLayer: unknown[] = [];
+    givenWindow(dataLayer, {});
+
+    for (const method of ["email", "google", "oidc", "passkey", undefined]) {
+      captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitClicked, { method });
+    }
+
+    assert.deepEqual(tracked.mock.calls, [
+      ["signup_submitted", { method: "email" }],
+      ["signup_submitted", { method: "google" }],
+      ["signup_submitted", { method: "oidc" }],
     ]);
   });
 

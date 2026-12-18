@@ -157,6 +157,7 @@ describe('the analytics event catalogue', () => {
       'onboarding_step_viewed',
       'signup_failed',
       'signup_started',
+      'signup_submitted',
     ]);
   });
 

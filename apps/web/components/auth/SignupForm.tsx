@@ -8,6 +8,7 @@ import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 import { type SubmitHandler, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { getConsentedSignupVisitorId } from "@/lib/analytics/signup-visitor";
 import {
   useConfirmedFeature,
   useFeature,
@@ -43,6 +44,7 @@ import {
   readLandingVisitorId,
   REFERRER_CLASS_PARAM,
   SIGNUP_FUNNEL_EVENTS,
+  SIGNUP_VISITOR_PARAM,
   withoutLandingVisitorId,
 } from "@/lib/utils/analytics";
 import { SENTRY_CLIENT_ENABLED } from "@/lib/utils/sentry-enabled";
@@ -230,6 +232,7 @@ export default function SignupForm({
         landingVisitorId: consentedLandingVisitorId(landingVisitorId),
         locale,
         referrerClass: getConsentedReferrerClass(searchParams),
+        signupVisitorId: getConsentedSignupVisitorId(),
       },
       "signup_form",
       getNext(),
@@ -256,12 +259,16 @@ export default function SignupForm({
     void form.handleSubmit(onSubmit)();
   };
 
-  const signUpWithGoogle = async () => {
-    // `/auth/complete` hands the landing source, referrer class and website visitor id to the
-    // API with the signup.
-    const callbackURL = new URL(
-      withNextParam(getCallbackURL(locale), getNext()),
-    );
+  /**
+   * Records the step and puts the signup's analytics on a Google or single sign-on callback URL,
+   * which `/auth/complete` hands to the API: the landing source, referrer class and website
+   * visitor id, and the signup page's own PostHog id. Each only with the app's analytics consent.
+   */
+  const startProviderSignup = (method: "google" | "oidc", callbackURL: URL) => {
+    captureSignupFunnelEvent(SIGNUP_FUNNEL_EVENTS.submitClicked, {
+      locale,
+      method,
+    });
     const landingSource = getConsentedLandingSource(searchParams);
     if (landingSource) {
       callbackURL.searchParams.set(LANDING_SOURCE_PARAM, landingSource);
@@ -274,6 +281,17 @@ export default function SignupForm({
     if (visitorId) {
       callbackURL.searchParams.set(LANDING_VISITOR_PARAM, visitorId);
     }
+    const signupVisitorId = getConsentedSignupVisitorId();
+    if (signupVisitorId) {
+      callbackURL.searchParams.set(SIGNUP_VISITOR_PARAM, signupVisitorId);
+    }
+  };
+
+  const signUpWithGoogle = async () => {
+    const callbackURL = new URL(
+      withNextParam(getCallbackURL(locale), getNext()),
+    );
+    startProviderSignup("google", callbackURL);
     const { error } = await authClient.signIn.social({
       provider: "google",
       callbackURL: callbackURL.toString(),
@@ -293,6 +311,7 @@ export default function SignupForm({
       lockedEmail={lockedEmail}
       oidc={oidc}
       onGoogleSignup={signUpWithGoogle}
+      onOidcSignup={(callbackURL) => startProviderSignup("oidc", callbackURL)}
       onRecaptchaRetry={retryAfterRecaptchaFailure}
       onSubmit={onSubmit}
       passwordSignIn={passwordSignIn}

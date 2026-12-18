@@ -45,8 +45,9 @@ export class TaggedPostHogAliasClient extends PostHog implements PostHogAliasCli
 }
 
 /**
- * Makes the website visitor's PostHog id an alias of the new account's distinct id, so the
- * visit's page views and the account's events are one person (`docs/landing-attribution.md`).
+ * Makes a visitor's PostHog id (the website's, or the app's signup page's) an alias of the new
+ * account's distinct id, so the visit's page views, the signup page's events and the account's
+ * events are one person (`docs/landing-attribution.md`).
  *
  * Held to the same rules as the analytics outbox (`analytics-outbox.worker.ts`): nothing is sent
  * unless `ANALYTICS_OUTBOX_MODE=live`, and nothing for an account that is gone, is the shared demo,

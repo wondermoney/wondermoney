@@ -23,6 +23,11 @@ interface OidcSignInButtonProps {
   readonly name: string;
   /** The `?next=` destination, validated against this origin when the button is pressed. */
   readonly nextParam?: null | string;
+  /**
+   * On the signup page: called with the callback URL just before the browser leaves for the
+   * provider, to record the step and add the signup's analytics parameters (SignupForm).
+   */
+  readonly onSignupStart?: (callbackURL: URL) => void;
   /** The main action when password sign-in is off (`OIDC_ONLY`); a secondary one otherwise. */
   readonly primary?: boolean;
 }
@@ -39,6 +44,7 @@ export function OidcSignInButton({
   locale,
   name,
   nextParam = null,
+  onSignupStart,
   primary = false,
 }: OidcSignInButtonProps) {
   const t = useTranslations();
@@ -53,6 +59,7 @@ export function OidcSignInButton({
       ),
     );
     if (inviteToken) callbackURL.searchParams.set("invite", inviteToken);
+    onSignupStart?.(callbackURL);
     const { error } = await authClient.signIn.social({
       callbackURL: callbackURL.toString(),
       errorCallbackURL: `${getBaseUrl()}/${locale}/auth/auth-code-error`,

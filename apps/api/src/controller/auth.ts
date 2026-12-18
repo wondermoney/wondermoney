@@ -110,7 +110,7 @@ export async function authCallback(req: Request, res: Response) {
     const validatedInvite = body.inviteToken ? await validateInviteForEmail(DI.em, body.inviteToken, email) : null;
 
     const [firstName, lastName] = fullName ? fullName.split(' ') : [undefined, undefined];
-    const { appuser: appUser, created: signupCreated, visitorAlias } = await recordSignup({
+    const { appuser: appUser, created: signupCreated, visitorAliases } = await recordSignup({
       // From the address the session was created from, never stored itself.
       country: await signupCountryOfSession(getAuthSessionId(authUser)),
       // With OIDC_ADMIN_GROUPS, the identity provider's groups at sign-in (services/auth/oidc.ts),
@@ -127,9 +127,12 @@ export async function authCallback(req: Request, res: Response) {
       method,
       platform,
       referrerClass: body.referrerClass,
+      signupVisitorId: body.signupVisitorId,
     });
     committedSignupAppuserKey = appUser.appuserKey;
-    if (visitorAlias) fireAndForget(enqueueAnalyticsVisitorAlias(visitorAlias, { enqueue: req.enqueue }), { task: 'analyticsVisitorAlias' });
+    for (const visitorAlias of visitorAliases ?? []) {
+      fireAndForget(enqueueAnalyticsVisitorAlias(visitorAlias, { enqueue: req.enqueue }), { task: 'analyticsVisitorAlias' });
+    }
 
     if (validatedInvite) {
       // Household member: join the owner's tenant as a member, so skip creating a

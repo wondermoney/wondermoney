@@ -123,22 +123,25 @@ describe('auth callback signup', () => {
     expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingSource: 'toolMortgage', referrerClass: 'ai_assistant' }));
   });
 
-  it('queues the link from the website visit to the new account, and nothing for a signup without one', async () => {
-    const visitorAlias = { alias: '019d5d0b-d629-73b4-a00a-901f7c2392e9', distinctId: externalUserId };
+  it('queues one link per visitor id the new account brought, and nothing for a signup without one', async () => {
+    const landingAlias = { alias: '019d5d0b-d629-73b4-a00a-901f7c2392e9', distinctId: externalUserId };
+    const signupAlias = { alias: '019d5d0c-1a2b-7c3d-8e4f-5a6b7c8d9e0f', distinctId: externalUserId };
     const request = (send: ReturnType<typeof vi.fn>) => ({
       authUser: { session: { id: 'session-signup' }, user: { email: appuser.emailAddress, id: externalUserId } },
       enqueue: { send, sendAfter: vi.fn() },
     }) as unknown as Parameters<typeof authCallback>[0];
-    mocked.zParse.mockResolvedValue({ body: { landingVisitorId: visitorAlias.alias, locale: 'en' } });
-    mocked.recordSignup.mockResolvedValue({ appuser, created: true, visitorAlias });
+    mocked.zParse.mockResolvedValue({ body: { landingVisitorId: landingAlias.alias, locale: 'en', signupVisitorId: signupAlias.alias } });
+    mocked.recordSignup.mockResolvedValue({ appuser, created: true, visitorAliases: [landingAlias, signupAlias] });
     const linked = vi.fn().mockResolvedValue('job');
 
     await authCallback(request(linked), makeResponse());
 
-    expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingVisitorId: visitorAlias.alias }));
-    await vi.waitFor(() => { expect(linked).toHaveBeenCalledWith('analytics.visitor-alias', visitorAlias, expect.anything()); });
+    expect(mocked.recordSignup).toHaveBeenCalledWith(expect.objectContaining({ landingVisitorId: landingAlias.alias, signupVisitorId: signupAlias.alias }));
+    await vi.waitFor(() => { expect(linked).toHaveBeenCalledTimes(2); });
+    expect(linked).toHaveBeenNthCalledWith(1, 'analytics.visitor-alias', landingAlias, expect.anything());
+    expect(linked).toHaveBeenNthCalledWith(2, 'analytics.visitor-alias', signupAlias, expect.anything());
 
-    mocked.recordSignup.mockResolvedValue({ appuser, created: true });
+    mocked.recordSignup.mockResolvedValue({ appuser, created: true, visitorAliases: [] });
     const unlinked = vi.fn().mockResolvedValue('job');
     await authCallback(request(unlinked), makeResponse());
     expect(unlinked).not.toHaveBeenCalled();

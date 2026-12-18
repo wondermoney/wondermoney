@@ -31,6 +31,14 @@ const referrerClassSchema = z.enum(ANALYTICS_REFERRER_CLASSES).optional().catch(
  */
 const landingVisitorIdSchema = z.string().regex(LANDING_VISITOR_ID_PATTERN).optional().catch(undefined);
 
+/**
+ * The signup page's own PostHog id, under the same consent and the same rules as the website
+ * visitor's: the app keeps no PostHog identity across page loads, so the page's `signup_started`
+ * is linked to the new account only through this id (a Google or single sign-on signup leaves the
+ * page before the account exists).
+ */
+const signupVisitorIdSchema = landingVisitorIdSchema;
+
 export const authCallbackRequestSchema = z.object({
   body: z.object({
     inviteToken: z.string().max(200).optional(),
@@ -38,6 +46,7 @@ export const authCallbackRequestSchema = z.object({
     landingVisitorId: landingVisitorIdSchema,
     locale: z.enum(SIGNUP_ROUTE_LOCALES).default('en'),
     referrerClass: referrerClassSchema,
+    signupVisitorId: signupVisitorIdSchema,
   }),
 });
 

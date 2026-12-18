@@ -6,9 +6,10 @@ import type { PgBossLike } from '@service/queue/pgboss-client';
 import { QUEUE_REGISTRY } from '@service/queue/queues';
 
 /**
- * Links a new account to the wonder.money website visit it came from, in PostHog (`alias`), so
- * the visit's page views and the account's events are one person. One job per signup that
- * brought a visitor id (`services/auth/signup-record.service.ts`); the worker delivers it only
+ * Links a new account to the wonder.money website visit it came from, and to the app's signup page
+ * it was made on, in PostHog (`alias`), so the visit's page views, the signup page's events and the
+ * account's events are one person. One job per visitor id a new signup brought, at most two
+ * (`services/auth/signup-record.service.ts`); the worker delivers it only
  * with service analytics on and the person not objecting (`analytics-visitor-alias.worker.ts`).
  * The payload is the two PostHog ids and nothing else. The visitor id is also the job's singleton
  * key; as a UUID it matches pg-boss's name rule.
@@ -19,7 +20,7 @@ export const ANALYTICS_VISITOR_ALIAS_QUEUE = 'analytics.visitor-alias';
 const payloadSchema = z.object({
   alias: z.string().regex(LANDING_VISITOR_ID_PATTERN),
   distinctId: z.string().regex(ACCOUNT_DISTINCT_ID_PATTERN),
-}).strict().refine(({ alias, distinctId }) => alias !== distinctId, { message: 'An account is not its own visitor' });
+}).strict().refine(({ alias, distinctId }) => alias !== distinctId, { error: 'An account is not its own visitor' });
 
 export type AnalyticsVisitorAliasPayload = z.infer<typeof payloadSchema>;
 
