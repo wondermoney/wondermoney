@@ -2865,6 +2865,8 @@
           "clock": "This server's clock is right."
         },
         "checking": "Checking with Enable Banking…",
+        "retrying": "Enable Banking is still setting up your application. Trying again…",
+        "stopRetrying": "Cancel",
         "revisit": "Go to step {step}: {title}"
       },
       "done": {

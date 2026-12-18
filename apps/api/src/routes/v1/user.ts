@@ -28,7 +28,7 @@ import {
   updateData,
 } from '@controller/user';
 import { getPreferences, patchPreferences } from '@controller/user-preferences';
-import { bankConnectRateLimit, dataExportRateLimit, dataRestoreRateLimit, enableBankingCertificateRateLimit, pushTestRateLimit } from '@middleware/rate-limit';
+import { bankConnectRateLimit, dataExportRateLimit, dataRestoreRateLimit, enableBankingActivateRateLimit, enableBankingCertificateRateLimit, pushTestRateLimit } from '@middleware/rate-limit';
 import { requireSensitiveSession } from '@middleware/sensitive-session';
 
 const router = express.Router();
@@ -93,9 +93,10 @@ router.get('/enable-banking-credential', getEnableBankingCredential);
 router.delete('/enable-banking-credential', requireSensitiveSession, bankConnectRateLimit(), deleteEnableBankingCredential);
 // Let WonderMoney generate the key: the certificate creates a pending key pair (the private key
 // never leaves the server), and activate checks it against Enable Banking under the application ID
-// the person registered it as. Both hand out bank access, so they are gated the same way.
+// the person registered it as. Both hand out bank access, so they are gated the same way; activate's
+// limit leaves room for the apps' automatic retries of a refusal (#1591).
 router.post('/enable-banking-credential/certificate', requireSensitiveSession, enableBankingCertificateRateLimit(), createEnableBankingCertificate);
-router.post('/enable-banking-credential/activate', requireSensitiveSession, bankConnectRateLimit(), activateEnableBankingCredential);
+router.post('/enable-banking-credential/activate', requireSensitiveSession, enableBankingActivateRateLimit(), activateEnableBankingCredential);
 router.get('/:userId', getUserAccountInformation);
 router.patch('/:userId', updateData);
 router.get('/:userId/requisitions', getRequisitions);

@@ -58,7 +58,11 @@ jest.mock('../use-enable-banking-setup', () => ({
   useEnableBankingCredential: () => mockCredential,
   useInvalidateEnableBankingCredential: () => mockInvalidate,
   useCreateEnableBankingCertificate: () => ({ data: mockCertificate, isPending: false, mutate: mockCreate, reset: mockCreateReset }),
-  useActivateEnableBankingCredential: () => ({ isPending: false, mutate: mockActivate }),
+  useActivateEnableBankingCredential: () => ({
+    isPending: false,
+    mutate: mockActivate,
+    mutateAsync: (input: unknown) => new Promise((resolve, reject) => { mockActivate(input, { onError: reject, onSuccess: resolve }) }),
+  }),
 }))
 jest.mock('../enable-banking-setup-device', () => ({
   copyText: jest.fn().mockResolvedValue(true),
@@ -264,6 +268,66 @@ describe('EnableBankingSetupRoute', () => {
     await press(view, 'Paste')
     await press(view, 'Activate')
     expect(onActivated).toHaveBeenCalledTimes(1)
+  })
+
+  describe('a refusal of a key created minutes ago (#1591)', () => {
+    const refuse = (_input: unknown, { onError }: { onError: (error: unknown) => void }) => {
+      onError(new ApiError('http', 400, { serverCode: 'enable_banking_credential_refused' }))
+    }
+    const createdAgo = (ms: number) => ({ ...PENDING, pending: { ...PENDING.pending, createdAt: new Date(Date.now() - ms).toISOString() } })
+    const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
+
+    afterEach(() => {
+      jest.useRealTimers()
+    })
+
+    it('tries again on its own every 30 seconds, and hands over to the bank list once accepted', async () => {
+      mockCredential = { data: createdAgo(2 * 60_000), isLoading: false }
+      mockActivate.mockImplementationOnce(refuse).mockImplementationOnce(refuse)
+        .mockImplementationOnce((_input, { onSuccess }: { onSuccess: () => void }) => { onSuccess() })
+      const { view, onActivated } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+
+      expect(view.getByText(/still setting up your application\. Trying again/)).toBeOnTheScreen()
+      expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+      await wait(30_000)
+      expect(mockActivate).toHaveBeenLastCalledWith({ applicationId: '6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab', automatic: true }, expect.anything())
+      expect(onActivated).not.toHaveBeenCalled()
+      await wait(30_000)
+
+      expect(mockActivate).toHaveBeenCalledTimes(3)
+      expect(onActivated).toHaveBeenCalledTimes(1)
+    })
+
+    it('Cancel stops trying and explains the refusal on the activate step', async () => {
+      mockCredential = { data: createdAgo(60_000), isLoading: false }
+      mockActivate.mockImplementation(refuse)
+      const { view } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+      await press(view, 'Cancel')
+
+      expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
+      expect(view.getByText(/Enable Banking refused this application/)).toBeOnTheScreen()
+      await wait(5 * 60_000)
+      expect(mockActivate).toHaveBeenCalledTimes(1)
+    })
+
+    it('explains the refusal at once for a key created more than 30 minutes ago', async () => {
+      mockCredential = { data: createdAgo(31 * 60_000), isLoading: false }
+      mockActivate.mockImplementation(refuse)
+      const { view } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+
+      expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
+      await wait(5 * 60_000)
+      expect(mockActivate).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('shows the certificate it just made instead of the one waiting', async () => {

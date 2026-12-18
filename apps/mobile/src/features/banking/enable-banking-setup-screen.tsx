@@ -63,6 +63,12 @@ export type EnableBankingSetupScreenProps = Readonly<{
   pendingExpiresAt: string | null
   creatingCertificate: boolean
   activating: boolean
+  /**
+   * Enable Banking refused a just-created key, and the activation is being retried on its own
+   * (#1591): said on the application-ID step, with Cancel (`onStopRetrying`).
+   */
+  retrying?: boolean
+  onStopRetrying?: () => void
   failure: EnableBankingSetupFailure | null
   /** Two-factor is on: the server asked for the code, so each sensitive step shows the field. */
   askForCode: boolean
@@ -480,7 +486,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                         autoCapitalize="none"
                         autoComplete="off"
                         autoCorrect={false}
-                        editable={!props.activating}
+                        editable={!props.activating && !props.retrying}
                         importantForAutofill="no"
                         onChangeText={setApplicationId}
                         placeholder={t('banking.keySetup.applicationId.placeholder')}
@@ -508,6 +514,12 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                   {notice ? <Text accessibilityRole="alert" tone="destructive" variant="label">{notice}</Text> : null}
                 </SettingsField>
                 {codeField}
+                {props.retrying ? (
+                  <SettingsNotice
+                    action={<Button label={t('banking.keySetup.applicationId.stopRetrying')} onPress={props.onStopRetrying ?? (() => undefined)} size="sm" variant="outline" />}
+                    message={t('banking.keySetup.applicationId.retrying')}
+                  />
+                ) : null}
                 {failure?.reason === 'application-not-found' ? explainedFailure(
                   t('banking.keySetup.applicationId.notFound.title'),
                   [
@@ -529,7 +541,7 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
                 {navigation(
                   <Button
                     block
-                    disabled={applicationId.trim().length === 0}
+                    disabled={applicationId.trim().length === 0 || props.retrying}
                     label={t(props.activating ? 'banking.keySetup.applicationId.submitting' : 'banking.keySetup.applicationId.submit')}
                     loading={props.activating}
                     onPress={() => {

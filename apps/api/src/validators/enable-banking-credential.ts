@@ -40,5 +40,8 @@ export const activateEnableBankingCredentialRequestSchema = z.object({
     // the ID. Without one the value goes on as entered, and the signed test call refuses it before
     // asking Enable Banking, as it does an unknown ID.
     applicationId: z.string().trim().min(1).max(255).transform((value) => UUID_IN_TEXT.exec(value.replace(/\s+/g, ''))?.[0] ?? value),
+    // True when the app sent this attempt on its own, retrying a refusal of a just-created key
+    // (#1591), rather than the person pressing Activate. Only recorded in analytics.
+    automatic: z.boolean().optional(),
   }),
 });

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useProductRuntime } from '@/components/providers/product-runtime-provider'
@@ -15,6 +15,7 @@ import { bankKeySetupWebUrl } from './bank-key-handoff'
 import { copyText, openControlPanel, readClipboardText, shareCertificate, shareLink } from './enable-banking-setup-device'
 import { EnableBankingSetupScreen, type EnableBankingSetupGate } from './enable-banking-setup-screen'
 import {
+  type ActivationRetries,
   classifyEnableBankingSetupFailure,
   type EnableBankingSetupFailure,
   enableBankingControlPanelValues,
@@ -22,9 +23,12 @@ import {
   failureNeedsNewCertificate,
   initialEnableBankingSetupStep,
   type EnableBankingSetupScreenStepId,
+  pendingCertificateCreatedAt,
   pendingCertificateExpiry,
   pendingCertificatePem,
+  retriesRefusedActivation,
   sessionTooOldForSetup,
+  startActivationRetries,
 } from './enable-banking-setup-view-model'
 import {
   useActivateEnableBankingCredential,
@@ -68,6 +72,11 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
   const invalidateCredential = useInvalidateEnableBankingCredential()
   const [failure, setFailure] = useState<EnableBankingSetupFailure | null>(null)
   const [askForCode, setAskForCode] = useState(false)
+  // A refusal of a just-created key, retried on its own for a few minutes (#1591): the run, and
+  // whether one is under way. Leaving the screen ends it without a word.
+  const retries = useRef<ActivationRetries | null>(null)
+  const [retrying, setRetrying] = useState(false)
+  useEffect(() => () => retries.current?.dispose(), [])
   const session = useQuery({
     queryKey: ['session-started-at', runtime?.epochId ?? 0],
     queryFn: () => sessionStartedAt(),
@@ -100,6 +109,30 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
     setFailure(classified)
   }
 
+  // Enable Banking may not accept a just-registered application for a few minutes: the same ID is
+  // sent again on its own, marked `automatic`, until it is accepted, something else goes wrong, the
+  // time is up or the person cancels. Only then is the refusal explained.
+  const retryRefusedActivation = (applicationId: string, refusal: unknown) => {
+    setRetrying(true)
+    const finished = () => {
+      retries.current = null
+      setRetrying(false)
+    }
+    retries.current = startActivationRetries({
+      firstRefusal: refusal,
+      attempt: () => activate.mutateAsync({ applicationId, automatic: true }),
+      isRefusal: (error) => classifyEnableBankingSetupFailure(error).reason === 'refused',
+      onActivated: () => {
+        finished()
+        onActivated()
+      },
+      onGaveUp: (error) => {
+        finished()
+        fail(error)
+      },
+    })
+  }
+
   return (
     <EnableBankingSetupScreen
       gate={gate}
@@ -113,6 +146,8 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
       pendingExpiresAt={madeHere ? null : pendingCertificateExpiry(credential.data ?? undefined)}
       creatingCertificate={createCertificate.isPending}
       activating={activate.isPending}
+      retrying={retrying}
+      onStopRetrying={() => retries.current?.stop()}
       failure={failure}
       askForCode={askForCode}
       onBack={onBack}
@@ -124,8 +159,20 @@ export function EnableBankingSetupRoute({ sharedUnavailable, returnHref, onBack,
         createCertificate.mutate({ totpCode }, { onError: fail })
       }}
       onActivate={(applicationId, totpCode) => {
+        if (retrying) return
         setFailure(null)
-        activate.mutate({ applicationId, totpCode }, { onSuccess: onActivated, onError: fail })
+        // When the key was created, as the server said before this attempt.
+        const createdAt = createCertificate.data?.createdAt ?? pendingCertificateCreatedAt(credential.data ?? undefined)
+        activate.mutate({ applicationId, totpCode }, {
+          onSuccess: onActivated,
+          onError: (error) => {
+            if (retriesRefusedActivation(classifyEnableBankingSetupFailure(error).reason, createdAt, Boolean(totpCode))) {
+              retryRefusedActivation(applicationId, error)
+              return
+            }
+            fail(error)
+          },
+        })
       }}
       onCopy={copyText}
       onShareCertificate={() => (certificatePem ? shareCertificate(certificatePem, t('banking.keySetup.create.shareTitle')) : Promise.resolve(false))}
