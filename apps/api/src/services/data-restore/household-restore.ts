@@ -9,7 +9,7 @@ import { SupportedLanguages } from '@entity/Appuser';
 import { ExchangeRateOverrideAuditAction } from '@entity/ExchangeRateOverrideAuditLog';
 import { classifyWalletInput } from '@service/crypto-wallet/address';
 import { buildInstallmentSchedule } from '@service/installment/installment-schedule';
-import { ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
+import { namesAMerchant, ruleActionsSchema, ruleConditionsSchema } from '@service/rules/rule-schema';
 import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { recordTransferMatchingAfterAudienceChange } from '@service/transaction/transfer-audience.service';
 
@@ -1097,7 +1097,11 @@ class HouseholdRestore {
     const parsedConditions = ruleConditionsSchema.safeParse(conditions);
     const parsedActions = ruleActionsSchema.safeParse(actions);
     if (!parsedConditions.success || !parsedActions.success) return null;
-    return { actions: parsedActions.data, conditions: parsedConditions.data };
+    // A merchant name with nothing left once normalized changes nothing when the rule runs, and
+    // the rule form refuses it: the rule comes back without it, so a backup is never refused for it.
+    const kept = parsedActions.data.filter((action) => action.type !== 'set_merchant' || action.merchantName === undefined || namesAMerchant(action.merchantName));
+    if (kept.length === 0) return null;
+    return { actions: kept, conditions: parsedConditions.data };
   }
 
   private async ruleRows(): Promise<void> {

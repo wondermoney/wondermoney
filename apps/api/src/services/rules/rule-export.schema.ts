@@ -29,7 +29,7 @@ import {
  * The conditions and actions reuse the rule schema's own pieces wherever they do not name an
  * entity, so a file can never describe something the rule engine would not accept. After
  * resolving the names to the household's rows, the import validates each rule with
- * `ruleConditionsSchema` / `ruleActionsSchema` before writing it.
+ * `ruleConditionsSchema` / `savedRuleActionsSchema` before writing it, as the rule form does.
  */
 export const RULE_EXPORT_FORMAT = 'wondermoney-rules';
 export const RULE_EXPORT_VERSION = 1;

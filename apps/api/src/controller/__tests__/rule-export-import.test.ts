@@ -124,6 +124,25 @@ describe('rule export and import', () => {
       expect(file.rules[0]).toMatchObject({ active: false, name: 'Netflix' });
     });
 
+    it('leaves out a stored merchant name with nothing left once normalized, so the file imports again', async () => {
+      const household = await seedHousehold(db.em());
+      const nameless = { merchantName: ' \u0301', type: 'set_merchant' as const };
+      const conditions = [{ field: 'merchant' as const, operator: 'contains' as const, value: 'netflix' }];
+      // Stored before create and update refused such a name.
+      const em = db.em();
+      em.create(Rule, { actions: [nameless, { type: 'hide' }], conditions, name: 'Netflix', position: 0, tenantKey: household.tenant }, { partial: true });
+      em.create(Rule, { actions: [nameless], conditions, name: 'Only nameless', position: 1, tenantKey: household.tenant }, { partial: true });
+      await em.flush();
+
+      const file = await exportAs(household.appuser);
+
+      expect(file.rules).toEqual([expect.objectContaining({ actions: [{ type: 'hide' }], name: 'Netflix' })]);
+      const target = await seedHousehold(db.em());
+      const imported = await importAs(target.appuser, file, { dryRun: false });
+      expect(imported.status).toBe(200);
+      expect(imported.body).toMatchObject({ imported: 1 });
+    });
+
     it('does not name the other member\'s private account', async () => {
       const household = await seedHousehold(db.em());
       const partner = await addPartner(db.em(), household);
@@ -534,6 +553,26 @@ describe('rule export and import', () => {
 
       expect(response.status).toBe(400);
       expect(response.body.message).toContain('Invalid rules file');
+      expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
+    });
+
+    it('refuses, on a dry run and on import, a merchant name with nothing left once normalized', async () => {
+      const household = await seedHousehold(db.em());
+      const file = {
+        format: RULE_EXPORT_FORMAT,
+        rules: [
+          netflixRule,
+          { actions: [{ type: 'hide' }, { merchant: '\u0301 ', type: 'set_merchant' }], conditions: [{ field: 'merchant', operator: 'contains', value: 'x' }], name: 'Nameless' },
+        ],
+        version: RULE_EXPORT_VERSION,
+      };
+
+      for (const dryRun of [true, false]) {
+        const response = await importAs(household.appuser, file, { dryRun });
+
+        expect(response.status).toBe(400);
+        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/Nameless.*merchantName has no letters, digits or symbols/su) });
+      }
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });
 

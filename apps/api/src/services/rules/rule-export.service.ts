@@ -19,7 +19,7 @@ import {
   RULE_EXPORT_VERSION,
   type RulesExportFile,
 } from './rule-export.schema';
-import { type RuleAction, type RuleCondition, UNCATEGORIZED } from './rule-schema';
+import { namesAMerchant, type RuleAction, type RuleCondition, UNCATEGORIZED } from './rule-schema';
 import type { Actor } from './rule.service';
 
 interface ActionLookups {
@@ -96,7 +96,8 @@ function serializeAction(action: RuleAction, lookups: ActionLookups): ExportedAc
     }
     case 'set_merchant': {
       const name = action.merchantName ?? (action.merchantId === undefined ? undefined : lookups.merchantNameById.get(action.merchantId));
-      return name === undefined ? [] : [{ merchant: name, type: 'set_merchant' }];
+      // A name with nothing left once normalized changes nothing when the rule runs, and the import refuses it.
+      return name === undefined || !namesAMerchant(name) ? [] : [{ merchant: name, type: 'set_merchant' }];
     }
     default:
       return [action];

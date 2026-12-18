@@ -764,6 +764,25 @@ describe('household restore', () => {
       expect(summary.warnings).toContainEqual({ code: 'rules_skipped', count: 1, values: ['Merchant rule'] });
     });
 
+    it('restores a rule without a merchant name that has nothing left once normalized', async () => {
+      const { owner } = await richHousehold(db.em());
+      const parsed = await parsedExportOf(scopeOf(owner));
+      const nameless = { merchantName: '\u0301 ', type: 'set_merchant' };
+      const groceries = parsed.rows.rules.find((rule) => rule.name === 'Groceries rule')!;
+      const kept = groceries.actions;
+      groceries.actions = [...kept, nameless];
+      parsed.rows.rules.find((rule) => rule.name === 'Merchant rule')!.actions = [nameless];
+      const target = await emptyHousehold(db.em());
+
+      const { summary } = await restore(scopeOf(target), parsed);
+
+      // A rule with nothing else to do cannot be kept; it is named like any rule left out.
+      expect(summary.counts.rules).toBe(1);
+      expect(summary.warnings).toContainEqual({ code: 'rules_skipped', count: 1, values: ['Merchant rule'] });
+      const [rule] = await db.em().getConnection().execute<{ actions: { type: string }[] }[]>("select actions from rule where tenant_key = ? and name = 'Groceries rule'", [target.tenant.tenantKey]);
+      expect(rule!.actions.map((action) => action.type)).toEqual(kept.map((action) => action['type']));
+    });
+
     it('re-points rules, transfers and goal links at the restored rows', async () => {
       const { owner } = await richHousehold(db.em());
       const target = await emptyHousehold(db.em());

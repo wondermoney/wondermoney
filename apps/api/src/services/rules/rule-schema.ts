@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { normalizeMerchantName } from '@service/transaction/merchant-normalization';
 import { positiveIntId } from '@validators/shared';
 
 /**
@@ -146,6 +147,25 @@ export const ruleActionsSchema = z
       seen.add(action.type);
     });
   });
+
+/**
+ * Whether a merchant name has something left once normalized, as a hand-typed transaction's
+ * must: not only spaces and combining accents. The run skips a merchant change by a name without.
+ */
+export const namesAMerchant = (name: string): boolean => normalizeMerchantName(name) !== '';
+
+/**
+ * The actions of a rule being written from a request or a rules file: a merchant named by name
+ * must {@link namesAMerchant}. Not in `ruleActionsSchema`: stored rules are read with that, and a
+ * stricter check there would drop a stored rule's other actions with it.
+ */
+export const savedRuleActionsSchema = ruleActionsSchema.superRefine((actions, context) => {
+  actions.forEach((action, index) => {
+    if (action.type === 'set_merchant' && action.merchantName !== undefined && !namesAMerchant(action.merchantName)) {
+      context.addIssue({ code: 'custom', message: 'merchantName has no letters, digits or symbols, only spaces and accents', path: [index, 'merchantName'] });
+    }
+  });
+});
 
 export const ruleMatchSchema = z.enum(['all', 'any']);
 
