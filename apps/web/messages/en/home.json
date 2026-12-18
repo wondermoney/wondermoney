@@ -174,6 +174,12 @@
       "importHint": "A file exported from your bank",
       "manual": "Add an account by hand",
       "manualHint": "A name and an optional balance"
+    },
+    "bankKeyWaiting": {
+      "title": "Your bank key is waiting for activation",
+      "body": "Activate the application at Enable Banking and paste its ID to connect your bank. The key waits until {date}.",
+      "bodyNoDate": "Activate the application at Enable Banking and paste its ID to connect your bank.",
+      "continue": "Continue"
     }
   }
 }

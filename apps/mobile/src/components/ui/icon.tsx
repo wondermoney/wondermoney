@@ -107,6 +107,7 @@ const ICONS = {
   // Copy, share and paste a value (the Enable Banking key setup).
   copy: { ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  laptop: { ios: 'laptopcomputer', android: 'laptop', web: 'laptop' },
   'clipboard-paste': { ios: 'doc.on.clipboard', android: 'content_paste', web: 'content_paste' },
 } as const satisfies Record<string, SymbolName>
 

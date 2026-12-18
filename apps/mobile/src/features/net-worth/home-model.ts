@@ -4,6 +4,8 @@ import type { AccountSummaryDto } from '@/features/accounts/accounts-contract'
 import type { BudgetViewModel } from '@/features/budgets/budgets-view-model'
 import type { CashflowDto } from '@/features/account-insights/insights-contract'
 import type { LoanDto } from '@/features/loans/loans-contract'
+import { isBankKeyWaiting } from '@/features/banking/bank-key-handoff'
+import type { EnableBankingCredential } from '@/features/banking/enable-banking-credential-contract'
 
 import { translateCategoryName } from '@/lib/formatters/category-name'
 
@@ -457,6 +459,19 @@ export function noAccountsCard(input: {
 }): NoAccountsCardModel | null {
   if (input.accounts === undefined || input.accounts.length > 0 || input.readOnly) return null
   return { importAvailable: input.fileStorage }
+}
+
+/** Home's waiting-key card (web `BankKeyWaitingCard`): when the waiting key lapses, if known. */
+export type BankKeyWaitingCardModel = Readonly<{ expiresAt: Date | null }>
+
+/**
+ * Whether Home shows the waiting-key card: a key WonderMoney generated waits for its activation
+ * and the person has no active key (`isBankKeyWaiting`). Its lapse date, when it reads as one.
+ */
+export function bankKeyWaitingCard(credential: EnableBankingCredential | undefined): BankKeyWaitingCardModel | null {
+  if (!isBankKeyWaiting(credential)) return null
+  const expiresAt = credential?.pending ? new Date(credential.pending.expiresAt) : null
+  return { expiresAt: expiresAt && !Number.isNaN(expiresAt.getTime()) ? expiresAt : null }
 }
 
 // ── Insights ───────────────────────────────────────────────────────────────

@@ -22,6 +22,8 @@ let mockCredential: { data: unknown; isLoading: boolean } = { data: null, isLoad
 let mockCertificate: { certificatePem: string; expiresAt: string } | undefined
 let mockViewerRole: string | null = 'owner'
 let mockHousehold: { isLoading: boolean; isError: boolean } = { isLoading: false, isError: false }
+let mockWebAppUrl: string | null = null
+const mockShareLink = jest.fn().mockResolvedValue(true)
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), canGoBack: () => true, replace: jest.fn() }),
@@ -39,6 +41,7 @@ jest.mock('@/features/household/use-household-members', () => ({
   useHouseholdMembers: () => ({ viewerRole: mockViewerRole }),
 }))
 jest.mock('@/lib/server/use-instance', () => ({
+  useWebAppUrl: () => mockWebAppUrl,
   useEnableBankingSetup: () => ({
     retry: mockRetryValues,
     status: 'ready',
@@ -62,6 +65,7 @@ jest.mock('../enable-banking-setup-device', () => ({
   openControlPanel: (url: string) => mockOpenControlPanel(url),
   readClipboardText: jest.fn().mockResolvedValue('6b1b3c2a-4e9d-4f2a-9c1b-1234567890ab'),
   shareCertificate: jest.fn().mockResolvedValue(true),
+  shareLink: (url: string, title: string) => mockShareLink(url, title),
 }))
 
 const PENDING = { applicationId: null, status: 'pending', pending: { expiresAt: '2026-12-03T10:00:00.000Z' } }
@@ -94,6 +98,8 @@ describe('EnableBankingSetupRoute', () => {
     mockCertificate = undefined
     mockViewerRole = 'owner'
     mockHousehold = { isLoading: false, isError: false }
+    mockWebAppUrl = null
+    mockShareLink.mockClear()
     clearReturnAfterSignIn()
   })
 
@@ -268,5 +274,22 @@ describe('EnableBankingSetupRoute', () => {
     await press(view, 'Back')
     expect(view.getByRole('button', { name: 'Copy certificate' })).toBeOnTheScreen()
     expect(view.queryByText(/A certificate is already waiting/)).not.toBeOnTheScreen()
+  })
+
+  it("finishes on a computer with the web app's link to the same step, once the server names its web app", async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    mockWebAppUrl = 'https://app.example.test'
+    const { view } = await renderRoute()
+    await press(view, 'Back')
+    expect(view.getByTestId('enable-banking-setup-activate')).toBeOnTheScreen()
+    await press(view, 'Finish on a computer')
+    expect(mockShareLink).toHaveBeenCalledWith('https://app.example.test/en?bankKeyStep=activate', 'Finish setting up your bank key')
+  })
+
+  it('does not offer to finish on a computer when the server does not report its web app', async () => {
+    mockCredential = { data: PENDING, isLoading: false }
+    const { view } = await renderRoute()
+    await press(view, 'Back')
+    expect(view.queryByRole('button', { name: 'Finish on a computer' })).not.toBeOnTheScreen()
   })
 })

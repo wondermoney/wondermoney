@@ -70,6 +70,9 @@ const mockDismissBankAlert = jest.fn()
 jest.mock('@/features/banking/use-bank-alerts', () => ({
   useBankAlertBanner: () => ({ banner: mockBankAlertBanner, dismiss: mockDismissBankAlert, refetch: jest.fn() }),
 }))
+// The signed-in person's own Enable Banking key, as the server answers it.
+let mockBankKey: unknown = null
+jest.mock('@/features/banking/use-enable-banking-setup', () => ({ useEnableBankingCredential: () => ({ data: mockBankKey }) }))
 let mockLinkDismissal = { dismissed: false, loaded: true }
 const mockDismissLink = jest.fn()
 jest.mock('./use-portfolio-link-suggestion-dismissal', () => ({ usePortfolioLinkSuggestionDismissal: () => ({ ...mockLinkDismissal, dismiss: mockDismissLink }) }))
@@ -115,6 +118,7 @@ describe('NetWorthRoute', () => {
     mockPush.mockClear()
     mockDismissed = false
     mockBankAlertBanner = null
+    mockBankKey = null
     mockDismissBankAlert.mockClear()
     mockLinkDismissal = { dismissed: false, loaded: true }
     mockDismissLink.mockClear()
@@ -255,6 +259,30 @@ describe('NetWorthRoute', () => {
     expect(mockPush).toHaveBeenCalledWith('/more/banking')
     await fireEvent.press(view.getByRole('button', { name: 'Dismiss' }))
     expect(mockDismissBankAlert).toHaveBeenCalled()
+  })
+
+  describe('the waiting bank key', () => {
+    const waiting = { applicationId: null, pending: { certificatePem: null, expiresAt: '2026-12-22T09:30:00.000Z' }, status: 'pending' }
+
+    it('shows while a generated key waits for activation, and Continue opens the bank picker, which resumes the setup', async () => {
+      mockBankKey = waiting
+      const view = await renderRoute()
+      expect(view.getByText('Your bank key is waiting for activation')).toBeOnTheScreen()
+      expect(view.getByText(/The key waits until Dec 22/)).toBeOnTheScreen()
+      await fireEvent.press(view.getByRole('button', { name: 'Continue' }))
+      expect(mockPush).toHaveBeenCalledWith('/more/banking/connect?entry=home_card')
+    })
+
+    it.each([
+      ['no key', null],
+      ['an active key, even with a replacement waiting', { ...waiting, applicationId: 'app', status: 'active' }],
+      ['an active key', { applicationId: 'app', pending: null, status: 'active' }],
+      ['the key still loading', undefined],
+    ])('is not there with %s', async (_name, key) => {
+      mockBankKey = key
+      const view = await renderRoute()
+      expect(view.queryByTestId('home-bank-key-waiting')).toBeNull()
+    })
   })
 
   it('opens the net worth trend', async () => {

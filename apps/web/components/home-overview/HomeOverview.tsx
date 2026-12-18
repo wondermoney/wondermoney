@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { Fragment, type ReactNode, useState } from "react";
 
 import AccountsFreshness from "@/components/account/AccountsFreshness";
+import { BankKeyWaitingCard } from "@/components/activation/BankKeyWaitingCard";
 import {
   NoAccountsCard,
   useNoAccountsCardShown,
@@ -74,8 +75,9 @@ function HomeActivation() {
  * figure that sums up the household; the rest follow in the person's own order
  * (see `CustomizeHomeSheet`), and a hidden section is not rendered at all.
  *
- * The activation checklist and the bank alerts are not sections: they appear
- * when they have something to say and keep their own dismissal.
+ * The activation checklist, the bank alerts and the waiting bank key are not
+ * sections: they appear when they have something to say (the first two keep
+ * their own dismissal; the waiting key goes once it is activated or lapses).
  */
 export function HomeOverview() {
   // The activation checklist reads the browser's query cache: render it once
@@ -107,6 +109,7 @@ export function HomeOverview() {
   return (
     <div className="flex flex-col gap-8 sm:gap-12 lg:gap-16">
       {hydrated ? <BankAlertsBanner /> : null}
+      {hydrated ? <BankKeyWaitingCard /> : null}
       {hydrated ? <ExistingAccountOffers /> : null}
 
       <div className="flex flex-col gap-2">

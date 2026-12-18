@@ -534,6 +534,12 @@
       "importHint": "A file exported from your bank",
       "manual": "Add an account by hand",
       "manualHint": "A name and an optional balance"
+    },
+    "bankKeyWaiting": {
+      "title": "Your bank key is waiting for activation",
+      "message": "Activate the application at Enable Banking and paste its ID to connect your bank. The key waits until {{date}}.",
+      "messageNoDate": "Activate the application at Enable Banking and paste its ID to connect your bank.",
+      "continue": "Continue"
     }
   },
   "netWorthHistory": {
@@ -4656,6 +4662,12 @@
       "manual": {
         "action": "Add an account manually instead",
         "hint": "Start with a balance you update yourself, then import a statement or add transactions. You can connect a bank later."
+      },
+      "computer": {
+        "action": "Finish on a computer",
+        "hint": "Send yourself a link to this step, then carry on in WonderMoney in a computer's browser, beside Enable Banking.",
+        "shareTitle": "Finish setting up your bank key",
+        "failed": "Couldn't open the share sheet. Open WonderMoney on a computer and carry on from Home."
       }
     },
     "existingAccountOffers": {

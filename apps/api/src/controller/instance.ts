@@ -45,6 +45,9 @@ export async function getInstance(_req: Request, res: Response) {
   const statementProvider = aiProviderLabel('statementImport');
   return res.json({
     apiVersion: 1,
+    // The web app's address (`APP_URL`), for a link a person opens on another device: the mobile
+    // app's "Finish on a computer" in the bank key setup.
+    appUrl: FRONTEND_URL,
     commit,
     features: {
       ai: aiCapabilities(),
