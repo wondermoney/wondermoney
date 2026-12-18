@@ -162,7 +162,7 @@ export const namesAMerchant = (name: string): boolean => normalizeMerchantName(n
 export const savedRuleActionsSchema = ruleActionsSchema.superRefine((actions, context) => {
   actions.forEach((action, index) => {
     if (action.type === 'set_merchant' && action.merchantName !== undefined && !namesAMerchant(action.merchantName)) {
-      context.addIssue({ code: 'custom', message: 'merchantName has no letters, digits or symbols, only spaces and accents', path: [index, 'merchantName'] });
+      context.addIssue({ code: 'custom', message: 'The merchant name has no letters, digits or symbols, only spaces and accents', path: [index, 'merchantName'] });
     }
   });
 });

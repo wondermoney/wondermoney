@@ -571,7 +571,7 @@ describe('rule export and import', () => {
         const response = await importAs(household.appuser, file, { dryRun });
 
         expect(response.status).toBe(400);
-        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/Nameless.*merchantName has no letters, digits or symbols/su) });
+        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/Nameless.*merchant name has no letters, digits or symbols/su) });
       }
       expect(await db.em().count(Rule, {}, { filters: false })).toBe(0);
     });

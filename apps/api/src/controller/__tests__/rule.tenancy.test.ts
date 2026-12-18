@@ -188,7 +188,7 @@ describe('rules', () => {
 
       for (const response of [created, updated]) {
         expect(response.status).toBe(400);
-        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/merchantName has no letters, digits or symbols/iu) });
+        expect(response.body).toMatchObject({ code: 'bad_request', message: expect.stringMatching(/merchant name has no letters, digits or symbols/iu) });
       }
       expect(await list(owner.appuser)).toEqual([expect.objectContaining({ actions: [hide], ruleKey: rule.ruleKey })]);
     });
