@@ -1,0 +1,38 @@
+---
+title: WonderMoney 1.33.0
+description: La sincronización bancaria guarda el nombre del comercio que da el banco, vuelven las alertas de los presupuestos, las cifras muestran la moneda en la que están y cada comercio pertenece a un hogar.
+---
+
+[Notas de la versión en GitHub](https://github.com/wondermoney/wondermoney/releases/tag/v1.33.0)
+
+## Actualizar
+
+**Antes de actualizar, ejecuta `split-shared-merchants` en la 1.31 o la 1.32.** La 1.33 exige que cada comercio pertenezca a un hogar y ya no incluye el comando. Ejecútalo en la instalación 1.31 o 1.32 que tienes ahora: primero sin opciones, una simulación que no cambia nada, y después con `--apply`. [Dar a cada hogar sus propios comercios](/es/docs/self-hosting/bank-sync-health#dar-a-cada-hogar-sus-propios-comercios) tiene los pasos, incluidos los dos casos poco frecuentes que el comando no resuelve. Si quedan comercios sin hogar, o filas que aún usan el comercio de otro hogar, la API de la 1.33 se niega a arrancar, no cambia ninguno de tus datos y muestra los recuentos con lo que debes hacer: vuelve a la 1.32, ejecuta el comando y actualiza de nuevo (consulta [Antes de actualizar a la 1.33](/es/docs/self-hosting/upgrade-and-backup#antes-de-actualizar-a-la-133)).
+
+**Haz primero una [copia de seguridad de la base de datos](/es/docs/self-hosting/upgrade-and-backup#hacer-una-copia-de-seguridad).** Al arrancar la API se ejecutan dos migraciones: una añade a las transacciones el nombre del comercio que da el banco, y la otra comprueba que la separación ya se ha ejecutado y hace que la base de datos exija un hogar en cada comercio.
+
+**Después de actualizar, ejecuta una vez la reparación de presupuestos:** `pnpm --filter @wondermoney/api repair:budget-account-links`, o `node dist/database/scripts/repair-budget-account-links.js` en el contenedor de la API. Revisa la simulación y después ejecútalo de nuevo con `--apply`. Vuelve a activar las alertas de los presupuestos que una categoría añadida había detenido. Consulta [Volver a activar las alertas del presupuesto](/es/docs/self-hosting/upgrade-and-backup#volver-a-activar-las-alertas-del-presupuesto).
+
+Sin nuevos ajustes. Los archivos del hogar siguen en el formato 1.17 y ahora conservan el nombre del comercio que da el banco al restaurar. Si actualizas directamente desde la 1.31 mientras los procesos antiguos y nuevos coinciden, un worker de la 1.31 puede registrar "Transfer matching operation has invalid days" durante unos minutos; no se pierde nada.
+
+## Nuevo
+
+- **Nombres de comercio del banco:** la sincronización bancaria guarda en cada transacción sincronizada el nombre del comercio que da el propio banco y aplica tus reglas a ese nombre, así que los comercios que renombraste y tus reglas siguen funcionando cuando el banco cambia la descripción. Las copias de seguridad y las restauraciones lo conservan.
+- **Presupuesto vs real** tiene el mismo nombre en todas partes, una etiqueta por columna y un subtítulo que explica cómo cuentan los pagos pendientes y las transferencias.
+
+## Correcciones
+
+- **Alertas de presupuestos:** vuelven a funcionar en los presupuestos en los que una categoría añadida las había detenido, y la reparación no devuelve una cuenta que acabas de quitar de un presupuesto.
+- **Monedas:** las cifras de cuentas, préstamos y carteras muestran la moneda en la que realmente están, y una cartera nueva conserva tus monedas predeterminadas.
+- **Informes:** la búsqueda de comercios encuentra todos los comercios, no solo los de la primera página, y el enlace de un informe compartido indica los comercios elegidos.
+- **Asistente:** sus listas y búsquedas de gastos cuentan los mismos gastos que tus informes.
+- **Asociación de transferencias:** tras cambiar quién ve una cuenta, se ejecuta una vez por hogar en cada pasada, y las tareas que quedaron de la 1.31 se guardan hasta que se ejecutan.
+- **Correcciones menores** en objetivos, reglas, transacciones, plantillas, cuotas, etiquetas, conexiones bancarias, importación de activos en CSV, el buscador del mercado, resultados de empresas e historial de precios: botones para reintentar cuando falla una carga, comprobaciones más estrictas de fechas, nombres e importes, y vistas previas de importación siempre actualizadas.
+
+## Aplicación móvil
+
+El filtro de Presupuesto vs real ya no ofrece opciones que el informe ignoraba. El buscador del mercado, las reglas predefinidas y las conexiones bancarias permiten reintentar cuando no cargan; los borradores de liquidaciones que aún tienes que corregir se conservan; el límite de etiquetas también se aplica a las que escribes con el teclado; y cada cuota debe tener al menos un céntimo. La aplicación recibe estos cambios en una actualización automática la próxima vez que la abras, sin actualizarla en la tienda.
+
+## Agradecimientos
+
+- @nip10
