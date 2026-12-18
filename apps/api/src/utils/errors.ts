@@ -138,8 +138,9 @@ export const ERROR_CODE = {
    */
   ENABLE_BANKING_APPLICATION_NOT_ACTIVATED: 'enable_banking_application_not_activated',
   /**
-   * Enable Banking refused the key for another reason than an unknown application (400). Try again
-   * later, or register the application again.
+   * Enable Banking refused the key for another reason than an unknown application (400). A newly
+   * registered application can be refused for a few minutes; the apps retry a fresh key on their
+   * own for a while (#1591). Registering the application again would replace it, so it is not suggested.
    */
   ENABLE_BANKING_CREDENTIAL_REFUSED: 'enable_banking_credential_refused',
   /**

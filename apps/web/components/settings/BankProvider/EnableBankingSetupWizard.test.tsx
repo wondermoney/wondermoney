@@ -435,6 +435,26 @@ describe("a refusal of a key created minutes ago (#1591)", () => {
     assert.equal(h.activate.mock.calls.length, 2);
   });
 
+  test("Back is unavailable during the retries, so an attempt under way that succeeds is not lost", async () => {
+    h.credential = createdAgo(MINUTE);
+    let accept: (() => void) | undefined;
+    h.activate.mockImplementation((input, handlers) => {
+      if (h.activate.mock.calls.length === 1) return refuses(input, handlers);
+      accept = () => handlers.onSuccess?.({});
+    });
+    const { user } = await openWizard();
+
+    await activateTyped(user);
+    const back = screen.getByRole("button", { name: "Back" }) as HTMLButtonElement;
+    assert.equal(back.disabled, true);
+    await wait(30_000);
+    assert.equal(h.activate.mock.calls.length, 2);
+    assert.equal((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled, true);
+
+    await act(async () => accept?.());
+    await waitFor(() => heading("Bank sync is ready"));
+  });
+
   test("closing the wizard stops the retries", async () => {
     h.credential = createdAgo(MINUTE);
     h.activate.mockImplementation(refuses);

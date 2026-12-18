@@ -288,7 +288,8 @@ export function EnableBankingSetupScreen(props: EnableBankingSetupScreenProps) {
   const navigation = (primary: ReactNode) => (
     <View style={styles.navigation}>
       {previous ? (
-        <Button label={t('banking.keySetup.previous')} onPress={() => goTo(previous)} variant="outline" />
+        // Not while a refusal is being retried: the retries and their Cancel live on this step.
+        <Button disabled={props.retrying} label={t('banking.keySetup.previous')} onPress={() => goTo(previous)} variant="outline" />
       ) : null}
       <View style={styles.navigationPrimary}>{primary}</View>
     </View>

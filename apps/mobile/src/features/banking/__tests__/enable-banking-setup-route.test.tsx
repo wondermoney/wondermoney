@@ -301,6 +301,21 @@ describe('EnableBankingSetupRoute', () => {
       expect(onActivated).toHaveBeenCalledTimes(1)
     })
 
+    it('keeps the person on this step while it retries, where Cancel is', async () => {
+      mockCredential = { data: createdAgo(60_000), isLoading: false }
+      mockActivate.mockImplementation(refuse)
+      const { view } = await renderRoute()
+      jest.useFakeTimers({ now: Date.now() })
+      await press(view, 'Paste')
+      await press(view, 'Activate')
+
+      expect(view.getByRole('button', { name: 'Back' })).toBeDisabled()
+      await press(view, 'Back')
+      expect(view.getByTestId('enable-banking-setup-application_id')).toBeOnTheScreen()
+      await press(view, 'Cancel')
+      expect(view.getByRole('button', { name: 'Back' })).toBeEnabled()
+    })
+
     it('Cancel stops trying and explains the refusal on the activate step', async () => {
       mockCredential = { data: createdAgo(60_000), isLoading: false }
       mockActivate.mockImplementation(refuse)

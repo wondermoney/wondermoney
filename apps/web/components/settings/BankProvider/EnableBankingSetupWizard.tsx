@@ -614,8 +614,15 @@ export default function EnableBankingSetupWizard({
       ? ENABLE_BANKING_SETUP_STEPS[stepIndex - 2]
       : null;
 
+  // Not while a refusal is being retried: leaving the step would end the retries, and an attempt
+  // under way that succeeds would then be lost.
   const backButton = backTo ? (
-    <Button type="button" variant="ghost" onClick={() => goTo(backTo)}>
+    <Button
+      type="button"
+      variant="ghost"
+      disabled={retrying}
+      onClick={() => goTo(backTo)}
+    >
       <ArrowLeft className="size-4" aria-hidden />
       {t("back")}
     </Button>
