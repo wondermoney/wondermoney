@@ -1,5 +1,5 @@
 import type { EntityManager } from '@mikro-orm/postgresql';
-import { renderActivationNudgeEmail, renderBankKeyWaitingNudgeEmail } from '@wondermoney/react-email';
+import { type ActivationNudgeEmailProps, renderActivationNudgeEmail, renderBankKeyWaitingNudgeEmail, renderFirstTransactionsNudgeEmail } from '@wondermoney/react-email';
 
 import { instanceName } from '@config/instance-name';
 import { AppuserAccountType } from '@entity/Appuser';
@@ -77,6 +77,12 @@ export interface ActivationNudgeRecipient {
    */
   bankKeyCreatedAt: Date | null;
   emailAddress: string;
+  /**
+   * The account to add the first transactions to, when the household already has accounts (all
+   * added by hand, none with a transaction): the oldest one in `tenantKey` the person may change.
+   * Null when the household has no account at all.
+   */
+  emptyAccountKey: null | number;
   externalUserId: string;
   firstName: null | string;
   language: AccountLanguage;
@@ -105,20 +111,25 @@ export interface ActivationNudgeRun {
  * - `first_account`: the three ways to add a first account.
  * - `bank_key_waiting`: the person generated an Enable Banking key and has not activated it; the
  *   email opens the web setup at its activate step and says when the key lapses.
+ * - `first_transactions`: the household has accounts, all added by hand and none with a
+ *   transaction; the email opens `accountKey`'s page to add a transaction or import a statement.
  */
 export type ActivationNudgeVariant =
+  | { accountKey: number; kind: 'first_transactions' }
   | { keyExpiresAt: Date; kind: 'bank_key_waiting' }
   | { kind: 'first_account' };
 
 /**
  * The nudge for a recipient: the waiting key when they hold one and need it, else the first
- * account. A household the server's shared Enable Banking key covers links banks without a key of
- * its own, so a personal key waiting there is not what stands between it and a first account.
+ * transactions when the household's accounts are all empty, else the first account. A household
+ * the server's shared Enable Banking key covers links banks without a key of its own, so a personal
+ * key waiting there is not what stands between it and a first account.
  */
-export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient, 'bankKeyCreatedAt'> & { sharedKeyCovers: boolean }): ActivationNudgeVariant {
+export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient, 'bankKeyCreatedAt' | 'emptyAccountKey'> & { sharedKeyCovers: boolean }): ActivationNudgeVariant {
   if (recipient.bankKeyCreatedAt && !recipient.sharedKeyCovers) {
     return { keyExpiresAt: new Date(new Date(recipient.bankKeyCreatedAt).getTime() + PENDING_ENABLE_BANKING_CREDENTIAL_TTL_MS), kind: 'bank_key_waiting' };
   }
+  if (recipient.emptyAccountKey !== null) return { accountKey: recipient.emptyAccountKey, kind: 'first_transactions' };
   return { kind: 'first_account' };
 }
 
@@ -126,8 +137,16 @@ export function activationNudgeVariant(recipient: Pick<ActivationNudgeRecipient,
  * The accounts due their activation nudge at `now`: created between two and four days earlier,
  * active and not deleted, with a verified email address, not the demo account, not opted out of
  * tips to get started (nor of every optional email), never nudged before, and a member who can add
- * an account (not a household viewer) of a household that has none. A household with an account
- * of any member, private ones included, is not nudged: the email only says how to add a first one.
+ * an account (not a household viewer) of a household that has not started yet: one with no
+ * account, or whose accounts were all added by hand and hold no transaction.
+ *
+ * Every account of the household counts, another member's private ones included: one linked to a
+ * bank (before its first sync too) or holding a transaction (a hidden one too) means it has
+ * started, and nobody in it is nudged. Only whether such an account exists is read, never what it
+ * holds. With accounts, the person is nudged only when they may change one of them
+ * (`emptyAccountKey`: the oldest they own, that is shared with the household, or that is shared
+ * with them to change), since the email opens that account to add its first transactions.
+ *
  * Each comes with their own Enable Banking key that waits for activation, if any
  * (`bankKeyCreatedAt`), never a partner's, and the household they may add an account to.
  *
@@ -143,23 +162,38 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
                 and not exists (
                   select 1 from "enable_banking_credential" "x"
                    where "x"."appuser_key" = "a"."appuser_key" and "x"."status" = ? and "x"."deleted_at" is null)) as "bankKeyCreatedAt",
-            (select min("m"."tenant_key") from "appuser_tenant" "m"
-              where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer') as "tenantKey"
+            "home"."tenant_key" as "tenantKey", "target"."account_key" as "emptyAccountKey"
        from "appuser" "a"
        join "better_auth"."user" "u" on "u"."id" = "a"."external_user_id" and "u"."emailVerified" = true
        left join "email_notification_preference" "p" on "p"."appuser_key" = "a"."appuser_key" and "p"."deleted_at" is null
+       cross join lateral (
+         select min("m"."tenant_key") as "tenant_key" from "appuser_tenant" "m"
+          where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer') "home"
+       left join lateral (
+         select "w"."account_key" from "account" "w"
+          where "w"."tenant_key" = "home"."tenant_key" and "w"."deleted_at" is null
+            and ("w"."is_private" = false or "w"."account_owner_appuser_key" = "a"."appuser_key" or exists (
+              select 1 from "account_share" "ws"
+               where "ws"."account_key" = "w"."account_key" and "ws"."appuser_key" = "a"."appuser_key" and "ws"."access" = 'write' and "ws"."deleted_at" is null))
+          order by "w"."created_at", "w"."account_key"
+          limit 1) "target" on true
       where "a"."created_at" <= ? and "a"."created_at" > ?
         and "a"."deleted_at" is null and "a"."record_active" = true
         and "a"."account_type" <> ?
         and "a"."marketing_opt_out" is null
         and coalesce("p"."growth_emails_enabled", true)
-        and exists (
-          select 1 from "appuser_tenant" "m"
-           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null and "m"."role" <> 'viewer')
+        and "home"."tenant_key" is not null
         and not exists (
           select 1 from "appuser_tenant" "m"
             join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
-           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null)
+           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null
+             and ("acc"."account_id" is not null or "acc"."nordigen_requisition_key" is not null
+               or "acc"."enable_banking_connection_key" is not null or "acc"."bank_connection_key" is not null
+               or exists (select 1 from "transaction" "t" where "t"."account_key" = "acc"."account_key" and "t"."deleted_at" is null)))
+        and ("target"."account_key" is not null or not exists (
+          select 1 from "appuser_tenant" "m"
+            join "account" "acc" on "acc"."tenant_key" = "m"."tenant_key" and "acc"."deleted_at" is null
+           where "m"."appuser_key" = "a"."appuser_key" and "m"."record_active" = true and "m"."deleted_at" is null))
         and not exists (
           select 1 from "sent_email" "s" where "s"."appuser_appuser_key" = "a"."appuser_key" and "s"."email_type" = ?)
       order by "a"."created_at", "a"."appuser_key"
@@ -175,7 +209,9 @@ export async function findActivationNudgeRecipients(em: EntityManager, now: Date
  * Renders and sends one activation nudge, in the variant chosen for the account. The first-account
  * email's three steps and its button open the web app's home in the account's locale, where
  * `?start=` opens that way of adding the first account; the waiting-key email's button opens the
- * home with `?bankKeyStep=activate`, which opens the Enable Banking setup at its activate step. A
+ * home with `?bankKeyStep=activate`, which opens the Enable Banking setup at its activate step; the
+ * first-transactions email opens the empty account's page, where `?start=add` or `?start=import`
+ * opens that way of adding its transactions (the import only when the server imports files). A
  * notification (tips to get started): it carries that category's unsubscribe, in the footer and
  * as the one-click `List-Unsubscribe`. With a support inbox the email invites a reply and replies
  * go there.
@@ -195,15 +231,7 @@ export async function sendActivationNudgeEmail(
     settingsUrl: `${home}/settings?tab=notifications`,
     unsubscribeUrl: unsubscribe.url,
   };
-  const rendered = input.variant.kind === 'bank_key_waiting'
-    ? await renderBankKeyWaitingNudgeEmail({ ...shared, ctaUrl: `${home}?bankKeyStep=activate`, keyExpiresAt: input.variant.keyExpiresAt })
-    : await renderActivationNudgeEmail({
-      ...shared,
-      connectUrl: `${home}?start=connect`,
-      ctaUrl: home,
-      ...(input.importAvailable ? { importUrl: `${home}?start=import` } : {}),
-      manualUrl: `${home}?start=manual`,
-    });
+  const rendered = await renderVariant(input, home, shared);
   return sendRenderedEmail({
     headers: unsubscribe.headers,
     html: rendered.html,
@@ -214,6 +242,42 @@ export async function sendActivationNudgeEmail(
     text: rendered.text,
     to: { email: input.emailAddress, ...(input.firstName ? { name: input.firstName } : {}) },
   });
+}
+
+/** What every variant of the email carries alike. */
+interface SharedNudgeProps {
+  brandName: string;
+  firstName?: string;
+  language: ActivationNudgeEmailProps['language'];
+  replyEnabled: boolean;
+  settingsUrl: string;
+  unsubscribeUrl: string;
+}
+
+/** Renders the email of the variant chosen for the account; `home` is the web app's home in its locale. */
+function renderVariant(input: ActivationNudgeEmailInput, home: string, shared: SharedNudgeProps) {
+  const { variant } = input;
+  switch (variant.kind) {
+    case 'bank_key_waiting':
+      return renderBankKeyWaitingNudgeEmail({ ...shared, ctaUrl: `${home}?bankKeyStep=activate`, keyExpiresAt: variant.keyExpiresAt });
+    case 'first_account':
+      return renderActivationNudgeEmail({
+        ...shared,
+        connectUrl: `${home}?start=connect`,
+        ctaUrl: home,
+        ...(input.importAvailable ? { importUrl: `${home}?start=import` } : {}),
+        manualUrl: `${home}?start=manual`,
+      });
+    case 'first_transactions': {
+      const account = `${home}/accounts/${variant.accountKey}`;
+      return renderFirstTransactionsNudgeEmail({
+        ...shared,
+        addUrl: `${account}?start=add`,
+        ctaUrl: account,
+        ...(input.importAvailable ? { importUrl: `${account}?start=import` } : {}),
+      });
+    }
+  }
 }
 
 /**

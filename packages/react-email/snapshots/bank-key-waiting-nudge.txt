@@ -29,7 +29,7 @@ This is the only reminder we'll send about it. Stuck, or missing something? Repl
 
 Continue the setup https://app.wonder.money/en?bankKeyStep=activate
 
-You're receiving this because you created a WonderMoney account and haven't added an account to it yet.
+You're receiving this because you created a WonderMoney account and haven't connected your bank to it yet.
 
 Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
 
@@ -66,7 +66,7 @@ A chave espera até 22 de dezembro de 2026. Depois disso, recomeças com um novo
 
 Continuar a configuração https://app.wonder.money/en?bankKeyStep=activate
 
-Recebes este email porque criaste uma conta WonderMoney e ainda não lhe adicionaste nenhuma conta.
+Recebes este email porque criaste uma conta WonderMoney e ainda não lhe ligaste o teu banco.
 
 Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
 
@@ -103,7 +103,7 @@ Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echa
 
 Continuar la configuración https://app.wonder.money/en?bankKeyStep=activate
 
-Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has añadido ninguna cuenta.
+Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has conectado tu banco.
 
 Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
 
@@ -140,7 +140,7 @@ La chiave resta in attesa fino al 22 dicembre 2026. Dopo, ricominci con un nuovo
 
 Continua la configurazione https://app.wonder.money/en?bankKeyStep=activate
 
-Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessun conto.
+Ricevi questa email perché hai creato un account WonderMoney e non hai ancora collegato la tua banca.
 
 Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
 
