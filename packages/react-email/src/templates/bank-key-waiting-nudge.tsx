@@ -62,7 +62,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     once: "This is the only reminder we'll send about it.",
     reply: "Stuck, or missing something? Reply to this email: we read every message.",
     cta: "Continue the setup",
-    footer: (brand) => `You're receiving this because you created a ${brand} account and haven't added an account to it yet.`,
+    footer: (brand) => `You're receiving this because you created a ${brand} account and haven't connected your bank to it yet.`,
     unsubscribe: "Unsubscribe from tips to get started",
   },
   pt: {
@@ -77,7 +77,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     once: "É o único lembrete que te enviamos sobre isto.",
     reply: "Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.",
     cta: "Continuar a configuração",
-    footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe adicionaste nenhuma conta.`,
+    footer: (brand) => `Recebes este email porque criaste uma conta ${brand} e ainda não lhe ligaste o teu banco.`,
     unsubscribe: "Deixar de receber dicas para começar",
   },
   es: {
@@ -92,7 +92,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     once: "Es el único recordatorio que te enviaremos sobre esto.",
     reply: "¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.",
     cta: "Continuar la configuración",
-    footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has añadido ninguna cuenta.`,
+    footer: (brand) => `Recibes este correo porque creaste una cuenta de ${brand} y todavía no le has conectado tu banco.`,
     unsubscribe: "Dejar de recibir consejos para empezar",
   },
   it: {
@@ -107,7 +107,7 @@ export const COPY: Record<TransactionalEmailLanguage, LanguageCopy> = {
     once: "È l'unico promemoria che ti invieremo su questo.",
     reply: "Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.",
     cta: "Continua la configurazione",
-    footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora aggiunto nessun conto.`,
+    footer: (brand) => `Ricevi questa email perché hai creato un account ${brand} e non hai ancora collegato la tua banca.`,
     unsubscribe: "Annulla l'iscrizione ai consigli per iniziare",
   },
 };

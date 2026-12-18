@@ -1179,8 +1179,15 @@
   "import": "Import",
   "import-transactions": "Import transactions",
   "import-statement-action": "Import a statement",
-  "first-transactions-prompt": "Add this account's transactions by hand, or import a statement from your bank.",
-  "first-transactions-prompt-no-import": "Add this account's transactions to follow its money in and out.",
+  "emptyManualAccount": {
+    "title": "Add this account's transactions",
+    "import": "Import a statement",
+    "importHint": "A file exported from your bank",
+    "add": "Add a transaction",
+    "addHint": "Type one in by hand",
+    "connect": "Connect your bank instead",
+    "connectHint": "New transactions arrive on their own"
+  },
   "add-portfolio": "Add Portfolio",
   "fee-amount": "Fee amount",
   "original-unit-price": "Original unit price",

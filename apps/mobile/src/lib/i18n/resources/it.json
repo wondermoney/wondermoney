@@ -661,6 +661,15 @@
     }
   },
   "accountDetail": {
+    "emptyManual": {
+      "title": "Aggiungi le transazioni di questo conto",
+      "import": "Importa un estratto conto",
+      "importHint": "Un file esportato dalla tua banca",
+      "add": "Aggiungi una transazione",
+      "addHint": "Inseriscine una a mano",
+      "connect": "Collega invece la tua banca",
+      "connectHint": "Le nuove transazioni arrivano da sole"
+    },
     "back": "Indietro",
     "loading": "Caricamento del conto",
     "originalBalance": "Saldo originale",
@@ -5304,8 +5313,6 @@
     "unlinkedDescription": "Parti dal saldo attuale e prendi il controllo inserendo tu le transazioni.",
     "importTransactions": "Importa transazioni",
     "importStatement": "Importa un estratto conto",
-    "firstTransactions": "Aggiungi a mano le transazioni di questo conto o importa un estratto conto della tua banca.",
-    "firstTransactionsNoImport": "Aggiungi le transazioni di questo conto per seguire entrate e uscite.",
     "actionsFor": "Azioni per {{name}}",
     "justNow": "proprio ora",
     "editAccount": "Modifica conto",

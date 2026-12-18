@@ -4,7 +4,7 @@ import { startOfDay, subDays } from "date-fns";
 import { Eye, Lock, Plus, Upload, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
 import { accountDisplayBalance } from "@/components/account/AccountBalance";
@@ -17,6 +17,7 @@ import AccountTransactionsTable from "@/components/account/AccountTransactionsTa
 import { BalanceAsOf } from "@/components/account/BalanceAsOf";
 import CreditCardStatements from "@/components/account/CreditCardStatements";
 import CreditCardStatementSummary from "@/components/account/CreditCardStatementSummary";
+import { EmptyAccountActions } from "@/components/account/EmptyAccountActions";
 import { FirstTransactionsActions } from "@/components/account/FirstTransactionsActions";
 import MetricsCards from "@/components/account/MetricsCards";
 import ProjectedTransactions from "@/components/account/ProjectedTransactions";
@@ -51,6 +52,8 @@ import useAccountTransactions from "@/lib/api/account/useAccountTransactions";
 import useBalanceSeries from "@/lib/api/account/useBalanceSeries";
 import type { GetConfigsResponse } from "@/lib/api/configs/useConfigs";
 import useConfigs from "@/lib/api/configs/useConfigs";
+import { useInstanceKnown } from "@/lib/api/instance/useInstance";
+import usePortfolios from "@/lib/api/portfolio/usePortfolios";
 import { accountFxView } from "@/lib/fx/fx-status";
 import { serverSeed } from "@/lib/query/server-seed";
 
@@ -76,6 +79,11 @@ interface AccountClientProps {
   initialForecastData: GetAccountForecastResponse;
   /** `?tab=statements` opens a credit card's statements tab (the reminder email links there). */
   initialTab?: string;
+  /**
+   * `?start=add` or `?start=import` opens adding a transaction or importing a statement, where the
+   * viewer may change the account (the activation email links an empty account's page with it).
+   */
+  initialStart?: string;
 }
 
 export default function AccountClient({
@@ -88,6 +96,7 @@ export default function AccountClient({
   initialAccountMetricsData,
   initialForecastData,
   initialTab,
+  initialStart,
 }: AccountClientProps) {
   const t = useTranslations();
 
@@ -137,6 +146,7 @@ export default function AccountClient({
     transactionsData?.transactions,
   );
   const importAvailable = useStatementImportAvailable();
+  const instanceKnown = useInstanceKnown();
 
   const {
     data: accountMetricsData,
@@ -189,6 +199,54 @@ export default function AccountClient({
   const closeImportTransactionModal = () => {
     setIsImportTransactionModalOpen(false);
   };
+
+  const loadedAccount = accountsData?.account;
+  const listedAccount = accountsListData?.accounts.find(
+    (candidate) => candidate.accountKey === loadedAccount?.accountKey,
+  );
+  const writableOpenAccount = Boolean(
+    loadedAccount &&
+    listedAccount &&
+    canEditAccount(loadedAccount) &&
+    !listedAccount.closed,
+  );
+
+  // An open account added by hand with no transaction of its own yet: the page lists the ways to
+  // fill it (import, add, or connect the bank instead), to someone who may change it. An account
+  // that holds an investment portfolio has started, so the portfolios are asked for only then, and
+  // the list waits for their answer (shown anyway if they cannot be read).
+  const emptyManualCandidate =
+    writableOpenAccount &&
+    listedAccount?.source === "manual" &&
+    !hasRealTransactions;
+  const portfolios = usePortfolios({ enabled: emptyManualCandidate });
+  const holdsPortfolio = portfolios.data?.portfolios.some(
+    (portfolio) =>
+      portfolio.accountLink?.accountKey === loadedAccount?.accountKey,
+  );
+  const emptyManualAccount =
+    emptyManualCandidate &&
+    (portfolios.isSuccess ? !holdsPortfolio : portfolios.isError);
+
+  // A link can open adding a transaction or a statement import straight away, once the account
+  // has loaded and only where the viewer may change it and it is open; the parameter then leaves
+  // the address, so a reload does not open it again.
+  const [startHandled, setStartHandled] = useState(!initialStart);
+  if (!startHandled && loadedAccount && accountsListData && instanceKnown) {
+    setStartHandled(true);
+    if (writableOpenAccount) {
+      if (initialStart === "add") setIsAddManualTransactionOpen(true);
+      else if (initialStart === "import" && importAvailable)
+        setIsImportTransactionModalOpen(true);
+    }
+  }
+  useEffect(() => {
+    if (!startHandled || !initialStart) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("start")) return;
+    url.searchParams.delete("start");
+    window.history.replaceState(window.history.state, "", url);
+  }, [startHandled, initialStart]);
 
   if (isLoadingAccountsData || isLoadingAccountsList) {
     return <Spinner />;
@@ -347,22 +405,11 @@ export default function AccountClient({
                   setTransactionDateRange(dataRange)
                 }
               />
-              {!hasRealTransactions &&
-              canEdit &&
-              transactionAccount?.source === "manual" ? (
-                <div className="flex flex-col items-center gap-3 px-5 py-4 text-center">
-                  <p className="text-muted-foreground text-sm">
-                    {t(
-                      importAvailable
-                        ? "first-transactions-prompt"
-                        : "first-transactions-prompt-no-import",
-                    )}
-                  </p>
-                  <FirstTransactionsActions
-                    onAdd={openAddManualTransactionModal}
-                    onImport={openImportTransactionModal}
-                  />
-                </div>
+              {emptyManualAccount ? (
+                <EmptyAccountActions
+                  onAdd={openAddManualTransactionModal}
+                  onImport={openImportTransactionModal}
+                />
               ) : null}
             </div>
           ) : (
@@ -370,7 +417,12 @@ export default function AccountClient({
               <p className="text-muted-foreground text-sm">
                 {t("empty-transactions-description")}
               </p>
-              {canEdit && transactionAccount ? (
+              {emptyManualAccount ? (
+                <EmptyAccountActions
+                  onAdd={openAddManualTransactionModal}
+                  onImport={openImportTransactionModal}
+                />
+              ) : canEdit && transactionAccount ? (
                 <FirstTransactionsActions
                   onAdd={openAddManualTransactionModal}
                   onImport={openImportTransactionModal}

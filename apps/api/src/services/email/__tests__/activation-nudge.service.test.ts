@@ -3,9 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { addAccount, addPartner, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
+import { addAccount, addPartner, addShare, addTransaction, type Household, seedHousehold } from '@app/__tests__/__helpers__/finance-fixtures';
 import { useTestDatabase } from '@app/__tests__/__helpers__/pg-test-db';
 import { handleActivationNudgeJob } from '@app/jobs/activation-nudge.worker';
+import type { Account } from '@entity/Account';
 import { AnalyticsOutbox } from '@entity/AnalyticsOutbox';
 import { type Appuser, AppuserAccountType, SupportedLanguages } from '@entity/Appuser';
 import { HouseholdRole } from '@entity/AppuserTenant';
@@ -134,14 +135,17 @@ describe('the activation nudge', () => {
     expect(provider.sent.map((input) => input.appuserKey)).toEqual([appuser.appuserKey]);
   });
 
-  it('skips an account whose household has an account, whoever added it and however private it is', async () => {
+  it('skips an account whose household has an account with a transaction, whoever added it and however private it is', async () => {
     const em = db.em();
     const own = await seedHousehold(em);
     await signedUp(em, own.appuser, 2.5);
+    await addTransaction(em, own, { amount: -12, date: NOW, status: 'BOOKED' });
     const joined = await newcomer(em, 10);
     const partner = await addPartner(em, joined);
     await signedUp(em, partner, 2.5);
-    await addAccount(em, joined, { isPrivate: true });
+    await addAccount(em, joined, { owner: partner });
+    const hidden = await addAccount(em, joined, { isPrivate: true });
+    await addTransaction(em, joined, { account: hidden, amount: 40, date: NOW, status: 'BOOKED' });
     const provider = acceptingProvider();
 
     await run(provider.send);
@@ -154,6 +158,7 @@ describe('the activation nudge', () => {
     const empty = await newcomer(em);
     const full = await seedHousehold(em);
     await signedUp(em, full.appuser, 2.5);
+    await addTransaction(em, full, { amount: -12, date: NOW, status: 'BOOKED' });
     const provider = acceptingProvider();
 
     await run(provider.send);
@@ -294,6 +299,212 @@ describe('the activation nudge', () => {
 
       const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'activation_email_sent' });
       expect(events.map((event) => [event.distinctId === waiting.appuser.externalUserId, event.properties['variant']]).toSorted()).toEqual([[false, 'first_account'], [true, 'bank_key_waiting']]);
+    });
+  });
+
+  describe('to a household whose accounts are all manual and empty', () => {
+    /** A household whose owner signed up `daysAgo` days ago and added one manual account, with no transaction yet. */
+    async function emptyManual(em: EntityManager, daysAgo = 2.5): Promise<Household> {
+      const household = await seedHousehold(em);
+      await signedUp(em, household.appuser, daysAgo);
+      return household;
+    }
+
+    it('speaks of the first transactions, with the account to add them to', async () => {
+      const em = db.em();
+      const household = await emptyManual(em);
+      const second = await addAccount(em, household);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent).toEqual([expect.objectContaining({ appuserKey: household.appuser.appuserKey, variant: { accountKey: household.account.accountKey, kind: 'first_transactions' } })]);
+      expect(second.accountKey).toBeGreaterThan(household.account.accountKey);
+    });
+
+    it('is sent once per account, as the other kinds are', async () => {
+      const em = db.em();
+      const { appuser } = await emptyManual(em);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+      const later = await run(provider.send, new Date(NOW.getTime() + DAY_MS));
+
+      expect(later.due).toBe(0);
+      expect(provider.sent).toHaveLength(1);
+      expect(await nudgeRow(appuser)).toMatchObject({ status: 'sent' });
+    });
+
+    it('skips a household with a transaction in any account, a hidden one or one in a private account of another member included', async () => {
+      const em = db.em();
+      const hiddenRow = await emptyManual(em);
+      await addTransaction(em, hiddenRow, { amount: -3, date: NOW, hidden: true, status: 'BOOKED' });
+      const partners = await emptyManual(em);
+      const partner = await addPartner(em, partners);
+      const theirs = await addAccount(em, partners, { isPrivate: true, owner: partner });
+      await addTransaction(em, partners, { account: theirs, amount: 25, appuser: partner, date: NOW, status: 'BOOKED' });
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent).toEqual([]);
+    });
+
+    it('counts a deleted transaction as none', async () => {
+      const em = db.em();
+      const household = await emptyManual(em);
+      const transaction = await addTransaction(em, household, { amount: -3, date: NOW, status: 'BOOKED' });
+      transaction.deletedAt = new Date();
+      await em.flush();
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => input.variant.kind)).toEqual(['first_transactions']);
+    });
+
+    /** Links `account` to a bank the way each provider path records it, with the row it points at. */
+    const bankLinks: Record<string, (em: EntityManager, account: Account, owner: Appuser) => Promise<void>> = {
+      account_id: async (em, account) => {
+        await em.getConnection().execute('update "account" set "account_id" = ? where "account_key" = ?', [`provider-${account.accountKey}`, account.accountKey]);
+      },
+      bank_connection_key: async (em, account, owner) => {
+        const [row] = await em.getConnection().execute<{ key: number }[]>(
+          `insert into "bank_connection" ("appuser_key", "provider", "created_at", "updated_at") values (?, 'enable_banking', now(), now()) returning "bank_connection_key" as "key"`, [owner.appuserKey]);
+        await em.getConnection().execute('update "account" set "bank_connection_key" = ? where "account_key" = ?', [row?.key, account.accountKey]);
+      },
+      enable_banking_connection_key: async (em, account, owner) => {
+        const [row] = await em.getConnection().execute<{ key: number }[]>(
+          `insert into "enable_banking_connection" ("appuser_key", "aspsp_country", "aspsp_name", "state", "created_at", "updated_at") values (?, 'PT', 'Example Bank', ?, now(), now()) returning "enable_banking_connection_key" as "key"`, [owner.appuserKey, randomUUID()]);
+        await em.getConnection().execute('update "account" set "enable_banking_connection_key" = ? where "account_key" = ?', [row?.key, account.accountKey]);
+      },
+      nordigen_requisition_key: async (em, account, owner) => {
+        const [row] = await em.getConnection().execute<{ key: number }[]>(
+          `insert into "nordigen_requisition" ("appuser_key", "internal_reference", "requisition_id", "status", "created_at", "updated_at") values (?, ?, ?, 'linked', now(), now()) returning "nordigen_requisition_key" as "key"`, [owner.appuserKey, randomUUID(), randomUUID()]);
+        await em.getConnection().execute('update "account" set "nordigen_requisition_key" = ? where "account_key" = ?', [row?.key, account.accountKey]);
+      },
+    };
+
+    it.each(Object.keys(bankLinks))("skips a household with an account linked to a bank by %s, before its first sync, another member's private one included", async (column) => {
+      const em = db.em();
+      const own = await emptyManual(em);
+      await bankLinks[column]?.(em, await addAccount(em, own), own.appuser);
+      const partners = await emptyManual(em);
+      const partner = await addPartner(em, partners);
+      await bankLinks[column]?.(em, await addAccount(em, partners, { isPrivate: true, owner: partner }), partner);
+      const control = await emptyManual(em);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => input.appuserKey)).toEqual([control.appuser.appuserKey]);
+    });
+
+    it("skips a household whose account holds an investment portfolio, another member's private one included, and counts a deleted portfolio as none", async () => {
+      const em = db.em();
+      const linkPortfolio = async (household: Household, account: Account, owner: Appuser, deleted = false) => {
+        await em.getConnection().execute(
+          `insert into "portfolio" ("name", "currency_key", "tenant_key", "portfolio_owner_appuser_key", "linked_account_key", "account_balance_mode", "deleted_at", "created_at", "updated_at")
+           values ('Broker', ?, ?, ?, ?, 'includes_holdings', ?, now(), now())`,
+          [household.currency.currencyKey, household.tenant.tenantKey, owner.appuserKey, account.accountKey, deleted ? new Date() : null],
+        );
+      };
+      const own = await emptyManual(em);
+      await linkPortfolio(own, own.account, own.appuser);
+      const partners = await emptyManual(em);
+      const partner = await addPartner(em, partners);
+      await linkPortfolio(partners, await addAccount(em, partners, { isPrivate: true, owner: partner }), partner);
+      const deleted = await emptyManual(em);
+      await linkPortfolio(deleted, deleted.account, deleted.appuser, true);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => input.appuserKey)).toEqual([deleted.appuser.appuserKey]);
+    });
+
+    it('points at an open account, never a closed one, and skips a household whose only empty account is closed', async () => {
+      const em = db.em();
+      const household = await emptyManual(em);
+      household.account.closed = true;
+      const open = await addAccount(em, household);
+      const onlyClosed = await emptyManual(em);
+      onlyClosed.account.closed = true;
+      await em.flush();
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => [input.appuserKey, input.variant])).toEqual([[household.appuser.appuserKey, { accountKey: open.accountKey, kind: 'first_transactions' }]]);
+    });
+
+    it("nudges a household whatever another household's accounts hold, and points only at its own account", async () => {
+      const em = db.em();
+      const elsewhere = await seedHousehold(em);
+      const empty = await emptyManual(em);
+      expect(elsewhere.account.accountKey).toBeLessThan(empty.account.accountKey);
+      expect(elsewhere.account.isPrivate).toBe(false);
+      const full = await emptyManual(em);
+      await addTransaction(em, full, { amount: -12, date: NOW, status: 'BOOKED' });
+      const linked = await emptyManual(em);
+      await bankLinks['account_id']?.(em, linked.account, linked.appuser);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => [input.appuserKey, input.variant])).toEqual([[empty.appuser.appuserKey, { accountKey: empty.account.accountKey, kind: 'first_transactions' }]]);
+    });
+
+    it('points at an account the person can change, never at a private one of another member they cannot', async () => {
+      const em = db.em();
+      const household = await newcomer(em, 10);
+      const partner = await addPartner(em, household);
+      await signedUp(em, partner, 2.5);
+      await addAccount(em, household, { isPrivate: true });
+      const viewOnly = await addAccount(em, household, { isPrivate: true });
+      await addShare(em, household, viewOnly, partner, 'read');
+      const writable = await addAccount(em, household, { isPrivate: true });
+      await addShare(em, household, writable, partner, 'write');
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => input.variant)).toEqual([{ accountKey: writable.accountKey, kind: 'first_transactions' }]);
+    });
+
+    it("skips someone whose household's only accounts are other members' private ones they cannot change", async () => {
+      const em = db.em();
+      const household = await newcomer(em, 10);
+      const partner = await addPartner(em, household);
+      await signedUp(em, partner, 2.5);
+      const viewOnly = await addAccount(em, household, { isPrivate: true });
+      await addShare(em, household, viewOnly, partner, 'read');
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent).toEqual([]);
+    });
+
+    it('speaks of a waiting bank key first, when the person needs one', async () => {
+      const em = db.em();
+      const waiting = await emptyManual(em);
+      await bankKey(em, waiting.appuser, 1);
+      const provider = acceptingProvider();
+
+      await run(provider.send);
+
+      expect(provider.sent.map((input) => input.variant.kind)).toEqual(['bank_key_waiting']);
+    });
+
+    it('records which email was sent for analytics', async () => {
+      const em = db.em();
+      const { appuser } = await emptyManual(em);
+
+      await run(acceptingProvider().send);
+
+      const events = await db.em().fork().find(AnalyticsOutbox, { eventName: 'activation_email_sent' });
+      expect(events.map((event) => [event.distinctId, event.properties['variant']])).toEqual([[appuser.externalUserId, 'first_transactions']]);
     });
   });
 
@@ -500,5 +711,30 @@ describe('the activation nudge email', () => {
     expect(message.html).toMatch(/href="[^"]*\/pt\?bankKeyStep=activate"/);
     expect(message.html).not.toContain('start=manual');
     expect(message.text).toContain('5 de dezembro de 2026');
+  });
+
+  it("opens the empty account's page to add a transaction or import a statement, as the same one email with the same unsubscribe", async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+    const unsubscribeFor = vi.fn(() => unsubscribe);
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', firstName: 'Ana', importAvailable: true, language: SupportedLanguages.PT, variant: { accountKey: 42, kind: 'first_transactions' } }, unsubscribeFor);
+
+    const message = lastMessage();
+    expect(unsubscribeFor).toHaveBeenCalledWith(7, EmailCategory.GROWTH, SupportedLanguages.PT);
+    expect(message.idempotencyKey).toBe('activation-nudge:v1:7');
+    expect(message.headers).toEqual(unsubscribe.headers);
+    for (const start of ['add', 'import']) expect(message.html).toMatch(new RegExp(`href="[^"]*/pt/accounts/42\\?start=${start}"`));
+    expect(message.html).not.toContain('start=manual');
+    expect(message.text).toContain('Olá Ana');
+  });
+
+  it('leaves out the import step for the empty account when the server cannot import files', async () => {
+    vi.mocked(sendRenderedEmail).mockResolvedValue({ providerMessageIds: ['m'], type: 'accepted' });
+
+    await sendActivationNudgeEmail({ appuserKey: 7, emailAddress: 'ana@example.test', importAvailable: false, language: SupportedLanguages.EN, variant: { accountKey: 42, kind: 'first_transactions' } }, () => unsubscribe);
+
+    const message = lastMessage();
+    expect(message.html).not.toContain('start=import');
+    expect(message.html).toMatch(/href="[^"]*\/en\/accounts\/42\?start=add"/);
   });
 });

@@ -13,12 +13,12 @@ import AccountClient from "./account-client";
 
 interface AccountPageProps {
   params: Promise<{ locale: string; accountId: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ start?: string | string[]; tab?: string | string[] }>;
 }
 
 export default async function AccountPage({ params, searchParams }: AccountPageProps) {
   const { locale, accountId: accountIdParam } = await params;
-  const { tab } = await searchParams;
+  const { start, tab } = await searchParams;
   const accountId = Number(accountIdParam);
 
   if (!accountId || Number.isNaN(accountId)) {
@@ -59,6 +59,7 @@ export default async function AccountPage({ params, searchParams }: AccountPageP
       initialAccountMetricsData={accountMetricsData}
       initialForecastData={forecastData}
       initialTab={Array.isArray(tab) ? tab[0] : tab}
+      initialStart={Array.isArray(start) ? start[0] : start}
     />
   );
 }

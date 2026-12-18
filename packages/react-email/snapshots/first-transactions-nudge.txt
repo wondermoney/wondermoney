@@ -1,0 +1,141 @@
+# first-transactions-nudge: subject, preheader and plain text as sent (pnpm snapshots rewrites this file)
+
+## en
+Subject: Your account is waiting for its first transactions
+Preheader: A few transactions, and you'll see where your money goes.
+
+Hi Marta,
+
+
+ADD YOUR FIRST TRANSACTIONS
+
+You have an account in WonderMoney with no transactions yet. Once a few are in, your spending, budgets and reports take shape. Pick whichever way suits you:
+
+1
+
+Import a statement https://app.wonder.money/en/accounts/42?start=import
+
+A CSV or PDF from your bank's website brings in many at once.
+
+2
+
+Add a transaction https://app.wonder.money/en/accounts/42?start=add
+
+Type one in by hand, in a few seconds.
+
+This is the only reminder we'll send about it. Stuck, or missing something? Reply to this email: we read every message.
+
+Open your account https://app.wonder.money/en/accounts/42
+
+You're receiving this because you created a WonderMoney account and haven't added a transaction to it yet.
+
+Unsubscribe from tips to get started https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Notification settings https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## pt
+Subject: A tua conta está à espera das primeiras transações
+Preheader: Com algumas transações, vês para onde vai o teu dinheiro.
+
+Olá Marta,
+
+
+ADICIONA AS TUAS PRIMEIRAS TRANSAÇÕES
+
+Tens uma conta no WonderMoney ainda sem transações. Assim que tiver algumas, os teus gastos, orçamentos e relatórios ganham forma. Escolhe a forma que te der mais jeito:
+
+1
+
+Importa um extrato https://app.wonder.money/en/accounts/42?start=import
+
+Um CSV ou PDF do site do teu banco traz muitas de uma vez.
+
+2
+
+Adiciona uma transação https://app.wonder.money/en/accounts/42?start=add
+
+Escreve-a à mão, em poucos segundos.
+
+É o único lembrete que te enviamos sobre isto. Ficaste com dúvidas, ou falta alguma coisa? Responde a este email: lemos todas as mensagens.
+
+Abrir a conta https://app.wonder.money/en/accounts/42
+
+Recebes este email porque criaste uma conta WonderMoney e ainda não lhe adicionaste nenhuma transação.
+
+Deixar de receber dicas para começar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Definições de notificações https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## es
+Subject: Tu cuenta está esperando sus primeras transacciones
+Preheader: Con unas pocas transacciones, verás adónde va tu dinero.
+
+Hola Marta,
+
+
+AÑADE TUS PRIMERAS TRANSACCIONES
+
+Tienes una cuenta en WonderMoney que todavía no tiene transacciones. En cuanto tenga unas pocas, tus gastos, presupuestos e informes toman forma. Elige la forma que mejor te venga:
+
+1
+
+Importa un extracto https://app.wonder.money/en/accounts/42?start=import
+
+Un CSV o PDF de la web de tu banco trae muchas de una vez.
+
+2
+
+Añade una transacción https://app.wonder.money/en/accounts/42?start=add
+
+Escríbela a mano, en pocos segundos.
+
+Es el único recordatorio que te enviaremos sobre esto. ¿Te has atascado o echas algo en falta? Responde a este correo: leemos todos los mensajes.
+
+Abrir la cuenta https://app.wonder.money/en/accounts/42
+
+Recibes este correo porque creaste una cuenta de WonderMoney y todavía no le has añadido ninguna transacción.
+
+Dejar de recibir consejos para empezar https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Ajustes de notificaciones https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
+
+## it
+Subject: Il tuo conto aspetta le prime transazioni
+Preheader: Con qualche transazione, vedrai dove vanno i tuoi soldi.
+
+Ciao Marta,
+
+
+AGGIUNGI LE TUE PRIME TRANSAZIONI
+
+Hai un conto su WonderMoney che non ha ancora transazioni. Appena ne aggiungi qualcuna, spese, budget e report prendono forma. Scegli il modo che preferisci:
+
+1
+
+Importa un estratto conto https://app.wonder.money/en/accounts/42?start=import
+
+Un CSV o un PDF dal sito della tua banca ne porta molte in una volta.
+
+2
+
+Aggiungi una transazione https://app.wonder.money/en/accounts/42?start=add
+
+Scrivila a mano, in pochi secondi.
+
+È l'unico promemoria che ti invieremo su questo. Qualcosa non è chiaro o ti manca qualcosa? Rispondi a questa email: leggiamo ogni messaggio.
+
+Apri il conto https://app.wonder.money/en/accounts/42
+
+Ricevi questa email perché hai creato un account WonderMoney e non hai ancora aggiunto nessuna transazione.
+
+Annulla l'iscrizione ai consigli per iniziare https://app.wonder.money/en/unsubscribe?token=EXAMPLE · Impostazioni delle notifiche https://app.wonder.money/en/settings?tab=notifications
+
+----------------------------------------
+
+WonderMoney · Radix Catch, Lda. · Portugal
